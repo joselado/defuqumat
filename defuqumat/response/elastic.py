@@ -231,6 +231,17 @@ def elastic_constants(
                 "copies of the band block, notes/incompat/I88.md) is not in "
                 "forces/chunked.py's chunked_gradient_tangent. Run with "
                 "memory_mode='speed' or a k_batch that holds the whole mesh")
+        if calculation.noncolin:
+            # The walked stress (:func:`~defuqumat.forces.chunked.
+            # chunked_gradient_tangent`) has not been run on a spinor, and the
+            # whole-k route below is the one the spinor identity measured.
+            raise NotImplementedError(
+                "the elastic constants of a spinor with the k axis walked a chunk "
+                "at a time are not implemented: the whole-k route is measured on "
+                "a spinor (noncolin without SOC against nspin = 1) and the walked "
+                "stress has never been run on one. Run with the whole k axis in "
+                "flight (memory_mode='speed' or k_batch=None)"
+            )
         return _walked_elastic_constants(calculation, wavefunctions, eigenvalues,
                                          np.asarray(weights), response)
     psi = jnp.asarray(wavefunctions)
@@ -268,12 +279,16 @@ def elastic_constants(
             calculation, psi, weights, eigenvalues)
 
     def energy(strain, states, lambdas=None):
+        # ``spinors`` asked for exactly when the run is one: the strain
+        # response under this tangent is spinor-aware, which is the condition
+        # :func:`~defuqumat.forces.energy.reject_spinors` sets for asking.
         return energy_at(
             calculation.at_strain(strain),
             FrozenState(
                 wavefunctions=states, weights=weights, eigenvalues=eigenvalues
             ),
             multipliers=lambdas,
+            spinors=bool(calculation.noncolin),
         )
 
     gradient = jax.grad(energy, argnums=0)

@@ -118,7 +118,7 @@ from defuqumat.response.sternheimer import (
 from defuqumat.response.velocity import over_kpoints
 from defuqumat.scf.density import becsum as becsum_of
 from defuqumat.system.symmetry import cartesian_rotations
-from defuqumat.scf.density import sum_band
+from defuqumat.scf.density import spinor_sum_band, sum_band
 from defuqumat.eager import compiled, compiled_jvp
 
 __all__ = ["StrainResponse", "strain_response", "strain_tangent",
@@ -223,12 +223,30 @@ def density_of_strained_states(calculation, states, weights, strain):
     """
     moved = calculation.at_strain(strain)
     smooth, dense = moved.basis.smooth, moved.basis.dense
-    rho = sum_band(
+    rho = _smooth_density(moved, states, weights)
+    return moved.augmented(to_dense(rho, smooth, dense),
+                           mixed_becsum(moved, states, weights))
+
+
+def _smooth_density(moved, states, weights) -> jnp.ndarray:
+    """``sum_band`` on the smooth grid of the strained cell, collinear or spinor.
+
+    The branch :meth:`~defuqumat.response.sternheimer.SternheimerSolver.
+    density_parts` makes, at the strained cell: a spinor carries its own spin
+    axis inside the state, so the leading channel axis of ``states`` is 1 and
+    the density it gives has ``nspin_mag`` components. The collinear call is
+    the one this module made before the spinor branch was written, unchanged.
+    """
+    smooth = moved.basis.smooth
+    if moved.noncolin:
+        return spinor_sum_band(
+            states[0], moved.state_fft_index, smooth.grid, weights[0],
+            moved.system.cell, moved.nspin_mag, moved.k_batch,
+        )
+    return sum_band(
         states, moved.fft_index, smooth.grid, weights,
         moved.system.cell, moved.k_batch,
     )
-    return moved.augmented(to_dense(rho, smooth, dense),
-                           mixed_becsum(moved, states, weights))
 
 
 def mixed_becsum(moved, states, weights) -> tuple:
@@ -301,14 +319,17 @@ def strain_response(
         eigenvalues = eigenvalues[None]
     require_a_symmetrisable_response(calculation)
     # Before the generic guard, so that the message names the strain response.
-    _require_one_spin_channel(calculation)
+    require_a_measured_spin_regime(calculation)
     # **A smeared metal is admitted** (``notes/incompat/I88.md``): an elastic
     # constant exists for aluminium where a Born effective charge exists for no
     # metal, and what this perturbation lacked was the phonon's ``ef_shift``,
     # which :func:`_self_consistent_response` now applies to the states' half of
     # the density. Tetrahedra and an ``OCCUPATIONS`` card stay refused inside
-    # the shared guard, for its reasons.
-    require_a_sternheimer_regime(calculation, metals=True)
+    # the shared guard, for its reasons. ``spin_polarized`` and ``noncollinear``
+    # are opted into because :func:`require_a_measured_spin_regime` has already
+    # said which part of each regime this response is measured in.
+    require_a_sternheimer_regime(calculation, metals=True,
+                                 spin_polarized=True, noncollinear=True)
     metallic = calculation.system.occupations != "fixed"
     if metallic:
         _require_a_measured_metal_regime(calculation)
@@ -543,10 +564,7 @@ def _frozen_density_response(calculation, solver, weights, ort=None):
         moved = calculation.at_strain(strain)
         parts = mixed_becsum(moved, states, solver.weights)
         smooth, dense = moved.basis.smooth, moved.basis.dense
-        rho = sum_band(
-            states, moved.fft_index, smooth.grid, solver.weights,
-            moved.system.cell, moved.k_batch,
-        )
+        rho = _smooth_density(moved, states, solver.weights)
         return moved.augmented(to_dense(rho, smooth, dense), parts), parts
 
     # Six evaluations, not nine. Both tangents a pair is differentiated along
@@ -939,24 +957,61 @@ def _eigenvalue_response(solver, bare, dvscf, onecentre=None) -> np.ndarray:
     return out
 
 
-def _require_one_spin_channel(calculation) -> None:
-    """``nspin = 1`` only, for :func:`defuqumat.response.phonon._require_one_spin_channel`'s reason.
+def require_a_measured_spin_regime(calculation) -> None:
+    """``nspin = 2`` and spinors: what the strain response is measured in, by name.
 
-    The occupied-band count is no longer part of it: it is per channel now
-    (:func:`~defuqumat.response.sternheimer.occupied_counts`) and the ``nocc``
-    this module derives is that pair. What stays is the assembly -- the strain
-    coordinate's own ``dpsi + ort`` block and its multiplier matrix, whose spin
-    axis has never been run -- and there is no reference at all here to run it
-    against, since ``ph.x`` has no strain perturbation.
+    **The spin axis was never the missing term.** Every array here carries the
+    channel as its leading axis -- the bare perturbation, ``S'``, ``ort``, the
+    multiplier matrix, the eigenvalue response all loop over it -- and the
+    refusal this replaces said only that the axis had never been run. It has now
+    been run, and what it is measured in is what passes:
+
+    * **collinear ``nspin = 2`` with an LDA**: a nonmagnetic cell at ``nspin = 2``
+      gives the ``nspin = 1`` strain response and elastic constants
+      (``tests/regression/test_strain_spin.py``). That identity sees the spin sum
+      and the channel normalisation, and it cannot see a term proportional to the
+      magnetization, so a magnet is in the same position the dielectric tensor
+      of P70 was in before its ``ph.x`` reference: the same code, run, with no
+      reference. A **GGA** stays refused at ``nspin = 2``, since ``dgcxc_spin``'s
+      thresholds are not transcribed (:mod:`defuqumat.response.efield`'s NaN
+      guard says so for the field) and nothing has measured it here.
+    * **a spinor without a magnetization** (``nspin_mag = 1``) on a
+      norm-conserving dataset: the strained density takes the spinor branch
+      (:func:`_smooth_density`), and the identity is ``noncolin`` without
+      spin-orbit coupling against ``nspin = 1``. A noncollinear magnetization
+      (``nspin_mag = 4``) and an ultrasoft or PAW spinor are refused: the first
+      needs the magnetization symmetrised as an axial field under a rank-2
+      perturbation, and the second the spinor ``becsum`` and ``S'`` in the
+      strain coordinate (:func:`overlap_derivatives` contracts ``vkb`` with one
+      ``npwx`` block), and neither has been run.
     """
-    if calculation.nspin != 1:
+    if calculation.nspin == 2 and calculation.functional.is_gradient:
         raise NotImplementedError(
-            f"nspin = {calculation.nspin}: the strain response here is the "
-            "unpolarized one. The Sternheimer solve is spin-polarized (the "
-            "occupied-band count is per channel now); the assembly above it is "
-            "not, and ph.x has no strain perturbation to generate a reference "
-            "from, so it is refused rather than run"
+            f"nspin = 2 with a gradient-corrected functional "
+            f"({calculation.functional.name!r}): the strain response is measured "
+            "at nspin = 2 for the LDA only (a nonmagnetic cell reproduces "
+            "nspin = 1). A GGA's spin kernel carries dgcxc_spin's own thresholds "
+            "and zeta gates, which are not transcribed, and nothing has measured "
+            "it here, so it is refused rather than run"
         )
+    if calculation.noncolin:
+        if calculation.nspin_mag != 1:
+            raise NotImplementedError(
+                "a noncollinear magnetization: the strain response is measured "
+                "for a spinor without one (nspin_mag = 1, noncolin without SOC "
+                "against nspin = 1). With a magnetization the response density "
+                "has four components and the magnetization has to be symmetrised "
+                "as an axial field under a rank-2 perturbation, which has never "
+                "been run"
+            )
+        if calculation.is_ultrasoft:
+            raise NotImplementedError(
+                "an ultrasoft or PAW spinor: the strain response is measured for a "
+                "norm-conserving spinor only. The strain derivative of the overlap "
+                "(overlap_derivatives) and of becsum contract the projectors with "
+                "one npwx block, where a spinor has two, and the spinor form "
+                "of both is not written"
+            )
 
 
 #: Where the smearing counts as zero for the metal's projector on the strain
