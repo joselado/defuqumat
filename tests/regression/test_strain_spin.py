@@ -264,3 +264,14 @@ def test_the_regimes_the_guard_lets_through_are_the_measured_ones():
     """The guard must not fire on the two identities' own cells."""
     require_a_measured_spin_regime(_calculation(**UNPOLARIZED))
     require_a_measured_spin_regime(_calculation(noncolin=True))
+
+
+def test_the_elastic_constants_of_a_magnet_are_refused():
+    """``tot_magnetization = 2``: the response runs, ``C_ijkl`` is not measured."""
+    from defuqumat.response.elastic import elastic_constants as constants
+
+    calculation = _calculation(nspin=2, tot_magnetization=2.0,
+                               starting_magnetization={(1,): 0.5})
+    require_a_measured_spin_regime(calculation)
+    with pytest.raises(NotImplementedError, match="elastic constants of a magnet"):
+        constants(calculation, None, np.zeros((2, 8, 8)), None, None)

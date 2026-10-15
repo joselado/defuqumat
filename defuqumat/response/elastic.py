@@ -205,6 +205,7 @@ def elastic_constants(
     # derivative. :meth:`defuqumat.calculator.Calculator.get_elastic_constants`
     # calls this function directly, so the check has to be here and not only in
     # :mod:`~defuqumat.response.electrostriction`.
+    _require_a_measured_spin_state(calculation)
     from defuqumat.response.efield import _streams
 
     streamed = _streams(calculation, wavefunctions, False,
@@ -231,17 +232,10 @@ def elastic_constants(
                 "copies of the band block, notes/incompat/I88.md) is not in "
                 "forces/chunked.py's chunked_gradient_tangent. Run with "
                 "memory_mode='speed' or a k_batch that holds the whole mesh")
-        if calculation.noncolin:
-            # The walked stress (:func:`~defuqumat.forces.chunked.
-            # chunked_gradient_tangent`) has not been run on a spinor, and the
-            # whole-k route below is the one the spinor identity measured.
-            raise NotImplementedError(
-                "the elastic constants of a spinor with the k axis walked a chunk "
-                "at a time are not implemented: the whole-k route is measured on "
-                "a spinor (noncolin without SOC against nspin = 1) and the walked "
-                "stress has never been run on one. Run with the whole k axis in "
-                "flight (memory_mode='speed' or k_batch=None)"
-            )
+        # The walked stress (:func:`~defuqumat.forces.chunked.
+        # chunked_gradient_tangent`) on a spinor and at ``nspin = 2`` matches the
+        # whole-k route to 4.6e-14 and 6.8e-14 relative on silicon (D22,
+        # ``notes/incompat/I11.md``), so it is not refused.
         return _walked_elastic_constants(calculation, wavefunctions, eigenvalues,
                                          np.asarray(weights), response)
     psi = jnp.asarray(wavefunctions)
@@ -558,6 +552,31 @@ def require_a_measured_elastic_regime(calculation, streamed: bool = False,
             + ": without them C_1111 is 22 per cent from a five-point second "
             "difference of the energy (PLAN.md P100). A strain response from "
             "the whole-k route carries both"
+        )
+
+
+def _require_a_measured_spin_state(calculation) -> None:
+    """``nspin = 2`` with a magnetization: refused, since nothing has measured it.
+
+    The strain response refuses a metal, so a magnet reaches this function only
+    with fixed occupations and a nonzero ``tot_magnetization``. A cell with no
+    magnetization at ``nspin = 2`` gives the ``nspin = 1`` ``C_ijkl`` to 1.8e-13
+    (``tests/regression/test_strain_spin.py``), and that identity cannot see a
+    term proportional to the magnetization. The response density of a magnet is
+    checked (triplet O2 against a central difference), but O2 is ultrasoft, whose
+    ``C_ijkl`` is refused on its own, and no norm-conserving magnetic insulator is
+    committed. The missing check is ``C_ijkl`` against a finite difference of the
+    ``nspin = 2`` stress, which is ``pw.x``-validated.
+    """
+    moment = getattr(calculation.system, "tot_magnetization", None)
+    if calculation.nspin == 2 and moment is not None and float(moment) != 0.0:
+        raise NotImplementedError(
+            f"the elastic constants of a magnet (nspin = 2, tot_magnetization = "
+            f"{float(moment):g}) are not measured: a cell with no magnetization at "
+            "nspin = 2 reproduces nspin = 1 to 1.8e-13, which cannot see a term in "
+            "the magnetization, and no magnetic insulator's C_ijkl has been "
+            "checked against a finite difference of the stress. The strain "
+            "response of a magnet is checked and runs"
         )
 
 
