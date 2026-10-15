@@ -1,0 +1,266 @@
+"""The strain response and the elastic constants at ``nspin = 2`` and for a spinor.
+
+``notes/INCOMPATIBILITIES.md`` I10 and I11. Both regimes were refused by
+:mod:`defuqumat.response.strain` on the grounds that its assembly had never been
+run with a spin axis, and the axis was already there on every array; what was
+missing for the spinor was one call, the spinor branch of the strained density
+(:func:`~defuqumat.response.strain._smooth_density`). The checks are the two
+identities that share the whole machinery with the ``nspin = 1`` route and none
+of its bookkeeping:
+
+* **silicon at ``nspin = 2`` with no magnetization is silicon at ``nspin = 1``
+  written twice**, so the response density summed over the two channels, the
+  induced potential of each channel, each channel's eigenvalue response and the
+  elastic constants must all be the unpolarized ones. A factor of two in the spin
+  sum or in the screening is what this catches;
+* **silicon as a spinor without spin-orbit coupling is silicon at
+  ``nspin = 1``**, with every band a Kramers pair, so the same four quantities
+  must again be the unpolarized ones, the eigenvalue response doubled.
+
+What neither identity can see is a term proportional to the magnetization or to
+spin-orbit coupling, so two more checks stand beside them, each against a
+self-consistent strained cell: the response density of triplet O2 against a
+central difference (which found the one term that was missing, the empty
+minority bands in the occupied block of ``S'``), and an elastic constant of
+trigonal Se with spin-orbit coupling against a five-point difference of the
+energy. A GGA at ``nspin = 2``, a noncollinear magnetization and an augmented
+spinor stay refused.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from defuqumat.io.pwin import read_pw_input
+from defuqumat.pseudo import read_upf
+from defuqumat.response.elastic import elastic_constants
+from defuqumat.response.electrostriction import refined_states
+from defuqumat.response.strain import (
+    require_a_measured_spin_regime,
+    strain_response,
+)
+from defuqumat.scf import Calculation, run_scf
+from defuqumat.system import build_system
+
+pytestmark = [pytest.mark.regression]
+
+CASES = Path(__file__).resolve().parents[1] / "data" / "qe"
+PSEUDO = Path(__file__).resolve().parents[1] / "data" / "pseudo"
+
+#: The convergence the identities in ``test_electrostriction.py`` are measured at.
+IDENTITY = {"tr2": 1.0e-24, "threshold": 1.0e-12}
+
+#: ``nspin = 2`` with two identical channels: ``nspin``, a zero moment, and the
+#: integer ``tot_magnetization`` fixed occupations need at ``nspin = 2``.
+UNPOLARIZED = {"nspin": 2, "tot_magnetization": 0.0,
+               "starting_magnetization": {(1,): 0.0}}
+
+#: Measured on D22 (``notes/incompat/I10.md``, ``I11.md``), relative to each
+#: quantity's largest element: at ``nspin = 2`` 3.6e-13 on ``drho`` (summed over
+#: the channels), 1.0e-13 on ``dvscf``, 1.0e-14 on ``deigenvalues``, 1.8e-13 on
+#: ``C_ijkl``; as a spinor 2.2e-13, 1.2e-13, 1.0e-14 and 1.6e-13. A factor of two
+#: in a spin sum is 0.5 on the same scale.
+TOLERANCE = 1e-11
+
+
+@pytest.fixture(autouse=True)
+def _drop_compiled_code():
+    """Three cells, each compiling the SCF and the response afresh (``CLAUDE.md``)."""
+    yield
+    jax.clear_caches()
+
+
+def _input(**overrides):
+    return _input_of("si-electrostriction", **overrides)
+
+
+def _input_of(case, **overrides):
+    parsed = read_pw_input(CASES / f"{case}.in")
+    parsed.namelists["system"].update(overrides)
+    system = build_system(parsed)
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    return system, pseudos
+
+
+@lru_cache(maxsize=None)
+def _arm(regime: str):
+    """``(response, elastic constants)`` of one regime of the same cell.
+
+    Unbounded beside the clearing fixture: three arms, each compared with the
+    first, so ``maxsize=2`` would rerun the ``nspin = 1`` arm.
+    """
+    overrides = {"one": {}, "two": UNPOLARIZED, "spinor": {"noncolin": True}}[regime]
+    system, pseudos = _input(**overrides)
+    calculation = Calculation(system, pseudos)
+    result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
+                     max_iterations=100)
+    assert result.converged
+    eigenvalues, psi = refined_states(calculation, result)
+    response = strain_response(calculation, psi, eigenvalues,
+                               jnp.asarray(result.density), result.becsum, **IDENTITY)
+    assert response.converged
+    constants = elastic_constants(calculation, psi, eigenvalues, result.density, response)
+    return response, constants
+
+
+def _relative(ours, reference):
+    ours, reference = np.asarray(ours), np.asarray(reference)
+    return float(np.abs(ours - reference).max() / np.abs(reference).max())
+
+
+@pytest.mark.slow
+def test_an_unpolarized_cell_at_nspin_two_gives_the_nspin_one_strain_response():
+    """I10: two identical channels give the unpolarized response and ``C_ijkl``."""
+    one, c_one = _arm("one")
+    two, c_two = _arm("two")
+    assert two.drho.shape[2] == 2
+    assert _relative(np.asarray(two.drho).sum(axis=2), np.asarray(one.drho)[:, :, 0]) < TOLERANCE
+    for spin in range(2):
+        assert _relative(np.asarray(two.dvscf)[:, :, spin],
+                         np.asarray(one.dvscf)[:, :, 0]) < TOLERANCE
+        assert _relative(np.asarray(two.deigenvalues)[:, :, spin],
+                         np.asarray(one.deigenvalues)[:, :, 0]) < TOLERANCE
+    assert _relative(c_two.tensor, c_one.tensor) < TOLERANCE
+
+
+@pytest.mark.slow
+def test_a_spinor_without_spin_orbit_gives_the_nspin_one_strain_response():
+    """I11: every band a Kramers pair, every response the unpolarized one."""
+    one, c_one = _arm("one")
+    spinor, c_spinor = _arm("spinor")
+    assert spinor.drho.shape[2] == 1
+    assert _relative(np.asarray(spinor.drho)[:, :, 0], np.asarray(one.drho)[:, :, 0]) < TOLERANCE
+    assert _relative(np.asarray(spinor.dvscf)[:, :, 0], np.asarray(one.dvscf)[:, :, 0]) < TOLERANCE
+    doubled = np.sort(np.repeat(np.asarray(one.deigenvalues)[:, :, 0], 2, axis=-1), axis=-1)
+    assert _relative(np.sort(np.asarray(spinor.deigenvalues)[:, :, 0], axis=-1),
+                     doubled) < TOLERANCE
+    assert _relative(c_spinor.tensor, c_one.tensor) < TOLERANCE
+
+
+# -- a magnet and spin-orbit coupling, against the self-consistent cell -------
+
+#: The central difference's step and its measured floor on silicon: 1.9e-4 on the
+#: ``(0, 0)`` strain (``test_electrostriction.py``); the same 5e-4 tolerance.
+STRAIN_DENSITY_TOLERANCE = 5e-4
+
+
+def _reconverged(system, pseudos, result, strain):
+    moved = Calculation(system, pseudos).at_strain(strain)
+    again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
+                    max_iterations=200, starting_density=result.density,
+                    starting_wavefunctions=result.wavefunctions)
+    assert again.converged
+    return again
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("component", [(0, 2), (2, 2)])
+def test_a_magnet_strain_response_matches_a_central_difference(component):
+    """I10 on a magnet: triplet O2 (ultrasoft, LDA, ``tot_magnetization = 2``).
+
+    The identity above cannot see a term proportional to the magnetization, and
+    this is the check that can. The xz shear couples the occupied sigma_g to the
+    empty minority pi*, which sits inside the solver's padded seven-band block
+    in the minority channel; before :func:`~defuqumat.response.strain.
+    occupied_block` the minority ``drho`` was 10.7 % from this difference (the
+    same at h = 1e-3, 3e-3 and 1e-2, so not the step), where the axial strain,
+    which has no such coupling, read 4.4e-5.
+    """
+    from defuqumat.response.strain import strain_tangent
+
+    system, pseudos = _input_of("o2-fixed-lsda", nosym=True, noinv=True)
+    calculation = Calculation(system, pseudos)
+    result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
+                     max_iterations=100)
+    eigenvalues, psi = refined_states(calculation, result)
+    response = strain_response(calculation, psi, eigenvalues,
+                               jnp.asarray(result.density), result.becsum, **IDENTITY)
+    assert response.converged
+    step = 3e-3
+    tangent = strain_tangent(*component)
+    plus = np.asarray(_reconverged(system, pseudos, result, step * tangent).density)
+    minus = np.asarray(_reconverged(system, pseudos, result, -step * tangent).density)
+    difference = (plus - minus) / (2 * step)
+    ours = np.asarray(response.drho[component])
+    for spin in range(2):
+        assert _relative(ours[spin], difference[spin]) < STRAIN_DENSITY_TOLERANCE
+
+
+@pytest.mark.slow
+def test_a_spin_orbit_elastic_constant_matches_a_five_point_difference():
+    """I11 with spin-orbit coupling: trigonal Se, fully relativistic, ``nosym``.
+
+    ``C_1111`` from one ``jvp`` of the spinor stress against a five-point second
+    difference of the self-consistent energy at the same frozen sphere, the
+    reference ``test_electrostriction.py`` uses for silicon. Measured 4.4e-9
+    (and 5.5e-8 on ``C_1212``, 1.8e-8 on ``C_3333``).
+    """
+    from defuqumat.response.strain import strain_tangent
+
+    system, pseudos = _input_of("se-trigonal-soc")
+    calculation = Calculation(system, pseudos)
+    result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
+                     max_iterations=100)
+    eigenvalues, psi = refined_states(calculation, result)
+    response = strain_response(calculation, psi, eigenvalues,
+                               jnp.asarray(result.density), result.becsum, **IDENTITY)
+    constants = elastic_constants(calculation, psi, eigenvalues, result.density, response)
+    step = 4e-3
+    tangent = strain_tangent(0, 0)
+    energies = {0: result.total_energy}
+    for offset in (-2, -1, 1, 2):
+        energies[offset] = _reconverged(system, pseudos, result,
+                                        offset * step * tangent).total_energy
+    second = (-energies[2] + 16 * energies[1] - 30 * energies[0]
+              + 16 * energies[-1] - energies[-2]) / (12 * step**2)
+    reference = second / calculation.system.cell.volume
+    assert abs(constants.tensor[0, 0, 0, 0] - reference) / abs(reference) < 1e-6
+
+
+# -- what stays refused, asked of the input -----------------------------------
+
+
+def _calculation(case="si-electrostriction", **overrides):
+    parsed = read_pw_input(CASES / f"{case}.in")
+    parsed.namelists["system"].update(overrides)
+    system = build_system(parsed)
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    return Calculation(system, pseudos)
+
+
+def _through_the_entry_point(calculation):
+    """The guard as :func:`strain_response` reaches it, before any state is read."""
+    nk = calculation.system.kpoints.nk
+    strain_response(calculation, None, np.zeros((1, nk, 8)), None)
+
+
+def test_a_gradient_corrected_functional_at_nspin_two_is_refused():
+    calculation = _calculation(input_dft="pbe", **UNPOLARIZED)
+    with pytest.raises(NotImplementedError, match="gradient-corrected"):
+        require_a_measured_spin_regime(calculation)
+    with pytest.raises(NotImplementedError, match="gradient-corrected"):
+        _through_the_entry_point(calculation)
+
+
+def test_a_noncollinear_magnetization_is_refused():
+    calculation = _calculation(noncolin=True, starting_magnetization={(1,): 0.5})
+    assert calculation.nspin_mag == 4
+    with pytest.raises(NotImplementedError, match="noncollinear magnetization"):
+        _through_the_entry_point(calculation)
+
+
+def test_an_augmented_spinor_is_refused():
+    calculation = _calculation("si-us-nosym", noncolin=True)
+    assert calculation.nspin_mag == 1 and calculation.is_ultrasoft
+    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spinor"):
+        _through_the_entry_point(calculation)
+
+
+def test_the_regimes_the_guard_lets_through_are_the_measured_ones():
+    """The guard must not fire on the two identities' own cells."""
+    require_a_measured_spin_regime(_calculation(**UNPOLARIZED))
+    require_a_measured_spin_regime(_calculation(noncolin=True))

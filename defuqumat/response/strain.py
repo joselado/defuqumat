@@ -122,7 +122,8 @@ from defuqumat.scf.density import spinor_sum_band, sum_band
 from defuqumat.eager import compiled, compiled_jvp
 
 __all__ = ["StrainResponse", "strain_response", "strain_tangent",
-           "density_of_strained_states"]
+           "density_of_strained_states", "occupied_block",
+           "require_a_measured_spin_regime"]
 
 #: ``alpha_mix(1)``, as the other two perturbations use it.
 #: QE's ``alpha_mix(1)``: the weight the mixer gives the residual. It is no
@@ -511,10 +512,30 @@ def overlap_derivatives(calculation, solver) -> np.ndarray | None:
     out = np.empty((3, 3), dtype=object)
     for a in range(3):
         for b in range(a, 3):
-            out[a, b] = out[b, a] = compiled_jvp(
+            out[a, b] = out[b, a] = occupied_block(compiled_jvp(
                 overlap_matrix, (zero,), (strain_tangent(a, b),)
-            )[1]
+            )[1], solver.projector_mask)
     return out
+
+
+def occupied_block(overlap, mask):
+    """``S'_mn`` with every row and column outside the occupied set zeroed.
+
+    ``(nspin, nk, nocc, nocc)`` against the solver's ``projector_mask``
+    ``(nspin, nk, nocc)``. At ``nspin = 2`` the solver carries ``max(nocc)``
+    bands in both channels and masks the deficient channel's extra ones
+    (:func:`~defuqumat.response.sternheimer.occupied_counts`), so the block it is
+    handed holds empty bands in that channel. Left in, ``-1/2 sum_m psi_m S'_mn``
+    puts an empty band into the first-order state of an occupied one wherever
+    ``<psi_m|dS|psi_n>`` couples them: on triplet O2 the minority pi* under the
+    xz and yz shears, 10.7 % of the minority ``drho`` against a central
+    difference whose value does not move between h = 1e-3 and 1e-2, where the
+    xy shear (no sigma to pi* coupling) read 4.5e-5. An identity on every
+    ``nspin = 1`` insulator, whose mask is all true.
+    """
+    mask = jnp.asarray(mask)
+    pair = jnp.logical_and(mask[..., :, None], mask[..., None, :])
+    return jnp.where(pair, overlap, jnp.zeros_like(overlap))
 
 
 def orthogonality_states(calculation, solver, derivatives) -> np.ndarray | None:
@@ -970,15 +991,22 @@ def require_a_measured_spin_regime(calculation) -> None:
       gives the ``nspin = 1`` strain response and elastic constants
       (``tests/regression/test_strain_spin.py``). That identity sees the spin sum
       and the channel normalisation, and it cannot see a term proportional to the
-      magnetization, so a magnet is in the same position the dielectric tensor
-      of P70 was in before its ``ph.x`` reference: the same code, run, with no
-      reference. A **GGA** stays refused at ``nspin = 2``, since ``dgcxc_spin``'s
+      magnetization. **On a magnet the check is triplet O2** (ultrasoft,
+      ``tot_magnetization = 2``) against a central difference of the
+      self-consistent density, and it found the one term that was missing: the
+      minority channel's empty bands inside the solver's padded block entered
+      ``ort`` through ``S'`` (:func:`occupied_block`), 10.7 % of the minority
+      ``drho`` under the xz shear. The elastic constants of a magnet are not
+      measured: no norm-conserving magnetic insulator is committed, and an
+      augmented dataset's ``C_ijkl`` is refused on its own. A **GGA** stays refused at ``nspin = 2``, since ``dgcxc_spin``'s
       thresholds are not transcribed (:mod:`defuqumat.response.efield`'s NaN
       guard says so for the field) and nothing has measured it here.
     * **a spinor without a magnetization** (``nspin_mag = 1``) on a
       norm-conserving dataset: the strained density takes the spinor branch
       (:func:`_smooth_density`), and the identity is ``noncolin`` without
-      spin-orbit coupling against ``nspin = 1``. A noncollinear magnetization
+      spin-orbit coupling against ``nspin = 1``; with spin-orbit coupling the
+      elastic constants of trigonal Se match a five-point difference of the
+      self-consistent energy to 4.4e-9 on ``C_1111``. A noncollinear magnetization
       (``nspin_mag = 4``) and an ultrasoft or PAW spinor are refused: the first
       needs the magnetization symmetrised as an axial field under a rank-2
       perturbation, and the second the spinor ``becsum`` and ``S'`` in the

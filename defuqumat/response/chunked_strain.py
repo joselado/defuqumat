@@ -56,6 +56,7 @@ from defuqumat.forces.chunked import _rows_of, row_leaves, with_rows
 from defuqumat.forces.energy import hoisted, with_hoisted
 from defuqumat.response.chunked import _add, _passes as _field_passes
 from defuqumat.response.sternheimer import SternheimerSolver, local_perturbation, scalars_at
+from defuqumat.response.strain import occupied_block
 from defuqumat.response.velocity import over_kpoints
 
 __all__ = ["StreamedStrains"]
@@ -148,8 +149,9 @@ class StreamedStrains:
                 self.bare[index][:, written] = np.asarray(bare)[:, :live]
                 overlap = None
                 if self.ultrasoft:
-                    overlap = self.passes["overlap"](self.big, leaves, psi,
-                                                     strain, tangent)
+                    overlap = occupied_block(
+                        self.passes["overlap"](self.big, leaves, psi, strain, tangent),
+                        arrays["projector_mask"])
                     self.overlaps[index][:, written] = (
                         np.asarray(overlap)[:, :live])
                 sums, moved, ort = self.passes["mixed"](
