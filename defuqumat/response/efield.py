@@ -1336,23 +1336,59 @@ def require_a_measured_spinor_response(calculation) -> None:
     the kernel alone: the kernel itself, where ``dmxc_nc``'s ``dz = 1e-6``
     difference is as much a candidate as the ``jvp`` here; the **E-field source
     term**, which a potential probe never reaches; and ``ph.x``.
+
+    **I105 (2026-10-19) replaced the comparison with ph.x by an identity, and
+    the identity holds along the moment and fails across it.** The quantity
+    compared above is not converged: the Gamma point alone is the whole
+    k-sampling, and on one string of ``N`` points along z the Sternheimer
+    ``eps_zz`` along the moment reads 1.300908 (N = 3) and 1.300632 (N = 6),
+    so the 5.3 per cent is smaller than the sampling shift of 0.27. The check
+    that shares only the ground state is the electric enthalpy of
+    :mod:`defuqumat.scf.berryfield` at +-h, ``1 + 4 pi (el(+h) - el(-h)) /
+    (2 h Omega)``, with the ``lelfield`` refusal of spin-orbit coupling bypassed
+    (its overlaps do not see ``dvan_so`` on a norm-conserving dataset):
+
+    * moment along z, field along z: finite field minus Sternheimer
+      **-1.690e-2** (N = 3) and **-4.45e-3** (N = 6), ratio 3.80 against the
+      ``dk^2`` of a discretised Berry phase; ``h`` = 3e-5 and 6e-5 differ by
+      7.3e-5 and 2.5e-5;
+    * moment along x, field along z: Sternheimer
+      ``diag(1.385004, 1.327382, 4.431168)`` against a finite field of
+      **1.688** (h = 3e-5; 1.690 at 6e-5) at N = 3. ``eps_yy``, also across the
+      moment but with no string along it, is 1.327, so the 4.43 belongs to the
+      field across the moment *with* the string along the field, where bands 7
+      and 8 sit 0.0095 Ry apart. Whether that is the 3-point Berry phase or
+      this route is what a longer string decides (``notes/incompat/I105.md``).
+
+    ``ph.x`` is no reference for this regime: ``phq_readin.f90:546`` means to
+    refuse it ("noncollinear magnetism and electric field is not implemented")
+    but tests ``magnetic_sym`` before ``phq_setup.f90:211`` sets it, and
+    ``solve_e.f90`` stores ``dvpsi_e`` only in records ``(ipol - 1) nksq + ik``
+    while ``dfpt_kernel``, with ``nsolv = 2`` under ``domag``, has
+    ``sternheimer_kernel`` read record ``nrec + npert nksq`` for the
+    time-reversed pass, which nothing writes. What that record then holds is
+    not determined here.
+
+    The Born charges are not covered by any of this: a one-atom cell has
+    ``Z* = 0`` by the acoustic sum rule, so lifting them needs a two-atom
+    textured norm-conserving insulator.
     """
     if calculation.nspin_mag == 4:
         raise NotImplementedError(
             "the dielectric response of a *textured* spinor (nspin_mag = 4, a "
-            "noncollinear run that carries a magnetization) is refused: it runs, "
-            "and on the one comparable cell here it disagrees with ph.x by 5.3 "
-            "per cent in the component along the moment (1.574482 against "
-            "1.494594) while the two across it agree to 4.6e-4. Every threshold "
-            "dmxc_nc has that a jvp of v_of_rho does not -- the clamped zeta "
-            "derivative, the |zeta| > 1 zeroing, the |m| <= 1e-10 rule -- was "
-            "measured on that cell and fires at zero of 157464 grid points, so "
-            "the disagreement is not a convention at an edge. The bare response "
-            "underneath is not the fault either: on the same cell chi_0 under a "
-            "potential probe, which carries no kernel and no field at all, "
-            "reproduces a central difference of the density to 6.8e-7, so what "
-            "is unlocated sits above chi_0 -- the kernel, the field's own source "
-            "term, or ph.x. "
+            "noncollinear run that carries a magnetization) is refused, because "
+            "it is verified along the moment and contradicted across it. On "
+            "i-atom-soc.in with one string of k-points along the field, a "
+            "Berry-phase finite field (lelfield, +-3e-5 Ry a.u.) reproduces the "
+            "component along the moment to -1.69e-2 at 3 points and -4.45e-3 at "
+            "6, falling as dk^2; with the moment turned across the field the "
+            "same comparison reads 4.431 (this route) against 1.688 (the finite "
+            "field) at 3 points (notes/incompat/I105.md). The old comparison "
+            "with ph.x (1.574482 against 1.494594 at the Gamma point alone) was "
+            "of an unconverged number, which reads 1.3006 on 6 points, and ph.x "
+            "is no reference here: phq_readin means to refuse this regime and "
+            "its solve_e never writes the time-reversed source term that "
+            "dfpt_kernel reads when nsolv = 2. "
             "A spinor with **no** magnetization (nspin_mag = 1, a filled-shell "
             "spin-orbit insulator) is implemented and matches ph.x to 4.3e-5"
         )
