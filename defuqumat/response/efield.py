@@ -1337,8 +1337,8 @@ def require_a_measured_spinor_response(calculation) -> None:
     difference is as much a candidate as the ``jvp`` here; the **E-field source
     term**, which a potential probe never reaches; and ``ph.x``.
 
-    **I105 (2026-10-19) replaced the comparison with ph.x by an identity, and
-    the identity holds along the moment and fails across it.** The quantity
+    **I105 (2026-10-19) replaced the comparison with ph.x by an identity, which
+    converges in both geometries, along the moment to a small offset.** The quantity
     compared above is not converged: the Gamma point alone is the whole
     k-sampling, and on one string of ``N`` points along z the Sternheimer
     ``eps_zz`` along the moment reads 1.300908 (N = 3) and 1.300632 (N = 6),
@@ -1348,17 +1348,22 @@ def require_a_measured_spinor_response(calculation) -> None:
     (2 h Omega)``, with the ``lelfield`` refusal of spin-orbit coupling bypassed
     (its overlaps do not see ``dvan_so`` on a norm-conserving dataset):
 
-    * moment along z, field along z: finite field minus Sternheimer
-      **-1.690e-2** (N = 3) and **-4.45e-3** (N = 6), ratio 3.80 against the
-      ``dk^2`` of a discretised Berry phase; ``h`` = 3e-5 and 6e-5 differ by
-      7.3e-5 and 2.5e-5;
-    * moment along x, field along z: Sternheimer
-      ``diag(1.385004, 1.327382, 4.431168)`` against a finite field of
-      **1.688** (h = 3e-5; 1.690 at 6e-5) at N = 3. ``eps_yy``, also across the
-      moment but with no string along it, is 1.327, so the 4.43 belongs to the
-      field across the moment *with* the string along the field, where bands 7
-      and 8 sit 0.0095 Ry apart. Whether that is the 3-point Berry phase or
-      this route is what a longer string decides (``notes/incompat/I105.md``).
+    * moment along z, field along z: finite field (h = 3e-5) minus Sternheimer
+      **-1.693e-2, -4.457e-3, -2.324e-3, -1.538e-3** at N = 3, 6, 9, 12, with the
+      Sternheimer at 1.300908, 1.300632, 1.300626, 1.300627. ``h`` = 3e-5 and
+      6e-5 differ by 7.3e-5 (N = 3) and 2.5e-5 (N = 6). The ratios are 3.80,
+      then slower than ``dk^2``, and ``c + a/N^2 + b/N^4`` fitted on N = 6, 9, 12
+      gives ``c = -4.99e-4`` (-4.88e-4 with a ``dk^6`` term on all four,
+      -6.57e-4 on N = 3, 6, 9); with ``c = 0`` the misfit is 6e-5 rms against
+      data good to 1e-6. So the two routes converge to about **-5e-4**, 0.16 per
+      cent of ``eps - 1``, unlocated, the sign and order of P104's 0.238 per
+      cent in ``dm_z/dB_z``;
+    * moment along x, field along z: the Sternheimer ``eps_zz`` is 4.431168,
+      3.777676, 3.774591 at N = 3, 6, 12 (``eps_yy``, across the moment with no
+      string along it, 1.327), and the finite field extrapolated to ``h = 0``
+      from two fields sits **-2.744, -0.793, -0.219** from it, ratios 3.46 and
+      3.61. The large ``eps_zz`` is the k-set's: bands 7 and 8 come within
+      0.0087 Ry along the string, and both routes see it.
 
     ``ph.x`` is no reference for this regime: ``phq_readin.f90:546`` means to
     refuse it ("noncollinear magnetism and electric field is not implemented")
@@ -1376,14 +1381,15 @@ def require_a_measured_spinor_response(calculation) -> None:
     if calculation.nspin_mag == 4:
         raise NotImplementedError(
             "the dielectric response of a *textured* spinor (nspin_mag = 4, a "
-            "noncollinear run that carries a magnetization) is refused, because "
-            "it is verified along the moment and contradicted across it. On "
-            "i-atom-soc.in with one string of k-points along the field, a "
-            "Berry-phase finite field (lelfield, +-3e-5 Ry a.u.) reproduces the "
-            "component along the moment to -1.69e-2 at 3 points and -4.45e-3 at "
-            "6, falling as dk^2; with the moment turned across the field the "
-            "same comparison reads 4.431 (this route) against 1.688 (the finite "
-            "field) at 3 points (notes/incompat/I105.md). The old comparison "
+            "noncollinear run that carries a magnetization) is refused until the "
+            "user decides on the measured identity. On i-atom-soc.in with one "
+            "string of N k-points along the field, a Berry-phase finite field "
+            "(lelfield) minus this route reads -1.69e-2, -4.46e-3, -2.32e-3, "
+            "-1.54e-3 at N = 3, 6, 9, 12 along the moment and -2.74, -0.79, "
+            "-0.22 at N = 3, 6, 12 across it, falling as dk^2 in both, but "
+            "along the moment toward an offset of about -5e-4 (0.16 per cent of "
+            "eps - 1) that is not located; the Born charges are not checked at "
+            "all (notes/incompat/I105.md). The old comparison "
             "with ph.x (1.574482 against 1.494594 at the Gamma point alone) was "
             "of an unconverged number, which reads 1.3006 on 6 points, and ph.x "
             "is no reference here: phq_readin means to refuse this regime and "

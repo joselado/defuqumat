@@ -380,10 +380,11 @@ def test_a_textured_spinor_s_epsilon_along_the_moment_is_the_finite_field_s(monk
     The finite field shares the ground state and nothing else: no ``dvpsi_e``,
     no exchange-correlation kernel, no linear solve.
 
-    **What it does not cover.** The field across the moment (moment along x,
-    string and field along z) is **not** an identity at ``nppstr = 3``: the
-    Sternheimer reads 4.431 against the finite field's 1.688
-    (``notes/incompat/I105.md``), so the refusal stays. Both refusals are
+    **What it does not cover.** Along the moment the residual at N = 9 and 12
+    (-2.32e-3, -1.54e-3) falls more slowly than ``dk^2`` and fits an offset of
+    about -5e-4 that is not located; across the moment (moment along x) the
+    residual falls as -2.74, -0.79, -0.22 at N = 3, 6, 12, too slowly to be a
+    cheap test (``notes/incompat/I105.md``). The refusal stays. Both refusals are
     bypassed here, the textured response and ``lelfield`` with spin-orbit
     coupling, whose overlap ``<u_k|u_k+dk>`` on a norm-conserving dataset does
     not see ``dvan_so``.
