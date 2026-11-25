@@ -452,7 +452,11 @@ what we read is the torque on each site.
     mode. The SCF, forces, stress, relaxation, bands, NSCF and DOS are available.
     The spin-resolved DOS is given as two equal halves of the total, which is
     exact for this group. Every other `Calculator` method gives an error, and so
-    do `tot_magnetization`, a constrained moment and tetrahedra. `pw.x` needs
+    do `tot_magnetization`, a constrained moment and tetrahedra. If you call
+    the functions behind the `Calculator` directly, only the atomic projections
+    (the PDOS and the Loewdin charges) give the same error. The other functions
+    do not check, and their spin-resolved results are wrong in this mode. So use
+    the `Calculator`, or set `use_spinflip = .false.`. `pw.x` needs
     `symmetry_with_labels = .true.` to see the two sublattices of one element as
     one species. Here you write the moments per atom on one species with a
     `STARTING_MOMENTS` card, and labels are not implemented. The symmetry group comes from the input and not from

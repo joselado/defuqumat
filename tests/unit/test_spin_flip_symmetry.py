@@ -254,6 +254,24 @@ def test_every_facade_method_outside_the_list_refuses():
                for name in refused)
 
 
+def test_a_direct_projection_refuses_the_flipped_group_and_not_the_other(tmp_path):
+    """Below the facade: ``run_pdos`` called directly gave a per-spin PDOS 11.1
+    of 20.3 states/Ry away from the unflipped run, with no error, before this
+    guard. The unflipped arm runs the same call, so the guard is what fires."""
+    from defuqumat.projwfc.projections import atomic_projections
+
+    for flip in (True, False):
+        calculation = _calculation(_variant(tmp_path, FLIP, flip))
+        nk = len(calculation.system.kpoints.weights)
+        npwx = getattr(calculation, "npwx", None) or calculation.basis.npwx
+        states = jnp.ones((2, nk, 4, npwx), dtype=complex)
+        if flip:
+            with pytest.raises(NotImplementedError, match="use_spinflip"):
+                atomic_projections(calculation, states, symmetrize=False)
+        else:
+            assert np.shape(atomic_projections(calculation, states)) == (2, nk, 6, 4)
+
+
 def test_the_two_channels_of_the_dos_are_each_half_the_total():
     dos = DensityOfStates(
         energies=np.linspace(0, 1, 5),

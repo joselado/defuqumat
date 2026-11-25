@@ -12007,8 +12007,10 @@ is `channel_basis` on the exit Gram, redone in every `momentum_weights` call (a 
 
 ## The collinear group with spin flips, `use_spinflip` (P185), against `pw.x` (CPU, this workstation, 2026-11-26)
 
-The NC rutile toy of P185 (`tests/data/qe/rutile-h-spinflip-labels.in`: H on the cation sites at +-0.8 and on
-the ligands at +-0.4, 12x12x8 bohr, `ecutwfc = 20`, Gaussian 0.005 Ry, 3x3x2), with `use_spinflip` true and
+The NC rutile toy of P185, one physical input in two spellings: `pw.x` runs
+`tests/data/qe/rutile-h-spinflip-labels.in` (`symmetry_with_labels`, since `pw.x` compares species by the
+first letter of the label) and defuqumat runs `tests/data/qe/rutile-h-spinflip.in` (the same atoms, one species
+per moment). H on the cation sites at +-0.8 and on the ligands at +-0.4, 12x12x8 bohr, `ecutwfc = 20`, Gaussian 0.005 Ry, 3x3x2), with `use_spinflip` true and
 false. Both codes on one core (core 1, a performance core; `OMP_NUM_THREADS=1`, the affinity set before JAX
 is imported), the machine quiet (load 1.2). `pw.x` 7.5 serial: the `electrons` wall time of its own report,
 the minimum of 3 runs. defuqumat: `run_scf` at `conv_thr = 1e-12`, one cold run untimed, then the minimum of
@@ -12021,6 +12023,6 @@ the minimum of 3 runs. defuqumat: `run_scf` at `conv_thr = 1e-12`, one cold run 
 
 This is a multi-k comparison on purpose, against the rule of single-k benchmarks, because what the switch
 changes is the k-count and nothing else: 8 to 6 points saves 22% in `pw.x` and 19% here, close to the 25%
-of the k-count. The cost of the flip in the symmetrisation itself (two averages of the density instead of
-one, and the swap in `becsum` and `ns`) does not show at this size. The ratio to `pw.x` is the usual one for
-a small NC cell. The memory strategy is QE's: the flips add one sign per operation, and no array grows.
+of the k-count. The k-counts are ours (`System.kpoints`); `pw.x` prints the same 6 and 8. The flip itself
+costs two averages of the density over the group instead of one (`_symmetrize_spin_flip`), not timed apart
+here. In memory the flips add one sign per operation, as in QE; no array is larger.

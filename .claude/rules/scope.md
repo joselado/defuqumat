@@ -36,7 +36,9 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   `Symmetries.spin_flipped`, never in `t_rev` (they do not reverse `k` and do not turn
   an axial vector), so a reader that does not know the field sees an ordinary
   operation, and every channel symmetriser must swap (density, `becsum`, `ns`) or
-  refuse. Only SCF, forces, stress, relax, bands, NSCF and DOS run with it.
+  refuse. Only SCF, forces, stress, relax, bands, NSCF and DOS run with it. The refusal of
+  the rest is in the `Calculator` wrapper and, below it, only in `atomic_projections`; a new
+  functional entry point that reads per-spin wedge sums must refuse a flipped group itself.
 - **Spin-orbit coupling** (P14): `noncolin` makes a wavefunction a two-component spinor of
   length `2 npwx`, so there is *one* Hamiltonian on a space twice as large rather than two
   Hamiltonians; `lspinorb` puts a fully-relativistic dataset's `j`-resolved projectors into
