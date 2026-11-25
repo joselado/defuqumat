@@ -12004,3 +12004,23 @@ columns agree with the old code to 1.6e-15 of their peak and `least_eigenvalue` 
 is `channel_basis` on the exit Gram, redone in every `momentum_weights` call (a quarter of the route at
 41 energies); it depends only on the exit plane and the eigenvalues, and hoisting it is an argument of
 `momentum_weights`, outside this change.
+
+## The collinear group with spin flips, `use_spinflip` (P185), against `pw.x` (CPU, this workstation, 2026-11-26)
+
+The NC rutile toy of P185 (`tests/data/qe/rutile-h-spinflip-labels.in`: H on the cation sites at +-0.8 and on
+the ligands at +-0.4, 12x12x8 bohr, `ecutwfc = 20`, Gaussian 0.005 Ry, 3x3x2), with `use_spinflip` true and
+false. Both codes on one core (core 1, a performance core; `OMP_NUM_THREADS=1`, the affinity set before JAX
+is imported), the machine quiet (load 1.2). `pw.x` 7.5 serial: the `electrons` wall time of its own report,
+the minimum of 3 runs. defuqumat: `run_scf` at `conv_thr = 1e-12`, one cold run untimed, then the minimum of
+3 warm runs. Both sides take 11 iterations in both arms, so the pair compares the same work.
+
+| `use_spinflip` | k-points (both spins) | `pw.x` electrons (s) | defuqumat SCF (s) | ratio |
+|---|---|---|---|---|
+| true | 6 | 1.860 | 3.549 | 1.91 |
+| false | 8 | 2.390 | 4.388 | 1.84 |
+
+This is a multi-k comparison on purpose, against the rule of single-k benchmarks, because what the switch
+changes is the k-count and nothing else: 8 to 6 points saves 22% in `pw.x` and 19% here, close to the 25%
+of the k-count. The cost of the flip in the symmetrisation itself (two averages of the density instead of
+one, and the swap in `becsum` and `ns`) does not show at this size. The ratio to `pw.x` is the usual one for
+a small NC cell. The memory strategy is QE's: the flips add one sign per operation, and no array grows.
