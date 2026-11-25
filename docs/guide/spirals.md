@@ -220,10 +220,15 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     A spiral with a meta-GGA works on a norm-conserving dataset with
     `noncollinear_gga = 'kubler'`, and each spinor component gives its kinetic
     energy density on its own sphere. Under `'grad_m'`, the default, and on a
-    PAW dataset it gives an error. DFT+U on a norm-conserving spiral works, and
-    the Hubbard projector of each spinor component is built on its own sphere.
-    On an ultrasoft or PAW spiral it gives an error, and so do the forces, the
-    stress and the first-order spin-orbit energy of a spiral with DFT+U. An
+    PAW dataset it gives an error. DFT+U on a spiral works, also on an
+    ultrasoft or PAW dataset, and the Hubbard projector of each spinor
+    component is built on its own sphere. On an ultrasoft or PAW dataset the
+    projector contains the overlap $S$, and $S$ is also taken on the sphere of
+    each component. On the oxygen chain with $U = 4$ eV on O-2p at
+    $\mathbf q = \mathbf b_3/4$, the energy agrees with the four-cell
+    supercell with the same $U$ to $1\times10^{-11}$ Ry for ultrasoft and to
+    $1.2\times10^{-10}$ Ry for PAW. The forces, the stress and the first-order
+    spin-orbit energy of a spiral with DFT+U give an error. An
     explicit `noncollinear_gga = 'grad_m'` gives an error on a collinear or
     unpolarized run and with a local functional such as LDA, which have nothing
     for it to change. These runs keep `'kubler'` by default. A `nosource` run
@@ -235,10 +240,14 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     moment, because the energy of the field is not part of the total energy.
     It also gives an error with a potential-only meta-GGA (`tb09`, `bj06`) and
     under `nosource`, because there the SCF does not minimise any energy. With
-    DFT+U on a norm-conserving spiral it works: the Hubbard projectors move
-    with $\mathbf q$, and the Hubbard energy is part of the energy we
-    differentiate. On a hydrogen chain with $U = 4$ eV it agrees with the slope
-    of two converged energies at $q \pm 0.01$ to $4\times10^{-6}$ Ry.
+    DFT+U it works: the Hubbard projectors move with $\mathbf q$, and the
+    Hubbard energy is part of the energy we differentiate. On a hydrogen chain
+    with $U = 4$ eV it agrees with the slope of two converged energies at
+    $q \pm 0.01$ to $4\times10^{-6}$ Ry. On the ultrasoft oxygen chain with
+    $U = 4$ eV the difference falls as $\delta^2$, to $3\times10^{-7}$ Ry at
+    $q \pm 0.0025$. On PAW it stops near $3\times10^{-6}$ Ry at
+    `ecutrho = 200` and falls to $5\times10^{-7}$ at `ecutrho = 400`, so it is the
+    dense grid, as for PAW without $U$.
     On large cells above `DEFUQUMAT_AUG_MAX_BYTES` the augmentation charge is
     kept as a radial table. $dE/d\mathbf q$ works there too. It agrees with the
     stored table to 4e-11 Ry per unit of $\mathbf q$.
