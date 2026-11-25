@@ -1,0 +1,75 @@
+[paw atomic] spiral SCF converged=True iters=21 E=-40.199717436180 E_U=1.029008e-01 t=36s
+ns shape (4, 1, 3, 3) max|ud| 0.3448308432040598 max|uu| 0.6756372209801883
+frozen-SCF whole -5.684e-14 chunked -5.684e-14
+grad whole   [-5.63784079e-10 -1.72005162e-09  5.24182952e-03]
+grad chunked [-5.63784084e-10 -1.72005165e-09  5.24182952e-03] diff 2.0816681711721685e-17
+[paw atomic] spiral SCF converged=True iters=21 E=-40.199717436180 E_U=1.029008e-01 t=25s
+ns shape (4, 1, 3, 3) max|ud| 0.3448308432040598 max|uu| 0.6756372209801883
+dE/dq_z 0.0052418295199287415
+delta=0.02: central diff 5.22886101e-03  minus gradient -1.297e-05
+delta=0.01: central diff 5.24060004e-03  minus gradient -1.229e-06
+[paw atomic] spiral SCF converged=True iters=21 E=-40.199717436180 E_U=1.029008e-01 t=27s
+ns shape (4, 1, 3, 3) max|ud| 0.3448308432040598 max|uu| 0.6756372209801883
+supercell converged=True iters=96 E_U/4=1.029006e-01 t=380s
+spiral - supercell/4 (no Ewald): 1.185e-10 Ry
+E_U spiral - supercell/4: 2.072e-07
+supercell ns shape (4, 4, 3, 3)
+max |ns_super - turned ns_spiral| = 6.897e-01
+opposite sense misses by 2.417e-05
+[paw ortho-atomic] spiral SCF converged=True iters=19 E=-40.203540193624 E_U=9.940785e-02 t=24s
+ns shape (4, 1, 3, 3) max|ud| 0.33654548056453837 max|uu| 0.6708042603115056
+supercell converged=True iters=56 E_U/4=9.940784e-02 t=228s
+spiral - supercell/4 (no Ewald): -1.591e-11 Ry
+E_U spiral - supercell/4: 6.249e-09
+supercell ns shape (4, 4, 3, 3)
+max |ns_super - turned ns_spiral| = 6.731e-01
+opposite sense misses by 1.909e-05
+[us ortho-atomic] spiral SCF converged=True iters=18 E=-31.393804868951 E_U=9.932148e-02 t=22s
+ns shape (4, 1, 3, 3) max|ud| 0.3365774935372979 max|uu| 0.6704215837453731
+frozen-SCF whole -1.421e-14 chunked -1.066e-14
+grad whole   [1.81438922e-10 1.01865844e-10 1.43273298e-02]
+grad chunked [1.81438923e-10 1.01865833e-10 1.43273298e-02] diff 5.898059818321144e-17
+[us atomic] spiral SCF converged=True iters=26 E=-31.390785870909 E_U=1.020764e-01 t=27s
+ns shape (4, 1, 3, 3) max|ud| 0.34392067248639757 max|uu| 0.6759055423009065
+supercell converged=True iters=128 E_U/4=1.020763e-01 t=433s
+spiral - supercell/4 (no Ewald): -7.429e-12 Ry
+E_U spiral - supercell/4: 5.608e-08
+supercell ns shape (4, 4, 3, 3)
+max |ns_super - turned ns_spiral| = 6.878e-01
+opposite sense misses by 2.848e-05
+us atomic True True dE=1.188e-11 dE_U=-8.568e-08
+us ortho-atomic True True dE=1.852e-11 dE_U=1.255e-07
+paw atomic True True dE=-1.547e-10 dE_U=-1.369e-07
+paw ortho-atomic True True dE=1.015e-10 dE_U=6.101e-09
+== electronic.py (control arm, PAW atomic, E - E_ewald of the spiral alone)
+right True -32.027508322229 E_U=1.029008e-01
+identity True -31.951361403914 E_U=1.800440e-01
+other True -31.973675931631 E_U=1.459837e-01
+== slope.py (conv_thr 1e-12, atomic), central difference minus gradient
+paw U dE/dq_z 0.005241025983231118
+  delta=0.02: diff-grad -1.2163e-05
+  delta=0.01: diff-grad -4.2580e-07
+  delta=0.005: diff-grad 2.5138e-06
+  delta=0.0025: diff-grad 3.2396e-06
+paw noU dE/dq_z 0.0011622484138781896
+  delta=0.02: diff-grad -4.4334e-06
+  delta=0.01: diff-grad -2.4985e-06
+  delta=0.005: diff-grad -2.0180e-06
+  delta=0.0025: diff-grad -1.8982e-06
+us U dE/dq_z 0.006817634974360653
+  delta=0.02: diff-grad -1.9837e-05
+  delta=0.01: diff-grad -4.9809e-06
+  delta=0.005: diff-grad -1.2611e-06
+  delta=0.0025: diff-grad -3.3107e-07
+us noU dE/dq_z 0.0031004342166366526
+  delta=0.02: diff-grad -7.7333e-06
+  delta=0.01: diff-grad -2.1207e-06
+  delta=0.005: diff-grad -7.1782e-07
+  delta=0.0025: diff-grad -3.6707e-07
+== slope_rho.py paw U 400.0
+paw U dE/dq_z 0.005240224385673472
+  delta=0.005: diff-grad -2.6324e-07
+  delta=0.0025: diff-grad 4.7032e-07
+== fr_guard.py (soc_scale = 0, lspinorb, spiral, U)
+Co.rel-pbe-nd-rrkjus.UPF built; spiral True soc_scale 0.0 max ud 0.0 max uu 0.37308954149692486
+Ni.rel-pbe-spn-kjpaw_psl.1.0.0.UPF built; spiral True soc_scale 0.0 max ud 0.0 max uu 0.2982504236228386
