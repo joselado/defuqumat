@@ -77,6 +77,7 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 - QE/Elk: QE y (`PW/src/new_ns.f90:168`, `(colin_mag==2) .AND. (t_rev(isym) == 1)`, also `new_nsb.f90:192`, `new_nsg.f90:306`).
 - Note: queue.md says QE has no collinear `t_rev`; sweep-core says it does. Read: QE 7.5 has the branch, so a `pw.x` reference (T4) is possible beside the identity.
 - Blocked, 2026-10-16: refusal kept, not merged (record only, `incompat/I16`); see `notes/incompat/I16.md`.
+- Closed 2026-11-25 (P185, branch `colin-mag-2`): the guard was unreachable, since a collinear group here was always `colin_mag = 1`; the whole regime is now in, behind `use_spinflip`, with the flip kept in `Symmetries.spin_flipped` and swapped in the density, `becsum` and `ns`. DFT+U on the rutile toy: 5.3e-14 Ry against the run without the flip, and `pw.x`'s offset of 1.3e-8 Ry the same with the flip on and off. The guard is now an internal check (a collinear group never carries `t_rev`).
 
 ### I22. Velocity operator and what is built on it (optical conductivity, effective mass, shift current, SHG) x spin spiral
 

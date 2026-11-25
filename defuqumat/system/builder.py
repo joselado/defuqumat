@@ -1479,6 +1479,21 @@ def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> Sys
     # (``input_parameters.f90:208``), read by ``input.f90`` at ``nspin = 2``
     # only; elsewhere it has no effect there and none here.
     spin_flip = nspin == 2 and _logical(pwin.get("control", "use_spinflip", False))
+    if _logical(pwin.get("control", "symmetry_with_labels", False)):
+        # ``pw.x`` then compares species by ``chem_symb`` (the label cut at its
+        # first digit), so ``Ni1`` and ``Ni2`` can be mapped onto each other.
+        # Here a symmetry maps a species onto itself only, and every
+        # per-species symmetriser (``becsum``, the Hubbard slots) is built on
+        # that; the group is a subgroup of ``pw.x``'s, so the result is the
+        # same at the cost of k-points, and the run says so.
+        warnings.warn(
+            "symmetry_with_labels = .true. is not implemented: each species "
+            "label is its own species for the symmetry search, so the group "
+            "can be smaller than pw.x's and the k-set larger. To keep the "
+            "operations between two sublattices of one element, give them one "
+            "species and their moments with a STARTING_MOMENTS card",
+            stacklevel=_stacklevel_outside_package(),
+        )
     efield = _efield(pwin)
     berry_field = _berry_field(pwin)
     if berry_field is not None and _is_automatic(pwin):

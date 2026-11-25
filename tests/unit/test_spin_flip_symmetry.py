@@ -90,6 +90,13 @@ def test_the_switch_is_off_by_default_and_read_only_at_nspin_2(tmp_path):
     assert system_from_file(unpolarized).spin_flip is False
 
 
+def test_species_labels_are_not_merged_and_the_run_says_so():
+    """``pw.x``'s labelled input runs on the subgroup here, with a warning."""
+    with pytest.warns(UserWarning, match="symmetry_with_labels"):
+        system = system_from_file(QE / "rutile-h-spinflip-labels.in")
+    assert system.symmetry_group().nsym == 8
+
+
 def test_a_ferromagnet_gains_no_flipped_operation():
     """``m_op = -m_org`` is never met by a pattern with one sign.
 

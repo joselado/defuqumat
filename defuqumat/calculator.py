@@ -3368,29 +3368,6 @@ POOL_AWARE = frozenset({"get_scf", "get_forces", "get_stress", "get_relax",
                         "get_bands", "get_nscf", "get_dos"})
 
 
-def _refused_under_pools(name, method):
-    import functools
-
-    from defuqumat.parallel import current_pools
-
-    @functools.wraps(method)
-    def guarded(self, *args, **kwargs):
-        if current_pools().size > 1:
-            raise NotImplementedError(
-                f"Calculator.{name} is not available with k-point pools yet "
-                f"(DEFUQUMAT_POOLS); only {', '.join(sorted(POOL_AWARE))} are. Run "
-                "it with DEFUQUMAT_POOLS unset, starting from a pooled ground "
-                "state's density if that helps.")
-        return method(self, *args, **kwargs)
-
-    return guarded
-
-
-for _name, _method in list(vars(Calculator).items()):
-    if (_name.startswith(("get_", "write_")) and inspect.isfunction(_method)
-            and _name not in POOL_AWARE):
-        setattr(Calculator, _name, _refused_under_pools(_name, _method))
-del _name, _method
 
 
 #: The facade methods that run on a collinear group with spin flips
@@ -3407,12 +3384,30 @@ SPIN_FLIP_AWARE = frozenset({"get_scf", "get_forces", "get_stress", "get_relax",
                              "get_bands", "get_nscf", "get_dos"})
 
 
-def _refused_under_spin_flip(name, method):
+def _guarded(name, method):
+    """One wrapper for both refusals, so a warning's ``stacklevel`` sees one frame.
+
+    ``name`` refuses under k-point pools unless it is in :data:`POOL_AWARE`,
+    and on a collinear group with spin flips unless it is in
+    :data:`SPIN_FLIP_AWARE`. The two checks share the wrapper because the
+    facade's warnings count the frames between them and the caller.
+    """
     import functools
+
+    from defuqumat.parallel import current_pools
+
+    pools_refuse = name not in POOL_AWARE
+    flips_refuse = name not in SPIN_FLIP_AWARE
 
     @functools.wraps(method)
     def guarded(self, *args, **kwargs):
-        system = getattr(self, "system", None)
+        if pools_refuse and current_pools().size > 1:
+            raise NotImplementedError(
+                f"Calculator.{name} is not available with k-point pools yet "
+                f"(DEFUQUMAT_POOLS); only {', '.join(sorted(POOL_AWARE))} are. Run "
+                "it with DEFUQUMAT_POOLS unset, starting from a pooled ground "
+                "state's density if that helps.")
+        system = getattr(self, "system", None) if flips_refuse else None
         if (system is not None and int(system.nspin) == 2
                 and getattr(system, "spin_flip", False)
                 and system.symmetry_group(nosym=system.nosym).spin_flip):
@@ -3429,8 +3424,8 @@ def _refused_under_spin_flip(name, method):
 
 for _name, _method in list(vars(Calculator).items()):
     if (_name.startswith(("get_", "write_")) and inspect.isfunction(_method)
-            and _name not in SPIN_FLIP_AWARE):
-        setattr(Calculator, _name, _refused_under_spin_flip(_name, _method))
+            and (_name not in POOL_AWARE or _name not in SPIN_FLIP_AWARE)):
+        setattr(Calculator, _name, _guarded(_name, _method))
 del _name, _method
 
 

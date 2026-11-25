@@ -131,6 +131,79 @@ we did not converge them in the k-mesh.
     --8<-- "magnetism_spin_density/plot.py"
     ```
 
+## An altermagnet: operations that swap the spins
+
+What is the symmetry group of a collinear antiferromagnet? Some operations of the
+crystal keep each moment in place. Others carry the up sublattice onto the down
+sublattice, so they are symmetries only together with a swap of the two spin
+channels. By default the code drops the second kind, as `pw.x` does. With
+`use_spinflip = .true.` in `&control` it keeps them, and it swaps $n_\uparrow$
+and $n_\downarrow$ on them wherever it symmetrizes. This is `pw.x`'s
+`colin_mag = 2`, and Elk keeps these operations too, as spin rotations.
+
+When does this matter? If the two sublattices are related by a translation, as
+in NiO, the extra operations have the same rotations, and the k-points do not
+change. In an altermagnet the sublattices are related by a rotation. Then the
+extra operations reduce the k-points, and they also say something about the
+bands: the up band at $\mathbf k$ equals the down band at the rotated point
+$C\mathbf k$, while at $\mathbf k$ itself the two channels are split. This spin
+splitting with zero net moment is what spin-resolved ARPES looks for in
+altermagnets. We take a rutile toy: hydrogen on the two cation sites with
+opposite moments, and hydrogen on the four ligand sites. The two cation sites
+are related by a four-fold rotation followed by a half translation.
+
+```python
+import numpy as np
+from defuqumat import Calculator
+from defuqumat.system.kpoints import KPoints
+
+bohr = 0.529177210903          # angstrom
+u = 0.3
+atoms = [("H", (0.0, 0.0, 0.0), 0.8), ("H", (0.5, 0.5, 0.5), -0.8),
+         ("H", (u, u, 0.0), 0.4), ("H", (1 - u, 1 - u, 0.0), 0.4),
+         ("H", (0.5 + u, 0.5 - u, 0.5), -0.4), ("H", (0.5 - u, 0.5 + u, 0.5), -0.4)]
+
+def rutile(flip):
+    return Calculator.from_keywords(
+        lattice=np.diag([12.0, 12.0, 8.0]) * bohr, atoms=atoms,
+        pseudos={"H": "H.pz-vbc.UPF"}, ecut=272.1, kmesh=(3, 3, 2),
+        smearing=0.068, spin="collinear",
+        qe={"control": {"use_spinflip": flip}, "electrons": {"conv_thr": 1e-12}},
+        pseudo_dir="tests/data/pseudo")
+
+for flip in (False, True):
+    calc = rutile(flip)
+    scf = calc.get_scf()
+    group = calc.system.symmetry_group()
+    print(f"use_spinflip={flip}: {group.nsym} operations, "
+          f"{len(calc.system.kpoints.weights) // 2} k-points per spin, "
+          f"E = {scf.total_energy:.10f} Ry")
+
+# k = (1/4, 1/8, 0) and its image under the four-fold rotation, (-1/8, 1/4, 0)
+points = KPoints.from_crystal(np.array([[0.25, 0.125, 0.0], [-0.125, 0.25, 0.0]]),
+                              np.array([1.0, 1.0]), calc.system.cell)
+bands = calc.get_bands(points)
+e = np.asarray(bands.eigenvalues_by_spin)[:, :, 0] * 13.605693       # eV, lowest band
+print(f"k : up {e[0, 0]:.4f}  down {e[1, 0]:.4f} eV")
+print(f"Ck: up {e[0, 1]:.4f}  down {e[1, 1]:.4f} eV")
+```
+
+```
+use_spinflip=False: 8 operations, 4 k-points per spin, E = -5.6874746662 Ry
+use_spinflip=True: 16 operations, 3 k-points per spin, E = -5.6874746662 Ry
+k : up -7.3769  down -7.4481 eV
+Ck: up -7.4481  down -7.3769 eV
+```
+
+The group doubles and the k-set shrinks, and the energy stays the same, as it
+must. `pw.x` gives the same counts on this cell, and its energy agrees to the
+eight digits it prints. The last two lines show the altermagnet. At
+$\mathbf k = (1/4, 1/8, 0)$ the two channels are 71 meV apart, and at the
+rotated point the two values are exchanged. Note that the moments are written
+per atom on one species. `pw.x` needs two species and
+`symmetry_with_labels = .true.` for the same group, and labels are not
+implemented here.
+
 ## Noncollinear magnetism
 
 We now let the moments point in any direction. With `noncolin = .true.` the
@@ -367,9 +440,22 @@ what we read is the torque on each site.
     = 'adaptive'` with `mixing_beta = 0.05` is what Elk uses.
 
     In a collinear run, a symmetry operation that reverses every moment is a
-    symmetry only when combined with time reversal. The code drops these
-    operations, as `pw.x` does with `colin_mag = 1`, which gives the same result at the
-    cost of more k-points. The symmetry group comes from the input and not from
+    symmetry only when combined with a swap of the two spin channels. By default
+    the code drops these operations, as `pw.x` does with `colin_mag = 1`. This
+    gives the same result at the cost of more k-points. With `use_spinflip =
+    .true.` in `&control` the code keeps them and swaps the channels, as `pw.x`
+    does with the same keyword (`colin_mag = 2`). This saves k-points only in an
+    altermagnet, where the two sublattices are related by a rotation and not by a
+    translation or by inversion. On a rutile test cell the group goes from 8 to
+    16 operations and the 3x3x2 grid from 4 to 3 points per spin, as in `pw.x`,
+    and the energy is the same to 4e-15 Ry. Ultrasoft, PAW and DFT+U run in this
+    mode. The SCF, forces, stress, relaxation, bands, NSCF and DOS are available.
+    The spin-resolved DOS is given as two equal halves of the total, which is
+    exact for this group. Every other `Calculator` method gives an error, and so
+    do `tot_magnetization`, a constrained moment and tetrahedra. `pw.x` needs
+    `symmetry_with_labels = .true.` to see the two sublattices of one element as
+    one species. Here you write the moments per atom on one species with a
+    `STARTING_MOMENTS` card, and labels are not implemented. The symmetry group comes from the input and not from
     the density, so a texture that you pass only in `starting_density` is
     averaged away. The code warns when symmetrization changes such a starting
     density by more than $10^{-3}$ of its size. Give the texture as a
