@@ -1,0 +1,47 @@
+! pw.x 7.5 serial on the workstation, 2026-11-25; pseudo_dir and outdir were absolute paths there.
+! The pw.x form of rutile-h-spinflip.in: the per-atom moments as four labelled species
+! of one element, which symmetry_with_labels compares by chem_symb.
+&control
+  calculation = 'scf'
+  prefix = 'rh'
+  tprnfor = .true.
+  tstress = .true.
+  symmetry_with_labels = .true.
+  use_spinflip = .true.
+/
+&system
+  ibrav = 0, nat = 6, ntyp = 4
+  ecutwfc = 20.0
+  nspin = 2
+  starting_magnetization(1) = 0.8
+  starting_magnetization(2) = -0.8
+  starting_magnetization(3) = 0.4
+  starting_magnetization(4) = -0.4
+  occupations = 'smearing', smearing = 'gaussian', degauss = 0.005
+/
+&electrons
+  conv_thr = 1e-12
+/
+ATOMIC_SPECIES
+H1 1.008 H.pz-vbc.UPF
+H2 1.008 H.pz-vbc.UPF
+H3 1.008 H.pz-vbc.UPF
+H4 1.008 H.pz-vbc.UPF
+CELL_PARAMETERS bohr
+ 12.0 0.0 0.0
+ 0.0 12.0 0.0
+ 0.0 0.0 8.0
+ATOMIC_POSITIONS crystal
+H1 0.0 0.0 0.0
+H2 0.5 0.5 0.5
+H3 0.3 0.3 0.0
+H3 0.7 0.7 0.0
+H4 0.8 0.2 0.5
+H4 0.2 0.8 0.5
+HUBBARD (atomic)
+U H1-1s 4.0
+U H2-1s 4.0
+U H3-1s 4.0
+U H4-1s 4.0
+K_POINTS automatic
+3 3 2 0 0 0

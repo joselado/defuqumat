@@ -3393,6 +3393,47 @@ for _name, _method in list(vars(Calculator).items()):
 del _name, _method
 
 
+#: The facade methods that run on a collinear group with spin flips
+#: (``use_spinflip``, QE's ``colin_mag = 2``): the ground state, whose density
+#: is symmetrised with the swap; the force, the stress and the relaxations,
+#: which are sums over both channels and turn as ordinary polar objects under
+#: a flipped operation; the band structure on a path, which reads no wedge;
+#: the NSCF run; and the density of states, whose two channels are put back
+#: as halves of the total (:func:`~defuqumat.workflows.dos.run_dos`). Every
+#: other ``get_*`` and ``write_*`` refuses by name, since each reads one
+#: channel's sum over the wedge, or symmetrises a per-atom object of one
+#: channel, without the swap.
+SPIN_FLIP_AWARE = frozenset({"get_scf", "get_forces", "get_stress", "get_relax",
+                             "get_bands", "get_nscf", "get_dos"})
+
+
+def _refused_under_spin_flip(name, method):
+    import functools
+
+    @functools.wraps(method)
+    def guarded(self, *args, **kwargs):
+        system = getattr(self, "system", None)
+        if (system is not None and int(system.nspin) == 2
+                and getattr(system, "spin_flip", False)
+                and system.symmetry_group(nosym=system.nosym).spin_flip):
+            raise NotImplementedError(
+                f"Calculator.{name} is not implemented with use_spinflip = "
+                f".true. on a group that swaps the spins; only "
+                f"{', '.join(sorted(SPIN_FLIP_AWARE))} are. Run it with "
+                "use_spinflip = .false., which drops those operations and "
+                "costs only k-points.")
+        return method(self, *args, **kwargs)
+
+    return guarded
+
+
+for _name, _method in list(vars(Calculator).items()):
+    if (_name.startswith(("get_", "write_")) and inspect.isfunction(_method)
+            and _name not in SPIN_FLIP_AWARE):
+        setattr(Calculator, _name, _refused_under_spin_flip(_name, _method))
+del _name, _method
+
+
 def _magnetic_bands_door(calc, nbnd, scf, chern, local_only, conv_thr):
     """The checks of :meth:`Calculator.get_magnetic_bands` that need no ground state.
 

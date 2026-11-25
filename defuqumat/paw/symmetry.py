@@ -134,9 +134,11 @@ class BecsumSymmetry:
     of the executable (`OPEN.md` Part I item 2).
     """
 
-    __slots__ = ("operators", "mapping", "species_atoms", "nsym", "rotations")
+    __slots__ = ("operators", "mapping", "species_atoms", "nsym", "rotations",
+                 "spin_signs")
 
-    def __init__(self, operators, mapping, species_atoms, nsym, rotations=None):
+    def __init__(self, operators, mapping, species_atoms, nsym, rotations=None,
+                 spin_signs=None):
         self.operators = operators
         self.mapping = mapping
         self.species_atoms = species_atoms
@@ -144,6 +146,16 @@ class BecsumSymmetry:
         #: ``(nsym, 3, 3)`` signed cartesian rotations, or ``None`` when the
         #: spin channel is a spectator. Present only for ``nspin_mag = 4``.
         self.rotations = rotations
+        #: ``(nsym,)`` of ``+-1``, ``-1`` on an operation that swaps the two
+        #: collinear channels (``use_spinflip``, QE's ``colin_mag = 2``), or
+        #: ``None`` when none does. Present only for ``nspin_mag = 2``.
+        self.spin_signs = spin_signs
+
+    def _require_no_spin_flip(self, what: str) -> None:
+        if self.spin_signs is not None:
+            raise NotImplementedError(
+                f"{what} of becsum is not implemented on a collinear group "
+                "whose operations swap the spins (use_spinflip = .true.)")
 
     def apply(self, becsum: tuple) -> tuple:
         """The symmetrised ``becsum``, in the same per-species layout."""
@@ -166,6 +178,25 @@ class BecsumSymmetry:
             # to the spin index -- QE's PAW_symmetrize loops over ``is`` outside
             # everything else.
             gathered = values[:, sources]  # (nspin, nsym, nat_t, nh, nh)
+            if self.spin_signs is not None:
+                # ``PAW_symmetrize`` under ``colin_mag = 2``
+                # (``paw_symmetry.f90:130``) takes the other channel, ``is2 =
+                # 3 - is``, on an operation with ``t_rev = 1``. Written on the
+                # sum and the difference of the channels that is one sign per
+                # operation on the difference, as for the density.
+                charge = jnp.einsum(
+                    "sik,sjl,snkl->nij", operator, operator,
+                    gathered[0] + gathered[1],
+                )
+                magnetization = jnp.einsum(
+                    "sik,sjl,s,snkl->nij", operator, operator,
+                    jnp.asarray(self.spin_signs, dtype=gathered.dtype),
+                    gathered[0] - gathered[1],
+                )
+                out.append(jnp.stack([
+                    0.5 * (charge + magnetization), 0.5 * (charge - magnetization),
+                ]) / self.nsym)
+                continue
             if self.rotations is None:
                 out.append(
                     jnp.einsum(
@@ -214,6 +245,7 @@ class BecsumSymmetry:
             rotations: ``(nsym, 3, 3)`` cartesian, unsigned
                 (:func:`~defuqumat.system.symmetry.cartesian_rotations`).
         """
+        self._require_no_spin_flip("the directional symmetrisation")
         if self.nsym <= 1:
             return becsum
         rotations = jnp.asarray(rotations)
@@ -250,6 +282,7 @@ class BecsumSymmetry:
             rotations: ``(nsym, 3, 3)`` cartesian, unsigned -- a strain is built
                 from two polar vectors and carries no sign of its own.
         """
+        self._require_no_spin_flip("the strain symmetrisation")
         if self.nsym <= 1:
             return becsum
         rotations = jnp.asarray(rotations)
@@ -300,6 +333,7 @@ class BecsumSymmetry:
                 here for a partial stack; the ``becsum`` atoms are permuted by
                 this object's own full table.
         """
+        self._require_no_spin_flip("the displacement symmetrisation")
         if self.nsym <= 1:
             return becsum
         rotations = jnp.asarray(rotations)
@@ -414,5 +448,9 @@ def build_becsum_symmetry(
                 * cartesian_rotations(cell, symmetries)
             )
             if nspin_mag == 4 else None
+        ),
+        spin_signs=(
+            np.where(symmetries.spin_flip_array() == 1, -1.0, 1.0)
+            if nspin_mag == 2 and symmetries.spin_flip else None
         ),
     )

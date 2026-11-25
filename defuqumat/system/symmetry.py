@@ -111,10 +111,35 @@ class Symmetries(eqx.Module):
     #: reversal, 0 otherwise. Empty means "none of them", which is the case for
     #: every nonmagnetic run; see :func:`magnetic_symmetries`.
     time_reversed: tuple = eqx.field(static=True, default=())
+    #: The collinear counterpart of ``t_rev`` (QE's ``colin_mag = 2``): 1 where
+    #: the operation is a symmetry of an ``nspin = 2`` run only together with
+    #: swapping the two spin channels, 0 otherwise; empty means none. It is a
+    #: field of its own rather than ``time_reversed`` because the two act on
+    #: different things: a noncollinear ``t_rev`` sends ``k`` to ``-k`` and
+    #: turns an axial vector, while a collinear spin flip leaves ``k`` and
+    #: every spatial object alone and exchanges ``up`` with ``down``
+    #: (``kpoint_grid.f90:104`` flips ``k`` only ``IF (t_rev(ns)==1 .AND.
+    #: colin_mag < 2)``). Everything that reads ``time_reversed`` therefore
+    #: sees such an operation as an ordinary one, which is right for the
+    #: k-set and for a charge, and wrong for anything carrying a spin index --
+    #: which is why each such reader either swaps on this field or refuses a
+    #: group that has it (:attr:`spin_flip`).
+    spin_flipped: tuple = eqx.field(static=True, default=())
 
     @property
     def nsym(self) -> int:
         return len(self.rotations)
+
+    @property
+    def spin_flip(self) -> bool:
+        """Whether any operation swaps the two collinear spin channels."""
+        return any(self.spin_flipped)
+
+    def spin_flip_array(self) -> np.ndarray:
+        """``(nsym,)`` of 0/1, zeros when no operation swaps the channels."""
+        if not self.spin_flipped:
+            return np.zeros(self.nsym, dtype=int)
+        return np.array(self.spin_flipped, dtype=int)
 
     @property
     def magnetic(self) -> bool:
@@ -515,7 +540,7 @@ def magnetic_symmetries(
 
 def collinear_symmetries(
     cell: Cell, structure: Structure, symmetries: Symmetries, moments: np.ndarray,
-    fields=None,
+    fields=None, spin_flip: bool = False, uniform_field: float = 0.0,
 ) -> Symmetries:
     """``sgam_at_collin``: the same filter for ``nspin = 2``, on a *scalar*.
 
@@ -531,14 +556,23 @@ def collinear_symmetries(
     ``m_org(na) = m_loc(3,na)``, permute it with ``irt``, and keep the
     operation when the permuted pattern equals the original.
 
-    **Time-reversed operations are discarded rather than kept**, which is QE's
-    own ``colin_mag = 1`` branch and not an invention. An operation that sends
+    **Time-reversed operations are discarded rather than kept by default**,
+    which is QE's own ``colin_mag = 1`` branch and not an invention. An operation that sends
     every moment to minus itself is a symmetry of the crystal followed by time
     reversal, and using it means *swapping the two spin channels* while
     symmetrising -- which the density symmetriser here does not do. Discarding
     them leaves a subgroup of the true magnetic group: correct, and paid for in
-    k-points rather than in physics. Keeping them (``colin_mag = 2``) needs
-    ``t_rev`` implemented as a channel swap and is the larger piece of work.
+    k-points rather than in physics. ``spin_flip=True`` keeps them
+    (``colin_mag = 2``, ``pw.x``'s ``use_spinflip``), marked in
+    :attr:`Symmetries.spin_flipped`; the density symmetriser swaps the two
+    channels on them, and every other reader of a collinear group either swaps
+    too or refuses such a group (:attr:`Symmetries.spin_flip`). The k-set is
+    reduced with them as ordinary operations, since ``k`` is not reversed.
+    They buy k-points only where the flipped operations bring a rotation the
+    unflipped subgroup lacks even with ``k -> -k``, which is the altermagnet
+    (rutile ``MnF2``: Laue class ``4/mmm`` against ``mmm``); where the two
+    sublattices are related by a translation (``NiO``, a CsCl-type cell) the
+    k-set is the same.
 
     Why this exists at all: without it a one-species antiferromagnet keeps the
     operation carrying sublattice A onto sublattice B, and the symmetriser then
@@ -601,17 +635,38 @@ def collinear_symmetries(
             patterns.append((field_z / largest, _MAGNETIC_TOLERANCE))
     if not patterns:
         return symmetries
+    if spin_flip and abs(float(uniform_field)) >= _VANISHING_FIELD:
+        # A uniform ``B_field(3)`` is the same number on every site, so it
+        # cannot cut a permutation, but it is odd under the spin flip: an
+        # operation kept with the flip would need ``-b = b``. Carried as one
+        # more pattern, it removes every flipped operation and nothing else.
+        patterns.append((np.ones(structure.nat), _MAGNETIC_TOLERANCE))
     mapping = atom_mapping(cell, structure, symmetries)
 
-    kept, translations = [], []
+    kept, translations, flipped = [], [], []
     for s in range(symmetries.nsym):
         if all(
             np.all(np.abs(values[mapping[s]] - values) < tolerance)
             for values, tolerance in patterns
         ):
-            kept.append(symmetries.rotations[s])
-            translations.append(symmetries.translations[s])
-    return Symmetries(rotations=tuple(kept), translations=tuple(translations))
+            flip = 0
+        elif spin_flip and all(
+            np.all(np.abs(values[mapping[s]] + values) < tolerance)
+            for values, tolerance in patterns
+        ):
+            # ``sgam_at_collin:767-770`` under ``colin_mag = 2``: every
+            # pattern goes to minus itself under one choice of the flip, the
+            # moments and the per-atom fields together.
+            flip = 1
+        else:
+            continue
+        kept.append(symmetries.rotations[s])
+        translations.append(symmetries.translations[s])
+        flipped.append(flip)
+    return Symmetries(
+        rotations=tuple(kept), translations=tuple(translations),
+        spin_flipped=tuple(flipped) if any(flipped) else (),
+    )
 
 
 def orientation_free_symmetries(symmetries: Symmetries) -> Symmetries:

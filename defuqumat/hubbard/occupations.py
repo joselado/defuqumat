@@ -205,12 +205,12 @@ class NsSymmetry:
 
     __slots__ = (
         "operators", "sources", "slots", "ldims", "nsym", "shape", "spin",
-        "time_reversed", "kramers",
+        "time_reversed", "kramers", "spin_flipped",
     )
 
     def __init__(
         self, operators, sources, slots, ldims, nsym, shape, spin=None,
-        time_reversed=None, kramers=False,
+        time_reversed=None, kramers=False, spin_flipped=None,
     ):
         self.operators = operators
         self.sources = sources
@@ -221,6 +221,9 @@ class NsSymmetry:
         self.spin = spin
         self.time_reversed = time_reversed
         self.kramers = bool(kramers)
+        #: ``(nsym,)`` booleans, ``True`` on an operation that swaps the two
+        #: collinear channels (``use_spinflip``), or ``None`` when none does.
+        self.spin_flipped = spin_flipped
 
     def apply(self, ns: jnp.ndarray) -> jnp.ndarray:
         """The symmetrised occupation matrix, same shape as the input."""
@@ -257,6 +260,12 @@ class NsSymmetry:
             block = ns[:, slots, :ldim, :ldim]  # (ncomp, ngroup, ldim, ldim)
             gathered = block[:, sources]  # (ncomp, nsym, ngroup, ldim, ldim)
             if self.spin is None:
+                if self.spin_flipped is not None:
+                    # ``new_ns.f90:168``: ``is2 = 3 - is`` on an operation
+                    # with ``t_rev = 1`` under ``colin_mag = 2``, the other
+                    # channel's matrix on the image atom.
+                    mask = self.spin_flipped.reshape(1, -1, 1, 1, 1)
+                    gathered = jnp.where(mask, gathered[::-1], gathered)
                 averaged = jnp.einsum(
                     "sikjl,zsnkl->znij", operator, gathered
                 ) / self.nsym
@@ -329,14 +338,12 @@ def build_ns_symmetry(setup, cell, structure, symmetries,
     which is rho's law, and that is only visible when ``ns`` has spin-flip
     blocks with an orbital structure, which spin-orbit coupling gives it.
 
-    **Collinear time reversal is not handled.** ``new_ns`` flips the spin index
-    of an operation that is a symmetry only together with time reversal
-    (``colin_mag == 2``, ``t_rev(isym) == 1``). No such operation can appear in
-    the benchmarks this is validated against -- their two magnetic sublattices
-    are different *species*, so nothing maps one to the other -- and building
-    the branch without a case that exercises it would be writing untested code.
-    A run whose symmetry group carries ``t_rev`` is refused where the setup is
-    built rather than silently symmetrised without the flip. **The spinor branch
+    **Collinear time reversal is the channel swap** of ``new_ns``
+    (``colin_mag == 2``, ``t_rev(isym) == 1``: ``is2 = 3 - is``), taken on the
+    operations :attr:`~defuqumat.system.symmetry.Symmetries.spin_flipped`
+    marks, which a collinear group carries only under ``use_spinflip``. Without
+    it the collinear filter drops those operations (``colin_mag = 1``), so the
+    branch is never needed there. **The spinor branch
     has no such hole**: ``spin_rotations`` carries the ``i sigma_y D*`` twist a
     time-reversed operation needs, because a spinor ``ns`` keeps both spin
     indices and the twist acts on them rather than permuting two channels.
@@ -401,6 +408,9 @@ def build_ns_symmetry(setup, cell, structure, symmetries,
         time_reversed = jnp.asarray(
             np.asarray(symmetries.t_rev_array()) == 1
         )
+    spin_flipped = None
+    if not setup.noncolin and symmetries.spin_flip:
+        spin_flipped = jnp.asarray(symmetries.spin_flip_array() == 1)
 
     return NsSymmetry(
         operators=tuple(operators),
@@ -412,6 +422,7 @@ def build_ns_symmetry(setup, cell, structure, symmetries,
         spin=spin,
         time_reversed=time_reversed,
         kramers=kramers,
+        spin_flipped=spin_flipped,
     )
 
 
