@@ -2248,6 +2248,25 @@ class SCFResult:
                           strict=strict)
 
 
+def spinor_s_psi(psi, vkb, mask, qq_so) -> jnp.ndarray:
+    """``S|psi>`` for ``(..., 2 npwx)`` spinors at one k-point (``s_psi_nc``).
+
+    ``vkb`` is that k-point's ``(npwx, nkb)`` projectors and ``mask`` its
+    sphere. Written as a function of them rather than of a row index so that
+    a caller holding projectors of its own -- the chunked ``dE/dq`` of a
+    spiral, whose ``vkb`` is rebuilt at a traced ``q`` on a chunk of rows
+    (:mod:`defuqumat.forces.spiral`) -- applies the same operator.
+    """
+    npwx = vkb.shape[0]
+    components = jnp.where(
+        mask, psi.reshape(psi.shape[:-1] + (2, npwx)), 0.0
+    )
+    becp = jnp.einsum("gk,...ag->...ak", vkb.conj(), components)
+    becq = jnp.einsum("abij,...bj->...ai", qq_so.astype(vkb.dtype), becp)
+    result = components + jnp.einsum("gk,...ak->...ag", vkb, becq)
+    return jnp.where(mask, result, 0.0).reshape(psi.shape)
+
+
 def _spin_block_diagonal(per_atom) -> np.ndarray:
     """Per-atom ``(nh, nh, 2, 2)`` blocks -> one ``(2, 2, nkb, nkb)`` matrix.
 
@@ -3404,18 +3423,22 @@ class Calculation:
             return
 
         setup = self.hubbard
-        if self.spiral and self.is_ultrasoft:
-            # A norm-conserving spiral's ``wfcU`` is built on both spheres
-            # (:meth:`_build_hubbard_projectors`). An augmented one would need
-            # ``S`` on each sphere inside the orthogonalisation, whose row index
-            # here is the doubled list's, and has no check.
-            raise NotImplementedError(
-                "DFT+U together with an ultrasoft or PAW spin spiral is not "
-                "implemented: the norm-conserving spiral is (each spinor "
-                "component's Hubbard projector built on its own sphere), but "
-                "the augmented one needs S on each sphere in the "
-                "orthogonalisation and has no check"
-            )
+        if self.spiral and self.qq_so is not None:
+            # An augmented spiral's ``wfcU`` is spliced from two rows of the
+            # doubled list (:meth:`_build_hubbard_projectors`), and the splice
+            # is exact only while ``S`` is diagonal in the spinor index: then
+            # the up half of row ``ik`` has been orthogonalised with ``S`` at
+            # ``k + q/2`` alone and the down half of row ``nk + ik`` with ``S``
+            # at ``k - q/2`` alone. A spin off-diagonal ``qq_so`` would pair the
+            # two halves through one sphere, which no spiral state does.
+            qq = np.asarray(self.qq_so)
+            if np.abs(qq[0, 1]).max(initial=0.0) or np.abs(qq[1, 0]).max(initial=0.0):
+                raise NotImplementedError(
+                    "DFT+U on an ultrasoft or PAW spin spiral needs an overlap "
+                    "S diagonal in spin (no spin-orbit coupling in qq_so): the "
+                    "Hubbard projector of each spinor component is built with S "
+                    "on its own sphere"
+                )
         if (
             not self.noncolin
             and use_symmetry
@@ -3517,18 +3540,8 @@ class Calculation:
         """
         if self.qq_so is None:
             return psi
-        vkb = self.projectors.at_k(ik)  # one k-point's, built when lazy
-        npwx = self.basis.npwx
-        mask = self.basis.planewaves.mask[ik]
-        components = jnp.where(
-            mask, psi.reshape(psi.shape[:-1] + (2, npwx)), 0.0
-        )
-        becp = jnp.einsum("gk,...ag->...ak", vkb.conj(), components)
-        becq = jnp.einsum(
-            "abij,...bj->...ai", self.qq_so.astype(vkb.dtype), becp
-        )
-        result = components + jnp.einsum("gk,...ak->...ag", vkb, becq)
-        return jnp.where(mask, result, 0.0).reshape(psi.shape)
+        return spinor_s_psi(psi, self.projectors.at_k(ik),  # built when lazy
+                            self.basis.planewaves.mask[ik], self.qq_so)
 
     def _build_hubbard_projectors(self, kcart=None) -> jnp.ndarray:
         """``wfcU`` at every k-point of this calculation.
@@ -3558,8 +3571,13 @@ class Calculation:
         # row ``ik`` laid beside the down half of row ``nk + ik``. A pure-up
         # column has nothing in its down half and the reverse, so nothing is
         # lost in the splice, and the Löwdin orthogonalisation of each row is
-        # block diagonal in spin (``S = 1`` on a norm-conserving dataset), so
-        # each half is orthogonalised in its own sphere. The site matrix ``ns``
+        # block diagonal in spin, so each half is orthogonalised in its own
+        # sphere. That holds for an ultrasoft or PAW dataset too, because ``S``
+        # is diagonal in the spinor index on a spiral (``_setup_hubbard``
+        # checks it): the up half of row ``ik`` is ``S phi`` with the
+        # projectors at ``k + q/2`` and the down half of row ``nk + ik`` with
+        # those at ``k - q/2``, which is the ``S`` each component of a spiral
+        # state meets in the Hamiltonian. The site matrix ``ns``
         # it measures is the laboratory one of the atoms in the home cell,
         # which the rotationally invariant energy needs no frame for.
         nk = self.system.kpoints.nk

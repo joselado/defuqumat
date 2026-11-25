@@ -92,14 +92,17 @@ held in host memory by ``memory_mode = 'memory'`` never crosses to the device
 whole.
 
 **DFT+U is carried, through the Hubbard projectors on the shifted spheres.**
-A norm-conserving spiral's ``wfcU`` is built at ``k + q/2`` for the up
-component and ``k - q/2`` for the down (I28), so the occupation matrix the
-frozen states measure moves with ``q`` exactly as ``vkb`` does, and
-``E_U[ns(q)]`` is one more term of the frozen energy. It is quadratic in ``ns``
-and ``ns`` is a sum over k, so the chunked route treats it as the augmented one
-treats ``becsum``: the energy is taken once at the whole ``ns`` and its
-gradient pulled back through each chunk's (audit 2026-11-20b #1, where it was
-missing and the gradient came back without it).
+A spiral's ``wfcU`` is built at ``k + q/2`` for the up component and
+``k - q/2`` for the down (I28), so the occupation matrix the frozen states
+measure moves with ``q`` exactly as ``vkb`` does, and ``E_U[ns(q)]`` is one
+more term of the frozen energy. It is quadratic in ``ns`` and ``ns`` is a sum
+over k, so the chunked route treats it as the augmented one treats ``becsum``:
+the energy is taken once at the whole ``ns`` and its gradient pulled back
+through each chunk's (audit 2026-11-20b #1, where it was missing and the
+gradient came back without it). On an ultrasoft or PAW dataset (P184)
+``wfcU = O^{-1/2} S phi`` carries ``q`` through ``S`` as well, so a chunk
+builds ``S`` from its own ``vkb`` at the traced ``q``, and the augmented route
+pulls ``dE_glob/db`` and ``dE_U/dns`` back in one walk.
 
 **A magnetic field or a constrained moment is refused rather than corrected.**
 The field's own energy is deliberately outside the reported total
@@ -126,6 +129,7 @@ from defuqumat.hubbard.energy import hubbard_energy
 from defuqumat.hubbard.occupations import occupation_matrix
 from defuqumat.hubbard.projectors import build_hubbard_projectors
 from defuqumat.pseudo.projectors import build_projector_core
+from defuqumat.scf.driver import spinor_s_psi
 from defuqumat.scf.potential import total_charge
 from defuqumat.system.spiral import spiral_kcart
 
@@ -312,28 +316,42 @@ def q_dependent_energy(calculation, q_crystal, psi, weights, eigenvalues, rows,
         eigenvalues, m,
     )
     energy = _kinetic_energy(psi, state_kinetic, weights) + nonlocal_ - overlap
+    extras = ()
+    if with_becsum:
+        # ``_noncollinear_becsum``'s own contraction, on this chunk's
+        # projectors. The spin-orbit coefficients it applies carry no ``q``;
+        # only ``vkb`` does.
+        extras += (calculation._noncollinear_becsum(psi, weights, projectors.vkb),)
     if with_ns:
-        return energy, _chunk_occupation_matrix(
-            calculation, sub, kcart, psi, weights)
-    if not with_becsum:
-        return energy
-    # ``_noncollinear_becsum``'s own contraction, on this chunk's projectors.
-    # The spin-orbit coefficients it applies carry no ``q``; only ``vkb`` does.
-    return energy, calculation._noncollinear_becsum(psi, weights, projectors.vkb)
+        extras += (_chunk_occupation_matrix(
+            calculation, sub, kcart, psi, weights, projectors.vkb),)
+    return (energy,) + extras if extras else energy
 
 
-def _chunk_occupation_matrix(calculation, sub, kcart, psi, weights):
+def _chunk_occupation_matrix(calculation, sub, kcart, psi, weights, vkb):
     """One chunk's raw ``ns`` at the traced ``kcart``, unsymmetrised.
 
     The Hubbard projectors of the chunk's ``2 m`` rows, built on the selected
     sub-basis exactly as :meth:`~defuqumat.scf.driver.Calculation.
     _build_hubbard_projectors` builds the whole set, and spliced the same way:
     the up half of row ``i`` beside the down half of row ``m + i``.
+
+    ``vkb`` is the chunk's own ``(2 m, npwx, nkb)`` projectors at the traced
+    ``kcart``, and it is what ``S`` inside ``wfcU = O^{-1/2} S phi`` is built
+    from on an ultrasoft or PAW dataset. The calculation's own overlap would be
+    wrong twice here: it indexes the whole doubled list where ``i`` is a row of
+    the chunk, and its ``vkb`` is the one at the calculation's ``q``, so ``S``
+    would carry no ``dS/dq``.
     """
+    if calculation.qq_so is None:
+        apply_s = _identity_overlap
+    else:
+        def apply_s(phi, i):
+            return spinor_s_psi(phi, vkb[i], sub.mask[i], calculation.qq_so)
     projectors = build_hubbard_projectors(
         calculation.hubbard, calculation.pseudos, calculation.system.structure,
         calculation.system.cell, calculation.basis.smooth, sub,
-        calculation.basis_kpoints, calculation._spinor_overlap, kcart,
+        calculation.basis_kpoints, apply_s, kcart,
     )
     m = kcart.shape[0] // 2
     npwx = sub.indices.shape[1]
@@ -342,6 +360,10 @@ def _chunk_occupation_matrix(calculation, sub, kcart, psi, weights):
         wfcU, psi, weights, calculation._hubbard_columns,
         calculation._hubbard_mask, calculation.k_batch,
     )
+
+
+def _identity_overlap(phi, i):
+    return phi
 
 
 def _hubbard_cotangent(calculation, state: FrozenState, k_batch):
@@ -575,6 +597,18 @@ def _split_energy_and_gradient(calculation, q, state: FrozenState, k_batch: int)
 
         cache["pull"] = jax.jit(pull)
 
+        def pull_with_ns(q, psi, weights, eigenvalues, rows, cotangent):
+            (energy, _, _), back = jax.vjp(
+                lambda q: q_dependent_energy(calculation, q, psi, weights,
+                                             eigenvalues, rows, with_becsum=True,
+                                             with_ns=True),
+                q,
+            )
+            (slope,) = back((jnp.ones_like(energy),) + cotangent)
+            return energy, slope
+
+        cache["pull_with_ns"] = jax.jit(pull_with_ns)
+
     raw, rho_smooth, norm = _frozen_sums(calculation, state, k_batch)
     whole, unfinish = jax.vjp(calculation.finish_becsum, raw)
     e_glob, (g_q, g_b) = cache["global"](q, whole, rho_smooth)
@@ -584,11 +618,22 @@ def _split_energy_and_gradient(calculation, q, state: FrozenState, k_batch: int)
     (cotangent,) = unfinish(g_b)
 
     energy = e_glob + calculation.ewald + calculation.dispersion - norm + state.entropy
+    pull = cache["pull"]
+    if calculation.is_hubbard:
+        # ``E_U`` is a second global term of the same kind: quadratic in the
+        # whole ``ns``, a sum over k. Its value is taken once at the whole
+        # ``ns`` and ``dE_U/dns`` pulled back through each chunk's ``ns(q)``
+        # in the same walk as ``dE_glob/db``, as the norm-conserving route
+        # does on its own (:func:`_chunked_energy_and_gradient`).
+        e_u, ns_cotangent = _hubbard_cotangent(calculation, state, k_batch)
+        energy = energy + e_u
+        cotangent = (cotangent, ns_cotangent)
+        pull = cache["pull_with_ns"]
     gradient = g_q
     for padded, live in k_chunks(nk, k_batch):
         psi, weights, eigenvalues = _chunk_arguments(state, padded, live)
         rows = jnp.asarray(np.concatenate([padded, nk + padded]))
-        value, slope = cache["pull"](q, psi, weights, eigenvalues, rows, cotangent)
+        value, slope = pull(q, psi, weights, eigenvalues, rows, cotangent)
         energy = energy + value
         gradient = gradient + slope
     return energy, gradient

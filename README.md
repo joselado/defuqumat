@@ -413,7 +413,8 @@ how well a Heisenberg model describes the energy surface.
 - **Spin spirals** at any wavevector $\mathbf q$, with the generalized Bloch
   theorem. The up component is at $\mathbf k + \mathbf q/2$ and the down
   component at $\mathbf k - \mathbf q/2$. Symmetry is used, with the operations
-  that leave $\mathbf q$ unchanged. With spin-orbit
+  that leave $\mathbf q$ unchanged. DFT+U works on a spiral, also with an
+  ultrasoft or PAW dataset. With spin-orbit
   coupling the code gives an error, because spin-orbit coupling breaks the
   theorem. `spiral_q`, notebook [12](notebooks/12_spin_spirals.ipynb).
 - **The Dzyaloshinskii-Moriya energy of a spin spiral**. We take the spiral

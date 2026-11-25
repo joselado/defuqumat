@@ -691,3 +691,39 @@ def test_a_quarter_turn_is_the_ninety_degree_supercell_under_grad_m(pseudo_dir):
 
 #: The PBE PAW quarter turn under ``'grad_m'``, Ry per cell: measured 6.7e-11.
 GRAD_M_QUARTER_TURN_RY = 5.0e-10
+
+
+#: The quarter turn with a Hubbard U on O-2p (4 eV, ``atomic`` projectors) on
+#: both sides, Ry per cell (P184). Measured on this workstation (2026-11-25,
+#: ``conv_thr = 1e-11``): -7.4e-12 ultrasoft and 1.2e-10 PAW (-1.6e-11 PAW with
+#: ``ortho-atomic``). The spiral built with ``S = 1`` in its Hubbard projector
+#: misses by 7.6e-2 Ry, and with ``S`` taken on the other sphere by 5.4e-2.
+HUBBARD_QUARTER_TURN_RY = 1.0e-09
+
+
+def _with_u(text: str, labels) -> str:
+    return text + "HUBBARD {atomic}\n" + "".join(f"U {label}-2p 4.0\n" for label in labels)
+
+
+@pytest.mark.parametrize("dataset", ["us", "paw"])
+def test_a_quarter_turn_with_a_hubbard_u_is_the_supercell(dataset, pseudo_dir):
+    """DFT+U on an augmented spiral: ``q = b3/4`` against four cells, each with its U.
+
+    The spiral's Hubbard projector is ``S phi`` with each spinor component on
+    its own sphere; the supercell has one sphere and the ordinary noncollinear
+    DFT+U of four oxygen atoms whose moments are turned by a quarter each. The
+    transverse block of the occupation matrix is 0.34, so the turned part of
+    the U is not a quantity that is zero.
+    """
+    system, spiral = _run(_with_u(_at_q(f"o-chain-spiral-{dataset}.in", 0.25), ["O"]),
+                          pseudo_dir)
+    supercell_system, supercell = _run(
+        _with_u((GENERATED / f"o-chain-90deg-{dataset}.in").read_text(),
+                ["O1", "O2", "O3", "O4"]), pseudo_dir)
+
+    assert spiral.converged and supercell.converged
+    assert abs(spiral.energy_terms["hubbard"]) > 1e-2
+    assert float(abs(spiral.ns[1]).max()) > 0.1
+    assert _electronic(spiral) == pytest.approx(
+        _electronic(supercell) / 4.0, abs=HUBBARD_QUARTER_TURN_RY
+    )

@@ -52,9 +52,11 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   switched on, permanently, symmetry beside an augmented dataset, DFT+U, `lspinorb`, an
   explicit k-list, the site angular momenta, the symmetrised projections or a change of
   `q` (the spin space group that keeps `q` and the moments is used otherwise, P155, I50).
-  DFT+U runs on a norm-conserving spiral under `nosym` (I28: its `wfcU` is built on both
-  spheres, and `dE/dq` carries `E_U` through them, audit 2026-11-20b #1) and is refused on
-  an ultrasoft or PAW one. Also refused for a spiral: the structure factors (the transverse
+  DFT+U runs on a spiral under `nosym` (I28: its `wfcU` is built on both spheres, and
+  `dE/dq` carries `E_U` through them, audit 2026-11-20b #1), on an ultrasoft or PAW one too
+  since P184: `wfcU = O^{-1/2} S phi` with `S` on each component's own sphere, which is
+  exact because `S` is diagonal in spin on a spiral (checked at setup), and the chunked
+  `dE/dq` builds that `S` from the chunk's own `vkb` at the traced `q`. Also refused for a spiral: the structure factors (the transverse
   moment is on the satellites `H -/+ q`, audit 2026-11-20c #8), and every atomic projection,
   with and without symmetry, so the PDOS (`projwfc/projections.py`: the orbitals have `2 nk`
   rows and the states `nk`; the cure is the commensurate supercell, audit 2026-11-20c #18).
