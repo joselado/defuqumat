@@ -1,0 +1,27 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/notes/incompat/spiral-forces-harness/identity.py:131: RuntimeWarning: the SCF stopped without converging: 300 iterations reached accuracy = 7.507e-04 Ry against conv_thr = 1.000e-10. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+  result = run_scf(system, pseudos, calculation=calc, **SCF)
+[us-pbe-none] spiral SCF converged=False iters=300 E=-63.266553125312 t=241s
+[us-pbe-none] max |m_transverse| = 3.147e-01, max |m_z| = 5.745e-05
+[us-pbe-none] frozen functional - SCF total = 7.883e-02 Ry
+[us-pbe-none] spiral top-band occupation 7.595e-40, t=248s
+  scalc, _, eig_s, psi_s = fixed_density_states(ssys, spse, lab, conv_thr=SOLVE,
+[us-pbe-none] supercell top-band occupation 1.179e-42, t=277s
+[us-pbe-none] lowest 20 levels: max|supercell - folded spiral| = 2.265e-14 Ry
+[us-pbe-none] becsum: measured - turned(sense -1) = 1.376e-08 (transverse scale 5.875e-01)
+[us-pbe-none] becsum: measured - turned(sense +1) = 1.175e+00 (transverse scale 5.875e-01)
+[us-pbe-none] spiral force
+[[ 0.05191106  0.02280043  0.02706212]
+ [-0.05191106 -0.02280043 -0.02706212]]
+[us-pbe-none] force: max|supercell - spiral| = 1.357e-08 on max|spiral| = 5.191e-02
+t=303s
+[us-pbe-none] spiral stress
+[[-7.98923541e-04 -1.21206861e-04 -1.43430172e-04]
+ [-1.21206861e-04 -4.16932954e-04 -6.06231176e-05]
+ [-1.43430172e-04 -6.06231176e-05 -6.99868411e-04]]
+[us-pbe-none] stress: max|supercell - spiral| = 1.049e-09 on max|spiral| = 7.989e-04
+t=386s
+[us-pbe-none] control cross table frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[us-pbe-none] control cross table frozen force: max|supercell - spiral| = 4.769e-03 on max|spiral| = 4.714e-02
+[us-pbe-none] control cross table frozen stress: max|supercell - spiral| = 2.522e-04 on max|spiral| = 5.749e-04
+[us-pbe-none] done t=422s

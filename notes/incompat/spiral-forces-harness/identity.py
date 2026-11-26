@@ -48,7 +48,8 @@ hubbard = kind != "none"
 Q = 0.25
 CELLS = 4
 NAT = len(cells.ATOMS)
-SCF = dict(conv_thr=1e-10, mixing_beta=0.3, max_iterations=300)
+SCF = dict(conv_thr=1e-10, mixing_beta=float(os.environ.get("SPIRAL_FORCES_BETA", "0.3")),
+           max_iterations=int(os.environ.get("SPIRAL_FORCES_MAXITER", "300")))
 SOLVE = 1.0e-10
 tag = f"{dataset}-{kind}"
 
