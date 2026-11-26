@@ -68,8 +68,11 @@ UNPOLARIZED = {"nspin": 2, "tot_magnetization": 0.0,
 #: Measured on D22 (``notes/incompat/I10.md``, ``I11.md``), relative to each
 #: quantity's largest element: at ``nspin = 2`` 3.6e-13 on ``drho`` (summed over
 #: the channels), 1.0e-13 on ``dvscf``, 1.0e-14 on ``deigenvalues``, 1.8e-13 on
-#: ``C_ijkl``; as a spinor 2.2e-13, 1.2e-13, 1.0e-14 and 1.6e-13. A factor of two
-#: in a spin sum is 0.5 on the same scale.
+#: ``C_ijkl``; as a spinor 2.2e-13, 1.2e-13, 1.0e-14 and 1.6e-13. Re-landed on
+#: master (2026-11-26, the workstation) the largest of either route is 5.1e-13 on
+#: ``drho`` and 1.7e-13 on ``C_ijkl``. A factor of two in a spin sum is 0.5 on
+#: the same scale, and halving the spinor's strained density reads 0.31 on
+#: ``drho`` and 0.14 on ``C_ijkl``.
 TOLERANCE = 1e-11
 
 
@@ -258,8 +261,10 @@ def test_a_spin_orbit_elastic_constant_matches_a_five_point_difference():
 
     ``C_1111`` from one ``jvp`` of the spinor stress against a five-point second
     difference of the self-consistent energy at the same frozen sphere, the
-    reference ``test_electrostriction.py`` uses for silicon. Measured 4.4e-9
-    (and 5.5e-8 on ``C_1212``, 1.8e-8 on ``C_3333``).
+    reference ``test_electrostriction.py`` uses for silicon. Measured 4.4e-9 on
+    D22 at the branch's base (and 5.5e-8 on ``C_1212``, 1.8e-8 on ``C_3333``),
+    and 2.0e-8 on the workstation when re-landed on master (2026-11-26); at
+    ``soc_scale = 0`` the ``jvp`` moves by 2.9e-3 (``notes/incompat/I11.md``).
     """
     from defuqumat.response.strain import strain_tangent
 
