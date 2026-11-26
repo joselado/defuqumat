@@ -105,19 +105,37 @@ def test_the_sternheimer_refusal_still_stands(pseudo_dir):
         require_a_sternheimer_regime(_calculation("h4-noncolin-force", pseudo_dir))
 
 
-def test_an_augmented_spiral_force_is_refused_by_name(pseudo_dir):
-    """The augmented spiral is the regime the spiral force does not cover.
+def _with_hubbard(case: str, kind: str, label: str, pseudo_dir: Path):
+    from defuqumat.io.pwin import parse_pw_input
 
-    A norm-conserving spiral's force is ``grad`` of the functional with the
-    pair ``vkb(k + q/2)``, ``vkb(k - q/2)`` in its nonlocal term, checked
-    against the NiI supercell (``tests/regression/test_spiral_supercell.py``).
-    The ultrasoft one has no check, since its only cells have one atom each,
-    and this is that refusal; the norm-conserving one must pass the guard.
+    text = (CASES / f"{case}.in").read_text() + f"HUBBARD {{{kind}}}\nU {label} 4.0\n"
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+    return Calculation(system, pseudos)
+
+
+def test_the_spiral_force_refuses_only_norm_atomic_projectors(pseudo_dir):
+    """What the spiral force and stress cover, and the one thing they refuse.
+
+    The force and the stress of a spiral are checked against the commensurate
+    supercell at one density: norm-conserving (I20, I21), ultrasoft and PAW,
+    and DFT+U with ``atomic`` and ``ortho-atomic`` projectors
+    (``notes/incompat/spiral-forces.md``). All of those must pass the guard.
+    ``norm-atomic`` must not: its normalisation is a property of the cell, so
+    the supercell cannot check it.
     """
-    calculation = _calculation("o-chain-spiral-us", pseudo_dir)
-    assert calculation.spiral and calculation.is_ultrasoft
-    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral"):
+    for case in ("h-chain-spiral", "o-chain-spiral-us", "o-chain-spiral-paw"):
+        calculation = _calculation(case, pseudo_dir)
+        assert calculation.spiral
         reject_spinor_spiral(calculation)
-    plain = _calculation("h-chain-spiral", pseudo_dir)
-    assert plain.spiral and not plain.is_ultrasoft
-    reject_spinor_spiral(plain)
+    for kind in ("atomic", "ortho-atomic"):
+        reject_spinor_spiral(_with_hubbard("h-chain-spiral", kind, "H-1s", pseudo_dir))
+    reject_spinor_spiral(_with_hubbard("o-chain-spiral-us", "ortho-atomic", "O-2p",
+                                       pseudo_dir))
+    refused = _with_hubbard("h-chain-spiral", "norm-atomic", "H-1s", pseudo_dir)
+    with pytest.raises(NotImplementedError, match="'norm-atomic' Hubbard projectors"):
+        reject_spinor_spiral(refused)
+    from defuqumat.stress.energy import require_a_differentiable_cell
+
+    with pytest.raises(NotImplementedError, match="'norm-atomic' Hubbard projectors"):
+        require_a_differentiable_cell(refused)

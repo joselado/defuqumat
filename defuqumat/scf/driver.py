@@ -4151,9 +4151,8 @@ class Calculation:
             ),
         )
         # ``basis_kpoints`` is the same list for every calculation that is not a
-        # spiral (and ``at_strain`` refuses a spiral before this line), and
-        # ``at_positions`` rebuilds ``wfcU`` and the atomic start from it with
-        # no ``kcart``. Left at the starting cell's object, a DFT+U vc-relax ran
+        # spiral, and ``at_positions`` rebuilds ``wfcU`` and the atomic start
+        # from it with no ``kcart``. Left at the starting cell's object, a DFT+U vc-relax ran
         # every step's SCF, energy and force on Hubbard projectors at the
         # starting cell's Cartesian k-points while the stress, which passes
         # ``kcart``, used the moved ones: 1.82e-2 on a largest entry of 0.944 at
@@ -4161,6 +4160,20 @@ class Calculation:
         # with the new ``bg`` (``scale_h.f90:47-48``) and rebuilds the projectors
         # after every move (``hinit1.f90:130-134``).
         moved.basis_kpoints = moved.system.kpoints
+        if self.spiral:
+            # **A spiral's basis list is the doubled ``k + q/2``, ``k - q/2``**,
+            # and ``q`` stays in lattice coordinates as ``k`` does, so the
+            # shifted list is rebuilt at the new cell; the unshifted one above
+            # would give ``wfcU`` and the atomic start at ``k`` for both
+            # components on the next ``at_positions``. ``spiral_qcart`` is the
+            # wavevector in 1/bohr at the cell, which a later strain sizes its
+            # tabulated displaced table from. The spheres, the laboratory
+            # spheres and the ``'grad_m'`` selection keep their Miller indices,
+            # as every sphere of a moved cell does.
+            moved.basis_kpoints = spiral_kpoints(moved.system.kpoints,
+                                                 moved.system.spiral_q, cell)
+            moved.spiral_qcart = (np.asarray(spiral_cartesian(moved.system.spiral_q, cell))
+                                  * float(cell.tpiba))
         # The integration spheres are measured in the cell's own metric, so a
         # cell that has *moved* remeasures them -- the same rule
         # :meth:`_moved_magnetic_field` states for the atoms, and ``at_cell``
@@ -4221,22 +4234,12 @@ class Calculation:
         charge, the projector core and the projectors are then built as the
         constructor builds them rather than for a tape.
         """
-        if self.spiral and _moving:
-            # A spiral is strained below, its two spheres at ``k +- q/2`` with
-            # ``q`` held in lattice coordinates, and on an augmented dataset its
-            # displaced table rebuilt at the strained ``G - q``. What is not: a
-            # cell that *moves* (``at_cell``, a variable-cell relaxation), which
-            # rebuilds the projector core the constructor's way, resets
-            # ``basis_kpoints`` to the unshifted list and leaves ``spiral_qcart``
-            # and the displaced table at the old cell.
-            raise NotImplementedError(
-                "a moving cell under a spin spiral (at_cell, a variable-cell "
-                "relaxation) is not implemented: at_cell rebuilds the projectors "
-                "and the Hubbard projectors on the unshifted k-list and keeps "
-                "the displaced augmentation table at the old cell. The stress "
-                "of a spiral is (q held in lattice coordinates)"
-            )
-
+        # A spiral is strained below, its two spheres at ``k +- q/2`` with ``q``
+        # held in lattice coordinates, and on an augmented dataset its displaced
+        # table is rebuilt at the strained ``G - q``. A cell that *moves*
+        # (``at_cell``) takes the same doubled ``kcart`` for the projector core,
+        # ``|k+G|^2`` and ``wfcU``; ``at_cell`` then puts the shifted list back
+        # on ``basis_kpoints`` and moves ``spiral_qcart``.
         strain = jnp.asarray(strain)
         deformation = jnp.eye(3, dtype=strain.dtype) + strain
 
@@ -4373,13 +4376,17 @@ class Calculation:
             # ``shift_extent`` sizes a tabulated table's knots on the host from
             # the wavevector the constructor built it at (``at_spiral_q``'s
             # rule), and the scanned route does not read it.
+            # A cell that has *moved* (``_moving``, ``at_cell``) takes the
+            # constructor's route instead, stored or tabulated by size, with
+            # its concrete shift sizing the knots exactly as the constructor's
+            # own does.
             shift = -(jnp.asarray(np.asarray(self.system.spiral_q, dtype=float),
                                   dtype=cell.bg.dtype) @ cell.bg)
             strained.cross_augmentation = build_augmentation(
                 self.pseudos, structure, cell, self.spiral_dense, shift=shift,
-                scanned=self.memory_mode == "memory",
-                shift_extent=float(np.linalg.norm(np.asarray(self.spiral_qcart,
-                                                             dtype=float))),
+                scanned=self.memory_mode == "memory" and not _moving,
+                shift_extent=None if _moving else float(np.linalg.norm(
+                    np.asarray(self.spiral_qcart, dtype=float))),
             )
 
         # The local potential and the core charge: new radial transforms against

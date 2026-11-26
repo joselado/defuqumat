@@ -1,0 +1,36 @@
+! The four-cell supercell of o2-chain-spiral-us.in, atoms cell-major (index
+! 2 j + a). It is never converged on its own in the check: it is diagonalised
+! once at the spiral's density unfolded onto it (and, for PAW and DFT+U, at the
+! spiral's becsum and ns turned onto each cell), so its starting moments only
+! switch the magnetization on.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 6, celldm(1) = 9.0, celldm(3) = 2.31111111111111,
+    nat = 8, ntyp = 1,
+    ecutwfc = 25.0, ecutrho = 200.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
+    noncolin = .true.
+    nosym = .true.
+    starting_magnetization(1) = 0.6
+    angle1(1) = 90.0
+    nbnd = 80
+ /
+ &electrons
+    mixing_beta = 0.3
+    conv_thr = 1e-10
+ /
+ATOMIC_SPECIES
+ O  16.0  O.pz-rrkjus.UPF
+ATOMIC_POSITIONS bohr
+ O 0.0000000000 0.0000000000 0.7000000000
+ O 3.0000000000 1.0000000000 2.9000000000
+ O 0.0000000000 0.0000000000 5.9000000000
+ O 3.0000000000 1.0000000000 8.1000000000
+ O 0.0000000000 0.0000000000 11.1000000000
+ O 3.0000000000 1.0000000000 13.3000000000
+ O 0.0000000000 0.0000000000 16.3000000000
+ O 3.0000000000 1.0000000000 18.5000000000
+K_POINTS {automatic}
+ 1 1 1 0 0 1

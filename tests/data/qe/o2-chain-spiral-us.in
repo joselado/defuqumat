@@ -1,0 +1,47 @@
+! Two oxygen atoms per cell as a spin spiral along the chain, on an ultrasoft
+! dataset: the cell the force and the stress of an augmented spiral are checked
+! on, against its four-cell supercell o2-chain-4cell-us.in at one density
+! (notes/incompat/spiral-forces.md). Swap O.pz-rrkjus.UPF for O.pz-kjpaw.UPF in
+! both files for PAW, and add a HUBBARD card (U O-2p) for DFT+U.
+!
+! What makes it the right cell, where o-chain-spiral-us.in is not:
+!
+!   * two atoms per cell, the second off the axis and not at the mirror plane
+!     z -> 1.4 - z of the first, so the force on each has all three components
+!     away from zero and the stress all six (one atom per cell, or the second
+!     at z = 3.3, gives a force that is a zero of symmetry in some component);
+!   * both atoms off the origin, so the structure factor e^{-i (G - q).tau} of
+!     the displaced table Q_ij(G - q) is not 1;
+!   * 3.9 bohr between the two atoms, so each keeps its moment (at 2.7 bohr
+!     they bond and the transverse moment collapses to 3e-6, which would make
+!     the displaced table a check of nothing).
+!
+! The chain period 5.2 bohr is the one at which the grids quadruple exactly
+! (dense 24 -> 96, smooth 18 -> 72 at 25/200 Ry), and the 1 1 4 grid folds onto
+! the supercell's single point kz = 1/2: k + q/2 = (2j + 1)/8 b3.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 6, celldm(1) = 9.0, celldm(3) = 0.57777777777778,
+    nat = 2, ntyp = 1,
+    ecutwfc = 25.0, ecutrho = 200.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
+    noncolin = .true.
+    nosym = .true.
+    starting_magnetization(1) = 0.6
+    angle1(1) = 90.0
+    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25
+    nbnd = 20
+ /
+ &electrons
+    mixing_beta = 0.3
+    conv_thr = 1e-10
+ /
+ATOMIC_SPECIES
+ O  16.0  O.pz-rrkjus.UPF
+ATOMIC_POSITIONS bohr
+ O 0.0000000000 0.0000000000 0.7000000000
+ O 3.0000000000 1.0000000000 2.9000000000
+K_POINTS {automatic}
+ 1 1 4 0 0 0

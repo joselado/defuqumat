@@ -32,8 +32,13 @@ ATOMS = ((0.0, 0.0, 0.7), (3.0, 1.0, 2.9))
 
 
 def _hubbard(dataset, kind):
+    """``kind`` is the projector set, ``+J`` adds ``J = 1 eV`` (``lda_plus_u_kind = 1``)."""
     label, _, manifold, _, _ = ELEMENT[dataset]
-    return f"HUBBARD {{{kind}}}\nU {label}-{manifold} 4.0\n"
+    projectors, _, extra = kind.partition("+")
+    text = f"HUBBARD {{{projectors}}}\nU {label}-{manifold} 4.0\n"
+    if extra == "J":
+        text += f"J {label}-{manifold} 1.0\n"
+    return text
 
 
 def spiral(dataset="us", q3=0.25, nbnd=None, ecutwfc=25.0, ecutrho=None,
