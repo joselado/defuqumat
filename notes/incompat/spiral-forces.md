@@ -44,7 +44,7 @@ left at the reference geometry by `at_positions` and `at_strain` (what `copy.cop
 carried before this change, for the strain); for the Hubbard rows `wfcU` left at
 the reference geometry by both movers. Dropping `E_U` from the functional instead
 gives the same miss on the hydrogen chain (its only position dependence is
-through `wfcU`). Each control misses by five orders more than the identity.
+through `wfcU`). Each control misses by four and a half to six orders more than the identity.
 
 What else each run checks (`spiral-forces-harness/*.log`): the frozen functional
 equals the spiral SCF total to 1e-14 Ry (the augmented spiral's `energy_at` had
@@ -53,7 +53,7 @@ the folded spiral levels to 3e-14 Ry; the `becsum` and `ns` the supercell states
 measure are the turned spiral ones to 2e-8 to 6e-8 and 4e-11 to 4e-10, where the
 opposite sense of the turn misses by 0.7 to 2 (this is what fixes the sense of the
 `becsum` turn, `m_+ -> e^{-i q.R} m_+`, the density's). The transverse
-magnetization peaks at 0.19 to 0.45.
+magnetization peaks at 0.16 (hydrogen) to 0.45.
 
 **What was missing.** For the force, nothing: `at_positions` already moved the
 displaced table and `wfcU`, and `_spinor_projector_energies(spiral=True)` already

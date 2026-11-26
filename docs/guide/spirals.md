@@ -313,15 +313,19 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     and it moves with the atoms and with the strain. `norm-atomic` Hubbard
     projectors depend on the choice of cell, also without a spiral, so a
     spiral and its supercell are two different calculations and the
-    supercell cannot check them. On a norm-conserving dataset we checked them
-    against the slope of two converged energies instead, and they work. On an
+    supercell cannot check them. On a norm-conserving dataset they work. There
+    we checked them against the slope of two converged energies instead, for
+    the force and for the stress along the chain, on a hydrogen chain. On an
     ultrasoft or PAW dataset the forces and the stress with `norm-atomic`
     projectors give an error, because there the normalisation of the
     projectors moves with every atom, and we have not checked it. A
     variable-cell relaxation of a spiral keeps `spiral_q` fixed in units of the
-    reciprocal lattice vectors. Each step of it is the same calculation as a
-    new spiral run in the new cell, apart from the Ewald sum, which differs
-    by $4\times10^{-8}$ Ry. The forces and the stress of a spiral also
+    reciprocal lattice vectors, and it keeps the plane waves of the starting
+    cell, as for any crystal. We checked one step of it against a new spiral
+    run in a cell scaled by 1.02, with both cutoffs scaled so that the two
+    runs have the same plane waves. The energy, the forces and the stress
+    agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry
+    because the code picks its splitting from the cutoff. The forces and the stress of a spiral also
     give an error when the states are kept in host memory, which is the
     default on a GPU in memory mode, and with k-point pools. The reason is that
     the walk over chunks of k-points is not written for the two spheres of a

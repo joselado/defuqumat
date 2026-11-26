@@ -175,6 +175,11 @@ if hubbard:
 scalc, _, eig_s, psi_s = fixed_density_states(ssys, spse, lab, conv_thr=SOLVE,
                                               calculation=scalc, **sextra)
 state_s = frozen(scalc, eig_s, psi_s)
+print(f"[{tag}] noncollinear_gga: spiral {getattr(unit, 'noncollinear_gga', None)!r}, "
+      f"supercell {getattr(scalc, 'noncollinear_gga', None)!r}; memory_mode "
+      f"{getattr(unit, 'memory_mode', None)!r}; displaced table "
+      f"{type(unit.cross_augmentation).__name__ if unit.cross_augmentation is not None else None}",
+      flush=True)
 ws = np.asarray(state_s.weights)[0]
 print(f"[{tag}] supercell top-band occupation {(ws[:, -1] / np.asarray(ssys.kpoints.weights)).max():.3e}, "
       f"t={time.time() - t0:.0f}s", flush=True)

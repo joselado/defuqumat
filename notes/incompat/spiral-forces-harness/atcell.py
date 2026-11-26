@@ -140,6 +140,22 @@ print(f"[{tag}] one Ewald sum: energy {float(energy_at(moved, mine, spinors=True
       f"force {np.abs(np.asarray(compute_forces(moved, mine).forces) - f_fresh).max():.3e}, "
       f"stress {np.abs(np.asarray(compute_stress(moved, mine).tensor) - s_fresh).max():.3e}",
       flush=True)
+# What only the SCF reads: the Hamiltonian of each, diagonalised at the fresh
+# run's (rho, becsum, ns). The levels do not depend on the plane-wave order.
+from defuqumat.workflows.nscf import fixed_density_states  # noqa: E402
+
+extra = {}
+if fresh.is_paw:
+    extra["becsum"] = result.becsum
+if hubbard:
+    extra["ns"] = result.ns
+_, _, levels_fresh, _ = fixed_density_states(system1, pseudos, result.density,
+                                             conv_thr=1e-11, calculation=fresh, **extra)
+_, _, levels_moved, _ = fixed_density_states(moved.system, pseudos, result.density,
+                                             conv_thr=1e-11, calculation=moved, **extra)
+print(f"[{tag}] fixed-density levels: moved - fresh = "
+      f"{np.abs(np.sort(np.asarray(levels_moved), axis=-1) - np.sort(np.asarray(levels_fresh), axis=-1)).max():.3e} Ry",
+      flush=True)
 again = run_scf(moved.system, pseudos, calculation=moved, conv_thr=1e-10, mixing_beta=0.3,
                 max_iterations=300)
 print(f"[{tag}] SCF from scratch on the moved calculation: converged={again.converged} "

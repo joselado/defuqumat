@@ -18,10 +18,17 @@ projectors.
 from pathlib import Path
 
 PSEUDO = {"us": "O.pz-rrkjus.UPF", "paw": "O.pz-kjpaw.UPF", "nc": "H.pz-vbc.UPF",
-          "us-pbe": "O.pbe-rrkjus.UPF", "paw-pbe": "O.pbe-kjpaw.UPF"}
+          "us-pbe": "O.pbe-rrkjus.UPF", "paw-pbe": "O.pbe-kjpaw.UPF",
+          "us-rel": "O.rel-pbe-n-rrkjus_psl.1.0.0.UPF"}
 ELEMENT = {"us": ("O", 16.0, "2p", 200.0, 20), "paw": ("O", 16.0, "2p", 200.0, 20),
            "us-pbe": ("O", 16.0, "2p", 200.0, 20), "paw-pbe": ("O", 16.0, "2p", 200.0, 20),
+           "us-rel": ("O", 16.0, "2p", 200.0, 20),
            "nc": ("H", 1.008, "1s", 100.0, 8)}
+
+
+def _relativistic(dataset):
+    """``'us-rel'``: the fully-relativistic dataset at ``soc_scale = 0``, as a spiral takes it."""
+    return "    lspinorb = .true., soc_scale = 0.0\n" if dataset.endswith("-rel") else ""
 ROOT = Path(__file__).resolve().parents[3]
 PSEUDO_DIR = ROOT / "tests" / "data" / "pseudo"
 
@@ -56,6 +63,7 @@ def spiral(dataset="us", q3=0.25, nbnd=None, ecutwfc=25.0, ecutrho=None,
     ecutwfc = {ecutwfc}, ecutrho = {ecutrho},
     occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
     noncolin = .true.
+{_relativistic(dataset)}
     nosym = .true.
     starting_magnetization(1) = 0.6
     angle1(1) = 90.0
@@ -95,6 +103,7 @@ def supercell(dataset="us", nbnd=None, ecutwfc=25.0, ecutrho=None, hubbard=False
     ecutwfc = {ecutwfc}, ecutrho = {ecutrho},
     occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
     noncolin = .true.
+{_relativistic(dataset)}
     nosym = .true.
     starting_magnetization(1) = 0.6
     angle1(1) = 90.0
