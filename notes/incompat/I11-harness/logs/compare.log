@@ -1,3 +1,4 @@
+[py1] waiting for the python lock (held by: 3502727 22:04:56 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a97cfa8ae53eba6c0 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/magfix/conv.py)
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
 -- si two against nspin = 1, route whole (response walked False, elastic walked False)
    drho (sum of channels) 5.05e-13
@@ -32,6 +33,7 @@ defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/wo
 -- us nspin = 2 against nspin = 1 (whole-k): drho 2.18e-13, dvscf 1.50e-13, deig 3.22e-14, C_ijkl 8.40e-14 (C11 202.51428112405 against 202.51428112407)
 -- us nspin = 2, walked against whole-k: drho 1.82e-13, dvscf 8.72e-14, deig 1.46e-14
 -- paw nspin = 2 against nspin = 1 (whole-k): drho 1.02e-10, dvscf 1.26e-09, deig 1.46e-10, C_ijkl 6.94e-11 (C11 203.37678872453 against 203.37678871043)
+-- paw at tr21e-28: nspin = 2 against nspin = 1: drho 1.43e-13, dvscf 2.41e-13, C_ijkl 1.41e-13; nspin = 1 against tr2 = 1e-24: dvscf 3.31e-10, nspin = 2: dvscf 1.59e-09
 -- paw nspin = 2, walked against whole-k: drho 1.75e-13, dvscf 8.91e-14, deig 1.88e-14
 -- se C_1111: jvp 6.5210792059e-03, five-point 6.5210793358e-03, relative 1.99e-08
 -- se C_1111 at soc_scale 0: 6.5400537870e-03, moved by 2.91e-03 relative from soc_scale 1

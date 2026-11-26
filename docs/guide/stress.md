@@ -177,7 +177,8 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     The elastic constants of an insulator also work with spin. For `nspin = 2` they
     work with the LDA and no magnetization, on all three kinds of dataset. Silicon
     with two equal spin channels gives the `nspin = 1` result to about 1e-13 with
-    norm-conserving and ultrasoft datasets, and to 7e-11 with PAW. For a noncollinear
+    all three, when we converge the response far beyond the default (`tr2 = 1e-24`,
+    and `tr2 = 1e-28` for PAW). For a noncollinear
     or spin-orbit run they work with no magnetization and a norm-conserving dataset.
     Silicon as a spinor without spin-orbit coupling gives the `nspin = 1` result to
     about 1e-13. With spin-orbit coupling, $C_{1111}$ of trigonal Se agrees with a

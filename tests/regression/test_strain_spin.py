@@ -162,12 +162,15 @@ def test_a_spinor_without_spin_orbit_gives_the_nspin_one_strain_response(route):
     assert _relative(c_spinor.tensor, c_one.tensor) < TOLERANCE
 
 
-#: The augmented identity at ``nspin = 2``, measured on the workstation at
-#: ``a81423df`` (``notes/incompat/I10.md``): ultrasoft 2.2e-13 on ``drho``,
-#: 1.5e-13 on ``dvscf``, 8.4e-14 on ``C_ijkl``; PAW 1.0e-10, 1.3e-9 and 6.9e-11,
-#: three orders above, so its bound is its own. A factor of two in a spin sum is
-#: 0.5 on the same scale.
-AUGMENTED_TOLERANCE = {"si-us-nosym": 1e-11, "si-paw-nosym": 1e-8}
+#: The augmented identity at ``nspin = 2``, measured on the workstation
+#: (``notes/incompat/I10.md``). At ``tr2 = 1e-24`` ultrasoft read 2.2e-13 on
+#: ``drho``, 1.5e-13 on ``dvscf`` and 8.4e-14 on ``C_ijkl``, and PAW 1.0e-10,
+#: 1.3e-9 and 6.9e-11: the two PAW arms stopped after 13 and 12 passes, and each
+#: was 3.3e-10 and 1.6e-9 from its own ``tr2 = 1e-28`` answer (15 passes each),
+#: where the identity reads 1.4e-13, 2.4e-13 and 1.4e-13. So the loop runs at
+#: 1e-28 here. A factor of two in a spin sum is 0.5 on the same scale.
+AUGMENTED_IDENTITY = {"tr2": 1.0e-28, "threshold": 1.0e-12}
+AUGMENTED_TOLERANCE = 1e-11
 
 
 @pytest.mark.slow
@@ -186,12 +189,12 @@ def test_an_augmented_cell_at_nspin_two_gives_the_nspin_one_elastic_constants(ca
         eigenvalues, psi = refined_states(calculation, result)
         response = strain_response(calculation, psi, eigenvalues,
                                    jnp.asarray(result.density), result.becsum,
-                                   walk=False, **IDENTITY)
+                                   walk=False, **AUGMENTED_IDENTITY)
         assert response.converged and response.multipliers is not None
         arms[regime] = (response, elastic_constants(
             calculation, psi, eigenvalues, result.density, response))
     (one, c_one), (two, c_two) = arms["one"], arms["two"]
-    bound = AUGMENTED_TOLERANCE[case]
+    bound = AUGMENTED_TOLERANCE
     assert _relative(np.asarray(two.drho).sum(axis=2),
                      np.asarray(one.drho)[:, :, 0]) < bound
     for spin in range(2):

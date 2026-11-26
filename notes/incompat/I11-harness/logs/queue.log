@@ -22,3 +22,15 @@
 21:30:52 se fd -1: lock busy, attempt 1
 21:40:14 se fd -1,1,2: rc=0
 21:46:48 o2: rc=0
+21:47:35 gs paw: rc=0
+21:55:36 se jvp0: rc=0
+21:58:04 us two walk: rc=0
+21:59:32 paw two walk: rc=0
+21:59:35 compare: rc=0
+21:59:35 queue done
+22:00:57 field paw: rc=0
+22:00:57 queue done
+22:02:56 paw one: rc=0
+22:04:56 paw two: rc=0
+22:05:02 compare: rc=0
+22:05:02 queue done
