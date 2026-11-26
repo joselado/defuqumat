@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3542049 23:07:35 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/unit/test_zz_where.py tests/unit/test_strain_occupied_block.py tests/regression/test_strain_spin.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py tests/unit/test_elastic_augmented.py tests/unit/test_facade_documentation.py tests/regression/test_spinor_response.py tests/unit/test_calculator.py tests/regression/test_streamed_strain.py tests/regression/test_electrostriction.py tests/regression/test_elastic_one_trace.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/__init__.py
+o2-chain-spiral-us: total charge 12.0, alpha picked at 200.00 Ry (at_cell) 2.50, at 192.2338 Ry (fresh) 2.40, the fresh build's own 2.40
+   alpha 1.200: E_ewald = -26.036434723192 Ry, minus the fresh-alpha sum -1.347e-08
+   alpha 2.400: E_ewald = -26.036434709722 Ry, minus the fresh-alpha sum 0.000e+00
+   alpha 2.500: E_ewald = -26.036434751273 Ry, minus the fresh-alpha sum -4.155e-08
+h2-chain-spiral: total charge 2.0, alpha picked at 100.00 Ry (at_cell) 1.50, at 96.1169 Ry (fresh) 1.50, the fresh build's own 1.50
+   alpha 0.750: E_ewald = -0.723234296678 Ry, minus the fresh-alpha sum 4.036e-08
+   alpha 1.500: E_ewald = -0.723234337038 Ry, minus the fresh-alpha sum 0.000e+00
