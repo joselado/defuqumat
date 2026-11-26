@@ -1,0 +1,14 @@
+[py1] waiting for the python lock (held by: 3448063 19:30:45 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/atcell.py us ortho-atomic)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+hcpni-x: nsym 8, t_rev 4, wedge nk 8, nspin_mag 4
+   op t_rev=0 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0. 0. 0.]
+   op t_rev=0 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0. 0. 0.]
+SCF 68 s, converged True, iterations 20, E -661.3493900428, m (0.2344202923104587, -2.6027953587171135e-21, 5.574924669689788e-20), eF 1.3854654628493945
+cut gaps (nbnd: min_k e_n - e_{n-1}, Ry), best: [(48, '2.08e-02'), (44, '1.48e-02'), (52, '1.25e-02'), (36, '9.80e-03'), (32, '7.59e-03'), (20, '7.20e-03')]
+exit 0

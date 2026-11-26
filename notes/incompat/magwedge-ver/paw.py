@@ -1,8 +1,9 @@
 """Verifier, for Triton: the optical conductivity with its Hall part on a magnetic PAW wedge.
 
-usage: paw.py <direction> [n1 n2 n3]
+usage: paw.py <direction> [n1 n2 n3 [ecutwfc ecutrho]]
   direction: z or 110 (the moment of ni-tetragonal-relaxed-mae-paw.in, nosym taken out)
-  grid: unshifted, default 4 4 3
+  grid: unshifted, default 4 4 3; the cutoffs default to the file's 75/480 Ry (a smaller pair
+  is for a local smoke run only)
 
 One SCF with symmetry on (conv_thr 1e-10, nbnd 44 so the cut gaps can be read), then
 run_conductivity on the run's own magnetic wedge and on the whole unshifted grid passed as
@@ -34,6 +35,9 @@ direction = sys.argv[1]
 grid = tuple(int(n) for n in sys.argv[2:5]) if len(sys.argv) >= 5 else (4, 4, 3)
 
 text = (CASES / "ni-tetragonal-relaxed-mae-paw.in").read_text()
+if len(sys.argv) >= 7:
+    text = text.replace("ecutwfc = 75.0, ecutrho = 480.0",
+                        f"ecutwfc = {float(sys.argv[5])}, ecutrho = {float(sys.argv[6])}")
 text = text.replace("nosym = .true.,", "nbnd = 44,").replace(
     "3 3 2 0 0 0", f"{grid[0]} {grid[1]} {grid[2]} 0 0 0")
 if direction == "110":
@@ -103,8 +107,9 @@ def recording(self, tensor, axes, antiunitary_image=None):
 WedgeGroup.average = recording
 whole = full_mesh(grid)
 for method in ("frequency", "curvature"):
+    # The PAW one-centre terms of the velocity need the converged becsum.
     opts = dict(nbnd=nbnd, broadening=0.02, fermi_energy=float(scf.fermi_energy),
-                method=method)
+                method=method, becsum=tuple(getattr(scf, "becsum", ()) or ()))
     if method == "frequency":
         opts.update(window=0.6, nw=61)
     captured.clear()
