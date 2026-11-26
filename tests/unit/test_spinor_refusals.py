@@ -141,3 +141,20 @@ def test_the_spiral_force_refuses_only_augmented_norm_atomic_projectors(pseudo_d
 
     with pytest.raises(NotImplementedError, match="spin spiral with 'norm-atomic'"):
         require_a_differentiable_cell(refused)
+
+
+def test_the_spiral_force_refuses_a_fully_relativistic_paw_dataset():
+    """Checked on a fully-relativistic ultrasoft spiral at ``soc_scale = 0``, not PAW.
+
+    A stand-in carrying only what the guard reads, because the tree's
+    fully-relativistic PAW datasets are heavy elements and the refusal is a
+    function of four flags. The ultrasoft twin must pass.
+    """
+    import types
+
+    paw = types.SimpleNamespace(spiral=True, hubbard=None, is_ultrasoft=True,
+                                is_paw=True, lspinorb=True)
+    with pytest.raises(NotImplementedError, match="fully-relativistic PAW"):
+        reject_spinor_spiral(paw)
+    reject_spinor_spiral(types.SimpleNamespace(spiral=True, hubbard=None, is_ultrasoft=True,
+                                               is_paw=False, lspinorb=True))

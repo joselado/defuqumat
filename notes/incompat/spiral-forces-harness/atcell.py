@@ -98,6 +98,9 @@ moved = calc0.at_cell(jnp.asarray(system1.cell.at))
 if control:
     moved.basis_kpoints = moved.system.kpoints
 moved = moved.at_positions(jnp.asarray(system1.structure.positions))
+print(f"[{tag}] Ewald alpha: moved {moved.ewald_sum.alpha}, fresh {fresh.ewald_sum.alpha}; "
+      f"translations {moved.ewald_sum.translations.shape[0]} and "
+      f"{fresh.ewald_sum.translations.shape[0]}", flush=True)
 print(f"[{tag}] positions moved - fresh = "
       f"{np.abs(np.asarray(moved.system.structure.positions) - np.asarray(system1.structure.positions)).max():.3e}",
       flush=True)

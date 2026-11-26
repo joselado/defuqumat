@@ -205,7 +205,11 @@ some binding in it.
     are kept in host memory (the default on a GPU in memory mode) and with
     k-point pools. `get_relax(variable_cell=True)` runs on a spiral and keeps
     `spiral_q` fixed in units of the reciprocal lattice vectors. On the ultrasoft
-    oxygen chain with only the chain period free it converged in 16 steps. A
+    oxygen chain with only the chain period free it converged in 16 steps, with
+    the period 43 per cent shorter. The final SCF in the new cell then reads a
+    stress of -27 kbar along the chain, because at 25 Ry the plane waves of the
+    starting cell are far from those of the new one. As for any crystal, you
+    then relax again from the new cell. A
     relaxation of the positions alone on a spiral has not been run. The
     derivative of the energy with respect to
     the wavevector of a spiral is on the page about spin spirals.

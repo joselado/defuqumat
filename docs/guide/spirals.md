@@ -308,7 +308,9 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     density. On a chain with two oxygen atoms per cell, ultrasoft or PAW, LDA
     or PBE, with or without $U = 4$ eV on O-2p, the force agrees to
     $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$.
-    On an ultrasoft or PAW dataset the augmentation charge between the two
+    A fully relativistic ultrasoft dataset at `soc_scale = 0` works too, and a
+    fully relativistic PAW dataset gives an error, because we have not checked
+    it. On an ultrasoft or PAW dataset the augmentation charge between the two
     spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
     and it moves with the atoms and with the strain. `norm-atomic` Hubbard
     projectors depend on the choice of cell, also without a spiral and also in
