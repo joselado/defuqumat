@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+ecutwfc 35.0: grids {'symmetric': (18, 18, 30), 'nosym/noinv': (18, 18, 30)}
+symmetric: nk 6, nsym 24, SCF 35 s, converged True, iterations 9, E -654.8841783588, m (1.0282648330734274e-21, -4.894540605429515e-20, 2.4485810667948793), eF 1.4667920566173338
+nosym/noinv: nk 18, nsym 1, SCF 52 s, converged True, iterations 12, E -654.8841783588, m (4.057794428399666e-06, 4.1713537930441804e-07, 2.448583475915272), eF 1.4667897695870726
+E(nosym) - E(symmetric) = -3.149e-11 Ry; |m| difference 6.884e-06
+exit 0 in 91 s
