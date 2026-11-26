@@ -1,6 +1,9 @@
 # magwedge. The symmetry-reduced k-set of a magnetic run, in the Kubo-type sums
 
-**Status: done for the optical conductivity (with its Hall part), PENDING for the rest.**
+**Status: done for the optical conductivity (with its Hall part), the quantum metric, the shift
+current, SHG and the tunnelling spectrum of a spinor with a moment. The vertical transmission map
+still refuses a magnetic wedge, and `chi_0` never reaches one. A collinear `nspin = 2` wedge,
+which four of the consumers already accepted, is covered only by a weak cell.**
 
 ## What a magnetic group changes
 
@@ -187,4 +190,71 @@ choice is fixed by the transverse channels.
 
 ## Collinear `nspin = 2`
 
-PENDING.
+`wedge_group` does not see a collinear magnet as magnetic: its group carries no `t_rev`, and
+QE keeps pure time reversal for it (`setup.f90`'s `magnetic_sym` is `noncolin .AND. domag`),
+which is right because each channel's Hamiltonian is real without spin-orbit coupling. So the
+conductivity, the quantum metric, the shift current and SHG already accepted a collinear wedge
+before this branch, with no number behind it (`chi_0` and STS refuse it themselves). Two cells
+were tried.
+
+**bcc iron** (`fe-bcc-sfac.in` on an unshifted 4x4x4 grid, ultrasoft LDA, smeared) cannot carry
+the identity: on this grid every band count from 8 to 28 cuts a degenerate multiplet somewhere
+(the largest cut gap is 4.3e-13 Ry, `gapscan.py`), and with `nbnd = 16` the conductivity is
+4.4e-5 off and the whole grid's own antisymmetric part, zero by time reversal, is 0.74 S/cm of
+cut residue. Log `fe-col.log`. This is the cut, not the completion (I42's trap), and no `nbnd`
+avoids it on a cubic metal without spin-orbit coupling.
+
+**The three-hydrogen chain** (`h3-chain-lsda-fixed.in` without `nosym`/`noinv`, `nspin = 2`,
+fixed occupations with `tot_magnetization = 1`, so two Fermi levels; `C4v` with time reversal,
+16 operations, 5 of 8 points) with `nbnd = 19`, whose cut gap is 8.1e-2 Ry on both channels
+(every other count up to 28 is below 7.1e-3 Ry, most at round-off). Against the whole 1x1x8
+grid: the conductivity **4.3e-10**, the localization tensor **2.5e-10**, SHG **1.1e-7**, the
+shift current **6.0e-9**. Log `h3-col.log` (`h3-col-nbnd8.log` is the first try at `nbnd = 8`,
+a cut multiplet, where the whole grid's own metric broke `C4v` by 1.7e-3). **This cell is a weak
+check of the group average**: every operation of `C4v` keeps each `(0, 0, k_z)` point, so the
+wedge is cut by time reversal alone, and the uncompleted wedge sum is already right for the
+conductivity (5.6e-10) and the shift current (6.7e-9); only SHG's uncompleted sum misses (1.0),
+because there time reversal is not a rotation. What it does check is the two channels with two
+Fermi levels through every consumer's wedge path. A collinear magnet whose wedge is cut by
+rotations and whose band set can be cut in a gap is still to be found.
+
+## What still refuses a magnetic wedge, and why
+
+- **The vertical transmission map** (`workflows/transport.py:_vertical_wedge`): it completes over
+  the tip images of the unitary half only (`_completed_on_a_wedge`, `keep = ~antiunitary`), which
+  on a magnetic group is half of the spatial operations, and a spin-selective lead turns as an
+  axial vector. The STS fix (each spatial operation once, the spin channels turned back) is the
+  pattern, but it needs a magnetic slab measured against its whole grid, and none was. Refused by
+  `wedge_group`; `tests/unit/test_wedge_refusals.py::test_a_magnetic_wedge_is_refused_by_every_consumer_not_measured_on_one[transport]`
+  fires it on the cobalt slab with `nosym` taken out.
+- **`chi_0`** never reaches the wedge: `require_a_sum_over_states_regime` refuses a spinor with a
+  moment (the charge couples to the magnetization through the kernel) and a collinear wedge, as
+  before. Its `wedge_group` call does not pass `magnetic=True`. Fired by the `[chi_0]` case.
+- **Any other caller** that does not pass `magnetic=True` (`[unlifted caller]`). The anisotropy's
+  `scalar=True` call is unchanged.
+- **STS** still refuses a collinear `nspin = 2` wedge and a non-magnetic spinor wedge (its own
+  refusal, reworded), which no number covers: `test_a_two_channel_wedge_is_refused_for_chi_0_and_the_spectrum`.
+
+## Tests
+
+Fast, run on this workstation under the 4 GB cap: `tests/unit/test_wedge_refusals.py` (the
+lifted consumers accept the nickel wedge with its 16 operations, 8 anti-unitary; the shift
+current then refuses nickel for being a metal; the three refusals above fire),
+`tests/unit/test_conductivity_machinery.py` (re-aimed: `ni-noncol-111-nosource` now passes and
+its group is checked to be genuinely magnetic), `test_photocurrent_machinery.py` (a stand-in for
+`shg.wedge` takes the new keyword), `test_shg_machinery.py`, `test_quantum_metric.py`,
+`test_stm_machinery.py`, `test_transport_machinery.py`: 181 passed.
+
+Slow, written and **not run** (each is minutes): in `tests/regression/test_wedge_completion.py`,
+`test_a_magnets_conductivity_on_a_wedge_is_the_whole_grid_with_its_hall_part_s` (nickel),
+`test_a_magnetic_insulators_tensors_on_a_wedge_are_the_whole_grid_s` (AlAs in a field:
+conductivity, metric, SHG), `test_a_magnetic_insulators_shift_current_on_a_wedge_is_the_whole_grid_s`
+(selenium in a field: shift current, SHG), `test_a_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s`
+(nickel STS). Bounds 1e-6 on each tensor (1e-5 and 1e-4 on the Hall parts, 1e-8 on the metric,
+1e-4 on the transverse spin channels), against measured figures two orders below.
+
+## Guide
+
+`docs/guide/optics.md` (the conductivity on a magnetic wedge), `docs/guide/topology.md` (the
+quantum metric), `docs/guide/nonlinear.md` (the shift current and SHG), `docs/guide/stm.md`
+(STS with a moment; the transport sentence is unchanged, since it still refuses).

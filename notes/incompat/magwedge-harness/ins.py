@@ -39,7 +39,7 @@ elif cell.startswith("se-b"):
         f"starting_magnetization(1) = 0.01, angle1(1) = 0.0, B_field(3) = {field},").replace(
         " 2 2 2 0 0 0", f" {N} {N} {N} 0 0 0")
 elif cell == "h3-col":
-    N, NBND = (1, 1, 8), 8
+    N, NBND = (1, 1, 8), 19
     text = (CASES / "h3-chain-lsda-fixed.in").read_text().replace(
         "nosym = .true.", "").replace("noinv = .true.", "")
 else:

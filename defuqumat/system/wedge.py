@@ -37,15 +37,24 @@ transpose, then the rotation. The difference from a non-magnetic group is that
 right for pure time reversal only by accident (a real part per k-point, or a
 unitary half that already holds every spatial operation) is wrong here. So a
 magnetic group is accepted only by a consumer that says its image was measured
-on one (``magnetic=True``, ``notes/incompat/magwedge.md``): the optical
-conductivity on fcc nickel with the moment along z and along [110].
+on one (``magnetic=True``, ``notes/incompat/magwedge.md``). Those are the
+optical conductivity (fcc nickel along z and [110], ultrasoft cobalt, AlAs in a
+field: 2e-9 to 6e-9, the Hall part 4e-8 to 9e-7 of its own scale), the quantum
+metric (AlAs in a field, 4.5e-10), the shift current (selenium in a field,
+6.5e-8), SHG (AlAs and selenium, 3.5e-8 and 7.4e-8, after the change in
+:mod:`defuqumat.response.shg` that keeps the real and imaginary parts of its
+coefficients apart) and the tunnelling spectrum with its spin channels (nickel,
+2.5e-9 on the charge, after the change in :mod:`defuqumat.workflows.stm` that
+takes every spatial operation and turns the magnetization back).
 
 **What is still refused.** A k-set on a ``nosym`` run that is nevertheless
 reduced (it was cut by a group the run does not carry), a set the group does not
 tile uniformly (a shifted Monkhorst-Pack grid is not closed under the point
 group, which is P24's rule), and a **magnetic** group -- one whose operations
 carry ``t_rev``, or a noncollinear run with a moment -- for every consumer that
-has no measured number on one.
+has no measured number on one: the vertical transmission map, whose completion
+takes the unitary half of the tip images, and ``chi_0``, which refuses a spinor
+with a moment before it reads the k-set.
 """
 
 from __future__ import annotations
