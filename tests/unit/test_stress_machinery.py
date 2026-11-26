@@ -253,23 +253,82 @@ def test_analytic_total_is_refused_by_name(pseudo_dir):
         compute_stress(calculation, state, method="analytic")
 
 
-def test_an_augmented_spiral_is_refused(pseudo_dir):
-    """The displaced table ``Q_ij(G - q)`` is not rebuilt at the strained ``G - q``.
+def _scaled_spiral(scale: float) -> str:
+    """``o-chain-spiral-us.in`` with ``alat`` times ``scale`` and both cutoffs over ``scale^2``.
 
-    A norm-conserving spiral strains (``q`` held in lattice coordinates, as
-    ``k`` is), and is checked against its supercell in
-    ``tests/regression/test_spiral_supercell.py``; the ultrasoft one is refused,
-    both at the gate and inside ``at_strain``.
+    The atoms are in crystal coordinates and ``spiral_q`` in lattice ones, so
+    this is the isotropic strain ``scale - 1`` of the cell, and every sphere --
+    the two wavefunction spheres, the resident one and the laboratory one
+    ``|G - q| < G_rho`` -- keeps the same Miller indices, since every ``|G|``
+    and ``G_cut`` scale alike.
     """
-    from defuqumat.stress.energy import require_a_differentiable_cell
+    text = (CASES / "o-chain-spiral-us.in").read_text()
+    for old, value in (("celldm(1) = 12.0", f"celldm(1) = {12.0 * scale!r}"),
+                       ("ecutwfc = 25.0", f"ecutwfc = {25.0 / scale ** 2!r}"),
+                       ("ecutrho = 200.0", f"ecutrho = {200.0 / scale ** 2!r}")):
+        assert old in text
+        text = text.replace(old, value)
+    return text
 
-    system = build_system(read_pw_input(CASES / "o-chain-spiral-us.in"))
+
+def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
+    """Under a strain the displaced table ``Q_ij(G - q)`` follows ``G - q``.
+
+    The transverse augmentation charge of an ultrasoft spiral is the transform
+    of ``Q_ij(G - q) e^{-i (G - q).tau}`` on the laboratory sphere, and a strain
+    moves both ``G`` and ``q`` (held in lattice coordinates). Three things,
+    with no SCF: at zero strain ``at_strain`` gives the constructor's charge;
+    at an isotropic strain of one per cent it gives the charge of a fresh
+    calculation built at the strained cell (:func:`_scaled_spiral`), which
+    shares no code with the strain path beyond the table's assembly; and the
+    unstrained table -- what ``copy.copy`` carried before the rebuild -- misses
+    that charge by four orders more than the identity allows. The force and the
+    stress on a two-atom chain against its supercell are in
+    ``notes/incompat/spiral-forces.md``.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    def calculation_of(text):
+        system = build_system(parse_pw_input(text))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                        for s in system.structure.species)
+        return Calculation(system, pseudos)
+
+    calculation = calculation_of(_scaled_spiral(1.0))
+    assert calculation.cross_augmentation is not None
+    nh = int(calculation.projectors.qq.shape[-1])
+    rng = np.random.default_rng(7)
+    pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+
+    def transverse(calc):
+        return np.asarray(calc.cross_augmentation.charge(becsum))
+
+    reference = transverse(calculation)
+    same = transverse(calculation.at_strain(jnp.zeros((3, 3))))
+    np.testing.assert_allclose(same, reference, rtol=0, atol=1e-12 * np.abs(reference).max())
+
+    eps = 0.01
+    fresh = calculation_of(_scaled_spiral(1.0 + eps))
+    assert fresh.basis.dense.grid == calculation.basis.dense.grid
+    np.testing.assert_array_equal(np.asarray(fresh.spiral_dense.fft_index),
+                                  np.asarray(calculation.spiral_dense.fft_index))
+    expected = transverse(fresh)
+    strained = transverse(calculation.at_strain(eps * jnp.eye(3)))
+    scale = np.abs(expected).max()
+    assert np.abs(strained - expected).max() < 1e-10 * scale
+    # The table the strain used to carry unchanged, which a stress would have
+    # differentiated at zero in silence.
+    assert np.abs(reference - expected).max() > 1e-6 * scale
+
+
+def test_a_moving_spiral_cell_is_refused(pseudo_dir):
+    """``at_cell`` on a spiral rebuilds its projectors on the unshifted k-list."""
+    system = build_system(read_pw_input(CASES / "h-chain-spiral.in"))
     pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
     calculation = Calculation(system, pseudos)
-    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral"):
-        require_a_differentiable_cell(calculation)
-    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral"):
-        calculation.at_strain(jnp.zeros((3, 3)))
+    with pytest.raises(NotImplementedError, match="moving cell under a spin spiral"):
+        calculation.at_cell(1.01 * jnp.asarray(system.cell.at))
 
 
 def test_a_norm_conserving_spiral_strains_both_spheres(pseudo_dir):

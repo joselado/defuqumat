@@ -6,13 +6,22 @@ axis, so that the force on each is not a zero of symmetry, the structure factor
 of the stress are not zero. The spiral is the quarter turn ``q = b3/4``; the
 supercell is four cells along ``c`` with the same atoms repeated.
 
-``dataset`` is ``'us'`` (``O.pz-rrkjus.UPF``) or ``'paw'`` (``O.pz-kjpaw.UPF``).
-``hubbard`` adds ``U O-2p`` on every oxygen, in ``kind`` projectors.
+``dataset`` is ``'us'`` (``O.pz-rrkjus.UPF``) or ``'paw'`` (``O.pz-kjpaw.UPF``),
+or ``'nc'``, the same geometry with hydrogen (``H.pz-vbc.UPF``, norm-conserving
+and with no projectors, at dual 4), which is the cheap cell for the Hubbard
+term alone. ``'us-pbe'`` and ``'paw-pbe'`` are the PBE datasets (``O.pbe-rrkjus.UPF``,
+``O.pbe-kjpaw.UPF``), under the default ``noncollinear_gga = 'grad_m'``.
+``hubbard`` adds ``U O-2p`` (``U H-1s``) on every atom, in ``kind``
+projectors.
 """
 
 from pathlib import Path
 
-PSEUDO = {"us": "O.pz-rrkjus.UPF", "paw": "O.pz-kjpaw.UPF"}
+PSEUDO = {"us": "O.pz-rrkjus.UPF", "paw": "O.pz-kjpaw.UPF", "nc": "H.pz-vbc.UPF",
+          "us-pbe": "O.pbe-rrkjus.UPF", "paw-pbe": "O.pbe-kjpaw.UPF"}
+ELEMENT = {"us": ("O", 16.0, "2p", 200.0, 20), "paw": ("O", 16.0, "2p", 200.0, 20),
+           "us-pbe": ("O", 16.0, "2p", 200.0, 20), "paw-pbe": ("O", 16.0, "2p", 200.0, 20),
+           "nc": ("H", 1.008, "1s", 100.0, 8)}
 ROOT = Path(__file__).resolve().parents[3]
 PSEUDO_DIR = ROOT / "tests" / "data" / "pseudo"
 
@@ -22,13 +31,17 @@ C = 5.2
 ATOMS = ((0.0, 0.0, 0.7), (3.0, 1.0, 2.9))
 
 
-def _hubbard(labels, kind):
-    return f"HUBBARD {{{kind}}}\n" + "".join(f"U {label}-2p 4.0\n" for label in labels)
+def _hubbard(dataset, kind):
+    label, _, manifold, _, _ = ELEMENT[dataset]
+    return f"HUBBARD {{{kind}}}\nU {label}-{manifold} 4.0\n"
 
 
-def spiral(dataset="us", q3=0.25, nbnd=20, ecutwfc=25.0, ecutrho=200.0,
+def spiral(dataset="us", q3=0.25, nbnd=None, ecutwfc=25.0, ecutrho=None,
            hubbard=False, kind="atomic", conv_thr=1e-10, a=A, atoms=ATOMS):
-    lines = "".join(f" O {x:.10f} {y:.10f} {z:.10f}\n" for x, y, z in atoms)
+    label, mass, _, rho_cut, bands = ELEMENT[dataset]
+    nbnd = bands if nbnd is None else nbnd
+    ecutrho = rho_cut if ecutrho is None else ecutrho
+    lines = "".join(f" {label} {x:.10f} {y:.10f} {z:.10f}\n" for x, y, z in atoms)
     text = f""" &control
     calculation = 'scf'
  /
@@ -49,21 +62,24 @@ def spiral(dataset="us", q3=0.25, nbnd=20, ecutwfc=25.0, ecutrho=200.0,
     conv_thr = {conv_thr}
  /
 ATOMIC_SPECIES
- O  16.0  {PSEUDO[dataset]}
+ {label}  {mass}  {PSEUDO[dataset]}
 ATOMIC_POSITIONS bohr
 {lines}K_POINTS {{automatic}}
  1 1 4 0 0 0
 """
     if hubbard:
-        text += _hubbard(["O"], kind)
+        text += _hubbard(dataset, kind)
     return text
 
 
-def supercell(dataset="us", nbnd=80, ecutwfc=25.0, ecutrho=200.0, hubbard=False,
+def supercell(dataset="us", nbnd=None, ecutwfc=25.0, ecutrho=None, hubbard=False,
               kind="atomic", cells=4, a=A, atoms=ATOMS):
     """``cells`` unit cells along ``c``, atoms cell-major: index ``2 j + a``."""
+    label, mass, _, rho_cut, bands = ELEMENT[dataset]
+    nbnd = cells * bands if nbnd is None else nbnd
+    ecutrho = rho_cut if ecutrho is None else ecutrho
     lines = "".join(
-        f" O {x:.10f} {y:.10f} {z + C * j:.10f}\n"
+        f" {label} {x:.10f} {y:.10f} {z + C * j:.10f}\n"
         for j in range(cells) for x, y, z in atoms)
     text = f""" &control
     calculation = 'scf'
@@ -84,11 +100,11 @@ def supercell(dataset="us", nbnd=80, ecutwfc=25.0, ecutrho=200.0, hubbard=False,
     conv_thr = 1e-10
  /
 ATOMIC_SPECIES
- O  16.0  {PSEUDO[dataset]}
+ {label}  {mass}  {PSEUDO[dataset]}
 ATOMIC_POSITIONS bohr
 {lines}K_POINTS {{automatic}}
  1 1 1 0 0 1
 """
     if hubbard:
-        text += _hubbard(["O"], kind)
+        text += _hubbard(dataset, kind)
     return text

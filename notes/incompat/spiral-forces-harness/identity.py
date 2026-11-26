@@ -42,8 +42,6 @@ sys.path.insert(0, str(HERE))
 import cells  # noqa: E402
 
 dataset, kind, stages = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
-if dataset not in ("us", "paw"):
-    raise SystemExit("the norm-conserving cell is the hydrogen chain, hchain.py")
 OUT = Path(os.environ.get("SPIRAL_FORCES_OUT", "/tmp"))
 OUT.mkdir(parents=True, exist_ok=True)
 hubbard = kind != "none"
@@ -222,6 +220,28 @@ if "stress" in stages:
     print(f"[{tag}] spiral stress\n{np.asarray(s_u)}", flush=True)
     report("stress", np.asarray(s_u), np.asarray(s_s))
     print(f"t={time.time() - t0:.0f}s", flush=True)
+
+if "chunked" in stages:
+    # The states as a host store, which is what a streamed SCF hands back on a
+    # card in memory mode and what a k-point pool walks: the k-chunked route.
+    from defuqumat.forces.chunked import wants_chunks
+
+    host = FrozenState(wavefunctions=np.asarray(state_u.wavefunctions),
+                       weights=state_u.weights, eigenvalues=state_u.eigenvalues,
+                       entropy=state_u.entropy)
+    print(f"[{tag}] host store walks chunks: {wants_chunks(unit, host)}", flush=True)
+    try:
+        if "force" in stages:
+            f_c = np.asarray(compute_forces(Calculation(system, pseudos), host).forces)
+            print(f"[{tag}] chunked - single-pass force = {np.abs(f_c - np.asarray(f_u)).max():.3e}",
+                  flush=True)
+        if "stress" in stages:
+            s_c = np.asarray(compute_stress(Calculation(system, pseudos), host).tensor)
+            print(f"[{tag}] chunked - single-pass stress = {np.abs(s_c - np.asarray(s_u)).max():.3e}",
+                  flush=True)
+    except Exception as error:  # what the route does, recorded
+        print(f"[{tag}] chunked route: {type(error).__name__}: {str(error)[:300]}", flush=True)
+    jax.clear_caches()
 
 if "tab" in stages:
     # The tabulated tables (resident and displaced), forced on the spiral alone

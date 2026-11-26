@@ -1,0 +1,29 @@
+[py1] waiting for the python lock (held by: 3430796 18:51:26 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver123/derived_check.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[paw-none] spiral SCF converged=True iters=35 E=-80.684529100952 t=35s
+[paw-none] max |m_transverse| = 1.930e-01, max |m_z| = 1.774e-05
+[paw-none] frozen functional - SCF total = 1.421e-14 Ry
+[paw-none] spiral top-band occupation 3.166e-42, t=42s
+[paw-none] supercell top-band occupation 2.845e-45, t=72s
+[paw-none] lowest 20 levels: max|supercell - folded spiral| = 2.576e-14 Ry
+[paw-none] becsum: measured - turned(sense -1) = 6.426e-08 (transverse scale 3.351e-01)
+[paw-none] becsum: measured - turned(sense +1) = 6.702e-01 (transverse scale 3.351e-01)
+[paw-none] spiral force
+[[ 0.10237976  0.04128614  0.0370031 ]
+ [-0.10237976 -0.04128614 -0.0370031 ]]
+[paw-none] force: max|supercell - spiral| = 1.545e-08 on max|spiral| = 1.024e-01
+t=99s
+[paw-none] spiral stress
+[[-1.41336180e-03 -2.24284133e-04 -1.96910695e-04]
+ [-2.24284133e-04 -7.17684686e-04 -8.21316378e-05]
+ [-1.96910695e-04 -8.21316378e-05 -1.28904305e-03]]
+[paw-none] stress: max|supercell - spiral| = 9.684e-10 on max|spiral| = 1.413e-03
+t=178s
+[paw-none] tabulated: TabulatedAugmentation, TabulatedAugmentation
+[paw-none] tabulated - stored energy = 4.019e-11 Ry
+[paw-none] tabulated force against the supercell: max|supercell - spiral| = 1.545e-08 on max|spiral| = 1.024e-01
+[paw-none] tabulated stress against the supercell: max|supercell - spiral| = 9.514e-10 on max|spiral| = 1.413e-03
+[paw-none] control cross table frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[paw-none] control cross table frozen force: max|supercell - spiral| = 1.962e-03 on max|spiral| = 1.004e-01
+[paw-none] control cross table frozen stress: max|supercell - spiral| = 8.838e-05 on max|spiral| = 1.334e-03
+[paw-none] done t=259s
