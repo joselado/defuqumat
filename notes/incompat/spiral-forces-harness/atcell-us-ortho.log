@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[us-ortho-atomic] same spheres at scale 1.02
+[us-ortho-atomic] positions moved - fresh = 0.000e+00
+[us-ortho-atomic] fresh SCF converged=True E=-62.820911026282
+[us-ortho-atomic] frozen energy: moved - fresh = -4.192e-08 Ry (fresh - SCF 7.105e-15)
+[us-ortho-atomic]   term ewald: moved - fresh = -4.192e-08 Ry
+[us-ortho-atomic] force: moved - fresh = 9.612e-09 on 8.668e-03
+[us-ortho-atomic] stress: moved - fresh = 1.216e-09 on 7.555e-04
+[us-ortho-atomic] one Ewald sum: energy 0.000e+00, force 2.214e-15, stress 1.387e-16
+[us-ortho-atomic] SCF from scratch on the moved calculation: converged=True E - fresh E = 7.462e-09 Ry

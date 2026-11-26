@@ -82,7 +82,29 @@ check the spiral's. FDNORM
 
 GGAROWS
 
-ATCELL
+**A moving cell (`at_cell`), measured.** `at_cell` refused a spiral, because it
+rebuilt the projector core for a moving cell on the shifted list and then reset
+`basis_kpoints` to the unshifted one, from which the next `at_positions` builds
+`wfcU`, and it kept `spiral_qcart` and the displaced table at the old cell. It now
+takes the doubled `kcart` for the core, `|k+G|^2` and `wfcU` (as `at_strain`
+already did), builds the displaced table the constructor's way at the new cell,
+and sets `basis_kpoints = spiral_kpoints(...)` and `spiral_qcart` at the new cell.
+The check (`atcell.py`, `atcell-us-ortho.log`): the ultrasoft two-oxygen spiral
+with `U = 4` eV `ortho-atomic`, the cell scaled by 1.02 with both cutoffs divided
+by 1.02^2, so every sphere keeps its Miller indices (their order differs where two
+moduli tie, so the states are carried over by box index), moved as a vc-relax step
+moves it (`at_cell` then `at_positions`), against a fresh spiral `Calculation`
+built at the new cell, at the fresh SCF's own state: every term of the frozen
+energy agrees to below 1e-13 Ry except Ewald, which differs by 4.2e-8 Ry because
+QE's `alpha` is chosen from `ecutrho` in Ry and the fresh calculation's is scaled
+(both inside `ewald_alpha`'s 1e-7 bound; a property of `at_cell`, not of the
+spiral). With the fresh calculation's Ewald sum on the moved one the energy agrees
+exactly, the force to 2.2e-15 Ry/bohr and the stress to 1.4e-16 Ry/bohr^3; with
+its own, 9.6e-9 and 1.2e-9. An SCF from scratch on the moved calculation lands
+3.4e-8 Ry from the fresh one at `conv_thr = 1e-10`, the Ewald term less 7.5e-9.
+The fast test `test_stress_machinery.py::test_a_moved_spiral_cell_keeps_both_spheres`
+holds the shifted list, `spiral_qcart` and `|k +- q/2 + G|^2` of the moved
+calculation against the fresh one, with no SCF. VCRELAX
 
 **The k-chunked walk.** A host store of states (a streamed SCF in memory mode on a
 card, or k-point pools) sends the force and the stress down the k-chunked walk,

@@ -477,8 +477,10 @@ def reject_spinor_spiral(calculation) -> None:
 
     What is still refused is ``norm-atomic`` (see
     :data:`SPIRAL_FORCE_HUBBARD_PROJECTORS` for why the supercell cannot check
-    it). A moving cell under a spiral (``at_cell``) is refused there, and the
-    k-chunked walk of a streamed or pooled store refuses a spiral in ``at_rows``.
+    it), and the k-chunked walk of a streamed or pooled store refuses a spiral
+    in ``at_rows``. A moving cell (``at_cell``, a variable-cell step) is the
+    fresh spiral calculation at the new cell term for term, the Ewald sum's
+    truncation aside (``notes/incompat/spiral-forces.md``).
     """
     if not getattr(calculation, "spiral", False):
         return
