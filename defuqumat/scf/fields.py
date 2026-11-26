@@ -369,12 +369,22 @@ def constraint_targets(
         targets = np.asarray(per_atom, dtype=float).reshape(-1, 3)
         if constraint == "atomic fsm direction":
             modulus = np.linalg.norm(targets, axis=-1, keepdims=True)
-            if np.any(modulus <= VANISHING_MOMENT):
+            free = modulus <= VANISHING_MOMENT
+            # **A zero row is a free atom** (the request of the Fe2S2 spiral
+            # project, 2026-11-26): a zero vector carries no direction, so there
+            # is nothing to turn the moment towards, and the atom gets no field
+            # and is left out of the stop test. Elk's ``bfieldfsm.f90:57`` does
+            # the same for an atom absent from ``mommtfix`` (its default 1e6).
+            # Before this a ligand with 0.01 mu_B had to be given a direction,
+            # and its residual stayed at 180 degrees, so the run never stopped.
+            # A row that is zero is kept zero, which is how the feedback and the
+            # residual recognise it (:func:`_free_rows`).
+            if np.all(free):
                 raise ValueError(
-                    "constrained_magnetization = 'atomic fsm direction' with a "
-                    "zero row in STARTING_MOMENTS: a zero vector carries no "
-                    "direction. Give every atom a direction, or use 'atomic "
-                    "fsm' to fix the lengths too"
+                    "constrained_magnetization = 'atomic fsm direction' with every "
+                    "row of STARTING_MOMENTS zero: a zero row leaves its atom free, "
+                    "so nothing would be constrained. Give at least one atom a "
+                    "direction"
                 )
             # **Normalised, as 'atomic texture' normalises its own.** A
             # ``STARTING_MOMENTS`` row is written in Bohr magnetons, so a unit
@@ -390,7 +400,7 @@ def constraint_targets(
             # of degrees off; with ``|n| < 1`` it overstates the angle and the
             # run never converges at all. Either way it is a residual that is
             # not the angle it is printed as.
-            targets = targets / modulus
+            targets = np.where(free, 0.0, targets / np.where(free, 1.0, modulus))
         return targets if noncollinear else targets[:, 2:3]
 
     if constraint == "atomic texture":
@@ -647,7 +657,10 @@ class MagneticField(eqx.Module):
             return jnp.linalg.norm(moments - targets, axis=-1)
         if self.constraint in ("atomic texture", "atomic fsm direction"):
             cosine = _unit_cosine(moments, targets)
-            return jnp.rad2deg(jnp.arccos(jnp.clip(cosine, -1.0, 1.0)))
+            angles = jnp.rad2deg(jnp.arccos(jnp.clip(cosine, -1.0, 1.0)))
+            # A free atom of 'atomic fsm direction' (a zero target row) has no
+            # angle to miss: zero, so the stop test reads the constrained ones.
+            return _free_rows(targets, angles[:, None])[:, 0]
         # ``atomic direction``: the target is the cosine of the polar angle, so
         # the residual is the difference of the two angles rather than of their
         # cosines -- a cosine difference is a very uneven measure of an angle
@@ -750,7 +763,7 @@ class MagneticField(eqx.Module):
         if self.constraint in FEEDBACK_ATOMIC:
             error = self.sphere_moments(rho_r, cell) - targets
             if self.constraint == "atomic fsm direction":
-                error = _orthogonalize(error, targets)
+                error = _free_rows(targets, _orthogonalize(error, targets))
             return self.atomic - self.penalty * error
         if self.constraint in FEEDBACK:
             error = self.total_moment(rho_r, cell) - targets
@@ -795,7 +808,8 @@ class MagneticField(eqx.Module):
             # error is projected here instead, which is the same thing done one
             # step earlier and keeps the accumulated field free of a parallel
             # component that would have to be removed again every iteration.
-            error = _orthogonalize(error, targets)
+            # A free atom (a zero target row) gets no error, so no field.
+            error = _free_rows(targets, _orthogonalize(error, targets))
         current = self.atomic
         if self.fsm_update == "elk" or self.previous_atomic is None:
             step = -self.penalty * error
@@ -812,7 +826,7 @@ class MagneticField(eqx.Module):
                 secant, -self.penalty * error,
             )
             if self.constraint == "atomic fsm direction":
-                step = _orthogonalize(step, targets)
+                step = _free_rows(targets, _orthogonalize(step, targets))
         updated = eqx.tree_at(lambda f: f.atomic, self, current + step)
         updated = eqx.tree_at(
             lambda f: f.previous_atomic, updated, current,
@@ -942,6 +956,18 @@ class MagneticField(eqx.Module):
                 lambda f: f.atomic, updated, updated.atomic * self.reducebf
             )
         return updated
+
+
+def _free_rows(targets: jnp.ndarray, values: jnp.ndarray) -> jnp.ndarray:
+    """``values`` with the rows of the free atoms set to zero.
+
+    A free atom of ``'atomic fsm direction'`` is one whose target row is zero
+    (:func:`constraint_targets`); every other scheme has no zero rows here, or
+    refuses them, so this is the identity for it. The target is an input, so
+    the test is exact rather than a threshold on a density.
+    """
+    free = jnp.sum(jnp.asarray(targets) ** 2, axis=-1, keepdims=True) == 0.0
+    return jnp.where(free, jnp.zeros_like(values), values)
 
 
 def _orthogonalize(vectors: jnp.ndarray, axes: jnp.ndarray) -> jnp.ndarray:

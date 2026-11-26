@@ -1134,3 +1134,61 @@ def test_a_direction_target_is_normalised_before_it_is_read_as_a_cosine():
         penalty=0.3, constraint="atomic fsm direction", fsm_update="elk",
     )
     assert float(np.asarray(unnormalised.site_residuals(rho, cell))[0]) == 0.0
+
+
+def test_a_zero_direction_row_leaves_its_atom_free():
+    """``'atomic fsm direction'`` with a zero ``STARTING_MOMENTS`` row.
+
+    A zero row carries no direction, so its atom is free: no field, and out of
+    the stop test, as Elk leaves an atom that is not in ``mommtfix`` alone
+    (``bfieldfsm.f90:57``). Asked for by the Fe2S2 spiral project, where the
+    S ligands carry 0.01 mu_B, had to be given a direction, and kept a residual
+    of 180 degrees, so the run never stopped. The control is the same state
+    with the second atom given a target: then it reads 180 degrees, gets a
+    field, and the run is not satisfied.
+    """
+    from defuqumat.scf.fields import MagneticField, constraint_targets
+
+    class _Regions:
+        """Two disjoint half-boxes, so each atom's moment is exactly known."""
+
+        def integrate(self, magnetization):
+            half = magnetization.shape[-3] // 2
+            first = jnp.sum(magnetization[:, :half], axis=(1, 2, 3))
+            second = jnp.sum(magnetization[:, half:], axis=(1, 2, 3))
+            return jnp.stack([first, second], axis=0)
+
+    cell = Cell.from_ibrav(1, [4.0, 0, 0, 0, 0, 0])
+    m = np.zeros((4, 4, 4, 4))
+    m[3, :2] = 1.0            # atom 0 along +z, on its target
+    m[3, 2:] = -0.01          # atom 1, the ligand, small and along -z
+    m[1, 2:] = 0.002          # with a little x, so a field would act on it
+    rho = jnp.asarray(m)
+
+    def field_for(rows):
+        targets = constraint_targets(
+            "atomic fsm direction", types=[0, 1], starting_magnetization=[0.5, 0.0],
+            angle1=[0.0, 0.0], angle2=[0.0, 0.0], fixed_magnetization=None, ntyp=2,
+            noncollinear=True, per_atom=rows,
+        )
+        return MagneticField(
+            regions=_Regions(), uniform=jnp.zeros(3), atomic=jnp.zeros((2, 3)),
+            targets=jnp.asarray(targets), penalty=0.3,
+            constraint="atomic fsm direction", fsm_update="elk",
+        )
+
+    free = field_for([[0.0, 0.0, 2.0], [0.0, 0.0, 0.0]])
+    assert np.array_equal(np.asarray(free.targets)[1], np.zeros(3))
+    residuals = np.asarray(free.site_residuals(rho, cell))
+    assert residuals[0] == pytest.approx(0.0, abs=1e-6) and residuals[1] == 0.0
+    assert free.satisfied(rho, cell)
+    assert np.array_equal(np.asarray(free.feedback(rho, cell).atomic)[1], np.zeros(3))
+    assert np.array_equal(np.asarray(free.elk_driven(rho, cell))[1], np.zeros(3))
+
+    held = field_for([[0.0, 0.0, 2.0], [0.0, 0.0, 1.0]])
+    assert np.asarray(held.site_residuals(rho, cell))[1] > 160.0
+    assert not held.satisfied(rho, cell)
+    assert np.abs(np.asarray(held.feedback(rho, cell).atomic)[1]).max() > 1e-6
+
+    with pytest.raises(ValueError, match="every\\s+row"):
+        field_for([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]])

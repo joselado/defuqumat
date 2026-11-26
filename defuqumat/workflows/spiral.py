@@ -96,7 +96,8 @@ from defuqumat.system.symmetry import lattice_point_group
 from defuqumat.workflows.relax import (_scf_loop_options, site_magnetization,
                                      site_moment_report)
 
-__all__ = ["SpiralScan", "run_spiral_scan", "heisenberg_exchange", "unfold_spiral_density",
+__all__ = ["SpiralScan", "run_spiral_scan", "heisenberg_exchange", "SublatticeExchange",
+           "sublattice_exchange", "unfold_spiral_density",
            "SpiralRelaxResult", "relax_spiral_q"]
 
 #: The trust radius of an *ionic* step is a length in bohr and QE's defaults say
@@ -456,6 +457,160 @@ def heisenberg_exchange(scan: SpiralScan, cell, shells, *, point_group=None) -> 
     energies = scan.energies - scan.energies[0]
     solution, *_ = np.linalg.lstsq(phase * magnitude**2, energies, rcond=None)
     return solution
+
+
+@dataclass(frozen=True)
+class SublatticeExchange:
+    """The fit of :func:`sublattice_exchange`.
+
+    ``couplings[s]`` is the ``J`` of shell ``s`` in Ry, for
+    ``H = -sum_pairs J_ij e_i . e_j`` with unit vectors (a bond and its reverse
+    are one pair), so the moments' lengths are inside ``J``. ``offset`` is the
+    energy the bonds do not account for, and ``residual`` the root mean square
+    of what the model misses, in Ry: a large one says the moments change length
+    with ``q`` or ``phi``, or that a shell is missing. ``bonds[s]`` lists the
+    bonds of the shell as ``(i, j, R)``, from atom ``i`` in the home cell to
+    atom ``j`` in the cell ``R`` (crystal coordinates), one per pair.
+    """
+
+    couplings: np.ndarray
+    offset: float
+    residual: float
+    bonds: tuple
+
+
+def sublattice_exchange(wavevectors, phases, energies, cell, structure, shells,
+                        sublattice, *, symmetries=None, frame="turning") -> SublatticeExchange:
+    """Fit a two-sublattice Heisenberg model to ``E(q, phi)``.
+
+    The moments of a coplanar spiral on a lattice with a basis, **in the sense
+    the spiral code turns them**: the laboratory pair is ``m_+ = m'_+ exp(-i q .
+    r)`` (:func:`unfold_spiral_density`), so atom ``i`` at ``tau_i`` in the cell
+    ``R`` points at
+
+        theta_i(R) = phi_i - 2 pi q . (R + tau_i)        (frame = 'turning')
+
+    where ``phi_i`` is its angle in the frame that turns with ``q``, what
+    ``angle2`` and ``SCFResult.site_moments`` give: 0 on sublattice A and ``phi``
+    on sublattice B. With ``frame = 'cell'`` the angle is per cell instead,
+    ``theta_i(R) = phi_i - 2 pi q . R``, the same state with
+    ``phi_cell = phi_turning - 2 pi q . (tau_B - tau_A)``. (The Fe2S2 spiral
+    project pointed out that a phase read off the site moments is the turning
+    one: at ``M`` its free spiral relaxed to 58.9 degrees there, which is near 0
+    per cell.) The model is
+
+        E(q, phi) = E_0 - sum_shells J_s sum_{(i, j, R) in s} cos(theta_j(R) - theta_i(0)),
+
+    one term per pair, so a bond inside a sublattice sees only ``q`` and a bond
+    between the two sees ``phi`` as well. This is what
+    :func:`heisenberg_exchange` cannot write, because its bonds are lattice
+    vectors from one atom to its own images. Asked for by the Fe2S2 spiral
+    project, which fitted the A-A and A-B shells of ``E(q, phi)`` by hand.
+
+    Args:
+        wavevectors: ``(n, 3)`` spiral wavevectors in units of the reciprocal
+            lattice vectors, as :class:`SpiralScan` keeps them.
+        phases: ``(n,)`` the angle ``phi`` of sublattice B in the home cell, in
+            radians.
+        energies: ``(n,)`` total energies in Ry.
+        cell, structure: the crystal, for the bond stars.
+        shells: one representative bond ``(i, j, R)`` per shell, atom indices
+            from 0 and ``R`` an integer vector in crystal coordinates. Each is
+            expanded into its star by the space group (with its fractional
+            translations), so an operation that swaps the two sublattices puts
+            the A-A and B-B bonds in one shell, as it must.
+        sublattice: ``(nat,)`` 0 for A, 1 for B, and -1 for an atom without a
+            moment, which no bond may touch.
+        symmetries: the group that generates the shells; by default the
+            crystal's own (:func:`~defuqumat.system.symmetry.find_symmetries`).
+            Species labels split it, so label the sublattices with one species
+            if they are equivalent.
+
+    A least-squares fit, as in :func:`heisenberg_exchange`, with the offset as
+    one more unknown.
+    """
+    from defuqumat.system.symmetry import find_symmetries
+
+    if frame not in ("turning", "cell"):
+        raise ValueError(f"sublattice_exchange: frame is 'turning' or 'cell', not {frame!r}")
+    q = np.asarray(wavevectors, dtype=float).reshape(-1, 3)
+    phi = np.asarray(phases, dtype=float).reshape(-1)
+    energy = np.asarray(energies, dtype=float).reshape(-1)
+    if not (len(q) == len(phi) == len(energy)):
+        raise ValueError("sublattice_exchange: wavevectors, phases and energies "
+                         "need one entry each per calculation")
+    labels = np.asarray(sublattice, dtype=int).reshape(-1)
+    positions = np.asarray(structure.positions_crystal(cell), dtype=float)
+    if len(labels) != len(positions):
+        raise ValueError(f"sublattice_exchange: sublattice has {len(labels)} "
+                         f"entries and the crystal {len(positions)} atoms")
+    if np.any((labels < -1) | (labels > 1)):
+        raise ValueError("sublattice_exchange: sublattice entries are 0 (A), "
+                         "1 (B) or -1 (no moment)")
+    group = symmetries if symmetries is not None else find_symmetries(cell, structure)
+    rotations = group.rotation_array()
+    translations = group.translation_array()
+    types = np.asarray(structure.types)
+
+    def locate(point):
+        """The atom at ``point`` and the lattice vector it sits in."""
+        difference = point[None, :] - positions
+        shift = np.rint(difference)
+        matches = np.flatnonzero(np.all(np.abs(difference - shift) < 1.0e-5, axis=1))
+        if matches.size != 1:
+            raise ValueError("sublattice_exchange: an operation of the group does "
+                             "not map the crystal onto itself")
+        return int(matches[0]), shift[matches[0]].astype(int)
+
+    def canonical(i, j, lattice):
+        forward = (i, j, tuple(int(x) for x in lattice))
+        backward = (j, i, tuple(-int(x) for x in lattice))
+        return min(forward, backward)
+
+    columns, stars, seen = [], [], set()
+    for index, shell in enumerate(shells):
+        i, j, lattice = int(shell[0]), int(shell[1]), np.asarray(shell[2], dtype=float)
+        integer = np.rint(lattice).astype(int)
+        if np.any(np.abs(lattice - integer) > 1.0e-8):
+            raise ValueError(f"sublattice_exchange: shell {index} has R = "
+                             f"{lattice.tolist()}, which is not a lattice vector")
+        if i == j and not np.any(integer):
+            raise ValueError(f"sublattice_exchange: shell {index} joins atom {i} "
+                             "to itself")
+        if labels[i] < 0 or labels[j] < 0:
+            raise ValueError(f"sublattice_exchange: shell {index} touches an atom "
+                             "marked -1, which carries no moment in the model")
+        star = set()
+        for rotation, translation in zip(rotations, translations):
+            a, start = locate(positions[i] @ rotation + translation)
+            b, end = locate((positions[j] + integer) @ rotation + translation)
+            if types[a] != types[i] or types[b] != types[j]:
+                continue
+            star.add(canonical(a, b, end - start))
+        if star & seen:
+            raise ValueError(f"sublattice_exchange: shell {index} is the same star "
+                             "as an earlier one, so the two J would be one parameter")
+        if any(labels[a] < 0 or labels[b] < 0 for a, b, _ in star):
+            raise ValueError(f"sublattice_exchange: the star of shell {index} reaches "
+                             "an atom marked -1; the group maps a magnetic atom onto "
+                             "it, so mark it as a sublattice or pass a smaller group")
+        seen |= star
+        bonds = sorted(star)
+        stars.append(tuple(bonds))
+        column = np.zeros(len(q))
+        for a, b, lattice_vector in bonds:
+            separation = np.asarray(lattice_vector, dtype=float)
+            if frame == "turning":
+                separation = separation + positions[b] - positions[a]
+            angle = phi * (labels[b] - labels[a]) - 2.0 * np.pi * (q @ separation)
+            column = column - np.cos(angle)
+        columns.append(column)
+    design = np.column_stack([np.ones(len(q))] + columns)
+    solution, *_ = np.linalg.lstsq(design, energy, rcond=None)
+    missed = energy - design @ solution
+    return SublatticeExchange(
+        couplings=solution[1:], offset=float(solution[0]),
+        residual=float(np.sqrt(np.mean(missed**2))), bonds=tuple(stars))
 
 
 def _bond_star(vector: np.ndarray, rotations) -> set:

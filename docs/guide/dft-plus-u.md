@@ -80,6 +80,37 @@ orbitals equal, $U$ cannot fill one and empty the other. To get the insulator, w
 must break this degeneracy, for example with a lower symmetry or a starting
 occupation (`starting_ns_eigenvalue`, as in `pw.x`). The run above uses neither.
 
+We can also give the starting occupation matrix ourselves. `seed_occupations` puts
+chosen occupations on the orbitals of chosen atoms, the majority ones along the
+spin axis of the atom and the minority ones against it, in a collinear or a
+spinor run. Here we put the minority electron of each iron in the $xz$ orbital
+alone, and read the occupations of the natural orbitals back with
+`occupation_eigenvalues`:
+
+```python
+import numpy as np
+from defuqumat.hubbard import occupation_eigenvalues, seed_occupations
+
+seed = seed_occupations(feo.calculation, {2: ([1, 1, 1, 1, 1], [0, 1, 0, 0, 0]),
+                                          3: ([1, 1, 1, 1, 1], [0, 1, 0, 0, 0])})
+for atom, values in occupation_eigenvalues(seed, feo.calculation.hubbard).items():
+    print(f"atom {atom + 1}: {np.round(values, 3).tolist()}")
+```
+
+```
+atom 3: [[1.0, 1.0, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.0, 1.0]]
+atom 4: [[0.0, 0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0, 1.0]]
+```
+
+The rows are the two spin channels, and each atom keeps its own majority channel.
+The orbitals are in the order of the real harmonics of `pw.x`, $z^2, xz, yz,
+x^2-y^2, xy$. You pass `seed` as `feo.get_scf(starting_ns=seed)`. After the run,
+`scf.hubbard_eigenvalues` gives the same numbers for the converged matrix. Two
+values near 0.5 then mean an electron shared by a pair of orbitals, and one value
+near 1 an electron in one orbital, which the traces of `hubbard_occupations`
+cannot tell apart. In a spinor run each atom gives the $2(2l+1)$ eigenvalues of
+its whole matrix, as `pw.x` prints them.
+
 ??? example "Code of this figure (docs/figures/dft-plus-u_feo/)"
 
     ```python title="compute.py"

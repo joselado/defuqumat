@@ -82,12 +82,12 @@ print(comparison_table(
     fmt="{:.8f}", headers=("term [Ry]", "defuqumat", "pw.x", "difference")))
 ```
 
-    term [Ry]         defuqumat          pw.x  difference
-    one-electron    8.92933178    8.92932731     4.5e-06
-    hartree         6.13361506    6.13359228     2.3e-05
-    xc            -26.12190861  -26.12188165     2.7e-05
+    term [Ry]        defuqumat          pw.x  difference
+    one-electron    8.92933562    8.92932731     8.3e-06
+    hartree         6.13360684    6.13359228     1.5e-05
+    xc            -26.12190428  -26.12188165     2.3e-05
     ewald         -44.64461207  -44.64461207     4.3e-09
-    smearing        0.00388950    0.00388979     2.9e-07
+    smearing        0.00388954    0.00388979     2.5e-07
     TOTAL         -55.69968434  -55.69968434     2.8e-09
 
 
@@ -122,8 +122,8 @@ print("noncollinear along z against the collinear run        %.1e Ry"
       % abs(energies["z"] - collinear.total_energy))
 ```
 
-    spread of the total energy over the four directions   4.9e-11 Ry
-    noncollinear along z against the collinear run        2.6e-11 Ry
+    spread of the total energy over the four directions   2.9e-12 Ry
+    noncollinear along z against the collinear run        5.0e-12 Ry
 
 
 
@@ -176,9 +176,9 @@ print(comparison_table(rows, fmt="{:.8f}",
 ```
 
     scheme            defuqumat [Ry]          pw.x  difference
-    atomic             -55.69055703  -55.69055687     1.6e-07
-    atomic direction   -55.69968434  -55.69968434     2.7e-09
-    total              -55.54266107  -55.54266124     1.7e-07
+    atomic              -55.69055669  -55.69055687     1.8e-07
+    atomic direction    -55.69968434  -55.69968434     2.7e-09
+    total               -55.54266134  -55.54266124     9.6e-08
 
 
 **The constraint's energy is not part of the reported total.** The penalty is a
@@ -192,6 +192,43 @@ apply a field, halve it every iteration and let it vanish, and the run lands on
 the magnetic solution to 1e-10 Ry with a genuine *zero-field* state at the end,
 which a field left switched on would not give. That is Elk's `reducebf`, reached
 here through a `LOCAL_MAGNETIC_FIELDS` card that `pw.x` has no counterpart for.
+
+
+## The angle between two moments
+
+A free SCF turns the angle between two moments only slowly, since the energy feels
+it through the exchange between them alone. Here the angle is a coordinate: at each
+angle the directions are held by a field on each atom, and the field gives the
+derivative of the energy, $dE/d\phi = \sum_i \mathbf n\cdot(\mathbf m_i\times\mathbf B_i)$
+over the turned atoms. We start a pair of iron atoms at 90 degrees and turn the second
+one about $z$ until that torque is zero.
+
+
+```python
+text = (REFS / "fe2-canted-nosoc.in").read_text().replace(
+    "    nosym = .true.\n",
+    "    nosym = .true.\n    constrained_magnetization = 'atomic fsm direction'\n"
+    "    lambda = 0.02\n") + "STARTING_MOMENTS\n  1.868 0 0\n  0 1.868 0\n"
+pair = Calculator.from_text(text, pseudo_dir=PSEUDO, announce=False)
+relaxed = pair.get_relaxed_sublattice_angle([1], axis=(0, 0, 1), step=np.radians(20))
+for phi, energy, torque in relaxed.history:
+    print(f"phi = {np.degrees(phi):8.3f} deg   E = {energy:.8f} Ry   dE/dphi = {torque:+.6f}")
+print("moments", np.round(np.linalg.norm(relaxed.result.site_moments, axis=1), 3))
+```
+
+    phi =    0.000 deg   E = -111.14449268 Ry   dE/dphi = +0.063189
+    phi =  -20.000 deg   E = -111.16566015 Ry   dE/dphi = +0.058701
+    phi =  -60.000 deg   E = -111.18319432 Ry   dE/dphi = +0.020606
+    phi =  -81.636 deg   E = -111.18425452 Ry   dE/dphi = +0.005310
+    phi =  -89.147 deg   E = -111.18431954 Ry   dE/dphi = +0.000536
+    phi =  -89.990 deg   E = -111.18432016 Ry   dE/dphi = +0.000009
+    moments [2.577 1.339]
+
+
+Without spin-orbit coupling iron is a ferromagnet, and the second moment turns back
+onto the first in six runs. The field fixes directions only, and the lengths moved on
+the way, to a second solution about 7.5 mRy above the free ferromagnet, so the angle is
+the answer here and the energy belongs to that state.
 
 ## What it refuses
 

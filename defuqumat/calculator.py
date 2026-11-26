@@ -127,6 +127,9 @@ SHARED_OPTIONS = frozenset({
     # ``pw.x``'s) or 'flat'; this code's own knob, named here so that a
     # calculator can pin it (``PLAN.md`` P146).
     "mixing_fit",
+    # An extra stop condition on the change of ``becsum``, the PAW one-centre
+    # half that ``conv_thr`` does not see (``run_scf``); this code's own knob.
+    "becsum_conv_thr",
     # The gap in Ry below which two bands are one level, wherever a quantity
     # is built on 1/gap or on which bands form a block (the Kubo curvature,
     # the optical conductivity, the shift current and SHG, the transport
@@ -216,6 +219,7 @@ SCF_ONLY_OPTIONS = frozenset({
     "mixing_beta",
     "mixing_beta_mag",
     "mixing_fit",
+    "becsum_conv_thr",
     "mixing_ndim",
     "mixing_fixed_ns",
     "max_iterations",
@@ -2846,6 +2850,20 @@ class Calculator:
         return relax_spiral_q(self.system, self.pseudos,
                               calculation=self.calculation,
                               **self._defaults_for(relax_spiral_q, options))
+
+    def get_relaxed_sublattice_angle(self, rotated, **options):
+        """Turn the atoms ``rotated`` until the constraining torque is zero.
+
+        The angle between two magnetic sublattices as a coordinate, held by
+        ``'atomic fsm direction'`` and moved by a secant on ``dE/dphi``, the
+        torque of the constraining fields -- see
+        :func:`defuqumat.workflows.sublattice.relax_sublattice_angle`.
+        """
+        from defuqumat.workflows.sublattice import relax_sublattice_angle
+
+        return relax_sublattice_angle(
+            self.system, self.pseudos, rotated,
+            **self._defaults_for(relax_sublattice_angle, options))
 
     def get_spiral_spin_orbit_energy(self, **options):
         """Spin-orbit coupling to first order on this spiral: ``E1 = n . V(q)``.

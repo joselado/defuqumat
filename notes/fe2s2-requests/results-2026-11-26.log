@@ -1,0 +1,20 @@
+P187, this workstation, 2026-11-26, the canted iron pair fe2-canted-nosoc.in (US Fe, 8 k, no SOC).
+Scripts in this folder; run with PYTHONPATH at the checkout.
+
+free.py / free2.py: atom 1 given a zero row and no other seed -> nonmagnetic (0.0016, -0.0018 muB);
+  the same seeds with no constraint also nonmagnetic (-0.0044, 0.0041); seeds on both -> 1.868 each.
+free3.py / free4.py (Anderson, the default): held (x, y) not converged in 100 (84 deg);
+  released from (x, y) 59 deg after 100; from FM along y, held x: both arms run away;
+  held 10 deg: atom 0 0.59 deg off after 100 with atom 1 following, both held ran away to 69 and 22 deg.
+adaptive.py (mixing_mode adaptive, beta 0.05, conv_thr 1e-9):
+  A held x,y: conv it=72 E=-111.1444926752 (m x B)_z = -0.063187, +0.063189
+  B held x,92deg: conv it=54 E=-111.1422922759 (m x B)_z = -0.062381, +0.062370
+  finite difference dE/dphi = 0.063037 Ry/rad
+  C atom 0 held x, atom 1 free, from FM along y: not conv in 200, pair parallel (0.56 deg), atom 0 antiparallel to its target
+free10.py: FM along y E=-111.1918049294; atom 0 held 10 deg off, atom 1 free: conv it=128 angles 100.0003, 99.8492,
+  |m| 1.8682 1.8684, dE vs FM +1.82e-08; both held: conv it=51 dE -5.98e-10
+relax.py (relax_sublattice_angle, step 20 deg): phi 0 -> -20 -> -60 -> -81.636 -> -89.147 -> -89.990,
+  torque 0.063189 0.058701 0.020606 0.005310 0.000536 0.000009, 209 s, final |m| 2.577 1.339
+  (snippet_relax.py: the same through Calculator.get_relaxed_sublattice_angle, the same six lines)
+rest.py: PAW Si conv_thr 1e-6: 5 it becsum change 2.7e-3; with becsum_conv_thr 1e-7: 11 it, 5.2e-8;
+  seed eigenvalues on FeO; sublattice_exchange on diamond 4 and 12 bonds, J 4 and -1 mRy, residual 3.8e-18
