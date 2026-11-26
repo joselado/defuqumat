@@ -335,6 +335,12 @@ PROJWFC = {
     # norm-conserving case cannot see it.
     "pt-soc": "pt-soc-nosym",
     "pt-soc-paw": "pt-soc-paw-nosym",
+    # A fully-relativistic dataset without spin-orbit coupling (I123): projwfc.x
+    # reads it through read_file_new, which calls average_pp first, so the
+    # columns are the j-averaged orbitals (3s, 3p, 3d, 4s) on real harmonics.
+    # pw.x keeps their old labels (oc and els are not moved), so the printed
+    # state table names the 3d shell 3P; the columns are compared by l and m.
+    "ni-rel-lsda": "ni-rel-lsda",
 }
 
 #: Cases whose projection must **not** be symmetrised, because defuqumat refuses a

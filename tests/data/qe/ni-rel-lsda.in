@@ -1,0 +1,28 @@
+! fcc nickel on a fully-relativistic dataset, collinear spin, no spin-orbit coupling.
+!
+! pw.x runs the rel- dataset as its j-averaged form (average_pp, called from
+! setup.f90 whenever lspinorb is off): 6 beta functions where the file has 10,
+! and 4 atomic orbitals (3s, 3p, 3d, 4s) where it has 6. The orbitals are what
+! the starting wavefunctions and the projected density of states are built
+! from, so this case is also the projwfc.x reference for the averaged chi.
+!
+! 45 Ry is about half of what the PseudoDojo table asks for nickel; the point is
+! the comparison, not the metal.
+ &control
+    calculation = 'scf'
+    tstress = .true.
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 45.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    nspin = 2, starting_magnetization(1) = 0.5
+ /
+ &electrons
+    conv_thr = 1.0d-11, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.0 0.0 0.0
+K_POINTS automatic
+ 4 4 4 1 1 1
