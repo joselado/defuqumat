@@ -31870,11 +31870,16 @@ Ultrasoft with U is a clean `delta^2` truncation and extrapolates to 2e-8, so th
 | PAW Si (`Si.pbe-n-kjpaw_psl.0.1`, U = 3 eV on 3p), mixing against Newton-Krylov | 3.3e-7 Ry, occupied 1.8e-7, `ns` 2.1e-8, `tau` 4.3e-8; without U 6.0e-7 and 1.2e-7 |
 | PAW Si, U = 0 against no U; NSCF identity | identical; 6.8e-8 Ry, with `ns` zeroed 0.515 Ry |
 | PAW Si gaps | `tb09` 1.143, `tb09` + U 1.330 eV |
+| PAW Si at `nspin = 2` (`starting_magnetization` 0.5, smeared; it converges nonmagnetic, M = 1e-8, so this checks the two-channel bookkeeping and not a moment) | mixing against Newton-Krylov 4.2e-8 Ry, `ns` 3.5e-9; U = 0 identical to no U; NSCF 4.0e-8 Ry, 0.515 with `ns` zeroed |
+| magnetic fcc H, U = 0 against no U (`nspin = 2`, M = 0.53) | identical |
+| AlAs through the `Calculator`: `get_nscf` and `get_bands` at the SCF k-points against the SCF, occupied | 1.0e-8 Ry each; `get_dos` runs. The topology was not run with the pair |
 | magnetic fcc H (`h-fcc-magnon-ldau.in` with `tb09`, `nspin = 2`, 64 k), mixing against Newton-Krylov | two different fixed points, 0.050 Ry and `ns` 0.15 apart; LDA + U on the same cell also lands on two (0.020 Ry, `ns` 0.48), so the cell has several DFT+U solutions. Each solver started from the other's state stays there, to 1.7e-8 and 8.7e-8 Ry; `tb09` alone agrees to 4.6e-9. NSCF identity 5.1e-7 (NSCF `conv_thr` 1e-10), 0.596 with `ns` zeroed |
 | rutile H toy of P185 with `tb09` and U, flip against no flip | 1.1e-5 Ry, inside the reproducibility of each group on its own (cross-started, 2.4e-6 and 1.8e-5): `tb09` alone does not converge in 100 steps on this cell, which is mostly near-vacuum, so it says nothing finer about the flip |
 
 **Still refused, by name**: a spinor run (spirals included) and the local mBJ with a U. On the magnetic fcc H cell as a spinor (`noncolin`, U = 2 eV) the mixing loop did not converge in 100 steps, and the residual solver has no spinor Hubbard form; `lmbj` with a U was not run. The single-precision and Sternheimer guards keep their own refusals of the pair. Forces and stress refuse as for `tb09` alone.
 
 **Timing.** No counterpart: `pw.x`'s `tb09` is another potential. The pair costs no extra iterations here: AlAs 12 with and without U, PAW Si 11 and 11.
+
+**Scripts.** `notes/meta-gga-u/` (`check.py`, `review.py`, `snippet.py`, and `results-2026-11-26.log`).
 
 **Tests.** `tests/unit/test_meta_hubbard.py`, fast, 4 tests, about 22 s: U = 0 is the meta run exactly (and the two gaps), the NSCF identity with its `ns`-zeroed arm, and the two refusals. One slow test, **not run, for the user**: `test_the_mixing_loop_and_the_residual_solver_land_on_one_state` (AlAs and PAW Si; its numbers are the scratch runs above).

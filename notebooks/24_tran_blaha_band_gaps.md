@@ -179,7 +179,7 @@ for functional in ("pz", "tb09"):
 
 Each term opens the gap by about 0.7 eV, and together they open it by about 1.4 eV, a
 little less than the sum. A band calculation on the converged density, $\tau$ and occupation
-matrix gives back these eigenvalues, so the bands, the DOS and the topology see both terms.
+matrix gives back these eigenvalues, so the bands and the DOS see both terms.
 
 ## Where the remaining shortfall comes from
 
