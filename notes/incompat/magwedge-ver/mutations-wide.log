@@ -1,0 +1,6 @@
+=== cond-transpose,shg-sign,shg-B-conj,sts-call,shift-odd,shg-split-off,sts-orbit: exit 0 in 266 s
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/scf/driver.py:6992: UserWarning: 1 of 3 k-points failed on the Cholesky route ([0]): either the factor of the subspace overlap was not finite, or it was and the Ritz vectors it gave were not S-orthonormal, which is the overlap at the round-off floor giving a spurious root. They are being re-solved with canonical orthogonalisation. A singular overlap here is usually a solve that stalled rather than a bad Hamiltonian -- check the step counts, and loosen ethr (conv_thr) before trusting the result
+78 passed, 2 deselected, 2 warnings in 259.25s (0:04:19)
+=== cond-transpose,shg-sign,shg-B-conj,sts-call,shift-odd,shg-split-off,sts-orbit: exit 0 in 41 s
+134 passed, 3 deselected in 34.60s
+source after the runs: clean
