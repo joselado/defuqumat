@@ -1939,10 +1939,12 @@ class Calculator:
         spectrum and a row of them a line cut; ``height`` gives a whole plane
         and a map at every energy.
 
-        Two things a spectrum refuses where an image does not, both because
+        Two things a spectrum treats differently from an image, both because
         ``psi(r)`` is sampled and squared rather than summed into a density: a
-        **symmetry-reduced** k-set, which nothing here symmetrises, and a tip
-        inside an **augmentation sphere**, where the pseudo-wavefunction is not
+        **symmetry-reduced** k-set, whose spectrum is averaged over the images
+        of the tip (and, for a spinor with a moment, its spin channels turned
+        back; ``notes/incompat/I46.md``, ``magwedge.md``), and a tip inside an
+        **augmentation sphere**, refused, where the pseudo-wavefunction is not
         the true one.
         """
         from defuqumat.workflows.stm import run_sts

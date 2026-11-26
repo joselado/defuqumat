@@ -52,7 +52,9 @@ The nickel cell is `tests/data/qe/ni-soc-nosym.in` with `nosym` taken out (and `
 angle2 = 45` for [110]); the cobalt cell is `co-tetragonal-relaxed-mae-z.in` with `nosym`
 taken out. The moment is 0.617 mu_B along z on nickel, and 1.78 mu_B on cobalt. The Drude
 plasma tensor agrees on its diagonal to 4.6e-8 ([110]) and 3.1e-9 (Co); its off-diagonal
-elements are `sqrt|.|` of round-off (`_drude`), so only the diagonal is compared. The
+elements are `sqrt|.|` of round-off (`_drude`), so only the diagonal is compared. The run along
+z compared the whole plasma tensor and printed 2.3e-4, which is that `sqrt` of round-off; its
+Drude term is inside the 6.0e-9 of `sigma`, since `sigma` is linear in the squared tensor. The
 **curvature route** (`method = "curvature"`, the intrinsic `w -> 0` Hall conductivity,
 `1/e_mn^2`) agrees to 9.6e-7 (Ni z, -80.24 S/cm), 7.4e-7 (Ni [110], 594.98 S/cm) and 2.4e-7
 (Co, 266.54 S/cm); it is looser because the double energy denominator weighs the solver's
@@ -150,8 +152,12 @@ is even under time reversal point by point, because `r(-k) = conj(r(k))` and `r^
 cartesian label, so the integrand at `-R k` is the rotation of the one at `k`, and the plain
 rotation average that `photocurrent.wedge` already did is right on a magnetic group too. The
 control that would read differently is the image of a time-odd tensor (an injection current,
-or the Hall part of `sigma`), and it misses by the whole tensor. Dropping the anti-unitary
-half also fails here (2.6e-2), since `3` alone allows more components than `32'`.
+or the Hall part of `sigma`), and it misses by the whole tensor. That control is close to a
+strawman, so the more useful fact is the size of the time-reversal breaking on this cell: SHG,
+whose old real part per k-point drops exactly the time-odd part, is 7.5e-2 off without it, so a
+time-odd part of the shift current mishandled by the plain rotation would have shown at that
+scale, six orders above the 6.5e-8 measured. Dropping the anti-unitary half also fails here
+(2.6e-2), since `3` alone allows more components than `32'`.
 
 The SHG number is the second arm of the change described for AlAs, on a norm-conserving
 dataset and a group with a threefold axis: the old real part per k-point is 7.5 per cent off
@@ -199,7 +205,7 @@ were tried.
 
 **bcc iron** (`fe-bcc-sfac.in` on an unshifted 4x4x4 grid, ultrasoft LDA, smeared) cannot carry
 the identity: on this grid every band count from 8 to 28 cuts a degenerate multiplet somewhere
-(the largest cut gap is 4.3e-13 Ry, `gapscan.py`), and with `nbnd = 16` the conductivity is
+(the largest cut gap is 3.2e-12 Ry, at 9 bands, `gapscan.py`), and with `nbnd = 16` the conductivity is
 4.4e-5 off and the whole grid's own antisymmetric part, zero by time reversal, is 0.74 S/cm of
 cut residue. Log `fe-col.log`. This is the cut, not the completion (I42's trap), and no `nbnd`
 avoids it on a cubic metal without spin-orbit coupling.
@@ -207,7 +213,7 @@ avoids it on a cubic metal without spin-orbit coupling.
 **The three-hydrogen chain** (`h3-chain-lsda-fixed.in` without `nosym`/`noinv`, `nspin = 2`,
 fixed occupations with `tot_magnetization = 1`, so two Fermi levels; `C4v` with time reversal,
 16 operations, 5 of 8 points) with `nbnd = 19`, whose cut gap is 8.1e-2 Ry on both channels
-(every other count up to 28 is below 7.1e-3 Ry, most at round-off). Against the whole 1x1x8
+(the next best count up to 28 is 22 bands at 2.5e-2 Ry, and most are at round-off). Against the whole 1x1x8
 grid: the conductivity **4.3e-10**, the localization tensor **2.5e-10**, SHG **1.1e-7**, the
 shift current **6.0e-9**. Log `h3-col.log` (`h3-col-nbnd8.log` is the first try at `nbnd = 8`,
 a cut multiplet, where the whole grid's own metric broke `C4v` by 1.7e-3). **This cell is a weak
