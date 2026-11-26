@@ -339,17 +339,21 @@ PROJWFC = {
     # ``projwfc.x`` itself (``lsym = .true.``): ``sym_proj_so``'s ``domag``
     # branch, with the ``m_j -> -m_j`` row under the time-reversed operations.
     # Moment along z (16 operations, 8 time-reversed), along (1,1,1) (12, 6)
-    # and along (1,2,0) (4, 2).
+    # and along (1,2,0) (4, 2); the (1,1,1) cell also with the ultrasoft and
+    # the PAW dataset, where ``S`` carries ``qq_so``.
     "ni-soc-z": "ni-soc-z",
     "ni-soc-111": "ni-soc-111",
     "ni-soc-120": "ni-soc-120",
+    "ni-soc-111-us": "ni-soc-111-us",
+    "ni-soc-111-paw": "ni-soc-111-paw",
 }
 
 #: Cases symmetrised by ``projwfc.x`` whose ``filproj`` is wanted as well: the
 #: per-band projections at ten decimals, where the standard output rounds to
 #: three. ``filproj`` is a ``projwave`` argument independent of ``lsym``, so it
 #: is written for a symmetrised run too.
-PROJWFC_FILPROJ = {"ni-soc-z", "ni-soc-111", "ni-soc-120"}
+PROJWFC_FILPROJ = {"ni-soc-z", "ni-soc-111", "ni-soc-120", "ni-soc-111-us",
+                   "ni-soc-111-paw"}
 
 #: Cases whose projection must **not** be symmetrised: their ``pw.x`` run is
 #: ``nosym`` and the comparison is column by column on the whole grid. (The

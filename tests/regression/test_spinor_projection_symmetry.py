@@ -337,3 +337,104 @@ def test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid(
     assert floor < 5.0e-6
     for rule in misses:
         assert missed[rule] > by, (rule, missed[rule])
+
+
+def _star_order(calculation, points):
+    """For each of ``projwfc.x``'s points, the wedge point of the same star.
+
+    The two codes reduce a magnetic grid to wedges with the same stars and
+    weights but not always the same representatives or the same order (along z
+    three of thirteen points differ), and a symmetrised projection is the same
+    at every point of a star, so the points are matched through the group.
+    """
+    from defuqumat.system.symmetry import cartesian_rotations
+
+    cell = calculation.system.cell
+    symmetries = calculation.symmetries
+    rotations = cartesian_rotations(cell, symmetries)
+    signs = np.where(symmetries.t_rev_array() == 1, -1.0, 1.0)
+    ours = np.asarray(calculation.system.kpoints.coords)
+    order = []
+    for point in points:
+        for i, k in enumerate(ours):
+            images = np.einsum("s,sij,j->si", signs, rotations, k) - point
+            crystal = np.asarray(cell.k_to_crystal(images))
+            if np.any(np.abs(crystal - np.round(crystal)).max(axis=1) < 1.0e-6):
+                order.append(i)
+                break
+    assert sorted(order) == list(range(len(ours))), order
+    return order
+
+
+@pytest.mark.parametrize("stem", ["ni-soc-z", "ni-soc-111", "ni-soc-120"])
+def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
+    """``projwfc.x`` with ``lsym = .true.`` on the same wedge, point by point.
+
+    The quantity is each column's occupied sum at each k, ``sum_n f_nk
+    |<phi_c|psi_nk>|^2`` with the filling ``f`` between 0 and 1: blind to how
+    either eigensolver, and either code's last SCF digit, mixes the occupied
+    bands, and not blind to the ``m_j`` rule. Band by band the two codes agree
+    only to a few 1e-3, and along z, where the group average changes nothing,
+    the same few 1e-3 is there, so that is the two Hamiltonians and not the
+    symmetrisation. The per-``m_j`` curves of the ``pdos_atm`` files are
+    compared where both codes' states are converged.
+    """
+    import re
+
+    from defuqumat.units import RY_TO_EV
+
+    calc, scf = _converged(f"{stem}.in")
+    calculation = calc.calculation
+    assert calculation.use_symmetry and calc.system.domag
+    reference = _read_filproj(CASES / f"reference.{stem}.projwfc_up")
+    stdout = (CASES / f"reference.projwfc.{stem}").read_text()
+    points = np.array([[float(x) for x in m.groups()] for m in re.finditer(
+        r"^ k =\s+(\S+)\s+(\S+)\s+(\S+)", stdout, re.M)])
+    order = _star_order(calculation, points)
+
+    states = np.asarray(scf.wavefunctions)
+    states = states.reshape((1,) + states.shape[-3:])
+    eigenvalues = np.asarray(scf.eigenvalues).reshape(states.shape[1], -1)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    filling = np.asarray(scf.occupations).reshape(eigenvalues.shape) / weights[:, None]
+    occupied = int(np.count_nonzero(filling.max(axis=0) > 1.0e-3))
+
+    def worst(projections):
+        ours = np.transpose(projections[0], (1, 2, 0))  # (nwfc, nbnd, nk)
+        return max(np.abs((reference[:, :occupied, j] - ours[:, :occupied, i])
+                          @ filling[i, :occupied]).max()
+                   for j, i in enumerate(order))
+
+    right = worst(np.asarray(atomic_projections(calculation, states)))
+    with _Rule("unitary"):
+        wrong = worst(np.asarray(atomic_projections(calculation, states)))
+    print(f"\n{stem}: occupied sums per k against projwfc.x {right:.3e}, "
+          f"time-reversed operations as unitary {wrong:.3e}")
+    # Measured 2026-11-26 (notes/incompat/I17-mag.md): see the record for the
+    # three cells; the unitary rule misses by 8e-2 or more on each.
+    assert right < 1.0e-3
+    assert wrong > 2.0e-2
+
+    # The curves: one file per (atom, wfc, l, j), one column per m_j, in
+    # increasing m_j; the run's own cold smearing, as projwfc.x reads it.
+    files = sorted(CASES.glob(f"reference.{stem}.pdos_atm*"))
+    assert len(files) == 6
+    energies = np.loadtxt(files[0])[:, 0]
+    pdos = calc.get_pdos(scheme="cold", degauss=0.02, delta_e=0.05 / RY_TO_EV,
+                         emin=energies[0] / RY_TO_EV, emax=energies[-1] / RY_TO_EV)
+    edge = (eigenvalues[:, occupied:].min() - 5 * 0.02) * RY_TO_EV
+    window = energies <= edge
+    assert window.sum() > 2000
+    for path in files:
+        columns = np.loadtxt(path)[:, 2:].T
+        letter, j = path.name.split("(")[-1].rstrip(")").split("_j")
+        wfc = int(re.search(r"wfc#(\d+)", path.name).group(1))
+        mine = sorted((c for c in pdos.channels if c.wfc == wfc
+                       and c.l_label == letter and abs(c.j - float(j)) < 1.0e-6),
+                      key=lambda c: c.mj)
+        ours = np.array([np.asarray(pdos.pdos[c.index])[:energies.size]
+                         for c in mine]) / RY_TO_EV
+        assert ours.shape == columns.shape, path.name
+        # The file prints three significant digits.
+        gap = np.abs(ours - columns)[:, window].max()
+        assert gap < 1.0e-2 * columns[:, window].max(), (path.name, gap)
