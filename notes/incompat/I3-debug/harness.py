@@ -23,10 +23,20 @@ Arms (all the committed cell, 20/160 Ry, 4x4x1, unless overridden):
 * ``soc``: ``bismuthene-epsilon-us-soc.in`` as committed (fully relativistic, PBE);
 * ``scalar``: the same cell with ``Bi.pbe-dn-rrkjus_psl.1.0.0.UPF``, collinear
   ``nspin = 1`` (ultrasoft, PBE, core charge, vacuum; the control of the record);
-* ``soc-lda``: ``soc`` with ``input_dft = 'PZ'`` (the gradient correction off,
-  ``OPEN.md`` Part XXVIII item 2);
+* ``soc-lda`` and ``scalar-lda``: ``soc`` and ``scalar`` with ``input_dft =
+  'PZ'`` (the gradient correction off, ``OPEN.md`` Part XXVIII item 2). Not
+  scheduled: at 12/96 Ry their DFPT matrix is not translation invariant at all
+  and their forces disagree with their energy along z
+  (``smoke/smoke-soclda-12b.log``, ``smoke/smoke-scalarlda-12-nb22.log``);
 * ``spinor-scalar``: the scalar file with ``noncolin = .true.`` and no
   ``lspinorb`` (the spinor identity on this cell; not scheduled).
+
+``both`` runs the finite difference first and the loop second, and the
+finite difference walks every step of one direction before the next, so a task
+cut by its time limit keeps the cheaper half. ``--nbnd`` above the dataset's
+atomic orbitals (18 scalar, 36 spinor) starts the SCF with random vectors
+beside them, which is the check that a centre or a displaced geometry did not
+converge into a wrong occupied manifold from the pure atomic start.
 
 Every calculator is built with ``memory_mode = 'speed'``: on a CPU the default
 memory mode walks the k axis, which refuses a spinor phonon and would put the
@@ -36,7 +46,7 @@ Usage::
 
     harness.py ARM TASK OUT.json [--tr2 1e-16,1e-18,1e-20] [--h 0.01,0.005]
                [--dirs z] [--ecut 20,160] [--kmesh 4,4,1] [--conv-thr 1e-14]
-               [--dfpt-maxit 200] [--scf-maxit 300]
+               [--dfpt-maxit 200] [--scf-maxit 300] [--nbnd N]
 """
 import argparse
 import json
@@ -343,6 +353,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     data = {"arm": args.arm, "task": args.task, "argv": sys.argv,
             "ecut": ecut, "kmesh": kmesh, "conv_thr": args.conv_thr,
+            "nbnd": args.nbnd,
             "threads": os.environ.get("DEFUQUMAT_THREADS"),
             "host": os.uname().nodename, "dfpt": [], "fd": []}
     text = input_text(args.arm, ecut, kmesh)

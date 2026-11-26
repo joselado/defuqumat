@@ -1,0 +1,19 @@
+[py1] waiting for the python lock (held by: 3573521 00:58:21 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py paw tri none force,stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm soc, task fd, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-16, 1e-18, 1e-20], h [0.01], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -259.170253766075 Ry, 13 iterations, accuracy 1.1549906509746721e-15, converged True, 26 s [     32 s, peak 1.93 GB]
+centre raw forces [[-3.284e-10  7.989e-14 -4.258e-10]
+ [-3.284e-10  7.989e-14 -4.258e-10]] [     37 s, peak 1.93 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.01 z SCF: E = -259.170248651982 Ry, 12 iterations, accuracy 2.44073373517597e-15, converged True, 18 s [     59 s, peak 2.82 GB]
+atom 0 +0.01 z raw forces [[ 1.094607e-07 -1.606743e-07 -1.023685e-03]
+ [ 1.094607e-07 -1.606743e-07  1.083046e-03]], net [ 2.189e-07 -3.213e-07  5.936e-05], 4 s [     63 s, peak 2.82 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.01 z SCF: E = -259.170248651983 Ry, 12 iterations, accuracy 2.553421440907506e-15, converged True, 17 s [     84 s, peak 2.88 GB]
+atom 0 -0.01 z raw forces [[ 1.094283e-07 -1.602758e-07  1.023676e-03]
+ [ 1.094283e-07 -1.602758e-07 -1.083056e-03]], net [ 2.189e-07 -3.206e-07 -5.938e-05], 1 s [     85 s, peak 2.88 GB]
+FD h=0.01 z: D(0z,0z) = 0.10236806  D(0z,1z) = -0.10830512  S = -5.9371e-03  energy curvature D(0z,0z) = 0.10228186  (E+ - E- = 5.684e-14) [     85 s, peak 2.88 GB]
+done [     85 s, peak 2.88 GB]

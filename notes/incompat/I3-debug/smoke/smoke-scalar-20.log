@@ -1,0 +1,32 @@
+[py1] waiting for the python lock (held by: 3547644 23:23:06 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/unit/test_zz_where.py tests/unit/test_strain_occupied_block.py tests/regression/test_strain_spin.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py tests/unit/test_elastic_augmented.py tests/unit/test_facade_documentation.py tests/regression/test_spinor_response.py tests/unit/test_calculator.py tests/regression/test_streamed_strain.py tests/regression/test_electrostriction.py tests/regression/test_elastic_one_trace.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm scalar, task both, ecut None, kmesh None, conv_thr 1e-14, tr2 [1e-14], h [0.01], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': "Functional(\n  name='PBE',\n  exchange=<function slater_exchange>,\n  correlation=<function pw_correlation>,\n  gradient_exchange=<function pbe_exchange>,\n  gradient_correlation=<function pbe_correlation>,\n  correlation_spin=<function pw_correlation_spin>,\n  gradient_correlation_spin=<function pbe_correlation_spin>\n)"}
+centre SCF: E = -296.177402160556 Ry, 11 iterations, accuracy 3.3632256668835174e-15, converged True, 15 s [     23 s, peak 1.44 GB]
+centre raw forces [[ 2.452e-14 -2.537e-14  2.241e-15]
+ [ 2.452e-14 -2.537e-14  2.241e-15]] [     27 s, peak 1.53 GB]
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': "Functional(\n  name='PBE',\n  exchange=<function slater_exchange>,\n  correlation=<function pw_correlation>,\n  gradient_exchange=<function pbe_exchange>,\n  gradient_correlation=<function pbe_correlation>,\n  correlation_spin=<function pw_correlation_spin>,\n  gradient_correlation_spin=<function pbe_correlation_spin>\n)"}
+atom 0 +0.01 z SCF: E = -296.177397454019 Ry, 13 iterations, accuracy 3.0694631322054155e-15, converged True, 10 s [     43 s, peak 2.08 GB]
+atom 0 +0.01 z raw forces [[ 1.147445e-07 -1.355112e-07 -9.332201e-04]
+ [ 1.147445e-07 -1.355112e-07  8.705535e-04]], net [ 2.295e-07 -2.710e-07 -6.267e-05], 4 s [     47 s, peak 2.08 GB]
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': "Functional(\n  name='PBE',\n  exchange=<function slater_exchange>,\n  correlation=<function pw_correlation>,\n  gradient_exchange=<function pbe_exchange>,\n  gradient_correlation=<function pbe_correlation>,\n  correlation_spin=<function pw_correlation_spin>,\n  gradient_correlation_spin=<function pbe_correlation_spin>\n)"}
+atom 0 -0.01 z SCF: E = -296.177397454019 Ry, 13 iterations, accuracy 3.0694639439241445e-15, converged True, 9 s [     61 s, peak 2.24 GB]
+atom 0 -0.01 z raw forces [[ 1.147445e-07 -1.355111e-07  9.332201e-04]
+ [ 1.147445e-07 -1.355111e-07 -8.705535e-04]], net [ 2.295e-07 -2.710e-07  6.267e-05], 1 s [     62 s, peak 2.24 GB]
+FD h=0.01 z: D(0z,0z) = 0.09332201  D(0z,1z) = -0.08705535  S = 6.2667e-03  energy curvature D(0z,0z) = 0.09413075  (E+ - E- = 1.137e-13) [     62 s, peak 2.24 GB]
+  iter 1: |ddv_scf|^2 = 1.894e-05
+  iter 2: |ddv_scf|^2 = 2.967e-05
+  iter 3: |ddv_scf|^2 = 3.679e-07
+  iter 4: |ddv_scf|^2 = 8.756e-08
+  iter 5: |ddv_scf|^2 = 3.313e-09
+  iter 6: |ddv_scf|^2 = 1.746e-10
+  iter 7: |ddv_scf|^2 = 4.611e-11
+  iter 8: |ddv_scf|^2 = 6.257e-12
+  iter 9: |ddv_scf|^2 = 2.064e-13
+  iter 10: |ddv_scf|^2 = 1.658e-13
+  iter 11: |ddv_scf|^2 = 2.678e-15
+DFPT tr2=1e-14: D(0z,0z) = 0.09698106  D(0z,1z) = -0.08272280  S_z = 1.4258e-02  D(0x,0x) = 0.11347721  D(0x,1x) = -0.11997168  S_x = -6.4945e-03
+   frequencies [-20.2632 -20.2632  30.0241 106.5898 121.4878 121.4878] cm^-1; 11 passes, converged True, asymmetry 9.71e-17, 178 s [    240 s, peak 2.24 GB]
+   history [1.89e-05 2.97e-05 3.68e-07 8.76e-08 3.31e-09 1.75e-10 4.61e-11 6.26e-12
+ 2.06e-13 1.66e-13 2.68e-15]
+done [    240 s, peak 2.24 GB]
