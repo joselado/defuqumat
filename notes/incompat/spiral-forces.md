@@ -153,10 +153,11 @@ by 1.02^2, so every sphere keeps its Miller indices (their order differs where t
 moduli tie, so the states are carried over by box index), moved as a vc-relax step
 moves it (`at_cell` then `at_positions`), against a fresh spiral `Calculation`
 built at the new cell, at the fresh SCF's own state: every term of the frozen
-energy agrees to below 1e-13 Ry except Ewald, which differs by 4.2e-8 Ry because
-QE's `alpha` is chosen from `ecutrho` in Ry and the fresh calculation's is scaled
-(both inside `ewald_alpha`'s 1e-7 bound; a property of `at_cell`, not of the
-spiral). With the fresh calculation's Ewald sum on the moved one the energy agrees
+energy agrees to below 1e-13 Ry except Ewald, which differs by 4.2e-8 Ry (inside
+`ewald_alpha`'s 1e-7 bound; a property of `at_cell`, not of the spiral). The
+cause is inferred, not printed for this run: `ewald_alpha` steps `alpha` on
+`ecutrho` in Ry, which the fresh calculation scales by 1.02^-2. On the hydrogen
+chain below, where both picked `alpha = 1.5` (printed), Ewald agrees to round-off. With the fresh calculation's Ewald sum on the moved one the energy agrees
 exactly, the force to 2.2e-15 Ry/bohr and the stress to 1.4e-16 Ry/bohr^3; with
 its own, 9.6e-9 and 1.2e-9. An SCF from scratch on the moved calculation lands
 3.4e-8 Ry from the fresh one at `conv_thr = 1e-10`, the Ewald term less 7.5e-9.
@@ -165,7 +166,14 @@ adds PAW's one-centre terms and the laboratory gradient: again only Ewald differ
 (4.2e-8 Ry); with one Ewald sum the force agrees to 4e-16 and the stress to 2e-16;
 the two Hamiltonians diagonalised at the fresh run's `(rho, becsum)` give levels
 that agree to 8e-15 Ry, which is the part only the SCF reads; and an SCF from
-scratch on the moved calculation lands on the fresh energy exactly.
+scratch on the moved calculation lands on the fresh energy exactly. And with a
+Hubbard U, on the hydrogen spiral with `ortho-atomic` projectors
+(`atcell-nc-ortho.log`): both calculations pick `alpha = 1.5` and the same 47
+Ewald images, and the frozen energy agrees to 2.2e-16 Ry, the force to 0, the
+stress to 4e-19, the fixed-density levels at the fresh `(rho, ns)` to 4.7e-15 Ry,
+and an SCF from scratch on the moved calculation to 6.7e-16 Ry. So the 7.5e-9 of
+the ultrasoft run with U, whose frozen energy, force and stress agree exactly at
+one state, reads as the path of that SCF; its levels were not compared.
 The fast test `test_stress_machinery.py::test_a_moved_spiral_cell_keeps_both_spheres`
 holds the shifted list, `spiral_qcart` and `|k +- q/2 + G|^2` of the moved
 calculation against the fresh one, with no SCF.

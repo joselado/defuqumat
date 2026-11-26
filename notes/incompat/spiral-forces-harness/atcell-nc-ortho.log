@@ -1,0 +1,11 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[nc-ortho-atomic] same spheres at scale 1.02
+[nc-ortho-atomic] Ewald alpha: moved 1.4999999999999987, fresh 1.4999999999999987; translations 47 and 47
+[nc-ortho-atomic] positions moved - fresh = 0.000e+00
+[nc-ortho-atomic] fresh SCF converged=True E=-1.874781961336
+[nc-ortho-atomic] frozen energy: moved - fresh = 2.220e-16 Ry (fresh - SCF -1.332e-15)
+[nc-ortho-atomic] force: moved - fresh = 0.000e+00 on 1.710e-02
+[nc-ortho-atomic] stress: moved - fresh = 3.930e-19 on 1.306e-04
+[nc-ortho-atomic] one Ewald sum: energy 2.220e-16, force 0.000e+00, stress 3.930e-19
+[nc-ortho-atomic] fixed-density levels: moved - fresh = 4.663e-15 Ry
+[nc-ortho-atomic] SCF from scratch on the moved calculation: converged=True E - fresh E = -6.661e-16 Ry

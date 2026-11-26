@@ -326,8 +326,8 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     cell, as for any crystal. We checked one step of it against a new spiral
     run in a cell scaled by 1.02, with both cutoffs scaled so that the two
     runs have the same plane waves. The energy, the forces and the stress
-    agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry
-    because the code picks its splitting from the cutoff.
+    agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry on
+    the oxygen chain. This is inside the tolerance of the Ewald sum itself.
 
     The forces and the stress of a spiral also give an error when the states
     are kept in host memory, which is the
