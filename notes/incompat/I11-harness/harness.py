@@ -20,9 +20,9 @@ Arms:
                         whole-k (the route an augmented C_ijkl takes).
   se jvp | jvp0         Se with SOC: C_ijkl from one jvp of the spinor stress,
                         at soc_scale 1 and 0 (the control).
-  se fd <offset>        the self-consistent energy of the cell strained by
+  se fd <o1,o2,...>     the self-consistent energy of the cell strained by
                         offset * 4e-3 along e_11 (offset -2..2), same sphere.
-  o2 <component> <mask> triplet O2: drho against a central difference (h=3e-3)
+  o2 [<c1;c2> [on,off]]  triplet O2: drho against a central difference (h=3e-3)
                         with occupied_block on (mask=on) or off (control).
 """
 
@@ -215,49 +215,69 @@ def arm_se(kind, offset=None):
               f"{out['tensor'][2, 2, 2, 2]:.10e}", flush=True)
         return
     step = 4e-3
-    offset = int(offset)
-    energy = result.total_energy
-    if offset != 0:
-        moved = Calculation(system, pseudos, **ROUTES["whole"]).at_strain(
-            offset * step * strain_tangent(0, 0))
-        t0 = time.time()
-        again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
-                        max_iterations=200, starting_density=result.density,
-                        starting_wavefunctions=result.wavefunctions)
-        assert again.converged
-        energy = again.total_energy
-        print(f"se fd {offset}: E = {energy:.14f} in {time.time() - t0:.1f} s", flush=True)
-    np.savez(OUT / f"se-fd{offset:+d}.npz", energy=energy,
-             volume=calculation.system.cell.volume, step=step)
+    # ``offset`` is one integer or a comma list, all from the one base SCF.
+    for offset in (int(o) for o in str(offset).split(",")):
+        energy = result.total_energy
+        if offset != 0:
+            moved = Calculation(system, pseudos, **ROUTES["whole"]).at_strain(
+                offset * step * strain_tangent(0, 0))
+            t0 = time.time()
+            again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
+                            max_iterations=200, starting_density=result.density,
+                            starting_wavefunctions=result.wavefunctions)
+            assert again.converged
+            energy = again.total_energy
+            print(f"se fd {offset}: E = {energy:.14f} in {time.time() - t0:.1f} s",
+                  flush=True)
+        np.savez(OUT / f"se-fd{offset:+d}.npz", energy=energy,
+                 volume=calculation.system.cell.volume, step=step)
 
 
-def arm_o2(component, mask):
-    component = tuple(int(c) for c in component.split(","))
-    if mask == "off":
-        strain_module.occupied_block = lambda overlap, projector_mask: overlap
+def arm_o2(components="0,2;2,2", masks="on,off"):
+    """drho of triplet O2 against a central difference, per component and mask.
+
+    One base SCF and one pair of strained SCFs per component; the response is
+    solved once per mask (``off`` is the control: :func:`occupied_block` made the
+    identity, the 2026-10-16 code). The reference does not depend on the mask.
+    """
+    original_block = strain_module.occupied_block
     system, pseudos = inputs("o2-fixed-lsda", nosym=True, noinv=True)
     calculation, result = converged(system, pseudos, "whole")
     eigenvalues, psi = refined_states(calculation, result)
-    response = strain_response(calculation, psi, eigenvalues,
-                               jnp.asarray(result.density), result.becsum,
-                               walk=False, **IDENTITY)
-    assert response.converged
+    responses = {}
+    for mask in masks.split(","):
+        strain_module.occupied_block = (
+            original_block if mask == "on" else
+            (lambda overlap, projector_mask: overlap))
+        t0 = time.time()
+        response = strain_response(calculation, psi, eigenvalues,
+                                   jnp.asarray(result.density), result.becsum,
+                                   walk=False, **IDENTITY)
+        print(f"o2 mask={mask}: response converged={response.converged} "
+              f"in {time.time() - t0:.1f} s", flush=True)
+        assert response.converged
+        responses[mask] = response
+    strain_module.occupied_block = original_block
     step = 3e-3
-    tangent = strain_tangent(*component)
-    densities = []
-    for sign in (1, -1):
-        moved = Calculation(system, pseudos, **ROUTES["whole"]).at_strain(
-            sign * step * tangent)
-        again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
-                        max_iterations=200, starting_density=result.density,
-                        starting_wavefunctions=result.wavefunctions)
-        assert again.converged
-        densities.append(np.asarray(again.density))
-    difference = (densities[0] - densities[1]) / (2 * step)
-    ours = np.asarray(response.drho[component])
-    for spin in range(2):
-        rel = np.abs(ours[spin] - difference[spin]).max() / np.abs(difference[spin]).max()
-        print(f"o2 {component} mask={mask} spin {spin}: {rel:.3e}", flush=True)
+    for component in components.split(";"):
+        component = tuple(int(c) for c in component.split(","))
+        tangent = strain_tangent(*component)
+        densities = []
+        for sign in (1, -1):
+            moved = Calculation(system, pseudos, **ROUTES["whole"]).at_strain(
+                sign * step * tangent)
+            again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
+                            max_iterations=200, starting_density=result.density,
+                            starting_wavefunctions=result.wavefunctions)
+            assert again.converged
+            densities.append(np.asarray(again.density))
+        difference = (densities[0] - densities[1]) / (2 * step)
+        for mask, response in responses.items():
+            ours = np.asarray(response.drho[component])
+            for spin in range(2):
+                rel = (np.abs(ours[spin] - difference[spin]).max()
+                       / np.abs(difference[spin]).max())
+                print(f"o2 {component} mask={mask} spin {spin}: {rel:.3e}", flush=True)
 
 
 def relative(ours, reference):
@@ -348,7 +368,7 @@ if __name__ == "__main__":
     elif what == "se":
         arm_se(*sys.argv[2:])
     elif what == "o2":
-        arm_o2(sys.argv[2], sys.argv[3])
+        arm_o2(*sys.argv[2:])
     elif what == "gs":
         arm_ground_state(sys.argv[2])
     elif what == "compare":

@@ -17,3 +17,8 @@
 20:48:07 queue done
 20:56:17 se jvp: lock busy, attempt 1
 21:04:17 se jvp: lock busy, attempt 2
+21:17:07 se jvp: rc=0
+21:22:52 se fd -2: rc=0
+21:30:52 se fd -1: lock busy, attempt 1
+21:40:14 se fd -1,1,2: rc=0
+21:46:48 o2: rc=0

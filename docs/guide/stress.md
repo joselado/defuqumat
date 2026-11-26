@@ -174,7 +174,18 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     crystal. They are clamped-ion only. The page about piezoelectric and strain responses has the
     other strain responses, which also work for ultrasoft and PAW.
 
-    A metal works if it uses a smearing and a norm-conserving dataset.
+    The elastic constants of an insulator also work with spin. For `nspin = 2` they
+    work with the LDA and no magnetization, on all three kinds of dataset. Silicon
+    with two equal spin channels gives the `nspin = 1` result to about 1e-13 with
+    norm-conserving and ultrasoft datasets, and to 7e-11 with PAW. For a noncollinear
+    or spin-orbit run they work with no magnetization and a norm-conserving dataset.
+    Silicon as a spinor without spin-orbit coupling gives the `nspin = 1` result to
+    about 1e-13. SE-GUIDE-PLACEHOLDER A magnet (`tot_magnetization` not zero), a
+    GGA at `nspin = 2`, a noncollinear magnetization and an ultrasoft or PAW spinor
+    give an error, because we have not checked them.
+
+    A metal works if it uses a smearing, a norm-conserving dataset and
+    `nspin = 1`. A metal with `nspin = 2` or with spinors gives an error.
     Tetrahedra give an error, and so does an ultrasoft or PAW dataset for a
     metal. A metal also needs every k-point in memory at once, and the code
     holds them in the same way. The highest band must

@@ -1004,9 +1004,13 @@ def require_a_measured_spin_regime(calculation) -> None:
       self-consistent density, and it found the one term that was missing: the
       minority channel's empty bands inside the solver's padded block entered
       ``ort`` through ``S'`` (:func:`occupied_block`), 10.7 % of the minority
-      ``drho`` under the xz shear. The elastic constants of a magnet are not
-      measured: no norm-conserving magnetic insulator is committed, and an
-      augmented dataset's ``C_ijkl`` is refused on its own. A **GGA** stays refused at ``nspin = 2``, since ``dgcxc_spin``'s
+      ``drho`` under the xz shear. The identity holds on norm-conserving,
+      ultrasoft and PAW silicon (``notes/incompat/I10.md``, 2026-11-26), so
+      I87's augmented ``C_ijkl`` runs at ``nspin = 2`` too; the elastic
+      constants of a magnet are not measured, since no magnetic insulator's
+      ``C_ijkl`` has been put against a difference of the stress
+      (:func:`~defuqumat.response.elastic._require_a_measured_spin_state`). A
+      **GGA** stays refused at ``nspin = 2``, since ``dgcxc_spin``'s
       thresholds are not transcribed (:mod:`defuqumat.response.efield`'s NaN
       guard says so for the field) and nothing has measured it here.
     * **a spinor without a magnetization** (``nspin_mag = 1``) on a

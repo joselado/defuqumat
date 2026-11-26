@@ -3,13 +3,12 @@
 # Task 0: trigonal Se with spin-orbit coupling, C_ijkl from one jvp at soc_scale 1 and 0
 #         (the control), and the self-consistent energy at five strains for the
 #         five-point second difference; then the comparison.
-# Task 1: triplet O2, drho under the xz shear (0,2) against a central difference, with
-#         occupied_block on and off (the control).
-# Task 2: triplet O2, the axial strain (2,2), with occupied_block on.
+# Task 1: triplet O2, drho under the xz shear (0,2) and the axial strain (2,2) against a
+#         central difference, with occupied_block on and off (the control).
 #
 # Not submitted by any tool here (CLAUDE.local.md): by hand, after `sbatch --test-only`.
 #
-#   sbatch --partition=batch-csl --array=0-2 notes/incompat/I11-harness/triton.sbatch
+#   sbatch --partition=batch-csl --array=0-1 notes/incompat/I11-harness/triton.sbatch
 #
 # cpus   4: three-atom Se and one O2 at one k-point, where threads buy little.
 # time   not measured on Triton; each arm is minutes on the workstation, the Se task
@@ -37,12 +36,10 @@ echo "=== node ==="; hostname; date
 git -C "$REPO" rev-parse HEAD
 cd "$REPO" || exit 1
 case "$SLURM_ARRAY_TASK_ID" in
-  0) for arm in "jvp" "jvp0" "fd 0" "fd -2" "fd -1" "fd 1" "fd 2"; do
+  0) for arm in "jvp" "jvp0" "fd -2,-1,0,1,2"; do
        "$PY" -u "$H/harness.py" se $arm || echo "se $arm failed: $?"
      done
      "$PY" -u "$H/harness.py" compare ;;
-  1) "$PY" -u "$H/harness.py" o2 0,2 on
-     "$PY" -u "$H/harness.py" o2 0,2 off ;;
-  2) "$PY" -u "$H/harness.py" o2 2,2 on ;;
+  1) "$PY" -u "$H/harness.py" o2 "0,2;2,2" on,off ;;
 esac
 echo "exit $?"; date

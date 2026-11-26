@@ -24,7 +24,13 @@ central difference (which found the one term that was missing, the empty
 minority bands in the occupied block of ``S'``), and an elastic constant of
 trigonal Se with spin-orbit coupling against a five-point difference of the
 energy. A GGA at ``nspin = 2``, a noncollinear magnetization and an augmented
-spinor stay refused.
+spinor stay refused, and so does a smeared metal with a spin axis, since the
+metal (``notes/incompat/I88.md``) is measured at ``nspin = 1`` only.
+
+Re-landed on master on 2026-11-26 (``notes/incompat/I11.md``): the identities
+name their route, since memory mode walks the k axis by default on a CPU now,
+and the ``nspin = 2`` identity is also run on ultrasoft and PAW silicon, whose
+``C_ijkl`` (I87) master admits.
 """
 
 from functools import lru_cache
@@ -154,6 +160,44 @@ def test_a_spinor_without_spin_orbit_gives_the_nspin_one_strain_response(route):
     assert _relative(np.sort(np.asarray(spinor.deigenvalues)[:, :, 0], axis=-1),
                      doubled) < TOLERANCE
     assert _relative(c_spinor.tensor, c_one.tensor) < TOLERANCE
+
+
+#: The augmented identity at ``nspin = 2``, measured on the workstation at
+#: ``a81423df`` (``notes/incompat/I10.md``): ultrasoft 2.2e-13 on ``drho``,
+#: 1.5e-13 on ``dvscf``, 8.4e-14 on ``C_ijkl``; PAW 1.0e-10, 1.3e-9 and 6.9e-11,
+#: three orders above, so its bound is its own. A factor of two in a spin sum is
+#: 0.5 on the same scale.
+AUGMENTED_TOLERANCE = {"si-us-nosym": 1e-11, "si-paw-nosym": 1e-8}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("case", ["si-us-nosym", "si-paw-nosym"])
+def test_an_augmented_cell_at_nspin_two_gives_the_nspin_one_elastic_constants(case):
+    """I87's augmented ``C_ijkl`` (``ort`` and the multipliers' tangent) and the
+    PAW one-centre response, run with two identical channels, on the whole-k
+    route an augmented ``C_ijkl`` takes."""
+    arms = {}
+    for regime, overrides in (("one", {}), ("two", UNPOLARIZED)):
+        system, pseudos = _input_of(case, **overrides)
+        calculation = Calculation(system, pseudos, **ROUTES["whole"])
+        result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
+                         max_iterations=100)
+        assert result.converged
+        eigenvalues, psi = refined_states(calculation, result)
+        response = strain_response(calculation, psi, eigenvalues,
+                                   jnp.asarray(result.density), result.becsum,
+                                   walk=False, **IDENTITY)
+        assert response.converged and response.multipliers is not None
+        arms[regime] = (response, elastic_constants(
+            calculation, psi, eigenvalues, result.density, response))
+    (one, c_one), (two, c_two) = arms["one"], arms["two"]
+    bound = AUGMENTED_TOLERANCE[case]
+    assert _relative(np.asarray(two.drho).sum(axis=2),
+                     np.asarray(one.drho)[:, :, 0]) < bound
+    for spin in range(2):
+        assert _relative(np.asarray(two.dvscf)[:, :, spin],
+                         np.asarray(one.dvscf)[:, :, 0]) < bound
+    assert _relative(c_two.tensor, c_one.tensor) < bound
 
 
 # -- a magnet and spin-orbit coupling, against the self-consistent cell -------
