@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a697cee33975e29ea/defuqumat/__init__.py
+se-b: nsym 6, t_rev 3, wedge nk 12
+SCF 37 s, converged True, iterations 9, E -56.6834117330, m (5.771044022547552e-20, -6.155780290717389e-20, 0.004509952833428069), homo 0.3608966922471049, lumo None, cut gap (nan,)
+== SHG (87 s): chi wedge vs whole 7.372e-08, cut gap 9.153e-05/9.153e-05
+  whole max|chi| 7.0819e+02, max over Td-forbidden 6.1409e+02; wedge vs whole on Td-forbidden (own scale) 8.502e-08
+  captured 4 averages
+  control 'real part per k, every operation a rotation': 7.503e-02, Td-forbidden 8.653e-02
+  control uncompleted: 1.505e+00
+== shift current (69 s): wedge vs whole 6.503e-08, cut gap 9.153e-05/9.153e-05, max 2.5996e-05
+  group 6, anti-unitary 3
+  control uncompleted 3.592e+00; dropped 2.564e-02; conjugated as SHG would 1.000e+00
+exit 0

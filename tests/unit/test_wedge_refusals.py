@@ -102,10 +102,11 @@ MAGNETIC = (CASES / "ni-soc-nosym.in").read_text().replace(" nosym = .true.,", "
 
 
 def test_a_magnetic_wedge_is_completed_for_the_consumers_measured_on_one():
-    """The four lifted consumers take the magnetic group, ``t_rev`` and all.
+    """The five lifted consumers take the magnetic group, ``t_rev`` and all.
 
-    The optical conductivity, the quantum metric, second-harmonic generation
-    and the tunnelling spectrum each opt in with ``magnetic=True`` after a
+    The optical conductivity, the quantum metric, the shift current,
+    second-harmonic generation and the tunnelling spectrum each opt in with
+    ``magnetic=True`` after a
     number against the whole grid (``notes/incompat/magwedge.md``); here only
     the guards are read, so no SCF runs.
     """
@@ -119,16 +120,20 @@ def test_a_magnetic_wedge_is_completed_for_the_consumers_measured_on_one():
     assert group.order == 16 and int(np.sum(group.antiunitary)) == 8
     require_a_conductivity_regime(calculation)
     assert wedge(calculation, "second-harmonic generation", magnetic=True).order == 16
+    assert wedge(calculation, "the shift current", magnetic=True).order == 16
+    from defuqumat.response.photocurrent import require_a_shift_current_regime
+
+    # past the wedge, the shift current refuses nickel for being a metal
+    with pytest.raises(NotImplementedError, match="of a metal"):
+        require_a_shift_current_regime(calculation)
     assert _refuse_a_reduced_k_set(calculation.system).order == 16
 
 
-@pytest.mark.parametrize("consumer", ["shift current", "chi_0", "transport",
-                                      "unlifted caller"])
+@pytest.mark.parametrize("consumer", ["chi_0", "transport", "unlifted caller"])
 def test_a_magnetic_wedge_is_refused_by_every_consumer_not_measured_on_one(consumer):
     """What still refuses a magnetic wedge, each by name.
 
-    The shift current has no norm-conserving magnetic insulator to be measured
-    on; ``chi_0`` refuses a spinor with a moment before the k-set is read; a
+    ``chi_0`` refuses a spinor with a moment before the k-set is read; a
     vertical transmission map completes over the unitary half alone, which is
     the whole spatial group only without a moment; and any caller that does not
     pass ``magnetic=True`` is refused by :func:`wedge_group` itself.
@@ -136,13 +141,7 @@ def test_a_magnetic_wedge_is_refused_by_every_consumer_not_measured_on_one(consu
     from defuqumat.system.wedge import wedge_group
 
     calculation = _calculation(MAGNETIC)
-    if consumer == "shift current":
-        from defuqumat.response.photocurrent import require_a_shift_current_regime
-
-        with pytest.raises(NotImplementedError,
-                           match="the shift current on a symmetry-reduced k-set of a magnetic run"):
-            require_a_shift_current_regime(calculation)
-    elif consumer == "chi_0":
+    if consumer == "chi_0":
         from defuqumat.tddft.chi0 import require_a_sum_over_states_regime
 
         with pytest.raises(NotImplementedError, match="textured spinor"):

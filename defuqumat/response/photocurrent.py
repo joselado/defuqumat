@@ -576,7 +576,7 @@ def shift_current(
     (:func:`_warn_about_the_cut`).
     """
     require_a_shift_current_regime(calculation)
-    group = wedge(calculation, "the shift current")
+    group = wedge(calculation, "the shift current", magnetic=True)
     _warn_about_the_grid(
         calculation, "the shift-current tensor sigma^abc", _GRID_RESIDUE_SHIFT
     )
@@ -753,7 +753,7 @@ def require_a_shift_current_regime(calculation) -> None:
             "which nothing here builds for a bare projector. Use a "
             "norm-conserving dataset"
         )
-    require_a_velocity_sum_regime(calculation)
+    require_a_velocity_sum_regime(calculation, magnetic=True)
 
 
 def require_a_velocity_sum_regime(calculation, *, magnetic: bool = False) -> None:
@@ -905,13 +905,17 @@ def wedge(calculation, quantity: str, *, magnetic: bool = False):
     So both go through the rotation alone, :meth:`~defuqumat.system.wedge.
     WedgeGroup.average` with no anti-unitary image.
 
-    **A magnetic group** (``magnetic=True``, passed by second-harmonic
-    generation only) is a different case for SHG, whose real part per k-point
-    is the average of ``k`` and ``-k`` only when pure time reversal is an
-    operation; :mod:`defuqumat.response.shg` keeps the real and imaginary parts
-    of its coefficients apart there. The shift current on a magnetic group is
-    refused: it needs a norm-conserving magnetic insulator to be measured on,
-    and none was.
+    **A magnetic group** (``magnetic=True``, ``notes/incompat/magwedge.md``)
+    has anti-unitary operations ``theta R`` whose ``R`` the unitary half does
+    not have, sending ``k`` to ``-R k``. The two relations above hold with
+    ``R`` applied, so the shift-current integrand at ``-R k`` is the rotation of
+    the one at ``k`` and the average stays a plain rotation: measured on
+    trigonal selenium in ``B_field(3) = 0.02`` (``32'``, 12 of 27 points),
+    6.5e-8 against the whole grid, where taking the anti-unitary image as odd
+    (an injection current's) misses by 1.0. SHG is the different case: its real
+    part per k-point is the average of ``k`` and ``-k`` only when pure time
+    reversal is an operation, so :mod:`defuqumat.response.shg` keeps the real
+    and imaginary parts of its coefficients apart on a magnetic group.
     """
     return wedge_group(calculation.system, quantity=quantity, magnetic=magnetic)
 

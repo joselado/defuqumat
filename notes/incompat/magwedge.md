@@ -123,4 +123,35 @@ cancel pairwise), and that path is unchanged. The old path, applied to the same 
 misses the magnetic components completely (1.000), which is the size of what was wrong: it
 averages exactly the part the field creates to zero.
 
-PENDING: the shift current, STS, collinear.
+## The shift current, on a norm-conserving magnetic insulator: selenium in a field
+
+The shift current refuses an ultrasoft or PAW dataset, so AlAs cannot carry it. Trigonal
+selenium can: `tests/data/qe/se-trigonal-soc.in` (`Se.rel-pbe-nc-sg15`, fully relativistic
+norm-conserving, 20 Ry, three atoms, chiral) with `nosym`/`noinv` taken out,
+`starting_magnetization(1) = 0.01, angle1(1) = 0` and `B_field(3) = 0.02` Ry, on an unshifted
+3x3x3 grid. The field along the threefold axis leaves `32'`, 6 operations of which 3 carry
+time reversal (the twofold axes across `c`), and a wedge of 12 of 27 points. SCF in 9
+iterations at `conv_thr = 1e-10`, moment 4.5e-3 mu_B. `nbnd = 30` (cut gap 9.2e-5 Ry on both
+arms), `broadening = 0.02` Ry, the field the SCF ended with passed. The harness lets the
+shift current past the guard for this run only (`ins.py se-b shift-optin shift shg`), which
+is the measurement the guard was then opened on. One run, log `se-b.log`.
+
+| quantity | wedge against whole grid | controls |
+|---|---|---|
+| shift current `sigma^abc` (`window = 0.9`, `nw = 61`) | **6.5e-8** | the anti-unitary image taken as odd, as an injection current's would be: **1.000**; anti-unitary dropped: 2.6e-2; uncompleted: 3.6 |
+| SHG `chi^abc` (`window = 0.6`, `nw = 61`), the second arm of the SHG change | **7.4e-8** | the old real part per k-point: **7.5e-2**; uncompleted: 1.5 |
+
+**Why the shift current needs no change.** The integrand `Im[r^b_mn r^{c;a}_nm + (b <-> c)]`
+is even under time reversal point by point, because `r(-k) = conj(r(k))` and `r^{c;a}(-k) =
+-conj(r^{c;a}(k))`. Under `theta R` the same two relations hold with `R` applied to every
+cartesian label, so the integrand at `-R k` is the rotation of the one at `k`, and the plain
+rotation average that `photocurrent.wedge` already did is right on a magnetic group too. The
+control that would read differently is the image of a time-odd tensor (an injection current,
+or the Hall part of `sigma`), and it misses by the whole tensor. Dropping the anti-unitary
+half also fails here (2.6e-2), since `3` alone allows more components than `32'`.
+
+The SHG number is the second arm of the change described for AlAs, on a norm-conserving
+dataset and a group with a threefold axis: the old real part per k-point is 7.5 per cent off
+here, where the magnetic part is the field's small correction to a large tensor.
+
+PENDING: STS, collinear.
