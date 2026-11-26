@@ -1,0 +1,16 @@
+=== none 20:03:12
+exit 0 in 94 s
+113 passed, 2 deselected in 27.22s
+=== done 20:04:46
+=== cond-transpose 20:04:51
+[py1] waiting for the python lock (held by: 3457910 20:04:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/fd.py nc atomic 0.01 0.005)
+applied cond-transpose to defuqumat/response/conductivity.py
+exit 0 in 82 s
+113 passed, 2 deselected in 27.92s
+=== shg-sign 20:07:20
+[py1] waiting for the python lock (held by: 3459100 20:07:20 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/fdstress.py nc norm-atomic 0.002 0.001)
+applied shg-sign to defuqumat/response/shg.py
+exit 0 in 114 s
+113 passed, 2 deselected in 27.94s
+=== shg-split-off 20:10:36
+[py1] waiting for the python lock (held by: 3460725 20:10:36 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/vcrelax.py)
