@@ -82,4 +82,45 @@ Hall part is right on cobalt because there the only Hall component the group all
 is invariant under every operation, so the wedge sums it exactly, while on nickel the wedge
 points carry `xz` and `yz` Hall parts that only the average cancels.
 
-PENDING: the other consumers.
+## A magnetic insulator: AlAs in a field
+
+The quantum metric, the shift current and SHG need an insulator. The cheapest magnetic
+insulator here is `tests/data/qe/alas-magnetoelectric.in` (zincblende AlAs, fully
+relativistic ultrasoft, 25 Ry, `B_field(3) = 0.05` Ry) with `nosym`/`noinv` taken out and an
+unshifted 4x4x4 grid: the field along z leaves `-4 2'm'`, 8 operations of which 4 carry time
+reversal (the twofold axes along x and y and the diagonal mirrors), and a wedge of 16 of 64
+points. The SCF converged in 8 iterations at `conv_thr = 1e-10`; the induced moment is only
+3.5e-4 mu_B, but the Zeeman term acts on every state, so time reversal is broken in the bands
+and not only in the moment. Every arm passes the field the SCF ended with
+(`field=scf.magnetic_field`, `field_scale=scf.field_scale`, which the fixed-density run asks
+for). `nbnd = 16`, a cut gap of 2.8e-4 Ry on both arms. Harness
+`notes/incompat/magwedge-harness/ins.py alas-b`, log `alas-b.log`, one run.
+
+| quantity | wedge against whole grid | what the magnetic group adds, and its agreement | control |
+|---|---|---|---|
+| conductivity (`window = 0.8`, `nw = 61`, `broadening = 0.02`) | **2.2e-9** | Hall part 2.3e-3 of `sigma`, agrees to **9.3e-7** of its own scale; `sigma_xy(0)` -5.541462 / -5.541460 S/cm | anti-unitary as unitary: Hall **1.000** off, symmetric 1.2e-9; uncompleted 0.78 |
+| quantum metric, `localization_tensor` | **4.5e-10** | `xx - zz` (zero in cubic AlAs) 3.339627e-4 / 3.339611e-4 | uncompleted 0.46; dropped 4.5e-10 (null, see below) |
+| SHG `chi^abc` (`window = 0.6`, `nw = 61`, `broadening = 0.02`) | **3.5e-8** | the components `Td` forbids, 29.8 of 405 pm/V, agree to **4.8e-7** of their own scale | the old real part per k-point: 7.4e-2 overall, **1.000** on the `Td`-forbidden components; uncompleted 1.3 |
+
+**The quantum metric cannot tell an anti-unitary image from none**, and this is a statement
+about the tensor rather than a gap in the check: `g_ab` is real and symmetric, so the
+transpose is the identity on it and "anti-unitary as unitary" is the same average; and the
+unitary half `-4` already forces a symmetric rank-2 tensor into `diag(a, a, b)`, so dropping
+the anti-unitary half changes nothing either. What the number shows is that the magnetic
+group tiles the grid and the average over it completes the wedge (the uncompleted sum is 0.46
+off), including the anisotropy `a - b` that only the field allows.
+
+**SHG needed a change, and the control is the old code.** `response/shg.py` took the real
+part of the coefficients per k-point on any wedge with anti-unitary operations, which is the
+average of `k` and `-k` and is right only when pure time reversal is an operation. On a
+magnetic group the anti-unitary partner of `k` is `-R k`, where the coefficients are the
+rotated conjugates. So on a magnetic group (`shg._magnetic`: an anti-unitary operation whose
+rotation the unitary half does not have) `_chi_at_k` now returns the term contracted with the
+real parts and the term contracted with the imaginary parts, `A` and `B` with `chi = A + i B`,
+and `_completed` averages `A + i B` over the unitary operations and `A - i B` over the
+anti-unitary ones. On a non-magnetic group this reduces to the old average (the `B` halves
+cancel pairwise), and that path is unchanged. The old path, applied to the same raw sums,
+misses the magnetic components completely (1.000), which is the size of what was wrong: it
+averages exactly the part the field creates to zero.
+
+PENDING: the shift current, STS, collinear.

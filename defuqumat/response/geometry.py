@@ -53,7 +53,11 @@ smeared k-sum gives a finite number that is a property of the mesh and the
 smearing, not of the crystal. The test is on the fillings, not on the
 occupation scheme, so a smeared insulator (every ``f`` at 0 or 1 to round-off)
 runs. A **spin spiral**, for the conductivity's reason. A wedge of a magnetic
-group, for :func:`~defuqumat.system.wedge.wedge_group`'s.
+group is **not** refused (``notes/incompat/magwedge.md``): ``g_ab`` is real,
+symmetric and even under time reversal, so an anti-unitary operation acts on it
+as its rotation alone, and on AlAs in ``B_field(3) = 0.05`` (``-4 2'm'``, 16 of
+64 points) the completed wedge is the whole grid's localization tensor to
+4.5e-10, the field's anisotropy ``xx - zz`` included.
 
 **The band count is the convergence parameter**, as for the conductivity: the
 sum over empty states stops where the eigensolver stopped. It is reported as
@@ -247,7 +251,7 @@ def quantum_metric(
 
     Args:
         calculation: the :class:`~defuqumat.scf.driver.Calculation` the states
-            belong to, on the whole k-grid or a non-magnetic wedge.
+            belong to, on the whole k-grid or a wedge, magnetic or not.
         wavefunctions: ``(nspin, nk, nbnd, ndim)``.
         eigenvalues: ``(nspin, nk, nbnd)`` or ``(nk, nbnd)``, Ry.
         v_scf: the converged potential ``dH/dk`` is built at.
