@@ -873,9 +873,10 @@ so its size moves by a few per cent with the mesh and its sign does not.
     taken as well, and the three magnetization channels are turned back as an
     axial vector before the average. We checked this on fcc nickel, where the
     charge and the magnetization agree with the full mesh to $10^{-6}$ of their
-    size. A reduced k-mesh still gives an error for `nspin = 2` and for a spinor
-    without a moment, which have not been checked, and for a shifted mesh, which
-    the group does not map onto itself. There you pass `grid`, which
+    size. A collinear `nspin = 2` run also works, each channel being averaged as
+    the charge is. A reduced k-mesh still gives an error for a spinor without a
+    moment, which has not been checked, and for a shifted mesh, which the group
+    does not map onto itself. There you pass `grid`, which
     builds the full mesh, or run with `nosym`. A tip inside the augmentation
     sphere of an ultrasoft or PAW atom gives an error, because there the
     pseudo-wavefunction is not the true one. So the tip has to be farther from

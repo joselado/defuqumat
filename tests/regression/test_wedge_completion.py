@@ -148,6 +148,13 @@ def _magnetic_text(key: str) -> str:
             "nosym = .true., noinv = .true.,",
             "starting_magnetization(1) = 0.01, angle1(1) = 0.0, B_field(3) = 0.02,",
         ).replace(" 2 2 2 0 0 0", " 3 3 3 0 0 0")
+    if key == "h3-b":
+        return (CASES / "h3-chain-lsda-fixed.in").read_text().replace(
+            "nosym = .true.", "").replace("noinv = .true.", "").replace(
+            " 1 1 8 0 0 0", " 2 2 8 0 0 0").replace(
+            "occupations = 'fixed'",
+            "occupations = 'smearing', smearing = 'gaussian', degauss = 0.01").replace(
+            "tot_magnetization = 1", "B_field(3) = 0.03")
     raise KeyError(key)
 
 
@@ -274,3 +281,27 @@ def test_a_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s():
     assert relative(got[0], right[0]) < 1.0e-6
     assert relative(got[3], right[3]) < 1.0e-6
     assert relative(got[1:3], right[1:3]) < 1.0e-4
+
+
+def test_a_collinear_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s():
+    """``run_sts`` on a collinear wedge: the three-hydrogen chain in a field.
+
+    ``nspin = 2``, smeared, ``B_field(3) = 0.03`` (0.25 mu_B), ``C4v`` with time
+    reversal, 15 of 32 points; a plane normal to x in the vacuum beside the
+    chain. Measured: the up and down channels 3.5e-9 and 2.8e-9 of their own
+    largest values, where the tip alone is 0.97 and 0.63 off.
+    """
+    from defuqumat.workflows.stm import run_sts
+
+    system, pseudos, scf = magnetic("h3-b")
+    assert system.nspin == 2 and system.kpoints.nk == 15
+    assert abs(float(scf.magnetization)) > 0.1
+    energies = float(scf.fermi_energy) + np.linspace(-0.04, 0.04, 3)
+    geometry = dict(height=0.5, axis=0, shape=(6, 6), energies=energies, nbnd=12,
+                    conv_thr=1.0e-12)
+    whole = run_sts(system, pseudos, scf, grid=(2, 2, 8), **geometry)
+    wedge = run_sts(system, pseudos, scf, kpoints=system.kpoints, **geometry)
+    right = np.asarray(whole.values_by_spin)
+    got = np.asarray(wedge.values_by_spin)
+    for channel in range(2):
+        assert relative(got[channel], right[channel]) < 1.0e-6

@@ -1,9 +1,10 @@
 # magwedge. The symmetry-reduced k-set of a magnetic run, in the Kubo-type sums
 
 **Status: done for the optical conductivity (with its Hall part), the quantum metric, the shift
-current, SHG and the tunnelling spectrum of a spinor with a moment. The vertical transmission map
-still refuses a magnetic wedge, and `chi_0` never reaches one. A collinear `nspin = 2` wedge,
-which four of the consumers already accepted, is covered only by a weak cell.**
+current, SHG and the tunnelling spectrum of a spinor with a moment, and for the tunnelling
+spectrum of a collinear `nspin = 2` wedge. The vertical transmission map still refuses a
+magnetic wedge, and `chi_0` never reaches one. For the four other consumers a collinear wedge,
+which they already accepted, is covered only by a weak cell.**
 
 ## What a magnetic group changes
 
@@ -200,7 +201,7 @@ choice is fixed by the transverse channels.
 QE keeps pure time reversal for it (`setup.f90`'s `magnetic_sym` is `noncolin .AND. domag`),
 which is right because each channel's Hamiltonian is real without spin-orbit coupling. So the
 conductivity, the quantum metric, the shift current and SHG already accepted a collinear wedge
-before this branch, with no number behind it (`chi_0` and STS refuse it themselves). Two cells
+before this branch, with no number behind it (`chi_0` and STS refused it themselves). Two cells
 were tried.
 
 **bcc iron** (`fe-bcc-sfac.in` on an unshifted 4x4x4 grid, ultrasoft LDA, smeared) cannot carry
@@ -224,6 +225,21 @@ because there time reversal is not a rotation. What it does check is the two cha
 Fermi levels through every consumer's wedge path. A collinear magnet whose wedge is cut by
 rotations and whose band set can be cut in a gap is still to be found.
 
+**STS, which did refuse a collinear wedge, is lifted on a stronger cell.** The spectrum has no
+band-cut problem (it sums the states in an energy window), but it refuses an augmentation
+sphere at the tip, which every plane of bulk iron crosses (1.9 bohr from an atom against a
+2.74 bohr sphere), and a constrained `tot_magnetization`. So the chain again, on a 2x2x8 grid
+(15 of 32 points, cut by the rotations of `C4v` as well as time reversal), smeared
+(`gaussian`, `degauss = 0.01`) and polarized by a collinear `B_field(3) = 0.03` Ry, which
+leaves 0.25 mu_B (without the field the smeared chain loses its moment, -2.8e-4 mu_B, log
+`sts-h3-col-nofield.log`). A 6x6 plane normal to x at crystal 0.5, in the vacuum beside the
+chain, three energies at `E_F - 0.04`, `E_F`, `E_F + 0.04` Ry, `nbnd = 12`, both arms at
+`conv_thr = 1e-12`: the up channel **3.5e-9** and the down channel **2.8e-9** of their own
+largest values (1.9e-3 and 2.5e-3, different because the field polarizes the chain). The tip
+alone, with no average over its images, is 0.97 and 0.63 off. Harness `sts_col.py`, log
+`sts-h3-col.log`. `_refuse_a_reduced_k_set` now takes a collinear wedge; it still refuses a
+non-magnetic spinor wedge.
+
 ## What still refuses a magnetic wedge, and why
 
 - **The vertical transmission map** (`workflows/transport.py:_vertical_wedge`): it completes over
@@ -238,8 +254,9 @@ rotations and whose band set can be cut in a gap is still to be found.
   before. Its `wedge_group` call does not pass `magnetic=True`. Fired by the `[chi_0]` case.
 - **Any other caller** that does not pass `magnetic=True` (`[unlifted caller]`). The anisotropy's
   `scalar=True` call is unchanged.
-- **STS** still refuses a collinear `nspin = 2` wedge and a non-magnetic spinor wedge (its own
-  refusal, reworded), which no number covers: `test_a_two_channel_wedge_is_refused_for_chi_0_and_the_spectrum`.
+- **STS** still refuses a non-magnetic spinor wedge (its own refusal, reworded), which no number
+  covers: `test_a_two_channel_wedge_is_refused_for_chi_0_and_completed_for_the_spectrum` fires it
+  on `pt-soc.in` and checks that the collinear silicon wedge now passes.
 
 ## Tests
 
@@ -249,14 +266,24 @@ current then refuses nickel for being a metal; the three refusals above fire),
 `tests/unit/test_conductivity_machinery.py` (re-aimed: `ni-noncol-111-nosource` now passes and
 its group is checked to be genuinely magnetic), `test_photocurrent_machinery.py` (a stand-in for
 `shg.wedge` takes the new keyword), `test_shg_machinery.py`, `test_quantum_metric.py`,
-`test_stm_machinery.py`, `test_transport_machinery.py`: 181 passed.
+`test_stm_machinery.py`, `test_transport_machinery.py`: 181 passed. Then, with
+`test_the_magnetic_completions_are_their_explicit_sums_and_leave_a_plain_group_alone` added (on
+silicon's group the tip orbit is still the unitary half and SHG still takes the real part; on
+nickel's, `shg._completed` and `stm._turned_back` equal their explicit sums on random arrays),
+the other fast files that reach the changed code (`test_walked_sum_over_states`,
+`test_second_order_warnings`, `test_degeneracy_tolerance`, `test_hubbard_velocity`,
+`test_optics_paw_meta`, `test_one_calculation_per_workflow`, `test_tddft_machinery`,
+`test_ultracell_guards`, `test_stm_constant_current`, `test_tip_orbitals`): 165 passed; and after
+the collinear STS lift, `test_wedge_refusals.py` and `test_stm_machinery.py`: 54 passed. The
+regression files of these consumers hold slow tests only.
 
 Slow, written and **not run** (each is minutes): in `tests/regression/test_wedge_completion.py`,
 `test_a_magnets_conductivity_on_a_wedge_is_the_whole_grid_with_its_hall_part_s` (nickel),
 `test_a_magnetic_insulators_tensors_on_a_wedge_are_the_whole_grid_s` (AlAs in a field:
 conductivity, metric, SHG), `test_a_magnetic_insulators_shift_current_on_a_wedge_is_the_whole_grid_s`
 (selenium in a field: shift current, SHG), `test_a_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s`
-(nickel STS). Bounds 1e-6 on each tensor (1e-5 and 1e-4 on the Hall parts, 1e-8 on the metric,
+(nickel STS), `test_a_collinear_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s` (the polarized
+chain). Bounds 1e-6 on each tensor (1e-5 and 1e-4 on the Hall parts, 1e-8 on the metric,
 1e-4 on the transverse spin channels), against measured figures two orders below.
 
 ## Guide

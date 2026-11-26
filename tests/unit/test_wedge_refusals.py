@@ -76,11 +76,14 @@ def test_a_shifted_wedge_is_refused_and_the_unshifted_one_is_not(quantity):
     assert wedge_group(unshifted.system, quantity=quantity).order == 96
 
 
-def test_a_two_channel_wedge_is_refused_for_chi_0_and_the_spectrum():
-    """Collinear ``nspin = 2`` reaches the completion with no number behind it.
+def test_a_two_channel_wedge_is_refused_for_chi_0_and_completed_for_the_spectrum():
+    """Collinear ``nspin = 2``: ``chi_0`` refuses it, the spectrum completes it.
 
     Its group carries no ``t_rev``, so :func:`wedge_group` does not see it as
-    magnetic; the two consumers refuse it themselves.
+    magnetic. ``chi_0`` refuses it itself, with no number behind it; the
+    tunnelling spectrum takes it since its two channels were measured on a
+    polarized hydrogen chain (``notes/incompat/magwedge.md``). A non-magnetic
+    spinor wedge (``pt-soc.in``) is what the spectrum still refuses.
     """
     from defuqumat.tddft.chi0 import require_a_sum_over_states_regime
     from defuqumat.workflows.stm import _refuse_a_reduced_k_set
@@ -91,8 +94,11 @@ def test_a_two_channel_wedge_is_refused_for_chi_0_and_the_spectrum():
     assert polarized.system.nspin == 2 and polarized.system.kpoints.nk == 8
     with pytest.raises(NotImplementedError, match="nspin = 1 run only"):
         require_a_sum_over_states_regime(polarized)
-    with pytest.raises(NotImplementedError, match="a collinear nspin = 2 or a non-magnetic"):
-        _refuse_a_reduced_k_set(polarized.system)
+    assert _refuse_a_reduced_k_set(polarized.system).order == 96
+    spinor = build_system(read_pw_input(CASES / "pt-soc.in"))
+    assert spinor.noncolin and spinor.nspin_mag == 1 and spinor.kpoints.nk < 8
+    with pytest.raises(NotImplementedError, match="a non-magnetic spinor wedge"):
+        _refuse_a_reduced_k_set(spinor)
 
 
 #: fcc nickel with spin-orbit coupling and the moment along z, ``nosym`` taken

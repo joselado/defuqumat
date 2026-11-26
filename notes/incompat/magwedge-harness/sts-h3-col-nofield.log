@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3429717 18:45:02 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py us none energy,force,stress,ctl-aug)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a697cee33975e29ea/defuqumat/__init__.py
+h3-col 2x2x8: wedge nk 15, nspin 2
+SCF 10 s, m -0.00028102333427542514, eF -0.15216541232897823
+  channel up: wedge vs whole 3.267e-09 of its own max 2.4968e-03
+  channel down: wedge vs whole 3.268e-09 of its own max 2.4946e-03
+  group 16, spatial operations 8
+  control, the tip alone (uncompleted): up 9.200e-01, down 9.208e-01
+  control, channels swapped: 9.006e-04
