@@ -1,0 +1,20 @@
+[py1] waiting for the python lock (held by: 3539860 23:01:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/I17mag/run_cell.py ni-soc-111-nosym /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/I17mag/npz)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+floor: MAGNETIZATION_TOLERANCE = 1e-08
+  scf: converged=True E=-15.61435461488903 iterations=5 in 2.9 s
+floor si start=0.0 conv_thr=1e-06: ratio 0.000e+00 -> guard passes
+  scf: converged=True E=-15.61435462817628 iterations=8 in 0.5 s
+floor si start=0.0 conv_thr=1e-12: ratio 0.000e+00 -> guard passes
+  scf: converged=True E=-15.61435411540350 iterations=4 in 0.2 s
+floor si start=0.5 conv_thr=1e-06: ratio 2.831e-04 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True E=-15.61435462625849 iterations=6 in 0.3 s
+floor si start=0.5 conv_thr=1e-08: ratio 1.564e-05 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True E=-15.61435462816441 iterations=8 in 0.4 s
+floor si start=0.5 conv_thr=1e-10: ratio 7.736e-07 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True E=-15.61435462817629 iterations=9 in 0.4 s
+floor si start=0.5 conv_thr=1e-12: ratio 1.000e-07 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True E=-15.61435462808775 iterations=6 in 1.2 s
+floor si walked start=0 conv_thr=1e-8: ratio 0.000e+00 -> guard passes
+floor boundary 0.99 x tolerance: ratio 9.9000e-09 -> guard passes
+floor boundary 1.01 x tolerance: ratio 1.0100e-08 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+floor density=None: guard passes
