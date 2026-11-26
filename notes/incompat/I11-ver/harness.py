@@ -352,6 +352,58 @@ def arm_se(tag="cur"):
              energy=result.total_energy)
 
 
+def arm_floor14():
+    """Si started with a moment, at conv_thr 1e-12, 1e-13 and 1e-14: a floor or the stop?"""
+    for conv in (1e-12, 1e-13, 1e-14):
+        system, pseudos = inputs("si-electrostriction", **{
+            **UNPOLARIZED, "starting_magnetization": {(1,): 0.5}})
+        try:
+            calculation, result = converged(system, pseudos, conv_thr=conv)
+        except AssertionError:
+            print(f"floor14 conv_thr={conv:g}: the SCF did not converge", flush=True)
+            continue
+        print(f"floor14 si start=0.5 conv_thr={conv:g}: ratio {ratio(result.density):.3e} "
+              f"-> guard {guard_reads(calculation, result.density)}", flush=True)
+
+
+def arm_h3sym():
+    """h3 with its symmetry on (a reduced k-set) against the nosym response, per channel."""
+    runs = {}
+    for label, drop in (("nosym", ()), ("sym", ("nosym", "noinv"))):
+        system, pseudos = inputs("h3-chain-lsda-fixed", drop=drop, nbnd=4)
+        calculation, result = converged(system, pseudos)
+        print(f"h3sym {label}: nk={calculation.system.kpoints.nk} "
+              f"nsym={calculation.symmetries.nsym} grid={np.asarray(result.density).shape}",
+              flush=True)
+        response, _, _ = respond(calculation, result)
+        runs[label] = (calculation, result, response)
+    (c0, r0, a), (c1, r1, b) = runs["nosym"], runs["sym"]
+    same_grid = np.asarray(r0.density).shape == np.asarray(r1.density).shape
+    print(f"h3sym: ground density {relative(r1.density, r0.density) if same_grid else 'grids differ'}",
+          flush=True)
+    for component in [(2, 2), (0, 2), (0, 0), (0, 1)]:
+        x, y = np.asarray(b.drho[component]), np.asarray(a.drho[component])
+        if same_grid:
+            print(f"h3sym drho {component}: " + ", ".join(
+                f"spin {s} {relative(x[s], y[s]):.3e}" for s in range(2)), flush=True)
+        else:
+            rho0, rho1 = np.asarray(r0.density), np.asarray(r1.density)
+            inv0 = [float(np.sum(y[s] * rho0[s])) / y[s].size for s in range(2)]
+            inv1 = [float(np.sum(x[s] * rho1[s])) / x[s].size for s in range(2)]
+            print(f"h3sym contraction {component}: nosym {inv0} sym {inv1}", flush=True)
+
+
+def arm_spinorc11():
+    """The Si spinor's strain response and C_11, for a mutated tree (VER_ROOT)."""
+    system, pseudos = inputs("si-electrostriction", noncolin=True)
+    calculation, result = converged(system, pseudos)
+    response, psi, eigenvalues = respond(calculation, result)
+    constants = elastic_constants(calculation, psi, eigenvalues, result.density, response)
+    print(f"spinorc11: C11 {constants.voigt[0, 0]:.11f} GPa against the identity's "
+          f"209.37742939644: {abs(constants.voigt[0, 0] - 209.37742939644) / 209.37742939644:.2e}",
+          flush=True)
+
+
 def arm_h3step():
     """h3's axial (2,2) drho against central differences at three steps.
 
@@ -410,5 +462,6 @@ if __name__ == "__main__":
     what = sys.argv[1]
     {"floor": arm_floor, "afm": arm_afm, "h3": arm_h3, "o2": arm_o2,
      "spinrot": arm_spinrot, "wedge": arm_wedge, "front": arm_front,
-     "pawhist": arm_pawhist, "h3step": arm_h3step,
+     "pawhist": arm_pawhist, "h3step": arm_h3step, "floor14": arm_floor14,
+     "h3sym": arm_h3sym, "spinorc11": arm_spinorc11,
      "se": lambda: arm_se(*sys.argv[2:])}[what]()
