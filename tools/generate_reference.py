@@ -335,6 +335,17 @@ PROJWFC = {
     # norm-conserving case cannot see it.
     "pt-soc": "pt-soc-nosym",
     "pt-soc-paw": "pt-soc-paw-nosym",
+    # A fully-relativistic dataset without spin-orbit coupling (I123): projwfc.x
+    # reads it through read_file_new, which calls average_pp first, so the
+    # columns are the j-averaged orbitals (3s, 3p, 3d, 4s) on real harmonics.
+    # average_pp leaves els and oc at their old positions, so the label QE holds
+    # for the 3d shell is 3P; the standard output and the pdos file names print
+    # only wfc and l, which is what is compared.
+    "ni-rel-lsda": "ni-rel-lsda",
+    # The same dataset in a spinor run without spin-orbit coupling, which is
+    # the branch (atomic_wfc_nc) the old refusal sat on; unsymmetrised, as
+    # the pt-soc cases are.
+    "ni-rel-noncolin": "ni-rel-noncolin-nosym",
 }
 
 #: Cases whose projection must **not** be symmetrised, because defuqumat refuses a
@@ -348,7 +359,7 @@ PROJWFC = {
 #: ``6S`` shell to 0.495 each where the unsymmetrised projection is 0.870/0.120.
 #: The Loewdin charges and the spilling are identical either way, so nothing that
 #: is summed over a shell can catch it -- only the per-column projection can.
-PROJWFC_NOSYM = {"pt-soc", "pt-soc-paw"}
+PROJWFC_NOSYM = {"pt-soc", "pt-soc-paw", "ni-rel-noncolin"}
 
 #: Cases that ask ``projwfc.x`` for a broadening of their own, in **Ry** --
 #: which is the unit its ``degauss`` is in, unlike its ``DeltaE``. Without one

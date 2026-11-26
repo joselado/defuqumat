@@ -1,0 +1,4 @@
+[py1] waiting for the python lock (held by: 3433980 18:56:45 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py nc atomic energy,force,stress,ctl-wfcu,ctl-eu,chunked)
+........................................................................ [ 92%]
+......                                                                   [100%]
+78 passed, 32 deselected in 19.20s

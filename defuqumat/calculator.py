@@ -82,6 +82,7 @@ from pathlib import Path
 
 import numpy as np
 
+from defuqumat.pseudo.average import datasets_for_run
 from defuqumat.pseudo.upf import Pseudopotential, read_upf
 from defuqumat.scf.driver import (Calculation, SCF_CHECKPOINT, SCFResult,
                                 run_scf)
@@ -575,7 +576,16 @@ class Calculator:
             )
 
         self.system = system
-        self.pseudos = _resolve_pseudos(system, pseudos, pseudo_dir)
+        #: The datasets this run uses, which are the files' except where
+        #: ``pw.x``'s ``average_pp`` step applies: without ``lspinorb`` a
+        #: fully-relativistic norm-conserving dataset is its ``j``-averaged form
+        #: (:func:`~defuqumat.pseudo.average.datasets_for_run`), so every entry
+        #: point handed ``self.pseudos`` reads the same object the
+        #: ``Calculation`` does. A derived calculator in another spin regime
+        #: gets the files' back from the same function. A pair ``pw.x`` refuses
+        #: is left as read here and refused by the ``Calculation``.
+        self.pseudos = datasets_for_run(
+            system, _resolve_pseudos(system, pseudos, pseudo_dir), refuse=False)
         self.defaults = dict(defaults)
         self.announce = bool(announce)
 

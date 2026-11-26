@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3431814 18:51:51 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py paw none energy,force,stress,ctl-aug,tab)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5/defuqumat/__init__.py
+handed: nbeta 10 has_so True norb 3
+scf E -51.72066125192766
+columns 8 [(0, 1, 0, 0), (0, 2, 1, 0), (0, 2, 1, 1), (0, 2, 1, 2), (1, 1, 0, 0), (1, 2, 1, 0), (1, 2, 1, 1), (1, 2, 1, 2)]
+Lowdin charges (atom, l):
+ [[1.96553 5.00827]
+ [1.96552 5.00828]]
+total per atom [6.97379486 6.97380013] spilling 0.0037432149827018035

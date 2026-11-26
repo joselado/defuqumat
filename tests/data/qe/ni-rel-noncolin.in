@@ -1,0 +1,25 @@
+! fcc nickel on a fully-relativistic dataset, as a spinor run without spin-orbit coupling.
+!
+! The same crystal as ni-rel-lsda.in with noncolin = .true. and lspinorb left
+! off, the moment along x. pw.x averages the dataset here too (average_pp runs
+! whenever lspinorb is off, noncolin or not), and without spin-orbit coupling the
+! energy cannot depend on the direction of the moment, so the total energy is
+! the collinear one: two codes and two regimes on one number.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 45.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., starting_magnetization(1) = 0.5,
+    angle1(1) = 90.0, angle2(1) = 0.0
+ /
+ &electrons
+    conv_thr = 1.0d-11, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.0 0.0 0.0
+K_POINTS automatic
+ 4 4 4 1 1 1

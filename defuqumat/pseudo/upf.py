@@ -156,6 +156,13 @@ class Pseudopotential:
     paw: PawData | None = None
     path: Path | None = None
     header: dict = field(default_factory=dict)
+    #: The file's fully-relativistic dataset this one was ``j``-averaged from
+    #: (:func:`defuqumat.pseudo.average.average_pp`), or ``None`` for a dataset
+    #: as read. Kept so that a run *with* spin-orbit coupling handed the
+    #: averaged dataset gets the file's back
+    #: (:func:`~defuqumat.pseudo.average.datasets_for_run`): the averaging
+    #: throws the ``j`` channels away and cannot be undone from the result.
+    averaged_from: "Pseudopotential | None" = None
 
     @property
     def mesh(self) -> int:

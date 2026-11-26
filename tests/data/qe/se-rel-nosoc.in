@@ -1,0 +1,31 @@
+! Trigonal selenium on a fully-relativistic dataset, without spin-orbit coupling.
+!
+! pw.x runs a rel- dataset in a run without lspinorb as its j-averaged form:
+! setup.f90 calls average_pp in the else branch of IF (lspinorb), which merges
+! the two j = l +- 1/2 projectors of each shell into one with sqrt(D) weights.
+! The output says so by listing 6 beta functions where the file has 10.
+!
+! Three atoms on the 3a sites of P3_121, with x moved off its equilibrium (0.24
+! against about 0.225) so that the forces are not small. 25 Ry is far below a
+! converged cutoff for SG15 selenium; the point is the comparison, not the
+! crystal. The 12 bands are the 9 occupied ones and 3 empty.
+ &control
+    calculation = 'scf'
+    tprnfor = .true.
+    tstress = .true.
+ /
+ &system
+    ibrav = 4, celldm(1) = 8.25, celldm(3) = 1.1347, nat = 3, ntyp = 1,
+    ecutwfc = 25.0, nbnd = 12
+ /
+ &electrons
+    conv_thr = 1.0d-11
+ /
+ATOMIC_SPECIES
+ Se 78.96 Se.rel-pbe-nc-sg15.UPF
+ATOMIC_POSITIONS crystal
+ Se  0.24  0.00  0.333333333333
+ Se  0.00  0.24  0.666666666667
+ Se -0.24 -0.24  0.000000000000
+K_POINTS automatic
+ 3 3 2 0 0 0

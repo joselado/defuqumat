@@ -1,0 +1,28 @@
+! fcc nickel on a fully-relativistic dataset, spinors without spin-orbit coupling,
+! for projwfc.x.
+!
+! The projection's spinor branch is where a relativistic dataset without
+! lspinorb used to be refused: projwfc.x reads the run through read_file_new,
+! which calls average_pp, so the columns are atomic_wfc_nc's up and down copies
+! of the j-averaged orbitals. The moment is along z, so the up and down Loewdin
+! charges differ. nosym and noinv, and a 2x2x2 mesh, because projwfc.x
+! re-derives the point group and the per-column projections are only
+! comparable k-point by k-point on one and the same k-set.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 45.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., starting_magnetization(1) = 0.5,
+    angle1(1) = 0.0, angle2(1) = 0.0, nosym = .true., noinv = .true.
+ /
+ &electrons
+    conv_thr = 1.0d-11, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.0 0.0 0.0
+K_POINTS automatic
+ 2 2 2 1 1 1
