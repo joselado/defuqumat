@@ -111,9 +111,9 @@ def turned_ns(ns, sense=-1):
     return out
 
 
-def report(label, spiral, supercell):
+def report(label, spiral, supercell, tile=False):
     spiral = np.asarray(spiral)
-    unfolded = np.tile(spiral, (CELLS, 1)) if spiral.shape == (NAT, 3) else spiral
+    unfolded = np.tile(spiral, (CELLS, 1)) if tile else spiral
     diff = np.abs(np.asarray(supercell) - unfolded).max()
     print(f"[{tag}] {label}: max|supercell - spiral| = {diff:.3e} on "
           f"max|spiral| = {np.abs(spiral).max():.3e}", flush=True)
@@ -218,7 +218,7 @@ if "force" in stages:
     f_u = np.asarray(compute_forces(Calculation(system, pseudos), state_u).forces)
     f_s = np.asarray(compute_forces(scalc, state_s).forces)
     print(f"[{tag}] spiral force\n{f_u}", flush=True)
-    report("force", f_u, f_s)
+    report("force", f_u, f_s, tile=True)
     results["f_s"] = f_s
     print(f"t={time.time() - t0:.0f}s", flush=True)
     jax.clear_caches()
@@ -331,7 +331,7 @@ def control(label, at_positions, at_strain):
               flush=True)
         if "f_s" in results:
             report(f"control {label} force",
-                   np.asarray(compute_forces(fresh, state_u).forces), results["f_s"])
+                   np.asarray(compute_forces(fresh, state_u).forces), results["f_s"], tile=True)
         if "s_s" in results:
             report(f"control {label} stress",
                    np.asarray(compute_stress(fresh, state_u).tensor), results["s_s"])

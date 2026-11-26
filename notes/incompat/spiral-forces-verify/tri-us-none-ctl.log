@@ -1,0 +1,16 @@
+[py1] waiting for the python lock (held by: 3554213 23:46:03 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/unit/test_zz_where.py tests/unit/test_strain_occupied_block.py tests/regression/test_strain_spin.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py tests/unit/test_elastic_augmented.py tests/unit/test_facade_documentation.py tests/regression/test_spinor_response.py tests/unit/test_calculator.py tests/regression/test_streamed_strain.py tests/regression/test_electrostriction.py tests/regression/test_elastic_one_trace.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/notes/incompat/spiral-forces-verify/videntity.py:64: RuntimeWarning: this spin spiral's k-grid is (1, 1, 3) and is odd along z, where spiral_q = (0.0, 0.0, 0.3333333333333333) is nonzero. E(q + G) = E(q) is an exact identity and it needs a k-set invariant under a shift by G/2, which a Monkhorst-Pack grid has only when that dimension is even: measured on a hydrogen chain, the identity holds to 2e-9 Ry on 1x1x4 and fails by 2e-3 Ry on 1x1x3. A single q is still well defined; an E(q) scan on this grid is not comparable across the zone boundary, and a Heisenberg fit to it can be entirely the sampling
+  system = build_system(parse_pw_input(text))
+[us-tri-none] spiral_q (0.0, 0.0, 0.3333333333333333), q_cart (2pi/alat) [-0.04435282  0.0378007   0.39917542]
+[us-tri-none] SCF state read from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/verify-out/us-tri-none.npz
+[us-tri-none] max |m_transverse| = 2.832e-01, max |m_z| = 3.481e-05
+[us-tri-none] spiral top-band occupation 4.339e-43, t=11s
+[us-tri-none] supercell force/stress read from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/verify-out/us-tri-none-reference.npz: ['f_s', 's_s']
+[us-tri-none] control displaced table frozen: energy at the reference moved by 0.000e+00 Ry
+[us-tri-none] control displaced table frozen force: max|supercell - spiral| = 3.111e-03 on max|spiral| = 6.402e-02
+[us-tri-none] control displaced table frozen stress: max|supercell - spiral| = 2.076e-04 on max|spiral| = 8.049e-04
+[us-tri-none] control displaced table at unstrained q: energy at the reference moved by 0.000e+00 Ry
+[us-tri-none] control displaced table at unstrained q force: max|supercell - spiral| = 4.792e-09 on max|spiral| = 6.713e-02
+[us-tri-none] control displaced table at unstrained q stress: max|supercell - spiral| = 5.395e-08 on max|spiral| = 1.009e-03
+[us-tri-none] done t=75s
