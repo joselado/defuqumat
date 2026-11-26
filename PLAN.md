@@ -298,6 +298,10 @@ because that is what decides whether it is a session or a phase.
   `pw.x` pair** (2026-09-23): the same two totals to `pw.x`'s printed eight decimals and
   0.447302 against 0.4474 meV. What is left of the entry is `average_pp`, which belongs
   to the *frozen* route, and an external number for the frozen route itself.
+  **`average_pp` itself is in since P188** (norm-conserving without U, as in `pw.x`); a
+  one-file frozen route built on it (the averaged file for the collinear leg, the same
+  file with `lspinorb` for the second) was not tried, and the external number is still
+  missing.
 - ~~**The dynamical matrix of an ultrasoft or PAW *metal***~~ (P39) -- **closed by P156,
   I86** at one spin channel and `nosym`, against `ph.x` to 0.014 and 0.023 cm^-1.
 - ~~**The elastic constants of an ultrasoft or PAW dataset**~~ (P100) -- **closed by P156,
@@ -31902,3 +31906,34 @@ Ultrasoft with U is a clean `delta^2` truncation and extrapolates to 2e-8, so th
 **Scripts.** `notes/fe2s2-requests/` (the runs on the iron pair, the snippets, and `results-2026-11-26.log`).
 
 **Timing.** No counterpart in `pw.x`: neither has a free atom in a direction constraint, a sublattice-angle relaxation, a `becsum` stop test, a seeding helper or this fit. Elk has the free atom (above) and no relaxation of the angle. The costs are the SCFs they run.
+
+### P188 -- A fully relativistic norm-conserving dataset in a run without spin-orbit coupling: QE's `average_pp` (I123). DONE 2026-11-26 on branch `nc-compat` (worked on `nc/I123` from `e016e739`, verified on `nc/I123-ver`; `defuqumat/pseudo/average.py` `average_pp`, `datasets_for_run`, `Pseudopotential.averaged_from`; called in `Calculation.__init__`, `Calculator.__init__`, `sizing.estimate_size`, `magnetic/fold.py`, `workflows/landau_ultracell.py`, `workflows/wannier.py`; `defuqumat/projwfc/channels.py` `_refuse_a_j_resolved_dataset`; `tests/unit/test_average_pp.py`, fast; slow tests in `tests/regression/test_average_pp.py` and `test_pdos.py`; the guide's spin-orbit and DOS pages)
+
+**Why.** The first item of the user's session of 2026-11-26 ("fill holes in terms of compatibility ... especially those related with noncollinear magnetism, spin orbit coupling"). `pw.x` calls `average_pp` in the `ELSE` of `IF (lspinorb)` (`setup.f90:313-320`), so every run without spin-orbit coupling that reads a `rel-` file gets it, `nspin = 1` included, and `projwfc.x` gets it again (`read_file_new.f90:304`). Here such a run was refused, and the unaveraged dataset is 3.4 Ry off.
+
+**What is transcribed.** Each adjacent `(l, j = l -+ 1/2)` pair becomes `beta_l = [(l+1) sqrt(D+/D_l) beta+ + l sqrt(D-/D_l) beta-] / (2l+1)` with `D_l = [(l+1) D+ + l D-] / (2l+1)`, the orbitals `chi_l = [(l+1) chi+ + l chi-] / (2l+1)` after the read-time renormalisation, and `has_so` false. Three choices were put to Fable and taken as (a)(a)(a): `Calculator.pseudos` holds the averaged datasets (a derived calculator with `lspinorb` gets the file back through `averaged_from`); the merged orbital carries the pair's summed occupation with the sign of `pw.x`'s stale `oc(n)`, so every count of atomic wavefunctions is `pw.x`'s; a non-diagonal `D` is refused rather than reproduced.
+
+**Two premises did not hold.** `average_pp` does not average `oc`, `els` or `kbeta`: they stay at their old positions, so `pw.x`'s averaged 3d shell of `Ni.rel-pbe-nc-dojo` carries the old 3p occupation and the label `3P` (and `projwfc.x` prints it). And the "mixed dispatch" of `projwfc.x` (orbitals on `has_so`, labels on `lspinorb`) that I123, HOLES #11 and two docstrings described does not exist in QE 7.5: `read_file_new.f90:304` averages first, so the projection is on the averaged orbitals, and here it needs no new projection code because it reads `Calculation.pseudos`.
+
+**Numbers** (local `pw.x` 7.5 serial, references in `tests/data/qe/reference.out.<case>`; the full table is `notes/incompat/I123.md`):
+
+| check | value |
+|---|---|
+| Se3 trigonal, 15 Ry, Gamma, `conv_thr` 1e-12 (`se-rel-nosoc-tiny`) | energy 2.9e-9 Ry, eigenvalues 4.1e-5 eV (printed 1e-4), forces 7.8e-7 Ry/bohr on 6.9e-2, stress 5.4e-9 Ry/bohr^3 on 2.4e-3 |
+| Se3, 25 Ry, 3x3x2 (`se-rel-nosoc`) | energy 1.0e-9 Ry, forces 9.2e-7, stress 2.1e-9 |
+| fcc Ni, 45 Ry, `nspin = 2` (`ni-rel-lsda`) | energy 1.5e-8 Ry, eigenvalues 6.2e-5 eV, moment 0.7228 against 0.72, stress 1.8e-7 on 0.134 |
+| fcc Ni as a spinor without `lspinorb` (`ni-rel-noncolin`) | energy 1.5e-8 Ry; `pw.x` itself equals its LSDA to 1e-8 |
+| `projwfc.x`, Ni LSDA and Ni spinor `nosym` | columns identical in (atom, wfc, l, m[, s_z]); multiplet sums 4.0e-5, Löwdin total 17.76376 against 17.7638 |
+| control: the file's ten `j` projectors used as `l` ones | 3.36 Ry, eigenvalues 3.9 eV, HOMO above LUMO |
+| control: `(l+1)` and `l` swapped in the merge and in `D_l` | 0.109 Ry, forces 4.5e-3; on the orbitals alone, the projection 6.6e-4 against 4.0e-5 |
+| verifier, cells the implementer did not use | I2 1.9e-9 Ry, mixed Se3 (one `rel-` and one scalar file) 3.9e-9, bcc Nb 1.6e-9; derived calculators to 1e-13 |
+
+**The verification's findings**, fixed on `nc-compat` (`1f9ac569`): the `Calculator`'s `refuse=False` did not defer `average_pp`'s own raises (now deferred to `get_scf`); a `dataclasses.replace` copy of an averaged dataset was swapped back for the cached one (a changed copy is now kept); the collinear projection labels had no guard against the file's `j`-resolved dataset (18 labels where `projwfc.x` has 10; now refused by name). Accepted as they are: the memo pins each dataset (small), and a dead `kkbeta` assertion.
+
+**Still refused, by name**: an ultrasoft or PAW relativistic file without `lspinorb` and any DFT+U run (`average_pp.f90:33`, `pw.x`'s own refusals; the merged `Q_ij` has no reference), a non-diagonal `D`, a pair whose `D` ratio is negative (`pw.x` carries a NaN), a pair not adjacent.
+
+**A side finding.** On a noncollinear magnet with symmetry (`ni-rel-noncolin`) the two codes pick different representatives in 10 of 20 stars of the 4x4x4 shifted mesh, with the same weights and spectra; a per-k comparison of such a cell against `pw.x` has to match the k-points first.
+
+**Timing.** The average is done once per dataset (memoised); the SCF then runs on 18 instead of 34 projector channels per atom on the committed files, the same count as `pw.x`.
+
+**Tests.** `tests/unit/test_average_pp.py`, fast, 15 test functions (three of them from the verification). Slow, **written and not run, for the user**: `tests/regression/test_average_pp.py::test_selenium_matches_pw_x`, `::test_nickel_lsda_matches_pw_x`, `::test_nickel_spinors_without_spin_orbit_coupling_match_pw_x_and_the_lsda`, `::test_the_spinor_projection_is_projwfc_x_s`, `::test_the_unaveraged_dataset_is_far_from_pw_x`, and `tests/regression/test_pdos.py` with `ni-rel-lsda` in its `CASES`.

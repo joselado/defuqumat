@@ -431,6 +431,8 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 - Check: energy and eigenvalues: `pw.x` on `I.rel-pbe-nc-dojo.UPF` or `Ni.rel-pbe-nc-dojo.UPF` (committed) at `nspin = 1`; `projwfc.x` for the channels; no test-suite input uses a `rel-` file without `lspinorb`.
 - QE/Elk: QE y for norm-conserving without U (`setup.f90:319`); `average_pp.f90:34` refuses `tvanp` and `lda_plus_u`, so those halves are T5.
 
+- Closed 2026-11-26 for norm-conserving without U (P188, branch `nc-compat`, record `notes/incompat/I123.md`): `defuqumat/pseudo/average.py` transcribes `average_pp`, applied in `Calculation.__init__`, the `Calculator`, `estimate_size`, route P, the ultracell and Wannier. Against `pw.x` 7.5: Se3 1.0e-9 to 2.9e-9 Ry, forces 9e-7 Ry/bohr, stress 5e-9 Ry/bohr^3; Ni LSDA and noncollinear 1.5e-8 Ry; `projwfc.x` 4e-5. The unaveraged control misses by 3.4 Ry, the `(l+1)`/`l` weights swapped by 0.11 Ry. Verified on cells the implementer did not use (I2 1.9e-9 Ry, mixed Se3 3.9e-9, bcc Nb 1.6e-9). **Two statements of this entry were wrong**: QE 7.5 has no "mixed dispatch" (`read_file_new.f90:304` averages before `fill_nlmchi`, so `projwfc.x` sees the averaged dataset), and `average_pp` does not average `oc` or `els` (they keep their old positions; only the sign of `oc` is read). Still refused, by name: US/PAW relativistic without `lspinorb` and any DFT+U run (`pw.x`'s own refusals), a non-diagonal `D`, a pair with a negative `D` ratio, a pair not adjacent.
+
 ### I124. Meta-GGA x DFT+U
 
 - Axis: functional.
