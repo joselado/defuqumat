@@ -369,7 +369,7 @@ def run_sts(
         states.calculation, states.eigenvalues, states.wavefunctions)
     levels, grid = states.levels, states.grid
 
-    group = _refuse_a_reduced_k_set(calculation.system)
+    group = _refuse_a_reduced_k_set(calculation.system, pseudos)
     axis_energies, fermi = _spectrum_energies(energies, levels)
     width = _tip_width(width, system)
     used = calculation.system
@@ -590,7 +590,7 @@ def _spectrum_energies(energies, levels):
     return axis, midgap
 
 
-def _refuse_a_reduced_k_set(system):
+def _refuse_a_reduced_k_set(system, pseudos=None):
     """The group a wedge's spectrum is completed with, or ``None`` on a whole set.
 
     A wedge sum of ``|psi_k(r)|^2`` is not the local density of states: the
@@ -617,10 +617,20 @@ def _refuse_a_reduced_k_set(system):
     polarized by ``B_field(3) = 0.03`` (0.25 mu_B, ``C4v`` with time reversal, 15
     of 32 points), 3.5e-9 and 2.8e-9 on the two channels.
 
+    **A spinor without a moment** (``nspin_mag = 1``) is the charge alone,
+    completed over the tip images as an ``nspin = 1`` run is, the time-reversed
+    copy of the group adding no point. Measured on norm-conserving datasets
+    against the whole unshifted grid (``notes/incompat/magwedge.md``,
+    "Verification"): bcc Nb (``Nb.rel-pbe-nc-sg15``, 30 Ry, 8 of 64 points, 96
+    operations) 1.1e-9, the tip alone 0.93 off; trigonal Se (7 of 27 points, 12
+    operations) 3.2e-8, the tip alone 0.74 off.
+
     What is still refused: :func:`~defuqumat.system.wedge.wedge_group`'s (a set
     the group does not unfold uniformly, a reduced set on a ``nosym`` run), and
-    a non-magnetic spinor wedge, which reaches the same completion with no number
-    behind it.
+    a spinor wedge without a moment on an ultrasoft or PAW dataset, or when
+    ``pseudos`` is not given, which reaches the same completion with no number
+    behind it. ``pseudos`` is optional for that reason: a caller that does not
+    pass it gets the refusal.
 
     The wedge test underneath is :func:`~defuqumat.system.kpoints.is_reduced`:
     the flag :meth:`KPoints.automatic` records with the weight spread as a
@@ -632,14 +642,18 @@ def _refuse_a_reduced_k_set(system):
     from defuqumat.system.wedge import wedge_group
 
     spinor = bool(getattr(system, "noncolin", False))
-    measured = not spinor or int(getattr(system, "nspin_mag", 1)) == 4
-    if is_reduced(system.kpoints) and not measured:
+    without_a_moment = spinor and int(getattr(system, "nspin_mag", 1)) != 4
+    norm_conserving = pseudos is not None and all(
+        getattr(p, "augmentation", None) is None and getattr(p, "paw", None) is None
+        for p in pseudos)
+    if is_reduced(system.kpoints) and without_a_moment and not norm_conserving:
         raise NotImplementedError(
-            "a tunnelling spectrum on a symmetry-reduced k-set is measured for "
-            "an nspin = 1 run (silicon), a collinear nspin = 2 run (a polarized "
-            "hydrogen chain) and a spinor with a moment (nickel) against their "
-            "whole grids: a non-magnetic spinor wedge has not been checked. Pass "
-            "grid= to re-solve on the whole grid, or run with nosym = .true."
+            "a tunnelling spectrum on a symmetry-reduced k-set of a spinor run "
+            "without a moment is measured for norm-conserving datasets (bcc Nb, "
+            "trigonal Se) against their whole grids: a non-magnetic spinor wedge "
+            "on an ultrasoft or PAW dataset, or with no datasets given to tell, "
+            "has not been checked. Pass grid= to re-solve on the whole grid, or "
+            "run with nosym = .true."
         )
     return wedge_group(system, quantity="a tunnelling spectrum", magnetic=True)
 
