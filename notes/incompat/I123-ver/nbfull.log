@@ -1,0 +1,15 @@
+[py1] waiting for the python lock (held by: 3435826 19:00:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/norm_atomic_cell.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5/defuqumat/__init__.py
+
+===== nb-full  (averaged)
+nbeta [6] has_so [False] averaged_from [True]
+scf 6.9 s converged True
+E ours -113.7337853316 pw.x -113.7337853300 diff -1.559e-09 Ry
+eig shapes (1, 8, 12) (1, 8, 12)
+eig in order: max |diff| 5.042e-05 eV
+per-band max |diff| over k (eV): [5.042200e-05 3.907357e-05 2.688965e-05 4.416042e-05 3.760924e-05
+ 4.256456e-05 4.046231e-05 3.565150e-05 4.513561e-05 4.508071e-05
+ 4.508071e-05 4.508071e-05]
+eig matched per k by spectrum: max 5.042e-05 eV
+E_F ours 18.41925 pw.x 18.41920 eV
+stress max |diff| 2.595e-08 Ry/bohr^3; max |s| 7.025e-03

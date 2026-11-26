@@ -1,0 +1,113 @@
+
+     Program PROJWFC v.7.5 starts on 26Nov2026 at 18:52: 4 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Serial version
+     4710 MiB available memory on the printing compute node when the environment starts
+
+
+     Reading xml data from directory:
+
+     /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver123/tmp-i2/pwscf.save/
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum         731     731    181                16777    16777    2089
+
+     Using Slab Decomposition
+
+
+     Gaussian broadening (default values): ngauss,degauss=   0    0.003675
+
+
+     Calling projwave .... 
+
+  Problem Sizes 
+  natomwfc =            8
+  nbnd     =            9
+  nkstot   =            1
+  npwx     =         2089
+  nkb      =           36
+
+
+     Atomic states used for projection
+     (read from pseudopotential files):
+
+     state #   1: atom   1 (I  ), wfc  1 (l=0 m= 1)
+     state #   2: atom   1 (I  ), wfc  2 (l=1 m= 1)
+     state #   3: atom   1 (I  ), wfc  2 (l=1 m= 2)
+     state #   4: atom   1 (I  ), wfc  2 (l=1 m= 3)
+     state #   5: atom   2 (I  ), wfc  1 (l=0 m= 1)
+     state #   6: atom   2 (I  ), wfc  2 (l=1 m= 1)
+     state #   7: atom   2 (I  ), wfc  2 (l=1 m= 2)
+     state #   8: atom   2 (I  ), wfc  2 (l=1 m= 3)
+
+ k =   0.0000000000  0.0000000000  0.0000000000
+==== e(   1) =   -14.86368 eV ==== 
+     psi = 0.477*[#   1]+0.477*[#   5]+0.008*[#   2]+0.008*[#   6]+0.007*[#   4]
+          +0.007*[#   8]+0.007*[#   3]+0.007*[#   7]
+    |psi|^2 = 0.998
+==== e(   2) =   -13.02620 eV ==== 
+     psi = 0.483*[#   1]+0.483*[#   5]+0.007*[#   2]+0.007*[#   6]+0.005*[#   4]
+          +0.005*[#   8]+0.005*[#   3]+0.005*[#   7]
+    |psi|^2 = 1.000
+==== e(   3) =    -5.78477 eV ==== 
+     psi = 0.163*[#   2]+0.163*[#   6]+0.155*[#   3]+0.155*[#   7]+0.154*[#   4]
+          +0.154*[#   8]+0.022*[#   1]+0.022*[#   5]
+    |psi|^2 = 0.990
+==== e(   4) =    -3.89776 eV ==== 
+     psi = 0.307*[#   2]+0.307*[#   6]+0.166*[#   4]+0.166*[#   8]+0.024*[#   3]
+          +0.024*[#   7]
+    |psi|^2 = 0.995
+==== e(   5) =    -3.74856 eV ==== 
+     psi = 0.307*[#   3]+0.307*[#   7]+0.169*[#   4]+0.169*[#   8]+0.021*[#   2]
+          +0.021*[#   6]
+    |psi|^2 = 0.995
+==== e(   6) =    -2.91233 eV ==== 
+     psi = 0.320*[#   3]+0.320*[#   7]+0.148*[#   4]+0.148*[#   8]+0.031*[#   2]
+          +0.031*[#   6]
+    |psi|^2 = 0.998
+==== e(   7) =    -2.85307 eV ==== 
+     psi = 0.295*[#   2]+0.295*[#   6]+0.188*[#   4]+0.188*[#   8]+0.016*[#   3]
+          +0.016*[#   7]
+    |psi|^2 = 0.998
+==== e(   8) =    -1.14855 eV ==== 
+     psi = 0.162*[#   2]+0.162*[#   6]+0.160*[#   3]+0.160*[#   7]+0.156*[#   4]
+          +0.156*[#   8]+0.017*[#   1]+0.017*[#   5]
+    |psi|^2 = 0.989
+==== e(   9) =     2.06210 eV ==== 
+
+    |psi|^2 = 0.001
+
+Lowdin Charges: 
+
+     Atom #   1: total charge =   6.9738, s =  1.9655, 
+     Atom #   1: total charge =   6.9738, p =  5.0083, pz=  1.6656, px=  1.6673, py=  1.6754, 
+     Atom #   2: total charge =   6.9738, s =  1.9655, 
+     Atom #   2: total charge =   6.9738, p =  5.0083, pz=  1.6656, px=  1.6673, py=  1.6754, 
+     Spilling Parameter:   0.0037
+
+     PROJWFC      :      0.28s CPU      0.30s WALL
+
+
+   This run was terminated on:  18:52: 4  26Nov2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=
