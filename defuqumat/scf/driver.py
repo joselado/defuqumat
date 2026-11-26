@@ -4221,21 +4221,20 @@ class Calculation:
         charge, the projector core and the projectors are then built as the
         constructor builds them rather than for a tape.
         """
-        if self.spiral and (_moving or self.cross_augmentation is not None):
-            # A norm-conserving spiral is strained below, its two spheres at
-            # ``k +- q/2`` with ``q`` held in lattice coordinates. What is not:
-            # an augmented one, whose displaced table ``Q_ij(G - q)`` sits on the
-            # laboratory sphere and would have to be rebuilt at the strained
-            # ``G - q``; and a cell that *moves* (``at_cell``, a variable-cell
-            # relaxation), which rebuilds the projector core the constructor's
-            # way on the unshifted list.
+        if self.spiral and _moving:
+            # A spiral is strained below, its two spheres at ``k +- q/2`` with
+            # ``q`` held in lattice coordinates, and on an augmented dataset its
+            # displaced table rebuilt at the strained ``G - q``. What is not: a
+            # cell that *moves* (``at_cell``, a variable-cell relaxation), which
+            # rebuilds the projector core the constructor's way, resets
+            # ``basis_kpoints`` to the unshifted list and leaves ``spiral_qcart``
+            # and the displaced table at the old cell.
             raise NotImplementedError(
-                "the stress of an ultrasoft or PAW spin spiral, and a moving "
-                "cell under one, are not implemented: the displaced "
-                "augmentation table Q_ij(G - q) lives on the laboratory sphere "
-                "and is not rebuilt at the strained G - q, and at_cell rebuilds "
-                "the projectors on the unshifted k-list. The norm-conserving "
-                "spiral's stress is (q held in lattice coordinates)"
+                "a moving cell under a spin spiral (at_cell, a variable-cell "
+                "relaxation) is not implemented: at_cell rebuilds the projectors "
+                "and the Hubbard projectors on the unshifted k-list and keeps "
+                "the displaced augmentation table at the old cell. The stress "
+                "of a spiral is (q held in lattice coordinates)"
             )
 
         strain = jnp.asarray(strain)
@@ -4355,6 +4354,32 @@ class Calculation:
             strained.augmentation = build_augmentation(
                 self.pseudos, structure, cell, dense,
                 scanned=self.memory_mode == "memory",
+            )
+        if self.cross_augmentation is not None:
+            # **A spiral's displaced table at the strained ``G - q``.** The
+            # transverse pair's augmentation charge is the transform of
+            # ``Q_ij(G - q) e^{-i (G - q).tau_a}`` on the laboratory sphere
+            # :attr:`spiral_dense`, and under a strain both ``G`` and ``q``
+            # follow the reciprocal cell: the Miller indices of the sphere are
+            # frozen (its membership is a step function, like every sphere
+            # here), and ``q`` is held in lattice coordinates, as the kinetic
+            # table above holds it. So the shift is read off the *strained*
+            # ``bg``, traced -- never :attr:`spiral_qcart`, which is the
+            # unstrained wavevector on the host and would leave the
+            # ``dQ_ij(G - q)/d epsilon`` of ``q`` out of the stress in silence.
+            # Without this line ``copy.copy`` carries the unstrained table, and
+            # the energy at zero strain is the same while its derivative is not.
+            # Scanned or stored by the mode, as the resident table above;
+            # ``shift_extent`` sizes a tabulated table's knots on the host from
+            # the wavevector the constructor built it at (``at_spiral_q``'s
+            # rule), and the scanned route does not read it.
+            shift = -(jnp.asarray(np.asarray(self.system.spiral_q, dtype=float),
+                                  dtype=cell.bg.dtype) @ cell.bg)
+            strained.cross_augmentation = build_augmentation(
+                self.pseudos, structure, cell, self.spiral_dense, shift=shift,
+                scanned=self.memory_mode == "memory",
+                shift_extent=float(np.linalg.norm(np.asarray(self.spiral_qcart,
+                                                             dtype=float))),
             )
 
         # The local potential and the core charge: new radial transforms against
