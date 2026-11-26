@@ -19,9 +19,11 @@ for step in "$@"; do
     fe-us-u)
       $P $V/videntity.py fe-us fe atomic force,stress > $V/fe-us-atomic.log 2>&1
       $P $V/videntity.py fe-us fe atomic ctl-wfcu,ctl-aug > $V/fe-us-atomic-ctl.log 2>&1 ;;
+    as-scf2)
+      VERIFY_DEGAUSS=0.02 VERIFY_MAXITER=150 $P $V/videntity.py as-paw as none scf > $V/as-paw-none-d002-scf.log 2>&1 ;;
     as-paw)
-      VERIFY_MAXITER=120 $P $V/videntity.py as-paw as none force,stress > $V/as-paw-none.log 2>&1
-      $P $V/videntity.py as-paw as none ctl-aug > $V/as-paw-none-ctl.log 2>&1 ;;
+      VERIFY_DEGAUSS=0.02 $P $V/videntity.py as-paw as none force,stress > $V/as-paw-none.log 2>&1
+      VERIFY_DEGAUSS=0.02 $P $V/videntity.py as-paw as none ctl-aug > $V/as-paw-none-ctl.log 2>&1 ;;
     *) echo "unknown step $step" >> $V/chain.log ;;
   esac
   echo "--- $step finished $(date +%T)" >> $V/chain.log

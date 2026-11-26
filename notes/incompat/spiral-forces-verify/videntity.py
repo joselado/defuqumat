@@ -56,7 +56,7 @@ DEGAUSS = float(os.environ.get("VERIFY_DEGAUSS", "0.1"))
 SCF = dict(conv_thr=float(os.environ.get("VERIFY_CONV", "1e-10")), mixing_beta=BETA,
            max_iterations=int(os.environ.get("VERIFY_MAXITER", "200")))
 SOLVE = 1.0e-10
-tag = f"{dataset}-{name}-{kind}"
+tag = f"{dataset}-{name}-{kind}" + ("" if DEGAUSS == 0.1 else f"-d{DEGAUSS}")
 CACHE = OUT / f"{tag}.npz"
 
 
