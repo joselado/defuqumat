@@ -22,6 +22,21 @@ for step in "$@"; do
     tri-paw)
       $P $V/videntity.py paw tri none force,stress > $V/tri-paw-none.log 2>&1
       $P $V/videntity.py paw tri none ctl-aug > $V/tri-paw-none-ctl.log 2>&1 ;;
+    tri-paw-ctl)
+      $P $V/videntity.py paw tri none ctl-aug > $V/tri-paw-none-ctl.log 2>&1 ;;
+    scan-fe-as)
+      $P $V/gridscan.py fe-us fe 5.2 6.2 0.05 > $V/gridscan-fe.log 2>&1
+      $P $V/gridscan.py as-paw as 9.4 10.6 0.05 > $V/gridscan-as.log 2>&1 ;;
+    fe-scf)
+      $P $V/videntity.py fe-us fe atomic scf > $V/fe-us-atomic-scf.log 2>&1 ;;
+    as-scf)
+      VERIFY_MAXITER=120 $P $V/videntity.py as-paw as none scf > $V/as-paw-none-scf.log 2>&1 ;;
+    fe-us-u)
+      $P $V/videntity.py fe-us fe atomic force,stress > $V/fe-us-atomic.log 2>&1
+      $P $V/videntity.py fe-us fe atomic ctl-wfcu > $V/fe-us-atomic-ctl.log 2>&1 ;;
+    as-paw)
+      VERIFY_MAXITER=120 $P $V/videntity.py as-paw as none force,stress > $V/as-paw-none.log 2>&1
+      $P $V/videntity.py as-paw as none ctl-aug > $V/as-paw-none-ctl.log 2>&1 ;;
     si-scf)
       $P $V/videntity.py si-paw si atomic scf > $V/si-paw-atomic-scf.log 2>&1 ;;
     si-paw-u)

@@ -28,6 +28,8 @@ PSEUDO = {
     "si-us": "Si.pz-n-rrkjus_psl.0.1.UPF",
     "si-paw": "Si.pz-n-kjpaw_psl.0.1.UPF",
     "h": "H.pz-vbc.UPF",
+    "fe-us": "Fe.pz-nd-rrkjus.UPF",
+    "as-paw": "As.pbe-n-kjpaw_psl.1.0.0.UPF",
 }
 #: element, mass, Hubbard manifold, ecutwfc, ecutrho, bands per atom
 ELEMENT = {
@@ -36,6 +38,8 @@ ELEMENT = {
     "si-us": ("Si", 28.0855, "3p", 20.0, 120.0, 8),
     "si-paw": ("Si", 28.0855, "3p", 20.0, 120.0, 8),
     "h": ("H", 1.008, "1s", 25.0, 100.0, 4),
+    "fe-us": ("Fe", 55.845, "3d", 25.0, 200.0, 14),
+    "as-paw": ("As", 74.9216, "4p", 20.0, 100.0, 8),
 }
 
 
@@ -57,6 +61,25 @@ def geometry(name, c=None):
                          [0.5, -0.4, c]])
         atoms = np.array([[0.0, 0.0, 0.5],
                           [3.4, 1.3, 4.6]])
+        return cell, atoms, 3
+    if name == "fe":
+        # A zigzag iron chain, two atoms per period, 3.7 and 4.3 bohr apart.
+        c = 5.6 if c is None else c
+        cell = np.array([[9.0, 0.0, 0.9],
+                         [-0.8, 8.6, 0.6],
+                         [0.5, -0.3, c]])
+        atoms = np.array([[0.0, 0.0, 0.4],
+                          [2.8, 0.9, 2.6]])
+        return cell, atoms, 3
+    if name == "as":
+        # Two arsenic atoms per period, 5.9 and 6.0 bohr apart, so each keeps
+        # most of its atomic moment.
+        c = 10.0 if c is None else c
+        cell = np.array([[10.0, 0.0, 1.0],
+                         [-0.8, 9.6, 0.6],
+                         [0.5, -0.3, c]])
+        atoms = np.array([[0.0, 0.0, 0.4],
+                          [3.4, 1.2, 5.1]])
         return cell, atoms, 3
     if name == "htri":
         # The hydrogen twin of ``tri`` for the norm-conserving finite

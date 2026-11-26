@@ -131,7 +131,8 @@ if CACHE.exists():
     rho = data["rho"]
     extra = {}
     if "becsum" in data:
-        extra["becsum"] = tuple(jnp.asarray(b) for b in data["becsum"])
+        # Saved as an object array, one entry per species: back to numbers.
+        extra["becsum"] = tuple(jnp.asarray(np.array(b.tolist())) for b in data["becsum"])
     if "ns" in data:
         extra["ns"] = jnp.asarray(data["ns"])
     print(f"[{tag}] SCF state read from {CACHE}", flush=True)
