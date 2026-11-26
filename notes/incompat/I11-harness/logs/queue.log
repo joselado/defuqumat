@@ -37,3 +37,6 @@
 22:28:02 o2walk: rc=0
 22:41:58 se jvpwalk: rc=0
 22:41:58 queue done
+22:45:14 pytest notes/incompat/I11-harness/logs/fast-tests-2.log: rc=0
+22:47:01 channels: rc=0
+22:47:01 queue done
