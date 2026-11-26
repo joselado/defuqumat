@@ -123,7 +123,7 @@ def describe(calc: Calculator, label: str) -> dict:
         "nspin_mag": int(c.nspin_mag),
         "memory_mode": str(c.memory_mode),
         "k_batch": None if c.k_batch is None else str(c.k_batch),
-        "functional": str(getattr(c, "functional", "?")),
+        "functional": str(getattr(getattr(c, "functional", None), "name", "?")),
     }
     print(f"{label}: {info}", flush=True)
     return info
@@ -150,6 +150,30 @@ def raw_forces(calc: Calculator):
     nat = f.forces.shape[0]
     raw = np.asarray(f.forces) + np.asarray(f.total_before_correction) / nat
     return raw, np.asarray(f.forces), np.asarray(f.total_before_correction)
+
+
+def displaced(calc: Calculator, positions):
+    """The calculator at ``positions``, and which route built it.
+
+    ``Calculator.with_positions`` hands the parent's basis on, **plane-wave
+    spheres included**, while ``System.with_cell`` rebuilds the k-set for the
+    lower symmetry. Moving atom 0 along x takes this cell's wedge from 4
+    k-points to 10, and the frozen spheres then fail to broadcast in
+    ``planewaves.kinetic`` (the x row the record could not take); a k-set of the
+    same size at other points would pass silently with the wrong spheres. So the
+    frozen basis is used only where the k-set is unchanged, and a fresh
+    calculator otherwise, whose FFT grid is checked against the centre's by the
+    caller.
+    """
+    system = calc.system.with_cell(calc.system.cell.at, positions)
+    old, new = calc.system.kpoints, system.kpoints
+    same = (old.coords.shape == new.coords.shape
+            and np.allclose(np.asarray(old.coords), np.asarray(new.coords), atol=1e-12)
+            and np.allclose(np.asarray(old.weights), np.asarray(new.weights), atol=1e-12))
+    if same:
+        return calc.with_positions(positions), "frozen basis (with_positions)"
+    return (Calculator(system, calc.pseudos, announce=False, **calc.defaults),
+            "fresh basis (the k-set changed)")
 
 
 def save(path: Path, data: dict) -> None:
@@ -208,9 +232,11 @@ def run_fd(calc, args, data, out):
             for sign in (+1, -1):
                 pos = centre.copy()
                 pos[0, a] += sign * h
-                moved = calc.with_positions(pos)
+                moved, route = displaced(calc, pos)
                 label = f"atom 0 {'+' if sign > 0 else '-'}{h} {axis}"
+                print(f"{label}: {route}", flush=True)
                 info = describe(moved, label)
+                info["route"] = route
                 if info["grid"] != base_grid:
                     print(f"WARNING: {label} grid {info['grid']} != {base_grid}",
                           flush=True)
