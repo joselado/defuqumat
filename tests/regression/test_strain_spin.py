@@ -258,6 +258,35 @@ def test_a_magnet_strain_response_matches_a_central_difference(component):
 
 
 @pytest.mark.slow
+def test_the_walked_strain_response_of_a_magnet_is_the_whole_k_one():
+    """The walked route masks ``S'`` in its own call (``chunked_strain.prepare``).
+
+    The central-difference test above takes the whole-k route, so the walked
+    route's :func:`~defuqumat.response.strain.occupied_block` had no test. On
+    triplet O2 under the xz shear the walked ``drho`` is the whole-k one to
+    5.5e-15 (``notes/incompat/I10.md``, ``logs/o2walk.log``), and with the walked
+    mask made the identity it is 5.6e-3 / 1.07e-1 from the central difference,
+    so this comparison sees it. One k-point never walks in memory mode, so
+    ``walk=True`` asks for the walked route by hand. Written by the verifier on
+    2026-11-26 and not run here (the user's rule on slow tests).
+    """
+    system, pseudos = _input_of("o2-fixed-lsda", nosym=True, noinv=True)
+    calculation = Calculation(system, pseudos, **ROUTES["whole"])
+    result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
+                     max_iterations=100)
+    eigenvalues, psi = refined_states(calculation, result)
+    routes = {}
+    for walk in (False, True):
+        response = strain_response(calculation, psi, eigenvalues,
+                                   jnp.asarray(result.density), result.becsum,
+                                   walk=walk, **IDENTITY)
+        assert response.converged
+        routes[walk] = np.asarray(response.drho[0, 2])
+    for spin in range(2):
+        assert _relative(routes[True][spin], routes[False][spin]) < TOLERANCE
+
+
+@pytest.mark.slow
 def test_a_spin_orbit_elastic_constant_matches_a_five_point_difference():
     """I11 with spin-orbit coupling: trigonal Se, fully relativistic, ``nosym``.
 

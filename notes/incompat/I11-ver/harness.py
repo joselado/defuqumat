@@ -348,6 +348,29 @@ def arm_se(tag="cur"):
              energy=result.total_energy)
 
 
+def arm_pawhist():
+    """The PAW loop at nspin = 1 and 2, pass by pass: is 13 against 12 the criterion?
+
+    ``ddv_scf`` divides by the square of the vector's length, so two equal
+    channels read half of one; the ratio per pass says whether that is all.
+    """
+    histories = {}
+    for regime, overrides in (("one", {}), ("two", UNPOLARIZED)):
+        system, pseudos = inputs("si-paw-nosym", **overrides)
+        calculation, result = converged(system, pseudos)
+        response, _, _ = respond(calculation, result)
+        histories[regime] = np.asarray(response.history)
+    one, two = histories["one"], histories["two"]
+    n = min(len(one), len(two))
+    print("pawhist: pass, nspin=1, nspin=2, ratio two/one", flush=True)
+    for i in range(max(len(one), len(two))):
+        a = one[i] if i < len(one) else float("nan")
+        b = two[i] if i < len(two) else float("nan")
+        print(f"pawhist: {i + 1:2d} {a:.3e} {b:.3e} {b / a:.3f}", flush=True)
+    print(f"pawhist: passes {len(one)} and {len(two)}; mean ratio over the common "
+          f"{n}: {np.mean(two[:n] / one[:n]):.3f}", flush=True)
+
+
 def arm_front():
     """Calculator.get_elastic_constants on the Si spinor, the front door."""
     from defuqumat import Calculator
@@ -367,4 +390,5 @@ if __name__ == "__main__":
     what = sys.argv[1]
     {"floor": arm_floor, "afm": arm_afm, "h3": arm_h3, "o2": arm_o2,
      "spinrot": arm_spinrot, "wedge": arm_wedge, "front": arm_front,
+     "pawhist": arm_pawhist,
      "se": lambda: arm_se(*sys.argv[2:])}[what]()
