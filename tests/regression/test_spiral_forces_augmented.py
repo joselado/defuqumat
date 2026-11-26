@@ -24,6 +24,9 @@ whole for the stress. What each regime adds over the norm-conserving one:
   atoms and the strain. Frozen, the force misses by 1.1e-3 (hydrogen,
   ``atomic``) to 7.7e-3 Ry/bohr (ultrasoft oxygen, ``atomic``).
 
+The two PBE cases run the same oxygen cell on ``O.pbe-rrkjus.UPF`` and
+``O.pbe-kjpaw.UPF`` under the default ``noncollinear_gga = 'grad_m'``.
+
 Measured on this workstation, 2026-11-26 (``notes/incompat/spiral-forces.md``):
 forces 6e-9 to 2.2e-8 Ry/bohr on forces of 6e-3 to 1e-1, stresses 5e-10 to
 1.1e-9 Ry/bohr^3 on 1.4e-4 to 1.4e-3. Every case takes three to five minutes.
@@ -63,7 +66,15 @@ DATASETS = {
     "paw": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in",
             ("O.pz-rrkjus.UPF", "O.pz-kjpaw.UPF"), "O-2p"),
     "nc": ("h2-chain-spiral.in", "h2-chain-4cell.in", None, "H-1s"),
+    "us-pbe": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in",
+               ("O.pz-rrkjus.UPF", "O.pbe-rrkjus.UPF"), "O-2p"),
+    "paw-pbe": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in",
+                ("O.pz-rrkjus.UPF", "O.pbe-kjpaw.UPF"), "O-2p"),
 }
+
+#: The mixing each spiral SCF takes. The ultrasoft PBE spiral does not converge
+#: at 0.3 (300 iterations, 7.5e-4 Ry) and does at 0.1 (115 iterations).
+MIXING_BETA = {"us-pbe": 0.1}
 
 
 @pytest.fixture(autouse=True)
@@ -128,7 +139,8 @@ def _turned_ns(ns):
 def _pair(dataset, kind, pseudo_dir):
     spiral_name, super_name, _, _ = DATASETS[dataset]
     system, pseudos = _build(_text(spiral_name, dataset, kind), pseudo_dir)
-    result = run_scf(system, pseudos, conv_thr=1e-10, mixing_beta=0.3, max_iterations=300)
+    result = run_scf(system, pseudos, conv_thr=1e-10, mixing_beta=MIXING_BETA.get(dataset, 0.3),
+                     max_iterations=300)
     assert result.converged
     # Not a null: the transverse moment is what the displaced table and the
     # turned ``ns`` act on.
@@ -159,7 +171,8 @@ def _pair(dataset, kind, pseudo_dir):
 
 
 CASES = [("us", "none"), ("paw", "none"), ("nc", "atomic"), ("nc", "ortho-atomic"),
-         ("us", "atomic"), ("us", "ortho-atomic"), ("paw", "atomic"), ("paw", "ortho-atomic")]
+         ("us", "atomic"), ("us", "ortho-atomic"), ("paw", "atomic"), ("paw", "ortho-atomic"),
+         ("us-pbe", "none"), ("paw-pbe", "none")]
 
 
 @pytest.mark.parametrize("dataset, kind", CASES)
