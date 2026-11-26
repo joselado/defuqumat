@@ -63,8 +63,9 @@ def geometry(name, c=None):
                           [3.4, 1.3, 4.6]])
         return cell, atoms, 3
     if name == "fe":
-        # A zigzag iron chain, two atoms per period, 3.7 and 4.3 bohr apart.
-        c = 5.6 if c is None else c
+        # A zigzag iron chain, two atoms per period, 3.7 and 4.2 bohr apart
+        # (c = 5.5: the grids triple exactly, ``gridscan-fe.log``).
+        c = 5.5 if c is None else c
         cell = np.array([[9.0, 0.0, 0.9],
                          [-0.8, 8.6, 0.6],
                          [0.5, -0.3, c]])
