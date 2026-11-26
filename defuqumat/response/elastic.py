@@ -205,7 +205,7 @@ def elastic_constants(
     # derivative. :meth:`defuqumat.calculator.Calculator.get_elastic_constants`
     # calls this function directly, so the check has to be here and not only in
     # :mod:`~defuqumat.response.electrostriction`.
-    _require_a_measured_spin_state(calculation)
+    _require_a_measured_spin_state(calculation, density)
     from defuqumat.response.efield import _streams
 
     streamed = _streams(calculation, wavefunctions, False,
@@ -555,7 +555,7 @@ def require_a_measured_elastic_regime(calculation, streamed: bool = False,
         )
 
 
-def _require_a_measured_spin_state(calculation) -> None:
+def _require_a_measured_spin_state(calculation, density=None) -> None:
     """``nspin = 2`` with a magnetization, or a metal with a spin axis: refused.
 
     **A metal** is measured at ``nspin = 1`` only (``notes/incompat/I88.md``),
@@ -566,7 +566,9 @@ def _require_a_measured_spin_state(calculation) -> None:
     split (:func:`_split_weights`) has not been run with a spin axis.
 
     **A magnet** reaches this function with fixed occupations and a nonzero
-    ``tot_magnetization``. A cell with no magnetization at ``nspin = 2`` gives
+    ``tot_magnetization``, or, as an antiferromagnet, with a zero one and a
+    magnetization density, which is read off ``density`` when it is given
+    (:data:`MAGNETIZATION_TOLERANCE`). A cell with no magnetization at ``nspin = 2`` gives
     the ``nspin = 1`` ``C_ijkl`` to 1.8e-13 (``notes/incompat/I10.md``), and
     that identity cannot see a term proportional to the magnetization. The
     response density of a magnet is checked (triplet O2 against a central
@@ -594,6 +596,32 @@ def _require_a_measured_spin_state(calculation) -> None:
             "checked against a finite difference of the stress. The strain "
             "response of a magnet is checked and runs"
         )
+    if calculation.nspin == 2 and density is not None:
+        # An antiferromagnet has ``tot_magnetization = 0`` and a magnetization
+        # density all the same, and the identity of two equal channels cannot
+        # see a term in it either. Read off the converged density, host-side:
+        # nothing here is differentiated.
+        channels = np.asarray(density)
+        if channels.ndim >= 1 and channels.shape[0] == 2:
+            scale = float(np.max(np.abs(channels[0] + channels[1])))
+            moment = float(np.max(np.abs(channels[0] - channels[1])))
+            if scale > 0.0 and moment > MAGNETIZATION_TOLERANCE * scale:
+                raise NotImplementedError(
+                    f"the elastic constants of a magnet are not measured, and this "
+                    f"nspin = 2 ground state carries a magnetization density "
+                    f"(max |n_up - n_down| = {moment / scale:.2e} of max n), with "
+                    "tot_magnetization zero or not, as in an antiferromagnet: a "
+                    "cell with two equal channels reproduces nspin = 1 to 1.8e-13, "
+                    "which cannot see a term in the magnetization, and no magnetic "
+                    "insulator's C_ijkl has been checked against a finite "
+                    "difference of the stress"
+                )
+
+
+#: The largest ``max|n_up - n_down| / max n`` that :func:`elastic_constants`
+#: reads as two equal channels. The identity cells are equal to round-off, since
+#: nothing breaks the spin symmetry when the starting moment is zero.
+MAGNETIZATION_TOLERANCE = 1e-8
 
 
 def _require_a_closed_grid(calculation) -> None:

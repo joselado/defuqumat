@@ -170,9 +170,11 @@ def test_a_spinor_without_spin_orbit_gives_the_nspin_one_strain_response(route):
 #: ``drho``, 1.5e-13 on ``dvscf`` and 8.4e-14 on ``C_ijkl``, and PAW 1.0e-10,
 #: 1.3e-9 and 6.9e-11: the two PAW arms stopped after 13 and 12 passes, and each
 #: was 3.3e-10 and 1.6e-9 from its own ``tr2 = 1e-28`` answer (15 passes each),
-#: where the identity reads 1.4e-13, 2.4e-13 and 1.4e-13. So the loop runs at
-#: 1e-28 here. A factor of two in a spin sum is 0.5 on the same scale.
-AUGMENTED_IDENTITY = {"tr2": 1.0e-28, "threshold": 1.0e-12}
+#: where the identity reads 1.4e-13, 2.4e-13 and 1.4e-13. So each case runs at
+#: the ``tr2`` it was measured at, PAW's loop at 1e-28. A factor of two in a spin
+#: sum is 0.5 on the same scale.
+AUGMENTED_IDENTITY = {"si-us-nosym": {"tr2": 1.0e-24, "threshold": 1.0e-12},
+                      "si-paw-nosym": {"tr2": 1.0e-28, "threshold": 1.0e-12}}
 AUGMENTED_TOLERANCE = 1e-11
 
 
@@ -192,7 +194,7 @@ def test_an_augmented_cell_at_nspin_two_gives_the_nspin_one_elastic_constants(ca
         eigenvalues, psi = refined_states(calculation, result)
         response = strain_response(calculation, psi, eigenvalues,
                                    jnp.asarray(result.density), result.becsum,
-                                   walk=False, **AUGMENTED_IDENTITY)
+                                   walk=False, **AUGMENTED_IDENTITY[case])
         assert response.converged and response.multipliers is not None
         arms[regime] = (response, elastic_constants(
             calculation, psi, eigenvalues, result.density, response))
@@ -342,6 +344,29 @@ def test_the_elastic_constants_of_a_magnet_are_refused():
     require_a_measured_spin_regime(calculation)
     with pytest.raises(NotImplementedError, match="elastic constants of a magnet"):
         constants(calculation, None, np.zeros((2, 8, 8)), None, None)
+
+
+def test_the_elastic_constants_of_an_antiferromagnet_are_refused():
+    """``tot_magnetization = 0`` with a magnetization density: still a magnet.
+
+    The guard reads the converged density, so an antiferromagnet, whose total
+    moment is zero, is refused as a ferromagnet is, while two equal channels
+    (the measured identity) pass. A synthetic density stands in for the SCF.
+    """
+    from defuqumat.response.elastic import (
+        MAGNETIZATION_TOLERANCE, _require_a_measured_spin_state)
+
+    calculation = _calculation(**UNPOLARIZED)
+    rng = np.random.default_rng(0)
+    half = rng.random((4, 4, 4)) + 1.0
+    _require_a_measured_spin_state(calculation, np.stack([half, half]))
+    staggered = 0.1 * np.sign(rng.standard_normal((4, 4, 4)))
+    staggered -= staggered.mean()
+    with pytest.raises(NotImplementedError, match="antiferromagnet"):
+        _require_a_measured_spin_state(
+            calculation, np.stack([half + staggered, half - staggered]))
+    noise = 0.1 * MAGNETIZATION_TOLERANCE
+    _require_a_measured_spin_state(calculation, np.stack([half + noise, half - noise]))
 
 
 #: A smeared copy of the identity's cell: the metal I88 measured at ``nspin = 1``.

@@ -206,6 +206,27 @@ def arm_ground_state(case):
                   f"shapes {b_one.shape} {b_two.shape}", flush=True)
 
 
+def arm_channels():
+    """How equal the two channels of the identity cells are, against the magnet guard.
+
+    ``elastic._require_a_measured_spin_state`` refuses a magnetization density
+    above ``MAGNETIZATION_TOLERANCE`` of the density; the identity cells must pass.
+    """
+    from defuqumat.response.elastic import (
+        MAGNETIZATION_TOLERANCE, _require_a_measured_spin_state)
+
+    for case, file in (("si", "si-electrostriction"), ("us", "si-us-nosym"),
+                       ("paw", "si-paw-nosym")):
+        system, pseudos = inputs(file, **UNPOLARIZED)
+        calculation, result = converged(system, pseudos, "whole")
+        density = np.asarray(result.density)
+        ratio = (np.abs(density[0] - density[1]).max()
+                 / np.abs(density[0] + density[1]).max())
+        _require_a_measured_spin_state(calculation, density)
+        print(f"channels {case}: max|n_up - n_down| / max n = {ratio:.2e} "
+              f"(guard at {MAGNETIZATION_TOLERANCE:.0e}), the guard passes", flush=True)
+
+
 def arm_field(case):
     """The same identity for the field response, a quantity validated at nspin = 2 (P70).
 
@@ -239,12 +260,21 @@ def arm_se(kind, offset=None):
     system, pseudos = inputs("se-trigonal-soc")
     if kind == "jvp0":
         system = system.with_soc_scale(0.0)
-    calculation, result = converged(system, pseudos, "whole")
-    if kind in ("jvp", "jvp0"):
+    calculation, result = converged(system, pseudos,
+                                    "walk" if kind == "jvpwalk" else "whole")
+    if kind in ("jvp", "jvp0", "jvpwalk"):
         out = response_and_constants(calculation, result, f"se-{kind}")
         print(f"se-{kind}: C_1111 C_1212 C_3333 (Ry/bohr^3) = "
               f"{out['tensor'][0, 0, 0, 0]:.10e} {out['tensor'][0, 1, 0, 1]:.10e} "
               f"{out['tensor'][2, 2, 2, 2]:.10e}", flush=True)
+        whole = OUT / "se-jvp.npz"
+        if kind == "jvpwalk" and whole.exists():
+            reference = np.load(whole)
+            print(f"se walked against whole-k: C_ijkl "
+                  f"{relative(out['tensor'], reference['tensor']):.2e}, drho "
+                  f"{relative(out['drho'], reference['drho']):.2e}, deig "
+                  f"{relative(out['deigenvalues'], reference['deigenvalues']):.2e}",
+                  flush=True)
         return
     step = 4e-3
     # ``offset`` is one integer or a comma list, all from the one base SCF.
@@ -263,6 +293,55 @@ def arm_se(kind, offset=None):
                   flush=True)
         np.savez(OUT / f"se-fd{offset:+d}.npz", energy=energy,
                  volume=calculation.system.cell.volume, step=step)
+
+
+def arm_o2_walk(component="0,2"):
+    """The walked strain response of O2 (chunked_strain's own occupied_block call).
+
+    One k-point, so memory mode would not walk; ``walk=True`` asks for the walked
+    route by hand. Mask on and off on the walked route, both against the central
+    difference, and the walked answer against the whole-k one.
+    """
+    from defuqumat.response import chunked_strain
+
+    original_block = strain_module.occupied_block
+    system, pseudos = inputs("o2-fixed-lsda", nosym=True, noinv=True)
+    calculation, result = converged(system, pseudos, "whole")
+    eigenvalues, psi = refined_states(calculation, result)
+    component = tuple(int(c) for c in component.split(","))
+    responses = {}
+    for label, walk, mask in (("whole-on", False, "on"), ("walk-on", True, "on"),
+                              ("walk-off", True, "off")):
+        block = original_block if mask == "on" else (lambda overlap, projector_mask: overlap)
+        strain_module.occupied_block = block
+        chunked_strain.occupied_block = block
+        t0 = time.time()
+        response = strain_response(calculation, psi, eigenvalues,
+                                   jnp.asarray(result.density), result.becsum,
+                                   walk=walk, **IDENTITY)
+        print(f"o2 {label}: converged={response.converged} in {time.time() - t0:.1f} s",
+              flush=True)
+        assert response.converged
+        responses[label] = np.asarray(response.drho[component])
+    strain_module.occupied_block = chunked_strain.occupied_block = original_block
+    print(f"o2 {component} walked against whole-k (mask on): "
+          f"{relative(responses['walk-on'], responses['whole-on']):.2e}", flush=True)
+    step = 3e-3
+    tangent = strain_tangent(*component)
+    densities = []
+    for sign in (1, -1):
+        moved = Calculation(system, pseudos, **ROUTES["whole"]).at_strain(sign * step * tangent)
+        again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
+                        max_iterations=200, starting_density=result.density,
+                        starting_wavefunctions=result.wavefunctions)
+        assert again.converged
+        densities.append(np.asarray(again.density))
+    difference = (densities[0] - densities[1]) / (2 * step)
+    for label, ours in responses.items():
+        for spin in range(2):
+            rel = (np.abs(ours[spin] - difference[spin]).max()
+                   / np.abs(difference[spin]).max())
+            print(f"o2 {component} {label} spin {spin}: {rel:.3e}", flush=True)
 
 
 def arm_o2(components="0,2;2,2", masks="on,off"):
@@ -407,8 +486,12 @@ if __name__ == "__main__":
         arm_augmented(what, *sys.argv[2:])
     elif what == "se":
         arm_se(*sys.argv[2:])
+    elif what == "o2walk":
+        arm_o2_walk(*sys.argv[2:])
     elif what == "o2":
         arm_o2(*sys.argv[2:])
+    elif what == "channels":
+        arm_channels()
     elif what == "field":
         arm_field(sys.argv[2])
     elif what == "gs":

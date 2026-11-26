@@ -451,8 +451,9 @@ which we compute in the page about stress with `get_elastic_constants()`.
     spinor with no magnetization and a norm-conserving dataset. The strain
     response also works for a magnet at `nspin = 2`. For triplet O2 it agrees
     with a finite difference of the density to about 1e-4 in each spin channel.
-    The elastic constants of a magnet (`tot_magnetization` not zero) give an
-    error, because we have not checked them. A GGA at `nspin = 2`, a spinor with
+    The elastic constants of a magnet give an error, also for an
+    antiferromagnet with `tot_magnetization = 0`, because we have not checked
+    them. A GGA at `nspin = 2`, a spinor with
     a magnetization and an ultrasoft or PAW spinor give an error for both. For a
     metal with a smearing, both work with a norm-conserving dataset and
     `nspin = 1` only, and the highest band must be empty. The page about stress
