@@ -188,7 +188,7 @@ Fast tests: `tests/unit/test_spinor_refusals.py::test_the_spiral_force_refuses_o
 `tests/unit/test_row_subset.py` (the `at_rows` refusal, unchanged).
 
 **Tests.** Slow, written and not run: `tests/regression/test_spiral_forces_augmented.py`
-(the ten measured cases, force and stress, 3 to 5 minutes each);
+(the twelve measured cases, force and stress, 3 to 5 minutes each);
 `tests/regression/test_stress.py::test_an_input_asking_for_an_impossible_stress_warns_rather_than_raising`
 now uses the ultrasoft oxygen spiral with `norm-atomic` projectors as its
 refused regime.

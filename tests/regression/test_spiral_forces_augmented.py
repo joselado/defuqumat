@@ -53,9 +53,11 @@ from tests.conftest import GENERATED
 pytestmark = [pytest.mark.regression, pytest.mark.slow]
 
 #: Spiral against supercell, Ry/bohr and Ry/bohr^3, both diagonalised at
-#: ``conv_thr = 1e-10``. Measured at most 2.2e-8 and 1.1e-9.
+#: ``conv_thr = 1e-10``. Measured at most 2.2e-8 and 1.1e-9, and 5.4e-8 for the
+#: force on the fully-relativistic dataset, whose bound is its own.
 FORCE_IDENTITY = 1.0e-7
 STRESS_IDENTITY = 1.0e-8
+FORCE_IDENTITY_BY_DATASET = {"us-rel": 3.0e-7}
 Q = 0.25
 CELLS = 4
 NAT = 2
@@ -70,7 +72,14 @@ DATASETS = {
                ("O.pz-rrkjus.UPF", "O.pbe-rrkjus.UPF"), "O-2p"),
     "paw-pbe": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in",
                 ("O.pz-rrkjus.UPF", "O.pbe-kjpaw.UPF"), "O-2p"),
+    # A fully-relativistic dataset at ``soc_scale = 0``, the one form a spiral
+    # admits: ``becsum`` and ``qq_so`` go through the spin-traced reduction.
+    "us-rel": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in",
+               ("O.pz-rrkjus.UPF", "O.rel-pbe-n-rrkjus_psl.1.0.0.UPF"), "O-2p"),
 }
+
+#: Extra ``&system`` text a dataset needs.
+SYSTEM_EXTRA = {"us-rel": "    lspinorb = .true., soc_scale = 0.0\n"}
 
 #: The mixing each spiral SCF takes. The ultrasoft PBE spiral does not converge
 #: at 0.3 (300 iterations, 7.5e-4 Ry) and does at 0.1 (115 iterations).
@@ -88,8 +97,15 @@ def _text(name, dataset, kind):
     text = (GENERATED / name).read_text()
     if swap is not None:
         text = text.replace(*swap)
+    if dataset in SYSTEM_EXTRA:
+        text = text.replace("    noncolin = .true.\n",
+                            "    noncolin = .true.\n" + SYSTEM_EXTRA[dataset], 1)
     if kind != "none":
-        text += f"HUBBARD {{{kind}}}\nU {label} 4.0\n"
+        # ``atomic+J`` is ``atomic`` with ``J = 1`` eV, ``lda_plus_u_kind = 1``.
+        projectors, _, extra = kind.partition("+")
+        text += f"HUBBARD {{{projectors}}}\nU {label} 4.0\n"
+        if extra == "J":
+            text += f"J {label} 1.0\n"
     return text
 
 
@@ -172,7 +188,7 @@ def _pair(dataset, kind, pseudo_dir):
 
 CASES = [("us", "none"), ("paw", "none"), ("nc", "atomic"), ("nc", "ortho-atomic"),
          ("us", "atomic"), ("us", "ortho-atomic"), ("paw", "atomic"), ("paw", "ortho-atomic"),
-         ("us-pbe", "none"), ("paw-pbe", "none")]
+         ("us-pbe", "none"), ("paw-pbe", "none"), ("us-rel", "none"), ("us", "atomic+J")]
 
 
 @pytest.mark.parametrize("dataset, kind", CASES)
@@ -183,7 +199,7 @@ def test_the_spiral_force_and_stress_are_the_supercell_ones(dataset, kind, pseud
     assert np.abs(spiral).min() > 1.0e-4  # every component of both atoms, not a residue
     unfolded = np.tile(spiral, (CELLS, 1))
     assert np.abs(np.asarray(compute_forces(supercell, sstate).forces) - unfolded).max() \
-        < FORCE_IDENTITY
+        < FORCE_IDENTITY_BY_DATASET.get(dataset, FORCE_IDENTITY)
 
     spiral = np.asarray(compute_stress(unit, state).tensor)
     assert np.abs(spiral[0, 2]) > 1.0e-6  # a shear entry, which the geometry allows
