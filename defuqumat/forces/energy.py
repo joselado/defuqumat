@@ -473,15 +473,17 @@ def reject_spinor_spiral(calculation) -> None:
 
     * **norm-conserving**, the NiI chain at ``q = b3/4`` (``notes/incompat/I20.md``,
       ``I21.md``);
-    * **ultrasoft and PAW** (2026-11-26), LDA and PBE, a two-oxygen chain with
-      one atom off the axis at ``q = b3/4``: the transverse augmentation charge
-      is the displaced table ``Q_ij(G - q) e^{-i (G - q).tau}``, which follows
-      the atoms in :meth:`~defuqumat.scf.driver.Calculation.at_positions` and is
-      rebuilt at the strained ``G - q`` in
-      :meth:`~defuqumat.scf.driver.Calculation.at_strain`, stored, scanned or
-      tabulated;
+    * **ultrasoft and PAW** (2026-11-26), LDA and PBE under ``'grad_m'``, and a
+      fully-relativistic ultrasoft dataset at ``soc_scale = 0``, a two-oxygen
+      chain with one atom off the axis at ``q = b3/4``: the transverse
+      augmentation charge is the displaced table
+      ``Q_ij(G - q) e^{-i (G - q).tau}``, which follows the atoms in
+      :meth:`~defuqumat.scf.driver.Calculation.at_positions` and is rebuilt at
+      the strained ``G - q`` in :meth:`~defuqumat.scf.driver.Calculation.at_strain`,
+      stored (speed mode), scanned (memory mode) or tabulated;
     * **DFT+U** with ``atomic`` and ``ortho-atomic`` projectors on all three
-      dataset kinds, ``wfcU`` rebuilt by both movers on the two spheres
+      dataset kinds, U alone and, on ultrasoft, U with J (``lda_plus_u_kind =
+      1``), ``wfcU`` rebuilt by both movers on the two spheres
       (:data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`), and with ``norm-atomic`` on a
       norm-conserving dataset, against finite differences.
 

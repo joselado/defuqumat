@@ -38,6 +38,7 @@ the mirror plane `z -> 1.4 - z` of the first and `F_z` is 5e-7, a residue
 | ultrasoft + U and J `atomic` (`lda_plus_u_kind = 1`) | 1.4e-8 | 1.6e-2 | 1.0e-9 | 7.3e-4 | 4.4e-3 | 4.5e-4 |
 | ultrasoft PBE, `'grad_m'` | 1.2e-8 | 5.8e-2 | 1.0e-9 | 8.9e-4 | 4.8e-3 * | 2.5e-4 * |
 | PAW PBE, `'grad_m'` | 1.7e-8 | 6.8e-2 | 9.8e-10 | 1.2e-3 | 4.2e-3 | 1.6e-4 |
+| fully-relativistic ultrasoft PBE at `soc_scale = 0` (`O.rel-pbe-n-rrkjus_psl.1.0.0.UPF`) | 5.4e-8 | 1.1e-1 | 9.5e-10 | 1.2e-2 | 1.1e-3 | 4.0e-5 |
 
 Forces in Ry/bohr, stresses in Ry/bohr^3, all maxima over components and atoms.
 The controls keep the energy at the reference geometry to the last bit and break
