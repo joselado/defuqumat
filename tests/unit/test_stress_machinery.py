@@ -363,6 +363,66 @@ def test_the_strained_displaced_table_has_the_derivative_of_its_values(pseudo_di
     assert np.abs(np.asarray(tangent) - difference).max() < 1e-6 * scale
 
 
+def test_a_sheared_spiral_strains_its_displaced_table_as_a_fresh_cell(pseudo_dir):
+    """A shear, not only a stretch: the strained table is a fresh calculation's.
+
+    The isotropic test above cannot see the order of ``q @ bg``: on the
+    orthorhombic chain with ``q`` along ``b3`` the reciprocal cell stays
+    diagonal under an isotropic strain, and ``q @ bg.T`` gives the same shift
+    (measured: that transposition passed every fast test). Here the two-oxygen
+    chain is strained by a shear plus a stretch and held against a calculation
+    built from scratch at the strained cell (``ibrav = 0``, the atoms carried in
+    crystal coordinates), compared on the G-vectors the two laboratory spheres
+    share, since the transverse charge at one ``G`` depends on that ``G``, on
+    ``q`` and on the atoms alone. No SCF.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    text = (CASES / "o2-chain-spiral-us.in").read_text()
+
+    def calculation_of(source):
+        system = build_system(parse_pw_input(source))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                        for s in system.structure.species)
+        return Calculation(system, pseudos)
+
+    calculation = calculation_of(text)
+    strain = 0.01 * np.array([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
+    deformation = np.eye(3) + strain
+    at = np.asarray(calculation.system.cell.at) @ deformation.T
+    positions = np.asarray(calculation.system.structure.positions) @ deformation.T
+    header = "ibrav = 6, celldm(1) = 9.0, celldm(3) = 0.57777777777778,"
+    assert header in text
+    sheared = text.replace(header, "ibrav = 0,")
+    start = sheared.index("ATOMIC_POSITIONS bohr")
+    end = sheared.index("K_POINTS")
+    sheared = (sheared[:start]
+               + "CELL_PARAMETERS bohr\n"
+               + "".join(f" {x:.15f} {y:.15f} {z:.15f}\n" for x, y, z in at)
+               + "ATOMIC_POSITIONS bohr\n"
+               + "".join(f" O {x:.15f} {y:.15f} {z:.15f}\n" for x, y, z in positions)
+               + sheared[end:])
+    fresh = calculation_of(sheared)
+    assert fresh.basis.dense.grid == calculation.basis.dense.grid
+
+    # ``qq`` is over every projector of the cell, two atoms of one species.
+    nh = int(calculation.projectors.qq.shape[-1]) // 2
+    rng = np.random.default_rng(5)
+    pair = rng.normal(size=(2, nh, nh)) + 1j * rng.normal(size=(2, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    mine = np.asarray(calculation.spiral_dense.fft_index)
+    theirs = np.asarray(fresh.spiral_dense.fft_index)
+    common, in_mine, in_theirs = np.intersect1d(mine, theirs, return_indices=True)
+    assert len(common) > 0.99 * len(mine)
+    strained = np.asarray(calculation.at_strain(jnp.asarray(strain))
+                          .cross_augmentation.charge(becsum))[in_mine]
+    expected = np.asarray(fresh.cross_augmentation.charge(becsum))[in_theirs]
+    unstrained = np.asarray(calculation.cross_augmentation.charge(becsum))[in_mine]
+    scale = np.abs(expected).max()
+    assert np.abs(strained - expected).max() < 1e-10 * scale
+    assert np.abs(unstrained - expected).max() > 1e-6 * scale
+
+
 def test_a_moved_spiral_cell_keeps_both_spheres(pseudo_dir):
     """``at_cell`` on a spiral: the shifted list, ``q`` and ``|k +- q/2 + G|^2`` at the new cell.
 

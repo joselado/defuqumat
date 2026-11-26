@@ -1,0 +1,13 @@
+=== M8-transposed-bg-shift 23:01:48
+M8-transposed-bg-shift rc=1
+        (measured: that transposition passed every fast test). Here the two-oxygen
+1 failed in 11.51s
+=== M2-unstrained-q-shift 23:04:11
+M2-unstrained-q-shift rc=1
+        (measured: that transposition passed every fast test). Here the two-oxygen
+1 failed in 11.67s
+=== M1-no-strained-table 23:05:40
+M1-no-strained-table rc=1
+        (measured: that transposition passed every fast test). Here the two-oxygen
+1 failed in 9.88s
+=== done 23:07:35
