@@ -144,6 +144,10 @@ def projection_channels(
     channels: list[AtomicChannel] = []
     for atom, species in enumerate(structure.types):
         pseudo = pseudos[species]
+        # A collinear run has no lspinorb, so a j-resolved dataset here is the
+        # file's, handed in past the average (verification of I123, finding 5):
+        # it would give 2 (2l+1) labels per j shell where projwfc.x gives 2l+1.
+        _refuse_a_j_resolved_dataset(pseudo)
         counters = [1, 2, 3, 4]  # fill_nlmchi's nn: the guessed principal number
         for orbital_index, orbital in enumerate(pseudo.orbitals, start=1):
             if orbital.occupation < 0.0:
@@ -181,6 +185,20 @@ def channel_table(channels: tuple[AtomicChannel, ...]) -> str:
     return "\n".join(lines)
 
 
+def _refuse_a_j_resolved_dataset(pseudo) -> None:
+    """Refuse the file's ``j``-resolved dataset in a run without ``lspinorb``."""
+    if any(getattr(o, "j", None) is not None
+           for o in pseudo.orbitals if o.occupation >= 0.0):
+        raise NotImplementedError(
+            "the projection was handed a fully-relativistic dataset as read "
+            "from its file, in a run without lspinorb. Such a run uses the "
+            "j-averaged dataset, as pw.x and projwfc.x do (average_pp): pass "
+            "Calculation.pseudos, or defuqumat.pseudo.average."
+            "datasets_for_run(system, pseudos), rather than the file's "
+            "j-resolved one"
+        )
+
+
 def _spinor_projection_channels(
     pseudos: tuple[Pseudopotential, ...], structure: Structure, lspinorb: bool
 ) -> tuple[AtomicChannel, ...]:
@@ -210,17 +228,8 @@ def _spinor_projection_channels(
         # ``Calculation.pseudos`` is the ``j``-averaged dataset there, as
         # ``projwfc.x``'s is (``read_file_new.f90:304`` calls ``average_pp``),
         # and the labels are then this branch's up/down ones (I123).
-        if (any(getattr(o, "j", None) is not None
-                for o in pseudo.orbitals if o.occupation >= 0.0)
-                and not lspinorb):
-            raise NotImplementedError(
-                "the projection was handed a fully-relativistic dataset as read "
-                "from its file, in a run without lspinorb. Such a run uses the "
-                "j-averaged dataset, as pw.x and projwfc.x do (average_pp): pass "
-                "Calculation.pseudos, or defuqumat.pseudo.average."
-                "datasets_for_run(system, pseudos), rather than the file's "
-                "j-resolved one"
-            )
+        if not lspinorb:
+            _refuse_a_j_resolved_dataset(pseudo)
         counters = [1, 2, 3, 4]
         name = structure.species[species].name
         synthesised = 0  # fill_nlmchi's n2

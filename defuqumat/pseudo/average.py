@@ -332,13 +332,24 @@ def datasets_for_run(system, pseudos, *, refuse: bool = True) -> tuple:
 
     ``refuse=False`` leaves a refused dataset as it is instead of raising, for a
     caller that only prepares (:class:`~defuqumat.calculator.Calculator`): the
-    :class:`~defuqumat.scf.driver.Calculation` that would use it raises.
+    :class:`~defuqumat.scf.driver.Calculation` that would use it raises. That
+    covers both kinds of refusal, ``pw.x``'s own (ultrasoft, PAW, a Hubbard
+    term) and the file-shape ones :func:`average_pp` raises itself (a
+    non-diagonal ``D``, a ratio of opposite sign, a pair that is not one).
+
+    An already-averaged dataset is kept as it is in a run without
+    ``lspinorb``, never swapped for the cached average of its file, so a copy
+    made with ``dataclasses.replace`` keeps its changes.
     """
     lspinorb = bool(getattr(system, "lspinorb", False))
     hubbard = getattr(system, "hubbard", None) is not None
     prepared = []
     for pseudo in pseudos:
-        source = getattr(pseudo, "averaged_from", None) or pseudo
+        averaged_from = getattr(pseudo, "averaged_from", None)
+        if averaged_from is not None:
+            prepared.append(averaged_from if lspinorb else pseudo)
+            continue
+        source = pseudo
         if lspinorb or not getattr(source, "has_so", False):
             prepared.append(source)
             continue
@@ -348,7 +359,13 @@ def datasets_for_run(system, pseudos, *, refuse: bool = True) -> tuple:
                 raise NotImplementedError(reason)
             prepared.append(source)
             continue
-        prepared.append(average_pp(source))
+        if refuse:
+            prepared.append(average_pp(source))
+            continue
+        try:
+            prepared.append(average_pp(source))
+        except (NotImplementedError, ValueError):
+            prepared.append(source)
     # The caller's own tuple when nothing changed, so that a tuple shared
     # between calculators stays one object (``Calculator._derived``).
     if isinstance(pseudos, tuple) and all(a is b for a, b in zip(prepared, pseudos)):

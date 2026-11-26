@@ -190,8 +190,8 @@ def test_the_projection_columns_are_the_ones_projwfc_x_builds():
 
     ``reference.projwfc.ni-rel-lsda`` and ``reference.ni-rel-noncolin.projwfc_up``
     list 10 and 20 states, and that count is what the averaging decides: the
-    file's six ``j`` orbitals would give 18 collinear columns, and the spinor
-    builder refuses them by name.
+    file's six ``j`` orbitals would give 18 collinear columns, and both
+    builders refuse them by name.
     """
     from defuqumat.projwfc.channels import projection_channels
     from defuqumat.system.structure import Species, Structure
@@ -215,7 +215,10 @@ def test_the_projection_columns_are_the_ones_projwfc_x_builds():
     assert len(columns) == 10
     assert [c.l for c in columns[::1]].count(2) == 5
     assert len(projection_channels((averaged,), structure, noncolin=True)) == 20
-    assert len(projection_channels((raw,), structure)) == 18
+    # The file's six j orbitals would give 18 collinear columns; refused since
+    # the verification of I123 (finding 5), as the spinor branch was.
+    with pytest.raises(NotImplementedError, match="j-averaged dataset"):
+        projection_channels((raw,), structure)
     with pytest.raises(NotImplementedError, match="j-averaged dataset"):
         projection_channels((raw,), structure, noncolin=True, lspinorb=False)
 
@@ -328,3 +331,54 @@ def test_the_old_guard_condition_now_averages_instead(tmp_path):
     calculation = Calculation(_system(tmp_path, "Se.rel-pbe-nc-sg15.UPF"), (raw,))
     assert calculation.pseudos[0] is average_pp(raw)
     assert calculation.projectors.nkb == 18
+
+
+# --------------------------------------------------------------------------
+# The verification's findings (notes/incompat/I123-ver/)
+# --------------------------------------------------------------------------
+
+
+def test_a_file_average_pp_refuses_builds_a_calculator_and_refuses_at_the_run(tmp_path):
+    """``refuse=False`` defers ``average_pp``'s own raises too (finding 1).
+
+    A non-diagonal ``D`` is refused inside :func:`average_pp`, not by
+    ``average_pp_refusal``; the facade still has to build, so that a derived
+    calculator with ``lspinorb`` can be taken from it, and the run refuses.
+    """
+    from defuqumat.scf.driver import Calculation
+
+    raw = read_upf(PSEUDO / "Se.rel-pbe-nc-sg15.UPF")
+    dij = np.array(raw.dij)
+    dij[2, 4] = dij[4, 2] = 0.1
+    bent = dataclasses.replace(raw, dij=dij)
+    system = _system(tmp_path, "Se.rel-pbe-nc-sg15.UPF")
+    prepared, = datasets_for_run(system, (bent,), refuse=False)
+    assert prepared is bent
+    with pytest.raises(NotImplementedError, match="non-diagonal D"):
+        datasets_for_run(system, (bent,))
+    with pytest.raises(NotImplementedError, match="non-diagonal D"):
+        Calculation(system, (bent,))
+
+
+def test_a_changed_copy_of_an_averaged_dataset_keeps_its_change(tmp_path):
+    """A ``dataclasses.replace`` copy is not swapped for the cached average (finding 2)."""
+    raw = read_upf(PSEUDO / "I.rel-pbe-nc-dojo.UPF")
+    scalar = _system(tmp_path, "I.rel-pbe-nc-dojo.UPF")
+    averaged = average_pp(raw)
+    changed = dataclasses.replace(averaged, vloc=np.asarray(averaged.vloc) * 1.01)
+    kept, = datasets_for_run(scalar, (changed,))
+    assert kept is changed
+
+
+def test_the_collinear_labels_refuse_the_file_s_j_resolved_dataset(tmp_path):
+    """Only the spinor branch had the guard (finding 5): 14 labels where projwfc.x has 8."""
+    from defuqumat.projwfc.channels import projection_channels
+
+    raw = read_upf(PSEUDO / "I.rel-pbe-nc-dojo.UPF")
+    system = _system(tmp_path, "I.rel-pbe-nc-dojo.UPF")
+    structure = system.structure
+    with pytest.raises(NotImplementedError, match="j-averaged dataset"):
+        projection_channels((raw,), structure, noncolin=False, lspinorb=False)
+    averaged = average_pp(raw)
+    labels = projection_channels((averaged,), structure, noncolin=False, lspinorb=False)
+    assert len(labels) == sum(2 * o.l + 1 for o in averaged.orbitals if o.occupation >= 0.0)
