@@ -167,9 +167,8 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     `memory_mode='memory'`, the default, the code then holds every k-point for this
     step. On a CPU this costs what `memory_mode='speed'` costs. On a GPU, or with a
     streamed wavefunction store, it puts all the wavefunctions on the card, and it
-    gives a warning. The elastic constants also need `nspin = 1` and the full
-    k-mesh (`nosym`), so a spin-polarized, noncollinear or spin-orbit run
-    and a symmetry-reduced k-set each give an error. The full k-mesh
+    gives a warning. The elastic constants also need the full k-mesh (`nosym`),
+    so a symmetry-reduced k-set gives an error. The full k-mesh
     must also be an unshifted Monkhorst-Pack grid. A shifted grid with `nosym`
     gives an error, because a shifted grid does not have the symmetry of the
     crystal. They are clamped-ion only. The page about piezoelectric and strain responses has the

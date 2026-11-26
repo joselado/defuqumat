@@ -86,20 +86,33 @@ def _input_of(case, **overrides):
     return system, pseudos
 
 
-@lru_cache(maxsize=None)
-def _arm(regime: str):
-    """``(response, elastic constants)`` of one regime of the same cell.
+#: The two routes, named rather than left to the platform default: memory mode
+#: is the default on a CPU since 2026-10-21 and walks the k axis one point at a
+#: time, where every number of the 2026-10-16 records was taken with the whole
+#: axis in flight. Both are measured (``notes/incompat/I11.md``).
+ROUTES = {"whole": {"memory_mode": "speed"},
+          "walk": {"memory_mode": "memory", "k_batch": 1}}
 
-    Unbounded beside the clearing fixture: three arms, each compared with the
-    first, so ``maxsize=2`` would rerun the ``nspin = 1`` arm.
+
+@lru_cache(maxsize=None)
+def _arm(regime: str, route: str = "whole"):
+    """``(response, elastic constants)`` of one regime of the same cell, on ``route``.
+
+    Unbounded beside the clearing fixture: three arms on each route, each
+    compared with the first, so ``maxsize=2`` would rerun the ``nspin = 1`` arm.
+    The route is asserted, since a default that moved would otherwise change
+    what the test measures without failing it.
     """
+    from defuqumat.response.efield import _streams
+
     overrides = {"one": {}, "two": UNPOLARIZED, "spinor": {"noncolin": True}}[regime]
     system, pseudos = _input(**overrides)
-    calculation = Calculation(system, pseudos)
+    calculation = Calculation(system, pseudos, **ROUTES[route])
     result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
                      max_iterations=100)
     assert result.converged
     eigenvalues, psi = refined_states(calculation, result)
+    assert _streams(calculation, psi, False) == (route == "walk")
     response = strain_response(calculation, psi, eigenvalues,
                                jnp.asarray(result.density), result.becsum, **IDENTITY)
     assert response.converged
@@ -113,10 +126,11 @@ def _relative(ours, reference):
 
 
 @pytest.mark.slow
-def test_an_unpolarized_cell_at_nspin_two_gives_the_nspin_one_strain_response():
+@pytest.mark.parametrize("route", ["whole", "walk"])
+def test_an_unpolarized_cell_at_nspin_two_gives_the_nspin_one_strain_response(route):
     """I10: two identical channels give the unpolarized response and ``C_ijkl``."""
-    one, c_one = _arm("one")
-    two, c_two = _arm("two")
+    one, c_one = _arm("one", route)
+    two, c_two = _arm("two", route)
     assert two.drho.shape[2] == 2
     assert _relative(np.asarray(two.drho).sum(axis=2), np.asarray(one.drho)[:, :, 0]) < TOLERANCE
     for spin in range(2):
@@ -128,10 +142,11 @@ def test_an_unpolarized_cell_at_nspin_two_gives_the_nspin_one_strain_response():
 
 
 @pytest.mark.slow
-def test_a_spinor_without_spin_orbit_gives_the_nspin_one_strain_response():
+@pytest.mark.parametrize("route", ["whole", "walk"])
+def test_a_spinor_without_spin_orbit_gives_the_nspin_one_strain_response(route):
     """I11: every band a Kramers pair, every response the unpolarized one."""
-    one, c_one = _arm("one")
-    spinor, c_spinor = _arm("spinor")
+    one, c_one = _arm("one", route)
+    spinor, c_spinor = _arm("spinor", route)
     assert spinor.drho.shape[2] == 1
     assert _relative(np.asarray(spinor.drho)[:, :, 0], np.asarray(one.drho)[:, :, 0]) < TOLERANCE
     assert _relative(np.asarray(spinor.dvscf)[:, :, 0], np.asarray(one.dvscf)[:, :, 0]) < TOLERANCE
@@ -149,7 +164,7 @@ STRAIN_DENSITY_TOLERANCE = 5e-4
 
 
 def _reconverged(system, pseudos, result, strain):
-    moved = Calculation(system, pseudos).at_strain(strain)
+    moved = Calculation(system, pseudos, **ROUTES["whole"]).at_strain(strain)
     again = run_scf(system, pseudos, calculation=moved, conv_thr=1e-12,
                     max_iterations=200, starting_density=result.density,
                     starting_wavefunctions=result.wavefunctions)
@@ -173,7 +188,7 @@ def test_a_magnet_strain_response_matches_a_central_difference(component):
     from defuqumat.response.strain import strain_tangent
 
     system, pseudos = _input_of("o2-fixed-lsda", nosym=True, noinv=True)
-    calculation = Calculation(system, pseudos)
+    calculation = Calculation(system, pseudos, **ROUTES["whole"])
     result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
                      max_iterations=100)
     eigenvalues, psi = refined_states(calculation, result)
@@ -202,7 +217,7 @@ def test_a_spin_orbit_elastic_constant_matches_a_five_point_difference():
     from defuqumat.response.strain import strain_tangent
 
     system, pseudos = _input_of("se-trigonal-soc")
-    calculation = Calculation(system, pseudos)
+    calculation = Calculation(system, pseudos, **ROUTES["whole"])
     result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
                      max_iterations=100)
     eigenvalues, psi = refined_states(calculation, result)
