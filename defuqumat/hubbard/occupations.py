@@ -777,7 +777,7 @@ def occupation_eigenvalues(ns, setup) -> dict:
     for slot, atom in enumerate(setup.atoms):
         ldim = setup.ldims[slot]
         if ns.shape[0] == 4:
-            block = np.zeros((2 * ldim, 2 * ldim), dtype=complex)
+            block = np.zeros((2 * ldim, 2 * ldim), dtype=np.result_type(ns.dtype, np.complex64))
             for s1 in range(2):
                 for s2 in range(2):
                     block[s1 * ldim:(s1 + 1) * ldim, s2 * ldim:(s2 + 1) * ldim] = (
