@@ -198,7 +198,7 @@ some binding in it.
     which is the strain of the supercell. We checked both against the four-cell
     supercell. On the NiI chain (norm-conserving) the force agrees to 1e-8
     Ry/bohr. On a chain with two oxygen atoms per cell, ultrasoft or PAW, with
-    and without DFT+U, the force agrees to 2e-8 Ry/bohr and the stress to 1e-9
+    and without DFT+U, the force agrees to about 2e-8 Ry/bohr and the stress to about 1e-9
     Ry/bohr^3. They give an error on an ultrasoft or PAW spiral with
     `norm-atomic` Hubbard projectors, which depend on the choice of cell, so
     the supercell cannot check them. They also give an error when the states

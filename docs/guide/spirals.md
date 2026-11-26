@@ -306,7 +306,7 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     supercell is. We checked each case against the four-cell supercell at
     $\mathbf q = \mathbf b_3/4$, with both cells diagonalised at the same
     density. On a chain with two oxygen atoms per cell, ultrasoft or PAW, LDA
-    or PBE, with or without $U = 4$ eV on O-2p, the force agrees to
+    or PBE, with or without $U = 4$ eV on O-2p, the force agrees to about
     $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$.
     A fully relativistic ultrasoft dataset at `soc_scale = 0` works too, and a
     fully relativistic PAW dataset gives an error, because we have not checked

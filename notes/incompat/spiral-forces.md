@@ -204,6 +204,34 @@ Fast tests: `tests/unit/test_spinor_refusals.py::test_the_spiral_force_refuses_o
 now uses the ultrasoft oxygen spiral with `norm-atomic` projectors as its
 refused regime.
 
+**Trap check of the diff** (`.claude/skills/trap-check/traps.md`):
+
+- *The energy can be right while its derivative is wrong.* This is what the stress
+  guard was holding back: `copy.copy` carried the unstrained displaced table, so
+  the energy at zero strain was exact and the stress missed `dQ_ij(G - q)/d eps`.
+  Every control in the table keeps the energy to the last bit and misses the
+  derivative by 1e-5 to 7e-3.
+- *`np.asarray` on anything differentiated.* The strained shift is
+  `-(q @ cell.bg)` on the traced strained cell; the only host arrays in the new
+  code are `system.spiral_q` (a static tuple) and `spiral_qcart`, read for a host
+  float that sizes a tabulated table's knots and never differentiated. Using
+  `spiral_qcart` for the shift itself would have been the trap; the fast test
+  against a fresh calculation at the scaled cell fails it.
+- *A quantity symmetry forces to zero is a residue.* The first geometry had the
+  second oxygen on the mirror plane of the first and `F_z = 5e-7`; it was moved.
+- *A check whose null result cannot be told from a pass.* The first cell's
+  transverse moment had collapsed to 3e-6; the harness now stops below 1e-2 and the
+  slow test asserts more than 0.1, and asserts every force component and a shear
+  stress above a floor.
+- *Index order in a transposed pair reads as a sign.* The sense of the `becsum`
+  and `ns` turns is fixed by measuring both senses, not by argument.
+- *A test asserting a tolerance its own `conv_thr` does not deliver.* The
+  identities are at one input and do not depend on where the SCF stopped (two of
+  the spiral SCFs did not converge and give the same identity); the slow test's
+  bounds sit 2 to 10 times above the largest measured value, with its own bound
+  for the fully-relativistic dataset.
+- No literal dtype (`jnp.asarray(..., dtype=cell.bg.dtype)`), no new walk over k.
+
 **User guide.** `docs/guide/spirals.md` and `docs/guide/forces.md`, Limits.
 
 **README feature table.** No tick changes (no QE or Elk spiral force).
