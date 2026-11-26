@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from defuqumat.io.pwin import parse_pw_input, read_pw_input
@@ -90,5 +91,76 @@ def test_a_two_channel_wedge_is_refused_for_chi_0_and_the_spectrum():
     assert polarized.system.nspin == 2 and polarized.system.kpoints.nk == 8
     with pytest.raises(NotImplementedError, match="nspin = 1 run only"):
         require_a_sum_over_states_regime(polarized)
-    with pytest.raises(NotImplementedError, match="nspin = 1 run only"):
+    with pytest.raises(NotImplementedError, match="a collinear nspin = 2 or a non-magnetic"):
         _refuse_a_reduced_k_set(polarized.system)
+
+
+#: fcc nickel with spin-orbit coupling and the moment along z, ``nosym`` taken
+#: out: 13 of the 64 points, cut by the 16 operations of ``4/mm'm'``, 8 of them
+#: carrying time reversal. The cell of ``notes/incompat/magwedge.md``.
+MAGNETIC = (CASES / "ni-soc-nosym.in").read_text().replace(" nosym = .true.,", "")
+
+
+def test_a_magnetic_wedge_is_completed_for_the_consumers_measured_on_one():
+    """The four lifted consumers take the magnetic group, ``t_rev`` and all.
+
+    The optical conductivity, the quantum metric, second-harmonic generation
+    and the tunnelling spectrum each opt in with ``magnetic=True`` after a
+    number against the whole grid (``notes/incompat/magwedge.md``); here only
+    the guards are read, so no SCF runs.
+    """
+    from defuqumat.response.conductivity import _wedge, require_a_conductivity_regime
+    from defuqumat.response.photocurrent import wedge
+    from defuqumat.workflows.stm import _refuse_a_reduced_k_set
+
+    calculation = _calculation(MAGNETIC)
+    assert calculation.system.kpoints.nk == 13
+    group = _wedge(calculation)
+    assert group.order == 16 and int(np.sum(group.antiunitary)) == 8
+    require_a_conductivity_regime(calculation)
+    assert wedge(calculation, "second-harmonic generation", magnetic=True).order == 16
+    assert _refuse_a_reduced_k_set(calculation.system).order == 16
+
+
+@pytest.mark.parametrize("consumer", ["shift current", "chi_0", "transport",
+                                      "unlifted caller"])
+def test_a_magnetic_wedge_is_refused_by_every_consumer_not_measured_on_one(consumer):
+    """What still refuses a magnetic wedge, each by name.
+
+    The shift current has no norm-conserving magnetic insulator to be measured
+    on; ``chi_0`` refuses a spinor with a moment before the k-set is read; a
+    vertical transmission map completes over the unitary half alone, which is
+    the whole spatial group only without a moment; and any caller that does not
+    pass ``magnetic=True`` is refused by :func:`wedge_group` itself.
+    """
+    from defuqumat.system.wedge import wedge_group
+
+    calculation = _calculation(MAGNETIC)
+    if consumer == "shift current":
+        from defuqumat.response.photocurrent import require_a_shift_current_regime
+
+        with pytest.raises(NotImplementedError,
+                           match="the shift current on a symmetry-reduced k-set of a magnetic run"):
+            require_a_shift_current_regime(calculation)
+    elif consumer == "chi_0":
+        from defuqumat.tddft.chi0 import require_a_sum_over_states_regime
+
+        with pytest.raises(NotImplementedError, match="textured spinor"):
+            require_a_sum_over_states_regime(calculation)
+    elif consumer == "transport":
+        from defuqumat.workflows.transport import _vertical_wedge
+
+        text = (CASES / "co-slab-forcetheorem-per.in").read_text()
+        for old, new in (("nosym = .true.", ""), ("lforcet = .true.", ""),
+                         ("calculation='nscf'", "calculation='scf'"),
+                         ("4 4 1 1 1 0", "4 4 1 0 0 0")):
+            text = text.replace(old, new)
+        slab = build_system(parse_pw_input(text))
+        assert slab.kpoints.nk < 16
+        with pytest.raises(NotImplementedError,
+                           match="vertical transmission map on a symmetry-reduced k-set of a magnetic run"):
+            _vertical_wedge(slab, 2, None, None)
+    else:
+        with pytest.raises(NotImplementedError, match="magnetic run"):
+            wedge_group(calculation.system, quantity="a quantity")
+        assert wedge_group(calculation.system, quantity="a quantity", scalar=True).order == 16

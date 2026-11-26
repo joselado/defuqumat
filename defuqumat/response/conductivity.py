@@ -447,6 +447,22 @@ def _wedge(calculation):
     ``v^b_nm v^a_mn`` at ``k``), which is what makes the antisymmetric part
     vanish on a time-reversal-invariant crystal and is what
     :meth:`~defuqumat.system.wedge.WedgeGroup.average` is told below.
+
+    **A magnetic group takes the same two rules** (``notes/incompat/magwedge.md``).
+    On a ferromagnet with spin-orbit coupling pure time reversal is not an
+    operation; the anti-unitary ones are time reversal times an ``R`` that
+    reverses the moment (a twofold axis across it, say), and they send ``k`` to
+    ``-R k`` with the per-k term ``R sigma(k)^T R^T``: the transpose, then the
+    rotation. The symmetric part, absorptive and reactive alike, goes over as a
+    polar tensor; the antisymmetric (Hall) part is odd under the transpose and
+    odd again under such an ``R``, so it survives, which is exactly the anomalous
+    Hall conductivity a non-magnetic group would average to zero. Measured on
+    fcc nickel, a norm-conserving fully relativistic dataset, the moment along z
+    (16 operations, 8 anti-unitary, 13 of 64 points) and along [110] (8, 4, 18),
+    and on ultrasoft tetragonal cobalt, against the whole unshifted grid: see
+    the record for the numbers. Treating the anti-unitary operations as unitary
+    takes the whole Hall part away and leaves the symmetric part right, which is
+    the control.
     """
     return wedge_group(calculation.system, quantity="the optical conductivity",
                        magnetic=True)

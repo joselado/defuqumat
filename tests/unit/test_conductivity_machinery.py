@@ -174,12 +174,14 @@ def test_a_symmetry_reduced_k_set_is_completed_and_what_it_cannot_complete_is_re
 
     ``si-epsilon.in`` is silicon on a reduced set and passes, carrying the 48
     operations of ``Oh`` twice over (time reversal), which is what the average
-    of :func:`~defuqumat.response.conductivity._wedge` runs over. What still
-    refuses, each by name: a magnetic wedge (``ni-noncol-111-nosource.in``,
-    no measured number), a set whose weights the group does not unfold
-    uniformly (the wedge of ``si-epsilon.in`` with its weights permuted), and a
-    reduced explicit set on a ``nosym`` run, which was cut by a group the run
-    does not carry.
+    of :func:`~defuqumat.response.conductivity._wedge` runs over. A magnetic
+    wedge (``ni-noncol-111-nosource.in``) passes too since the magnetic wedge
+    was measured on nickel (``notes/incompat/magwedge.md``), with the operations
+    that reverse the moment carried as anti-unitary ones. What still refuses,
+    each by name: a set whose weights the group does not unfold uniformly (the
+    wedge of ``si-epsilon.in`` with its weights permuted), and a reduced
+    explicit set on a ``nosym`` run, which was cut by a group the run does not
+    carry.
     """
     import dataclasses
 
@@ -192,8 +194,12 @@ def test_a_symmetry_reduced_k_set_is_completed_and_what_it_cannot_complete_is_re
     require_a_conductivity_regime(_calculation("si2-nosym"))
     assert _wedge(_calculation("si2-nosym")) is None
 
-    with pytest.raises(NotImplementedError, match="magnetic"):
-        require_a_conductivity_regime(_calculation("ni-noncol-111-nosource"))
+    magnet = _calculation("ni-noncol-111-nosource")
+    require_a_conductivity_regime(magnet)
+    group = _wedge(magnet)
+    assert group.has_antiunitary and not np.any(
+        np.all(np.isclose(group.rotations[group.antiunitary][:, None],
+                          group.rotations[~group.antiunitary][None]), axis=(2, 3)))
 
     wedge = _calculation("si-epsilon").system
     weights = np.asarray(wedge.kpoints.weights)
