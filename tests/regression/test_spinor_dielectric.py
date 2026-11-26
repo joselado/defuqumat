@@ -309,6 +309,9 @@ def test_a_textured_spinor_is_refused_by_name():
     following the moment to nine digits when the moment is turned -- and then
     disagrees with ``ph.x`` by **5.3 per cent** in the component along the
     moment, on a ground state the two codes agree on to the printed digit.
+    (I105 later showed that Gamma-only number unconverged in k, and ``ph.x`` no
+    reference for this regime; against a Berry-phase finite field the route
+    converges to an offset of about -5e-4 along the moment, the test below.)
 
     The three thresholds ``dmxc_nc`` has that a ``jvp`` of ``v_of_rho`` does not
     were each measured on that cell's converged density and each fires at

@@ -224,7 +224,7 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 ### I59. Transverse spin susceptibility (magnons) x noncollinear ground state (the spiral branch is behind it)
 
 - Axis: spinor.
-- Guard: `defuqumat/tddft/spinchi0.py:require_a_transverse_regime:254`; the spiral branch `:268` is unreachable as written.
+- Guard: `defuqumat/tddft/spinchi0.py:require_a_transverse_regime:254`; the spiral branch `:268` is unreachable as written. (Corrected 2026-11-26: the spiral branch now sits before the noncollinear block, `tddft/spinchi0.py:274`, and is reached; the list was stale, not the guard.)
 - Test: `tests/unit/test_magnon_machinery.py:199` `test_a_noncollinear_run_is_refused`.
 - Missing: the 4x4 spin-density response, which no longer block-diagonalises; the cheaper half is a spiral at its own `q` in the rotating frame (MAGNETISM-NEXT D).
 - Check: a collinear moment run as a spinor (no SOC) reproduces the `nspin = 2` magnon; Goldstone; T4 against Elk tasks 330/331.

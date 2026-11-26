@@ -573,7 +573,9 @@ def test_chi0_matches_a_finite_difference_with_spin_orbit_coupling(
     """The same check as above with ``dvan_so`` live, and it is a separate claim.
 
     P83's textured dielectric tensor is 5.3 per cent from ``ph.x`` in the
-    component **along** the moment and is refused by name. This is the bare
+    component **along** the moment and is refused by name (I105 later showed
+    that Gamma-only number unconverged in k and ``ph.x`` no reference here; a
+    finite field leaves an offset of about -5e-4). This is the bare
     response underneath it, which carries no kernel and no field at all, so what
     it says is whether the disagreement is in the solve or above it. It is above
     it: measured **6.81e-7** for the charge probe and **1.06e-6** for the field

@@ -1381,8 +1381,9 @@ def require_a_measured_spinor_response(calculation) -> None:
     if calculation.nspin_mag == 4:
         raise NotImplementedError(
             "the dielectric response of a *textured* spinor (nspin_mag = 4, a "
-            "noncollinear run that carries a magnetization) is refused until the "
-            "user decides on the measured identity. On i-atom-soc.in with one "
+            "noncollinear run that carries a magnetization) is refused, the "
+            "user's decision of 2026-10-20 on the measured identity. On "
+            "i-atom-soc.in with one "
             "string of N k-points along the field, a Berry-phase finite field "
             "(lelfield) minus this route reads -1.69e-2, -4.46e-3, -2.32e-3, "
             "-1.54e-3 at N = 3, 6, 9, 12 along the moment and -2.74, -0.79, "
