@@ -3,28 +3,37 @@
 # against a central difference of the forces (notes/incompat/I3-debug/harness.py),
 # on bismuthene-epsilon-us-soc.in (20/160 Ry, 4x4x1, conv_thr 1e-14).
 #
-#   task 0  soc      dfpt  tr2 = 1e-16 (the record's comparison point), then 1e-18
-#   task 1  soc      dfpt  tr2 = 1e-20
-#   task 2  soc      fd    atom 0 along z, then x; h = 0.01, then 0.005; the raw
-#                          forces and the energy curvature
-#   task 3  scalar   both  the same cell with the scalar Bi file, nspin = 1 (the
-#                          control): fd along z, then dfpt at 1e-16, 1e-18, 1e-20
-#   task 4  soc-lda  both  the soc cell with input_dft = 'PZ' (OPEN.md XXVIII.2):
-#                          fd along z, then dfpt at 1e-16 and 1e-20
+#   task 0  soc     dfpt  tr2 = 1e-16 (the record's comparison point), then 1e-18
+#   task 1  soc     dfpt  tr2 = 1e-20
+#   task 2  soc     fd    atom 0 along z, then x; h = 0.01, then 0.005; the raw
+#                         forces and the energy curvature. Then the z row at
+#                         h = 0.01 again with nbnd = 40 (random vectors beside
+#                         the 36 atomic spinor orbitals), the check that no
+#                         displaced SCF locked into a wrong occupied manifold
+#   task 3  scalar  both  the same cell with the scalar Bi file, nspin = 1 (the
+#                         control): fd along z, then dfpt at 1e-16, 1e-18, 1e-20;
+#                         then the z row at h = 0.01 with nbnd = 22, as above
+#
+# The arm with input_dft = 'PZ' is left out: at 12/96 Ry its DFPT matrix is not a
+# force-constant matrix at all (S_x = -1.4 Ry/bohr^2 in the scalar and the spinor
+# arm alike), so it cannot tell the gradient correction from the spin-orbit
+# coupling (the report of 2026-11-27 has the numbers).
 #
 # Not submitted by any tool here (CLAUDE.local.md): by hand, after `sbatch --test-only`.
 #
-#   sbatch --partition=batch-csl --array=0-4 notes/incompat/I3-debug/triton.sbatch
+#   sbatch --partition=batch-csl --array=0-3 notes/incompat/I3-debug/triton.sbatch
 #
 # Sizes, from the smoke runs of 2026-11-26 on the workstation (4 threads, the
 # harness itself) and the October D22 timings of the same cell:
 # time  soc at 12/96 Ry: SCF 35 s, a DFPT pass 29 s (14 passes to 1e-14), a
 #       displaced SCF 18 s; scalar at 20/160: SCF 15 s, a pass 16 s (11 passes to
-#       1e-14), a displaced SCF 10 s and its forces 4 s. The loop gains about one
-#       order of |ddv_scf|^2 a pass, and the soc arrays at 20/160 are 2.2 to 2.8
-#       times those at 12/96, so a soc pass is 30 to 75 s and task 0 or 1 about
-#       20 to 45 min. D22 in October: SCF 37 s, DFPT 354 s at 1e-14 and 695 s
-#       at 1e-16, one core. 6 h is the margin for an unknown pass count at 1e-20.
+#       1e-14), a displaced SCF 10 s and its forces 4 s; an x-displaced soc SCF
+#       has 10 k-points against 4 and starts without a seed, 60 s at 12/96. The
+#       loop gains about one order of |ddv_scf|^2 a pass, and the soc arrays at
+#       20/160 are 2.2 to 2.8 times those at 12/96, so a soc pass is 30 to 75 s
+#       and task 0 or 1 about 20 to 45 min. D22 in October: SCF 37 s, DFPT 354 s
+#       at 1e-14 and 695 s at 1e-16, one core. 6 h is the margin for an unknown
+#       pass count at 1e-20.
 # mem   soc at 12/96 peaked at 3.3 GB with the forces, scalar at 20/160 at 2.2 GB;
 #       the October soc runs at 20/160 fitted D22's 6 GB slot. 16G is the margin.
 #SBATCH --job-name=inc-I3dbg
@@ -52,8 +61,9 @@ J="$WORK/out/${SLURM_ARRAY_JOB_ID}"
 case "$SLURM_ARRAY_TASK_ID" in
   0) "$PY" -u "$H" soc dfpt "$J-soc-dfpt-16-18.json" --tr2 1e-16,1e-18 ;;
   1) "$PY" -u "$H" soc dfpt "$J-soc-dfpt-20.json" --tr2 1e-20 ;;
-  2) "$PY" -u "$H" soc fd "$J-soc-fd.json" --dirs z,x --h 0.01,0.005 ;;
-  3) "$PY" -u "$H" scalar both "$J-scalar.json" --tr2 1e-16,1e-18,1e-20 --h 0.01,0.005 ;;
-  4) "$PY" -u "$H" soc-lda both "$J-soc-lda.json" --tr2 1e-16,1e-20 --h 0.01,0.005 ;;
+  2) "$PY" -u "$H" soc fd "$J-soc-fd.json" --dirs z,x --h 0.01,0.005
+     "$PY" -u "$H" soc fd "$J-soc-fd-nbnd40.json" --dirs z --h 0.01 --nbnd 40 ;;
+  3) "$PY" -u "$H" scalar both "$J-scalar.json" --tr2 1e-16,1e-18,1e-20 --h 0.01,0.005
+     "$PY" -u "$H" scalar fd "$J-scalar-fd-nbnd22.json" --dirs z --h 0.01 --nbnd 22 ;;
 esac
 echo "exit $?"; date
