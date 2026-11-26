@@ -556,18 +556,34 @@ def require_a_measured_elastic_regime(calculation, streamed: bool = False,
 
 
 def _require_a_measured_spin_state(calculation) -> None:
-    """``nspin = 2`` with a magnetization: refused, since nothing has measured it.
+    """``nspin = 2`` with a magnetization, or a metal with a spin axis: refused.
 
-    The strain response refuses a metal, so a magnet reaches this function only
-    with fixed occupations and a nonzero ``tot_magnetization``. A cell with no
-    magnetization at ``nspin = 2`` gives the ``nspin = 1`` ``C_ijkl`` to 1.8e-13
-    (``tests/regression/test_strain_spin.py``), and that identity cannot see a
-    term proportional to the magnetization. The response density of a magnet is
-    checked (triplet O2 against a central difference), but O2 is ultrasoft, whose
-    ``C_ijkl`` is refused on its own, and no norm-conserving magnetic insulator is
-    committed. The missing check is ``C_ijkl`` against a finite difference of the
-    ``nspin = 2`` stress, which is ``pw.x``-validated.
+    **A metal** is measured at ``nspin = 1`` only (``notes/incompat/I88.md``),
+    and the strain response refuses one at ``nspin = 2`` or as a spinor
+    (:func:`~defuqumat.response.strain._require_a_measured_metal_regime`). The
+    refusal is repeated here because :meth:`~defuqumat.calculator.Calculator.
+    get_elastic_constants` reaches this function directly, and the ``wg``/``wk``
+    split (:func:`_split_weights`) has not been run with a spin axis.
+
+    **A magnet** reaches this function with fixed occupations and a nonzero
+    ``tot_magnetization``. A cell with no magnetization at ``nspin = 2`` gives
+    the ``nspin = 1`` ``C_ijkl`` to 1.8e-13 (``notes/incompat/I10.md``), and
+    that identity cannot see a term proportional to the magnetization. The
+    response density of a magnet is checked (triplet O2 against a central
+    difference), but O2 is ultrasoft, and no magnetic insulator's ``C_ijkl``
+    has been put against a finite difference of the ``nspin = 2`` stress,
+    which is ``pw.x``-validated. That is the missing check.
     """
+    if (calculation.nspin == 2 or calculation.noncolin) and (
+            calculation.system.occupations != "fixed"):
+        raise NotImplementedError(
+            "the elastic constants of a metal are measured at nspin = 1 only "
+            "(notes/incompat/I88.md): the wg/wk split of the band block has not "
+            "been run with a second spin channel or a two-component state, so a "
+            "smeared run with "
+            + ("nspin = 2" if calculation.nspin == 2 else "noncolin")
+            + " is refused rather than run"
+        )
     moment = getattr(calculation.system, "tot_magnetization", None)
     if calculation.nspin == 2 and moment is not None and float(moment) != 0.0:
         raise NotImplementedError(

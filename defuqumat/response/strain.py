@@ -75,11 +75,19 @@ density -- *not* on ``frozen_drho``, which already holds the electron count of
 the deformed cell -- and ``ef_shift_wfc`` on ``dpsi`` after the loop, since the
 elastic constants consume ``dpsi`` as a tangent.
 
+**``nspin = 2`` and a spinor run** (``notes/incompat/I10.md``, ``I11.md``):
+two identical channels and a spinor without spin-orbit coupling give the
+``nspin = 1`` response, and a spin-orbit spinor's elastic constant matches a
+five-point difference of the energy; :func:`require_a_measured_spin_regime`
+names what is not measured.
+
 **Refused rather than approximated**: everything
 :func:`~defuqumat.response.sternheimer.require_a_sternheimer_regime` refuses, which
-for this perturbation means a **noncollinear** run, tetrahedra and an
-``OCCUPATIONS`` card; and, of a metal, an ultrasoft or PAW dataset, a
-symmetry-reduced k-set and the k-walked route.
+for this perturbation means tetrahedra and an ``OCCUPATIONS`` card; a GGA at
+``nspin = 2``, a noncollinear magnetization and an ultrasoft or PAW spinor
+(:func:`require_a_measured_spin_regime`); and, of a metal, an ultrasoft or PAW
+dataset, a symmetry-reduced k-set, the k-walked route, ``nspin = 2`` and a
+spinor.
 
 *This paragraph used to refuse collinear ultrasoft and PAW as well, on the grounds
 that the augmentation charge ``Q_ij(r)`` is a function of the cell so ``dbecsum``
@@ -1088,7 +1096,28 @@ def _require_a_measured_metal_regime(calculation) -> None:
     metal's weight split puts the states at ``wk`` and the coordinate at
     ``wg``, and with ``S`` and ``Q_ij`` deforming the two meet in a cross term
     and in an occupied block (``ort``) whose metallic form is not written.
+
+    **A metal with a spin axis stays refused too.** The metal is measured at
+    ``nspin = 1`` only, and the spin identities of ``notes/incompat/I10.md`` and
+    ``I11.md`` are insulators: the Fermi-level shift (``ef_shift``, one level
+    for two channels or for a spinor) and the ``wg``/``wk`` split of the
+    elastic constants have not been run with a second channel or a
+    two-component state. Only ``nspin`` and ``noncolin`` are read, which every
+    stub of this guard carries.
     """
+    if calculation.nspin == 2 or calculation.noncolin:
+        raise NotImplementedError(
+            "the strain response of a metal is measured at nspin = 1 only "
+            "(al2-metal.in against a five-point difference of the free energy, "
+            "notes/incompat/I88.md), and the strain response at nspin = 2 and "
+            "for a spinor is measured on insulators (notes/incompat/I10.md, "
+            "I11.md). The Fermi-level shift and the wg/wk split of the elastic "
+            "constants have never been run with a second spin channel or a "
+            "two-component state, so a smeared run with "
+            + ("nspin = 2" if calculation.nspin == 2 else "noncolin")
+            + " is refused rather than run. Run the metal at nspin = 1, or the "
+            "magnet as an insulator with occupations = 'fixed'"
+        )
     if getattr(calculation, "_symmetry_maps", None) is not None:
         # Not wrong by any argument here -- ``ldos`` is a scalar field and the
         # shift is applied before the rank-2 symmetrisation, as the phonon

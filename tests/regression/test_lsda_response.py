@@ -777,13 +777,14 @@ def test_the_walked_dynamical_matrix_takes_the_whole_k_route_at_nspin_two():
     ``(nspin, nk, nbnd, ndim)`` numpy array is a streamed store, which is
     enough to ask the question with no SCF at all.
 
-    The strain response's own ``nspin = 2`` refusal is lifted for the LDA
-    (``tests/regression/test_strain_spin.py``), so its spin guard lets this LDA
-    chain through.
+    The strain response's own ``nspin = 2`` refusal is lifted for an LDA
+    insulator (``tests/regression/test_strain_spin.py``), so its spin guard lets
+    this LDA chain through, and what refuses it is that it is a smeared metal at
+    ``nspin = 2``, by name.
     """
     from defuqumat.response.efield import _streams
     from defuqumat.response.phonon import _walk_lacks
-    from defuqumat.response.strain import require_a_measured_spin_regime
+    from defuqumat.response.strain import require_a_measured_spin_regime, strain_response
 
     calculation = _calculation("h-chain-afm")
     assert calculation.nspin == 2
@@ -793,3 +794,6 @@ def test_the_walked_dynamical_matrix_takes_the_whole_k_route_at_nspin_two():
         assert not _streams(calculation, store, False,
                             whole_k=_walk_lacks(calculation, None))
     require_a_measured_spin_regime(calculation)
+    nk = calculation.system.kpoints.nk
+    with pytest.raises(NotImplementedError, match="strain response of a metal is measured"):
+        strain_response(calculation, None, np.zeros((2, nk, 12)), None)

@@ -416,17 +416,12 @@ def reject_spinors(calculation) -> None:
       the rest, they share no machinery with the functional, and none of them
       has a spinor form -- ``force_us`` alone would need ``deeq_nc``,
       ``becsum_nc`` and ``qq_so`` threaded through a second time.
-    * :mod:`defuqumat.response.elastic`, which reaches :func:`energy_at`
-      directly and would otherwise inherit a spinor path its first-order
-      wavefunctions do not have. The Sternheimer solver refuses
-      ``noncolin`` in its own guard
-      (:func:`~defuqumat.response.sternheimer.require_a_sternheimer_regime`);
-      the default of ``spinors=False`` is what keeps that refusal from being
-      the *only* one, since a caller who never solves a Sternheimer equation
-      would sail past it.
-
     So the rule is: the functional does spinors when asked; everything that
     consumes it has to ask, and the ones that cannot are the ones listed here.
+    :mod:`defuqumat.response.elastic` used to be the third: it asks now, with
+    ``spinors=calculation.noncolin``, since the strain response's first-order
+    spinor states are measured (``notes/incompat/I11.md``), and the default of
+    ``spinors=False`` still refuses for every caller that does not ask.
     """
     if calculation.noncolin:
         raise NotImplementedError(

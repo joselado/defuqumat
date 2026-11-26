@@ -275,3 +275,56 @@ def test_the_elastic_constants_of_a_magnet_are_refused():
     require_a_measured_spin_regime(calculation)
     with pytest.raises(NotImplementedError, match="elastic constants of a magnet"):
         constants(calculation, None, np.zeros((2, 8, 8)), None, None)
+
+
+#: A smeared copy of the identity's cell: the metal I88 measured at ``nspin = 1``.
+SMEARED = {"occupations": "smearing", "smearing": "gaussian", "degauss": 0.02}
+
+
+@pytest.mark.parametrize("spin", [
+    {"nspin": 2, "starting_magnetization": {(1,): 0.5}},
+    {"noncolin": True},
+], ids=["nspin-two", "spinor"])
+def test_a_metal_with_a_spin_axis_is_refused(spin):
+    """I88 measured the metal at ``nspin = 1``; I10 and I11 measured insulators.
+
+    Master admitted a smeared metal after the spin lift was written, so the two
+    met only when the lift was re-landed: the Fermi-level shift and the
+    ``wg``/``wk`` split of ``C_ijkl`` have never been run with a second channel
+    or a spinor. Both entry points refuse, each by name.
+    """
+    import types
+
+    from defuqumat.response.elastic import elastic_constants as constants
+
+    calculation = _calculation(**SMEARED, **spin)
+    assert calculation.system.occupations == "smearing"
+    with pytest.raises(NotImplementedError,
+                       match="strain response of a metal is measured"):
+        _through_the_entry_point(calculation)
+    response = types.SimpleNamespace(converged=True, history=[])
+    with pytest.raises(NotImplementedError,
+                       match="elastic constants of a metal are measured"):
+        constants(calculation, None, np.zeros((1, 8, 8)), None, response)
+
+
+@pytest.mark.parametrize("spin", [UNPOLARIZED, {"noncolin": True}],
+                         ids=["nspin-two", "spinor"])
+def test_electrostriction_and_piezo_still_refuse_a_spin_axis(spin):
+    """Their bare Sternheimer guard is now their only barrier, so fire it at each door.
+
+    Before the lift the strain response refused both regimes as well, so the
+    electrostriction's refusal was double. Now it is single, and each entry
+    point is asked directly, with no state: the electrostriction, and the
+    piezoelectric tensor through its input-only guard.
+    """
+    from defuqumat.response.electrostriction import electrostriction
+    from defuqumat.response.piezo import require_a_piezoelectric_tensor
+
+    system, pseudos = _input(**spin)
+    calculation = Calculation(system, pseudos)
+    message = "nspin = 2" if calculation.nspin == 2 else "noncollinear"
+    with pytest.raises(NotImplementedError, match=message):
+        electrostriction(calculation, None)
+    with pytest.raises(NotImplementedError, match=message):
+        require_a_piezoelectric_tensor(system, pseudos=pseudos)
