@@ -12026,3 +12026,12 @@ changes is the k-count and nothing else: 8 to 6 points saves 22% in `pw.x` and 1
 of the k-count. The k-counts are ours (`System.kpoints`); `pw.x` prints the same 6 and 8. The flip itself
 costs two averages of the density over the group instead of one (`_symmetrize_spin_flip`), not timed apart
 here. In memory the flips add one sign per operation, as in QE; no array is larger.
+
+## A potential-only meta-GGA with a Hubbard U (P186): no counterpart (this workstation, 2026-11-26)
+
+`pw.x` runs `tb09` only through libxc, with `c = 1`, a zero Laplacian and TPSS correlation, which
+is a different potential from ours, and the local build has no libxc; so there is no reference
+time. What the pair costs here is counted in iterations, which is the part that could grow: AlAs
+(`alas-ldau.in` with `tb09`, 8 k-points) takes 12 mixing steps with and without U = 3 eV, and
+PAW silicon 11 and 11. The Hubbard operator adds one projector product per band, as in an LDA + U
+run, and no array beyond `ns`.

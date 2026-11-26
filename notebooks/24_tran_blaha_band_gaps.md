@@ -55,7 +55,7 @@ scf = runs["TB09"].get_scf()
 print("silicon, TB09:   c = %.4f after %d iterations" % (scf.meta_c, scf.iterations))
 ```
 
-    silicon, TB09:   c = 1.0331 after 8 iterations
+    silicon, TB09:   c = 1.0331 after 9 iterations
 
 
 The two inputs differ by `input_dft = 'tb09'` and by nothing else.
@@ -141,6 +141,46 @@ fig.tight_layout()
     
 
 
+## With a Hubbard U
+
+The Tran-Blaha potential fixes the gap of an $sp$ semiconductor, and a Hubbard $U$ pushes a
+localized shell away from the Fermi level. The Hubbard potential does not depend on $\tau$,
+so the two simply add up in the Hamiltonian. Here we take AlAs with $U = 3$ eV on the arsenic
+$4p$ shell, the top of its valence band, and compare the gap of the four combinations on a
+$4\times4\times4$ mesh.
+
+
+```python
+def alas(functional, hubbard=None):
+    return Calculator.from_keywords(
+        lattice="fcc", a=5.596, atoms=[("Al", (0, 0, 0)), ("As", (0.25, 0.25, 0.25))],
+        pseudos={"Al": "Al.pz-vbc.UPF", "As": "As.pz-bhs.UPF"}, ecut=136.0,
+        kmesh=(4, 4, 4), nbands=8, functional=functional, hubbard=hubbard,
+        pseudo_dir=PSEUDO, announce=False)
+
+for functional in ("pz", "tb09"):
+    for hubbard in (None, {"U": {"As-4p": 3.0}}):
+        e = np.asarray(alas(functional, hubbard).get_scf().eigenvalues) * RY_TO_EV
+        label = functional + (" + U" if hubbard else "")
+        print(f"{label:10s} gap {e[:, 4].min() - e[:, 3].max():.3f} eV")
+```
+
+    pz         gap 1.388 eV
+
+
+    pz + U     gap 2.068 eV
+
+
+    tb09       gap 2.028 eV
+
+
+    tb09 + U   gap 2.750 eV
+
+
+Each term opens the gap by about 0.7 eV, and together they open it by about 1.4 eV, a
+little less than the sum. A band calculation on the converged density, $\tau$ and occupation
+matrix gives back these eigenvalues, so the bands and the DOS see both terms.
+
 ## Where the remaining shortfall comes from
 
 $c$ averages $|\nabla\rho|/\rho$ over the cell, and that ratio is largest *in the core*,
@@ -201,7 +241,7 @@ larger $c$ used to cost three times as much.
 Every derivative of the total energy, because it is not the value of a functional: forces,
 the stress, phonons, the dielectric response, all by name. Plain **ultrasoft**, which has no
 partial waves to reconstruct $\tau$ from inside the sphere where PAW has them. Spin spirals,
-and a Hubbard `U`. **PAW works**, and so does noncollinear magnetism with **spin-orbit
+and a Hubbard `U` in a spinor run. **PAW works**, and so does noncollinear magnetism with **spin-orbit
 coupling**, both of which `pw.x` refuses outright.
 
 ---

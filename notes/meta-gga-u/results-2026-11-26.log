@@ -1,0 +1,16 @@
+P186 (I124), this workstation, 2026-11-26. Scripts in this folder; run with PYTHONPATH at the checkout.
+
+check.py solvers (AlAs tb09 + U 3 eV As-4p, 8 k):
+mix: conv=True it=12 E=-12.7197678519 ; nk: conv=True it=1 E=-12.7197679005
+eigenvalues max|diff| 7.84e-07 (all 8 bands); density 5.76e-09; ns 4.42e-09; tau 1.36e-08; dE 4.86e-08
+check.py controls: tb09 dE 1.74e-07 deig(occ) 5.22e-08 | ldaU dE 3.55e-15 deig(occ) 7.50e-08 | tb09U dE 4.86e-08 deig(occ) 3.38e-08
+check.py u0: U=0 vs plain tb09 dE 0.0 deig 0.0 drho 0.0; gaps lda+U 2.0679, tb09+U 2.7500, tb09 2.0284 eV
+check.py nscf: hubbard kept at U=0; NSCF deig(occ) 1.03e-08, with ns=0 0.337; U 0.001 gap 2.0286226, U 0.002 gap 2.0288529
+check.py fcc (h-fcc-magnon-ldau + tb09, nspin 2, 64 k): tb09 solvers dE 4.63e-09; tb09U solvers dE 4.95e-02 (two fixed points); NSCF 5.14e-07, ns=0 0.596
+check.py fcc2: ldaU solvers dE 2.00e-02 dns 4.78e-01 (two solutions); mixer from nk state 1.71e-08, nk from mixer 8.67e-08
+check.py paw (Si PAW, U 3 eV 3p, nspin 1): solvers dE 3.26e-07 deig(occ) 1.81e-07 dns 2.11e-08 dtau 4.33e-08; no U 5.98e-07 1.22e-07; U=0 identical; NSCF 6.81e-08, ns=0 0.515; gaps 1.143 and 1.330 eV
+check.py spin/cross (rutile toy, nspin 2, tb09 + U): flip vs no flip 1.15e-05; own-group reproducibility 2.4e-06 and 1.8e-05
+check.py spin0 (rutile toy, tb09 no U): neither arm converged in 100 steps
+check.py spinor (fcc H noncolin tb09 U 2): mixer conv=False after 100; the residual solver refuses a spinor U
+review.py: get_nscf and get_bands at SCF k 1.03e-08; get_dos runs; PAW nspin 2 (M 9.8e-09) solvers 4.18e-08 dns 3.5e-09, U=0 identical, NSCF 3.99e-08 ns=0 0.515; fcc H nspin 2 U=0 identical
+snippet.py: pz 1.388, pz + U 2.068, tb09 2.028, tb09 + U 2.750 eV

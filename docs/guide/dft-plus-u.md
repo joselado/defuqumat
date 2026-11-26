@@ -151,6 +151,58 @@ The constraint is a quadratic penalty with strength `tensor_moment_penalty`, so 
 moment approaches its target as the penalty grows rather than reaching it. The energy
 of the penalty is not part of the reported total energy.
 
+## DFT+U with the Tran-Blaha potential
+
+Let us now combine $U$ with the Tran-Blaha potential (`tb09`). The two fix
+different things. The Tran-Blaha potential corrects the band gap of an
+$sp$ semiconductor, and $U$ pushes a localized shell away from the Fermi level.
+In a correlated oxide one often wants both. The Hubbard potential is a separate
+operator in the Hamiltonian, and it does not depend on the kinetic energy
+density, so the two terms simply add up. Here we take AlAs with $U = 3$ eV on the
+arsenic $4p$ shell, which is the top of the valence band, and we compare the gap
+of the four combinations:
+
+```python
+import numpy as np
+from defuqumat import Calculator
+
+def alas(functional, hubbard):
+    return Calculator.from_keywords(
+        lattice="fcc", a=5.596, atoms=[("Al", (0, 0, 0)), ("As", (0.25, 0.25, 0.25))],
+        pseudos={"Al": "Al.pz-vbc.UPF", "As": "As.pz-bhs.UPF"},
+        ecut=136.0, kmesh=(4, 4, 4), nbands=8, functional=functional,
+        hubbard=hubbard, pseudo_dir="tests/data/pseudo")
+
+for functional in ("pz", "tb09"):
+    for hubbard in (None, {"U": {"As-4p": 3.0}}):
+        scf = alas(functional, hubbard).get_scf()
+        e = np.asarray(scf.eigenvalues) * 13.605693          # eV
+        gap = e[:, 4].min() - e[:, 3].max()
+        label = functional + (" + U" if hubbard else "")
+        print(f"{label:10s} gap {gap:.3f} eV")
+```
+
+```
+pz         gap 1.388 eV
+pz + U     gap 2.068 eV
+tb09       gap 2.028 eV
+tb09 + U   gap 2.750 eV
+```
+
+The gap is taken on the $4\times4\times4$ mesh, so it is an upper bound of the
+true one. Each term opens the gap by about 0.7 eV, and together they open it by
+1.36 eV, a little less than the sum. There is no reference in `pw.x` for this
+run, because its `tb09` is a different potential (see the Limits note of the
+page on your own crystal). So we checked it on its own. With $U = 0$ the run is
+the same as `tb09` alone, exactly. The mixing loop and the Newton-Krylov solver
+land on the same state, as close as they do without $U$. A band calculation on the
+converged density, $\tau$ and occupation matrix gives back the SCF eigenvalues
+to 1e-8 Ry. Without the occupation matrix it misses them by 0.34 Ry, so this
+check sees the Hubbard term. We made the same checks on a PAW dataset and at
+`nspin = 2`. As with `tb09` alone, the total energy is not the energy of any
+functional, so forces and stress give an error. A spinor run (`noncolin`) and
+`lmbj` with a $U$ also give an error, because we have not checked them.
+
 !!! note "Limits"
     The intersite $V$ gives an error, and so do background channels (a second
     manifold on the same species, or `hubbard_occ` for a second channel), orbital
