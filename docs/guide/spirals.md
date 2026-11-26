@@ -312,9 +312,8 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
     and it moves with the atoms and with the strain. `norm-atomic` Hubbard
     projectors depend on the choice of cell, also without a spiral and also in
-    `pw.x`, so a
-    spiral and its supercell are two different calculations and the
-    supercell cannot check them. On a norm-conserving dataset they work. There
+    `pw.x`, so a spiral and its supercell are two different calculations and
+    the supercell cannot check them. On a norm-conserving dataset they work. There
     we checked them against the slope of two converged energies instead, for
     the force and for the stress along the chain, on a hydrogen chain. On an
     ultrasoft or PAW dataset the forces and the stress with `norm-atomic`
@@ -326,8 +325,10 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     run in a cell scaled by 1.02, with both cutoffs scaled so that the two
     runs have the same plane waves. The energy, the forces and the stress
     agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry
-    because the code picks its splitting from the cutoff. The forces and the stress of a spiral also
-    give an error when the states are kept in host memory, which is the
+    because the code picks its splitting from the cutoff.
+
+    The forces and the stress of a spiral also give an error when the states
+    are kept in host memory, which is the
     default on a GPU in memory mode, and with k-point pools. The reason is that
     the walk over chunks of k-points is not written for the two spheres of a
     spiral. On a GPU you can run the SCF with `wfc_store='device'`.
