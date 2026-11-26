@@ -26,6 +26,7 @@ the mirror plane `z -> 1.4 - z` of the first and `F_z` is 5e-7, a residue
 |---|---|---|---|---|---|---|
 | ultrasoft | 8.7e-9 | 8.5e-2 | 1.0e-9 | 1.1e-3 | 2.9e-3 | 1.6e-4 |
 | ultrasoft, tabulated tables | 8.7e-9 | | 1.0e-9 | | | |
+| ultrasoft, `memory_mode = 'speed'` (stored table under the strain) | 8.7e-9 | | 1.0e-9 | | 2.9e-3 | 1.6e-4 |
 | PAW | 1.5e-8 | 1.0e-1 | 9.7e-10 | 1.4e-3 | 2.0e-3 | 8.8e-5 |
 | PAW, tabulated tables | 1.5e-8 | | 9.5e-10 | | | |
 | H + U `atomic` | 7.2e-9 | 2.1e-2 | 5.5e-10 | 2.6e-4 | 1.1e-3 | 8.8e-5 |
@@ -34,6 +35,7 @@ the mirror plane `z -> 1.4 - z` of the first and `F_z` is 5e-7, a residue
 | ultrasoft + U `ortho-atomic` | 2.0e-8 | 6.6e-3 | 1.0e-9 | 6.0e-4 | 1.4e-3 | 5.9e-4 |
 | PAW + U `atomic` | 1.5e-8 | 6.5e-3 | 9.6e-10 | 8.9e-4 | 7.2e-3 | 6.9e-4 |
 | PAW + U `ortho-atomic` | 1.7e-8 | 6.5e-3 | 9.6e-10 | 8.0e-4 | 1.1e-3 | 5.9e-4 |
+| ultrasoft + U and J `atomic` (`lda_plus_u_kind = 1`) | 1.4e-8 | 1.6e-2 | 1.0e-9 | 7.3e-4 | 4.4e-3 | 4.5e-4 |
 | ultrasoft PBE, `'grad_m'` | 1.2e-8 | 5.8e-2 | 1.0e-9 | 8.9e-4 | 4.8e-3 * | 2.5e-4 * |
 | PAW PBE, `'grad_m'` | 1.7e-8 | 6.8e-2 | 9.8e-10 | 1.2e-3 | 4.2e-3 | 1.6e-4 |
 
