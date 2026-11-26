@@ -1,0 +1,51 @@
+[py1] waiting for the python lock (held by: 3413510 18:08:09 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8989255bf690941a -m pytest -m not slow tests/unit/test_calculator.py -q -rs -x)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a697cee33975e29ea/defuqumat/__init__.py
+co-z: ecutwfc 20.0, nsym 16, t_rev 8, wedge nk 6
+SCF 18 s, converged True, iterations 12, E -74.4058033045, m (-1.6462976815123648e-20, -1.1661275244045918e-19, 1.783625777933107), |m| 2.099860640797418, eF 0.4996359660272036, homo None, lumo None
+[frequency] wedge 18 s, whole 14 s; cut gap wedge 7.282e-03 whole 7.282e-03; dropped pairs 0 / 0
+[curvature] wedge 3 s, whole 6 s; cut gap wedge 7.282e-03 whole 7.282e-03; dropped pairs 0 / 0
+  return float(np.max(np.abs(a - b)) / np.max(np.abs(b)))
+== frequency
+  sigma (all components)  wedge vs whole: 5.387e-09
+  interband               wedge vs whole: 7.249e-09
+  symmetric part          wedge vs whole: 5.387e-09
+  Hall part (own scale)   wedge vs whole: 4.097e-08
+  max|Hall| / max|sigma| on the whole grid: 2.838e-02
+  hall_conductivity S/cm wedge:
+[[   0.    +0.j  359.8707+0.j    0.    +0.j]
+ [-359.8707+0.j    0.    +0.j    0.    +0.j]
+ [   0.    +0.j    0.    +0.j    0.    +0.j]]
+  whole:
+[[   0.    +0.j  359.8707+0.j    0.    +0.j]
+ [-359.8707+0.j    0.    +0.j    0.    +0.j]
+ [  -0.    +0.j   -0.    +0.j    0.    +0.j]]
+  plasma tensor diagonal wedge vs whole: 3.081e-09 (diag [5.31981704e-01 5.31981702e-01 1.83208034e-09])
+  whole |sigma_xz|, |sigma_yz| max: 8.182e-10, 4.439e-10; |sigma_xy| max 1.725e-02; |sigma_xx| max 6.080e-01
+  group order 16, anti-unitary 8
+  re-completed raw interband vs code's wedge: 0.000e+00
+  control uncompleted               : all 6.193e-01, symmetric 6.193e-01, Hall 5.046e-08
+  control anti-unitary as unitary   : all 1.230e-01, symmetric 7.051e-09, Hall 1.000e+00
+  control anti-unitary dropped      : all 7.249e-09, symmetric 7.051e-09, Hall 4.097e-08
+  raw plasma uncompleted vs whole plasma (scale only): 1.5664e+00
+== curvature
+  sigma (all components)  wedge vs whole: 2.404e-07
+  interband               wedge vs whole: 2.404e-07
+  symmetric part          wedge vs whole: 1.404e+00
+  Hall part (own scale)   wedge vs whole: 2.404e-07
+  max|Hall| / max|sigma| on the whole grid: 1.000e+00
+  hall_conductivity S/cm wedge:
+[[   0.    +0.j  266.5436+0.j    0.    +0.j]
+ [-266.5436+0.j    0.    +0.j    0.    +0.j]
+ [   0.    +0.j    0.    +0.j    0.    +0.j]]
+  whole:
+[[ 0.000000e+00+0.j  2.665436e+02+0.j  1.000000e-04+0.j]
+ [-2.665436e+02+0.j  0.000000e+00+0.j  0.000000e+00+0.j]
+ [-1.000000e-04+0.j -0.000000e+00+0.j  0.000000e+00+0.j]]
+  plasma tensor diagonal wedge vs whole: nan (diag [0. 0. 0.])
+  whole |sigma_xz|, |sigma_yz| max: 1.393e-09, 2.436e-10; |sigma_xy| max 5.795e-03; |sigma_xx| max 1.709e-17
+  group order 16, anti-unitary 8
+  re-completed raw interband vs code's wedge: 0.000e+00
+  control uncompleted               : all 1.890e-07, symmetric 1.404e+00, Hall 1.890e-07
+  control anti-unitary as unitary   : all 1.000e+00, symmetric 1.404e+00, Hall 1.000e+00
+  control anti-unitary dropped      : all 2.404e-07, symmetric 1.404e+00, Hall 2.404e-07
+exit 0
