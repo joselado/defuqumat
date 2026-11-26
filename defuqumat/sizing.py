@@ -592,7 +592,7 @@ def estimate_size(
 
     # The datasets the run builds its projectors from: a fully-relativistic
     # one without ``lspinorb`` is ``j``-averaged first (``average_pp``), which
-    # takes its ``nh`` from 34 channels to 18 on an ONCVPSP file.
+    # takes its ``nh`` from 34 channels to 18 on the committed ONCVPSP files.
     pseudos = datasets_for_run(system, pseudos, refuse=False)
     gamma_requested = bool(system.kpoints.gamma_only)
     gamma_only = gamma_storage_is_consumable(system, pseudos)

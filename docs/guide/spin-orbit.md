@@ -171,7 +171,8 @@ occupations. This is the quantity `pw.x` computes with `lorbm`.
     ultrasoft or PAW file without `lspinorb` gives an error, and so does a DFT+U
     run with a fully relativistic file and no `lspinorb`. `pw.x` stops on both. A
     file whose $D$ matrix is not diagonal also gives an error, because `pw.x`
-    averages only its diagonal. Every ONCVPSP file has a diagonal one.
+    averages only its diagonal. The four fully relativistic norm-conserving files
+    in `tests/data/pseudo` have a diagonal one.
 
     For a fully relativistic ultrasoft or PAW dataset, the site angular momenta
     use the $|l\,j\,m_j\rangle$ orbitals of `projwfc.x`. So the charge on each

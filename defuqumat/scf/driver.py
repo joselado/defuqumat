@@ -6881,8 +6881,10 @@ class Calculation:
 
         ``lspinorb`` is in the condition to state the precondition rather than
         to change the answer: ``spinor_orbital_blocks`` refuses a relativistic
-        dataset without it, and so does the input check above (QE's
-        ``average_pp``), so the combination cannot reach here either way.
+        dataset without it, and :meth:`__init__` ``j``-averages such a dataset
+        before anything reads it (QE's ``average_pp``, I123), so
+        ``self.pseudos`` has no ``has_so`` left without ``lspinorb`` and the
+        combination cannot reach here either way.
         """
         return (
             self.noncolin

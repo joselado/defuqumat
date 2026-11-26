@@ -56,8 +56,8 @@ Three things ``average_pp`` leaves alone, and what is done with them here:
   enters exactly one new one. Here the merged projector takes the larger of its
   pair's cutoffs, and :func:`average_pp` asserts that ``kkbeta`` is unchanged;
 * only the **diagonal** of ``dion`` is written; the off-diagonal entries keep
-  their old positions in the smaller matrix. For a diagonal ``D`` (every ONCVPSP
-  file, and all four committed ones) they are zero either way. A non-diagonal
+  their old positions in the smaller matrix. For a diagonal ``D`` (all four
+  committed relativistic norm-conserving files) they are zero either way. A non-diagonal
   ``D`` is refused by name rather than given a coupling between merged
   projectors that nobody constructed.
 
@@ -339,7 +339,7 @@ def datasets_for_run(system, pseudos, *, refuse: bool = True) -> tuple:
     prepared = []
     for pseudo in pseudos:
         source = getattr(pseudo, "averaged_from", None) or pseudo
-        if lspinorb or not source.has_so:
+        if lspinorb or not getattr(source, "has_so", False):
             prepared.append(source)
             continue
         reason = average_pp_refusal(source, hubbard)
