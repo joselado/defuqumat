@@ -897,7 +897,7 @@ def band_velocities(calculation, result, kpoints=None, nbnd=None,
     them replaces their slopes by numbers off by that much.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "band_velocities")
+    require_no_spin_flip(getattr(calculation, "system", None), "band_velocities")
     from defuqumat.solvers.davidson import degeneracy_tolerance
     from defuqumat.workflows.nscf import fixed_density_ethr
 

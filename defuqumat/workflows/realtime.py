@@ -556,9 +556,10 @@ def run_harmonic_orders(system, pseudos, density, *, frequency: float,
     With the potential updated and ``order >= 2`` it warns about the velocity
     gauge's mesh artefact, as :func:`run_nonlinear_spectrum` does (I102).
     """
+    _warn_about_the_gauge_artefact(potential, order)
+    # After the warning, which reads nothing of the system (I102).
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_harmonic_orders")
-    _warn_about_the_gauge_artefact(potential, order)
     omega = float(frequency) * EV_TO_HA
     eta = float(broadening) * EV_TO_HA
     unit = np.asarray(direction, dtype=float)
@@ -809,11 +810,12 @@ def run_nonlinear_spectrum(system, pseudos, density, *, frequencies, broadening:
     ground-state occupations, so there is no occupation response, as in the
     real-time route.
     """
-    from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(system, "run_nonlinear_spectrum")
     from defuqumat.realtime.hierarchy import hierarchy_orders, hierarchy_self_consistent
 
     _warn_about_the_gauge_artefact(potential, order)
+    # After the warning, which reads nothing of the system (I102).
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_nonlinear_spectrum")
     if getattr(system, "efield", None) is not None:
         # The real-time route runs a saw-tooth ground state at a frozen
         # potential (notes/incompat/I101.md); the frequency-domain hierarchy is

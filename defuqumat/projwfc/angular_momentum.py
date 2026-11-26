@@ -260,7 +260,7 @@ def angular_momenta(
         :class:`SiteAngularMomentum`.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "angular_momenta")
+    require_no_spin_flip(getattr(calculation, "system", None), "angular_momenta")
     from defuqumat.projwfc.channels import projection_channels
     from defuqumat.projwfc.projections import PROJECTION_KINDS
 

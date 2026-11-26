@@ -345,7 +345,7 @@ def dielectric_tensor(
             value used is the result's ``tr2``.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "dielectric_tensor")
+    require_no_spin_flip(getattr(calculation, "system", None), "dielectric_tensor")
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:
         eigenvalues = eigenvalues[None]

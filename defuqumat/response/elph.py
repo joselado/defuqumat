@@ -294,7 +294,7 @@ def electron_phonon_at_q(
     ``None`` is ``ph.x``'s uncapped loop.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "electron_phonon_at_q")
+    require_no_spin_flip(getattr(calculation, "system", None), "electron_phonon_at_q")
     from defuqumat.response.phononq import SCHEDULE_CAP_AT_Q, dynamical_matrix_at_q
 
     if isinstance(threshold_cap, str):

@@ -295,7 +295,7 @@ def strain_response(
             the walked route does not write); ``True`` walks.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "strain_response")
+    require_no_spin_flip(getattr(calculation, "system", None), "strain_response")
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:
         eigenvalues = eigenvalues[None]

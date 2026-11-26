@@ -1944,7 +1944,7 @@ def dynamical_matrix_at_q(
     walked a chunk at a time from them.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "dynamical_matrix_at_q")
+    require_no_spin_flip(getattr(calculation, "system", None), "dynamical_matrix_at_q")
     tr2 = resolve_tr2_at_q(tr2, threshold_cap, threshold)
     from defuqumat.response.phonon import Phonons
     from defuqumat.response.sternheimer import make_sternheimer

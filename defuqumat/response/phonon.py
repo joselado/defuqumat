@@ -391,7 +391,7 @@ def dynamical_matrix(
             whose row count is neither the cell's nor the subset's is refused.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "dynamical_matrix")
+    require_no_spin_flip(getattr(calculation, "system", None), "dynamical_matrix")
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:
         eigenvalues = eigenvalues[None]

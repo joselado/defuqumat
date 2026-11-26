@@ -197,7 +197,7 @@ def torque_of_result(calculation, result, density=None, tau=None) -> ExchangeTor
     does not apply to it.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
-    require_no_spin_flip(calculation.system, "torque_of_result")
+    require_no_spin_flip(getattr(calculation, "system", None), "torque_of_result")
     from defuqumat.scf.potential import v_of_rho
 
     from defuqumat.xc.functional import refuse_local_meta
