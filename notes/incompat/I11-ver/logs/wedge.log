@@ -1,0 +1,1 @@
+[py1] waiting for the python lock (held by: 3541211 23:07:05 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -m pytest -m not slow -rs -q -p no:cacheprovider tests/regression/test_spinor_phonons.py)
