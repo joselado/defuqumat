@@ -34,7 +34,7 @@ the mirror plane `z -> 1.4 - z` of the first and `F_z` is 5e-7, a residue
 | ultrasoft + U `ortho-atomic` | 2.0e-8 | 6.6e-3 | 1.0e-9 | 6.0e-4 | 1.4e-3 | 5.9e-4 |
 | PAW + U `atomic` | 1.5e-8 | 6.5e-3 | 9.6e-10 | 8.9e-4 | 7.2e-3 | 6.9e-4 |
 | PAW + U `ortho-atomic` | 1.7e-8 | 6.5e-3 | 9.6e-10 | 8.0e-4 | 1.1e-3 | 5.9e-4 |
-| ultrasoft PBE, `'grad_m'` | 1.4e-8 | 5.2e-2 | 1.0e-9 | 8.0e-4 | 4.8e-3 | 2.5e-4 |
+| ultrasoft PBE, `'grad_m'` | 1.2e-8 | 5.8e-2 | 1.0e-9 | 8.9e-4 | 4.8e-3 * | 2.5e-4 * |
 | PAW PBE, `'grad_m'` | 1.7e-8 | 6.8e-2 | 9.8e-10 | 1.2e-3 | 4.2e-3 | 1.6e-4 |
 
 Forces in Ry/bohr, stresses in Ry/bohr^3, all maxima over components and atoms.
@@ -82,7 +82,20 @@ doubled cell, both converged at 1e-12: `atomic` 1.6e-12 Ry per cell,
 same crystal has two `norm-atomic` energies, and the supercell identity cannot
 check the spiral's. FDNORM
 
-GGAROWS
+**The PBE rows** are `O.pbe-rrkjus.UPF` and `O.pbe-kjpaw.UPF` under the default
+`noncollinear_gga = 'grad_m'`, on both sides. The ultrasoft PBE spiral did not
+converge at `mixing_beta = 0.3` (300 iterations, accuracy 7.5e-4 Ry, the frozen
+functional 7.9e-2 Ry from its reported total, `us-pbe-none-beta03.log`); at
+`mixing_beta = 0.1` it converged in 115 iterations and the row is that run
+(`us-pbe-none.log`). The identity does not need a converged SCF, being taken at one
+input: the unconverged run gave 1.4e-8 and 1.0e-9 on the same cell, and its
+control (marked *) is the one quoted. The supercell's fixed-density solve warns
+that its gradient correction takes the sign of `m` along a fixed axis (`lsign`,
+all its starting moments parallel, and the moments of the unfolded density turn
+through the plane perpendicular to it). The identity holds to 1.2e-8 with that
+warning standing; whether the convention is the right one for a texture is a
+question about the noncollinear GGA, not about this derivative, and is not
+answered here.
 
 **A moving cell (`at_cell`), measured.** `at_cell` refused a spiral, because it
 rebuilt the projector core for a moving cell on the shifted list and then reset
