@@ -343,6 +343,8 @@ def run_kpm_dos(
             as for :func:`~defuqumat.workflows.nscf.run_nscf`.
         calculation: the SCF's own, moved to ``kpoints`` if given.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_kpm_dos")
     if spin_resolved:
         # at the door: the move below and the whole scalar KPM came before it (#27)
         if not getattr(calculation.system if calculation is not None else system,

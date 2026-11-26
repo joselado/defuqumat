@@ -440,6 +440,66 @@ def _symmetrize(rho_r, fft_index, grid, maps):
     return jax.vmap(channel)(rho_r)
 
 
+def require_a_spin_flip_regime(system) -> None:
+    """Refuse a collinear run whose group swaps the spins, where nothing swaps.
+
+    ``use_spinflip`` (QE's ``colin_mag = 2``) keeps operations that carry an
+    up state at ``k`` onto a down state at ``S k``. On the k-set they reduce, a
+    sum over the wedge of one channel alone is not that channel's zone sum, and
+    a per-atom object of one channel has to be averaged with the other
+    channel's on the image atom. The density is (:func:`_symmetrize_spin_flip`),
+    and so are ``becsum`` (:class:`~defuqumat.paw.symmetry.BecsumSymmetry`) and
+    the Hubbard occupations (:class:`~defuqumat.hubbard.occupations.NsSymmetry`);
+    what is refused here is everything that would read a channel on its own
+    without the swap, each by name.
+    """
+    reasons = []
+    if system.two_fermi_energies:
+        reasons.append(
+            "tot_magnetization (two Fermi levels, each fixed by one channel's "
+            "count on the wedge, which is not that channel's zone count when "
+            "an operation swaps the spins)")
+    if system.constrained_magnetization != "none":
+        reasons.append(
+            f"constrained_magnetization = '{system.constrained_magnetization}' "
+            "(a constrained moment is odd under the spin flip)")
+    if str(getattr(system, "occupations", "")).startswith("tetrahedra"):
+        reasons.append(
+            f"occupations = '{system.occupations}' (a tetrahedron corner mapped "
+            "by an operation that swaps the spins needs the other channel's "
+            "eigenvalues)")
+    if reasons:
+        raise NotImplementedError(
+            "use_spinflip = .true. is not implemented with "
+            + "; ".join(reasons)
+            + ". Run with use_spinflip = .false., which drops the operations "
+            "that swap the spins and loses only k-points")
+
+
+@partial(jax.jit, static_argnames=("grid",))
+def _symmetrize_spin_flip(rho_r, fft_index, grid, maps, signs):
+    """:func:`_symmetrize` for a collinear group whose operations may swap spins.
+
+    ``sym_rho`` under ``colin_mag = 2`` (``symme.f90:960-1030``) adds
+    ``rho_down`` to the ``up`` sum, and the other way round, for an operation
+    with ``t_rev = 1``. The same average written on the charge and the
+    magnetization is one sign per operation: the charge ``up + down`` is
+    symmetrised exactly as before, and the magnetization ``up - down`` with the
+    phases multiplied by ``signs`` (``-1`` on a flipped operation). Nothing is
+    rotated, because a collinear moment is a scalar here, not an axial vector.
+    """
+    permutations, phases = maps
+
+    def averaged(field, weights):
+        rho_g = apply_symmetry_maps(r_to_g(field, fft_index), permutations, weights)
+        return jnp.real(g_to_r(rho_g, fft_index, grid))
+
+    charge = averaged(rho_r[0] + rho_r[1], phases)
+    flipped = phases * jnp.asarray(signs, dtype=rho_r.dtype)[:, None]
+    magnetization = averaged(rho_r[0] - rho_r[1], flipped)
+    return jnp.stack([0.5 * (charge + magnetization), 0.5 * (charge - magnetization)])
+
+
 def _require_a_spiral_wedge(system, symmetries, augmented: bool) -> None:
     """Refuse a symmetrised spiral the spin space group was not written for.
 
@@ -3141,6 +3201,17 @@ class Calculation:
             if self.is_ultrasoft and use_symmetry else None
         )
         self._symmetry_maps = symmetry_maps(dense, self.symmetries) if use_symmetry else None
+        # ``colin_mag = 2``: the sign each operation gives the magnetization of
+        # a collinear run, ``-1`` where it swaps the two channels. ``None``
+        # whenever no operation does, which keeps every other run on the
+        # kernel it has always used.
+        self._spin_flip_signs = (
+            np.where(self.symmetries.spin_flip_array() == 1, -1.0, 1.0)
+            if use_symmetry and self.nspin_mag == 2 and self.symmetries.spin_flip
+            else None
+        )
+        if self._spin_flip_signs is not None:
+            require_a_spin_flip_regime(system)
 
         # DFT+U (P20). Built after the symmetry search, because the occupation
         # matrix needs the same group average ``becsum`` does, and after the
@@ -3444,14 +3515,15 @@ class Calculation:
             and use_symmetry
             and np.any(np.asarray(self.symmetries.t_rev_array()) != 0)
         ):
-            # ``new_ns`` flips the *spin index* of an operation that is a
-            # symmetry only with time reversal (``colin_mag == 2``). Nothing
-            # validates that branch here -- see
-            # :func:`defuqumat.hubbard.occupations.build_ns_symmetry` -- so it is
-            # refused rather than silently skipped, which would symmetrise the
-            # two channels into each other's frame.
+            # A collinear group never carries ``t_rev``: the operations that
+            # need the spin flip are kept, under ``use_spinflip``, in
+            # ``Symmetries.spin_flipped``, and ``NsSymmetry`` swaps the two
+            # channels on them (``new_ns``'s ``is2 = 3 - is``). A ``t_rev`` here
+            # would be a noncollinear time reversal handed to a collinear
+            # ``ns``, whose antiunitary half (``_time_reverse``) has nothing to
+            # act on, so it is an internal inconsistency rather than a regime.
             #
-            # **The spinor branch is not refused, because it does not need that
+            # **The spinor branch is not refused, because it does not need a
             # flip.** A spinor ``ns`` keeps both spin indices, so time reversal
             # acts on the object itself rather than by permuting two channels:
             # ``spin_rotations`` carries the ``i sigma_y D*`` twist and
@@ -3461,11 +3533,11 @@ class Calculation:
             # assumed: ``si-ldau-noncol.in`` has a magnetic group of 16 with
             # **eight** ``t_rev = 1`` operations, and it is the cell the
             # wedge-against-closed-grid check runs on.
-            raise NotImplementedError(
-                "collinear DFT+U on a symmetry group carrying time-reversed "
-                "operations (t_rev) is not implemented; run with nosym = "
-                ".true., or as a spinor (noncolin = .true.), where the "
-                "occupation matrix keeps both spin indices and the branch is in"
+            raise ValueError(
+                "a collinear DFT+U run was handed a symmetry group carrying "
+                "noncollinear time-reversed operations (t_rev); a collinear "
+                "group marks the operations that swap the spins in "
+                "Symmetries.spin_flipped (use_spinflip) instead"
             )
 
         self.hubbard_coefficients = coefficients_from_setup(setup)
@@ -5499,6 +5571,11 @@ class Calculation:
             return _symmetrize_noncollinear(
                 rho_r, gvectors.fft_index, gvectors.grid, self._symmetry_maps,
                 self._magnetization_rotations,
+            )
+        if self._spin_flip_signs is not None:
+            return _symmetrize_spin_flip(
+                rho_r, gvectors.fft_index, gvectors.grid, self._symmetry_maps,
+                self._spin_flip_signs,
             )
         return _symmetrize(rho_r, gvectors.fft_index, gvectors.grid, self._symmetry_maps)
 

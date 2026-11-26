@@ -1671,6 +1671,8 @@ def piezoelectric_tensor(
             norm-conserving one does.
         response_options: passed to the field response.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(getattr(calculation, "system", None), "piezoelectric_tensor")
     require_a_piezoelectric_tensor(
         calculation, kmesh_drift, allow_a_coarse_mesh=allow_a_coarse_mesh
     )

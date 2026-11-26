@@ -158,6 +158,8 @@ def run_stm(
 
     Returns an :class:`~defuqumat.stm.image.STMImage`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_stm")
     refuse_an_ultracell_result(
         result, "an STM image", "defuqumat.workflows.ultracell.run_ultracell_stm")
     if mode == "constant-current":
@@ -347,6 +349,8 @@ def run_sts(
 
     Returns an :class:`~defuqumat.stm.spectrum.STMSpectrum`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_sts")
     refuse_an_ultracell_result(
         result, "a tunnelling spectrum",
         "defuqumat.workflows.ultracell.run_ultracell_sts")

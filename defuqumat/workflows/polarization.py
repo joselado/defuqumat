@@ -111,6 +111,8 @@ def run_polarization(
     a *difference* between two geometries taken on the same branch, which is
     what a Born effective charge and a piezoelectric constant are made of.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_polarization")
     _refuse_ungapped(system)
     nspin = int(system.nspin)
     if nspin == 2 and str(getattr(system, "occupations", "fixed")).lower() != "fixed":

@@ -258,6 +258,8 @@ def run_vertical_transport(
 
     Returns a :class:`~defuqumat.transport.green.VerticalTransport`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_vertical_transport")
     _refuse_what_has_no_fermi_level(system, result)
     if method.strip().lower() == "resolvent":
         warnings.warn(
@@ -679,6 +681,8 @@ def run_momentum_transport(
     for**, which is the convention the rest of this package uses for the energy
     axis already.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_momentum_transport")
     refuse_an_ultracell_result(
         result, "a momentum-resolved transmission",
         "not written: it is P89's outstanding line, because the weight would be "
@@ -839,6 +843,8 @@ def whole_grid_states(system, pseudos, result, *, grid=None, shift=None, kpoints
     and the exit-plane Gram matrix are bare sums over the k + G list. ``say``
     reports the shape of the solve before it starts and its time after.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "whole_grid_states")
     say = say if callable(say) else (lambda _line: None)
     if kpoints is None and grid is not None:
         kpoints = whole_grid(system, grid, shift)

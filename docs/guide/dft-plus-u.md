@@ -165,9 +165,13 @@ of the penalty is not part of the reported total energy.
     the same three numbers as $U$, $J$ and $B$, and there is no interpolation
     between the fully localized limit and around mean field.
 
-    A collinear DFT+U run needs `nosym` when its magnetic group has operations
-    combined with time reversal, because these exchange the two spin channels. A
-    spinor run (`noncolin = .true.`) does not need it.
+    In a collinear DFT+U run the code drops the operations that reverse every
+    moment, as in any collinear run, so you do not need `nosym`. With
+    `use_spinflip = .true.` it keeps them and swaps the two spin channels of the
+    occupation matrix, as `pw.x` does (see the Limits note of the magnetism
+    page). On a rutile test cell with U on H 1s the energy is the same as without
+    the flip to 5e-14 Ry. A spinor run (`noncolin = .true.`) keeps these
+    operations anyway.
 
     A spinor run without magnetization differs from `pw.x` in one place. Its
     k-points are reduced with time reversal, so $k$ and $-k$ count as one point.

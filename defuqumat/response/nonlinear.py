@@ -462,6 +462,8 @@ def raman_tensors(
             :data:`~defuqumat.response.phonon.TR2` (1e-18, since 2026-10-15), so
             a ``tr2`` given here moves both to that value.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(getattr(calculation, "system", None), "raman_tensors")
     require_a_symmetrisable_response(calculation)
     require_a_sternheimer_regime(calculation)
     # **Ultrasoft and PAW are in as of P43**, so what is checked here is the

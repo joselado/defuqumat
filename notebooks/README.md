@@ -61,6 +61,7 @@ instead, which means the physics is selected in the input file rather than at th
 | To compute | Call | Notebook |
 |---|---|---|
 | A collinear magnetic moment | `nspin = 2` | [07](07_spin_polarization.ipynb) |
+| An altermagnet: the operations that swap the two spin channels, and the spin splitting they fix | `use_spinflip = .true.` | [64](64_altermagnet.ipynb) |
 | Spin-orbit split bands | `noncolin`, `lspinorb` | [08](08_spin_orbit_coupling.ipynb) |
 | Magnetism as a vector, fields, constrained moments | `nspin = 4`, `B_field` | [11](11_noncollinear_magnetism_and_fields.ipynb) |
 | A magnetic texture stated one atom at a time, and whether it survived | `STARTING_MOMENTS`, `with_moments()` | [43](43_magnetic_textures.ipynb) |
@@ -208,6 +209,7 @@ want a number.
 | [`60_kpm_density_of_states.ipynb`](60_kpm_density_of_states.ipynb) | The density of states of silicon by the kernel polynomial method, with no band computed: 8.23 $\pm$ 0.25 states below the gap, the DOS against the one from 12 bands within its noise, the DOS of the whole basis following free electrons up to the cutoff, and with a PAW dataset 7.999 $\pm$ 0.001 states below the gap |
 | [`61_kpm_unfolding.ipynb`](61_kpm_unfolding.ipynb) | The spectral function of a perfect Si8 supercell and of one with a vacancy, unfolded to the fcc path L-G-X by the kernel polynomial method with no supercell band: the perfect cell gives back the bands of the two-atom cell with a weight of 4.000, 3.995 and 4.006 below the Fermi level, and the vacancy moves weight into flat localized states (1.79 at Gamma) |
 | [`62_kpm_optical_conductivity.ipynb`](62_kpm_optical_conductivity.ipynb) | The optical conductivity of a perfect Si8 supercell and of one with a vacancy, by the kernel polynomial method with no band: with Lorentzian transitions the KPM curve holds 98 per cent of the weight of the sum over 56 bands between 1.5 and 6 eV, with a peak 6 per cent higher (the line shape of the kernel), and the vacancy starts the absorption near 1 eV instead of 2 eV, with twenty times the weight between 0.5 and 1.8 eV |
+| [`64_altermagnet.ipynb`](64_altermagnet.ipynb) | A rutile toy altermagnet with and without the operations that swap the spins: 16 against 8 operations and 3 against 4 k-points per spin, as in `pw.x`, the same energy, and up and down bands exchanged between the two diagonals of the square, split by up to 157 meV |
 
 ## Conventions
 
@@ -304,6 +306,8 @@ under. Nothing else in the table has been re-measured, so treat the rest as the
 order of magnitude it is rather than as current to the second. `12` reads 75 s on 2026-10-11
 on D22 (cores 8 to 13) against 30 before, and the 45 s is one added cell: the PBE cobalt
 helix under both gradient corrections, the first taking 119 iterations.
+`64` reads 75 s on 2026-11-25 on this workstation (cores 4 to 7), with the fast gate running
+on cores 0 to 3.
 
 | | s | | s | | s | | s |
 |---|---|---|---|---|---|---|---|

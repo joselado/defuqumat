@@ -390,6 +390,8 @@ def dynamical_matrix(
             one -- and gives the block of the whole matrix exactly; a response
             whose row count is neither the cell's nor the subset's is refused.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(getattr(calculation, "system", None), "dynamical_matrix")
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:
         eigenvalues = eigenvalues[None]

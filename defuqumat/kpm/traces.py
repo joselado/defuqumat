@@ -201,6 +201,8 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
     here), plus ``projectors``, ``projwfc``'s orbital set (``"ortho-atomic"``,
     Loewdin's, by default). A wedge is replaced by the whole grid of the run.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_kpm_pdos")
     from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
 
     state = dict(ns=ns, tau=tau, becsum=becsum, field=field, field_scale=field_scale)
@@ -269,6 +271,8 @@ def run_kpm_ldos(system, pseudos, density, points, *,
     The other arguments are :func:`run_kpm_pdos`'. A wedge is replaced by the
     whole grid of the run: the LDOS at a point is not invariant under the group.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_kpm_ldos")
     state = dict(ns=ns, tau=tau, becsum=becsum, field=field, field_scale=field_scale)
     calculation, hamiltonians, batch, interval = _common(
         system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
@@ -366,6 +370,8 @@ def run_kpm_unfolded(system, pseudos, density, primitive_lattice, kpoints, *,
     its plane waves ``k_p + G_p`` (``trace = "exact"``, one recursion each) or over
     random phases on them (``"stochastic"``, ``n_random`` vectors).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_kpm_unfolded")
     from defuqumat.system.kpoints import KPoints, for_spin
     from defuqumat.workflows.nscf import threaded_calculation
 

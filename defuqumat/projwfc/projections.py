@@ -455,6 +455,22 @@ def atomic_projections(
             "the whole k-grid, which is the same physics, or pass "
             "symmetrize=False"
         )
+    flips = getattr(calculation.symmetries, "spin_flip", False)
+    if calculation.use_symmetry and flips and system.nspin == 2:
+        # Refused whatever ``symmetrize`` says (P185): the wedge weights already
+        # count the flipped images, whose up channel is the down channel of the
+        # point kept, so a per-spin sum on the wedge is wrong before any group
+        # average. Measured through ``run_pdos`` on the rutile toy: the per-spin
+        # PDOS of the flipped run differed from the unflipped run by 11.1 of a
+        # largest 20.3 states/Ry. The facade refuses ``get_pdos`` on such a run
+        # (``SPIN_FLIP_AWARE``); this is the same refusal for a direct call.
+        raise NotImplementedError(
+            "atomic projections are not implemented on a collinear group whose "
+            "operations swap the spins (use_spinflip = .true.): the per-spin "
+            "sum on the reduced k-set would need the two channels swapped at "
+            "the flipped images. Run with use_spinflip = .false., which loses "
+            "only k-points"
+        )
     if calculation.spiral:
         # Refused whatever ``symmetrize`` says. The orbitals are built on
         # ``basis_kpoints``, which for a spiral is the doubled list (k + q/2,

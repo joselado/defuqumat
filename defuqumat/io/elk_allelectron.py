@@ -515,6 +515,8 @@ def all_electron_state(result, calculation, template, core_region="auto", onecen
 def write_elk_state_from(directory, result, calculation, template, core_region="auto",
                          onecentre: bool = True) -> Path:
     """Write ``directory/STATE.OUT`` from a PAW state, on ``template``'s meshes."""
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(getattr(calculation, "system", None), "write_elk_state_from")
     from defuqumat.io.elk_write import write_elk_state
 
     state, _ = all_electron_state(result, calculation, template, core_region=core_region,

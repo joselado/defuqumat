@@ -396,6 +396,8 @@ def run_realtime(system, pseudos, density, pulse: Pulse, *, dt: float = 0.1,
             fixed-density solve and ``v_scf`` are built with; with ``'hxc'``
             the propagation then updates it in time (I99, ``nspin = 1``).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_realtime")
     kset, rotations, group = _kset(system, pulse, kpoints, grid, little_group)
     calc, states, weights, v_scf, ddd_paw = _occupied_states(
         system, pseudos, density, kset, nbnd=nbnd, conv_thr=conv_thr,
@@ -432,6 +434,8 @@ def run_realtime_dielectric(system, pseudos, density, *, direction=(1.0, 0.0, 0.
     ``'hxc'`` the result is ``eps_M`` with local fields, the applied field
     being the whole macroscopic one. ``ns`` is :func:`run_realtime`'s.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_realtime_dielectric")
     eta = float(broadening) * EV_TO_HA
     if frequencies is None:
         frequencies = np.linspace(0.0, float(window), int(nw))
@@ -485,6 +489,8 @@ def run_hhg(system, pseudos, density, pulse: Pulse, *, dt: float = 0.1,
     the sample (arXiv:1705.10707). The run itself is on the result as
     ``.realtime``.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_hhg")
     omega = getattr(pulse, "omega", None)
     if omega is None:
         raise ValueError("run_hhg needs a pulse with a carrier frequency (omega)")
@@ -551,6 +557,9 @@ def run_harmonic_orders(system, pseudos, density, *, frequency: float,
     gauge's mesh artefact, as :func:`run_nonlinear_spectrum` does (I102).
     """
     _warn_about_the_gauge_artefact(potential, order)
+    # After the warning, which reads nothing of the system (I102).
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_harmonic_orders")
     omega = float(frequency) * EV_TO_HA
     eta = float(broadening) * EV_TO_HA
     unit = np.asarray(direction, dtype=float)
@@ -670,6 +679,8 @@ def run_third_harmonic(system, pseudos, density, *, frequency: float,
     with it ``chi_xxyy``. One frequency per pair of runs: a spectrum is the
     frequency-domain hierarchy's job (``notes/HARMONICS-NEXT.md``).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_third_harmonic")
     options = dict(frequency=frequency, broadening=broadening, eta_t=eta_t,
                    steps_per_period=steps_per_period, kpoints=kpoints, grid=grid,
                    little_group=little_group, nbnd=nbnd, conv_thr=conv_thr,
@@ -802,6 +813,9 @@ def run_nonlinear_spectrum(system, pseudos, density, *, frequencies, broadening:
     from defuqumat.realtime.hierarchy import hierarchy_orders, hierarchy_self_consistent
 
     _warn_about_the_gauge_artefact(potential, order)
+    # After the warning, which reads nothing of the system (I102).
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_nonlinear_spectrum")
     if getattr(system, "efield", None) is not None:
         # The real-time route runs a saw-tooth ground state at a frozen
         # potential (notes/incompat/I101.md); the frequency-domain hierarchy is

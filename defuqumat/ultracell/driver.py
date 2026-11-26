@@ -1190,6 +1190,8 @@ def run_ultracell(
     Converge the unit cell tighter than the ultracell, and read a null against
     the pair rather than against machine precision.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_ultracell")
     started = time.time()
     if int(max_iterations) < 1:
         raise ValueError('max_iterations must be at least 1')

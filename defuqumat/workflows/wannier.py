@@ -333,6 +333,8 @@ def run_wannier(
             rebuilt from the density.
         conv_thr: the fixed-density solve's threshold.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_wannier")
     from defuqumat.solvers.davidson import resolve_degeneracy_tol
     from defuqumat.wannier.engine import EngineOptions, absolute_u_opt, kmesh_get, run_engine
     from defuqumat.wannier.interpolation import wannier_hamiltonian, ws_distance_shifts

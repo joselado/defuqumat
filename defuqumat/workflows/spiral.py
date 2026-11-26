@@ -295,6 +295,8 @@ def run_spiral_scan(
             (``notes/GPU-MEMORY-NEXT.md`` item 20). ``Calculator.get_spiral_scan``
             passes its own.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_spiral_scan")
     wavevectors = np.asarray(wavevectors, dtype=float).reshape(-1, 3)
     if not system.spiral:
         raise ValueError(
@@ -609,6 +611,8 @@ def relax_spiral_q(
             that does not move, so it costs nothing and saves several SCF
             iterations a step.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "relax_spiral_q")
     if not system.spiral:
         raise ValueError(
             "relax_spiral_q needs a system with spiral_q set: it is the "

@@ -480,6 +480,16 @@ def run_dos(
         # wrong ones. The pair has to be decided once: see
         # :func:`~defuqumat.workflows.nscf.denser_grid`.
         symmetries = system.symmetry_group(nosym=system.nosym)
+        if symmetries.spin_flip:
+            # A corner reached through an operation that swaps the spins
+            # carries the *other* channel's eigenvalues, and a tetrahedron is
+            # not linear in its corners, so neither channel nor their sum
+            # would be right.
+            raise NotImplementedError(
+                f"the tetrahedron DOS ('{scheme}') is not implemented with "
+                "use_spinflip = .true.: a corner mapped by an operation that "
+                "swaps the spins needs the other channel's eigenvalues. Use a "
+                "smearing scheme, or use_spinflip = .false.")
         tetrahedra = tetrahedra_for(scheme, nscf.kpoints, symmetries,
                                     system.cell, system.grid_symmetry())
         degauss = 0.0
@@ -499,4 +509,28 @@ def run_dos(
         fermi_energy_up=nscf.fermi_energy_up,
         fermi_energy_down=nscf.fermi_energy_down,
     )
+    if system.nspin == 2 and system.symmetry_group(nosym=system.nosym).spin_flip:
+        dos = _spin_flip_channels(dos)
     return dos, nscf
+
+
+def _spin_flip_channels(dos: DensityOfStates) -> DensityOfStates:
+    """The two channels of a DOS whose k-set was reduced with spin flips.
+
+    On that wedge one channel's sum is not its zone sum: an operation that
+    swaps the spins carries the up state at ``k`` onto the down state at
+    ``S k``, so the weight of a wedge point stands for up *and* down states of
+    its star. The same operation maps the whole up spectrum onto the whole
+    down spectrum, so the two zone-summed channels are equal, each half the
+    total -- which is exact on any k-set that represents the zone and is what
+    is returned. The total is unchanged by construction.
+    """
+    import dataclasses
+
+    half_dos = 0.5 * np.sum(dos.dos_by_spin, axis=0)
+    half_integrated = 0.5 * np.sum(np.asarray(dos.integrated).reshape(2, -1), axis=0)
+    return dataclasses.replace(
+        dos,
+        dos=np.stack([half_dos, half_dos]),
+        integrated=np.stack([half_integrated, half_integrated]),
+    )

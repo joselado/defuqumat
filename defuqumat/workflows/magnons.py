@@ -325,6 +325,8 @@ def run_spin_susceptibility(
             Hubbard channel, whose moment and field are read off it (I61,
             :func:`~defuqumat.tddft.spinchi0.hubbard_pairs`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_spin_susceptibility")
     from defuqumat.scf.driver import Calculation
 
     frequencies = np.atleast_1d(np.asarray(frequencies, dtype=float))
@@ -558,6 +560,8 @@ def run_magnon_dispersion(
     ``kpoints`` rather than a second one built beside it
     (:func:`~defuqumat.workflows.nscf.threaded_calculation`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_magnon_dispersion")
     from defuqumat.scf.driver import Calculation
 
     # The caller's own calculation, when handed one, is used on its own k-set or

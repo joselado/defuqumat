@@ -387,6 +387,8 @@ how well a Heisenberg model describes the energy surface.
 - **Collinear magnetism**, with one Fermi level or with two. You get two when
   `tot_magnetization` fixes the moment. A compensated magnet with sublattices
   related by a rotation, an altermagnet, can be written with one species.
+  `use_spinflip` keeps the operations that swap the two spin channels, as in
+  `pw.x`, which saves k-points in an altermagnet.
   `nspin = 2`, notebook [07](notebooks/07_spin_polarization.ipynb).
 - **Magnetism as a vector**,
   $\mathbf m(\mathbf r) = \sum_{n\mathbf k} f_{n\mathbf k}\,\psi^\dagger_{n\mathbf k}\,\boldsymbol\sigma\,\psi_{n\mathbf k}$,
@@ -804,6 +806,7 @@ task of the other code that it refers to.
 | **Total energy**, self-consistent and term by term | `calc.get_scf()` | ✓ | ✓ |
 | **A mixing mode for hard cells**: it chooses the preconditioner and checks every step | `get_scf(mixing_mode='robust')` | | |
 | **Band structure** | `calc.get_bands()` | ✓ | ✓ |
+| **The collinear group with spin flips**: operations that swap the two spin channels, which save k-points in an altermagnet | `qe={'control': {'use_spinflip': True}}` | ✓ | ✓ |
 | **Density of states** | `calc.get_dos()` | ✓ | ✓ |
 | **Projected density of states**, by atom, $l$, $m$ and $j$ | `calc.get_pdos()` | ✓ | (✓)¹ |
 | **Density of states without bands**, by the kernel polynomial method: total, spin-resolved, projected, local and unfolded to a primitive cell | `calc.get_kpm_dos()`, `calc.get_kpm_pdos()`, `calc.get_kpm_ldos()`, `calc.get_kpm_unfolded()` | | |

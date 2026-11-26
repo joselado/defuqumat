@@ -192,6 +192,8 @@ def run_magnetic_bands(system, pseudos, scf=None, *, flux=(1, 1), kmesh=(2, 2), 
             ``'keep'`` (the Davidson values as they stand, with ``unsettled`` saying so: for
             measuring a preconditioner, never for a result).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_magnetic_bands")
     import jax.numpy as jnp
 
     from defuqumat.solvers.davidson import davidson_eigensolver_all

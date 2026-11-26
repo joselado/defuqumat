@@ -773,6 +773,8 @@ def write_qe_save(directory, result, calculation, *, gamma_only: bool | None = N
     on more than one FFT rank, which reads the coefficients in another order
     (:mod:`defuqumat.io.qe_gvectors`). Neither says anything when it happens.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(getattr(calculation, "system", None), "write_qe_save")
     from defuqumat.io.qe_gvectors import qe_gvector_order
 
     system = calculation.system

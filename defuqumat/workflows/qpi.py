@@ -130,6 +130,8 @@ def run_qpi(
 
     Returns a :class:`~defuqumat.stm.qpi.QPI`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_qpi")
     refuse_an_ultracell_result(result, "a QPI map", "the ordinary run")
     _refuse_what_has_no_fermi_level(system, result)
     readers = tuple(readers)
@@ -389,6 +391,8 @@ def qpi_bands(system, pseudos, result, *, grid=None, shift=None, kpoints=None,
     ground state under a field or a constrained moment was re-solved under the
     input field before (audit 2026-11-15, size not measured).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "qpi_bands")
     states = whole_grid_states(system, pseudos, result, grid=grid, shift=shift,
                                kpoints=kpoints, nbnd=nbnd, conv_thr=conv_thr,
                                k_batch=k_batch, calculation=calculation, what="QPI")

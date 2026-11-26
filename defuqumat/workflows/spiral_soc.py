@@ -198,6 +198,8 @@ def spiral_spin_orbit_energy(
     ``calculation`` is the spiral's own, used rather than a second one built
     beside it (``notes/GPU-MEMORY-NEXT.md`` item 20); ``k_batch`` is then its.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "spiral_spin_orbit_energy")
     from defuqumat.forces.energy import reject_single_band_side
     from defuqumat.workflows.anisotropy import (
         _first_order_operator,

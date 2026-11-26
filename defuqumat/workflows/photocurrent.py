@@ -88,6 +88,8 @@ def run_shift_current(
     The remaining arguments are
     :func:`~defuqumat.response.photocurrent.shift_current`'s.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_shift_current")
     from defuqumat.scf.driver import Calculation
 
     # The caller's own calculation, when handed one, is used on its own k-set or

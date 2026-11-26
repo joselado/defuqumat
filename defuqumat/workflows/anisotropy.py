@@ -575,6 +575,8 @@ def run_force_theorem(
     only real bug (:func:`_with_quantization_axis`), so it is an option rather
     than something only a test can reach by calling internals.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_force_theorem")
     _refuse_single_band_side(system)
     return _force_theorem(
         system, pseudos, density, direction, nbnd, conv_thr, k_batch, ef_0,
@@ -787,6 +789,8 @@ def run_anisotropy(
     nothing else -- which is the whole reason the difference of two numbers of
     order 100 Ry can be trusted in its eighth decimal.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_anisotropy")
     _refuse_single_band_side(system)
     directions = _direction_set(system, directions)
 
@@ -1360,6 +1364,8 @@ def frozen_expectation(
     with the rest of :func:`_refuse_system`: its one-centre terms carry
     ``soc_scale`` too (``build_paw``'s small component) and are not in ``E1``.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "frozen_expectation")
     _refuse_single_band_side(
         system, "the first-order spin-orbit term",
         "the answer is an expectation value of about 1e-6 Ry with an "
@@ -1539,6 +1545,8 @@ def run_torque(
     angle; any other wedge is refused (:func:`_require_a_whole_grid_for_a_torque`,
     :func:`_require_nosym_to_turn`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_torque")
     _refuse_single_band_side(system)
     from defuqumat.forces.torque import band_energy_at_angle, torque_at_angle
 
@@ -1794,6 +1802,8 @@ def run_orientation_torque(
     measured against the whole grid on ultrasoft cells only
     (:func:`_require_nosym_to_turn`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_orientation_torque")
     _refuse_single_band_side(system)
     return _orientation_torque(
         system, pseudos, density, rotation, nbnd, conv_thr, k_batch, soc_scale,
@@ -2079,6 +2089,8 @@ def relax_orientation(
     (P60 measured the entropy at 55 per cent of the band energy's slope on
     tetragonal cobalt at ``degauss = 0.02``).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "relax_orientation")
     _refuse_single_band_side(
         system, "an orientation relaxation",
         "the torque it follows is a derivative of the band energy its "
@@ -2526,6 +2538,8 @@ def run_relaxed_anisotropy(
     energies come out nearly equal (audit 2026-11-20c #24).
     :func:`run_relaxed_direction` takes a directory, one per direction.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_relaxed_anisotropy")
     directions = _direction_set(system, directions)
     if len(directions) > 1 and options.get("checkpoint_dir") is not None:
         raise ValueError(

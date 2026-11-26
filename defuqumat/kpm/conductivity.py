@@ -728,6 +728,8 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
         ns, tau, becsum, field, field_scale: the rest of the converged state.
         calculation: the SCF's own.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_kpm_conductivity")
     from defuqumat.kpm.bounds import EDGE_MARGIN, LANCZOS_STEPS
     from defuqumat.kpm.bounds import spectral_interval
     from defuqumat.kpm.dos import kpm_setup

@@ -191,6 +191,14 @@ class System(eqx.Module):
     #: moments in its fixed subspace (I78). Not a ``pw.x`` keyword; set it with
     #: :meth:`with_turning_moments`, which rebuilds the k-points.
     turning_moments: bool = eqx.field(static=True, default=False)
+    #: ``use_spinflip`` (``&control``, ``pw.x``'s spelling): in a collinear
+    #: run, keep the operations that are symmetries only together with
+    #: swapping the two spin channels (QE's ``colin_mag = 2``), marked in
+    #: :attr:`~defuqumat.system.symmetry.Symmetries.spin_flipped`. Off by
+    #: default, as in ``pw.x``; read only at ``nspin = 2``. What it buys is
+    #: k-points on an altermagnet, and nothing on a cell whose sublattices are
+    #: related by a translation.
+    spin_flip: bool = eqx.field(static=True, default=False)
     #: ``tstress`` (``&control``): compute the stress tensor once the SCF has
     #: converged. It is a property of the *run* rather than of the system, and
     #: it lives here for the same reason :attr:`calculation` does -- this is the
@@ -884,7 +892,8 @@ class System(eqx.Module):
         elif nspin == 2:
             symmetries = collinear_symmetries(
                 self.cell, self.structure, symmetries, moments,
-                fields=self.atomic_b_field,
+                fields=self.atomic_b_field, spin_flip=self.spin_flip,
+                uniform_field=_uniform_z(self.b_field),
             )
         if getattr(self, "turning_moments", False):
             # The same filter :meth:`symmetry_group` applies, or the k-set and
@@ -1013,7 +1022,8 @@ class System(eqx.Module):
             # same one on a z-only vector -- see :func:`collinear_symmetries`.
             symmetries = collinear_symmetries(
                 self.cell, self.structure, symmetries, self.local_moments,
-                fields=self.atomic_b_field,
+                fields=self.atomic_b_field, spin_flip=self.spin_flip,
+                uniform_field=_uniform_z(self.b_field),
             )
         if getattr(self, "turning_moments", False):
             symmetries = orientation_free_symmetries(symmetries)
@@ -1054,6 +1064,12 @@ def axial_vectors(moments, atomic_b_field=(), b_field=(0.0, 0.0, 0.0)):
     if np.any(uniform != 0.0):
         vectors.append(np.tile(uniform, (len(moments), 1)))
     return vectors[0] if len(vectors) == 1 else tuple(vectors)
+
+
+def _uniform_z(b_field) -> float:
+    """The ``z`` component of a uniform ``B_field(3)``, the collinear axis."""
+    values = np.asarray(b_field, dtype=float).reshape(-1)
+    return float(values[2]) if values.size >= 3 else 0.0
 
 
 def is_magnetic(nspin: int, moments, fields=(), uniform=(0.0, 0.0, 0.0)) -> bool:
@@ -1459,6 +1475,25 @@ def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> Sys
     # no ``-k = k`` (``magnetic_sym`` in ``setup.f90``) -- then symmetry, then
     # k-points.
     nosym = _logical(pwin.get("system", "nosym", False))
+    # ``use_spinflip`` is a ``&control`` switch in ``pw.x``
+    # (``input_parameters.f90:208``), read by ``input.f90`` at ``nspin = 2``
+    # only; elsewhere it has no effect there and none here.
+    spin_flip = nspin == 2 and _logical(pwin.get("control", "use_spinflip", False))
+    if _logical(pwin.get("control", "symmetry_with_labels", False)):
+        # ``pw.x`` then compares species by ``chem_symb`` (the label cut at its
+        # first digit), so ``Ni1`` and ``Ni2`` can be mapped onto each other.
+        # Here a symmetry maps a species onto itself only, and every
+        # per-species symmetriser (``becsum``, the Hubbard slots) is built on
+        # that; the group is a subgroup of ``pw.x``'s, so the result is the
+        # same at the cost of k-points, and the run says so.
+        warnings.warn(
+            "symmetry_with_labels = .true. is not implemented: each species "
+            "label is its own species for the symmetry search, so the group "
+            "can be smaller than pw.x's and the k-set larger. To keep the "
+            "operations between two sublattices of one element, give them one "
+            "species and their moments with a STARTING_MOMENTS card",
+            stacklevel=_stacklevel_outside_package(),
+        )
     efield = _efield(pwin)
     berry_field = _berry_field(pwin)
     if berry_field is not None and _is_automatic(pwin):
@@ -1533,7 +1568,9 @@ def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> Sys
         # The ``LOCAL_MAGNETIC_FIELDS`` card labels the sites as the moments do
         # (see :func:`collinear_symmetries`).
         symmetries = collinear_symmetries(
-            cell, structure, symmetries, moments, fields=atomic_fields
+            cell, structure, symmetries, moments, fields=atomic_fields,
+            spin_flip=spin_flip,
+            uniform_field=_uniform_z(pwin.indexed("system", "b_field", 3)),
         )
     rotations = None if nosym else symmetries.rotation_array()
     kpoints = _build_kpoints(
@@ -1621,6 +1658,7 @@ def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> Sys
         tot_magnetization=_tot_magnetization(pwin),
         starting_moments=starting_moments,
         nosym=nosym,
+        spin_flip=spin_flip,
         nosource=nosource,
         noncollinear_gga=noncollinear_gga,
         noinv=noinv,

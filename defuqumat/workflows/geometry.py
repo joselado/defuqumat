@@ -91,6 +91,8 @@ def run_quantum_metric(
         k_batch: the chunk of the walk over k.
         calculation: the SCF's own, reused rather than rebuilt.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_quantum_metric")
     if method == "overlap":
         return _by_overlaps(system, pseudos, density, divisions=divisions,
                             becsum=becsum, ns=ns, tau=tau, field=field,

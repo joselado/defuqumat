@@ -95,6 +95,8 @@ def run_orbital_magnetization(
         -- ``lc`` and ``ic`` as ``pw.x`` splits them, ``total``, and the
         diagnostics.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_orbital_magnetization")
     if system.nspin == 2:
         raise NotImplementedError(
             "an orbital magnetization of a collinear spin-polarized run is not "

@@ -185,6 +185,8 @@ def piezoelectric_kmesh_ladder(
     make each rung's answer depend on the rung below it, which is the one thing
     a convergence test must not do.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "piezoelectric_kmesh_ladder")
     meshes = tuple(int(mesh) for mesh in meshes)
     if not meshes:
         raise ValueError("a ladder needs at least one mesh")
