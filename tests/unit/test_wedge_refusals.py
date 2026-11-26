@@ -113,8 +113,9 @@ def test_a_spinor_wedge_without_a_moment_is_completed_for_the_spectrum_on_norm_c
     system = selenium.system
     assert system.noncolin and system.nspin_mag == 1 and system.kpoints.nk == 7
     assert _refuse_a_reduced_k_set(system, selenium.pseudos).order == 12
-    with pytest.raises(NotImplementedError, match="no datasets given to tell"):
-        _refuse_a_reduced_k_set(system)
+    for missing in ((), None):
+        with pytest.raises(NotImplementedError, match="no datasets given to tell"):
+            _refuse_a_reduced_k_set(system, missing)
 
     platinum = _calculation((CASES / "pt-soc.in").read_text())
     spinor = platinum.system

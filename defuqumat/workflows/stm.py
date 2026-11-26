@@ -643,10 +643,9 @@ def _refuse_a_reduced_k_set(system, pseudos=None):
 
     spinor = bool(getattr(system, "noncolin", False))
     without_a_moment = spinor and int(getattr(system, "nspin_mag", 1)) != 4
-    norm_conserving = pseudos is not None and all(
-        getattr(p, "augmentation", None) is None and getattr(p, "paw", None) is None
-        for p in pseudos)
-    if is_reduced(system.kpoints) and without_a_moment and not norm_conserving:
+    if is_reduced(system.kpoints) and without_a_moment and not (
+            # read as ``_augmentation_radius`` reads them; an empty tuple tells nothing
+            pseudos and all(p.augmentation is None and p.paw is None for p in pseudos)):
         raise NotImplementedError(
             "a tunnelling spectrum on a symmetry-reduced k-set of a spinor run "
             "without a moment is measured for norm-conserving datasets (bcc Nb, "

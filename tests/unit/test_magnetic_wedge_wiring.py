@@ -25,7 +25,8 @@ no band solve:
   invariant, with ``m`` an axial vector that time reversal reverses: that is the
   check, with the explicit average beside it.
 
-Each test is a few seconds; the whole file holds three small cells.
+Each test is a few seconds (SHG about 12 s with a cold compilation cache); the
+whole file builds two small cells, selenium and nickel, and runs no SCF.
 """
 
 from __future__ import annotations

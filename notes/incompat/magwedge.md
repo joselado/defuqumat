@@ -239,8 +239,9 @@ chain, three energies at `E_F - 0.04`, `E_F`, `E_F + 0.04` Ry, `nbnd = 12`, both
 `conv_thr = 1e-12`: the up channel **3.5e-9** and the down channel **2.8e-9** of their own
 largest values (1.9e-3 and 2.5e-3, different because the field polarizes the chain). The tip
 alone, with no average over its images, is 0.97 and 0.63 off. Harness `sts_col.py`, log
-`sts-h3-col.log`. `_refuse_a_reduced_k_set` now takes a collinear wedge; it still refuses a
-non-magnetic spinor wedge.
+`sts-h3-col.log`. `_refuse_a_reduced_k_set` now takes a collinear wedge. A non-magnetic spinor
+wedge it refused on this branch; the fix round lifted that for norm-conserving datasets
+("Verification").
 
 ## What still refuses a magnetic wedge, and why
 
@@ -315,8 +316,9 @@ chain). Bounds 1e-6 on each tensor (1e-5 and 1e-4 on the Hall parts, 1e-8 on the
 1e-4 on the transverse spin channels), against measured figures two orders below.
 
 The fix round added, fast: `tests/unit/test_magnetic_wedge_wiring.py` (four tests, the
-conductivity, SHG, the shift current and STS through their entry points, 1 to 4 s each, about
-12 s for the file), and in `test_wedge_refusals.py` the SHG explicit sum on AlAs `-4 2'm'` and
+conductivity, SHG, the shift current and STS through their entry points; SHG is 11.7 s with a
+cold compilation cache and 3.6 to 8.4 s with a warm one, the others 1 to 4 s, the Se fixture's
+build about 3 s of that), and in `test_wedge_refusals.py` the SHG explicit sum on AlAs `-4 2'm'` and
 `test_a_spinor_wedge_without_a_moment_is_completed_for_the_spectrum_on_norm_conserving_datasets_only`
 (the remaining STS guard fired on `pt-soc.in` with and without the datasets, Se passing). Run
 under the 4 GB cap: the seven files of the mutation table, 118 passed unmutated
@@ -355,16 +357,20 @@ Hall part is relative to its own largest element. One run each on this workstati
 | the same at 3x3x3 (`hcpni-x-333-cond.log`, `-sts.log`) | 8 (4) | 8 of 27 | conductivity, `nbnd = 42` (cut gap 0.14 Ry) | `sigma` 6.9e-9, Hall 6.8e-7; `yz` -138.5294 S/cm on both | as unitary: Hall **1.000**; anti-unitary dropped: **0.28** (not a null here) |
 | the same | | | STS, `n`, `m_x`, `m_y`, `m_z` | 1.8e-9, 3.1e-9, 8.4e-7, 2.6e-7 | unitary half only: charge **0.13**; not turned back: `m_y` 3.2, `m_z` 4.4; no time-reversal sign: `m_x` 0.97 |
 | hcp Ni, moment along `c`, 3x3x2 (`hcpni-z-sts.log`) | 24 (12) | 6 of 18 | STS, `n`, `m_x`, `m_y`, `m_z` | 2.4e-9, 1.4e-6, 1.0e-6, 1.0e-8 | not turned back: `m_x`, `m_y` **1.000**; turned by `R` instead of `R^T`: 0.55, 0.47 |
-| PAW tetragonal Ni (`ni-tetragonal-relaxed-mae-paw.in`, `Ni.rel-pbe-spn-kjpaw_psl`), 40/320 Ry, moment along [110], 2x2x2, `becsum` passed (`paw.py`, `paw-becsum.log`) | 8 (4) | 6 of 8 | conductivity, `nbnd = 28` (cut gap 3.6e-2 Ry) | `sigma` 6.9e-10, Hall 1.8e-8; curvature route 1.2e-8; `xz` 129.484 S/cm on both | as unitary: Hall **1.000** |
+| PAW tetragonal Ni (`ni-tetragonal-relaxed-mae-paw.in`, `Ni.rel-pbe-spn-kjpaw_psl`), 40/320 Ry, moment along [110], 3x3x2 (`paw.py`, `paw-smoke.log`) | 8 (4) | 8 of 18 | conductivity, `nbnd = 40` (cut gap 3.6e-2 Ry) | `sigma` 2.7e-9, Hall 2.1e-8; curvature route 1.6e-7; `xz` -151.6533 S/cm on both | as unitary: Hall **1.000** |
 | AlAs, the field (0.05 Ry) and the starting moment along [111], 4x4x4 (`ins111.py`, `alas-111.log`) | 6 (3), `3m'` | 16 of 64 | conductivity, metric, SHG; `nbnd = 16` (cut gap 2.2e-3 Ry) | 4.5e-9 (Hall 3.2e-6), 8.0e-10, 5.7e-8 (the `Td`-forbidden components 1.1e-6) | conductivity as unitary: Hall **1.000**; SHG old real part per k-point 3.6e-2 (`Td`-forbidden **0.71**), `A + i B` over every operation 0.58 |
 | bcc Nb, `Nb.rel-pbe-nc-sg15`, 30 Ry, no moment, smeared, 4x4x4 (`sts_spinor.py nb`, `sts-nb.log`) | 96 (48) | 8 of 64 | STS, charge (`nbnd = 22`) | **1.1e-9** | the tip alone **0.93**; the first half of the images 1.3e-9 (a null on this cell) |
 | trigonal Se, `Se.rel-pbe-nc-sg15`, 20 Ry, no moment, 3x3x3 (`sts_spinor.py se`, `sts-se.log`) | 12 (6) | 7 of 27 | STS, charge (`nbnd = 30`) | **3.2e-8** | the tip alone **0.74**; the first half of the images 0.49 |
 
 PAW at 75/480 Ry: Triton job 21885313, pending.
 
-The 3x3x2 PAW run (`paw-smoke.log`, 8 of 18 points, `sigma` 2.7e-9 and Hall 2.1e-8) was taken
-before the harness passed `becsum`, so it measures the completion with the one-centre terms of the
-velocity left out; the 2x2x2 run above has them. A nosym SCF against the symmetric one at the same
+The 40/320 Ry label of the PAW row is the one the verifier's commit (66736963) and its
+`paw.sbatch` give for `paw-smoke.log`. A second PAW run, 2x2x2 (`paw-becsum.log`, 6 of 8 points,
+`nbnd = 28`), agrees as well, `sigma` 6.9e-10, Hall 1.8e-8, curvature route 1.2e-8, as unitary
+Hall 1.000; its cutoffs are not in its log, and its total energy (-424.722 Ry against -428.586 Ry
+at 3x3x2) suggests a lower pair than 40/320. Both runs pass the SCF's `becsum` to the velocity;
+the commit that added `paw-becsum.log` (4e8cdd09) only added a print and an assert that it is
+not empty. A nosym SCF against the symmetric one at the same
 FFT box agrees to 2.2e-11 Ry on fcc Ni along z and 3.1e-11 Ry on hcp Ni along `c` at 35 Ry
 (`scf-pair-ni-z.log`, `scf-pair3-35.log`), so the symmetric SCF the wedge arm starts from is the same state as the
 nosym one.
@@ -427,7 +433,8 @@ setup and call in the mutated run; the first test of the Se fixture carries its 
 | `sts-trev`, `sts-det`, `sts-RT` | the time-reversal sign, `det(R)`, `R` for `R^T` in the turn-back | `::test_the_spectrum_on_a_magnetic_wedge_is_a_field_the_magnetic_group_leaves_invariant`; the explicit-sum test | covariance of `m` | 1.4 s; 0.6 s |
 | `optin-off` (`wedge.py`) | the `magnetic=True` opt-in ignored | `test_wedge_refusals.py::test_a_magnetic_wedge_is_refused_by_every_consumer_not_measured_on_one[transport]` and `[unlifted caller]` | does not raise | 0.5 s |
 
-The last four were caught before the fix round too, by the explicit-sum and refusal tests; they
+The last five (`shg-magnetic-false`, `sts-trev`, `sts-det`, `sts-RT`, `optin-off`) were caught
+before the fix round too, by the explicit-sum and refusal tests; they
 are listed because moving the SHG check off nickel could have lost a kill, and it did not. No
 mutation of the list is left that a fast test cannot catch. Not in the list and not testable: the
 transpose on the Drude sum (`conductivity.py:750`), since the per-k plasma tensor is symmetric and
@@ -449,5 +456,7 @@ its transpose is itself.
   energies are 6.66e-5 Ry apart, the same with and without a moment (`scf-pair-hcpni-z.log`,
   `scf-pair2.log`). At 35 Ry both boxes are (18, 18, 30) and the energies agree to 3.1e-11 Ry
   (`scf-pair3-35.log`). So a check of a symmetric run against a nosym one on such a cell needs
-  equal boxes; the hcp conductivity against a nosym SCF at 40 Ry is 1.9e-4 apart for that reason
-  alone (`nosym-arm.log`), where the wedge against the whole grid from one density is 6.9e-9.
+  equal boxes. The hcp conductivity (moment along `a`, 3x3x3) against a nosym SCF at 40 Ry is
+  1.9e-4 apart (`nosym-arm.log`), where the wedge against the whole grid from one density is
+  6.9e-9; the different boxes are the likely reason, but equal boxes were measured for the energy
+  only, not for the conductivity.
