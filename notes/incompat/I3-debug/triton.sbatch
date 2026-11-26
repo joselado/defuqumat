@@ -14,16 +14,23 @@
 #           soc     fd    atom 0 along z, then x; h = 0.01, then 0.005; the raw
 #                         forces and the energy curvature; then the z row at
 #                         h = 0.01 with nbnd = 40 (36 atomic spinor orbitals)
+#   task 3  scalar-lda both  the input_dft = 'PZ' anomaly at the committed 20/160
+#                         Ry, with nbnd = 22 (the start that does not lock,
+#                         OPEN.md Part XXXIII item 1): fd along z and x at
+#                         h = 0.01 with the energy curvature beside it, then
+#                         dfpt at tr2 = 1e-14 with S_x and S_z. About 10 min,
+#                         below the 15 to 20 min of the rule, asked for as its own
+#                         task by the coordinator.
 #
-# The arm with input_dft = 'PZ' is left out: at 12/96 Ry its DFPT matrix is not
-# translation invariant (S_x = -1.4 Ry/bohr^2, scalar and spinor alike), so it
-# cannot tell the gradient correction from the spin-orbit coupling
+# The PZ arm is not a control of the spin-orbit question: at 12/96 Ry its DFPT
+# matrix is not translation invariant (S_x = -1.4 Ry/bohr^2, scalar and spinor
+# alike) and its z forces disagree with its energy curvature
 # (notes/incompat/I3-debug/smoke/smoke-soclda-12b.log and
-# smoke-scalarlda-12-nb22.log).
+# smoke-scalarlda-12-nb22.log). Task 3 asks whether that survives 20/160.
 #
 # Not submitted by any tool here (CLAUDE.local.md): by hand, after `sbatch --test-only`.
 #
-#   sbatch --partition=batch-csl --array=0-2 notes/incompat/I3-debug/triton.sbatch
+#   sbatch --partition=batch-csl --array=0-3 notes/incompat/I3-debug/triton.sbatch
 #
 # Sizes, from the smoke runs of 2026-11-26 on the workstation (4 threads, the
 # harness itself, the logs in smoke/) and the October D22 timings of the same cell:
@@ -69,4 +76,5 @@ case "$SLURM_ARRAY_TASK_ID" in
      run scalar fd "$J-scalar-fd-nbnd22.json" --dirs z --h 0.01 --nbnd 22
      run soc fd "$J-soc-fd.json" --dirs z,x --h 0.01,0.005
      run soc fd "$J-soc-fd-nbnd40.json" --dirs z --h 0.01 --nbnd 40 ;;
+  3) run scalar-lda both "$J-scalar-lda.json" --tr2 1e-14 --h 0.01 --dirs z,x --nbnd 22 ;;
 esac

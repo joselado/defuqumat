@@ -9928,3 +9928,57 @@ fits in 5 GB, and bisect on master where it fails here too. The second kind is t
 read, since the missing guard or message is a string to search for.
 
 **How to know it worked:** the 15 files pass at master on the machine where they failed.
+
+# Part XXXIII -- seen beside the I3 debug of the spinor phonon, 2026-11-27
+
+## 1. The first SCF of a symmetric cell at `nbnd = nocc` can converge to a state 45 mRy above the ground state, and says nothing **[open 2026-11-27, seen beside I3, measured on two runs of one cell]**
+
+**What was measured.** Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` with the
+scalar dataset `Bi.pbe-dn-rrkjus_psl.1.0.0.UPF`, `nspin = 1`, `occupations = 'fixed'`,
+4x4x1 (4 k-points in the wedge, `nsym = 24`), `conv_thr = 1e-14`, `memory_mode = 'speed'`,
+**at 12/96 Ry** (the input's 20/160 lowered for a smoke run), through the arms `scalar` and
+`scalar-lda` of `notes/incompat/I3-debug/harness.py`. The logs are in
+`notes/incompat/I3-debug/smoke/` (`lock-12.log`, `smoke-scalarlda-12.log`,
+`zero-scalarlda.log`, `smoke-scalarlda-12-nb22.log`).
+
+| functional | `nbnd` = `nocc` = 15 (the default) | `nbnd` 19 or 22 | difference |
+|---|---|---|---|
+| PBE (the dataset's) | -259.3604365474 Ry, 16 iterations | -259.4077281706 Ry (22), 13 iterations | **47.3 mRy** |
+| PZ (`input_dft = 'PZ'`) | -258.7721803314 Ry, 15 iterations | -258.8171676045 Ry (19 and 22), 12 iterations | **45.0 mRy** |
+
+The run at `nbnd = 15` reports `converged = True` with an estimated accuracy of 7.5e-16 Ry and
+prints no warning. The direct gap at the four k-points of the low state is 0.70 to 2.20 eV
+(PBE) and 0.70 to 2.23 eV (PZ), so the cut is not inside a multiplet. Atom 0 moved by 0.01 bohr along z (`nsym = 6`, the same 4
+k-points), seeded with the high state's density, converges at `nbnd = 15` to -258.8171597186
+Ry, which is the low state, so the high state lives at the symmetric geometry. The Gamma
+phonon loop on the PZ high state did not converge: `|ddv_scf|^2` reached 3.4e11 at pass 38
+and was stopped at pass 48.
+
+No lock was found in three other runs: the same scalar PBE cell at its own 20/160 Ry
+(-296.177402160556 Ry at `nbnd` 15 and 19 alike), and the spin-orbit arms (the
+fully-relativistic dataset, `nbnd` 30 against 40) at 12/96 Ry under PBE (-259.1702537661 Ry
+both) and PZ (-258.5720315918 Ry both).
+
+**What is not known.** Everything beyond these two runs. In particular whether a cell at its
+own cutoff locks, how often, and whether the mechanism below is the cause.
+
+**A reading of the code, not measured.** `Calculation.starting_wavefunctions` (`scf/driver.py`)
+diagonalises the Hamiltonian inside the span of the atomic orbitals and adds random vectors
+only when `nbnd` exceeds their number (`missing = nbnd - atomic.shape[-2]`). The scalar Bi file
+has three orbitals, 5d, 6s and 6p, so 18 for two atoms and no random vector at `nbnd = 15`;
+`nbnd` 19 and 22 add 1 and 4. If the lowest 15 states at some k include a symmetry sector that
+the atomic span does not reach, the Davidson corrections, which keep the sectors of the
+vectors they start from, would never generate it. `pw.x`'s default `starting_wfc =
+'atomic+random'` multiplies each atomic coefficient by `1 + 0.05 rr1 exp(2 pi i rr2)`, which
+breaks this. Part XXIII item 11 is the same lock for the states carried between relaxation
+steps, cured there with that factor (`workflows/relax.py`, `_randomized`); the first SCF was
+not changed.
+
+**What to do.** First measure: the same pair on the committed cells at their own cutoffs
+(the default against `nbnd` above the atomic count), to see how common the lock is. Then
+choose between the `atomic+random` factor on the first SCF's atomic span, which moves every
+iteration count by a little, and a cheaper detector, for instance a warning when a run at
+`nbnd = nocc` has no random vector in its start. The default is unchanged until then.
+
+**How to know it worked:** the 12/96 Ry cell above converges to -259.4077 Ry (PBE) and
+-258.8172 Ry (PZ) at the default `nbnd`, and a fast test pins the first of them.

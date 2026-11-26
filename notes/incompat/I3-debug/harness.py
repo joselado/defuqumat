@@ -24,10 +24,12 @@ Arms (all the committed cell, 20/160 Ry, 4x4x1, unless overridden):
 * ``scalar``: the same cell with ``Bi.pbe-dn-rrkjus_psl.1.0.0.UPF``, collinear
   ``nspin = 1`` (ultrasoft, PBE, core charge, vacuum; the control of the record);
 * ``soc-lda`` and ``scalar-lda``: ``soc`` and ``scalar`` with ``input_dft =
-  'PZ'`` (the gradient correction off, ``OPEN.md`` Part XXVIII item 2). Not
-  scheduled: at 12/96 Ry their DFPT matrix is not translation invariant at all
-  and their forces disagree with their energy along z
-  (``smoke/smoke-soclda-12b.log``, ``smoke/smoke-scalarlda-12-nb22.log``);
+  'PZ'`` (the gradient correction off, ``OPEN.md`` Part XXVIII item 2). Not a
+  control of the spin-orbit question: at 12/96 Ry their DFPT matrix is not
+  translation invariant at all and their forces disagree with their energy
+  along z (``smoke/smoke-soclda-12b.log``, ``smoke/smoke-scalarlda-12-nb22.log``).
+  ``scalar-lda`` at 20/160 with ``--nbnd 22`` is task 3 of the job, which asks
+  whether that survives the committed cutoff;
 * ``spinor-scalar``: the scalar file with ``noncolin = .true.`` and no
   ``lspinorb`` (the spinor identity on this cell; not scheduled).
 
