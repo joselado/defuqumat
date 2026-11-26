@@ -127,6 +127,9 @@ SHARED_OPTIONS = frozenset({
     # ``pw.x``'s) or 'flat'; this code's own knob, named here so that a
     # calculator can pin it (``PLAN.md`` P146).
     "mixing_fit",
+    # An extra stop condition on the change of ``becsum``, the PAW one-centre
+    # half that ``conv_thr`` does not see (``run_scf``); this code's own knob.
+    "becsum_conv_thr",
     # The gap in Ry below which two bands are one level, wherever a quantity
     # is built on 1/gap or on which bands form a block (the Kubo curvature,
     # the optical conductivity, the shift current and SHG, the transport
@@ -216,6 +219,7 @@ SCF_ONLY_OPTIONS = frozenset({
     "mixing_beta",
     "mixing_beta_mag",
     "mixing_fit",
+    "becsum_conv_thr",
     "mixing_ndim",
     "mixing_fixed_ns",
     "max_iterations",

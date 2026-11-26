@@ -8505,6 +8505,7 @@ def run_scf(
     mixing_fit: str | None = None,
     rotate_moments: bool = False,
     torque_conv_thr: float = 1.0e-8,
+    becsum_conv_thr: float | None = None,
     rotation_trust: float = 0.1,
     rotation_start: float = 1.0e-5,
     rotation_freeze_phase: bool = True,
@@ -8727,6 +8728,17 @@ def run_scf(
         david=david, projectors=projectors, memory_mode=memory_mode,
         band_batch=band_batch, band_precision=band_precision,
     )
+    if becsum_conv_thr is not None:
+        # The test reads ``becsum``, so a run with none would ignore it, and the
+        # residual solver's convergence measure has no such term.
+        if not any(getattr(p, "is_ultrasoft", False) for p in calculation.pseudos):
+            raise ValueError(
+                "becsum_conv_thr needs an ultrasoft or PAW dataset: it tests the "
+                "change of becsum, and a norm-conserving run has none")
+        if get_scf_solver(scf_solver) is not None:
+            raise NotImplementedError(
+                f"becsum_conv_thr is a test of the mixing loop; scf_solver = "
+                f"{scf_solver!r} does not carry it. Use scf_solver = 'mixing'")
     # A threshold the band side cannot deliver is refused rather than chased: in
     # single precision the SCF would stop at the floor and report convergence.
     switch_to = getattr(calculation, "switch_precision", None)
@@ -10222,6 +10234,18 @@ def run_scf(
             # it was asked to be: the constraining field is outside the density,
             # so ``dr2`` can fall below ``conv_thr`` while the field is still
             # being driven and the moment is still moving.
+            converged = False
+        if (converged and becsum_conv_thr is not None
+                and becsum_accuracy is not None
+                and becsum_accuracy >= becsum_conv_thr):
+            # ``becsum_conv_thr``: the PAW one-centre half that ``accuracy``
+            # does not see (``OPEN.md`` Y2), made a stop condition on request.
+            # ``becsum_accuracy`` is :func:`becsum_residual`'s norm of
+            # ``becsum_out - becsum_in`` over every augmented species, printed
+            # on the log line already; ``pw.x`` has no such test (its
+            # ``paw_ddot`` is commented out, ``scf_mod.f90:843``). Asked for by
+            # the Fe2S2 spiral project, where the energy still moved 0.3 mRy in
+            # the last step of a run converged at ``conv_thr = 1e-8``.
             converged = False
         if (converged and stepper is not None and orientation_torque is not None
                 and float(np.linalg.norm(acting_torque)) > torque_conv_thr):
