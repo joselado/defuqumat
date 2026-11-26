@@ -260,7 +260,7 @@ def quantum_metric(
     """
     _require_a_regime(calculation)
     system = calculation.system
-    wedge = wedge_group(system, quantity="the quantum metric")
+    wedge = wedge_group(system, quantity="the quantum metric", magnetic=True)
 
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:

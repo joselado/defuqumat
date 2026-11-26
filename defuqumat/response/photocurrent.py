@@ -756,7 +756,7 @@ def require_a_shift_current_regime(calculation) -> None:
     require_a_velocity_sum_regime(calculation)
 
 
-def require_a_velocity_sum_regime(calculation) -> None:
+def require_a_velocity_sum_regime(calculation, *, magnetic: bool = False) -> None:
     """The four refusals a *sum over velocity matrix elements* makes.
 
     Everything except the dataset, which is the one refusal that belongs to the
@@ -779,7 +779,7 @@ def require_a_velocity_sum_regime(calculation) -> None:
     # A symmetry-reduced k-set is completed by the group it was cut with
     # (:func:`wedge`); a set that group does not tile, and a magnetic group,
     # are still refused there.
-    wedge(calculation, "the shift current")
+    wedge(calculation, "the shift current", magnetic=magnetic)
     if calculation.is_hubbard:
         _require_a_checked_hubbard_velocity(calculation)
     scheme = str(getattr(calculation.system, "occupations", "fixed")).lower()
@@ -882,7 +882,7 @@ def _require_a_gap_at_the_filling(calculation, eigenvalues,
             )
 
 
-def wedge(calculation, quantity: str):
+def wedge(calculation, quantity: str, *, magnetic: bool = False):
     """The group that completes a velocity sum's wedge, or ``None`` on a whole grid.
 
     **Lifted from a refusal** that named a rank-3 point-group average as the
@@ -904,8 +904,16 @@ def wedge(calculation, quantity: str):
 
     So both go through the rotation alone, :meth:`~defuqumat.system.wedge.
     WedgeGroup.average` with no anti-unitary image.
+
+    **A magnetic group** (``magnetic=True``, passed by second-harmonic
+    generation only) is a different case for SHG, whose real part per k-point
+    is the average of ``k`` and ``-k`` only when pure time reversal is an
+    operation; :mod:`defuqumat.response.shg` keeps the real and imaginary parts
+    of its coefficients apart there. The shift current on a magnetic group is
+    refused: it needs a norm-conserving magnetic insulator to be measured on,
+    and none was.
     """
-    return wedge_group(calculation.system, quantity=quantity)
+    return wedge_group(calculation.system, quantity=quantity, magnetic=magnetic)
 
 
 def _kpoints_are_reduced(calculation) -> bool:

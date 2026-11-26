@@ -478,7 +478,8 @@ _TRIPLES = [(a, b, c) for a in range(3)
 
 
 def _chi_at_k(energies, energies_bare, velocity, filling, weight,
-              frequencies, eta, swidth, epsocc, time_reversed: bool = False):
+              frequencies, eta, swidth, epsocc, time_reversed: bool = False,
+              split: bool = False):
     """One k-point's contribution, ``(3, nw, 3, 3, 3)`` -- the three parts.
 
     Laid out in the two stages ``nonlinopt.f90`` uses, and for its reason: the
@@ -496,6 +497,15 @@ def _chi_at_k(energies, energies_bare, velocity, filling, weight,
     wedge cut with time reversal needs before its rotation average
     (:func:`~defuqumat.response.photocurrent.wedge`), and it leaves a whole
     grid's sum unchanged on a crystal with time reversal.
+
+    ``split`` is the same statement for a **magnetic** group, where pure time
+    reversal is not an operation and the partner of ``k`` under an anti-unitary
+    one is ``-R k``, which is not in the unitary orbit: the real part per
+    k-point would average ``k`` with a point the crystal does not relate to it.
+    It returns instead ``(2, 3, nw, 3, 3, 3)``, the term contracted with the
+    real parts of the coefficients and the term contracted with their imaginary
+    parts, ``A`` and ``B`` with ``chi = A + i B``; an anti-unitary image is then
+    ``A - i B``, rotated (:func:`_completed`).
     """
     r = dipole_matrix(energies_bare[None], velocity[:, None], swidth)[:, 0]
     delta = band_velocity_difference(energies_bare, velocity, swidth)
@@ -523,8 +533,18 @@ def _chi_at_k(energies, energies_bare, velocity, filling, weight,
     second = jnp.stack([  # the two that resonate at 2w
         jnp.stack([table[t][i] for t in _TRIPLES]) for i in (1, 3)
     ])
+    if split:
+        return jnp.stack([
+            _contracted(jnp.real(first), jnp.real(second), zv1, zv2, weight),
+            _contracted(jnp.imag(first), jnp.imag(second), zv1, zv2, weight),
+        ])
     if time_reversed:
         first, second = jnp.real(first), jnp.real(second)
+    return _contracted(first, second, zv1, zv2, weight)
+
+
+def _contracted(first, second, zv1, zv2, weight):
+    """The coefficients against the two resonances, ``(3, nw, 3, 3, 3)``."""
     at_omega = jnp.einsum("ptmn,wmn->ptw", first, zv1)
     at_two_omega = jnp.einsum("qtmn,wmn->qtw", second, zv2)
     parts = jnp.concatenate([
@@ -613,8 +633,13 @@ def second_harmonic(
     1095 pm/V on the same silicon cut at 12 bands.
     """
     require_an_shg_regime(calculation)
-    group = wedge(calculation, "second-harmonic generation")
-    time_reversed = group is not None and group.has_antiunitary
+    group = wedge(calculation, "second-harmonic generation", magnetic=True)
+    # A magnetic group's anti-unitary operations carry rotations of their own,
+    # so its wedge keeps the imaginary parts of the coefficients apart
+    # (``split``); a non-magnetic one, whose anti-unitary half is pure time
+    # reversal on the same rotations, takes the real part per k-point.
+    split = group is not None and _magnetic(group)
+    time_reversed = group is not None and group.has_antiunitary and not split
     _warn_about_the_grid(
         calculation, "the second-harmonic tensor chi^abc", _GRID_RESIDUE_SHG
     )
@@ -699,7 +724,7 @@ def second_harmonic(
             return _chi_at_k(
                 e_k[:bands], e0_k[:bands], v_k[:, :bands, :bands],
                 f_k[:bands], wk_k, frequencies, eta, degeneracy_tol,
-                OCCUPATION_TOL, time_reversed,
+                OCCUPATION_TOL, time_reversed, split,
             )
         return term
 
@@ -791,10 +816,36 @@ def second_harmonic(
 
 
 def _completed(parts, group):
-    """The three parts' ``(3, nw, 3, 3, 3)`` wedge sum averaged over its group."""
+    """The three parts' ``(3, nw, 3, 3, 3)`` wedge sum averaged over its group.
+
+    On a magnetic group ``parts`` is the ``(2, 3, nw, 3, 3, 3)`` of
+    :func:`_chi_at_k`'s ``split``, ``A`` and ``B``: a unitary operation rotates
+    ``A + i B`` and an anti-unitary one rotates ``A - i B``, since it conjugates
+    every coefficient and leaves the resonances where they are.
+    """
     if group is None:
         return parts
+    if _magnetic(group):
+        real, imaginary = parts[0], parts[1]
+        return (group.average(real, (2, 3, 4))
+                + 1j * group.average(imaginary, (2, 3, 4), lambda t: -t))
     return group.average(parts, (2, 3, 4))
+
+
+def _magnetic(group) -> bool:
+    """Whether a group's anti-unitary operations are not pure time reversal.
+
+    Pure time reversal is the unitary half again with the anti-unitary flag
+    set, operation by operation (:func:`~defuqumat.system.wedge.wedge_group`
+    concatenates it so); a magnetic group's anti-unitary operations are spatial
+    operations the unitary half does not have.
+    """
+    anti = np.asarray(group.antiunitary)
+    if not np.any(anti):
+        return False
+    unitary = {tuple(np.round(m, 8).ravel()) for m in np.asarray(group.rotations)[~anti]}
+    return any(tuple(np.round(m, 8).ravel()) not in unitary
+               for m in np.asarray(group.rotations)[anti])
 
 
 # -- the refusals --------------------------------------------------------------
@@ -824,7 +875,7 @@ def require_an_shg_regime(calculation) -> None:
     from defuqumat.response.photocurrent import require_a_velocity_sum_regime
 
     try:
-        require_a_velocity_sum_regime(calculation)
+        require_a_velocity_sum_regime(calculation, magnetic=True)
     except NotImplementedError as error:
         message = str(error).replace(
             "the shift current", "second-harmonic generation"

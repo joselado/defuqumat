@@ -386,7 +386,10 @@ def run_sts(
     )
     if nop > 1:
         # The wedge's spectrum averaged over the tip's images: the whole zone's.
-        channels = channels.reshape(channels.shape[:2] + (nop, -1)).mean(axis=2)
+        channels = channels.reshape(channels.shape[:2] + (nop, -1))
+        if channels.shape[0] == 4:
+            channels = _turned_back(group, channels)
+        channels = channels.mean(axis=2)
     spectrum = _finish_spectrum(
         channels, dos, axis_energies, points, geometry, spin, polarization,
         width=width, smearing=smearing, bias=bias, fermi=fermi,
@@ -601,10 +604,18 @@ def _refuse_a_reduced_k_set(system):
     tip (:func:`_tip_orbit`). Time reversal leaves ``|psi|^2`` where it was, so
     its copy of the group adds no point.
 
-    What is still refused is :func:`~defuqumat.system.wedge.wedge_group`'s: a
-    set the group does not unfold uniformly, a reduced set on a ``nosym`` run,
-    and a magnetic group, under which a spin channel or a magnetization is not
-    a scalar.
+    **A spinor with a moment** (``nspin_mag = 4``, a magnetic group) is
+    completed the same way, with two differences (``notes/incompat/magwedge.md``):
+    the operations carrying time reversal have spatial parts the unitary half
+    does not have, so their images of the tip are taken too; and the three
+    magnetization channels are an axial vector field, ``m_{gk}(r) = d_g R_g
+    m_k(g^-1 r)`` with ``d_g = det(R_g) (-1)^t_rev``, so the value read at the
+    image ``g(r)`` is turned back by ``d_g R_g^T`` before the average.
+
+    What is still refused: :func:`~defuqumat.system.wedge.wedge_group`'s (a set
+    the group does not unfold uniformly, a reduced set on a ``nosym`` run), and
+    a collinear ``nspin = 2`` or a non-magnetic spinor wedge, which reach the
+    same completion with no number behind them.
 
     The wedge test underneath is :func:`~defuqumat.system.kpoints.is_reduced`:
     the flag :meth:`KPoints.automatic` records with the weight spread as a
@@ -615,30 +626,66 @@ def _refuse_a_reduced_k_set(system):
     """
     from defuqumat.system.wedge import wedge_group
 
-    if is_reduced(system.kpoints) and (int(getattr(system, "nspin", 1)) != 1
-                                       or getattr(system, "noncolin", False)):
+    spinor = bool(getattr(system, "noncolin", False))
+    measured = (not spinor and int(getattr(system, "nspin", 1)) == 1) or (
+        spinor and int(getattr(system, "nspin_mag", 1)) == 4)
+    if is_reduced(system.kpoints) and not measured:
         raise NotImplementedError(
             "a tunnelling spectrum on a symmetry-reduced k-set is measured for "
-            "an nspin = 1 run only (silicon against its whole grid): a "
-            "collinear nspin = 2 or a spinor wedge has spin channels the "
-            "completion has not been checked on. Pass grid= to re-solve on the "
-            "whole grid, or run with nosym = .true."
+            "an nspin = 1 run (silicon) and a spinor with a moment (nickel) "
+            "against their whole grids: a collinear nspin = 2 or a non-magnetic "
+            "spinor wedge has spin channels the completion has not been checked "
+            "on. Pass grid= to re-solve on the whole grid, or run with "
+            "nosym = .true."
         )
-    return wedge_group(system, quantity="a tunnelling spectrum")
+    return wedge_group(system, quantity="a tunnelling spectrum", magnetic=True)
 
 
 def _tip_orbit(group, points):
     """``(nop * npoints, 3)``: every image ``c M + t`` of the tip, operation-major.
 
     :class:`~defuqumat.system.symmetry.Symmetries`'s convention for a position in
-    crystal coordinates. Only the unitary half of the group is taken, the
-    time-reversed copy being the same points again.
+    crystal coordinates. Each spatial operation is taken once: the time-reversed
+    copy of a non-magnetic group is the same points again, while a magnetic
+    group's anti-unitary operations are spatial operations of their own and are
+    kept (:func:`_refuse_a_reduced_k_set`).
     """
-    keep = ~np.asarray(group.antiunitary)
+    keep = _spatial_operations(group)
     rotations = np.asarray(group.crystal)[keep]
     shifts = np.asarray(group.translations)[keep]
     images = np.einsum("pi,sij->spj", points, rotations) + shifts[:, None, :]
     return images.reshape(-1, 3), int(rotations.shape[0])
+
+
+def _spatial_operations(group) -> np.ndarray:
+    """The index of the first operation with each ``(M, t)``, in group order."""
+    seen, keep = set(), []
+    for index, (rotation, shift) in enumerate(zip(np.asarray(group.crystal),
+                                                  np.asarray(group.translations))):
+        key = (tuple(np.round(rotation, 8).ravel()),
+               tuple(np.round(np.mod(shift, 1.0), 8) % 1.0))
+        if key not in seen:
+            seen.add(key)
+            keep.append(index)
+    return np.asarray(keep, dtype=int)
+
+
+def _turned_back(group, channels):
+    """``(n, m_x, m_y, m_z)`` read at the tip's images, each turned back.
+
+    ``channels`` is ``(4, nE, nop, npoints)``, operation-major as
+    :func:`_tip_orbit` lays it out. The charge is a scalar and is left; the
+    magnetization read at ``g(r)`` is ``d_g R_g m(r)`` of the image state, so
+    ``d_g R_g^T`` takes it back to the frame of ``r``, with ``d_g = det(R_g)``
+    and a further minus sign where ``g`` carries time reversal.
+    """
+    keep = _spatial_operations(group)
+    rotations = np.asarray(group.rotations, dtype=float)[keep]
+    signs = (np.sign(np.linalg.det(rotations))
+             * np.where(np.asarray(group.antiunitary)[keep], -1.0, 1.0))
+    turned = np.array(channels, copy=True)
+    turned[1:] = np.einsum("s,sji,jesp->iesp", signs, rotations, channels[1:])
+    return turned
 
 
 def _refuse_a_window_under_an_axis(bias, mode):
