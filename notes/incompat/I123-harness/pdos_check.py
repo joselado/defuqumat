@@ -106,3 +106,19 @@ weights = np.asarray(states.kpoints.weights)
 expected = float(np.einsum("skpb,k->", projections, weights))
 counted = float(np.sum(pdos.integrated_by_spin[..., -1]))
 print("sum rule", expected, counted, "spilling", float(pdos.charges.spilling))
+
+# The per-m Loewdin charges and Bessel's inequality, as test_pdos.py asserts them.
+from defuqumat.projwfc.channels import M_LABELS
+lm_by_spin = charges.charges_lm_by_spin
+worst = 0.0
+for atom, printed in reference.charges.items():
+    blocks = ([(spin, printed[key]) for spin, key in enumerate(("up", "down"))]
+              if "up" in printed else [(0, printed)])
+    for spin, block in blocks:
+        for l in range(by_spin.shape[2]):
+            for m, suffix in enumerate(M_LABELS[l][: 2 * l + 1]):
+                label = f"{L_LABELS[l]}{suffix}"
+                if label in block:
+                    worst = max(worst, abs(float(lm_by_spin[spin, atom - 1, l, m]) - block[label]))
+print(f"per-m Loewdin worst |diff| {worst:.2e} (test bound 1e-3)")
+print("Bessel: max sum_p |proj|^2 =", float(np.asarray(projections).sum(axis=2).max()))

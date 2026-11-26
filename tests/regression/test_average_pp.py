@@ -238,6 +238,8 @@ def test_the_spinor_projection_is_projwfc_x_s():
     degenerate group of occupied bands (rule D4), the projections agree to
     4.0e-5 with ``filproj``'s ten decimals, where band by band they differ by up
     to 0.49 inside a multiplet; the Loewdin total is 17.76376 against 17.7638.
+    With the weights of the ``chi`` merge exchanged the sums are 6.6e-4 apart,
+    so the bound of 2e-4 sees the orbitals' weights and not only their number.
     """
     from defuqumat.projwfc.projections import atomic_projections, calculation_channels
 
