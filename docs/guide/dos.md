@@ -486,10 +486,14 @@ diagonalize.
     $m$-resolved charges, and `charges.charges_lm` is `None`. The charges per
     atom and per $l$, `charges.charges`, are still there.
 
-    A fully relativistic dataset with `lspinorb = .false.` gives an error in the
-    projection, because its channels would be resolved by $j$ and still be
-    labelled as up and down. So you run it with `lspinorb = .true.`, which is what a
-    fully relativistic dataset is for.
+    A fully relativistic norm-conserving dataset with `lspinorb = .false.` works in
+    the projection, as in `projwfc.x`. Both codes first average the two $j$
+    orbitals of each $l$ into one, so the columns are one shell per $l$, with an up
+    and a down copy in a spinor run. We compared nickel with `projwfc.x`, at
+    `nspin = 2` and with spinors, and the Löwdin charges agree to the printed
+    1e-4. In this case the `filproj` file of `projwfc.x` can show a wrong name for
+    an orbital, for example `3P` for the $3d$ shell, because `pw.x` does not move
+    the names when it averages. The columns themselves are the same in both codes.
 
     The total and the projected KPM density of states work with ultrasoft and PAW
     datasets, for `nspin = 1` and `2`, through $S^{-1/2} H S^{-1/2}$. We checked their
