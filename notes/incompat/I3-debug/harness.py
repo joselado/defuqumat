@@ -199,8 +199,10 @@ def run_fd(calc, args, data, out):
     data["fd_centre"] = {"raw_forces": raw0.tolist(), "total": total0.tolist()}
     print(f"centre raw forces {np.array2string(raw0, precision=3)} {stamp()}", flush=True)
     base_grid = [int(n) for n in calc.calculation.basis.dense.grid]
-    for h in args.h:
-        for axis in args.dirs:
+    # Every step of one direction before the next direction, so that a job cut
+    # by its time limit has the z row at both steps.
+    for axis in args.dirs:
+        for h in args.h:
             a = AXES[axis]
             sides = {}
             for sign in (+1, -1):
@@ -319,10 +321,12 @@ def main():
     data["info"] = describe(calc, "centre")
     data["scf"] = scf(calc, "centre")
     save(out, data)
-    if args.task in ("dfpt", "both"):
-        run_dfpt(calc, args, data, out)
+    # The finite difference first: it is the cheaper half, so a job cut by its
+    # time limit in the tightest loop still has it.
     if args.task in ("fd", "both"):
         run_fd(calc, args, data, out)
+    if args.task in ("dfpt", "both"):
+        run_dfpt(calc, args, data, out)
     print(f"done {stamp()}", flush=True)
 
 
