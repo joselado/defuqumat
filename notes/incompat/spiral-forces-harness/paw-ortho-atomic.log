@@ -1,0 +1,28 @@
+[py1] waiting for the python lock (held by: 3439187 19:14:23 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/nc-int -m pytest -m not slow -q -rs tests/unit/test_average_pp.py tests/unit/test_spinor_projection.py tests/regression/test_average_pp.py tests/unit/test_calculator.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[paw-ortho-atomic] spiral SCF converged=True iters=67 E=-80.454123483636 t=51s
+[paw-ortho-atomic] max |m_transverse| = 4.359e-01, max |m_z| = 3.066e-05
+[paw-ortho-atomic] ns shape (4, 2, 3, 3) max|ud| 4.273e-01 E_U 1.720753e-01
+[paw-ortho-atomic] frozen functional - SCF total = 2.842e-14 Ry
+[paw-ortho-atomic] spiral top-band occupation 7.485e-36, t=59s
+[paw-ortho-atomic] supercell top-band occupation 3.415e-39, t=85s
+[paw-ortho-atomic] lowest 20 levels: max|supercell - folded spiral| = 2.776e-14 Ry
+[paw-ortho-atomic] becsum: measured - turned(sense -1) = 6.542e-08 (transverse scale 9.447e-01)
+[paw-ortho-atomic] becsum: measured - turned(sense +1) = 1.889e+00 (transverse scale 9.447e-01)
+[paw-ortho-atomic] ns: measured - turned(sense -1) = 4.271e-11
+[paw-ortho-atomic] ns: measured - turned(sense +1) = 8.546e-01
+[paw-ortho-atomic] spiral force
+[[ 0.00510725  0.00653469 -0.00334463]
+ [-0.00510725 -0.00653469  0.00334463]]
+[paw-ortho-atomic] force: max|supercell - spiral| = 1.712e-08 on max|spiral| = 6.535e-03
+t=118s
+[paw-ortho-atomic] spiral stress
+[[-7.75926156e-04 -5.02363321e-05  4.75508205e-05]
+ [-5.02363321e-05 -6.26374664e-04  1.73523924e-05]
+ [ 4.75508205e-05  1.73523924e-05 -7.97025078e-04]]
+[paw-ortho-atomic] stress: max|supercell - spiral| = 9.550e-10 on max|spiral| = 7.970e-04
+t=203s
+[paw-ortho-atomic] control wfcU frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[paw-ortho-atomic] control wfcU frozen force: max|supercell - spiral| = 1.113e-03 on max|spiral| = 6.015e-03
+[paw-ortho-atomic] control wfcU frozen stress: max|supercell - spiral| = 5.936e-04 on max|spiral| = 2.272e-04
+[paw-ortho-atomic] done t=222s

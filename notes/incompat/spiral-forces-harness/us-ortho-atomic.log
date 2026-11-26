@@ -1,0 +1,27 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[us-ortho-atomic] spiral SCF converged=True iters=79 E=-62.836803111975 t=50s
+[us-ortho-atomic] max |m_transverse| = 4.400e-01, max |m_z| = 6.000e-06
+[us-ortho-atomic] ns shape (4, 2, 3, 3) max|ud| 4.236e-01 E_U 1.698755e-01
+[us-ortho-atomic] frozen functional - SCF total = -7.105e-15 Ry
+[us-ortho-atomic] spiral top-band occupation 5.439e-35, t=58s
+[us-ortho-atomic] supercell top-band occupation 1.799e-38, t=83s
+[us-ortho-atomic] lowest 20 levels: max|supercell - folded spiral| = 2.709e-14 Ry
+[us-ortho-atomic] becsum: measured - turned(sense -1) = 2.577e-08 (transverse scale 8.718e-01)
+[us-ortho-atomic] becsum: measured - turned(sense +1) = 1.744e+00 (transverse scale 8.718e-01)
+[us-ortho-atomic] ns: measured - turned(sense -1) = 7.364e-11
+[us-ortho-atomic] ns: measured - turned(sense +1) = 8.473e-01
+[us-ortho-atomic] spiral force
+[[ 0.00513521  0.00660487 -0.00277599]
+ [-0.00513521 -0.00660487  0.00277599]]
+[us-ortho-atomic] force: max|supercell - spiral| = 2.034e-08 on max|spiral| = 6.605e-03
+t=103s
+[us-ortho-atomic] spiral stress
+[[-5.80269709e-04 -4.60449606e-05  4.49854873e-05]
+ [-4.60449606e-05 -4.43771761e-04  1.57736098e-05]
+ [ 4.49854873e-05  1.57736098e-05 -6.03357408e-04]]
+[us-ortho-atomic] stress: max|supercell - spiral| = 1.018e-09 on max|spiral| = 6.034e-04
+t=180s
+[us-ortho-atomic] control wfcU frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[us-ortho-atomic] control wfcU frozen force: max|supercell - spiral| = 1.440e-03 on max|spiral| = 5.829e-03
+[us-ortho-atomic] control wfcU frozen stress: max|supercell - spiral| = 5.878e-04 on max|spiral| = 1.239e-04
+[us-ortho-atomic] done t=197s

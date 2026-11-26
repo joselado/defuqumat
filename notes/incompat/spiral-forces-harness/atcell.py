@@ -27,7 +27,7 @@ import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
 
 from defuqumat.forces import compute_forces  # noqa: E402
-from defuqumat.forces.energy import energy_at, state_from_result  # noqa: E402
+from defuqumat.forces.energy import FrozenState, energy_at, state_from_result  # noqa: E402
 from defuqumat.io.pwin import parse_pw_input  # noqa: E402
 from defuqumat.pseudo import read_upf  # noqa: E402
 from defuqumat.scf import Calculation, run_scf  # noqa: E402
@@ -66,13 +66,33 @@ system0, pseudos, calc0 = build(text_at(1.0))
 system1, _, fresh = build(text_at(scale))
 assert fresh.basis.dense.grid == calc0.basis.dense.grid
 assert fresh.basis.smooth.grid == calc0.basis.smooth.grid
-np.testing.assert_array_equal(np.asarray(fresh.basis.planewaves.mask),
-                              np.asarray(calc0.basis.planewaves.mask))
-np.testing.assert_array_equal(np.asarray(fresh.fft_index), np.asarray(calc0.fft_index))
+# The same G-vectors in every sphere; their order may differ where two have the
+# same modulus to round-off, so the states are carried over by box index.
+mask0 = np.asarray(calc0.basis.planewaves.mask)
+mask1 = np.asarray(fresh.basis.planewaves.mask)
+index0, index1 = np.asarray(calc0.fft_index), np.asarray(fresh.fft_index)
+assert mask0.shape == mask1.shape
+PERMUTATION = []
+for row in range(mask0.shape[0]):
+    assert np.array_equal(np.sort(index0[row][mask0[row]]), np.sort(index1[row][mask1[row]]))
+    where = {int(g): p for p, g in enumerate(index0[row]) if mask0[row][p]}
+    PERMUTATION.append([(p, where[int(g)]) for p, g in enumerate(index1[row]) if mask1[row][p]])
 if calc0.spiral_dense is not None:
-    np.testing.assert_array_equal(np.asarray(fresh.spiral_dense.fft_index),
-                                  np.asarray(calc0.spiral_dense.fft_index))
+    assert np.array_equal(np.sort(np.asarray(fresh.spiral_dense.fft_index)),
+                          np.sort(np.asarray(calc0.spiral_dense.fft_index)))
 print(f"[{tag}] same spheres at scale {scale}", flush=True)
+
+
+def reordered(psi):
+    """A state of ``fresh`` in the plane-wave order of ``calc0`` (up: row k, down: row nk + k)."""
+    psi = np.asarray(psi)
+    nk, npwx = psi.shape[1], mask0.shape[1]
+    out = np.zeros_like(psi)
+    for k in range(nk):
+        for component, row in ((0, k), (1, nk + k)):
+            source, target = np.array(PERMUTATION[row]).T
+            out[:, k, :, component * npwx + target] = psi[:, k, :, component * npwx + source]
+    return jnp.asarray(out)
 
 moved = calc0.at_cell(jnp.asarray(system1.cell.at))
 if control:
@@ -87,16 +107,18 @@ result = run_scf(system1, pseudos, calculation=fresh, conv_thr=1e-10, mixing_bet
 print(f"[{tag}] fresh SCF converged={result.converged} E={result.total_energy:.12f}",
       flush=True)
 state = state_from_result(result)
+mine = FrozenState(wavefunctions=reordered(state.wavefunctions), weights=state.weights,
+                   eigenvalues=state.eigenvalues, entropy=state.entropy)
 e_fresh = float(energy_at(fresh, state, spinors=True))
-e_moved = float(energy_at(moved, state, spinors=True))
+e_moved = float(energy_at(moved, mine, spinors=True))
 print(f"[{tag}] frozen energy: moved - fresh = {e_moved - e_fresh:.3e} Ry "
       f"(fresh - SCF {e_fresh - result.total_energy:.3e})", flush=True)
 f_fresh = np.asarray(compute_forces(fresh, state).forces)
-f_moved = np.asarray(compute_forces(moved, state).forces)
+f_moved = np.asarray(compute_forces(moved, mine).forces)
 print(f"[{tag}] force: moved - fresh = {np.abs(f_moved - f_fresh).max():.3e} on "
       f"{np.abs(f_fresh).max():.3e}", flush=True)
 s_fresh = np.asarray(compute_stress(fresh, state).tensor)
-s_moved = np.asarray(compute_stress(moved, state).tensor)
+s_moved = np.asarray(compute_stress(moved, mine).tensor)
 print(f"[{tag}] stress: moved - fresh = {np.abs(s_moved - s_fresh).max():.3e} on "
       f"{np.abs(s_fresh).max():.3e}", flush=True)
 again = run_scf(moved.system, pseudos, calculation=moved, conv_thr=1e-10, mixing_beta=0.3,

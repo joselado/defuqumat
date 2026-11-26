@@ -1,0 +1,108 @@
+# Spiral forces and stress: ultrasoft, PAW and DFT+U (2026-11-26, branch `nc/spiral-forces`)
+
+**Measured.** The force and the stress of a spin spiral at `q = b3/4` against its
+four-cell supercell, both diagonalised at one input (I20's method): the spiral's SCF
+density unfolded onto the supercell, and for PAW its `becsum` and for DFT+U its `ns`
+turned onto each cell (`m_+` and the `ud` block times `e^{-i q.R_j}`). The supercell
+is never converged on its own, so the comparison is of the derivative and not of two
+SCF convergences. Both sides at `conv_thr = 1e-10` (the SCF and both fixed-density
+solves), 1 x 1 x 4 k against the supercell's single point `kz = 1/2`, Gaussian
+smearing 0.1 Ry, top-band occupations below 1e-13.
+
+The cells are new, because every committed augmented spiral has one atom per cell
+and its force is a zero of symmetry: two atoms per chain period of 5.2 bohr, at
+(0, 0, 0.7) and (3.0, 1.0, 2.9) bohr in a 9 bohr box, so every component of both
+forces and every entry of the stress is away from zero
+(`tests/data/qe/o2-chain-spiral-us.in`, `o2-chain-4cell-us.in`, `h2-chain-spiral.in`,
+`h2-chain-4cell.in`). Oxygen `O.pz-rrkjus.UPF` / `O.pz-kjpaw.UPF` at 25/200 Ry;
+hydrogen `H.pz-vbc.UPF` (no projectors) at 25/100 Ry for the Hubbard term alone.
+`U = 4 eV` on O-2p or H-1s. Two things about the geometry were found by measuring:
+at 2.7 bohr apart the two oxygens bond and the transverse magnetization collapses
+to 3e-6 (the first try, a null), and with the second atom at `z = 3.3` it sits on
+the mirror plane `z -> 1.4 - z` of the first and `F_z` is 5e-7, a residue
+(`spiral-forces-harness/us-none-mirror.log`).
+
+| cell | force: supercell - spiral | largest force | stress: supercell - spiral | largest stress | control, force | control, stress |
+|---|---|---|---|---|---|---|
+| ultrasoft | 8.7e-9 | 8.5e-2 | 1.0e-9 | 1.1e-3 | 2.9e-3 | 1.6e-4 |
+| ultrasoft, tabulated tables | 8.7e-9 | | 1.0e-9 | | | |
+| PAW | 1.5e-8 | 1.0e-1 | 9.7e-10 | 1.4e-3 | 2.0e-3 | 8.8e-5 |
+| PAW, tabulated tables | 1.5e-8 | | 9.5e-10 | | | |
+| H + U `atomic` | 7.2e-9 | 2.1e-2 | 5.5e-10 | 2.6e-4 | 1.1e-3 | 8.8e-5 |
+| H + U `ortho-atomic` | 6.1e-9 | 1.9e-2 | 5.4e-10 | 1.4e-4 | 1.3e-3 | 1.6e-5 |
+| ultrasoft + U `atomic` | 2.2e-8 | 6.4e-3 | 1.0e-9 | 6.8e-4 | 7.7e-3 | 6.7e-4 |
+| ultrasoft + U `ortho-atomic` | 2.0e-8 | 6.6e-3 | 1.0e-9 | 6.0e-4 | 1.4e-3 | 5.9e-4 |
+| PAW + U `atomic` | 1.5e-8 | 6.5e-3 | 9.6e-10 | 8.9e-4 | 7.2e-3 | 6.9e-4 |
+| PAW + U `ortho-atomic` | 1.7e-8 | 6.5e-3 | 9.6e-10 | 8.0e-4 | 1.1e-3 | 5.9e-4 |
+
+Forces in Ry/bohr, stresses in Ry/bohr^3, all maxima over components and atoms.
+The controls keep the energy at the reference geometry to the last bit and break
+only the derivative: for the augmented rows the displaced table `cross_augmentation`
+left at the reference geometry by `at_positions` and `at_strain` (what `copy.copy`
+carried before this change, for the strain); for the Hubbard rows `wfcU` left at
+the reference geometry by both movers. Dropping `E_U` from the functional instead
+gives the same miss on the hydrogen chain (its only position dependence is
+through `wfcU`). Each control misses by five orders more than the identity.
+
+What else each run checks (`spiral-forces-harness/*.log`): the frozen functional
+equals the spiral SCF total to 1e-14 Ry (the augmented spiral's `energy_at` had
+never been evaluated, only `spiral_energy`); the lowest levels of the supercell are
+the folded spiral levels to 3e-14 Ry; the `becsum` and `ns` the supercell states
+measure are the turned spiral ones to 2e-8 to 6e-8 and 4e-11 to 4e-10, where the
+opposite sense of the turn misses by 0.7 to 2 (this is what fixes the sense of the
+`becsum` turn, `m_+ -> e^{-i q.R} m_+`, the density's). The transverse
+magnetization peaks at 0.19 to 0.45.
+
+**What was missing.** For the force, nothing: `at_positions` already moved the
+displaced table and `wfcU`, and `_spinor_projector_energies(spiral=True)` already
+paired each spinor component with its own sphere's projectors. The guard was the
+whole of it. For the stress, `at_strain` carried the unstrained displaced table
+(`copy.copy`), so the energy at zero strain was right and its derivative missed
+`d Q_ij(G - q)/d epsilon`; it now rebuilds the table on the frozen laboratory
+sphere at `G - q` of the strained cell, `q` read off the traced strained `bg`
+(never `spiral_qcart`, the unstrained wavevector on the host), scanned in memory
+mode and stored in speed mode like the resident table. `build_augmentation`'s
+scanned route now forwards `shift_extent`, without which a traced shift crashed it
+(`TracerArrayConversionError` reading `|shift|` on the host, the first stress run).
+The fast test `tests/unit/test_stress_machinery.py::test_an_augmented_spiral_strains_its_displaced_table`
+holds the strained table against a fresh calculation at the scaled cell (both
+cutoffs scaled, same Miller indices), with no SCF.
+
+**`norm-atomic` cannot be checked this way, and that is not a spiral matter.** On
+the hydrogen chain with `norm-atomic` projectors the spiral and its supercell
+differ already at the SCF: 4.2e-2 Ry in the levels and 5.4e-3 in `ns`
+(`nc-norm-atomic.log`). The reason is in the definition: each Bloch-summed
+orbital is divided by the diagonal of its overlap, which in one cell sums the
+orbital's overlap with its own images and in a larger cell with the orbitals of
+other atoms. A collinear hydrogen chain with no spiral, unit cell against the
+doubled cell, both converged at 1e-12: `atomic` 1.6e-12 Ry per cell,
+`ortho-atomic` 4.9e-13, `norm-atomic` **4.0e-4** (`norm-atomic-cell.log`). So the
+same crystal has two `norm-atomic` energies, and the supercell identity cannot
+check the spiral's. FDNORM
+
+GGAROWS
+
+ATCELL
+
+**The k-chunked walk.** A host store of states (a streamed SCF in memory mode on a
+card, or k-point pools) sends the force and the stress down the k-chunked walk,
+which refuses a spiral in `at_rows` by name ("at_rows on a spin spiral is not
+implemented"), measured on the hydrogen chain. On a CPU the store is on the device
+and the single pass is taken. Not changed here.
+
+**Still refused**: the force and the stress of a spiral with `norm-atomic` Hubbard
+projectors (`forces/energy.py:reject_spinor_spiral`,
+`SPIRAL_FORCE_HUBBARD_PROJECTORS`); the k-chunked walk on a spiral (`at_rows`).
+Fast tests: `tests/unit/test_spinor_refusals.py::test_the_spiral_force_refuses_only_norm_atomic_projectors`
+(the regimes measured pass the guard, `norm-atomic` fires at `reject_spinor_spiral`
+and at `require_a_differentiable_cell`), `tests/unit/test_row_subset.py` (the
+`at_rows` refusal, unchanged).
+
+**Tests.** Slow, written and not run: `tests/regression/test_spiral_forces_augmented.py`
+(the eight measured cases, force and stress, 3 to 5 minutes each);
+`tests/regression/test_stress.py::test_an_input_asking_for_an_impossible_stress_warns_rather_than_raising`
+now uses the hydrogen spiral with `norm-atomic` projectors as its refused regime.
+
+**User guide.** `docs/guide/spirals.md` and `docs/guide/forces.md`, Limits.
+
+**README feature table.** No tick changes (no QE or Elk spiral force).

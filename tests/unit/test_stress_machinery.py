@@ -311,10 +311,14 @@ def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
     eps = 0.01
     fresh = calculation_of(_scaled_spiral(1.0 + eps))
     assert fresh.basis.dense.grid == calculation.basis.dense.grid
-    np.testing.assert_array_equal(np.asarray(fresh.spiral_dense.fft_index),
-                                  np.asarray(calculation.spiral_dense.fft_index))
-    expected = transverse(fresh)
-    strained = transverse(calculation.at_strain(eps * jnp.eye(3)))
+    # The same G-vectors, in an order that may differ where two have the same
+    # ``|G - q|`` to round-off: compared in the order of their box index.
+    mine = np.asarray(calculation.spiral_dense.fft_index)
+    theirs = np.asarray(fresh.spiral_dense.fft_index)
+    np.testing.assert_array_equal(np.sort(mine), np.sort(theirs))
+    expected = transverse(fresh)[np.argsort(theirs)]
+    strained = transverse(calculation.at_strain(eps * jnp.eye(3)))[np.argsort(mine)]
+    reference = reference[np.argsort(mine)]
     scale = np.abs(expected).max()
     assert np.abs(strained - expected).max() < 1e-10 * scale
     # The table the strain used to carry unchanged, which a stress would have
@@ -322,13 +326,43 @@ def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
     assert np.abs(reference - expected).max() > 1e-6 * scale
 
 
-def test_a_moving_spiral_cell_is_refused(pseudo_dir):
-    """``at_cell`` on a spiral rebuilds its projectors on the unshifted k-list."""
-    system = build_system(read_pw_input(CASES / "h-chain-spiral.in"))
-    pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
-    calculation = Calculation(system, pseudos)
-    with pytest.raises(NotImplementedError, match="moving cell under a spin spiral"):
-        calculation.at_cell(1.01 * jnp.asarray(system.cell.at))
+def test_a_moved_spiral_cell_keeps_both_spheres(pseudo_dir):
+    """``at_cell`` on a spiral: the shifted list, ``q`` and ``|k +- q/2 + G|^2`` at the new cell.
+
+    Against a fresh calculation built at the scaled cell with both cutoffs
+    scaled (:func:`_scaled_spiral`), which has the same spheres. ``at_cell``
+    used to put the unshifted list on ``basis_kpoints``, from which the next
+    ``at_positions`` builds ``wfcU``: half the rows, at ``k`` for both
+    components. The whole moved calculation against the fresh one -- energy,
+    force, stress and the SCF from scratch, with DFT+U -- is
+    ``notes/incompat/spiral-forces-harness/atcell.py``.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    def calculation_of(text):
+        system = build_system(parse_pw_input(text))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                        for s in system.structure.species)
+        return Calculation(system, pseudos)
+
+    calculation = calculation_of(_scaled_spiral(1.0))
+    scale = 1.02
+    fresh = calculation_of(_scaled_spiral(scale))
+    moved = calculation.at_cell(jnp.asarray(fresh.system.cell.at))
+
+    def in_bohr(calc, kpoints):
+        return np.asarray(kpoints.coords) * float(calc.system.cell.tpiba)
+
+    assert moved.basis_kpoints.nk == 2 * moved.system.kpoints.nk
+    np.testing.assert_allclose(in_bohr(moved, moved.basis_kpoints),
+                               in_bohr(fresh, fresh.basis_kpoints), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(moved.spiral_qcart, fresh.spiral_qcart, rtol=0, atol=1e-13)
+    mask = np.asarray(calculation.basis.planewaves.mask)
+    for row in range(mask.shape[0]):
+        np.testing.assert_allclose(
+            np.sort(np.asarray(moved.kinetic)[row][mask[row]]),
+            np.sort(np.asarray(fresh.kinetic)[row][np.asarray(fresh.basis.planewaves.mask)[row]]),
+            rtol=1e-12, atol=1e-12)
 
 
 def test_a_norm_conserving_spiral_strains_both_spheres(pseudo_dir):
