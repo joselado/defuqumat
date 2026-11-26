@@ -167,6 +167,9 @@ def cut_gaps(calculation, eigenvalues):
     e = np.asarray(eigenvalues)
     e = e if e.ndim == 3 else e[None]
     for spin, count in enumerate(counts):
+        if count >= e.shape[2]:
+            print(f"  channel {spin}: {count} occupied, no empty band computed", flush=True)
+            continue
         gap = (e[spin, :, count] - e[spin, :, count - 1]).min()
         print(f"  channel {spin}: {count} occupied, smallest gap at the cut {gap:.4f} Ry",
               flush=True)
@@ -226,7 +229,8 @@ def arm_afm():
 
 
 def arm_h3():
-    system, pseudos = inputs("h3-chain-lsda-fixed")
+    # nbnd = 4: the default of 2 leaves no band above the majority cut.
+    system, pseudos = inputs("h3-chain-lsda-fixed", nbnd=4)
     magnet_against_difference("h3", system, pseudos, [(2, 2), (0, 2), (0, 0)],
                               eigen_component=(2, 2))
 
