@@ -352,6 +352,22 @@ def arm_se(tag="cur"):
              energy=result.total_energy)
 
 
+def arm_h3step():
+    """h3's axial (2,2) drho against central differences at three steps.
+
+    Truncation falls as h^2 and SCF noise grows as 1/h; a response error stays.
+    """
+    system, pseudos = inputs("h3-chain-lsda-fixed", nbnd=4)
+    calculation, result = converged(system, pseudos)
+    response, _, _ = respond(calculation, result)
+    ours = np.asarray(response.drho[2, 2])
+    for step in (1.5e-3, 3e-3, 6e-3):
+        difference = central(system, pseudos, result, (2, 2), step)
+        print(f"h3step h={step:g}: " + ", ".join(
+            f"spin {s} {relative(ours[s], difference[s]):.3e}" for s in range(2)),
+            flush=True)
+
+
 def arm_pawhist():
     """The PAW loop at nspin = 1 and 2, pass by pass: is 13 against 12 the criterion?
 
@@ -394,5 +410,5 @@ if __name__ == "__main__":
     what = sys.argv[1]
     {"floor": arm_floor, "afm": arm_afm, "h3": arm_h3, "o2": arm_o2,
      "spinrot": arm_spinrot, "wedge": arm_wedge, "front": arm_front,
-     "pawhist": arm_pawhist,
+     "pawhist": arm_pawhist, "h3step": arm_h3step,
      "se": lambda: arm_se(*sys.argv[2:])}[what]()
