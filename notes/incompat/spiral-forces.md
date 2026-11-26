@@ -78,9 +78,14 @@ orbital is divided by the diagonal of its overlap, which in one cell sums the
 orbital's overlap with its own images and in a larger cell with the orbitals of
 other atoms. A collinear hydrogen chain with no spiral, unit cell against the
 doubled cell, both converged at 1e-12: `atomic` 1.6e-12 Ry per cell,
-`ortho-atomic` 4.9e-13, `norm-atomic` **4.0e-4** (`norm-atomic-cell.log`). So the
-same crystal has two `norm-atomic` energies, and the supercell identity cannot
-check the spiral's.
+`ortho-atomic` 4.9e-13, `norm-atomic` **4.0e-4** (`norm-atomic-cell.log`). The local
+`pw.x` 7.5 on the same six inputs (`pwx-norm-atomic/`, `conv_thr = 1e-12`) gives the
+same: per cell, doubled minus unit, `atomic` 2e-8 and `ortho-atomic` 1.5e-8 Ry (the
+printed precision and Ewald), `norm-atomic` **3.976e-4** Ry, with `E_U` 5.150e-3 in
+the unit cell against 2.708e-3 per cell in the doubled one, a difference of
+-2.442e-3 that defuqumat also gives to the last printed digit. So the gap is QE's
+definition and not a defect here: the same crystal has two `norm-atomic`
+energies, and the supercell identity cannot check the spiral's.
 
 **`norm-atomic` on a norm-conserving spiral, against finite differences** (`fd.py`,
 `fdstress.py`). The hydrogen spiral with `U = 4` eV, every SCF from scratch at
