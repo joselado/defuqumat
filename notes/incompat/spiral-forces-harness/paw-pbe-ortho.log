@@ -1,0 +1,29 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/notes/incompat/spiral-forces-harness/identity.py:132: RuntimeWarning: the SCF stopped without converging: 300 iterations reached accuracy = 1.320e-08 Ry against conv_thr = 1.000e-10. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+  result = run_scf(system, pseudos, calculation=calc, **SCF)
+[paw-pbe-ortho-atomic] spiral SCF converged=False iters=300 E=-82.416024748063 t=592s
+[paw-pbe-ortho-atomic] max |m_transverse| = 3.602e-01, max |m_z| = 1.745e-06
+[paw-pbe-ortho-atomic] ns shape (4, 2, 3, 3) max|ud| 4.066e-01 E_U 1.791365e-01
+[paw-pbe-ortho-atomic] frozen functional - SCF total = -7.078e-06 Ry
+[paw-pbe-ortho-atomic] spiral top-band occupation 1.295e-35, t=602s
+[paw-pbe-ortho-atomic] noncollinear_gga: spiral 'grad_m', supercell 'grad_m'; memory_mode 'memory'; displaced table AugmentationCharge
+[paw-pbe-ortho-atomic] supercell top-band occupation 1.497e-38, t=635s
+[paw-pbe-ortho-atomic] lowest 20 levels: max|supercell - folded spiral| = 2.909e-14 Ry
+[paw-pbe-ortho-atomic] becsum: measured - turned(sense -1) = 4.911e-08 (transverse scale 7.912e-01)
+[paw-pbe-ortho-atomic] becsum: measured - turned(sense +1) = 1.582e+00 (transverse scale 7.912e-01)
+[paw-pbe-ortho-atomic] ns: measured - turned(sense -1) = 4.861e-11
+[paw-pbe-ortho-atomic] ns: measured - turned(sense +1) = 8.131e-01
+[paw-pbe-ortho-atomic] spiral force
+[[-1.48098478e-02  9.04218490e-06  2.67160888e-03]
+ [ 1.48098478e-02 -9.04218490e-06 -2.67160888e-03]]
+[paw-pbe-ortho-atomic] force: max|supercell - spiral| = 1.748e-08 on max|spiral| = 1.481e-02
+t=710s
+[paw-pbe-ortho-atomic] spiral stress
+[[-6.26990061e-04  2.26342674e-05 -2.05913878e-05]
+ [ 2.26342674e-05 -6.30060990e-04 -2.10410440e-05]
+ [-2.05913878e-05 -2.10410440e-05 -5.79965262e-04]]
+[paw-pbe-ortho-atomic] stress: max|supercell - spiral| = 9.592e-10 on max|spiral| = 6.301e-04
+t=835s
+[paw-pbe-ortho-atomic] control wfcU frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[paw-pbe-ortho-atomic] control wfcU frozen force: max|supercell - spiral| = 2.241e-03 on max|spiral| = 1.571e-02
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/py1.sh: line 17: 3486093 Killed                  systemd-run --user --quiet --scope -p MemoryMax=4G -p MemorySwapMax=0 python3 "$@"

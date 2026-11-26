@@ -39,6 +39,7 @@ the mirror plane `z -> 1.4 - z` of the first and `F_z` is 5e-7, a residue
 | ultrasoft PBE, `'grad_m'` | 1.2e-8 | 5.8e-2 | 1.0e-9 | 8.9e-4 | 4.8e-3 * | 2.5e-4 * |
 | PAW PBE, `'grad_m'` | 1.7e-8 | 6.8e-2 | 9.8e-10 | 1.2e-3 | 4.2e-3 | 1.6e-4 |
 | fully-relativistic ultrasoft PBE at `soc_scale = 0` (`O.rel-pbe-n-rrkjus_psl.1.0.0.UPF`) | 5.4e-8 | 1.1e-1 | 9.5e-10 | 1.2e-2 | 1.1e-3 | 4.0e-5 |
+| PAW PBE + U `ortho-atomic` (the h-Fe2S2 regime) ** | 1.7e-8 | 1.5e-2 | 9.6e-10 | 6.3e-4 | 2.2e-3 | killed |
 
 Forces in Ry/bohr, stresses in Ry/bohr^3, all maxima over components and atoms.
 The controls keep the energy at the reference geometry to the last bit and break
@@ -115,7 +116,9 @@ normalisation, which no difference has checked; `norm-atomic` is lifted on a
 norm-conserving spiral and refused on an augmented one.
 
 **The PBE rows** are `O.pbe-rrkjus.UPF` and `O.pbe-kjpaw.UPF` under the default
-`noncollinear_gga = 'grad_m'`, on both sides. The ultrasoft PBE spiral did not
+`noncollinear_gga = 'grad_m'`, on both sides (read off both calculations in the
+later runs, `us-rel-none.log` and `paw-pbe-ortho.log`, which print it; the LDA runs
+print `'kubler'`, which an LDA does not read). The ultrasoft PBE spiral did not
 converge at `mixing_beta = 0.3` (300 iterations, accuracy 7.5e-4 Ry, the frozen
 functional 7.9e-2 Ry from its reported total, `us-pbe-none-beta03.log`); at
 `mixing_beta = 0.1` it converged in 115 iterations and the row is that run
@@ -128,6 +131,14 @@ through the plane perpendicular to it). The identity holds to 1.2e-8 with that
 warning standing; whether the convention is the right one for a texture is a
 question about the noncollinear GGA, not about this derivative, and is not
 answered here.
+
+** The PAW PBE spiral with `U` `ortho-atomic` did not converge at `mixing_beta =
+0.3` in 300 iterations (accuracy 1.3e-8 Ry, 592 s, the frozen functional 7.1e-6 Ry
+from the reported total); the identity is taken at that one input, which it does
+not need converged, as above. Its stress control was killed by the 4 GB cap: it is
+the third stress gradient compiled in one process on the heaviest cell, after the
+identity numbers were printed (`paw-pbe-ortho.log`). The force control misses by
+2.2e-3.
 
 **A moving cell (`at_cell`), measured.** `at_cell` refused a spiral, because it
 rebuilt the projector core for a moving cell on the shifted list and then reset
