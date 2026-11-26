@@ -2238,6 +2238,24 @@ class SCFResult:
         }
 
     @property
+    def hubbard_eigenvalues(self) -> dict:
+        """``{atom: eigenvalues}`` of each occupation matrix, ascending.
+
+        The occupations of the natural orbitals of each shell, as ``pw.x``
+        prints them: ``(nspin, ldim)`` collinear, and ``(2 ldim,)`` for a spinor,
+        the eigenvalues of the whole spin-orbital matrix
+        (:func:`~defuqumat.hubbard.occupations.occupation_eigenvalues`). This is
+        what tells an electron spread over a degenerate pair (two eigenvalues
+        near 0.5) from one in a single orbital (one near 1), which the traces of
+        :attr:`hubbard_occupations` cannot.
+        """
+        if self.ns is None:
+            return {}
+        from defuqumat.hubbard.occupations import occupation_eigenvalues
+
+        return occupation_eigenvalues(self.ns, self.hubbard_setup)
+
+    @property
     def eigenvalues_ev(self) -> np.ndarray:
         return self.eigenvalues * RY_TO_EV
 

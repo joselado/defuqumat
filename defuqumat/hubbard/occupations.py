@@ -756,3 +756,108 @@ def _adjust_spinor_ns(values: np.ndarray, setup) -> np.ndarray:
                 values[2 * s1 + s2, slot, :ldim, :ldim] = full[
                     s1 * ldim:(s1 + 1) * ldim, s2 * ldim:(s2 + 1) * ldim]
     return values
+
+
+def occupation_eigenvalues(ns, setup) -> dict:
+    """``{atom: eigenvalues}`` of each occupation matrix, ascending.
+
+    The occupations of the natural orbitals of each shell, what ``write_ns``
+    and ``write_ns_nc`` print under "eigenvalues". Collinear: ``(nspin, ldim)``,
+    one row per spin channel. Spinor: ``(2 ldim,)``, the eigenvalues of the
+    whole ``2 ldim x 2 ldim`` matrix, assembled as ``write_ns_nc`` assembles it
+    (``write_ns.f90:241-244``, ``f[s1 ldim + m1, s2 ldim + m2] = ns[2 s1 + s2,
+    m1, m2]``). The packed ``ns`` is the transpose of the density matrix in both
+    labels (:func:`spinor_ns_components`), and a transpose keeps the spectrum,
+    so these are the density matrix's eigenvalues. The spin traces alone
+    (``SCFResult.hubbard_occupations``) cannot tell one electron spread over a
+    degenerate pair from one electron in one orbital; these can.
+    """
+    ns = np.asarray(ns)
+    out = {}
+    for slot, atom in enumerate(setup.atoms):
+        ldim = setup.ldims[slot]
+        if ns.shape[0] == 4:
+            block = np.zeros((2 * ldim, 2 * ldim), dtype=complex)
+            for s1 in range(2):
+                for s2 in range(2):
+                    block[s1 * ldim:(s1 + 1) * ldim, s2 * ldim:(s2 + 1) * ldim] = (
+                        ns[2 * s1 + s2, slot, :ldim, :ldim])
+            out[atom] = np.linalg.eigvalsh(0.5 * (block + block.conj().T))
+        else:
+            out[atom] = np.stack([
+                np.linalg.eigvalsh(0.5 * (ns[s, slot, :ldim, :ldim]
+                                          + ns[s, slot, :ldim, :ldim].T))
+                for s in range(ns.shape[0])])
+    return out
+
+
+def seed_occupations(calculation, seeds, base=None) -> jnp.ndarray:
+    """A starting ``ns`` with chosen orbital occupations on chosen atoms.
+
+    ``seeds`` maps an atom index (from 0, the keys of
+    ``SCFResult.hubbard_occupations``) to ``(majority, minority)``, two
+    sequences of ``ldim`` occupations between 0 and 1, in the order of the real
+    harmonics of the manifold (QE's order: for ``d``, ``z2, xz, yz, x2-y2,
+    xy``). The matrix of that atom becomes diagonal in that basis, with the
+    majority occupations on the atom's spin axis and the minority ones against
+    it. Every other atom keeps ``base``, which defaults to
+    ``calculation.starting_ns()``. Pass the result as ``starting_ns`` to
+    ``run_scf`` or ``Calculator.get_scf``.
+
+    **The axis is the atom's own, read from ``base``**: collinear, the channel
+    with the larger trace is the majority one (up on a tie); spinor, the
+    direction of the trace of the Pauli vector of the block, so a texture keeps
+    its directions and only the orbital filling changes (the seed of the Fe2S2
+    spiral project: five majority orbitals and one chosen minority orbital).
+    An atom whose block carries no moment takes ``z``.
+
+    This is the matrix the first Hubbard potential is built from, so it decides
+    which of several DFT+U solutions the run finds: on FeO-like cells the
+    symmetric start shares the minority electron over a degenerate pair, and a
+    seed with it in one orbital finds an ordered state lower in energy.
+    """
+    setup = calculation.hubbard
+    if setup is None:
+        raise ValueError("seed_occupations needs a run with a Hubbard U")
+    base = calculation.starting_ns() if base is None else base
+    ns = np.array(base)
+    if ns.shape[0] == 1:
+        raise ValueError(
+            "seed_occupations needs nspin = 2 or a spinor run: a majority and a "
+            "minority filling mean nothing without a spin axis")
+    unknown = set(seeds) - set(setup.atoms)
+    if unknown:
+        raise ValueError(
+            f"atoms {sorted(unknown)} carry no Hubbard U; the atoms with one are "
+            f"{list(setup.atoms)}")
+    if ns.shape[0] == 4:
+        total, moment = (np.array(x) for x in spinor_ns_components(ns))
+    for atom, (majority, minority) in seeds.items():
+        slot = setup.atoms.index(atom)
+        ldim = setup.ldims[slot]
+        majority = np.asarray(majority, dtype=float)
+        minority = np.asarray(minority, dtype=float)
+        if majority.shape != (ldim,) or minority.shape != (ldim,):
+            raise ValueError(
+                f"atom {atom}: give {ldim} majority and {ldim} minority "
+                f"occupations, one per orbital of its l = {(ldim - 1) // 2} shell")
+        if np.any((majority < 0) | (majority > 1) | (minority < 0) | (minority > 1)):
+            raise ValueError(f"atom {atom}: occupations must lie between 0 and 1")
+        if ns.shape[0] == 4:
+            trace = np.real(np.trace(moment[:, slot], axis1=-2, axis2=-1))
+            length = np.linalg.norm(trace)
+            axis = trace / length if length > 1e-12 else np.array([0.0, 0.0, 1.0])
+            total[slot] = 0.0
+            moment[:, slot] = 0.0
+            index = np.arange(ldim)
+            total[slot, index, index] = majority + minority
+            moment[:, slot, index, index] = axis[:, None] * (majority - minority)
+        else:
+            up = np.trace(ns[0, slot]).real >= np.trace(ns[1, slot]).real
+            ns[:, slot] = 0.0
+            index = np.arange(ldim)
+            ns[0 if up else 1, slot, index, index] = majority
+            ns[1 if up else 0, slot, index, index] = minority
+    if ns.shape[0] == 4:
+        return spinor_ns_from_components(total, moment)
+    return jnp.asarray(ns)
