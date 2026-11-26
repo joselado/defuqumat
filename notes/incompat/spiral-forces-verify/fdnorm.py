@@ -49,12 +49,13 @@ import vcells  # noqa: E402
 kind, what = sys.argv[1], sys.argv[2]
 SCF = dict(conv_thr=1e-13, mixing_beta=0.3, max_iterations=300)
 NAME = os.environ.get("VERIFY_GEOMETRY", "htri")
+DEGAUSS = float(os.environ.get("VERIFY_DEGAUSS", "0.1"))
 D = np.array([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
 t0 = time.time()
 
 
 def converged(atoms=None):
-    text = vcells.spiral("h", NAME, hubbard=True, kind=kind, conv_thr=SCF["conv_thr"],
+    text = vcells.spiral("h", NAME, hubbard=True, kind=kind, conv_thr=SCF["conv_thr"], degauss=DEGAUSS,
                          atoms=atoms)
     system = build_system(parse_pw_input(text))
     pseudos = tuple(read_upf(vcells.PSEUDO_DIR / s.pseudo_file)

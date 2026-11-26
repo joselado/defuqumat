@@ -105,6 +105,18 @@ def geometry(name, c=None):
                           [2.6, 0.8, 2.9],
                           [0.4, 2.9, 5.4]])
         return cell, atoms, 3
+    if name == "htri3":
+        # Three hydrogen atoms 5.1 to 5.4 bohr apart in a 9 bohr triclinic box,
+        # for the finite differences alone (no supercell, so no grid rule):
+        # ``htri2`` at 3.8 bohr still lands on m = 3e-7.
+        c = 12.6 if c is None else c
+        cell = np.array([[9.0, 0.0, 0.8],
+                         [1.0, 8.6, -0.5],
+                         [0.4, 0.2, c]])
+        atoms = np.array([[0.0, 0.0, 0.3],
+                          [3.0, 1.0, 4.3],
+                          [0.5, 3.2, 8.5]])
+        return cell, atoms, 3
     raise ValueError(name)
 
 
