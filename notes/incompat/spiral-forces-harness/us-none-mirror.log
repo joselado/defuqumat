@@ -1,0 +1,25 @@
+[py1] waiting for the python lock (held by: 3429641 18:44:52 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver123/pwx_compare.py nb-rel-nosoc)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[us-none] spiral SCF converged=True iters=17 E=-63.050211111132 t=18s
+[us-none] max |m_transverse| = 2.868e-01, max |m_z| = 2.533e-05
+[us-none] frozen functional - SCF total = -1.421e-14 Ry
+[us-none] spiral top-band occupation 1.448e-41, t=25s
+[us-none] supercell top-band occupation 2.880e-44, t=46s
+[us-none] lowest 20 levels: max|supercell - folded spiral| = 2.842e-14 Ry
+[us-none] becsum: measured - turned(sense -1) = 2.211e-08 (transverse scale 5.298e-01)
+[us-none] becsum: measured - turned(sense +1) = 1.060e+00 (transverse scale 5.298e-01)
+[us-none] spiral force
+[[ 7.05066773e-02  2.95831506e-02  4.87741711e-07]
+ [-7.05066773e-02 -2.95831506e-02 -4.87741711e-07]]
+[us-none] force: max|supercell - spiral| = 1.743e-08 on max|spiral| = 7.051e-02
+t=53s
+[us-none] spiral stress
+[[-9.80475611e-04 -1.59155845e-04 -2.31048237e-09]
+ [-1.59155845e-04 -4.85662180e-04 -7.96520987e-10]
+ [-2.31048237e-09 -7.96520987e-10 -1.00506398e-03]]
+[us-none] stress: max|supercell - spiral| = 1.084e-09 on max|spiral| = 1.005e-03
+t=118s
+[us-none] control cross table frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[us-none] control cross table frozen force: max|supercell - spiral| = 3.958e-03 on max|spiral| = 6.655e-02
+[us-none] control cross table frozen stress: max|supercell - spiral| = 2.058e-04 on max|spiral| = 8.122e-04
+[us-none] done t=143s

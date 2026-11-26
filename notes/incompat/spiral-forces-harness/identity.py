@@ -136,6 +136,8 @@ print(f"[{tag}] spiral SCF converged={result.converged} iters={result.iterations
       f"E={result.total_energy:.12f} t={time.time() - t0:.0f}s", flush=True)
 print(f"[{tag}] max |m_transverse| = {np.abs(rho[1:3]).max():.3e}, "
       f"max |m_z| = {np.abs(rho[3]).max():.3e}", flush=True)
+if np.abs(rho[1:3]).max() < 1.0e-2:
+    raise SystemExit(f"[{tag}] the transverse moment collapsed: the check would be a null")
 if hubbard:
     ns = np.asarray(result.ns)
     print(f"[{tag}] ns shape {ns.shape} max|ud| {np.abs(ns[1]).max():.3e} "
@@ -220,6 +222,30 @@ if "stress" in stages:
     print(f"[{tag}] spiral stress\n{np.asarray(s_u)}", flush=True)
     report("stress", np.asarray(s_u), np.asarray(s_s))
     print(f"t={time.time() - t0:.0f}s", flush=True)
+
+if "tab" in stages:
+    # The tabulated tables (resident and displaced), forced on the spiral alone
+    # with a byte budget below both, against the stored ones on the same states.
+    saved_budget = os.environ.get("DEFUQUMAT_AUG_MAX_BYTES")
+    os.environ["DEFUQUMAT_AUG_MAX_BYTES"] = "1000"
+    try:
+        tab = Calculation(system, pseudos)
+        print(f"[{tag}] tabulated: {type(tab.augmentation).__name__}, "
+              f"{type(tab.cross_augmentation).__name__}", flush=True)
+        e_tab = float(fe.frozen_energy(tab, system.structure.positions, state_u, spinors=True))
+        print(f"[{tag}] tabulated - stored energy = {e_tab - E_REF:.3e} Ry", flush=True)
+        if "force" in stages:
+            report("tabulated force against the supercell",
+                   np.asarray(compute_forces(tab, state_u).forces), np.asarray(f_s))
+        if "stress" in stages:
+            report("tabulated stress against the supercell",
+                   np.asarray(compute_stress(tab, state_u).tensor), np.asarray(s_s))
+    finally:
+        if saved_budget is None:
+            os.environ.pop("DEFUQUMAT_AUG_MAX_BYTES")
+        else:
+            os.environ["DEFUQUMAT_AUG_MAX_BYTES"] = saved_budget
+    jax.clear_caches()
 
 # -- the controls: the energy unchanged, the derivative broken -----------------
 original_positions = DriverCalculation.at_positions

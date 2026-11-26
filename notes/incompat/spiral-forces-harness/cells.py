@@ -19,7 +19,7 @@ PSEUDO_DIR = ROOT / "tests" / "data" / "pseudo"
 #: Transverse box (bohr), chain period (bohr), and the two atoms (bohr).
 A = 9.0
 C = 5.2
-ATOMS = ((0.0, 0.0, 0.7), (0.9, 0.4, 3.3))
+ATOMS = ((0.0, 0.0, 0.7), (3.0, 1.0, 2.9))
 
 
 def _hubbard(labels, kind):
