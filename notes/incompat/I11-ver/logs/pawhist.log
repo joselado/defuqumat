@@ -1,1 +1,21 @@
 [py1] waiting for the python lock (held by: 3560104 00:08:07 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u notes/incompat/I3-debug/harness.py scalar-lda both /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/smoke-scalarlda-12.json --ecut 12,96 --tr2 1e-8 --h 0.01 --dirs z)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+  scf: converged=True E=-89.08104457762997 iterations=8 in 3.3 s
+  response: converged=True passes=13 last |ddv|^2=4.385e-26 in 39.5 s
+  scf: converged=True E=-89.08104457762998 iterations=8 in 4.6 s
+  response: converged=True passes=12 last |ddv|^2=5.187e-25 in 75.6 s
+pawhist: pass, nspin=1, nspin=2, ratio two/one
+pawhist:  1 2.961e-06 1.481e-06 0.500
+pawhist:  2 1.844e-07 9.220e-08 0.500
+pawhist:  3 1.624e-08 8.120e-09 0.500
+pawhist:  4 2.301e-11 1.151e-11 0.500
+pawhist:  5 2.228e-13 1.114e-13 0.500
+pawhist:  6 1.048e-14 5.242e-15 0.500
+pawhist:  7 1.919e-16 9.594e-17 0.500
+pawhist:  8 1.158e-18 5.791e-19 0.500
+pawhist:  9 5.209e-20 2.604e-20 0.500
+pawhist: 10 3.736e-22 1.868e-22 0.500
+pawhist: 11 2.766e-23 1.383e-23 0.500
+pawhist: 12 1.038e-24 5.187e-25 0.500
+pawhist: 13 4.385e-26 nan nan
+pawhist: passes 13 and 12; mean ratio over the common 12: 0.500
