@@ -290,8 +290,10 @@ the other fast files that reach the changed code (`test_walked_sum_over_states`,
 `test_second_order_warnings`, `test_degeneracy_tolerance`, `test_hubbard_velocity`,
 `test_optics_paw_meta`, `test_one_calculation_per_workflow`, `test_tddft_machinery`,
 `test_ultracell_guards`, `test_stm_constant_current`, `test_tip_orbitals`): 165 passed; and after
-the collinear STS lift, `test_wedge_refusals.py` and `test_stm_machinery.py`: 54 passed. The
-regression files of these consumers hold slow tests only.
+the collinear STS lift, `test_wedge_refusals.py` and `test_stm_machinery.py`: 54 passed. At the
+head of the branch, every one of those files plus `test_sibling_refusals.py` and
+`test_magnon_regimes.py`, in four groups (all nineteen in one process hit the 4 GB cap): 183,
+59, 97 and 55 passed. The regression files of these consumers hold slow tests only.
 
 Slow, written and **not run** (each is minutes): in `tests/regression/test_wedge_completion.py`,
 `test_a_magnets_conductivity_on_a_wedge_is_the_whole_grid_with_its_hall_part_s` (nickel),
