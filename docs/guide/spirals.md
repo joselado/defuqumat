@@ -131,6 +131,47 @@ For an incommensurate helimagnet, the relaxed $\mathbf q$ is the pitch of the
 spiral, which no supercell can give. The slope is zero at $q = 0$ and at the zone
 boundary by symmetry, because $E(\mathbf q) = E(-\mathbf q)$.
 
+## Two magnetic sublattices
+
+A lattice with two magnetic atoms in the cell has a second coordinate besides
+$\mathbf q$. This is the angle $\phi$ between the two sublattices in the home
+cell. Atom $i$ in the cell $\mathbf R$ then points at the angle
+$2\pi\,\mathbf q\cdot\mathbf R + \phi_i$, with $\phi_i = 0$ on sublattice A
+and $\phi$ on sublattice B. A Heisenberg model gives
+
+$$
+E(\mathbf q, \phi) = E_0 - \sum_s J_s \sum_{(i,j,\mathbf R)\in s}
+\cos\big(2\pi\,\mathbf q\cdot\mathbf R + \phi_j - \phi_i\big),
+$$
+
+meaning that a bond inside one sublattice sees only $\mathbf q$, and a bond
+between the two sees $\phi$ as well. `sublattice_exchange` in
+`defuqumat.workflows.spiral` fits the $J_s$ to a set of runs. You give one bond
+$(i, j, \mathbf R)$ for each shell, and the code finds the other bonds of the
+shell with the space group. Here we check it on diamond with two couplings we
+chose, $J_1 = 4$ mRy between the sublattices and $J_2 = -1$ mRy inside them:
+
+```python
+fit = sublattice_exchange(q, phi, energy, cell, structure,
+                          shells=[(0, 1, (0, 0, 0)), (0, 0, (1, 0, 0))],
+                          sublattice=[0, 1])
+print("bonds per shell", [len(star) for star in fit.bonds])
+print("J (mRy)", np.round(fit.couplings * 1e3, 6), "residual", f"{fit.residual:.1e}")
+```
+
+```
+bonds per shell [4, 12]
+J (mRy) [ 4. -1.] residual 4.0e-18
+```
+
+The first shell has the four bonds of each carbon to its neighbours. The second
+has six bonds from each sublattice, twelve in all, because an inversion with a
+translation swaps the two sublattices, so their bonds have one $J$. With two
+species labels for the two sites no operation swaps them, and the two
+sublattices get a shell each. The $J$ are in Ry for unit vectors, so the lengths
+of the moments are inside them. The relative angle itself can be relaxed with
+`calc.get_relaxed_sublattice_angle()`, see the page on magnetism.
+
 ## The Dzyaloshinskii-Moriya energy
 
 Let us now ask what tells a spiral from its mirror image. Without spin-orbit
@@ -268,7 +309,9 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     `defuqumat.workflows.spiral`. It gives an error for a shell vector that is not
     a nonzero integer lattice vector in crystal coordinates. It also gives an
     error for two shells in the same star, because their two $J$ would be one
-    parameter and the fit would be singular.
+    parameter and the fit would be singular. `sublattice_exchange` gives an error
+    for a bond that touches an atom marked `-1`, an atom with no moment, and for
+    two shells in the same star.
 
     A spin spiral has no orbital magnetization and no magnons in the code.
 

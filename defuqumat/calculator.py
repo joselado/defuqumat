@@ -2851,6 +2851,20 @@ class Calculator:
                               calculation=self.calculation,
                               **self._defaults_for(relax_spiral_q, options))
 
+    def get_relaxed_sublattice_angle(self, rotated, **options):
+        """Turn the atoms ``rotated`` until the constraining torque is zero.
+
+        The angle between two magnetic sublattices as a coordinate, held by
+        ``'atomic fsm direction'`` and moved by a secant on ``dE/dphi``, the
+        torque of the constraining fields -- see
+        :func:`defuqumat.workflows.sublattice.relax_sublattice_angle`.
+        """
+        from defuqumat.workflows.sublattice import relax_sublattice_angle
+
+        return relax_sublattice_angle(
+            self.system, self.pseudos, rotated,
+            **self._defaults_for(relax_sublattice_angle, options))
+
     def get_spiral_spin_orbit_energy(self, **options):
         """Spin-orbit coupling to first order on this spiral: ``E1 = n . V(q)``.
 

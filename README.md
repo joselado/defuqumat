@@ -409,8 +409,10 @@ how well a Heisenberg model describes the energy surface.
 - **Magnetic fields and constrained moments**. You can apply a uniform Zeeman
   field (`B_field`), or a field inside the sphere of one atom
   (`LOCAL_MAGNETIC_FIELDS` card). You can also hold a moment at a given size or
-  direction, with a penalty or with a feedback field.
-  `constrained_magnetization`, notebook
+  direction, with a penalty or with a feedback field. With a field on the
+  direction you can relax the angle between two sublattices, driven by the
+  torque of the field. `constrained_magnetization`,
+  `calc.get_relaxed_sublattice_angle(rotated)`, notebook
   [11](notebooks/11_noncollinear_magnetism_and_fields.ipynb).
 - **Spin spirals** at any wavevector $\mathbf q$, with the generalized Bloch
   theorem. The up component is at $\mathbf k + \mathbf q/2$ and the down
@@ -839,7 +841,7 @@ task of the other code that it refers to.
 | **Magnetism as a vector**, with the magnetic symmetry group | `noncolin` | ✓ | ✓ |
 | **Spin-orbit coupling** | `lspinorb` | ✓ | ✓ |
 | **The moment on each atom** | `calc.get_scf().site_moments` | ✓ | ✓ |
-| **Magnetic fields and constrained moments** | `constrained_magnetization` | ✓ | ✓ |
+| **Magnetic fields and constrained moments** | `constrained_magnetization`, `calc.get_relaxed_sublattice_angle(rotated)` | ✓ | ✓ |
 | **Magnetic fields inside one atom's sphere**, and a fading field | `LOCAL_MAGNETIC_FIELDS` card | | ✓ |
 | **Spin spirals** at any wavevector | `spiral_q` | | ✓ |
 | **Relaxing the spiral wavevector** | `calc.get_spiral_relaxation()` | | |

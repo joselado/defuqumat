@@ -315,7 +315,64 @@ torque that the texture costs. How far each atom is from its target is in
 $\mu_B$ for a moment. For a fixed external field you use the `B_field`
 of `pw.x`, or a field on each atom with a `LOCAL_MAGNETIC_FIELDS` card. The energy
 of a penalty or of a field is not part of the total energy, and the code prints it
-apart, as in `pw.x` and Elk.
+apart, as in `pw.x` and Elk. With `'atomic fsm direction'` a zero row of the card
+leaves its atom free, with no field and outside the test of convergence, as Elk
+leaves an atom that is not in its `mommtfix` list. This is for a ligand with a
+small moment, which has no direction of its own to hold. The per-atom field needs
+the mixer of Elk, `mixing_mode='adaptive'` with `mixing_beta=0.05`. With the
+default Anderson mixer it runs away, and the code warns.
+
+## The angle between two sublattices
+
+A free SCF turns the angle between two magnetic sublattices very slowly, because
+the energy depends on it only through the exchange between them. So we make the
+angle a coordinate. At each angle we hold the directions with
+`'atomic fsm direction'`, and we read the derivative of the energy off the fields
+that hold them:
+
+$$
+\frac{dE}{d\phi} = \sum_{i\ {\rm turned}} \mathbf n\cdot\big(\mathbf m_i \times \mathbf B_i\big),
+$$
+
+with $\mathbf n$ the rotation axis. This holds because the reported energy leaves
+out the energy of the holding field. On the canted iron pair it agrees with a
+finite difference of two runs 2 degrees apart to 0.4%. `get_relaxed_sublattice_angle`
+then turns the chosen atoms until this torque is zero. Each step is one SCF, which
+starts from the previous one. Here we start the pair of `fe2-canted-nosoc.in` at 90
+degrees and turn atom 2 about $z$:
+
+```python
+text = open("tests/data/qe/fe2-canted-nosoc.in").read().replace(
+    "    nosym = .true.\n",
+    "    nosym = .true.\n    constrained_magnetization = 'atomic fsm direction'\n"
+    "    lambda = 0.02\n") + "STARTING_MOMENTS\n  1.868 0 0\n  0 1.868 0\n"
+pair = Calculator.from_text(text, pseudo_dir="tests/data/pseudo", announce=False)
+relaxed = pair.get_relaxed_sublattice_angle([1], axis=(0, 0, 1), step=np.radians(20))
+for phi, energy, torque in relaxed.history:
+    print(f"phi = {np.degrees(phi):8.3f} deg   E = {energy:.8f} Ry   dE/dphi = {torque:+.6f}")
+print("moments", np.round(np.linalg.norm(relaxed.result.site_moments, axis=1), 3))
+```
+
+```
+phi =    0.000 deg   E = -111.14449268 Ry   dE/dphi = +0.063189
+phi =  -20.000 deg   E = -111.16566015 Ry   dE/dphi = +0.058701
+phi =  -60.000 deg   E = -111.18319432 Ry   dE/dphi = +0.020606
+phi =  -81.636 deg   E = -111.18425452 Ry   dE/dphi = +0.005310
+phi =  -89.147 deg   E = -111.18431954 Ry   dE/dphi = +0.000536
+phi =  -89.990 deg   E = -111.18432016 Ry   dE/dphi = +0.000009
+moments [2.577 1.339]
+```
+
+Without spin-orbit coupling iron is a ferromagnet, so atom 2 turns back onto
+atom 1, and the run finds this in six SCF runs. Note the lengths. The scheme fixes
+only directions, and along the way the two moments went to 2.58 and 1.34 $\mu_B$.
+This is another solution, 7.5 mRy above the free ferromagnet with 1.868 $\mu_B$ on
+each atom. So the angle is right, but the energy belongs to that other state, and
+you should look at the lengths along with the angle. The defaults are the mixer of
+Elk and `conv_thr = 1e-9`, and a step whose SCF does not converge stops the
+search with an error. Fitting $E(\mathbf q, \phi)$ of a spiral on two
+sublattices to a Heisenberg model is `sublattice_exchange`, see the page on spin
+spirals.
 
 ## From one spin regime to another
 

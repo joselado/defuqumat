@@ -176,6 +176,32 @@ If the SCF reaches `max_iterations` without converging, the code warns and
 `scf.converged` is `False`. The other methods of `calc` that start from the
 ground state then give an error, because they need a converged density.
 
+With an ultrasoft or PAW dataset there is a part of the state that `conv_thr`
+does not see. This is the occupation of the augmentation channels, `becsum`, and
+in a PAW run its one-centre energy. `pw.x` leaves it out of its test too. With
+`becsum_conv_thr` the SCF also waits until `becsum` stops changing, here on PAW
+silicon at a loose `conv_thr`:
+
+```python
+for options in ({}, {"becsum_conv_thr": 1e-7}):
+    scf = silicon.get_scf(conv_thr=1e-6, **options)
+    print(f"{options}: {scf.iterations} iterations, E = {scf.total_energy:.10f} Ry, "
+          f"becsum change {scf.history[-1]['becsum_accuracy']:.1e}")
+```
+
+```
+{}: 5 iterations, E = -93.2574343738 Ry, becsum change 2.7e-03
+{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 5.2e-08
+```
+
+Without the option the run stops after five iterations with `becsum` still moving,
+and its energy is 7.7e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
+the run takes eleven and lands 1.8e-13 Ry from that run. The number is the norm of
+the change of `becsum`, in electrons, so it is not on the scale of `conv_thr`.
+`silicon` is the two-atom cell with `Si.pbe-n-kjpaw_psl.0.1.UPF`, `ecutwfc = 15`,
+`ecutrho = 120` and a 2x2x2 mesh. The option gives an error for a norm-conserving
+run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
+
 !!! note "Limits"
     `K_POINTS gamma` asks for the half-sphere storage of the gamma trick, which
     halves the memory of the wavefunctions. We use it only for a norm-conserving

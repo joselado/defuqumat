@@ -12026,3 +12026,13 @@ changes is the k-count and nothing else: 8 to 6 points saves 22% in `pw.x` and 1
 of the k-count. The k-counts are ours (`System.kpoints`); `pw.x` prints the same 6 and 8. The flip itself
 costs two averages of the density over the group instead of one (`_symmetrize_spin_flip`), not timed apart
 here. In memory the flips add one sign per operation, as in QE; no array is larger.
+
+## The sublattice angle relaxed by its constraining torque (P187): no counterpart (this workstation, 2026-11-26)
+
+Neither `pw.x` nor Elk relaxes the angle between two sublattices; Elk holds directions with
+`fsmtype < 0` and stops there. What the relaxation costs is its constrained SCFs: on the canted
+iron pair (`fe2-canted-nosoc.in`, 8 k-points, Elk's mixer, `conv_thr = 1e-9`, cores 0-3 with
+`OMP_NUM_THREADS=4`) six SCFs, from 90 degrees to the ferromagnet, in 209 s, where one SCF held at
+90 degrees took 72 iterations and 41 s and one at 92 degrees started from it took 54 and 28 s.
+`becsum_conv_thr` costs the iterations it adds and nothing else (PAW silicon: 11 against 5 at
+`conv_thr = 1e-6`).
