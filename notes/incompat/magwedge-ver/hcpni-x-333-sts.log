@@ -1,0 +1,24 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+hcpni-x-333: nsym 8, t_rev 4, wedge nk 8, nspin_mag 4
+   op t_rev=0 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0. 0. 0.]
+   op t_rev=0 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0. 0. 0.]
+SCF read from hcpni-x-333-scf.npz
+cut gaps (nbnd: min_k e_n - e_{n-1}, Ry), best: [(42, '1.40e-01'), (52, '1.79e-02'), (54, '9.82e-03'), (44, '9.05e-03'), (23, '8.08e-03'), (25, '7.99e-03')]
+== STS: whole 47 s, wedge 17 s; raw (4, 3, 288)
+  channel n: wedge vs whole 1.838e-09 of its own max 1.9180e-01
+  channel m_x: wedge vs whole 3.109e-09 of its own max 1.3099e-01
+  channel m_y: wedge vs whole 8.423e-07 of its own max 4.5733e-04
+  channel m_z: wedge vs whole 2.632e-07 of its own max 1.1803e-03
+  group 8, spatial operations 8, anti-unitary 4, with a translation 4
+  control charge, unitary half only: 1.321e-01
+  control not turned back       : m_x 3.109e-09, m_y 3.163e+00, m_z 4.385e+00
+  control turned by R           : m_x 3.109e-09, m_y 8.423e-07, m_z 2.632e-07
+  control no time-reversal sign : m_x 9.682e-01, m_y 7.064e+00, m_z 2.628e+00
+  control no det(R)             : m_x 1.000e+00, m_y 4.412e+00, m_z 2.935e+00
+exit 0 in 67 s

@@ -56,6 +56,12 @@ scf = run_scf(system, pseudos, conv_thr=1.0e-10, max_iterations=200)
 print(f"SCF {time.time() - t0:.0f} s, converged {scf.converged}, iterations {scf.iterations}, "
       f"E {scf.total_energy:.10f}, m {scf.magnetization_vector}, eF {scf.fermi_energy}",
       flush=True)
+# The PAW one-centre terms reach the velocity only through the converged becsum.
+becsum = tuple(getattr(scf, "becsum", ()) or ())
+print(f"becsum: {len(becsum)} entries, shapes {[np.shape(b) for b in becsum]}, "
+      f"max |becsum| {max(float(np.max(np.abs(np.asarray(b)))) for b in becsum):.4e}",
+      flush=True)
+assert len(becsum) > 0, "a PAW run with no becsum: the one-centre terms would be dropped"
 e = np.asarray(scf.eigenvalues).reshape(-1, np.asarray(scf.eigenvalues).shape[-1])
 gaps = {n: float(np.min(e[:, n] - e[:, n - 1])) for n in range(26, e.shape[1] - 1)}
 nbnd = max(gaps, key=gaps.get)
@@ -109,7 +115,7 @@ whole = full_mesh(grid)
 for method in ("frequency", "curvature"):
     # The PAW one-centre terms of the velocity need the converged becsum.
     opts = dict(nbnd=nbnd, broadening=0.02, fermi_energy=float(scf.fermi_energy),
-                method=method, becsum=tuple(getattr(scf, "becsum", ()) or ()))
+                method=method, becsum=becsum)
     if method == "frequency":
         opts.update(window=0.6, nw=61)
     captured.clear()

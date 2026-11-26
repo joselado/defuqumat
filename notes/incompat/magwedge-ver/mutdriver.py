@@ -14,9 +14,12 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 from mutate import MUTATIONS  # noqa: E402
 
-FILES = ["tests/unit/test_wedge_refusals.py", "tests/unit/test_conductivity_machinery.py",
-         "tests/unit/test_shg_machinery.py", "tests/unit/test_stm_machinery.py",
-         "tests/unit/test_photocurrent_machinery.py", "tests/unit/test_quantum_metric.py"]
+import os  # noqa: E402
+
+FILES = os.environ.get("MUT_FILES", "").split() or [
+    "tests/unit/test_wedge_refusals.py", "tests/unit/test_conductivity_machinery.py",
+    "tests/unit/test_shg_machinery.py", "tests/unit/test_stm_machinery.py",
+    "tests/unit/test_photocurrent_machinery.py", "tests/unit/test_quantum_metric.py"]
 log = Path(sys.argv[1])
 
 
@@ -25,12 +28,16 @@ def git(*args):
 
 
 for name in sys.argv[2:]:
+    if name.startswith("files="):
+        # the test files for the runs that follow, colon-separated
+        FILES = name.removeprefix("files=").split(":")
+        continue
     assert not git("status", "--short", "--", "defuqumat/"), "dirty source"
-    if name != "none":
-        path, old, new = MUTATIONS[name]
+    for part in ([] if name == "none" else name.split(",")):
+        path, old, new = MUTATIONS[part]
         file = ROOT / path
         text = file.read_text()
-        assert text.count(old) == 1, (name, text.count(old))
+        assert text.count(old) == 1, (part, text.count(old))
         file.write_text(text.replace(old, new))
     start = time.time()
     run = subprocess.run([sys.executable, "-m", "pytest", "-m", "not slow", "-q", "-rs",
