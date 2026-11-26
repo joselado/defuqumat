@@ -311,7 +311,8 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     On an ultrasoft or PAW dataset the augmentation charge between the two
     spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
     and it moves with the atoms and with the strain. `norm-atomic` Hubbard
-    projectors depend on the choice of cell, also without a spiral, so a
+    projectors depend on the choice of cell, also without a spiral and also in
+    `pw.x`, so a
     spiral and its supercell are two different calculations and the
     supercell cannot check them. On a norm-conserving dataset they work. There
     we checked them against the slope of two converged energies instead, for
