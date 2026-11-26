@@ -135,17 +135,24 @@ boundary by symmetry, because $E(\mathbf q) = E(-\mathbf q)$.
 
 A lattice with two magnetic atoms in the cell has a second coordinate besides
 $\mathbf q$. This is the angle $\phi$ between the two sublattices in the home
-cell. Atom $i$ in the cell $\mathbf R$ then points at the angle
-$2\pi\,\mathbf q\cdot\mathbf R + \phi_i$, with $\phi_i = 0$ on sublattice A
-and $\phi$ on sublattice B. A Heisenberg model gives
+cell. In the code the moment turns as $e^{-i\mathbf q\cdot\mathbf r}$, so atom
+$i$ at $\boldsymbol\tau_i$ in the cell $\mathbf R$ points at the angle
+$\theta_i(\mathbf R) = \phi_i - 2\pi\,\mathbf q\cdot(\mathbf R + \boldsymbol\tau_i)$.
+Here $\phi_i$ is the angle in the frame that turns with $\mathbf q$, the one that
+`angle2` and `scf.site_moments` give, with $\phi_i = 0$ on sublattice A and $\phi$ on
+sublattice B. A Heisenberg model gives
 
 $$
 E(\mathbf q, \phi) = E_0 - \sum_s J_s \sum_{(i,j,\mathbf R)\in s}
-\cos\big(2\pi\,\mathbf q\cdot\mathbf R + \phi_j - \phi_i\big),
+\cos\big(\theta_j(\mathbf R) - \theta_i(\mathbf 0)\big),
 $$
 
 meaning that a bond inside one sublattice sees only $\mathbf q$, and a bond
-between the two sees $\phi$ as well. `sublattice_exchange` in
+between the two sees $\phi$ as well. If your angle is per cell instead, without
+the turn across the cell, you pass `frame="cell"`. The two differ by
+$2\pi\,\mathbf q\cdot(\boldsymbol\tau_B - \boldsymbol\tau_A)$, so at the
+zone boundary a phase of 60 degrees in the turning frame can be the
+ferromagnet of the cell. `sublattice_exchange` in
 `defuqumat.workflows.spiral` fits the $J_s$ to a set of runs. You give one bond
 $(i, j, \mathbf R)$ for each shell, and the code finds the other bonds of the
 shell with the space group. Here we check it on diamond with two couplings we
@@ -161,7 +168,7 @@ print("J (mRy)", np.round(fit.couplings * 1e3, 6), "residual", f"{fit.residual:.
 
 ```
 bonds per shell [4, 12]
-J (mRy) [ 4. -1.] residual 4.0e-18
+J (mRy) [ 4. -1.] residual 3.8e-18
 ```
 
 The first shell has the four bonds of each carbon to its neighbours. The second

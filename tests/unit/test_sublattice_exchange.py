@@ -72,9 +72,14 @@ def test_three_shells_are_recovered_exactly():
     phi = rng.uniform(0.0, 2.0 * np.pi, size=40)
     energy = np.full(40, -1.25)
     sublattice = np.array([0, 1])
+    tau = np.asarray(structure.positions_crystal(cell))
+
+    def theta(atom, lattice):
+        """The spiral code's sense (``m_+ ~ exp(-i q . r)``), phi in the turning frame."""
+        return phi * sublattice[atom] - 2 * np.pi * q @ (np.array(lattice, dtype=float) + tau[atom])
+
     for (i, j, lattice), key in bonds.items():
-        energy -= truth[key] * np.cos(2 * np.pi * q @ np.array(lattice, dtype=float)
-                                      + phi * (sublattice[j] - sublattice[i]))
+        energy -= truth[key] * np.cos(theta(j, lattice) - theta(i, (0, 0, 0)))
     fit = sublattice_exchange(q, phi, energy, cell, structure, shells=representatives,
                               sublattice=sublattice)
     assert [len(star) for star in fit.bonds] == [4, 12, 12]
@@ -83,6 +88,17 @@ def test_three_shells_are_recovered_exactly():
     assert np.allclose(fit.couplings, [truth[g] for g in groups], atol=1e-13)
     assert fit.offset == pytest.approx(-1.25, abs=1e-13)
     assert fit.residual < 1e-13
+
+    # The same state with the angle per cell: phi_cell = phi - 2 pi q . (tau_B - tau_A).
+    per_cell = phi - 2 * np.pi * q @ (tau[1] - tau[0])
+    cell_fit = sublattice_exchange(q, per_cell, energy, cell, structure,
+                                   shells=representatives, sublattice=sublattice,
+                                   frame="cell")
+    assert np.allclose(cell_fit.couplings, fit.couplings, atol=1e-13)
+    # ...and the falsifier: the turning angle read as a per-cell one misses.
+    wrong = sublattice_exchange(q, phi, energy, cell, structure, shells=representatives,
+                                sublattice=sublattice, frame="cell")
+    assert wrong.residual > 1e-4
 
 
 def test_distinct_labels_split_the_shell_of_each_sublattice():

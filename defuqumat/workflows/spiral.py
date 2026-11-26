@@ -480,14 +480,26 @@ class SublatticeExchange:
 
 
 def sublattice_exchange(wavevectors, phases, energies, cell, structure, shells,
-                        sublattice, *, symmetries=None) -> SublatticeExchange:
+                        sublattice, *, symmetries=None, frame="turning") -> SublatticeExchange:
     """Fit a two-sublattice Heisenberg model to ``E(q, phi)``.
 
-    The moments of a coplanar spiral on a lattice with a basis: atom ``i`` in the
-    cell ``R`` points at the angle ``2 pi q . R + phi_i``, with ``phi_i = 0`` on
-    sublattice A and ``phi`` on sublattice B. The model is
+    The moments of a coplanar spiral on a lattice with a basis, **in the sense
+    the spiral code turns them**: the laboratory pair is ``m_+ = m'_+ exp(-i q .
+    r)`` (:func:`unfold_spiral_density`), so atom ``i`` at ``tau_i`` in the cell
+    ``R`` points at
 
-        E(q, phi) = E_0 - sum_shells J_s sum_{(i, j, R) in s} cos(2 pi q . R + phi_j - phi_i),
+        theta_i(R) = phi_i - 2 pi q . (R + tau_i)        (frame = 'turning')
+
+    where ``phi_i`` is its angle in the frame that turns with ``q``, what
+    ``angle2`` and ``SCFResult.site_moments`` give: 0 on sublattice A and ``phi``
+    on sublattice B. With ``frame = 'cell'`` the angle is per cell instead,
+    ``theta_i(R) = phi_i - 2 pi q . R``, the same state with
+    ``phi_cell = phi_turning - 2 pi q . (tau_B - tau_A)``. (The Fe2S2 spiral
+    project pointed out that a phase read off the site moments is the turning
+    one: at ``M`` its free spiral relaxed to 58.9 degrees there, which is near 0
+    per cell.) The model is
+
+        E(q, phi) = E_0 - sum_shells J_s sum_{(i, j, R) in s} cos(theta_j(R) - theta_i(0)),
 
     one term per pair, so a bond inside a sublattice sees only ``q`` and a bond
     between the two sees ``phi`` as well. This is what
@@ -519,6 +531,8 @@ def sublattice_exchange(wavevectors, phases, energies, cell, structure, shells,
     """
     from defuqumat.system.symmetry import find_symmetries
 
+    if frame not in ("turning", "cell"):
+        raise ValueError(f"sublattice_exchange: frame is 'turning' or 'cell', not {frame!r}")
     q = np.asarray(wavevectors, dtype=float).reshape(-1, 3)
     phi = np.asarray(phases, dtype=float).reshape(-1)
     energy = np.asarray(energies, dtype=float).reshape(-1)
@@ -585,8 +599,10 @@ def sublattice_exchange(wavevectors, phases, energies, cell, structure, shells,
         stars.append(tuple(bonds))
         column = np.zeros(len(q))
         for a, b, lattice_vector in bonds:
-            angle = (2.0 * np.pi * (q @ np.asarray(lattice_vector, dtype=float))
-                     + phi * labels[b] - phi * labels[a])
+            separation = np.asarray(lattice_vector, dtype=float)
+            if frame == "turning":
+                separation = separation + positions[b] - positions[a]
+            angle = phi * (labels[b] - labels[a]) - 2.0 * np.pi * (q @ separation)
             column = column - np.cos(angle)
         columns.append(column)
     design = np.column_stack([np.ones(len(q))] + columns)
