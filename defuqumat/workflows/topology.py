@@ -641,6 +641,8 @@ def run_berry_curvature(
             curvature is not. Only ``method = "fhs"``.
         kwargs: forwarded to the curvature method.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_berry_curvature")
     # Only the Kubo route has a degeneracy tolerance; the plaquette route is a
     # determinant of overlaps and takes none, so a shared numeric option must
     # not reach its signature (the facade forwards it to every method here).
@@ -688,6 +690,8 @@ def run_z2(
     Running both on a crystal that has an inversion centre is the check worth
     making: they share no machinery beyond the state set.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_z2")
     _require_spinors(system, "the Z2 invariant")
     _require_time_reversal(system, "the Z2 invariant")
     source = _source(system, pseudos, density, nocc, nbnd, conv_thr, k_batch,
@@ -727,6 +731,8 @@ def run_z2_3d(
     are components on the *primitive* reciprocal basis of this cell and mean
     nothing without it -- they are not invariant under a change of cell.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_z2_3d")
     _require_spinors(system, "the Z2 invariants")
     _require_time_reversal(system, "the Z2 invariants")
     source = _source(system, pseudos, density, nocc, nbnd, conv_thr, k_batch,

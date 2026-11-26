@@ -105,6 +105,8 @@ def run_structure_factors(
 
     Returns a :class:`~defuqumat.diffraction.structure_factor.StructureFactors`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_structure_factors")
     refuse_a_spiral(system)
     density = np.asarray(result.density if window is None else
                          _windowed_density(system, pseudos, result, window, k_batch,

@@ -657,6 +657,8 @@ def vibrational_spectrum(
     a direction is exactly what removes them. ``dynmat.x`` computes it from
     whichever modes it has and prints "BEWARE" instead.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(calculation.system, "vibrational_spectrum")
     # Imported here rather than at the top: this module is what
     # ``defuqumat.response`` exposes last, and those three import it back through
     # the package. The assembly above needs none of them.

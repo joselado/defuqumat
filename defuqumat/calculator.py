@@ -3395,6 +3395,7 @@ def _guarded(name, method):
     import functools
 
     from defuqumat.parallel import current_pools
+    from defuqumat.system.symmetry import has_spin_flips
 
     pools_refuse = name not in POOL_AWARE
     flips_refuse = name not in SPIN_FLIP_AWARE
@@ -3408,9 +3409,7 @@ def _guarded(name, method):
                 "it with DEFUQUMAT_POOLS unset, starting from a pooled ground "
                 "state's density if that helps.")
         system = getattr(self, "system", None) if flips_refuse else None
-        if (system is not None and int(system.nspin) == 2
-                and getattr(system, "spin_flip", False)
-                and system.symmetry_group(nosym=system.nosym).spin_flip):
+        if system is not None and has_spin_flips(system):
             raise NotImplementedError(
                 f"Calculator.{name} is not implemented with use_spinflip = "
                 f".true. on a group that swaps the spins; only "

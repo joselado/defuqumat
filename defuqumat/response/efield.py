@@ -344,6 +344,8 @@ def dielectric_tensor(
             with vacuum takes :data:`VACUUM_TR2` (:func:`default_tr2`); the
             value used is the result's ``tr2``.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(calculation.system, "dielectric_tensor")
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:
         eigenvalues = eigenvalues[None]

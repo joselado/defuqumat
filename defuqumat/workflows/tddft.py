@@ -219,6 +219,8 @@ def run_absorption(
             ``kpoints`` rather than a second one built beside it
             (:func:`~defuqumat.workflows.nscf.threaded_calculation`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_absorption")
     from defuqumat.scf.driver import Calculation
 
     rule = get_kernel(kernel)

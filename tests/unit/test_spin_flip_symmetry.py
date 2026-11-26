@@ -272,6 +272,74 @@ def test_a_direct_projection_refuses_the_flipped_group_and_not_the_other(tmp_pat
             assert np.shape(atomic_projections(calculation, states)) == (2, nk, 6, 4)
 
 
+#: Helpers a refused facade method calls besides its entry point; they take no system.
+_NOT_ENTRIES = {"refuse_regime", "require_a_piezoelectric_tensor",
+                "resolve_degeneracy_tol", "refuse_a_spiral", "strain_route",
+                "becsum_for_leg"}
+
+
+def _entry_points_of_refused_methods():
+    """``(module, function)`` for every ``defuqumat`` function that a refused
+    facade method imports and calls, read from the source of the facade."""
+    import ast
+    import inspect
+
+    from defuqumat import calculator
+    from defuqumat.calculator import SPIN_FLIP_AWARE
+
+    tree = ast.parse(inspect.getsource(calculator))
+    facade = next(node for node in tree.body
+                  if isinstance(node, ast.ClassDef) and node.name == "Calculator")
+    found = set()
+    for method in facade.body:
+        if (not isinstance(method, ast.FunctionDef)
+                or not method.name.startswith(("get_", "write_"))
+                or method.name in SPIN_FLIP_AWARE):
+            continue
+        imported = {alias.asname or alias.name: (node.module, alias.name)
+                    for node in ast.walk(method) if isinstance(node, ast.ImportFrom)
+                    and (node.module or "").startswith("defuqumat")
+                    for alias in node.names}
+        found |= {imported[node.func.id] for node in ast.walk(method)
+                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                  and node.func.id in imported}
+    return sorted(entry for entry in found if entry[1] not in _NOT_ENTRIES)
+
+
+def test_every_entry_point_behind_a_refused_method_refuses_a_direct_call(tmp_path):
+    """Each function a refused ``get_*`` or ``write_*`` delegates to checks the
+    group itself, first, so a direct call cannot skip the facade's refusal. The
+    arguments are stand-ins: the guard runs before any of them is read."""
+    import importlib
+    import inspect
+    from types import SimpleNamespace
+
+    from defuqumat.system.symmetry import has_spin_flips, require_no_spin_flip
+
+    system = system_from_file(FLIP)
+    unflipped = system_from_file(_variant(tmp_path, FLIP, False))
+    assert has_spin_flips(system) and not has_spin_flips(unflipped)
+    require_no_spin_flip(unflipped, "the control arm")
+
+    entries = _entry_points_of_refused_methods()
+    assert len(entries) > 60
+    stand_in = SimpleNamespace(system=system)
+    for module, name in entries:
+        function = getattr(importlib.import_module(module), name)
+        args, kwargs = [], {}
+        for parameter in inspect.signature(function).parameters.values():
+            if parameter.default is not parameter.empty or parameter.kind in (
+                    parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
+                continue
+            value = {"system": system, "calculation": stand_in}.get(parameter.name)
+            if parameter.kind is parameter.KEYWORD_ONLY:
+                kwargs[parameter.name] = value
+            else:
+                args.append(value)
+        with pytest.raises(NotImplementedError, match="use_spinflip"):
+            function(*args, **kwargs)
+
+
 def test_the_two_channels_of_the_dos_are_each_half_the_total():
     dos = DensityOfStates(
         energies=np.linspace(0, 1, 5),

@@ -93,6 +93,8 @@ def run_conductivity(
     The remaining arguments are
     :func:`~defuqumat.response.conductivity.optical_conductivity`'s.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_conductivity")
     from defuqumat.scf.driver import Calculation
 
     # The refusals are checked **before** the fixed-density run, as

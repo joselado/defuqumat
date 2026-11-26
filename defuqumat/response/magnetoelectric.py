@@ -167,6 +167,8 @@ def magnetoelectric_tensor(
     large a one leaves the linear regime, which is why Elk's example carries a
     ``deltabf`` at all rather than a rule.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "magnetoelectric_tensor")
     from defuqumat.scf.driver import run_scf
     from defuqumat.workflows.polarization import run_polarization
 

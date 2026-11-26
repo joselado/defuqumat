@@ -319,6 +319,8 @@ def effective_mass(
     Returns:
         :class:`EffectiveMass`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(calculation.system, "effective_mass")
     if method not in MASS_METHODS:
         raise ValueError(
             f"unknown effective-mass method {method!r}; expected one of "

@@ -93,6 +93,8 @@ def run_shg(
     The remaining arguments are
     :func:`~defuqumat.response.shg.second_harmonic`'s.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_shg")
     from defuqumat.scf.driver import Calculation
 
     # The caller's own calculation, when handed one, is used on its own k-set or

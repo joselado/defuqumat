@@ -669,6 +669,39 @@ def collinear_symmetries(
     )
 
 
+def has_spin_flips(system) -> bool:
+    """Whether ``system`` runs on a collinear group with operations that swap the spins.
+
+    True only for ``nspin = 2`` with ``use_spinflip`` on and a group that really
+    keeps a flipped operation; a ferromagnet with the switch on has none. The
+    switch is read first, so an ordinary run pays no symmetry search here.
+    """
+    if not getattr(system, "spin_flip", False) or int(system.nspin) != 2:
+        return False
+    return bool(system.symmetry_group(nosym=system.nosym).spin_flip)
+
+
+def require_no_spin_flip(system, what: str) -> None:
+    """Refuse ``what`` on a collinear group whose operations swap the spins.
+
+    The guard of every functional entry point that does not know
+    :attr:`Symmetries.spin_flipped` (P185): such a reader takes a flipped
+    operation as an ordinary one, so a per-spin sum on the reduced k-set, or a
+    per-spin object symmetrised over the group, comes out without the swap and
+    without an error. Measured through ``run_pdos`` on the rutile toy before
+    the guard: a per-spin PDOS 11.1 of a largest 20.3 states/Ry away from the
+    unflipped run. The ``Calculator`` makes the same refusal one layer up
+    (``SPIN_FLIP_AWARE``); this one holds for a direct call.
+    """
+    if has_spin_flips(system):
+        raise NotImplementedError(
+            f"{what} is not implemented on a collinear group whose operations "
+            "swap the spins (use_spinflip = .true.): it reads the flipped "
+            "operations as ordinary ones, without the swap of the two "
+            "channels. Run with use_spinflip = .false., which drops those "
+            "operations and costs only k-points")
+
+
 def orientation_free_symmetries(symmetries: Symmetries) -> Symmetries:
     """The operations that stay symmetries however the moments are turned together.
 

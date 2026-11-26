@@ -261,6 +261,8 @@ def run_magnetic_scf(system, pseudos, scf0=None, *, flux=(1, 1), kmesh=(2, 2), n
         residual_threshold: a bound on each state's residual on top of ``ethr`` (for a check
             on the states, as :func:`fold_check`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_magnetic_scf")
     from defuqumat.scf.driver import Calculation, next_ethr
     from defuqumat.scf.mixing import get_mixer
     from defuqumat.scf.potential import rho_ddot_vector, scf_accuracy
@@ -471,6 +473,8 @@ def run_magnetizability(system, pseudos, scf0, *, kmesh, nbnd: int, conv_thr: fl
     must come from a converged SCF, or the call raises: an unconverged total is not
     variational, and the second difference divides its error by ``dB^2``.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_magnetizability")
     fluxes = (0, 1, -1) if time_reversal_check else (0, 1)
     results = {}
     for p in fluxes:

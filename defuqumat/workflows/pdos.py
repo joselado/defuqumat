@@ -709,6 +709,8 @@ def run_pdos(
     ``kpoints`` rather than a second one built beside it
     (:func:`~defuqumat.workflows.nscf.threaded_calculation`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_pdos")
     if kpoints is None and grid is not None:
         kpoints = denser_grid(system, grid, shift)
 

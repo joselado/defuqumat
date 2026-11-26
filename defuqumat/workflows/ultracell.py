@@ -147,6 +147,8 @@ def run_ultracell_stm(
     tunnelling density of states **per unit cell**, so that it is the same
     number a unit-cell image reports and the two can be compared directly.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_ultracell_stm")
     states = _states_of(result, "an STM image")
     _refuse_what_has_no_tip_energy(system, result)
     if mode == "constant-current":
@@ -318,6 +320,8 @@ def run_ultracell_transport(
     ``N`` times the states a unit cell has and the window keeps the same
     fraction of them, so it is here that sampling only the window saves most.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_ultracell_transport")
     states = _states_of(result, "a vertical transmission")
     if exit_axis not in (0, 1, 2):
         raise ValueError(f"exit_axis must be 0, 1 or 2, got {exit_axis}")
@@ -484,6 +488,8 @@ def run_ultracell_sts(
     mesh with more than one division along it are both fine. A spectrum is
     available wherever an image is.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_ultracell_sts")
     states = _states_of(result, "a tunnelling spectrum")
     _refuse_what_has_no_tip_energy(system, result)
     _refuse_a_window_under_an_axis(bias, mode)

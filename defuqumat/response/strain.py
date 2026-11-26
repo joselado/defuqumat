@@ -294,6 +294,8 @@ def strain_response(
             dataset need (their tangent reads ``ort`` and ``multipliers``, which
             the walked route does not write); ``True`` walks.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(calculation.system, "strain_response")
     eigenvalues = jnp.asarray(eigenvalues)
     if eigenvalues.ndim == 2:
         eigenvalues = eigenvalues[None]

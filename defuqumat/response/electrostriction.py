@@ -1021,6 +1021,8 @@ def electrostriction(
             where a bulk crystal converges (see
             :func:`require_converged_responses`).
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(calculation.system, "electrostriction")
     require_a_symmetrisable_response(calculation)
     require_a_sternheimer_regime(calculation)
     require_a_whole_grid_for_paw(calculation, "the electrostriction")

@@ -99,6 +99,8 @@ def run_nesting(
     Returns:
         :class:`~defuqumat.response.nesting.NestingFunction`.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(system, "run_nesting")
     from defuqumat.scf.driver import Calculation
 
     calculation = Calculation(system, pseudos, k_batch=k_batch)

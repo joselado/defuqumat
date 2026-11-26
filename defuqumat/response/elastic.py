@@ -181,6 +181,8 @@ def elastic_constants(
     functional's scalar symmetrisation would then be in the chain rule. That is
     the condition :mod:`defuqumat.response.electrostriction` imposes anyway.
     """
+    from defuqumat.system.symmetry import require_no_spin_flip
+    require_no_spin_flip(calculation.system, "elastic_constants")
     if not allow_unconverged and response is not None and not response.converged:
         # The same refusal :func:`defuqumat.response.electrostriction.
         # require_converged_responses` makes, stated here as well because this
