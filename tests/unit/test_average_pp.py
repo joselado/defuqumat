@@ -164,6 +164,41 @@ def test_the_orbitals_are_averaged_and_not_renormalised(name):
         sum(o.occupation for o in raw.orbitals))
 
 
+def test_the_projection_columns_are_the_ones_projwfc_x_builds():
+    """``natomwfc`` of nickel: 10 collinear and 20 spinor columns, as ``projwfc.x``.
+
+    ``reference.projwfc.ni-rel-lsda`` and ``reference.ni-rel-noncolin.projwfc_up``
+    list 10 and 20 states, and that count is what the averaging decides: the
+    file's six ``j`` orbitals would give 18 collinear columns, and the spinor
+    builder refuses them by name.
+    """
+    from defuqumat.projwfc.channels import projection_channels
+    from defuqumat.system.structure import Species, Structure
+
+    raw = read_upf(PSEUDO / "Ni.rel-pbe-nc-dojo.UPF")
+    structure = Structure(
+        positions=np.zeros((1, 3)), types=(0,),
+        species=(Species(name="Ni", mass=58.69, pseudo_file="Ni.rel-pbe-nc-dojo.UPF"),),
+    )
+    averaged = average_pp(raw)
+    qe = Path(__file__).resolve().parents[1] / "data" / "qe"
+    collinear = (qe / "reference.projwfc.ni-rel-lsda").read_text()
+    spinor = (qe / "reference.ni-rel-noncolin.projwfc_up").read_text()
+    assert collinear.count("state #") == 10
+    # filproj's "natomwfc nkstot nbnd" line
+    natomwfc = next(int(line.split()[0]) for line in spinor.splitlines()
+                    if len(line.split()) == 3 and all(p.isdigit() for p in line.split()))
+    assert natomwfc == 20
+
+    columns = projection_channels((averaged,), structure)
+    assert len(columns) == 10
+    assert [c.l for c in columns[::1]].count(2) == 5
+    assert len(projection_channels((averaged,), structure, noncolin=True)) == 20
+    assert len(projection_channels((raw,), structure)) == 18
+    with pytest.raises(NotImplementedError, match="j-averaged dataset"):
+        projection_channels((raw,), structure, noncolin=True, lspinorb=False)
+
+
 def test_one_averaged_object_per_file_and_the_file_back_with_lspinorb(tmp_path):
     """Memoised by identity, idempotent, and reversible through ``averaged_from``.
 

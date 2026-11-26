@@ -206,16 +206,20 @@ def _spinor_projection_channels(
         # ``build_atomic_projectors``, so without it a relativistic dataset at
         # ``lspinorb = .false.`` gets ``2 (2l+1)`` labels per PP_CHI entry from
         # here and the j-averaged ``atomic_wfc_so_mag`` columns from there --
-        # 22 labels against 12 columns on platinum.
+        # 22 labels against 12 columns on platinum. A run never hands it one:
+        # ``Calculation.pseudos`` is the ``j``-averaged dataset there, as
+        # ``projwfc.x``'s is (``read_file_new.f90:304`` calls ``average_pp``),
+        # and the labels are then this branch's up/down ones (I123).
         if (any(getattr(o, "j", None) is not None
                 for o in pseudo.orbitals if o.occupation >= 0.0)
                 and not lspinorb):
             raise NotImplementedError(
-                "a fully-relativistic dataset with lspinorb = .false. is not "
-                "implemented for the projection: QE dispatches the orbitals on "
-                "has_so and their labels on lspinorb, so it builds j-resolved "
-                "columns and calls them up/down ones. Run with lspinorb = "
-                ".true., which is what a relativistic dataset is for"
+                "the projection was handed a fully-relativistic dataset as read "
+                "from its file, in a run without lspinorb. Such a run uses the "
+                "j-averaged dataset, as pw.x and projwfc.x do (average_pp): pass "
+                "Calculation.pseudos, or defuqumat.pseudo.average."
+                "datasets_for_run(system, pseudos), rather than the file's "
+                "j-resolved one"
             )
         counters = [1, 2, 3, 4]
         name = structure.species[species].name
