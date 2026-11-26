@@ -1,0 +1,25 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[nc-norm-atomic] spiral SCF converged=True iters=27 E=-1.870753944111 t=11s
+[nc-norm-atomic] max |m_transverse| = 1.555e-01, max |m_z| = 1.675e-06
+[nc-norm-atomic] ns shape (4, 2, 1, 1) max|ud| 4.744e-01 E_U 1.457531e-02
+[nc-norm-atomic] frozen functional - SCF total = -1.110e-15 Ry
+[nc-norm-atomic] spiral top-band occupation 2.890e-14, t=13s
+[nc-norm-atomic] supercell top-band occupation 7.524e-18, t=24s
+[nc-norm-atomic] lowest 10 levels: max|supercell - folded spiral| = 4.226e-02 Ry
+[nc-norm-atomic] ns: measured - turned(sense -1) = 5.411e-03
+[nc-norm-atomic] ns: measured - turned(sense +1) = 9.474e-01
+[nc-norm-atomic] spiral force
+[[-0.01998706 -0.01008367 -0.01108956]
+ [ 0.01998706  0.01008367  0.01108956]]
+[nc-norm-atomic] force: max|supercell - spiral| = 2.230e-04 on max|spiral| = 1.999e-02
+t=28s
+[nc-norm-atomic] spiral stress
+[[ 1.44411673e-04  4.20478409e-05  5.14405285e-05]
+ [ 4.20478409e-05 -1.37384687e-04  2.26487943e-05]
+ [ 5.14405285e-05  2.26487943e-05  7.17412813e-05]]
+[nc-norm-atomic] stress: max|supercell - spiral| = 3.045e-05 on max|spiral| = 1.444e-04
+t=41s
+[nc-norm-atomic] control wfcU frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[nc-norm-atomic] control wfcU frozen force: max|supercell - spiral| = 5.940e-04 on max|spiral| = 2.080e-02
+[nc-norm-atomic] control wfcU frozen stress: max|supercell - spiral| = 4.167e-05 on max|spiral| = 1.658e-04
+[nc-norm-atomic] done t=43s
