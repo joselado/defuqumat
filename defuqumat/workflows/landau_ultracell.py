@@ -381,6 +381,10 @@ def run_magnetic_ultracell(
     Defaults that depend on the basis: ``N1`` 16 with a window, 10 without; ``h0`` ``"eigen"``
     or ``"box"``; ``form`` ``"ket"`` or ``"symmetric"``; ``window`` ``None`` or ``(3, 4)``.
     """
+    from defuqumat.pseudo.average import datasets_for_run
+    # The datasets the Calculation below runs on (``average_pp``), since the
+    # trial orbitals are built from the same ones.
+    pseudos = datasets_for_run(system, pseudos)
     refuse_regime(system, pseudos, "the magnetic ultracell")
     projected = trials is not None
     if projected:

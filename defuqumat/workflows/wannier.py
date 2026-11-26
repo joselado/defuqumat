@@ -357,6 +357,10 @@ def run_wannier(
         raise ValueError("at nspin = 2 the channel is wannierised alone: pass spin = 0 or 1")
     if system.nspin != 2 and spin is not None:
         raise ValueError("spin is only for nspin = 2")
+    from defuqumat.pseudo.average import datasets_for_run
+    # The datasets the states are computed with (``average_pp``), since the
+    # PAO trial orbitals are built from the same ones.
+    pseudos = datasets_for_run(system, pseudos)
     scdm = isinstance(projections, str) and projections == "scdm"
     if symmetry not in (None, True, False):
         raise ValueError(f"symmetry must be None, True or False, not {symmetry!r}")

@@ -587,8 +587,13 @@ def estimate_size(
     # this has to mirror that decision exactly -- sizing the request rather than
     # the run understates every array by two, and sizing the substitution where
     # the run consumes the half sphere overstates them by two.
+    from defuqumat.pseudo.average import datasets_for_run
     from defuqumat.scf.driver import _without_gamma_storage, gamma_storage_is_consumable
 
+    # The datasets the run builds its projectors from: a fully-relativistic
+    # one without ``lspinorb`` is ``j``-averaged first (``average_pp``), which
+    # takes its ``nh`` from 34 channels to 18 on an ONCVPSP file.
+    pseudos = datasets_for_run(system, pseudos, refuse=False)
     gamma_requested = bool(system.kpoints.gamma_only)
     gamma_only = gamma_storage_is_consumable(system, pseudos)
     if not gamma_only:
