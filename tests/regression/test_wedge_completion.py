@@ -305,3 +305,73 @@ def test_a_collinear_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s(
     got = np.asarray(wedge.values_by_spin)
     for channel in range(2):
         assert relative(got[channel], right[channel]) < 1.0e-6
+
+
+# -- a spinor without a moment (notes/incompat/magwedge.md, "Verification") -----
+
+#: bcc Nb with spin-orbit coupling and no moment: a norm-conserving, fully
+#: relativistic dataset, smeared, on the unshifted 4x4x4 grid (8 of 64 points,
+#: the 48 operations of ``Oh`` twice over, the second copy time reversal).
+NIOBIUM = """&control
+   calculation = 'scf'
+/
+&system
+   ibrav = 3, celldm(1) = 6.24, nat = 1, ntyp = 1, ecutwfc = 30.0,
+   noncolin = .true., lspinorb = .true.,
+   occupations = 'smearing', smearing = 'mv', degauss = 0.02
+/
+&electrons
+   conv_thr = 1.0e-10, mixing_beta = 0.4
+/
+ATOMIC_SPECIES
+Nb 92.906 Nb.rel-pbe-nc-sg15.UPF
+ATOMIC_POSITIONS crystal
+Nb 0.0 0.0 0.0
+K_POINTS automatic
+4 4 4 0 0 0
+"""
+
+
+def test_a_spinor_tunnelling_spectrum_without_a_moment_on_a_wedge_is_the_whole_grid_s(
+        monkeypatch):
+    """``run_sts`` on bcc Nb's wedge: a norm-conserving spinor with no moment.
+
+    A 6x6 plane at crystal height 0.35 along the third lattice vector, three
+    energies at ``E_F - 0.04``, ``E_F``, ``E_F + 0.04`` Ry, ``nbnd = 22``, both
+    arms re-solved at ``conv_thr = 1e-12``. Measured by the verifier
+    (``notes/incompat/magwedge-ver/sts_spinor.py``, ``sts-nb.log``): the charge
+    1.1e-9 of its largest value, 0.24, where the tip alone, with no average
+    over its images, is 0.93 off. The control is checked here too, on the raw
+    wedge channels the spectrum was completed from.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+    import defuqumat.workflows.stm as stm
+
+    system = build_system(parse_pw_input(NIOBIUM))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    assert system.noncolin and system.nspin_mag == 1 and system.kpoints.nk == 8
+    scf = run_scf(system, pseudos, conv_thr=1.0e-10, max_iterations=200)
+
+    captured = []
+    original = stm.sample_spectrum
+
+    def recording(*args, **kwargs):
+        out = original(*args, **kwargs)
+        captured.append(np.array(out[0]))
+        return out
+
+    monkeypatch.setattr(stm, "sample_spectrum", recording)
+    energies = float(scf.fermi_energy) + np.linspace(-0.04, 0.04, 3)
+    geometry = dict(height=0.35, axis=2, shape=(6, 6), energies=energies, nbnd=22,
+                    conv_thr=1.0e-12)
+    whole = stm.run_sts(system, pseudos, scf, grid=(4, 4, 4), **geometry)
+    captured.clear()
+    wedge = stm.run_sts(system, pseudos, scf, kpoints=system.kpoints, **geometry)
+    right = np.asarray(whole.values).reshape(3, -1)
+    assert relative(np.asarray(wedge.values).reshape(3, -1), right) < 1.0e-6
+
+    group = stm._refuse_a_reduced_k_set(system, pseudos)
+    nop = len(stm._spatial_operations(group))
+    assert group.order == 96 and nop == 48
+    raw = captured[0].reshape(captured[0].shape[:2] + (nop, -1))
+    assert relative(raw[0, :, 0], right) > 0.1

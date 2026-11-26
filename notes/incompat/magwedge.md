@@ -2,9 +2,11 @@
 
 **Status: done for the optical conductivity (with its Hall part), the quantum metric, the shift
 current, SHG and the tunnelling spectrum of a spinor with a moment, and for the tunnelling
-spectrum of a collinear `nspin = 2` wedge. The vertical transmission map still refuses a
-magnetic wedge, and `chi_0` never reaches one. For the four other consumers a collinear wedge,
-which they already accepted, is covered only by a weak cell.**
+spectrum of a collinear `nspin = 2` wedge and (since the fix round) of a norm-conserving spinor
+wedge without a moment. The vertical transmission map still refuses a magnetic wedge, and
+`chi_0` never reaches one. For the four other consumers a collinear wedge, which they already
+accepted, is covered only by a weak cell. Verified independently, and the tests that could not
+fail fixed: see "Verification" at the end.**
 
 ## What a magnetic group changes
 
@@ -254,16 +256,22 @@ non-magnetic spinor wedge.
   before. Its `wedge_group` call does not pass `magnetic=True`. Fired by the `[chi_0]` case.
 - **Any other caller** that does not pass `magnetic=True` (`[unlifted caller]`). The anisotropy's
   `scalar=True` call is unchanged.
-- **STS** still refuses a non-magnetic spinor wedge (its own refusal, reworded), which no number
-  covers: `test_a_two_channel_wedge_is_refused_for_chi_0_and_completed_for_the_spectrum` fires it
-  on `pt-soc.in` and checks that the collinear silicon wedge now passes.
+- **STS** still refuses a non-magnetic spinor wedge on an ultrasoft or PAW dataset, and on any
+  dataset when the caller does not pass `pseudos` to `_refuse_a_reduced_k_set` (it cannot tell
+  then). The norm-conserving case was lifted in the fix round on the verifier's Nb and Se numbers
+  ("Verification"); `test_a_spinor_wedge_without_a_moment_is_completed_for_the_spectrum_on_norm_conserving_datasets_only`
+  fires the remaining guard on `pt-soc.in` (ultrasoft) with and without the datasets, and checks
+  that the Se wedge passes. The Pt arm of `sts_spinor.py` was not run, so the ultrasoft case has
+  no number.
 
 ## Admitted and not measured
 
 - **A PAW dataset on a magnetic wedge.** The completion is a statement about how the per-k term
   transforms, and the norm-conserving (nickel, selenium) and ultrasoft (cobalt, AlAs) arms agree;
   PAW adds only k-independent one-centre terms to the same velocity, so it is admitted, as I40
-  admitted it for the non-magnetic wedge, but no PAW magnet was run.
+  admitted it for the non-magnetic wedge, but no PAW magnet was run on this branch. The verifier
+  ran one for the conductivity (tetragonal Ni at 40/320 Ry, "Verification"); the file's own
+  75/480 Ry is on Triton.
 - **A group whose time reversal comes with a translation** (an antiferromagnet whose two
   sublattices a half translation exchanges). Its anti-unitary operations carry the rotations of
   the unitary half, so SHG takes the old real-part branch (`shg._magnetic` is False), which is
@@ -272,7 +280,9 @@ non-magnetic spinor wedge.
   `test_time_reversal_with_a_translation_takes_the_plain_branches` pins both choices on a group
   built by hand. No committed cell has such a group: `fe2-afm-soc.in` without `nosym` has 8
   operations with 4 anti-unitary rotations and no translation, because its two iron atoms are two
-  species (`afm_group.py`).
+  species (`afm_group.py`). And no input reaches one today: the verifier found that
+  `find_symmetries` never returns a pure `T{E|t}` ("Verification"), so the test pins an
+  unreachable case, as its docstring now says.
 
 ## Tests
 
@@ -308,4 +318,96 @@ chain). Bounds 1e-6 on each tensor (1e-5 and 1e-4 on the Hall parts, 1e-8 on the
 
 `docs/guide/optics.md` (the conductivity on a magnetic wedge), `docs/guide/topology.md` (the
 quantum metric), `docs/guide/nonlinear.md` (the shift current and SHG), `docs/guide/stm.md`
-(STS with a moment; the transport sentence is unchanged, since it still refuses).
+(STS with a moment, and since the fix round a norm-conserving spinor without one; the transport
+sentence is unchanged, since it still refuses).
+
+## Verification
+
+The independent check of this record is `notes/incompat/magwedge-ver/` (branch `nc/magwedge-ver`,
+head 091af8c8): its harnesses, its logs and its mutation driver. It confirmed every number above.
+What it found wrong was in the tests, and the fix round (branch `nc/magwedge-fix`) closed it; its
+mutation driver and log are in `notes/incompat/magwedge-fix/`.
+
+### The verifier's own cells
+
+The identity of this record on cells it did not use: one SCF with symmetry on at `conv_thr =
+1e-10`, then the quantity on the run's magnetic wedge and on the whole unshifted grid passed as
+`kpoints=`, at the same density (the conductivity at the default fixed-density threshold, STS at
+`conv_thr = 1e-12`). Each figure is the largest difference relative to the largest element; the
+Hall part is relative to its own largest element. One run each on this workstation, 2026-11-26.
+
+| cell | group (anti-unitary) | wedge of | quantity | wedge against whole | the control, and how far off it is |
+|---|---|---|---|---|---|
+| hcp Ni, `Ni.rel-pbe-nc-dojo`, 40 Ry, moment along `a`, 3x3x2 (`hcp.py hcpni-x`, `hcpni-x-cond.log`) | 8 (4), 4 with the translation (1/3, 2/3, 1/2) | 8 of 18 | conductivity, `nbnd = 48` (cut gap 2.1e-2 Ry) | `sigma` 4.7e-9, Hall 6.6e-7; `sigma_yz(0)` 39.7991 S/cm on both | anti-unitary as unitary: Hall **1.000** |
+| the same at 3x3x3 (`hcpni-x-333-cond.log`, `-sts.log`) | 8 (4) | 8 of 27 | conductivity, `nbnd = 42` (cut gap 0.14 Ry) | `sigma` 6.9e-9, Hall 6.8e-7; -138.5294 S/cm on both | as unitary: Hall **1.000**; anti-unitary dropped: **0.28** (not a null here) |
+| the same | | | STS, `n`, `m_x`, `m_y`, `m_z` | 1.8e-9, 3.1e-9, 8.4e-7, 2.6e-7 | unitary half only: charge **0.13**; not turned back: `m_y` 3.2, `m_z` 4.4; no time-reversal sign: `m_x` 0.97 |
+| hcp Ni, moment along `c`, 3x3x2 (`hcpni-z-sts.log`) | 24 (12) | 6 of 18 | STS, `n`, `m_x`, `m_y`, `m_z` | 2.4e-9, 1.4e-6, 1.0e-6, 1.0e-8 | not turned back: `m_x`, `m_y` **1.000**; turned by `R` instead of `R^T`: 0.55, 0.47 |
+| PAW tetragonal Ni (`ni-tetragonal-relaxed-mae-paw.in`, `Ni.rel-pbe-spn-kjpaw_psl`), 40/320 Ry, moment along [110], 2x2x2, `becsum` passed (`paw.py`, `paw-becsum.log`) | 8 (4) | 6 of 8 | conductivity, `nbnd = 28` (cut gap 3.6e-2 Ry) | `sigma` 6.9e-10, Hall 1.8e-8; curvature route 1.2e-8; 129.484 S/cm on both | as unitary: Hall **1.000** |
+| AlAs, the field (0.05 Ry) and the starting moment along [111], 4x4x4 (`ins111.py`, `alas-111.log`) | 6 (3), `3m'` | 16 of 64 | conductivity, metric, SHG; `nbnd = 16` (cut gap 2.2e-3 Ry) | 4.5e-9 (Hall 3.2e-6), 8.0e-10, 5.7e-8 (the `Td`-forbidden components 1.1e-6) | conductivity as unitary: Hall **1.000**; SHG old real part per k-point 3.6e-2 (`Td`-forbidden **0.71**), `A + i B` over every operation 0.58 |
+| bcc Nb, `Nb.rel-pbe-nc-sg15`, 30 Ry, no moment, smeared, 4x4x4 (`sts_spinor.py nb`, `sts-nb.log`) | 96 (48) | 8 of 64 | STS, charge (`nbnd = 22`) | **1.1e-9** | the tip alone **0.93**; the first half of the images 1.3e-9 (a null: the second half repeats the first here) |
+| trigonal Se, `Se.rel-pbe-nc-sg15`, 20 Ry, no moment, 3x3x3 (`sts_spinor.py se`, `sts-se.log`) | 12 (6) | 7 of 27 | STS, charge (`nbnd = 30`) | **3.2e-8** | the tip alone **0.74**; the first half of the images 0.49 |
+
+PAW at 75/480 Ry: Triton job 21885313, pending.
+
+The 3x3x2 PAW run (`paw-smoke.log`, 8 of 18 points, `sigma` 2.7e-9 and Hall 2.1e-8) was taken
+before the harness passed `becsum`, so it measures the completion with the one-centre terms of the
+velocity left out; the 2x2x2 run above has them. A nosym SCF against the symmetric one at the same
+FFT box agrees to 2.2e-11 Ry on fcc Ni along z and 3.1e-11 Ry on hcp Ni along `c` at 35 Ry
+(`scf-pair-ni-z.log`, `scf-pair3-35.log`), so the symmetric SCF the wedge arm starts from is the
+nosym one.
+
+The two STS rows on a spinor without a moment are what the fix round lifted the refusal on, for
+norm-conserving datasets (`stm._refuse_a_reduced_k_set`): the wedge's charge is completed over
+the tip images as an `nspin = 1` charge is. An ultrasoft or PAW spinor wedge without a moment, or
+a call that does not pass the datasets, is still refused; the Pt arm of `sts_spinor.py` was
+never run. The slow test
+`test_a_spinor_tunnelling_spectrum_without_a_moment_on_a_wedge_is_the_whole_grid_s` (bcc Nb,
+bound 1e-6, the tip-alone control above 0.1) is written and not run.
+
+### The tests that could not fail, and the mutation table
+
+**D1.** The SHG half of
+`test_the_magnetic_completions_are_their_explicit_sums_and_leave_a_plain_group_alone` checked
+`shg._completed` on nickel's `4/mm'm'`, which holds inversion: a polar rank-3 tensor averaged
+over it is zero on both sides whatever the anti-unitary image (`vacuous.py`: both sides 1e-16).
+It now runs on AlAs in a field (`-4 2'm'`, 8 operations, 4 anti-unitary, no inversion), built
+with no SCF, where the wrong image differs by 1.64 of a largest element of 2.03; the test asserts
+that margin and that the group has no inversion.
+
+**D2.** Seven mutations survived every fast test (`mutations.log`, `mutations-wide.log` of the
+verifier). `tests/unit/test_magnetic_wedge_wiring.py` closes them with no SCF and no band solve:
+
+- the optical conductivity, SHG and the shift current run their real walk, contraction and
+  completion on synthetic matrix elements. A stand-in for `VelocityOperator` hands back the store
+  it is given as `<n|dH/dk_a|m>` and `<n|d2H/dk_a dk_b|m>`. The cell is trigonal Se in
+  `B_field(3) = 0.02` (`32'`, no inversion); the wedge is two general k-points, whose orbits are
+  free, and the whole set is their 12 images, the states carried over by each operation
+  (`v(R k) = R v(k)`, `v(-k) = -conj(v(k))`, `w(-k) = conj(w(k))`). The whole set has no group,
+  so it shares no line with the completion it checks. Unmutated, wedge and whole agree below
+  1e-10 (the identity holds to round-off, which also checks the three transformation laws);
+- `run_sts` on nickel's wedge (16 operations, 8 anti-unitary) takes a periodic field `(n, m)` of
+  no symmetry in place of the sampled states, with the tip at a general point and its 16 images.
+  The completed spectrum must be a field `4/mm'm'` leaves invariant, `n(g r) = n(r)` and `m(g r)
+  = det(R_g) (-1)^t_rev R_g m(r)`, whatever the input is, and the value at `r` must be the
+  explicit average.
+
+MUTATION_TABLE_HERE
+
+### Two facts for later work
+
+- **A pure `T{E|t}` is unreachable through `find_symmetries`** (`reach.py`, `reach.log`). On bcc
+  Fe in its conventional cell with opposite moments at the corner and the centre, the
+  antiferromagnet that operation belongs to, the cell is seen as a supercell and the magnetic group
+  comes out with 16 operations, 8 anti-unitary, each with its own rotation and no translation, so
+  `shg._magnetic` is True there. On a rutile-type altermagnet the anti-unitary operations carry
+  the translation (1/2, 1/2, 1/2) and rotations of their own, which is the magnetic branch again.
+  So `test_time_reversal_with_a_translation_takes_the_plain_branches` pins a case no input takes
+  today; its docstring says so.
+- **On a nonsymmorphic cell the symmetric run and a nosym run pick different FFT boxes.** The
+  symmetric run takes a box commensurate with the fractional translation: hcp Ni at 40 Ry is
+  (24, 24, 32) with symmetry and (20, 20, 32) under `nosym` (`fftgrids.log`), and the two SCF
+  energies are 6.66e-5 Ry apart, the same with and without a moment (`scf-pair-hcpni-z.log`,
+  `scf-pair2.log`). At 35 Ry both boxes are (18, 18, 30) and the energies agree to 3.1e-11 Ry
+  (`scf-pair3-35.log`). So a check of a symmetric run against a nosym one on such a cell needs
+  equal boxes; the hcp conductivity against a nosym SCF at 40 Ry is 1.9e-4 apart for that reason
+  alone (`nosym-arm.log`), where the wedge against the whole grid from one density is 6.9e-9.

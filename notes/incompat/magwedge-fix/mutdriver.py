@@ -1,6 +1,6 @@
 """Fix round: every mutation of the verifier's mutate.py against the fast tests, one process.
 
-usage: py1.sh mutdriver.py <log> <mutation|none> [...]
+usage: py1.sh mutdriver.py <log> [files=<a.py>:<b.py>] <mutation|none> [...]
 
 The verifier's driver (``../magwedge-ver/mutdriver.py``) with the failing tests named:
 each mutation is applied, pytest runs in a child process (inside the same lock and
@@ -20,6 +20,17 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / "magwedge-ver"))
 from mutate import MUTATIONS  # noqa: E402
 
+# The verifier's sts-orbit changes _tip_orbit alone, and _turned_back then fails on the
+# shape; this one makes _turned_back take the unitary half too, so that the pair
+# "sts-orbit,sts-turn-unitary" is the old completion, self-consistent, with no crash.
+MUTATIONS = dict(MUTATIONS, **{
+    "sts-turn-unitary": (
+        "defuqumat/workflows/stm.py",
+        "keep = _spatial_operations(group)\n    rotations = np.asarray(group.rotations, dtype=float)[keep]",
+        "keep = np.flatnonzero(~np.asarray(group.antiunitary))\n"
+        "    rotations = np.asarray(group.rotations, dtype=float)[keep]"),
+})
+
 FILES = os.environ.get("MUT_FILES", "").split() or [
     "tests/unit/test_magnetic_wedge_wiring.py", "tests/unit/test_wedge_refusals.py",
     "tests/unit/test_conductivity_machinery.py", "tests/unit/test_shg_machinery.py",
@@ -33,6 +44,10 @@ def git(*args):
 
 
 for name in sys.argv[2:]:
+    if name.startswith("files="):
+        # the test files for the runs that follow, colon-separated
+        FILES = name.removeprefix("files=").split(":")
+        continue
     assert not git("status", "--short", "--", "defuqumat/"), "dirty source"
     for part in ([] if name == "none" else name.split(",")):
         path, old, new = MUTATIONS[part]
