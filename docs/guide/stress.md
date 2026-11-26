@@ -180,9 +180,10 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     norm-conserving and ultrasoft datasets, and to 7e-11 with PAW. For a noncollinear
     or spin-orbit run they work with no magnetization and a norm-conserving dataset.
     Silicon as a spinor without spin-orbit coupling gives the `nspin = 1` result to
-    about 1e-13. SE-GUIDE-PLACEHOLDER A magnet (`tot_magnetization` not zero), a
-    GGA at `nspin = 2`, a noncollinear magnetization and an ultrasoft or PAW spinor
-    give an error, because we have not checked them.
+    about 1e-13. With spin-orbit coupling, $C_{1111}$ of trigonal Se agrees with a
+    five-point difference of the energy to 2e-8. A magnet (`tot_magnetization` not
+    zero), a GGA at `nspin = 2`, a noncollinear magnetization and an ultrasoft or
+    PAW spinor give an error, because we have not checked them.
 
     A metal works if it uses a smearing, a norm-conserving dataset and
     `nspin = 1`. A metal with `nspin = 2` or with spinors gives an error.

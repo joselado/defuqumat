@@ -60,7 +60,9 @@ PSEUDO = ROOT / "tests" / "data" / "pseudo"
 OUT = Path(os.environ.get("I11_OUT", Path(__file__).resolve().parent / "out"))
 OUT.mkdir(parents=True, exist_ok=True)
 
-IDENTITY = {"tr2": 1.0e-24, "threshold": 1.0e-12}
+IDENTITY = {"tr2": float(os.environ.get("I11_TR2", "1e-24")), "threshold": 1.0e-12}
+#: A tighter tr2 names its arms, so that a convergence reading is a separate file.
+SUFFIX = "" if "I11_TR2" not in os.environ else f"-tr2{os.environ['I11_TR2']}"
 UNPOLARIZED = {"nspin": 2, "tot_magnetization": 0.0,
                "starting_magnetization": {(1,): 0.0}}
 ROUTES = {"whole": {"memory_mode": "speed"},
@@ -94,7 +96,8 @@ def response_and_constants(calculation, result, name, elastic=True):
                                jnp.asarray(result.density), result.becsum,
                                walk=walks, **IDENTITY)
     print(f"{name}: strain response walked={walks} converged={response.converged} "
-          f"iterations={len(response.history)} in {time.time() - t0:.1f} s", flush=True)
+          f"iterations={len(response.history)} last |ddv|^2={response.history[-1]:.2e} "
+          f"in {time.time() - t0:.1f} s", flush=True)
     assert response.converged
     out = {
         "drho": np.asarray([[np.asarray(response.drho[a, b]) for b in range(3)]
@@ -163,7 +166,7 @@ def arm_si(regime, route):
 
 def arm_augmented(case, regime, route="whole"):
     """An augmented cell; walked, the strain response alone (C_ijkl takes whole-k)."""
-    name = f"{case}-{regime}-{route}"
+    name = f"{case}-{regime}-{route}{SUFFIX}"
     overrides = {"one": {}, "two": UNPOLARIZED}[regime]
     system, pseudos = inputs({"us": "si-us-nosym", "paw": "si-paw-nosym"}[case],
                              **overrides)
@@ -201,6 +204,35 @@ def arm_ground_state(case):
             b_one, b_two = np.asarray(b_one), np.asarray(b_two)
             print(f"gs {case}: becsum[{a}] summed {relative(b_two.sum(axis=0), b_one[0]):.2e} "
                   f"shapes {b_one.shape} {b_two.shape}", flush=True)
+
+
+def arm_field(case):
+    """The same identity for the field response, a quantity validated at nspin = 2 (P70).
+
+    If the PAW strain identity's 1e-9 shows up here too, it belongs to the shared
+    nspin = 2 one-centre response, not to the strain coordinate.
+    """
+    from defuqumat.response.efield import dielectric_tensor
+
+    file = {"si": "si-electrostriction", "us": "si-us-nosym", "paw": "si-paw-nosym"}[case]
+    runs = {}
+    for regime, overrides in (("one", {}), ("two", UNPOLARIZED)):
+        system, pseudos = inputs(file, **overrides)
+        calculation, result = converged(system, pseudos, "whole")
+        eigenvalues, psi = refined_states(calculation, result)
+        t0 = time.time()
+        tensor = dielectric_tensor(calculation, psi, eigenvalues,
+                                   jnp.asarray(result.density), result.becsum,
+                                   tr2=1e-24, threshold=1e-12, born_charges=False)
+        print(f"field {case} {regime}: epsilon_xx {tensor.epsilon[0, 0]:.14f} "
+              f"in {time.time() - t0:.1f} s", flush=True)
+        runs[regime] = tensor
+    one, two = runs["one"], runs["two"]
+    print(f"field {case}: epsilon {relative(two.epsilon, one.epsilon):.2e}", flush=True)
+    induced_one = np.asarray(one.induced_density)
+    induced_two = np.asarray(two.induced_density)
+    print(f"field {case}: induced density (sum of channels) "
+          f"{relative(induced_two.sum(axis=1), induced_one[:, 0]):.2e}", flush=True)
 
 
 def arm_se(kind, offset=None):
@@ -336,6 +368,14 @@ def compare():
               f"{max(relative(two['deigenvalues'][:, :, s], one['deigenvalues'][:, :, 0]) for s in range(2)):.2e}, C_ijkl "
               f"{relative(two['tensor'], one['tensor']):.2e} (C11 {two['voigt'][0, 0]:.11f} "
               f"against {one['voigt'][0, 0]:.11f})")
+        tight_one, tight_two = load(f"{case}-one-whole{SUFFIX}"), load(f"{case}-two-whole{SUFFIX}")
+        if SUFFIX and tight_one is not None and tight_two is not None:
+            print(f"-- {case} at {SUFFIX[1:]}: nspin = 2 against nspin = 1: drho "
+                  f"{relative(tight_two['drho'].sum(axis=2), tight_one['drho'][:, :, 0]):.2e}, dvscf "
+                  f"{max(relative(tight_two['dvscf'][:, :, s], tight_one['dvscf'][:, :, 0]) for s in range(2)):.2e}, C_ijkl "
+                  f"{relative(tight_two['tensor'], tight_one['tensor']):.2e}; nspin = 1 against "
+                  f"tr2 = 1e-24: dvscf {relative(tight_one['dvscf'], one['dvscf']):.2e}, "
+                  f"nspin = 2: dvscf {relative(tight_two['dvscf'], two['dvscf']):.2e}")
         walked = load(f"{case}-two-walk")
         if walked is not None:
             print(f"-- {case} nspin = 2, walked against whole-k: drho "
@@ -369,6 +409,8 @@ if __name__ == "__main__":
         arm_se(*sys.argv[2:])
     elif what == "o2":
         arm_o2(*sys.argv[2:])
+    elif what == "field":
+        arm_field(sys.argv[2])
     elif what == "gs":
         arm_ground_state(sys.argv[2])
     elif what == "compare":
