@@ -45,11 +45,12 @@ own (``lsym = .false.``).
 
 **A magnetic spin-orbit run** (``sym_proj_so``'s ``domag`` branch) has no
 Kramers average and, under an operation that is a symmetry only with time
-reversal, takes the row of ``-m_j``. It is checked on norm-conserving fcc
-nickel with the moment along z and along (1,1,1), by the wedge against the
-closed grid and by the wedge against ``projwfc.x``'s own symmetrised wedge
-(``lsym = .true.``), band by band. An ultrasoft or PAW magnetic run stays
-refused, and the refusal is tested by name in ``tests/unit/test_projwfc.py``.
+reversal, takes the row of ``-m_j``. It is checked on fcc nickel with the
+moment along z, (1,1,1) and (1,2,0), by the wedge against the closed grid
+(norm-conserving, and PAW along (1,1,1)) and by the wedge against
+``projwfc.x``'s own symmetrised wedge (``lsym = .true.``, norm-conserving,
+ultrasoft and PAW), k-point by k-point. The ultrasoft closed grid diverges in
+``pw.x`` and here alike, so its check is ``projwfc.x`` alone.
 """
 
 from functools import lru_cache
@@ -291,6 +292,13 @@ MAGNETIC = (
      1.0e-2),
     ("ni-soc-120.in", "ni-soc-120-nosym.in", 4, 2,
      ("unitary", "naive", "drop", "raw"), 1.0e-3),
+    # The PAW dataset, where ``S`` carries ``qq_so``. Its closed grid takes 49
+    # SCF iterations and 4.3 minutes on one core. The ultrasoft twin is not
+    # here: its closed grid diverges, in pw.x 7.5 as in this code, with about
+    # one electron of negative density from the third iteration, at 280 and at
+    # 480 Ry, so its check is projwfc.x's wedge alone (the test below).
+    ("ni-soc-111-paw.in", "ni-soc-111-paw-nosym.in", 12, 6,
+     ("unitary", "naive", "raw"), 1.0e-2),
 )
 
 
@@ -366,7 +374,8 @@ def _star_order(calculation, points):
     return order
 
 
-@pytest.mark.parametrize("stem", ["ni-soc-z", "ni-soc-111", "ni-soc-120"])
+@pytest.mark.parametrize("stem", ["ni-soc-z", "ni-soc-111", "ni-soc-120",
+                                  "ni-soc-111-us", "ni-soc-111-paw"])
 def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
     """``projwfc.x`` with ``lsym = .true.`` on the same wedge, point by point.
 
@@ -410,8 +419,10 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
         wrong = worst(np.asarray(atomic_projections(calculation, states)))
     print(f"\n{stem}: occupied sums per k against projwfc.x {right:.3e}, "
           f"time-reversed operations as unitary {wrong:.3e}")
-    # Measured 2026-11-26 (notes/incompat/I17-mag.md): see the record for the
-    # three cells; the unitary rule misses by 8e-2 or more on each.
+    # Measured 2026-11-27 (notes/incompat/I17-mag.md): 5.4e-4 (z, where the
+    # symmetrisation changes nothing, so this is the two codes), 4.9e-4
+    # (1,1,1), 1.1e-4 (1,2,0), 7.6e-5 (ultrasoft), 1.6e-4 (PAW); the unitary
+    # rule 0.37, 0.15, 7.9e-2, 0.16, 0.16.
     assert right < 1.0e-3
     assert wrong > 2.0e-2
 
@@ -435,6 +446,7 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
         ours = np.array([np.asarray(pdos.pdos[c.index])[:energies.size]
                          for c in mine]) / RY_TO_EV
         assert ours.shape == columns.shape, path.name
-        # The file prints three significant digits.
+        # The file prints three significant digits; measured at most 4.2e-3
+        # of a file's peak over the five cells.
         gap = np.abs(ours - columns)[:, window].max()
         assert gap < 1.0e-2 * columns[:, window].max(), (path.name, gap)

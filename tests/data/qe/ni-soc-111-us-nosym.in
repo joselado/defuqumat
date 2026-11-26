@@ -1,6 +1,13 @@
 ! The closed-grid twin of `ni-soc-111-us.in`: the same input with `nosym` and
 ! `noinv` added and nothing else changed (the whole unshifted 4x4x4 grid, 64
 ! points, no projection symmetrised).
+!
+! IT DOES NOT CONVERGE, in pw.x 7.5 or in defuqumat (2026-11-27): about 0.97
+! electrons of negative density from the third iteration and an estimated SCF
+! accuracy of 1e4 Ry, at ecutrho = 280 and again at 480, where the wedge
+! converges in 16 iterations in both codes. It is kept as the record of that,
+! and the ultrasoft magnetic projection is checked against projwfc.x on the
+! wedge instead (notes/incompat/I17-mag.md).
  &control
     calculation = 'scf'
  /

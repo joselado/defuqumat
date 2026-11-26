@@ -194,29 +194,20 @@ def _stub(nsym: int = 1, use_symmetry: bool = False, **system):
     )
 
 
-def test_a_symmetrised_magnetic_spin_orbit_projection_is_refused_by_name():
-    """What is still refused is ``sym_proj_so``'s ``domag`` branch on an
-    ultrasoft or PAW dataset.
+@pytest.mark.parametrize("augmented", [False, True], ids=["nc", "us-paw"])
+def test_a_symmetrised_magnetic_spin_orbit_projection_is_not_refused(augmented):
+    """``sym_proj_so``'s ``domag`` branch is implemented, for every dataset.
 
-    The magnetic group average (no Kramers average, ``m_j -> -m_j`` under a
-    time-reversed operation) is measured on norm-conserving nickel along z and
-    along (1,1,1) (``tests/regression/test_spinor_projection_symmetry.py``); no
-    magnetic wedge of an augmented dataset has been compared with a closed
-    grid, so the refusal names that branch and offers ``nosym`` as the way out.
+    It was refused until 2026-11-27. The magnetic group average (no Kramers
+    average, ``m_j -> -m_j`` under a time-reversed operation) is measured on
+    nickel along z, (1,1,1) and (1,2,0)
+    (``tests/regression/test_spinor_projection_symmetry.py``,
+    ``notes/incompat/I17-mag.md``). The stub gets past every guard and fails
+    later for want of a real calculation, which says no refusal stopped it.
     """
     calculation = _stub(noncolin=True, lspinorb=True, domag=True, nsym=16,
                         use_symmetry=True)
-    calculation.is_ultrasoft = True
-    with pytest.raises(NotImplementedError, match="domag.*ultrasoft or PAW"):
-        atomic_projections(calculation, None)
-
-
-def test_a_symmetrised_magnetic_norm_conserving_projection_is_not_refused():
-    """The other half of the narrowed guard: a norm-conserving magnetic
-    spin-orbit run gets past it and fails later, on the stub."""
-    calculation = _stub(noncolin=True, lspinorb=True, domag=True, nsym=16,
-                        use_symmetry=True)
-    calculation.is_ultrasoft = False
+    calculation.is_ultrasoft = augmented
     with pytest.raises(Exception) as caught:
         atomic_projections(calculation, None)
     assert not isinstance(caught.value, NotImplementedError), caught.value

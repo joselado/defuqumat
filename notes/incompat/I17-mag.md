@@ -1,7 +1,9 @@
 # I17, the magnetic half. Symmetrised projected DOS of a magnetic spin-orbit run
 
-Status: done for norm-conserving and PAW datasets; an ultrasoft dataset stays refused (see
-"What still refuses"). Branch `nc/I17-mag`.
+Status: done, for norm-conserving, ultrasoft and PAW datasets. The refusal in
+`defuqumat/projwfc/projections.py:atomic_projections` (`lspinorb and domag` with the group in use)
+is removed; `_spin_orbit_symmetry` no longer refuses an operation with `t_rev = 1`. Branch
+`nc/I17-mag`.
 
 ## What was missing
 
@@ -16,34 +18,49 @@ Why this is right: `T |j m_j> = eta |j, -m_j>` with `|eta| = 1`, and `T` commute
 rotation, so for `theta = R T` the column is carried to `eta R^{-1} |j, -m_j>` and the phase
 drops out of the modulus.
 
-The code (`defuqumat/projwfc/projections.py:_spin_orbit_symmetry`): the `D^j` tables are built
-from the **unitary** SU(2) of each operation (`spin_rotations` on the group with `t_rev`
-stripped), and a time-reversed operation takes the row `size - 1 - m` of its block. The trap
-this avoids: `spin_rotations` already carries `i sigma_y U*` for a time-reversed operation, and
-pushing that through the unitary formula `conj(M_j) A M_j^T` gives neither QE's operator nor a
-unitary one, because an antiunitary operation needs the same conjugation on both `M_j` factors
-(`M_j A' M_j^T`). That variant is the "naive" control below; it loses 4.6 of 17.7 electrons.
+The code (`_spin_orbit_symmetry`): the `D^j` tables are built from the **unitary** SU(2) of each
+operation (`spin_rotations` on the group with `t_rev` stripped), and a time-reversed operation
+takes the row `size - 1 - m` of its block. The trap this avoids: `spin_rotations` already carries
+`i sigma_y U*` for a time-reversed operation, and pushing that through the unitary formula
+`conj(M_j) A M_j^T` gives neither QE's operator nor a unitary one, because an antiunitary
+operation needs the same conjugation on both `M_j` factors (`M_j A' M_j^T`). That variant is the
+"naive" control below; it loses 4.6 of 17.7 electrons. The controls are reached through a
+private `_time_reversed` argument of `build_projection_symmetry` (`"flip"` is QE's rule and the
+default; `"unitary"`, `"naive"`, `"drop"` exist only for the measurement and the slow test).
 
-## The numbers
+## The cells
 
-Cells: fcc nickel, one atom, `Ni.rel-pbe-nc-dojo.UPF` (norm-conserving, fully relativistic),
-60 Ry, unshifted 4x4x4, `conv_thr = 1e-10`, `mv` smearing 0.02 Ry, `mixing_beta = 0.3`; the
-moment along z (`ni-soc-z.in`, 16 operations, 8 time-reversed, 13 points), along (1,1,1)
-(`ni-soc-111.in`, 12 and 6, 13 points) and along (1,2,0) (`ni-soc-120.in`, 4 and 2, 24 points).
-PAW: `ni-soc-111-paw.in`, `Ni.rel-pbe-spn-kjpaw_psl.1.0.0.UPF` at 35/280 Ry, otherwise the
-(1,1,1) cell. Each has a `-nosym` twin with `nosym` and `noinv` on the whole grid (64 points).
-All runs on this workstation, one python under a 4 GB cap, 2026-11-26/27, at commit `b5ea5f89`
-plus the measurement switch (the harness is `I17mag/run_cell.py` in the session scratchpad).
+fcc nickel, one atom, `ecutwfc = 60`, unshifted 4x4x4, `conv_thr = 1e-10`, `mv` smearing 0.02 Ry,
+`mixing_beta = 0.3`, `Ni.rel-pbe-nc-dojo.UPF` (norm-conserving, fully relativistic):
 
-Ground states. The wedge and its closed grid agree in energy to 4.5e-13 Ry (z, (1,1,1),
-(1,2,0)) and 5.0e-9 Ry (PAW), and in moment to 1.3e-5 Bohr mag (the closed grid's moment is
-held by nothing, and drifts that far off the axis). The moments are 0.617 (NC) and 0.658
-(PAW). `pw.x` 7.5 on the wedges: -335.16713595 Ry against this code's -335.16713623 (NC, all
-three directions) and -427.70054238 against -427.70054245 (PAW).
+- `ni-soc-z.in`, moment along z: 16 operations, 8 time-reversed (the two-fold axes in the xy
+  plane and their products with inversion), 13 points;
+- `ni-soc-111.in`, along (1,1,1): 12 operations, 6 time-reversed, 13 points;
+- `ni-soc-120.in`, along (1,2,0): 4 operations, 2 time-reversed (`C2z T` and `sigma_z T`),
+  24 points;
+- `ni-soc-111-us.in` and `ni-soc-111-paw.in`, the (1,1,1) cell with
+  `Ni.rel-pbe-spn-rrkjus_psl.1.0.0.UPF` and `Ni.rel-pbe-spn-kjpaw_psl.1.0.0.UPF` at 35/280 Ry
+  (under the suggested 75/478: these checks are identities between runs of one input).
 
-**The identity: the symmetrised wedge against the closed grid**, the occupation-weighted charge
-of each `|j m_j>` column, `sum_k sum_n f_nk |<phi_c|S|psi_nk>|^2`, largest difference in
-electrons. The scale is the closed grid's largest `q(m_j) - q(-m_j)`.
+Each has a `-nosym` twin with `nosym` and `noinv` (the whole grid, 64 points). All runs on this
+workstation under the session's one-python 4 GB cap, 2026-11-26 and 27, at `b5ea5f89` with the
+ultrasoft/PAW guard switched off in the working tree, which computes what the final commit
+computes (the later commits change docstrings, tests and the guard). The harnesses are
+`I17mag/run_cell.py`, `compare.py`, `perk.py` and `compare_qe.py` in the session scratchpad.
+Wedge SCF 30 to 60 s, closed grid 80 to 260 s.
+
+Ground states. The wedge and its closed grid agree in energy to 4.5e-13 Ry (the three
+norm-conserving directions) and 5.0e-9 Ry (PAW), and in moment to 1.3e-5 Bohr mag (nothing holds
+the closed grid's moment on the axis, and it drifts that far). `|m|` is 0.617 Bohr mag/cell
+(norm-conserving), 0.633 (ultrasoft), 0.658 (PAW). `pw.x` 7.5 on the wedges: -335.16713595 Ry
+against this code's -335.16713623 (norm-conserving, all three directions), -338.10958700 against
+-338.10958705 (ultrasoft), -427.70054238 against -427.70054245 (PAW).
+
+## The identity: the symmetrised wedge against the closed grid
+
+The occupation-weighted charge of each `|j m_j>` column, `sum_k sum_n f_nk |<phi_c|S|psi_nk>|^2`,
+largest difference over the 20 columns, in electrons. The first row is the scale: the closed
+grid's largest `q(m_j) - q(-m_j)`.
 
 | | z | (1,1,1) | (1,2,0) | (1,1,1) PAW |
 |---|---|---|---|---|
@@ -55,64 +72,100 @@ electrons. The scale is the closed grid's largest `q(m_j) - q(-m_j)`.
 | no symmetrisation | 3.7e-8 (null) | 1.6e-2 | 6.5e-3 | 1.8e-2 |
 
 The shell sums (over `m_j` in each `(n, l, j)` shell) agree to 2e-8 to 8e-8 under every rule, as
-they must on a one-atom cell; the rule lives entirely in how the weight is split among `m_j`.
+they must on a one-atom cell; the rule lives entirely in how the weight is split among the `m_j`.
+We read the 1e-6 floor off z as the closed grid's moment drift (1e-5 off the axis), which moves
+the weights of columns quantized along z at first order for a moment off z and at second order
+for a moment on z, where the floor is 3.7e-8; this reading was not measured separately.
+
+The ultrasoft cell has no closed grid. `ni-soc-111-us-nosym.in` diverges, in `pw.x` 7.5
+(estimated SCF accuracy 2.4e4 Ry after 100 iterations, about 0.97 electrons of negative density
+from the third iteration, at `ecutrho = 280` and again at 480) and in this code (100 iterations,
+not converged, 0.35 Ry from the wedge). The wedges converge in both codes in 16 or 17 iterations.
+So the ultrasoft check is `projwfc.x` alone, below.
 
 **Which controls are nulls, and why.** Along z every operation is diagonal in `m_j` once the
-time-reversed ones (the two-fold axes in the xy plane) take the `-m_j` row, so the average
-changes no column: dropping the time-reversed operations and not symmetrising at all agree with
-QE's rule to 1e-15 at every k, and only the row tells the rules apart. Along (1,1,1) the
-matrices are dense, but dropping the time-reversed operations is still an exact null at every k
-(2e-16): the two-fold axis (1,-1,0) with time reversal is in the group and sends z to -z, the
-part of the average the time-reversed operations carry is odd under it, and an operator odd
-under a rotation that reverses z has no diagonal element in a basis quantized along z (its
-`q = 0` multipole components are the values of its angular function at the pole). The (1,2,0)
-cell was added for this: its only time-reversed rotation is about z itself, and there every
-wrong rule misses. On that cell the closed grid has no `m_j` asymmetry at all (in-plane moment),
-so what it tests is that the wedge's unequal `m_j` and `-m_j` weights are averaged by the
-time-reversed operation and by nothing else.
+time-reversed ones take the `-m_j` row, so the average changes no column: dropping the
+time-reversed operations and not symmetrising at all agree with QE's rule to 1e-15 at every k,
+and only the row tells the rules apart. Along (1,1,1) the matrices are dense, but dropping the
+time-reversed operations is still an exact null at every k (2e-16): the two-fold axis (1,-1,0)
+with time reversal is in the group and sends z to -z, the part of the average the time-reversed
+operations carry is odd under every time-reversed operation, and an operator odd under one that
+reverses z has no diagonal element in a basis quantized along z (its `q = 0` multipole
+components are the values of its angular function at the pole). The (1,2,0) cell was added for
+this: its only time-reversed rotation is about z itself, and there every wrong rule misses. On
+that cell the closed grid has no `m_j` asymmetry at all (in-plane moment), so what it tests is
+that the wedge's unequal `m_j` and `-m_j` weights are averaged by the time-reversed operation and
+by nothing else; at single k-points the wrong rules miss by up to 0.2.
 
-**Against `projwfc.x` on the same wedge** (`lsym = .true.`, `filproj` for ten decimals;
-`tests/data/qe/reference.<stem>.projwfc_up`, generated by `tools/generate_reference.py
-ni-soc-z ni-soc-111 ni-soc-120`). The two codes reduce the grid to the same stars and weights
-but not always to the same representatives or order (z: 10 of 13 points the same, (1,1,1): 8 of
-13, (1,2,0): 11 of 24), so each `projwfc.x` point is matched to the wedge point of its star.
+## Against `projwfc.x` on the same wedge
 
-| | z | (1,1,1) | (1,2,0) |
-|---|---|---|---|
-| occupied eigenvalues, largest difference | TBD | TBD | TBD |
-| per band (degenerate groups summed), QE's rule | 1.8e-3 | 3.8e-3 | 2.7e-3 |
-| per band, time-reversed as unitary | 0.50 | 0.29 | 0.20 |
-| per band, no symmetrisation | 1.8e-3 (null) | 0.18 | 0.20 |
-| occupied sum per k, QE's rule | TBD | TBD | 1.1e-4 |
-| occupied sum per k, time-reversed as unitary | TBD | TBD | 7.9e-2 |
-| Loewdin charges (s, p, d, total, spilling) | every printed digit | every printed digit | every printed digit |
-| PDOS, every `m_j` column, largest difference / peak | 7.4e-3 / 2.72 | 6.0e-3 / 2.32 | 5.3e-3 / 2.00 states/eV |
+`lsym = .true.` and `filproj` for ten decimals (`tests/data/qe/reference.<stem>.projwfc_up`,
+`reference.projwfc.<stem>` and the `pdos_*` files, generated by `tools/generate_reference.py
+ni-soc-z ni-soc-111 ni-soc-120` and `... ni-soc-111-us ni-soc-111-paw`). `projwfc.x` prints
+"ngauss,degauss= -1 0.020000", the run's cold smearing, and symmetrises with the run's magnetic
+group: our time-reversed-as-unitary rule misses its numbers by 0.08 to 0.37 where QE's row agrees
+to the codes' floor.
 
-The per-band agreement is a few 1e-3 and it is the two codes, not the symmetrisation: along z
-the symmetrisation changes nothing (the unsymmetrised wedge gives the same 1.8e-3), and the worst
-band sits 2.2 eV below the Fermi level with neighbours 3e-3 and 4e-2 Ry away, so the two
-Hamiltonians mix it differently. The occupied sum at each k is blind to that mixing. The
-Loewdin charges are blind to the `m_j` rule on one atom; the per-`m_j` PDOS columns are not, and
-they agree to the three significant digits the file prints.
+The two codes reduce the grid to the same stars and weights but not to the same representatives
+or order (point by point the lists differ by up to 2.0 in units of 2 pi/a; same representative
+at 10 of 13 points along z, 8 of 13 along (1,1,1), 11 of 24 along (1,2,0)), so each `projwfc.x`
+point is matched to the wedge point of its star; a symmetrised projection is the same everywhere
+on a star.
+
+The quantity is each column's occupied sum at each k, `sum_n f_nk |<phi_c|psi_nk>|^2` with the
+filling `f` between 0 and 1, largest difference over columns and points:
+
+| | z | (1,1,1) | (1,2,0) | (1,1,1) US | (1,1,1) PAW |
+|---|---|---|---|---|---|
+| occupied eigenvalues, largest difference (eV) | 6.8e-4 | 5.7e-4 | 6.4e-4 | 2.3e-4 | 2.3e-4 |
+| **occupied sum per k, QE's rule** | **5.4e-4** | **4.9e-4** | **1.1e-4** | **7.6e-5** | **1.6e-4** |
+| time-reversed treated as unitary | 0.37 | 0.15 | 7.9e-2 | 0.16 | 0.16 |
+| naive | 0.48 | 0.44 | 0.44 | 0.44 | 0.44 |
+| time-reversed dropped | 5.4e-4 (null) | 4.9e-4 (null) | 7.9e-2 | 7.6e-5 (null) | 1.6e-4 (null) |
+| no symmetrisation | 5.4e-4 (null) | 0.13 | 7.9e-2 | 0.13 | 0.13 |
+| per band, degenerate groups (1e-5 Ry) summed, QE's rule | 1.8e-3 | 3.8e-3 | 2.7e-3 | 2.6e-4 | 4.4e-4 |
+| Loewdin charges, spilling | every printed digit | every printed digit | every printed digit | every printed digit | every printed digit |
+| PDOS, every `m_j` column, largest difference / file peak | 2.8e-3 | 2.8e-3 | 3.9e-3 | 3.6e-3 | 4.2e-3 |
+
+The floor here is the two codes, not the symmetrisation: along z the symmetrisation changes
+nothing (the unsymmetrised wedge gives the same 5.4e-4), and with the dojo dataset the occupied
+eigenvalues of the two codes are 6e-4 eV apart where the psl ones are 2e-4 eV apart. Band by band
+it is a few 1e-3 on the norm-conserving cells: the worst band sits 1.4 to 2.2 eV below the Fermi
+level (on the (1,2,0) cell its neighbours are 3e-3 and 4e-2 Ry away), so the two Hamiltonians mix
+it with its neighbours differently, and the occupied sum per k is blind to that. The Loewdin charges are blind to the `m_j` rule on one atom
+(they agree under every rule); the `m_j` columns of the PDOS files are not, and they agree to the
+three significant digits the file prints.
 
 ## What still refuses
 
-- **An ultrasoft dataset**, magnetic spin-orbit with symmetry, by name
-  (`atomic_projections`, `test_a_symmetrised_magnetic_spin_orbit_projection_is_refused_by_name`).
-  The PAW case reaches the same tables through the same `S` with `qq_so`; the ultrasoft one was
-  not measured, because its closed grid did not converge (TBD).
-- One atom per cell: no time-reversed operation here maps an atom onto another, so the atom
-  index of the gather (`irt`) is not exercised under `t_rev = 1`.
+Nothing of this item. What was not exercised:
+
+- one atom per cell, so no time-reversed operation maps an atom onto another, and the atom index
+  of the gather (`irt`) is not tested under `t_rev = 1` (it is the same gather as the unitary
+  operations use, which the nonmagnetic half tests on Pt only with one atom too);
+- the ultrasoft closed grid (it diverges in both codes on this cell, above).
 
 ## Tests
 
 - `tests/unit/test_projwfc.py::test_a_time_reversed_operation_takes_the_m_j_partners_row`
-  (fast, no SCF): on the (1,1,1) group, QE's flipped row against the antiunitary operator built
-  on the product basis, `M_j (D^l x conj(i sigma_y U*)) M_j^T`, row by row up to a phase, to
-  1e-12; the antiunitary operator keeps each `j` shell; the unflipped row and the naive formula
-  fail; and `build_projection_symmetry`'s tables are QE's rows.
-- `tests/unit/test_projwfc.py::test_a_symmetrised_magnetic_spin_orbit_projection_is_refused_by_name`
-  (the remaining guard fires) and `..._magnetic_norm_conserving_projection_is_not_refused`.
+  (fast, no SCF, about 2 s): on the (1,1,1) group, QE's flipped row against the antiunitary
+  operator built on the product basis, `M_j (D^l x conj(i sigma_y U*)) M_j^T`, row by row up to
+  a phase, to 1e-12; the antiunitary operator keeps each `j` shell to 1e-12; the unflipped row
+  and the naive formula miss; `build_projection_symmetry`'s tables are QE's rows.
+- `tests/unit/test_projwfc.py::test_a_symmetrised_magnetic_spin_orbit_projection_is_not_refused`
+  (`nc`, `us-paw`): the old refusal does not fire (it replaces `..._is_refused_by_name`).
 - Slow, written and not run: `tests/regression/test_spinor_projection_symmetry.py::
-  test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid` (the table above, every
-  control a cell can see) and `::test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own`.
+  test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid` (z, (1,1,1), (1,2,0), PAW, every
+  control the cell can see, 2 to 6 minutes each) and
+  `::test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own` (the five wedges, about one minute
+  each).
+
+## User guide
+
+`docs/guide/dos.md`, the "Limits" note: the sentence "A magnetic spin-orbit run with symmetry
+gives an error ..." is replaced by what is done and checked.
+
+## README
+
+No cell changes: the row "**Projected density of states**, by atom, $l$, $m$ and $j$" already
+carries QE's tick, and the symmetrised magnetic projection is `projwfc.x`'s default too.

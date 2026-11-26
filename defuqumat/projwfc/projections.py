@@ -117,6 +117,8 @@ class ProjectionSymmetry(eqx.Module):
     #: (``m_j -> -m_j`` in the same ``j`` shell), or ``None``. Set on a
     #: nonmagnetic spin-orbit run only, where ``sym_proj_so`` averages the group
     #: and its product with time reversal; see :func:`build_projection_symmetry`.
+    #: A magnetic run has ``None`` here and carries time reversal in the
+    #: coefficients instead, as the ``-m_j`` row of each time-reversed operation.
     partner: jnp.ndarray | None = None
 
     def apply(self, proj0: jnp.ndarray) -> jnp.ndarray:
@@ -473,26 +475,13 @@ def atomic_projections(
     noncolin = bool(system.noncolin)
     lspinorb = bool(getattr(system, "lspinorb", False))
     domag = bool(getattr(system, "domag", False))
-    if lspinorb and domag and symmetrize and calculation.use_symmetry and (
-        calculation.symmetries is not None and calculation.symmetries.nsym > 1
-    ) and getattr(calculation, "is_ultrasoft", False):
-        # The columns are ``|j m_j>`` and their group average is
-        # ``sym_proj_so``'s, built here as ``conj(M_j) (D^l x conj(U)) M_j^T``
-        # (:func:`build_projection_symmetry`), with the ``m_j -> -m_j`` row
-        # under an operation that needs time reversal (``domag`` branch, no
-        # Kramers average). The magnetic branch is measured on norm-conserving
-        # cells only (fcc nickel along z and along [111], wedge against the
-        # closed grid and against ``projwfc.x``); an augmented dataset reaches
-        # the same tables, but no magnetic wedge of one has been compared.
-        raise NotImplementedError(
-            "a symmetrised projection of a magnetic spin-orbit run is "
-            "implemented for norm-conserving datasets only: sym_proj_so's "
-            "domag branch (no Kramers average, m_j -> -m_j under a "
-            "time-reversed operation) has not been checked against a closed "
-            "grid with an ultrasoft or PAW dataset. Run with nosym = .true. "
-            "and the whole k-grid, which is the same physics, or pass "
-            "symmetrize=False"
-        )
+    # A magnetic spin-orbit run is symmetrised too: ``sym_proj_so``'s ``domag``
+    # branch, no Kramers average and the ``m_j -> -m_j`` row under an operation
+    # that needs time reversal (:func:`_spin_orbit_symmetry`). Measured on fcc
+    # nickel with the moment along z, (1,1,1) and (1,2,0), the wedge against
+    # the closed grid (norm-conserving and PAW) and against ``projwfc.x``'s own
+    # symmetrised wedge (norm-conserving, ultrasoft and PAW),
+    # ``notes/incompat/I17-mag.md``. It was refused here until 2026-11-27.
     flips = getattr(calculation.symmetries, "spin_flip", False)
     if calculation.use_symmetry and flips and system.nspin == 2:
         # Refused whatever ``symmetrize`` says (P185): the wedge weights already
