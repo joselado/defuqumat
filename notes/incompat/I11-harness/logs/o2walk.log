@@ -1,0 +1,13 @@
+[py1] waiting for the python lock (held by: 3504558 22:07:04 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a97cfa8ae53eba6c0 notes/incompat/magwedge-fix/mutdriver.py notes/incompat/magwedge-fix/mutations.log none cond-transpose shg-sign shg-split-off shg-B-conj shg-magnetic-false sts-trev sts-det sts-RT sts-call sts-orbit shift-odd optin-off)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-63.363083781106 in 6.6 s
+o2 whole-on: converged=True in 195.2 s
+o2 walk-on: converged=True in 145.2 s
+o2 walk-off: converged=True in 102.1 s
+o2 (0, 2) walked against whole-k (mask on): 5.52e-15
+o2 (0, 2) whole-on spin 0: 6.618e-05
+o2 (0, 2) whole-on spin 1: 8.754e-05
+o2 (0, 2) walk-on spin 0: 6.618e-05
+o2 (0, 2) walk-on spin 1: 8.754e-05
+o2 (0, 2) walk-off spin 0: 5.639e-03
+o2 (0, 2) walk-off spin 1: 1.072e-01
