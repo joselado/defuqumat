@@ -31852,3 +31852,29 @@ Ultrasoft with U is a clean `delta^2` truncation and extrapolates to 2e-8, so th
 **Timing** (`PERFORMANCE.md`, this workstation, one core, 2026-11-26). On the NC toy (`pw.x` on `rutile-h-spinflip-labels.in`, defuqumat on `rutile-h-spinflip.in`, the same atoms) `pw.x` takes 1.860 s with the flip and 2.390 s without, defuqumat 3.549 s and 4.388 s, 11 iterations on both sides in both arms; ratios 1.91 and 1.84. This is a multi-k pair on purpose, since the switch changes only the k-count (6 against 8): it saves 22% in `pw.x` and 19% here.
 
 **Tests.** `tests/unit/test_spin_flip_symmetry.py`, fast, 15 tests, about 35 s (one is the labelled `pw.x` input, which warns and runs on 8 operations, one is the direct projection, refused on the flipped group and run on the unflipped one, and one calls every guarded entry point directly): the counts against `pw.x`, the switch, the ferromagnet and the uniform field, each swap as a projector that keeps the staggered part with the alternative (no swap) taking it to zero exactly, the refusals, the DOS halves, and the NC SCF against `pw.x` and against the no-flip run. Two slow tests, **not run as tests, for the user** (their numbers are the scratch runs above): `test_the_flipped_dft_u_scf_is_pw_x_and_the_unflipped_run`, `test_the_flipped_paw_scf_is_the_unflipped_run`.
+
+### P186 -- A potential-only meta-GGA with a Hubbard U (I124). DONE 2026-11-26, not merged (branch `meta-gga-u` from `c17d1c45`; `defuqumat/scf/driver.py` `Calculation._require_meta_supported`; `tests/unit/test_meta_hubbard.py`, fast, with one slow test; notebook 24; the guide's DFT+U page)
+
+**Why.** The next item of the user's list of refused pairs, after I16 (P185): "go for next item". The guard said the residual solver read `ns` off the end of the packed state, where `tau` now sits. That defect was already gone (`ScfResidual.unpack` slices `rho`, `becsum`, `ns`, `tau` by a running offset, and `_solve_residual_body` measures each block through it; `notes/HOLES.local.md` had read it so), so the refusal stood on validation alone. The Hubbard operator (`vhpsi`) does not touch `tau` and the meta potential does not touch `ns`, so the two terms add up in the Hamiltonian, and nothing in the code changed but the guard.
+
+**No `pw.x` reference is possible.** `pw.x` reaches `tb09` through libxc only, with `c = 1`, a zero Laplacian and TPSS correlation (`imetac = 231`), which is a different potential, and the local `pw.x` has no libxc. The checks are identities that the alternative would have read differently.
+
+**Numbers** (this workstation, cores 4-7, scripts in the session scratchpad):
+
+| check | value |
+|---|---|
+| AlAs (`alas-ldau.in` with `tb09`, U = 3 eV on As 4p, 8 k), U = 0 against `tb09` alone | energy and eigenvalues **identical** (0.0), with the Hubbard term present (`system.hubbard` kept at U = 0) |
+| AlAs, NSCF on the converged `rho`, `tau`, `ns` against the SCF, occupied | 1.0e-8 Ry; with `ns` zeroed **0.337 Ry** |
+| AlAs, mixing loop against Newton-Krylov | energy 4.9e-8 Ry, occupied eigenvalues 3.4e-8, `rho` 5.8e-9, `ns` 4.4e-9, `tau` 1.4e-8; `tb09` alone 1.7e-7 and 5.2e-8; LDA + U 3.6e-15 and 7.5e-8 (the `tb09` energy is not variational, so it is first order in the error of the state) |
+| AlAs gaps on the 4x4x4 mesh | LDA 1.388, LDA + U 2.068, `tb09` 2.028, `tb09` + U 2.750 eV; the gap is linear in a small U (2.3027e-4 and 2.3028e-4 eV per 0.001 eV) |
+| PAW Si (`Si.pbe-n-kjpaw_psl.0.1`, U = 3 eV on 3p), mixing against Newton-Krylov | 3.3e-7 Ry, occupied 1.8e-7, `ns` 2.1e-8, `tau` 4.3e-8; without U 6.0e-7 and 1.2e-7 |
+| PAW Si, U = 0 against no U; NSCF identity | identical; 6.8e-8 Ry, with `ns` zeroed 0.515 Ry |
+| PAW Si gaps | `tb09` 1.143, `tb09` + U 1.330 eV |
+| magnetic fcc H (`h-fcc-magnon-ldau.in` with `tb09`, `nspin = 2`, 64 k), mixing against Newton-Krylov | two different fixed points, 0.050 Ry and `ns` 0.15 apart; LDA + U on the same cell also lands on two (0.020 Ry, `ns` 0.48), so the cell has several DFT+U solutions. Each solver started from the other's state stays there, to 1.7e-8 and 8.7e-8 Ry; `tb09` alone agrees to 4.6e-9. NSCF identity 5.1e-7 (NSCF `conv_thr` 1e-10), 0.596 with `ns` zeroed |
+| rutile H toy of P185 with `tb09` and U, flip against no flip | 1.1e-5 Ry, inside the reproducibility of each group on its own (cross-started, 2.4e-6 and 1.8e-5): `tb09` alone does not converge in 100 steps on this cell, which is mostly near-vacuum, so it says nothing finer about the flip |
+
+**Still refused, by name**: a spinor run (spirals included) and the local mBJ with a U. On the magnetic fcc H cell as a spinor (`noncolin`, U = 2 eV) the mixing loop did not converge in 100 steps, and the residual solver has no spinor Hubbard form; `lmbj` with a U was not run. The single-precision and Sternheimer guards keep their own refusals of the pair. Forces and stress refuse as for `tb09` alone.
+
+**Timing.** No counterpart: `pw.x`'s `tb09` is another potential. The pair costs no extra iterations here: AlAs 12 with and without U, PAW Si 11 and 11.
+
+**Tests.** `tests/unit/test_meta_hubbard.py`, fast, 4 tests, about 22 s: U = 0 is the meta run exactly (and the two gaps), the NSCF identity with its `ns`-zeroed arm, and the two refusals. One slow test, **not run, for the user**: `test_the_mixing_loop_and_the_residual_solver_land_on_one_state` (AlAs and PAW Si; its numbers are the scratch runs above).

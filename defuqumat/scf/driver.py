@@ -3429,18 +3429,20 @@ class Calculation:
                 "carry, and PAW's one-centre tau on a spiral has no check. Set "
                 "noncollinear_gga = 'kubler'"
             )
-        if getattr(system, "hubbard", None):
-            # Nothing in the physics forbids it -- ``vhpsi`` is a separate term
-            # and does not touch ``tau``. What forbids it is that the
-            # combination is unvalidated, and one concrete thing breaks with it:
-            # ``_solve_residual``'s convergence measure reads the Hubbard block
-            # off the *end* of the packed state, and with tau packed after it
-            # that slice is tau.
+        if getattr(system, "hubbard", None) and (
+                bool(getattr(system, "noncolin", False)) or self.functional.is_local_meta):
+            # A potential-only meta-GGA with a Hubbard U runs collinear (I124,
+            # PLAN.md P186): the Hubbard operator does not touch ``tau``, and the
+            # mixing loop and the residual solver land on one state at
+            # ``nspin = 1`` and ``2``, norm-conserving and PAW. A spinor run has
+            # no number: on the magnetic fcc H cell with ``tb09`` and U = 2 eV the
+            # mixing loop did not converge in 100 steps, and the residual solver
+            # has no spinor Hubbard form. The local mBJ with a U has no run at all.
             raise NotImplementedError(
-                f"{self.functional.name} with a Hubbard U is not implemented: "
-                "the combination is unvalidated here, and the residual solver's "
-                "convergence measure reads ns off the end of the packed state, "
-                "which tau now occupies"
+                f"{self.functional.name} with a Hubbard U is implemented for a "
+                "collinear run (nspin = 1 or 2) and the Tran-Blaha or "
+                "Becke-Johnson potential only: a spinor run and the local mBJ "
+                "with a U have not been checked"
             )
         if self.functional.is_local_meta:
             # Measured at nspin = 1 and on the unpolarized nspin = 2 identity

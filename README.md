@@ -280,7 +280,7 @@ invariant form of Liechtenstein, with $J$. `HUBBARD` card, notebook
   behind it. For silicon it moves the gap from 0.49 eV in LDA to 1.13 eV, and
   the experimental gap is 1.17 eV. Forces, stress and response give an error,
   because the total energy is not variational. The topological invariants work
-  with it. `input_dft = 'tb09'`, notebook
+  with it, and so does DFT+U in a collinear run. `input_dft = 'tb09'`, notebook
   [24](notebooks/24_tran_blaha_band_gaps.ipynb).
 - **Band gaps with vacuum, from the local Tran-Blaha potential**. In a slab, a
   2D material or an interface, one coefficient `c` for the whole cell does not

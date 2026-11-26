@@ -440,6 +440,8 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 - Check: energy: `pw.x` with libxc `tb09` and a U; beside it, mixer and residual solver landing on one state.
 - QE/Elk: QE: no `errore` for the pair in `setup.f90` or `input.f90`.
 
+- Closed 2026-11-26 (P186, branch `meta-gga-u`): the packing defect the guard named was already gone (`ScfResidual.unpack` slices by offset); the pair is lifted for collinear runs, `nspin` 1 and 2, NC and PAW, and checked by identities, since `pw.x`'s `tb09` is a different potential. AlAs, U = 3 eV on As 4p: U = 0 is the `tb09` run exactly; NSCF on the converged state 1.0e-8 Ry, 0.337 Ry with `ns` zeroed; mixer against Newton-Krylov 4.9e-8 Ry (3.4e-8 occupied eigenvalues), inside `tb09` alone's 1.7e-7. PAW Si, U on 3p: 3.3e-7 against 6.0e-7 without U; NSCF 6.8e-8, 0.515 with `ns` zeroed. A spinor run and `lmbj` with a U stay refused.
+
 ### I125. Berry-phase finite field (`lelfield`) x DFT+U
 
 - Axis: DFT+U.

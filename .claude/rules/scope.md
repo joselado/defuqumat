@@ -159,6 +159,9 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   regimes agree — at the price that an iteration count against `pw.x` for an **LSDA** meta
   run is not like-for-like. Energy-carrying meta-GGAs (TPSS, SCAN,
   M06L) are **not** in — their potential has a `dE/dtau` piece acting on the wavefunction.
+  With a Hubbard U (P186, I124) `tb09`/`bj06` run collinear (`nspin` 1 and 2, NC and PAW): the
+  Hubbard operator does not touch `tau`, so the check is identities, there being no `pw.x`
+  counterpart; a spinor run and `lmbj` with a U stay refused, unmeasured.
 - **The local mBJ** (P182, `input_dft = 'lmbj'`): Rauch, Marques and Botti's `c(r)`, a
   Gaussian average (3.78 bohr, one FFT pair) of `|grad n|/n` blended to the value giving
   `c = 1` below `n_th` (`rs = 5` bohr). Two rules bind it. **`c` is a field and `meta_c` is
