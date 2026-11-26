@@ -143,7 +143,21 @@ its own, 9.6e-9 and 1.2e-9. An SCF from scratch on the moved calculation lands
 3.4e-8 Ry from the fresh one at `conv_thr = 1e-10`, the Ewald term less 7.5e-9.
 The fast test `test_stress_machinery.py::test_a_moved_spiral_cell_keeps_both_spheres`
 holds the shifted list, `spiral_qcart` and `|k +- q/2 + G|^2` of the moved
-calculation against the fresh one, with no SCF. VCRELAX
+calculation against the fresh one, with no SCF.
+
+**A variable-cell relaxation of a spiral, run** (`vcrelax.py`, `vcrelax.log`): the
+one-oxygen ultrasoft chain at `q = b3/4` (`o-chain-spiral-us.in`, where the force
+is zero by symmetry and the stress along the chain is not), `cell_dofree = 'z'`,
+`conv_thr = 1e-9`, `press_conv_thr = 0.2` kbar. It converged in 16 steps, `c` from
+5.200 to 2.966 bohr with `spiral_q` still (0, 0, 0.25), the cell error in the
+frozen basis 0.0033 kbar at the last step. The final SCF, a fresh spiral at the
+relaxed cell, reads `sigma_zz = -27.4` kbar and a Pulay error of 1.09e-2 Ry: the
+cell shrank by 43 per cent at 25 Ry, and the frozen basis of the starting cell is
+that far from the fresh one's, as it would be for any crystal (`pw.x`'s own final
+SCF shows the same kind of gap; the cure is a second relaxation from the relaxed
+cell, not run here). So this is a run that
+completes, not a number; the `at_cell` identity above is the number.
+`get_relax()` (positions only) on a spiral with non-zero forces was not run.
 
 **The k-chunked walk.** A host store of states (a streamed SCF in memory mode on a
 card, or k-point pools) sends the force and the stress down the k-chunked walk,

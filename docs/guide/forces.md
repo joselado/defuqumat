@@ -203,7 +203,11 @@ some binding in it.
     `norm-atomic` Hubbard projectors, which depend on the choice of cell, so
     the supercell cannot check them. They also give an error when the states
     are kept in host memory (the default on a GPU in memory mode) and with
-    k-point pools. VCRELAXGUIDE The derivative of the energy with respect to
+    k-point pools. `get_relax(variable_cell=True)` runs on a spiral and keeps
+    `spiral_q` fixed in units of the reciprocal lattice vectors. On the ultrasoft
+    oxygen chain with only the chain period free it converged in 16 steps. A
+    relaxation of the positions alone on a spiral has not been run. The
+    derivative of the energy with respect to
     the wavevector of a spiral is on the page about spin spirals.
 
     A noncollinear or spin-orbit run has forces, a stress and a relaxation, but
