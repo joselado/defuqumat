@@ -1,0 +1,11 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+wedge arm: nk 8, stored SCF m [ 1.24837525e+00  0.00000000e+00 -1.26478045e-19], eF 1.3647941926294347
+  wedge conductivity 18 s
+whole arm: nk 27
+  SCF 98 s, converged True, iterations 14, E -661.4390669280, m (1.2483904965120178, -1.0590699573676386e-05, 2.2844607138685904e-06), eF 1.3648028342288314
+  whole conductivity 40 s
+  moment along x, wedge SCF against nosym SCF:1.248375 / 1.248390 mu_B
+sigma all 1.889e-04; Hall (own scale) 5.618e-04
+hall_conductivity yz wedge -138.5294 nosym -138.4731 S/cm
+plasma diagonal wedge [0.5459671  0.54420319 0.30876123] nosym [0.54602615 0.54427562 0.30877559]
+exit 0 in 161 s

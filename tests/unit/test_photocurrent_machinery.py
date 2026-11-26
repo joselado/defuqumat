@@ -413,7 +413,7 @@ def test_shg_refuses_a_filling_that_cuts_a_shell(monkeypatch):
     import defuqumat.response.shg as shg
 
     monkeypatch.setattr(shg, "require_an_shg_regime", lambda calculation: None)
-    monkeypatch.setattr(shg, "wedge", lambda calculation, quantity: None)
+    monkeypatch.setattr(shg, "wedge", lambda calculation, quantity, **_: None)
     monkeypatch.setattr(shg, "_warn_about_the_grid", lambda *a, **k: None)
     with pytest.raises(NotImplementedError, match="second-harmonic tensor of a filling"):
         shg.second_harmonic(_Magnet(), None, _two_channels(0.0), None)

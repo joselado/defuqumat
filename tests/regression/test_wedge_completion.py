@@ -131,3 +131,247 @@ def test_optics_on_a_wedge_is_the_whole_grid_s():
         error = relative(run(), run(kpoints=whole_k))
         print(f"{name}: wedge against whole grid {error:.3e}")
         assert error < 1.0e-6, name
+
+
+# -- a magnetic group (notes/incompat/magwedge.md) ------------------------------
+
+
+def _magnetic_text(key: str) -> str:
+    """The three magnetic cells of the record, as committed inputs edited in place."""
+    if key == "ni-z":
+        return (CASES / "ni-soc-nosym.in").read_text().replace(" nosym = .true.,", "")
+    if key == "alas-b":
+        return (CASES / "alas-magnetoelectric.in").read_text().replace(
+            "nosym = .true., noinv = .true.,", "").replace(" 2 2 2 0 0 0", " 4 4 4 0 0 0")
+    if key == "se-b":
+        return (CASES / "se-trigonal-soc.in").read_text().replace(
+            "nosym = .true., noinv = .true.,",
+            "starting_magnetization(1) = 0.01, angle1(1) = 0.0, B_field(3) = 0.02,",
+        ).replace(" 2 2 2 0 0 0", " 3 3 3 0 0 0")
+    if key == "h3-b":
+        return (CASES / "h3-chain-lsda-fixed.in").read_text().replace(
+            "nosym = .true.", "").replace("noinv = .true.", "").replace(
+            " 1 1 8 0 0 0", " 2 2 8 0 0 0").replace(
+            "occupations = 'fixed'",
+            "occupations = 'smearing', smearing = 'gaussian', degauss = 0.01").replace(
+            "tot_magnetization = 1", "B_field(3) = 0.03")
+    raise KeyError(key)
+
+
+@lru_cache(maxsize=2)
+def magnetic(key: str):
+    """The SCF of a magnetic cell with its symmetry on, at ``conv_thr = 1e-10``."""
+    from defuqumat.io.pwin import parse_pw_input
+
+    system = build_system(parse_pw_input(_magnetic_text(key)))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    return system, pseudos, run_scf(system, pseudos, conv_thr=1.0e-10, max_iterations=200)
+
+
+def _antisymmetric(t):
+    t = np.asarray(t)
+    return 0.5 * (t - np.swapaxes(t, -1, -2))
+
+
+def test_a_magnets_conductivity_on_a_wedge_is_the_whole_grid_with_its_hall_part_s():
+    """``sigma_ab`` of fcc nickel with the moment along z, on its magnetic wedge.
+
+    16 operations, 8 of them with time reversal, 13 of 64 points. Measured on
+    the workstation (2026-11-26): ``sigma`` 6.0e-9 of ``max|sigma|``, its
+    antisymmetric part 4.0e-8 of its own scale, ``sigma_xy(0)`` -742.2247
+    against -742.2246 S/cm. Taking the anti-unitary operations as unitary
+    removes the whole Hall part (``notes/incompat/magwedge.md``).
+    """
+    from defuqumat.workflows.conductivity import run_conductivity
+
+    system, pseudos, scf = magnetic("ni-z")
+    group = system.symmetry_group()
+    assert system.kpoints.nk == 13 and int(np.sum(group.t_rev_array())) == 8
+    options = dict(nbnd=36, window=0.6, nw=61, broadening=0.02,
+                   fermi_energy=float(scf.fermi_energy))
+    wedge = run_conductivity(system, pseudos, scf.density, **options)
+    whole = run_conductivity(system, pseudos, scf.density,
+                             kpoints=full_mesh(system, 4), **options)
+    hall = _antisymmetric(whole.sigma)
+    assert np.max(np.abs(hall)) > 1.0e-2 * np.max(np.abs(whole.sigma))
+    assert relative(wedge.sigma, whole.sigma) < 1.0e-6
+    assert relative(_antisymmetric(wedge.sigma), hall) < 1.0e-5
+    assert abs(float(np.real(whole.hall_conductivity[0, 1]))) > 100.0
+
+
+def test_a_magnetic_insulators_tensors_on_a_wedge_are_the_whole_grid_s():
+    """AlAs with spin-orbit coupling in ``B_field(3) = 0.05``, ``-4 2'm'``.
+
+    8 operations, 4 with time reversal, 16 of 64 points; every arm passes the
+    field the SCF ended with. Measured: the conductivity 2.2e-9 (its Hall part
+    9.3e-7 of its own scale), the localization tensor 4.5e-10, SHG 3.5e-8 (the
+    components ``Td`` forbids, which the field creates, 4.8e-7 of their own
+    scale; the old real part per k-point missed them by 1.0).
+    """
+    from defuqumat.workflows.conductivity import run_conductivity
+    from defuqumat.workflows.geometry import run_quantum_metric
+    from defuqumat.workflows.shg import run_shg
+
+    system, pseudos, scf = magnetic("alas-b")
+    assert system.kpoints.nk == 16
+    field = dict(field=scf.magnetic_field, field_scale=scf.field_scale)
+    whole_k = full_mesh(system, 4)
+    sigma = [run_conductivity(system, pseudos, scf.density, nbnd=16, window=0.8,
+                              nw=61, broadening=0.02, **field, **k).sigma
+             for k in ({}, {"kpoints": whole_k})]
+    assert relative(*sigma) < 1.0e-6
+    assert relative(_antisymmetric(sigma[0]), _antisymmetric(sigma[1])) < 1.0e-4
+    metric = [run_quantum_metric(system, pseudos, scf.density, nbnd=16, **field,
+                                 **k).localization_tensor
+              for k in ({}, {"kpoints": whole_k})]
+    assert relative(*metric) < 1.0e-8
+    chi = [np.asarray(run_shg(system, pseudos, scf.density, nbnd=16, window=0.6,
+                              nw=61, broadening=0.02, **field, **k).chi)
+           for k in ({}, {"kpoints": whole_k})]
+    assert relative(*chi) < 1.0e-6
+    forbidden = np.ones((3, 3, 3), bool)
+    for a, b, c in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)):
+        forbidden[a, b, c] = False
+    assert np.max(np.abs(chi[1][:, forbidden])) > 1.0e-2 * np.max(np.abs(chi[1]))
+    assert relative(chi[0][:, forbidden], chi[1][:, forbidden]) < 1.0e-5
+
+
+def test_a_magnetic_insulators_shift_current_on_a_wedge_is_the_whole_grid_s():
+    """Trigonal selenium in ``B_field(3) = 0.02``, ``32'``, norm-conserving.
+
+    6 operations, 3 with time reversal, 12 of 27 points. Measured: the shift
+    current 6.5e-8 and SHG 7.4e-8 against the whole grid; the anti-unitary
+    image taken as odd misses the shift current by 1.0.
+    """
+    from defuqumat.workflows.photocurrent import run_shift_current
+    from defuqumat.workflows.shg import run_shg
+
+    system, pseudos, scf = magnetic("se-b")
+    assert system.kpoints.nk == 12
+    field = dict(field=scf.magnetic_field, field_scale=scf.field_scale)
+    whole_k = full_mesh(system, 3)
+    shift = [np.asarray(run_shift_current(system, pseudos, scf.density, nbnd=30,
+                                          window=0.9, nw=61, broadening=0.02,
+                                          **field, **k).sigma)
+             for k in ({}, {"kpoints": whole_k})]
+    assert relative(*shift) < 1.0e-6
+    chi = [np.asarray(run_shg(system, pseudos, scf.density, nbnd=30, window=0.6,
+                              nw=61, broadening=0.02, **field, **k).chi)
+           for k in ({}, {"kpoints": whole_k})]
+    assert relative(*chi) < 1.0e-6
+
+
+def test_a_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s():
+    """``run_sts`` on the nickel wedge, the charge and the three spin channels.
+
+    Measured: the charge 2.5e-9, ``m_z`` 5.6e-9, ``m_x`` and ``m_y`` 9.8e-7 and
+    8.8e-7 of their own scale (about 1e-2 of ``m_z``); the tip images of the
+    unitary half alone left the charge 6.5e-2 off.
+    """
+    from defuqumat.workflows.stm import run_sts
+
+    system, pseudos, scf = magnetic("ni-z")
+    energies = float(scf.fermi_energy) + np.linspace(-0.04, 0.04, 3)
+    geometry = dict(height=0.35, axis=2, shape=(6, 6), energies=energies, nbnd=24,
+                    conv_thr=1.0e-12)
+    whole = run_sts(system, pseudos, scf, grid=(4, 4, 4), **geometry)
+    wedge = run_sts(system, pseudos, scf, kpoints=system.kpoints, **geometry)
+    right = np.asarray(whole.values_by_spin)
+    got = np.asarray(wedge.values_by_spin)
+    assert relative(got[0], right[0]) < 1.0e-6
+    assert relative(got[3], right[3]) < 1.0e-6
+    assert relative(got[1:3], right[1:3]) < 1.0e-4
+
+
+def test_a_collinear_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s():
+    """``run_sts`` on a collinear wedge: the three-hydrogen chain in a field.
+
+    ``nspin = 2``, smeared, ``B_field(3) = 0.03`` (0.25 mu_B), ``C4v`` with time
+    reversal, 15 of 32 points; a plane normal to x in the vacuum beside the
+    chain. Measured: the up and down channels 3.5e-9 and 2.8e-9 of their own
+    largest values, where the tip alone is 0.97 and 0.63 off.
+    """
+    from defuqumat.workflows.stm import run_sts
+
+    system, pseudos, scf = magnetic("h3-b")
+    assert system.nspin == 2 and system.kpoints.nk == 15
+    assert abs(float(scf.magnetization)) > 0.1
+    energies = float(scf.fermi_energy) + np.linspace(-0.04, 0.04, 3)
+    geometry = dict(height=0.5, axis=0, shape=(6, 6), energies=energies, nbnd=12,
+                    conv_thr=1.0e-12)
+    whole = run_sts(system, pseudos, scf, grid=(2, 2, 8), **geometry)
+    wedge = run_sts(system, pseudos, scf, kpoints=system.kpoints, **geometry)
+    right = np.asarray(whole.values_by_spin)
+    got = np.asarray(wedge.values_by_spin)
+    for channel in range(2):
+        assert relative(got[channel], right[channel]) < 1.0e-6
+
+
+# -- a spinor without a moment (notes/incompat/magwedge.md, "Verification") -----
+
+#: bcc Nb with spin-orbit coupling and no moment: a norm-conserving, fully
+#: relativistic dataset, smeared, on the unshifted 4x4x4 grid (8 of 64 points,
+#: the 48 operations of ``Oh`` twice over, the second copy time reversal).
+NIOBIUM = """&control
+   calculation = 'scf'
+/
+&system
+   ibrav = 3, celldm(1) = 6.24, nat = 1, ntyp = 1, ecutwfc = 30.0,
+   noncolin = .true., lspinorb = .true.,
+   occupations = 'smearing', smearing = 'mv', degauss = 0.02
+/
+&electrons
+   conv_thr = 1.0e-10, mixing_beta = 0.4
+/
+ATOMIC_SPECIES
+Nb 92.906 Nb.rel-pbe-nc-sg15.UPF
+ATOMIC_POSITIONS crystal
+Nb 0.0 0.0 0.0
+K_POINTS automatic
+4 4 4 0 0 0
+"""
+
+
+def test_a_spinor_tunnelling_spectrum_without_a_moment_on_a_wedge_is_the_whole_grid_s(
+        monkeypatch):
+    """``run_sts`` on bcc Nb's wedge: a norm-conserving spinor with no moment.
+
+    A 6x6 plane at crystal height 0.35 along the third lattice vector, three
+    energies at ``E_F - 0.04``, ``E_F``, ``E_F + 0.04`` Ry, ``nbnd = 22``, both
+    arms re-solved at ``conv_thr = 1e-12``. Measured by the verifier
+    (``notes/incompat/magwedge-ver/sts_spinor.py``, ``sts-nb.log``): the charge
+    1.1e-9 of its largest value, 0.24, where the tip alone, with no average
+    over its images, is 0.93 off. The control is checked here too, on the raw
+    wedge channels the spectrum was completed from.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+    import defuqumat.workflows.stm as stm
+
+    system = build_system(parse_pw_input(NIOBIUM))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    assert system.noncolin and system.nspin_mag == 1 and system.kpoints.nk == 8
+    scf = run_scf(system, pseudos, conv_thr=1.0e-10, max_iterations=200)
+
+    captured = []
+    original = stm.sample_spectrum
+
+    def recording(*args, **kwargs):
+        out = original(*args, **kwargs)
+        captured.append(np.array(out[0]))
+        return out
+
+    monkeypatch.setattr(stm, "sample_spectrum", recording)
+    energies = float(scf.fermi_energy) + np.linspace(-0.04, 0.04, 3)
+    geometry = dict(height=0.35, axis=2, shape=(6, 6), energies=energies, nbnd=22,
+                    conv_thr=1.0e-12)
+    whole = stm.run_sts(system, pseudos, scf, grid=(4, 4, 4), **geometry)
+    captured.clear()
+    wedge = stm.run_sts(system, pseudos, scf, kpoints=system.kpoints, **geometry)
+    right = np.asarray(whole.values).reshape(3, -1)
+    assert relative(np.asarray(wedge.values).reshape(3, -1), right) < 1.0e-6
+
+    group = stm._refuse_a_reduced_k_set(system, pseudos)
+    nop = len(stm._spatial_operations(group))
+    assert group.order == 96 and nop == 48
+    raw = captured[0].reshape(captured[0].shape[:2] + (nop, -1))
+    assert relative(raw[0, :, 0], right) > 0.1

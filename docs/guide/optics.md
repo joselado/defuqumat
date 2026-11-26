@@ -513,8 +513,15 @@ computes the absorption of a silicon supercell with a vacancy.
     come out the same as on the whole grid. For the spectrum this rotates the
     two $\mathbf G$ indices of $\chi^0_{\mathbf G\mathbf G'}$ at once, and for
     the conductivity it makes the antisymmetric part zero when there is time
-    reversal. A magnetic run gives an error on a reduced k-set. So does a
-    shifted mesh, because the group does not map a shifted mesh onto itself.
+    reversal. In a magnet with spin-orbit coupling some operations of the group
+    reverse the moment and come with time reversal. For the conductivity such an
+    operation turns the tensor into its transpose before the rotation, so the
+    Hall part is kept, and the conductivity of a magnetic run on a reduced k-set
+    is the same as on the whole grid. We checked this on fcc nickel, tetragonal
+    cobalt and AlAs in a magnetic field, where the Hall part agrees to $10^{-6}$
+    of its size. The absorption spectrum of a magnetic run gives an error on a
+    reduced k-set. A shifted mesh gives an error for both, because the group
+    does not map a shifted mesh onto itself.
     The spectrum also gives an error on a reduced k-set with `nspin = 2` or a
     spinor, because that case has not been checked. Then you pass the whole
     unshifted grid as `kpoints`. A shifted whole grid works for the spectrum

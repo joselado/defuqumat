@@ -1,0 +1,31 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a697cee33975e29ea/defuqumat/__init__.py
+h3-col: nsym 8, t_rev 0, wedge nk 5
+SCF 12 s, converged True, iterations 8, E -3.1526184887, m None, homo 0.06384407100299536, lumo -0.5328669725737569, cut gap (nan, 0.11711128629544709)
+== conductivity (11 s), cut gap wedge 4.308e-14 whole 4.308e-14
+  sigma all 3.655e-04, symmetric 9.698e-05, Hall (own scale) 1.000e+00
+  max|Hall| / max|sigma| whole 3.500e-04
+  hall_conductivity S/cm wedge 0j whole (-3.561055+0j); whole |s_xz|,|s_yz| 2.68e-10 4.75e-10
+  group 16, anti-unitary 8
+  control uncompleted : all 9.025e-04, symmetric 9.025e-04, Hall 6.355e-01
+  control as unitary  : all 3.655e-04, symmetric 9.698e-05, Hall 1.000e+00
+  control dropped     : all 3.655e-04, symmetric 9.698e-05, Hall 1.000e+00
+== quantum metric (2 s): localization wedge vs whole 3.138e-04
+  whole:
+[[ 7.51258540e-01 -1.65628000e-03 -0.00000000e+00]
+ [-1.65628000e-03  7.52706940e-01  1.00000000e-08]
+ [-0.00000000e+00  1.00000000e-08  5.27879764e+00]]
+  wedge:
+[[0.75198274 0.         0.        ]
+ [0.         0.75198274 0.        ]
+ [0.         0.         5.27879765]]
+  xx - zz: wedge -4.526815e+00 whole -4.527539e+00
+  control uncompleted: 2.926e-03; dropped 3.138e-04
+== SHG (15 s): chi wedge vs whole 6.222e-03, cut gap 4.308e-14/4.308e-14
+  whole max|chi| 4.6216e+02, max over Td-forbidden 4.6216e+02; wedge vs whole on Td-forbidden (own scale) 5.961e-04
+  captured 2 averages
+  control 'real part per k, every operation a rotation': 6.222e-03, Td-forbidden 5.961e-04
+  control uncompleted: 9.765e-01
+== shift current (5 s): wedge vs whole 6.471e-04, cut gap 4.308e-14/4.308e-14, max 1.8182e-05
+  group 16, anti-unitary 8
+  control uncompleted 1.631e-04; dropped 6.471e-04; conjugated as SHG would 1.000e+00
+exit 0

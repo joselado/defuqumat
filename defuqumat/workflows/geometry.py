@@ -76,7 +76,7 @@ def run_quantum_metric(
             ``"overlap"`` (neighbour overlaps on a uniform mesh, the occupied
             manifold alone, the zone integral).
         kpoints: for ``"kubo"``, the k-set to evaluate on, if not the one the
-            density converged on: the whole grid, or a non-magnetic wedge.
+            density converged on: the whole grid, or a wedge, magnetic or not.
         nbnd: for ``"kubo"``, the bands the fixed-density run resolves.
             Defaults to three times the occupied count, as the conductivity's.
             It is the truncation of the sum; read

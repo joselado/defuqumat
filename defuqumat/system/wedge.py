@@ -27,12 +27,34 @@ odd under it, while the shift-current integrand ``Im[r^b_mn r^{c;a}_nm]`` is
 even. Each consumer therefore says what an anti-unitary image does to its own
 object; this module only supplies the group and the average.
 
+**A magnetic group is the same average with other anti-unitary elements.** On
+a magnet with spin-orbit coupling pure time reversal is not a symmetry, and QE
+keeps instead the operations that reverse the moment, each followed by time
+reversal (``t_rev = 1``). Such an operation sends ``k`` to ``-R k`` and acts on
+a per-k term as time reversal does, followed by ``R``: the conductivity's
+transpose, then the rotation. The difference from a non-magnetic group is that
+``R`` is now an operation the unitary half does not have, so an image that is
+right for pure time reversal only by accident (a real part per k-point, or a
+unitary half that already holds every spatial operation) is wrong here. So a
+magnetic group is accepted only by a consumer that says its image was measured
+on one (``magnetic=True``, ``notes/incompat/magwedge.md``). Those are the
+optical conductivity (fcc nickel along z and [110], ultrasoft cobalt, AlAs in a
+field: 2e-9 to 6e-9, the Hall part 4e-8 to 9e-7 of its own scale), the quantum
+metric (AlAs in a field, 4.5e-10), the shift current (selenium in a field,
+6.5e-8), SHG (AlAs and selenium, 3.5e-8 and 7.4e-8, after the change in
+:mod:`defuqumat.response.shg` that keeps the real and imaginary parts of its
+coefficients apart) and the tunnelling spectrum with its spin channels (nickel,
+2.5e-9 on the charge, after the change in :mod:`defuqumat.workflows.stm` that
+takes every spatial operation and turns the magnetization back).
+
 **What is still refused.** A k-set on a ``nosym`` run that is nevertheless
 reduced (it was cut by a group the run does not carry), a set the group does not
 tile uniformly (a shifted Monkhorst-Pack grid is not closed under the point
 group, which is P24's rule), and a **magnetic** group -- one whose operations
-carry ``t_rev``, or a noncollinear run with a moment -- for which no consumer
-has a measured number yet.
+carry ``t_rev``, or a noncollinear run with a moment -- for every consumer that
+has no measured number on one: the vertical transmission map, whose completion
+takes the unitary half of the tip images, and ``chi_0``, which refuses a spinor
+with a moment before it reads the k-set.
 """
 
 from __future__ import annotations
@@ -130,7 +152,7 @@ def _orbit_weights(system, kpoints, rotations, antiunitary) -> np.ndarray:
 
 
 def wedge_group(system, kpoints=None, *, quantity: str,
-                scalar: bool = False) -> WedgeGroup | None:
+                scalar: bool = False, magnetic: bool = False) -> WedgeGroup | None:
     """The group a reduced k-set was cut with, or ``None`` for a whole one.
 
     ``kpoints`` defaults to the system's own. Raises
@@ -142,6 +164,12 @@ def wedge_group(system, kpoints=None, *, quantity: str,
     total energy), whose wedge sum needs no average at all, only the tiling
     check: a magnetic group is then accepted, its ``t_rev`` operations sending
     ``k`` to ``-R k`` as anti-unitary ones do.
+
+    ``magnetic`` is the caller's statement that its anti-unitary image (the
+    ``antiunitary_image`` it hands :meth:`WedgeGroup.average`, or what it does
+    instead) has been measured on a magnetic group against the whole grid, so
+    that a magnetic group is accepted for it. It is a statement about one
+    consumer and is passed by that consumer only; see the module docstring.
     """
     from defuqumat.system.symmetry import cartesian_rotations
 
@@ -156,16 +184,17 @@ def wedge_group(system, kpoints=None, *, quantity: str,
         )
     symmetries = system.symmetry_group()
     t_rev = np.asarray(symmetries.t_rev_array(), dtype=int)
-    magnetic = bool(np.any(t_rev != 0)) or (
+    is_magnetic = bool(np.any(t_rev != 0)) or (
         bool(getattr(system, "noncolin", False)) and bool(getattr(system, "domag", False))
     )
-    if magnetic and not scalar:
+    if is_magnetic and not (scalar or magnetic):
         raise NotImplementedError(
             f"{quantity} on a symmetry-reduced k-set of a magnetic run is not "
             "implemented: the wedge of a magnetic group carries operations "
-            "combined with time reversal, and no magnetic cell has been measured "
-            "against its whole grid here (the non-magnetic wedge has). Pass the "
-            "whole unshifted grid as kpoints="
+            "combined with time reversal, whose image on this quantity has not "
+            "been measured against the whole grid (the optical conductivity's "
+            "has, notes/incompat/magwedge.md). Pass the whole unshifted grid as "
+            "kpoints="
         )
     _, time_reversal, _ = system.grid_symmetry()
     rotations = np.asarray(cartesian_rotations(system.cell, symmetries), dtype=float)

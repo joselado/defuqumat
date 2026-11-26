@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+nickel, moment along z: order 16, anti 8, inversion in the group True
+   max|explicit, right image| 1.145e-16, max|explicit, mutated image| 8.777e-17, max|code - right| 1.717e-16, max|code - mutated| 1.470e-16
+AlAs, B along z: order 8, anti 4, inversion in the group False
+   max|explicit, right image| 2.028e+00, max|explicit, mutated image| 2.648e+00, max|code - right| 4.578e-16, max|code - mutated| 1.639e+00
+exit 0 in 3 s

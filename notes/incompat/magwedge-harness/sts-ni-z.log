@@ -1,0 +1,18 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a697cee33975e29ea/defuqumat/__init__.py
+ni-z: wedge nk 13, nspin_mag 4
+SCF 19 s, m (-6.238910469293216e-19, 7.449789580708721e-19, 0.6170265514002847), eF 1.3585501079136313
+whole 38 s, wedge 13 s; raw wedge channels (4, 3, 576)
+  channel n: wedge vs whole 2.455e-09 of its own max 4.9073e-01
+  channel m_x: wedge vs whole 9.771e-07 of its own max 1.7760e-03
+  channel m_y: wedge vs whole 8.817e-07 of its own max 1.7760e-03
+  channel m_z: wedge vs whole 5.615e-09 of its own max 2.0320e-01
+  values (the charge image): 2.455e-09
+  group 16, spatial operations 16, anti-unitary among them 8
+  control charge, tip images of the unitary half only: 6.531e-02
+  control m_x not turned back: 2.793e+00
+  control m_y not turned back: 5.218e+00
+  control m_z not turned back: 5.615e-09
+  control m_x turned by R not R^T: 2.360e+00; without the time-reversal sign: 2.190e+00
+  control m_y turned by R not R^T: 1.573e+00; without the time-reversal sign: 2.137e+00
+  control m_z turned by R not R^T: 5.615e-09; without the time-reversal sign: 1.089e+00
+exit 0

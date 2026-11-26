@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 3464256 20:29:37 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde notes/incompat/I11-harness/harness.py paw one)
+sts-nb.log 0 33 s
+sts-se.log 1 23 s
+paw-smoke.log 0 209 s
+exit 0

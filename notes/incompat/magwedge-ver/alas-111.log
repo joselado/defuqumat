@@ -1,0 +1,42 @@
+[py1] waiting for the python lock (held by: 3454152 19:54:41 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde notes/incompat/I11-harness/harness.py si spinor whole)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+alas-111: nsym 6, t_rev 3, wedge nk 16
+   op t_rev=1 det=-1 trace=1
+   op t_rev=0 det=1 trace=0
+   op t_rev=0 det=1 trace=0
+   op t_rev=1 det=-1 trace=1
+   op t_rev=1 det=-1 trace=1
+   op t_rev=0 det=1 trace=3
+SCF 24 s, converged True, iterations 8, E -25.5568303561, m (0.00020376040269234433, 0.00020376040269234433, 0.00020376040269234433), homo 0.4351996990005607, lumo None, cut gap (nan,)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/workflows/conductivity.py:151: UserWarning: this gradient-corrected noncollinear run takes the sign of the magnetization along a fixed axis (np.float64(0.57735), np.float64(0.57735), np.float64(0.57735)) (every starting moment is parallel, pw.x's lsign), and the density it is handed turns through perpendicular to that axis at 20538 grid points where the moment is over 0.1 of its largest: the resolved spin density jumps there, so the gradient correction is not the one this texture has. Start the moments along the texture (angle1/angle2 per species, or a STARTING_MOMENTS card) and the run takes |m| instead
+  calculation, system, eigenvalues, wavefunctions = fixed_density_states(
+== conductivity (71 s), cut gap 2.204e-03/2.204e-03
+  sigma all 4.450e-09, symmetric 3.429e-09, Hall (own scale) 3.230e-06; max|Hall|/max|sigma| 1.242e-03
+  Re at w > 0.1 Ry: Hall 1.987e-06
+  Im at w > 0.1 Ry: Hall 4.540e-06
+  Hall vector at w index 30 (whole): [-0.00018422-0.00011316j -0.00018422-0.00011316j -0.00018422-0.00011316j]
+  group 6, anti-unitary 3
+  control uncompleted : all 5.001e-01, symmetric 5.000e-01, Hall 1.554e+01
+  control as unitary  : all 1.242e-03, symmetric 3.429e-09, Hall 1.000e+00
+  control dropped     : all 4.450e-09, symmetric 3.429e-09, Hall 3.230e-06
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/workflows/geometry.py:121: UserWarning: this gradient-corrected noncollinear run takes the sign of the magnetization along a fixed axis (np.float64(0.57735), np.float64(0.57735), np.float64(0.57735)) (every starting moment is parallel, pw.x's lsign), and the density it is handed turns through perpendicular to that axis at 20538 grid points where the moment is over 0.1 of its largest: the resolved spin density jumps there, so the gradient correction is not the one this texture has. Start the moments along the texture (angle1/angle2 per species, or a STARTING_MOMENTS card) and the run takes |m| instead
+  calculation, system, eigenvalues, wavefunctions = fixed_density_states(
+== quantum metric (67 s): wedge vs whole 7.984e-10
+  whole:
+[[3.13068816e+00 3.89307000e-04 3.89307000e-04]
+ [3.89307000e-04 3.13068816e+00 3.89305000e-04]
+ [3.89307000e-04 3.89305000e-04 3.13068816e+00]]
+  off-diagonal xy (zero in cubic AlAs): wedge 3.893066e-04 whole 3.893067e-04
+  control uncompleted 3.523e-01; dropped 7.984e-10
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/workflows/shg.py:135: UserWarning: this gradient-corrected noncollinear run takes the sign of the magnetization along a fixed axis (np.float64(0.57735), np.float64(0.57735), np.float64(0.57735)) (every starting moment is parallel, pw.x's lsign), and the density it is handed turns through perpendicular to that axis at 20538 grid points where the moment is over 0.1 of its largest: the resolved spin density jumps there, so the gradient correction is not the one this texture has. Start the moments along the texture (angle1/angle2 per species, or a STARTING_MOMENTS card) and the run takes |m| instead
+  calculation, system, eigenvalues, wavefunctions = fixed_density_states(
+== SHG (71 s): chi wedge vs whole 5.661e-08, cut gap 2.204e-03/2.204e-03
+  Re at w > 0.1 5.747e-08, Im at w > 0.1 5.321e-08
+  whole max|chi| 4.0332e+02, max over Td-forbidden 2.0160e+01; wedge vs whole on Td-forbidden (own scale) 1.133e-06
+  captured 4 averages
+  group 6, anti-unitary 3
+  control old real part per k         : 3.552e-02, Td-forbidden 7.106e-01
+  control A + iB over every operation : 5.805e-01, Td-forbidden 2.623e+00
+  control anti-unitary dropped        : 5.805e-01, Td-forbidden 2.484e+00
+  control uncompleted                 : 1.017e+00, Td-forbidden 2.034e+01
+exit 0

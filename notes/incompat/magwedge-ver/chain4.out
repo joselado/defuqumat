@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 3472546 20:45:28 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py us none force,stress,ctl-aug)
+hcpni-x-333-sts.log 0 67 s
+paw-becsum.log 0 163 s
+nosym-arm.log 0 161 s
+exit 0
