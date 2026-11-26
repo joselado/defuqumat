@@ -93,6 +93,10 @@ def input_text(arm: str, ecut, kmesh) -> str:
     elif arm == "soc-lda":
         text = replace_once(text, "starting_magnetization = 0.0,",
                             "starting_magnetization = 0.0, input_dft = 'PZ',")
+    elif arm == "scalar-lda":
+        text = replace_once(text, "noncolin = .true., lspinorb = .true.,", "")
+        text = replace_once(text, "starting_magnetization = 0.0,", "input_dft = 'PZ',")
+        text = replace_once(text, REL, SCALAR)
     elif arm == "spinor-scalar":
         text = replace_once(text, "noncolin = .true., lspinorb = .true.,",
                             "noncolin = .true.,")
@@ -308,7 +312,8 @@ def run_gap(text, args, data, out):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("arm", choices=["soc", "scalar", "soc-lda", "spinor-scalar"])
+    p.add_argument("arm", choices=["soc", "scalar", "soc-lda", "scalar-lda",
+                                   "spinor-scalar"])
     p.add_argument("task", choices=["dfpt", "fd", "both", "gap"])
     p.add_argument("out")
     p.add_argument("--tr2", default="1e-16,1e-18,1e-20")
@@ -319,6 +324,10 @@ def main():
     p.add_argument("--conv-thr", type=float, default=1e-14)
     p.add_argument("--dfpt-maxit", type=int, default=200)
     p.add_argument("--scf-maxit", type=int, default=300)
+    # More bands than the dataset has atomic orbitals (18 scalar, 36 spinor) are
+    # topped up with random vectors, which is what lets the start leave a
+    # symmetry sector the atomic orbitals do not reach.
+    p.add_argument("--nbnd", type=int, default=None)
     args = p.parse_args()
     args.tr2 = [float(x) for x in args.tr2.split(",")]
     args.h = [float(x) for x in args.h.split(",")]
@@ -343,9 +352,15 @@ def main():
     if args.task == "gap":
         run_gap(text, args, data, out)
         return
-    calc = calculator(text, args.conv_thr, args.scf_maxit)
+    extra = {} if args.nbnd is None else {"nbnd": args.nbnd}
+    calc = calculator(text, args.conv_thr, args.scf_maxit, **extra)
     data["info"] = describe(calc, "centre")
     data["scf"] = scf(calc, "centre")
+    if args.arm == "soc" and ecut is None and kmesh is None:
+        # ``pw.x`` on the committed input (``PLAN.md`` P116's table): a centre
+        # locked in a wrong occupied manifold would sit far above it.
+        print(f"centre minus pw.x's -295.59282302 Ry: "
+              f"{data['scf']['total_energy'] + 295.59282302:.2e} Ry", flush=True)
     save(out, data)
     # The finite difference first: it is the cheaper half, so a job cut by its
     # time limit in the tightest loop still has it.
