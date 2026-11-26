@@ -195,19 +195,31 @@ def _stub(nsym: int = 1, use_symmetry: bool = False, **system):
 
 
 def test_a_symmetrised_magnetic_spin_orbit_projection_is_refused_by_name():
-    """What is still refused is ``sym_proj_so``'s ``domag`` branch.
+    """What is still refused is ``sym_proj_so``'s ``domag`` branch on an
+    ultrasoft or PAW dataset.
 
-    The nonmagnetic group average is implemented and measured
-    (``tests/regression/test_spinor_projection_symmetry.py``); a magnetic run
-    drops the Kramers average and swaps ``m_j -> -m_j`` under a time-reversed
-    operation, and no wedge of one has been compared with a closed grid, so the
-    refusal names that branch and offers ``nosym`` as the way out.
+    The magnetic group average (no Kramers average, ``m_j -> -m_j`` under a
+    time-reversed operation) is measured on norm-conserving nickel along z and
+    along (1,1,1) (``tests/regression/test_spinor_projection_symmetry.py``); no
+    magnetic wedge of an augmented dataset has been compared with a closed
+    grid, so the refusal names that branch and offers ``nosym`` as the way out.
     """
-    with pytest.raises(NotImplementedError, match="domag"):
-        atomic_projections(
-            _stub(noncolin=True, lspinorb=True, domag=True, nsym=48,
-                  use_symmetry=True), None
-        )
+    calculation = _stub(noncolin=True, lspinorb=True, domag=True, nsym=16,
+                        use_symmetry=True)
+    calculation.is_ultrasoft = True
+    with pytest.raises(NotImplementedError, match="domag.*ultrasoft or PAW"):
+        atomic_projections(calculation, None)
+
+
+def test_a_symmetrised_magnetic_norm_conserving_projection_is_not_refused():
+    """The other half of the narrowed guard: a norm-conserving magnetic
+    spin-orbit run gets past it and fails later, on the stub."""
+    calculation = _stub(noncolin=True, lspinorb=True, domag=True, nsym=16,
+                        use_symmetry=True)
+    calculation.is_ultrasoft = False
+    with pytest.raises(Exception) as caught:
+        atomic_projections(calculation, None)
+    assert not isinstance(caught.value, NotImplementedError), caught.value
 
 
 def test_a_symmetrised_nonmagnetic_spin_orbit_projection_is_not_refused():
@@ -275,6 +287,98 @@ def test_the_spin_orbit_rotation_keeps_each_j_shell_to_itself(pseudo_dir):
     assert cross < 1.0e-12 and unitarity < 1.0e-12
     # The guard fires: the unconjugated spin matrix mixes the two shells.
     assert cross_and_unitarity(spins)[0] > 0.5
+
+
+def test_a_time_reversed_operation_takes_the_m_j_partners_row(pseudo_dir):
+    """``sym_proj_so``'s ``t_rev`` branch against the antiunitary operator
+    built a second way.
+
+    QE's rule is the row of ``-m_j`` in the *unitary* ``D^j`` of the spatial
+    operation (``ind = 2 jj + 2 - ind0``, ``d_matrix_so`` reads ``sr`` alone).
+    The second construction knows nothing of ``m_j``: an antiunitary ``theta``
+    acts on the product basis ``|l m> |sigma>`` with ``spin_rotations``'s
+    ``i sigma_y U*`` and conjugates the coefficients of whatever it acts on,
+    so on the spin-angle functions it is ``M_j A' M_j^T``, with the same
+    conjugation on both ``M_j`` where a unitary operation has
+    ``conj(M_j) A M_j^T``. The two have to agree row by row up to one phase
+    (``T |j m_j> = eta |j, -m_j>``, and ``|eta| = 1`` leaves every modulus
+    alone), and the tables :func:`build_projection_symmetry` hands the
+    projection have to be QE's rows.
+
+    On nickel with its moment along (1,1,1): 12 operations, 6 time-reversed,
+    dense ``D^j``. The controls fail: the unflipped row (the operation treated
+    as unitary) and the unitary formula on ``i sigma_y U*``.
+    """
+    from pathlib import Path
+
+    from defuqumat import Calculator
+    from defuqumat.paw.symmetry import harmonic_rotations
+    from defuqumat.projwfc.projections import build_projection_symmetry
+    from defuqumat.pseudo.atomic import _spin_angle_matrix
+    from defuqumat.system.symmetry import Symmetries, spin_rotations
+
+    case = Path(__file__).resolve().parents[1] / "data" / "qe" / "ni-soc-111.in"
+    calculator = Calculator.from_file(case, pseudo_dir=pseudo_dir)
+    system = calculator.system
+    symmetries = system.symmetry_group()
+    t_rev = symmetries.t_rev_array() == 1
+    assert system.domag and symmetries.nsym == 12 and t_rev.sum() == 6
+    rotations = harmonic_rotations(system.cell, symmetries, 2)
+    antiunitary = spin_rotations(system.cell, symmetries)  # i sigma_y U*
+    unitary = spin_rotations(system.cell, Symmetries(
+        rotations=symmetries.rotations, translations=symmetries.translations))
+
+    def product(spin, l):
+        width = 2 * l + 1
+        return np.einsum("sqp,snm->spmqn", np.conj(spin), rotations[l]).reshape(
+            symmetries.nsym, 2 * width, 2 * width)
+
+    def row_overlap(left, right):
+        """``min_r |<left_r|right_r>|``: one where the rows agree up to a phase."""
+        return np.abs(np.einsum("rc,rc->r", np.conj(left), right)).min()
+
+    worst = cross = 1.0
+    unflipped = naive = 0.0
+    for l in (0, 1, 2):
+        for j in ((0.5,) if l == 0 else (l - 0.5, l + 0.5)):
+            flat = _spin_angle_matrix(l, j).reshape(int(2 * j + 1), -1)
+            qe = np.einsum("ca,sab,db->scd", np.conj(flat), product(unitary, l), flat)
+            direct = np.einsum("ca,sab,db->scd", flat, product(antiunitary, l), flat)
+            wrong = np.einsum("ca,sab,db->scd", np.conj(flat),
+                              product(antiunitary, l), flat)
+            for s in np.flatnonzero(t_rev):
+                worst = min(worst, row_overlap(qe[s][::-1], direct[s]))
+                unflipped = max(unflipped, 1.0 - row_overlap(qe[s], direct[s]))
+                naive = max(naive, 1.0 - row_overlap(wrong[s], direct[s]))
+            if l > 0:
+                # The antiunitary operator commutes with J^2 too: no weight
+                # leaks into the other j shell of the same l.
+                other = _spin_angle_matrix(l, 2 * l - j).reshape(
+                    int(2 * (2 * l - j) + 1), -1)
+                leak = np.einsum("ca,sab,db->scd", flat, product(antiunitary, l),
+                                 other)
+                cross = min(cross, 1.0 - np.abs(leak[t_rev]).max())
+    assert worst > 1.0 - 1.0e-12
+    assert cross > 1.0 - 1.0e-12
+    assert unflipped > 0.1 and naive > 0.1
+
+    # The tables the projection contracts are QE's rows.
+    channels = projection_channels(calculator.pseudos, system.structure,
+                                   True, True)
+    tables = build_projection_symmetry(
+        channels, system.cell, system.structure, symmetries, domag=True)
+    assert tables.partner is None and tables.nsym == 12
+    coefficients = np.asarray(tables.coefficients)
+    for channel in channels:
+        flat = _spin_angle_matrix(channel.l, channel.j).reshape(
+            int(2 * channel.j + 1), -1)
+        size = flat.shape[0]
+        qe = np.einsum("ca,sab,db->scd", np.conj(flat),
+                       product(unitary, channel.l), flat)
+        for s in range(symmetries.nsym):
+            row = size - 1 - channel.m if t_rev[s] else channel.m
+            assert np.allclose(coefficients[s, channel.index, :size], qe[s, row],
+                               atol=1.0e-12)
 
 
 def test_a_noncollinear_projection_without_spin_orbit_is_no_longer_refused():

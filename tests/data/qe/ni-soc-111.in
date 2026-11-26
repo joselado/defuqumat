@@ -1,0 +1,33 @@
+! Magnetic nickel with spin-orbit coupling, moment along the three-fold axis
+! (1,1,1), on the irreducible wedge of the magnetic group: the second cell for
+! sym_proj_so's domag branch (I17, the magnetic half).
+!
+! The same crystal, dataset, cutoff and grid as `ni-soc-z.in`. With the moment
+! on (1,1,1) the group is -3m': 12 operations, 6 of them symmetries only with
+! time reversal (the three two-fold axes perpendicular to (1,1,1) and the three
+! mirrors containing it), and here the D^j matrices are dense, so the group
+! average moves weight between the m_j columns and every wrong rule shows.
+! `ni-soc-111-nosym.in` is the closed grid.
+!
+! The angles are the (1,1,1) direction exactly -- `angle1 = acos(1/sqrt(3))` in
+! degrees, `angle2 = 45` -- since the three-fold operation survives only for a
+! moment on the axis itself.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 60.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3,
+    angle1(1) = 54.735610317245346, angle2(1) = 45.0
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.00 0.00 0.00
+K_POINTS (automatic)
+ 4 4 4 0 0 0
