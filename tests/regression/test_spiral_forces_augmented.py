@@ -163,18 +163,15 @@ CASES = [("us", "none"), ("paw", "none"), ("nc", "atomic"), ("nc", "ortho-atomic
 
 
 @pytest.mark.parametrize("dataset, kind", CASES)
-def test_the_spiral_force_is_the_supercell_force(dataset, kind, pseudo_dir):
-    (system, pseudos, _, state), (supercell, sstate) = _pair(dataset, kind, pseudo_dir)
+def test_the_spiral_force_and_stress_are_the_supercell_ones(dataset, kind, pseudo_dir):
+    """One test per case, so that its SCF and its supercell solve are paid for once."""
+    (system, pseudos, unit, state), (supercell, sstate) = _pair(dataset, kind, pseudo_dir)
     spiral = np.asarray(compute_forces(Calculation(system, pseudos), state).forces)
     assert np.abs(spiral).min() > 1.0e-4  # every component of both atoms, not a residue
     unfolded = np.tile(spiral, (CELLS, 1))
     assert np.abs(np.asarray(compute_forces(supercell, sstate).forces) - unfolded).max() \
         < FORCE_IDENTITY
 
-
-@pytest.mark.parametrize("dataset, kind", CASES)
-def test_the_spiral_stress_is_the_supercell_stress(dataset, kind, pseudo_dir):
-    (_, _, unit, state), (supercell, sstate) = _pair(dataset, kind, pseudo_dir)
     spiral = np.asarray(compute_stress(unit, state).tensor)
     assert np.abs(spiral[0, 2]) > 1.0e-6  # a shear entry, which the geometry allows
     assert np.abs(np.asarray(compute_stress(supercell, sstate).tensor) - spiral).max() \
