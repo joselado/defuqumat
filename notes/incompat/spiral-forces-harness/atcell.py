@@ -113,6 +113,14 @@ e_fresh = float(energy_at(fresh, state, spinors=True))
 e_moved = float(energy_at(moved, mine, spinors=True))
 print(f"[{tag}] frozen energy: moved - fresh = {e_moved - e_fresh:.3e} Ry "
       f"(fresh - SCF {e_fresh - result.total_energy:.3e})", flush=True)
+terms_fresh = energy_at(fresh, state, spinors=True, terms=True)
+terms_moved = energy_at(moved, mine, spinors=True, terms=True)
+for name in terms_fresh:
+    delta = float(terms_moved[name]) - float(terms_fresh[name])
+    if abs(delta) > 1e-13:
+        print(f"[{tag}]   term {name}: moved - fresh = {delta:.3e} Ry", flush=True)
+if os.environ.get("SPIRAL_ATCELL_TERMS_ONLY") == "1":
+    raise SystemExit(0)
 f_fresh = np.asarray(compute_forces(fresh, state).forces)
 f_moved = np.asarray(compute_forces(moved, mine).forces)
 print(f"[{tag}] force: moved - fresh = {np.abs(f_moved - f_fresh).max():.3e} on "
@@ -121,6 +129,17 @@ s_fresh = np.asarray(compute_stress(fresh, state).tensor)
 s_moved = np.asarray(compute_stress(moved, mine).tensor)
 print(f"[{tag}] stress: moved - fresh = {np.abs(s_moved - s_fresh).max():.3e} on "
       f"{np.abs(s_fresh).max():.3e}", flush=True)
+# The Ewald sum is the one term that differs: QE's alpha is chosen from
+# ``ecutrho`` in Ry, which the fresh calculation scales, so the two truncate
+# the sum differently (both inside ewald_alpha's 1e-7 bound). With the fresh
+# calculation's sum on the moved one, everything else is an identity.
+moved.ewald_sum, moved.ewald = fresh.ewald_sum, fresh.ewald
+moved.__dict__.pop("_energy_gradient", None)
+moved.__dict__.pop("_strain_gradient", None)
+print(f"[{tag}] one Ewald sum: energy {float(energy_at(moved, mine, spinors=True)) - e_fresh:.3e}, "
+      f"force {np.abs(np.asarray(compute_forces(moved, mine).forces) - f_fresh).max():.3e}, "
+      f"stress {np.abs(np.asarray(compute_stress(moved, mine).tensor) - s_fresh).max():.3e}",
+      flush=True)
 again = run_scf(moved.system, pseudos, calculation=moved, conv_thr=1e-10, mixing_beta=0.3,
                 max_iterations=300)
 print(f"[{tag}] SCF from scratch on the moved calculation: converged={again.converged} "

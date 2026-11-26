@@ -275,8 +275,8 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     each component. On the oxygen chain with $U = 4$ eV on O-2p at
     $\mathbf q = \mathbf b_3/4$, the energy agrees with the four-cell
     supercell with the same $U$ to $1\times10^{-11}$ Ry for ultrasoft and to
-    $1.2\times10^{-10}$ Ry for PAW. The forces, the stress and the first-order
-    spin-orbit energy of a spiral with DFT+U give an error. An
+    $1.2\times10^{-10}$ Ry for PAW. The first-order spin-orbit energy of a
+    spiral with DFT+U gives an error. An
     explicit `noncollinear_gga = 'grad_m'` gives an error on a collinear or
     unpolarized run and with a local functional such as LDA, which have nothing
     for it to change. These runs keep `'kubler'` by default. A `nosource` run
@@ -299,6 +299,26 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     On large cells above `DEFUQUMAT_AUG_MAX_BYTES` the augmentation charge is
     kept as a radial table. $dE/d\mathbf q$ works there too. It agrees with the
     stored table to 4e-11 Ry per unit of $\mathbf q$.
+
+    The forces and the stress of a spiral work on norm-conserving, ultrasoft
+    and PAW datasets, and with DFT+U. A strain keeps `spiral_q` fixed in units
+    of the reciprocal lattice vectors, so the spiral is strained as its
+    supercell is. We checked each case against the four-cell supercell at
+    $\mathbf q = \mathbf b_3/4$, with both cells diagonalised at the same
+    density. On a chain with two oxygen atoms per cell, ultrasoft or PAW, with
+    or without $U = 4$ eV on O-2p, the force agrees to
+    $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$.
+    On an ultrasoft or PAW dataset the augmentation charge between the two
+    spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
+    and it moves with the atoms and with the strain. With `norm-atomic`
+    Hubbard projectors the forces and the stress give an error. These
+    projectors depend on the choice of cell, also without a spiral, so a
+    spiral and its supercell are two different calculations and the
+    supercell cannot check them. The forces and the stress of a spiral also
+    give an error when the states are kept in host memory, which is the
+    default on a GPU in memory mode, and with k-point pools. The reason is that
+    the walk over chunks of k-points is not written for the two spheres of a
+    spiral. On a GPU you can run the SCF with `wfc_store='device'`.
 
     The first-order spin-orbit energy needs a norm-conserving fully relativistic
     dataset at `soc_scale = 0`. A scalar-relativistic dataset gives an error,
