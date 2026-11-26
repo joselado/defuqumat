@@ -56,13 +56,14 @@ MUTATIONS = {
                   "if is_magnetic and not (scalar or magnetic):", "if False:"),
 }
 
-if sys.argv[1] == "list":
-    print(" ".join(MUTATIONS))
-    raise SystemExit
-for name in sys.argv[1].split(","):
-    path, old, new = MUTATIONS[name]
-    file = ROOT / path
-    text = file.read_text()
-    assert text.count(old) == 1, (name, text.count(old))
-    file.write_text(text.replace(old, new))
-    print("applied", name, "to", path)
+if __name__ == "__main__":
+    if sys.argv[1] == "list":
+        print(" ".join(MUTATIONS))
+        raise SystemExit
+    for name in sys.argv[1].split(","):
+        path, old, new = MUTATIONS[name]
+        file = ROOT / path
+        text = file.read_text()
+        assert text.count(old) == 1, (name, text.count(old))
+        file.write_text(text.replace(old, new))
+        print("applied", name, "to", path)

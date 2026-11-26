@@ -1,0 +1,28 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+bcc-afm: supercell True, structural operations 48, magnetic 16, t_rev 8, anti-unitary with a fractional translation 0, wedge nk 18
+   distinct rotations 16 of 16 operations
+   wedge group 16, anti 8, shg._magnetic True, spatial operations 16
+   anti-unitary: det 1, trace -1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace 1, translation [0. 0. 0.]
+   anti-unitary: det 1, trace -1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace 1, translation [0. 0. 0.]
+   anti-unitary: det 1, trace -1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace 1, translation [0. 0. 0.]
+   anti-unitary: det 1, trace -1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace 1, translation [0. 0. 0.]
+rutile: supercell False, structural operations 16, magnetic 16, t_rev 8, anti-unitary with a fractional translation 4, wedge nk 18
+   distinct rotations 16 of 16 operations
+   wedge group 16, anti 8, shg._magnetic True, spatial operations 16
+   anti-unitary: det 1, trace -1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace 1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace -1, translation [0.5 0.5 0.5]
+   anti-unitary: det 1, trace 1, translation [0.5 0.5 0.5]
+   anti-unitary: det -1, trace -1, translation [0.5 0.5 0.5]
+   anti-unitary: det 1, trace 1, translation [0.5 0.5 0.5]
+   anti-unitary: det 1, trace -1, translation [0. 0. 0.]
+   anti-unitary: det -1, trace 1, translation [0. 0. 0.]
+pt-soc: augmentation radius 3.880 bohr
+   axis 0: heights in [0, 0.5] that pass: []
+   axis 1: heights in [0, 0.5] that pass: []
+   axis 2: heights in [0, 0.5] that pass: []
+exit 0 in 3 s

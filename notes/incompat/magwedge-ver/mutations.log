@@ -14,3 +14,36 @@ exit 0 in 114 s
 113 passed, 2 deselected in 27.94s
 === shg-split-off 20:10:36
 [py1] waiting for the python lock (held by: 3460725 20:10:36 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/vcrelax.py)
+=== shg-split-off: exit 0 in 34 s
+113 passed, 2 deselected in 28.26s
+=== shg-B-conj: exit 0 in 36 s
+113 passed, 2 deselected in 29.61s
+=== shg-magnetic-false: exit 1 in 34 s
+E   AssertionError: assert (False)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/tests/unit/test_wedge_refusals.py:193: AssertionError: assert (False)
+1 failed, 112 passed, 2 deselected in 28.95s
+=== sts-trev: exit 1 in 34 s
+E   AssertionError: assert False
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/tests/unit/test_wedge_refusals.py:208: AssertionError: assert False
+1 failed, 112 passed, 2 deselected in 28.25s
+=== sts-det: exit 1 in 35 s
+E   AssertionError: assert False
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/tests/unit/test_wedge_refusals.py:208: AssertionError: assert False
+1 failed, 112 passed, 2 deselected in 29.46s
+=== sts-RT: exit 1 in 33 s
+E   AssertionError: assert False
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/tests/unit/test_wedge_refusals.py:208: AssertionError: assert False
+1 failed, 112 passed, 2 deselected in 27.17s
+=== sts-call: exit 0 in 34 s
+113 passed, 2 deselected in 28.05s
+=== sts-orbit: exit 0 in 33 s
+113 passed, 2 deselected in 27.27s
+=== shift-odd: exit 0 in 32 s
+113 passed, 2 deselected in 27.00s
+=== optin-off: exit 1 in 33 s
+E   Failed: DID NOT RAISE <class 'NotImplementedError'>
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/tests/unit/test_wedge_refusals.py:165: Failed: DID NOT RAISE <class 'NotImplementedError'>
+E   Failed: DID NOT RAISE <class 'NotImplementedError'>
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/tests/unit/test_wedge_refusals.py:169: Failed: DID NOT RAISE <class 'NotImplementedError'>
+2 failed, 111 passed, 2 deselected in 27.30s
+source after the runs: clean
