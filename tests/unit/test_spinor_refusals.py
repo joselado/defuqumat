@@ -158,3 +158,98 @@ def test_the_spiral_force_refuses_a_fully_relativistic_paw_dataset():
         reject_spinor_spiral(paw)
     reject_spinor_spiral(types.SimpleNamespace(spiral=True, hubbard=None, is_ultrasoft=True,
                                                is_paw=False, lspinorb=True))
+
+
+def test_a_paw_spiral_with_norm_atomic_projectors_is_refused(pseudo_dir):
+    """The ``norm-atomic`` refusal on the PAW twin, not only the ultrasoft one.
+
+    The guard reads ``is_ultrasoft``, which a PAW calculation also reports; a
+    guard rewritten on ``is_paw`` or on the pseudopotential type would drop one
+    of the two, so both are fired.
+    """
+    from defuqumat.stress.energy import require_a_differentiable_cell
+
+    refused = _with_hubbard("o-chain-spiral-paw", "norm-atomic", "O-2p", pseudo_dir)
+    assert refused.spiral and refused.is_paw
+    with pytest.raises(NotImplementedError, match="spin spiral with 'norm-atomic'"):
+        reject_spinor_spiral(refused)
+    with pytest.raises(NotImplementedError, match="spin spiral with 'norm-atomic'"):
+        require_a_differentiable_cell(refused)
+    for kind in ("atomic", "ortho-atomic"):
+        reject_spinor_spiral(_with_hubbard("o-chain-spiral-paw", kind, "O-2p", pseudo_dir))
+
+
+_IODINE_SPIRAL = """ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 1, celldm(1) = 8.0, nat = 1, ntyp = 1,
+    ecutwfc = 12.0, ecutrho = 48.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.05
+    noncolin = .true., lspinorb = .true., soc_scale = 0.0
+    nosym = .true.
+    starting_magnetization(1) = 0.5
+    angle1(1) = 90.0
+    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25
+ /
+ &electrons
+ /
+ATOMIC_SPECIES
+ I  126.904  I.rel-pbe-n-kjpaw_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+ I 0.0 0.0 0.0
+K_POINTS {automatic}
+ 1 1 4 0 0 0
+"""
+
+
+def test_a_fully_relativistic_paw_spiral_is_refused_on_a_real_calculation(pseudo_dir):
+    """The fully-relativistic PAW refusal on a ``Calculation``, at every entry point.
+
+    The test above hands the guard a stand-in, which would pass on its own if
+    ``Calculation`` stopped carrying ``lspinorb`` or ``is_paw`` under those
+    names (the guard reads them with ``getattr(..., False)``). Here the
+    iodine dataset at ``soc_scale = 0`` builds a spiral, and the refusal is
+    fired at the guard, at the stress's door and at the frozen energy the
+    force differentiates, each before any state is read.
+    """
+    from defuqumat.forces.energy import frozen_energy
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.stress import compute_stress
+
+    system = build_system(parse_pw_input(_IODINE_SPIRAL))
+    pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+    calculation = Calculation(system, pseudos)
+    assert calculation.spiral and calculation.is_paw and calculation.lspinorb
+    with pytest.raises(NotImplementedError, match="fully-relativistic PAW"):
+        reject_spinor_spiral(calculation)
+    with pytest.raises(NotImplementedError, match="fully-relativistic PAW"):
+        compute_stress(calculation, None)
+    with pytest.raises(NotImplementedError, match="fully-relativistic PAW"):
+        frozen_energy(calculation, system.structure.positions, None, spinors=True)
+
+
+def test_the_k_chunked_force_on_a_spiral_is_refused_by_name(pseudo_dir):
+    """A host store sends the force down the k-chunked walk, which refuses a spiral.
+
+    What a streamed SCF on a card or a k-point pool hands back. The walk slices
+    the per-k tables with ``at_rows``, which is not written for the doubled
+    ``k +- q/2`` list; the refusal must come out of ``compute_forces`` and
+    ``compute_stress`` themselves, not only out of ``at_rows`` called by hand
+    (``tests/unit/test_row_subset.py``).
+    """
+    import numpy as np
+
+    from defuqumat.forces.chunked import wants_chunks
+    from defuqumat.forces.energy import FrozenState
+    from defuqumat.stress import compute_stress
+
+    calculation, result = _one_iteration("h-chain-spiral", pseudo_dir)
+    state = state_from_result(result)
+    host = FrozenState(wavefunctions=np.asarray(state.wavefunctions), weights=state.weights,
+                       eigenvalues=state.eigenvalues, entropy=state.entropy)
+    assert wants_chunks(calculation, host)
+    with pytest.raises(NotImplementedError, match="at_rows on a spin spiral"):
+        compute_forces(calculation, host)
+    with pytest.raises(NotImplementedError, match="at_rows on a spin spiral"):
+        compute_stress(calculation, host)

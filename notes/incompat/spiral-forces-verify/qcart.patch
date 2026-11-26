@@ -1,0 +1,29 @@
+diff --git a/defuqumat/scf/driver.py b/defuqumat/scf/driver.py
+index 97c1a245..abce25f3 100644
+--- a/defuqumat/scf/driver.py
++++ b/defuqumat/scf/driver.py
+@@ -4286,8 +4286,11 @@ class Calculation:
+             # the moments, along in crystal coordinates. The two spheres'
+             # plane waves are then the supercell's at its own frozen sphere,
+             # which is why the stress of the one is the stress of the other.
++            # VERIFY: q held in cartesian units under the strain (derivative only).
++            _q_bg = (jax.lax.stop_gradient(cell.bg)
++                     if os.environ.get("VERIFY_Q_CARTESIAN") else cell.bg)
+             half = 0.5 * jnp.asarray(
+-                np.asarray(self.system.spiral_q, dtype=float)) @ cell.bg
++                np.asarray(self.system.spiral_q, dtype=float)) @ _q_bg
+             kcart = jnp.concatenate([kcart + half, kcart - half])
+         # Recorded because *nothing else can recover it*: ``KPoints.coords`` are
+         # cartesian in units of ``2 pi / alat``, so
+@@ -4380,8 +4383,10 @@ class Calculation:
+             # constructor's route instead, stored or tabulated by size, with
+             # its concrete shift sizing the knots exactly as the constructor's
+             # own does.
++            _q_bg = (jax.lax.stop_gradient(cell.bg)
++                     if os.environ.get("VERIFY_Q_CARTESIAN") else cell.bg)
+             shift = -(jnp.asarray(np.asarray(self.system.spiral_q, dtype=float),
+-                                  dtype=cell.bg.dtype) @ cell.bg)
++                                  dtype=cell.bg.dtype) @ _q_bg)
+             strained.cross_augmentation = build_augmentation(
+                 self.pseudos, structure, cell, self.spiral_dense, shift=shift,
+                 scanned=self.memory_mode == "memory" and not _moving,

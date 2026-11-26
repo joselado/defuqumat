@@ -326,6 +326,43 @@ def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
     assert np.abs(reference - expected).max() > 1e-6 * scale
 
 
+def test_the_strained_displaced_table_has_the_derivative_of_its_values(pseudo_dir):
+    """A traced strain through ``at_strain`` gives the tangent of the concrete ones.
+
+    The stress is a reverse pass through :meth:`~defuqumat.scf.driver.Calculation.at_strain`
+    with the strain traced, which the test above never does: it calls the
+    method with a concrete strain. Here the transverse augmentation charge of
+    the ultrasoft spiral is pushed forward along a shear plus a stretch, in
+    memory mode, where the displaced table is the scanned one, and held against
+    a central difference of the same charge at two concrete strains. A traced
+    ``q`` that reached the host (``|shift|`` read for the knots, the defect the
+    ``shift_extent`` forwarding fixed) raises here, and a shift taken from the
+    unstrained ``spiral_qcart`` gives a tangent with the ``q`` part missing.
+    No SCF.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    system = build_system(parse_pw_input(_scaled_spiral(1.0)))
+    pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+    calculation = Calculation(system, pseudos, memory_mode="memory")
+    assert calculation.cross_augmentation is not None
+    nh = int(calculation.projectors.qq.shape[-1])
+    rng = np.random.default_rng(11)
+    pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    direction = jnp.asarray([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
+
+    def charge(t):
+        return calculation.at_strain(t * direction).cross_augmentation.charge(becsum)
+
+    _, tangent = jax.jvp(charge, (jnp.asarray(0.0),), (jnp.asarray(1.0),))
+    h = 1.0e-4
+    difference = (np.asarray(charge(jnp.asarray(h))) - np.asarray(charge(jnp.asarray(-h)))) / (2 * h)
+    scale = np.abs(difference).max()
+    assert scale > 1e-3
+    assert np.abs(np.asarray(tangent) - difference).max() < 1e-6 * scale
+
+
 def test_a_moved_spiral_cell_keeps_both_spheres(pseudo_dir):
     """``at_cell`` on a spiral: the shifted list, ``q`` and ``|k +- q/2 + G|^2`` at the new cell.
 
