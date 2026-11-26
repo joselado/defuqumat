@@ -26,9 +26,12 @@ calc = Calculator.from_file(str(WORKTREE / "tests/data/qe/o2-chain-spiral-us.in"
                             pseudo_dir=str(WORKTREE / "tests/data/pseudo"))
 
 
-def on_step(step):
+def on_step(step, result=None, forces=None):
+    moment = (float(np.abs(np.asarray(result.density)[1:3]).max())
+              if result is not None else float("nan"))
     print(f"step {step.index}: E = {step.total_energy:.10f} Ry, max force "
-          f"{step.max_force:.3e} Ry/bohr, t={time.time() - t0:.0f}s", flush=True)
+          f"{step.max_force:.3e} Ry/bohr, max |m_transverse| {moment:.3e}, "
+          f"t={time.time() - t0:.0f}s", flush=True)
 
 
 result = calc.get_relax(on_step=on_step)
