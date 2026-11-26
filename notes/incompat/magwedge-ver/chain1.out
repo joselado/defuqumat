@@ -1,0 +1,6 @@
+[py1] waiting for the python lock (held by: 3463134 20:20:22 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde notes/incompat/I11-harness/harness.py us two)
+mutdriver.out 0 339 s
+reach.log 0 3 s
+vacuous.log 0 3 s
+sts-nb.log 1 55 s
+exit 0

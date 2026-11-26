@@ -94,7 +94,7 @@ if scf.fermi_energy is not None:
     energies = float(scf.fermi_energy) + np.linspace(-0.04, 0.04, 3)
     width = None
 else:
-    energies = np.array([scf.homo - 0.03, scf.homo, scf.lumo + 0.02])
+    energies = np.array([scf.homo - 0.04, scf.homo - 0.02, scf.homo])
     width = 0.01
 geometry = dict(height=height, axis=2, shape=(6, 6))
 t0 = time.time()
@@ -106,7 +106,8 @@ wedge = run_sts(system, pseudos, scf, energies=energies, kpoints=system.kpoints,
                 conv_thr=1.0e-12, width=width, **geometry)
 raw = captured[0]
 print(f"whole {t1 - t0:.0f} s, wedge {time.time() - t1:.0f} s; raw wedge channels {raw.shape}")
-W, H = np.asarray(wedge.values_by_spin), np.asarray(whole.values_by_spin)
+W, H = (np.asarray(s.values if s.values_by_spin is None else s.values_by_spin)
+        for s in (wedge, whole))
 
 
 def rel(a, b):

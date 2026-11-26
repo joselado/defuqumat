@@ -1,0 +1,36 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+ni-paw-110 grid (3, 3, 2): nsym 8, t_rev 4, wedge nk 8, nspin_mag 4
+SCF 90 s, converged True, iterations 14, E -428.5861398012, m (0.5517051646380953, 0.5517051646380953, -1.2598112701058981e-20), eF 0.5870298553897726
+cut gaps (nbnd: Ry): {26: '1.1e-02', 27: '1.8e-04', 28: '1.1e-03', 29: '3.0e-05', 30: '3.4e-03', 31: '4.0e-03', 32: '2.1e-04', 33: '2.7e-07', 34: '1.7e-03', 35: '2.5e-05', 36: '7.5e-03', 37: '3.7e-05', 38: '2.4e-02', 39: '3.7e-03', 40: '3.6e-02', 41: '1.1e-03', 42: '1.7e-04'} -> nbnd 40
+== frequency: wedge 31 s, whole 37 s; cut gap 3.560e-02/3.560e-02; dropped pairs 0/0
+  sigma all 2.712e-09; symmetric 2.659e-09; Hall (own scale) 2.137e-08; max|Hall|/max|sigma| 3.872e-02
+  Re at w > 0.1 Ry: symmetric 2.660e-09, Hall 1.871e-08
+  Im at w > 0.1 Ry: symmetric 3.137e-09, Hall 2.171e-08
+  plasma diagonal wedge [6.77284973e-02 6.77284973e-02 2.22398856e-07] whole [6.77284970e-02 6.77284985e-02 1.59348327e-07]
+  hall_conductivity S/cm wedge
+ [[   0.    +0.j   -0.    +0.j -151.6533+0.j]
+ [   0.    +0.j    0.    +0.j  151.6533+0.j]
+ [ 151.6533+0.j -151.6533+0.j    0.    +0.j]] 
+  whole
+ [[   0.    +0.j    0.    +0.j -151.6533+0.j]
+ [  -0.    +0.j    0.    +0.j  151.6533+0.j]
+ [ 151.6533+0.j -151.6533+0.j    0.    +0.j]]
+  group 8, anti-unitary 4
+  control uncompleted             : all 3.235e-01, symmetric 3.235e-01, Hall 2.874e-01
+  control anti-unitary as unitary : all 3.866e-02, symmetric 2.629e-09, Hall 1.000e+00
+  control anti-unitary dropped    : all 2.105e-07, symmetric 2.103e-07, Hall 2.137e-08
+== curvature: wedge 17 s, whole 29 s; cut gap 3.560e-02/3.560e-02; dropped pairs 0/0
+  sigma all 1.604e-07; symmetric 1.340e+00; Hall (own scale) 1.604e-07; max|Hall|/max|sigma| 1.000e+00
+  hall_conductivity S/cm wedge
+ [[   0.    +0.j    0.    +0.j  133.0888+0.j]
+ [   0.    +0.j    0.    +0.j -133.0888+0.j]
+ [-133.0888+0.j  133.0888+0.j    0.    +0.j]] 
+  whole
+ [[   0.    +0.j    0.    +0.j  133.0888+0.j]
+ [  -0.    +0.j    0.    +0.j -133.0888+0.j]
+ [-133.0888+0.j  133.0888+0.j    0.    +0.j]]
+  group 8, anti-unitary 4
+  control uncompleted             : all 1.281e+00, symmetric 3.194e+00, Hall 1.281e+00
+  control anti-unitary as unitary : all 1.000e+00, symmetric 1.340e+00, Hall 1.000e+00
+  control anti-unitary dropped    : all 1.604e-07, symmetric 1.591e+00, Hall 1.604e-07
+exit 0 in 209 s

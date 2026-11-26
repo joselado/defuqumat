@@ -31,10 +31,13 @@ HERE = Path(__file__).resolve().parent
 cell = sys.argv[1]
 stages = sys.argv[2:]
 
-GRID = (3, 3, 2)
-if cell.startswith("hcpni"):
+# a "-333" suffix asks for the unshifted 3x3x3 grid, whose kz = 1/3 points are not fixed by
+# the anti-unitary operations (on 3x3x2 every point is, so dropping them is a null control)
+GRID = (3, 3, 3) if cell.endswith("-333") else (3, 3, 2)
+base = cell.removesuffix("-333")
+if base.startswith("hcpni"):
     angles = {"x": "angle1(1) = 90.0, angle2(1) = 0.0",
-              "z": "angle1(1) = 0.0, angle2(1) = 0.0"}[cell[-1]]
+              "z": "angle1(1) = 0.0, angle2(1) = 0.0"}[base[-1]]
     text = f"""&control
    calculation = 'scf'
 /
@@ -55,7 +58,7 @@ Ni 0.333333333333 0.666666666667 0.500000
 K_POINTS automatic
 3 3 2 0 0 0
 """
-elif cell == "hcpco-x":
+elif base == "hcpco-x":
     text = """&control
    calculation = 'scf'
 /
@@ -78,6 +81,7 @@ K_POINTS automatic
 """
 else:
     raise SystemExit(cell)
+text = text.replace("3 3 2 0 0 0", f"{GRID[0]} {GRID[1]} {GRID[2]} 0 0 0")
 
 system = build_system(parse_pw_input(text))
 pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)

@@ -11,10 +11,10 @@
 #   sbatch --partition=batch-csl notes/incompat/magwedge-ver/paw.sbatch
 #
 # cpus   8, the session's limit.
-# time   not measured: one atom at 75/480 Ry is about 2.6x the plane waves of the fcc Ni
-#        cell of the record (60 Ry NC, 19 s SCF and 67 s for the 64-point conductivity on
-#        4 threads here), on 48 points; estimated 15 to 40 min per run, so 30 to 80 min for
-#        the job. 3 h is the margin.
+# time   the smoke run on the workstation (paw-smoke.log: [110], 40/320 Ry, 3x3x2, 4 threads)
+#        took 209 s: SCF 90 s, frequency route 31 + 37 s, curvature 17 + 29 s. At 75/480 the
+#        plane waves grow 2.6x and the dense grid 1.8x, and 4x4x3 has 2.7x the points, so
+#        about 15 to 25 min per direction and 30 to 50 min for the job. 3 h is the margin.
 # mem    one atom; 16G is a margin, not a measurement.
 #SBATCH --job-name=magwedge-paw
 #SBATCH --cpus-per-task=8

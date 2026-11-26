@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+nb: wedge nk 8, noncolin True, nspin_mag 1
+  the refusal fires: a tunnelling spectrum on a symmetry-reduced k-set is measured for an nspin = 1 run (silico...
+SCF 7 s, converged True, eF 1.3181738404396728, homo None, lumo None
+whole 20 s, wedge 4 s; raw wedge channels (1, 3, 1728)
+  channels (3, 6, 6): wedge vs whole 1.141e-09 of max 2.4042e-01
+  values: 1.141e-09
+  group 96, spatial operations 48
+  control: the tip alone (no images) 9.282e-01; the first half of the images only 1.341e-09
+exit 0 in 33 s
