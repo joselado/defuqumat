@@ -52,6 +52,14 @@ for step in "$@"; do
       $P $V/fdnorm.py norm-atomic control > $V/fd-htri-norm-atomic-control.log 2>&1 ;;
     fd-atomic-stress)
       $P $V/fdnorm.py atomic stress > $V/fd-htri-atomic-stress.log 2>&1 ;;
+    fd2-stress)
+      VERIFY_GEOMETRY=htri2 $P $V/fdnorm.py norm-atomic stress > $V/fd-htri2-norm-atomic-stress.log 2>&1 ;;
+    fd2-control)
+      VERIFY_GEOMETRY=htri2 $P $V/fdnorm.py norm-atomic control > $V/fd-htri2-norm-atomic-control.log 2>&1 ;;
+    fd2-force)
+      VERIFY_GEOMETRY=htri2 $P $V/fdnorm.py norm-atomic force > $V/fd-htri2-norm-atomic-force.log 2>&1 ;;
+    fd2-atomic-stress)
+      VERIFY_GEOMETRY=htri2 $P $V/fdnorm.py atomic stress > $V/fd-htri2-atomic-stress.log 2>&1 ;;
     relax)
       $P $V/relax.py > $V/relax.log 2>&1 ;;
     *) echo "unknown step $step" >> $V/chain.log ;;

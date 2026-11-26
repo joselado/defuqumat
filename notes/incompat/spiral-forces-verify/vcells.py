@@ -94,6 +94,17 @@ def geometry(name, c=None):
                           [2.3, 0.6, 2.2],
                           [0.3, 2.4, 4.1]])
         return cell, atoms, 3
+    if name == "htri2":
+        # ``htri`` with the atoms 3.8 to 3.9 bohr apart, where they keep a
+        # moment (at 3.0 to 3.3 bohr the spiral SCF lands on m = 2e-7).
+        c = 7.8 if c is None else c
+        cell = np.array([[6.5, 0.0, 0.8],
+                         [0.9, 6.2, -0.5],
+                         [0.4, 0.2, c]])
+        atoms = np.array([[0.0, 0.0, 0.3],
+                          [2.6, 0.8, 2.9],
+                          [0.4, 2.9, 5.4]])
+        return cell, atoms, 3
     raise ValueError(name)
 
 
