@@ -448,7 +448,8 @@ def _wedge(calculation):
     vanish on a time-reversal-invariant crystal and is what
     :meth:`~defuqumat.system.wedge.WedgeGroup.average` is told below.
     """
-    return wedge_group(calculation.system, quantity="the optical conductivity")
+    return wedge_group(calculation.system, quantity="the optical conductivity",
+                       magnetic=True)
 
 
 def _transposed(tensor):
