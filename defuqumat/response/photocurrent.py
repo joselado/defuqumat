@@ -777,8 +777,9 @@ def require_a_velocity_sum_regime(calculation, *, magnetic: bool = False) -> Non
             "refuses"
         )
     # A symmetry-reduced k-set is completed by the group it was cut with
-    # (:func:`wedge`); a set that group does not tile, and a magnetic group,
-    # are still refused there.
+    # (:func:`wedge`), a magnetic group included for the two callers that
+    # measured one (``magnetic=True``); a set that group does not tile is still
+    # refused there.
     wedge(calculation, "the shift current", magnetic=magnetic)
     if calculation.is_hubbard:
         _require_a_checked_hubbard_velocity(calculation)

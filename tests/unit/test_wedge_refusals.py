@@ -208,3 +208,28 @@ def test_the_magnetic_completions_are_their_explicit_sums_and_leave_a_plain_grou
         assert np.allclose(turned[1:, :, s], sign * np.einsum("ji,jep->iep", rotation,
                                                               channels[1:, :, s]))
     assert np.array_equal(turned[0], channels[0])
+
+
+def test_time_reversal_with_a_translation_takes_the_plain_branches():
+    """An antiferromagnet whose time reversal comes with a half translation.
+
+    Its anti-unitary operations have the rotations of the unitary half, so SHG
+    takes the real part per k-point (the partner of ``k`` is ``-k``, whose
+    coefficients are the conjugates, the translation dropping out of every
+    closed product), and the tip orbit keeps both copies, which are different
+    points. Built by hand, since no committed cell has such a group; it is
+    admitted and not measured (``notes/incompat/magwedge.md``).
+    """
+    from defuqumat.response import shg
+    from defuqumat.system.wedge import WedgeGroup
+    from defuqumat.workflows.stm import _spatial_operations
+
+    c2z = np.diag([-1.0, -1.0, 1.0])
+    rotations = np.array([np.eye(3), c2z, np.eye(3), c2z])
+    half = np.array([0.5, 0.5, 0.5])
+    group = WedgeGroup(rotations=rotations,
+                       antiunitary=np.array([False, False, True, True]),
+                       crystal=rotations.copy(),
+                       translations=np.array([np.zeros(3), np.zeros(3), half, half]))
+    assert not shg._magnetic(group)
+    assert len(_spatial_operations(group)) == 4

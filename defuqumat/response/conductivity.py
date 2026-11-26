@@ -429,8 +429,9 @@ def require_a_conductivity_regime(calculation) -> None:
             "empty states needs at_kpoints, which a spiral refuses"
         )
     # A symmetry-reduced k-set is completed by the group it was cut with
-    # (:func:`_wedge`, P24's rule one rank up from the forces); what is still
-    # refused is a set that group does not tile and a magnetic group.
+    # (:func:`_wedge`, P24's rule one rank up from the forces), a magnetic group
+    # included (``notes/incompat/magwedge.md``); what is still refused is a set
+    # that group does not tile.
     _wedge(calculation)
 
 
@@ -567,8 +568,9 @@ def optical_conductivity(
             whole axis in one chunk (:func:`~defuqumat.response.walk.chunk_size`).
 
     Returns:
-        An :class:`OpticalConductivity`. Nothing is symmetrised: the refusal
-        above means there is nothing to put back.
+        An :class:`OpticalConductivity`. On a wedge the interband tensor and
+        the Drude sum are completed by its group (:func:`_wedge`); on the
+        whole grid nothing is symmetrised.
     """
     require_a_conductivity_regime(calculation)
     wedge = _wedge(calculation)

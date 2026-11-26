@@ -258,6 +258,22 @@ non-magnetic spinor wedge.
   covers: `test_a_two_channel_wedge_is_refused_for_chi_0_and_completed_for_the_spectrum` fires it
   on `pt-soc.in` and checks that the collinear silicon wedge now passes.
 
+## Admitted and not measured
+
+- **A PAW dataset on a magnetic wedge.** The completion is a statement about how the per-k term
+  transforms, and the norm-conserving (nickel, selenium) and ultrasoft (cobalt, AlAs) arms agree;
+  PAW adds only k-independent one-centre terms to the same velocity, so it is admitted, as I40
+  admitted it for the non-magnetic wedge, but no PAW magnet was run.
+- **A group whose time reversal comes with a translation** (an antiferromagnet whose two
+  sublattices a half translation exchanges). Its anti-unitary operations carry the rotations of
+  the unitary half, so SHG takes the old real-part branch (`shg._magnetic` is False), which is
+  right because the partner of `k` is then `-k` and the translation drops out of every closed
+  product, and the tip orbit keeps both copies, which are different points.
+  `test_time_reversal_with_a_translation_takes_the_plain_branches` pins both choices on a group
+  built by hand. No committed cell has such a group: `fe2-afm-soc.in` without `nosym` has 8
+  operations with 4 anti-unitary rotations and no translation, because its two iron atoms are two
+  species (`afm_group.py`).
+
 ## Tests
 
 Fast, run on this workstation under the 4 GB cap: `tests/unit/test_wedge_refusals.py` (the
