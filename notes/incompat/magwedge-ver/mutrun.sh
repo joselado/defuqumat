@@ -8,7 +8,7 @@ PY1=/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3
 LOG=$1; shift
 cd "$W" || exit 1
 export PYTHONPATH=$W DEFUQUMAT_QE_ROOT=/u/40/ladovj1/data/Documents/programs/claude/defuqumat/quantum_espresso/qe-7.5-ReleasePack/qe-7.5
-export OMP_NUM_THREADS=4
+export OMP_NUM_THREADS=4 PY1_WAIT=3600
 FILES=${MUT_FILES:-"tests/unit/test_wedge_refusals.py tests/unit/test_conductivity_machinery.py tests/unit/test_shg_machinery.py tests/unit/test_stm_machinery.py tests/unit/test_photocurrent_machinery.py tests/unit/test_quantum_metric.py"}
 for m in "$@"; do
   if [ -n "$(git status --short -- defuqumat/)" ]; then echo "dirty source before $m, stop" >> "$LOG"; exit 1; fi

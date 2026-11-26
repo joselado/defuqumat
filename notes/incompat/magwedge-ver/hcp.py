@@ -217,7 +217,8 @@ if "sts" in stages:
     result.density = density
     energies = scf.fermi_energy + np.linspace(-0.04, 0.04, 3)
     nbnd = 44 if cell.startswith("hcpni") else 26
-    geometry = dict(height=0.25, axis=2, shape=(6, 6))
+    # 0.3, a generic plane: 0.25 lies half way between the two layers, a special one
+    geometry = dict(height=0.3, axis=2, shape=(6, 6))
     t0 = time.time()
     whole = run_sts(system, pseudos, result, energies=energies, grid=GRID, nbnd=nbnd,
                     conv_thr=1.0e-12, **geometry)
