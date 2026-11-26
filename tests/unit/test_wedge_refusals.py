@@ -163,3 +163,42 @@ def test_a_magnetic_wedge_is_refused_by_every_consumer_not_measured_on_one(consu
         with pytest.raises(NotImplementedError, match="magnetic run"):
             wedge_group(calculation.system, quantity="a quantity")
         assert wedge_group(calculation.system, quantity="a quantity", scalar=True).order == 16
+
+
+def test_the_magnetic_completions_are_their_explicit_sums_and_leave_a_plain_group_alone():
+    """The two code changes of the magnetic wedge, on random arrays, no SCF.
+
+    On silicon's group (``Oh`` twice over, the second copy time reversal) the
+    tip orbit is still the unitary half and SHG still takes the real part per
+    k-point; on nickel's magnetic group all 16 spatial operations are kept, SHG
+    completes ``A + i B`` over the unitary half and ``A - i B`` over the
+    anti-unitary one, and the spin channels read at ``g(r)`` are turned back
+    by ``det(R) (-1)^t_rev R^T``.
+    """
+    from defuqumat.response import shg
+    from defuqumat.system.wedge import wedge_group
+    from defuqumat.workflows.stm import _spatial_operations, _turned_back
+
+    plain = wedge_group(_calculation(SILICON).system, quantity="probe")
+    assert np.array_equal(_spatial_operations(plain), np.flatnonzero(~plain.antiunitary))
+    assert not shg._magnetic(plain)
+
+    group = wedge_group(_calculation(MAGNETIC).system, quantity="probe", magnetic=True)
+    assert shg._magnetic(group) and len(_spatial_operations(group)) == 16
+
+    rng = np.random.default_rng(3)
+    parts = rng.normal(size=(2, 3, 2, 3, 3, 3)) + 1j * rng.normal(size=(2, 3, 2, 3, 3, 3))
+    explicit = np.zeros(parts.shape[1:], complex)
+    for rotation, anti in zip(group.rotations, group.antiunitary):
+        term = parts[0] - 1j * parts[1] if anti else parts[0] + 1j * parts[1]
+        explicit += np.einsum("ai,bj,ck,pwijk->pwabc", rotation, rotation, rotation, term)
+    explicit /= group.order
+    assert np.allclose(shg._completed(parts, group), explicit, rtol=0, atol=1e-13)
+
+    channels = rng.normal(size=(4, 2, 16, 5))
+    turned = _turned_back(group, channels)
+    for s, (rotation, anti) in enumerate(zip(group.rotations, group.antiunitary)):
+        sign = np.sign(np.linalg.det(rotation)) * (-1.0 if anti else 1.0)
+        assert np.allclose(turned[1:, :, s], sign * np.einsum("ji,jep->iep", rotation,
+                                                              channels[1:, :, s]))
+    assert np.array_equal(turned[0], channels[0])
