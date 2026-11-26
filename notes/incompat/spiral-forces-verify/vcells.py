@@ -33,8 +33,8 @@ PSEUDO = {
 ELEMENT = {
     "us": ("O", 16.0, "2p", 25.0, 200.0, 10),
     "paw": ("O", 16.0, "2p", 25.0, 200.0, 10),
-    "si-us": ("Si", 28.0855, "3p", 20.0, 160.0, 8),
-    "si-paw": ("Si", 28.0855, "3p", 20.0, 160.0, 8),
+    "si-us": ("Si", 28.0855, "3p", 20.0, 120.0, 8),
+    "si-paw": ("Si", 28.0855, "3p", 20.0, 120.0, 8),
     "h": ("H", 1.008, "1s", 25.0, 100.0, 4),
 }
 
@@ -51,12 +51,12 @@ def geometry(name, c=None):
                           [0.4, 3.3, 5.2]])
         return cell, atoms, 3
     if name == "si":
-        c = 9.6 if c is None else c
-        cell = np.array([[11.0, 0.0, 1.3],
-                         [-1.0, 10.5, 0.8],
+        c = 8.4 if c is None else c
+        cell = np.array([[10.0, 0.0, 1.2],
+                         [-0.9, 9.5, 0.7],
                          [0.5, -0.4, c]])
         atoms = np.array([[0.0, 0.0, 0.5],
-                          [3.6, 1.4, 4.9]])
+                          [3.4, 1.3, 4.6]])
         return cell, atoms, 3
     if name == "htri":
         # The hydrogen twin of ``tri`` for the norm-conserving finite

@@ -1,0 +1,49 @@
+[py1] waiting for the python lock (held by: 3534140 22:51:28 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/nc-int -m pytest -m not slow -q -rs -p no:cacheprovider tests/unit/test_textured_symmetry.py tests/unit/test_magnetic_displacement_symmetry.py tests/regression/test_spinor_dielectric.py tests/regression/test_spinor_response.py)
+....................F.F.                                                 [100%]
+=================================== FAILURES ===================================
+________ test_the_spiral_force_refuses_a_fully_relativistic_paw_dataset ________
+
+    def test_the_spiral_force_refuses_a_fully_relativistic_paw_dataset():
+        """Checked on a fully-relativistic ultrasoft spiral at ``soc_scale = 0``, not PAW.
+    
+        A stand-in carrying only what the guard reads, because the tree's
+        fully-relativistic PAW datasets are heavy elements and the refusal is a
+        function of four flags. The ultrasoft twin must pass.
+        """
+        import types
+    
+        paw = types.SimpleNamespace(spiral=True, hubbard=None, is_ultrasoft=True,
+                                    is_paw=True, lspinorb=True)
+>       with pytest.raises(NotImplementedError, match="fully-relativistic PAW"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'NotImplementedError'>
+
+tests/unit/test_spinor_refusals.py:157: Failed
+____ test_a_fully_relativistic_paw_spiral_is_refused_on_a_real_calculation _____
+
+pseudo_dir = PosixPath('/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/tests/data/pseudo')
+
+    def test_a_fully_relativistic_paw_spiral_is_refused_on_a_real_calculation(pseudo_dir):
+        """The fully-relativistic PAW refusal on a ``Calculation``, at every entry point.
+    
+        The test above hands the guard a stand-in, which would pass on its own if
+        ``Calculation`` stopped carrying ``lspinorb`` or ``is_paw`` under those
+        names (the guard reads them with ``getattr(..., False)``). Here the
+        iodine dataset at ``soc_scale = 0`` builds a spiral, and the refusal is
+        fired at the guard, at the stress's door and at the frozen energy the
+        force differentiates, each before any state is read.
+        """
+        from defuqumat.forces.energy import frozen_energy
+        from defuqumat.io.pwin import parse_pw_input
+        from defuqumat.stress import compute_stress
+    
+        system = build_system(parse_pw_input(_IODINE_SPIRAL))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+        calculation = Calculation(system, pseudos)
+        assert calculation.spiral and calculation.is_paw and calculation.lspinorb
+>       with pytest.raises(NotImplementedError, match="fully-relativistic PAW"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'NotImplementedError'>
+
+tests/unit/test_spinor_refusals.py:224: Failed
+2 failed, 22 passed, 2 deselected in 80.73s (0:01:20)

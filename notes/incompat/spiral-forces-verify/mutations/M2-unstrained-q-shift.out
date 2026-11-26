@@ -1,0 +1,65 @@
+[py1] waiting for the python lock (held by: 3524410 22:29:53 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde notes/incompat/I11-harness/harness.py se jvpwalk)
+.............F..........                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_an_augmented_spiral_strains_its_displaced_table _____________
+
+pseudo_dir = PosixPath('/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/tests/data/pseudo')
+
+    def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
+        """Under a strain the displaced table ``Q_ij(G - q)`` follows ``G - q``.
+    
+        The transverse augmentation charge of an ultrasoft spiral is the transform
+        of ``Q_ij(G - q) e^{-i (G - q).tau}`` on the laboratory sphere, and a strain
+        moves both ``G`` and ``q`` (held in lattice coordinates). Three things,
+        with no SCF: at zero strain ``at_strain`` gives the constructor's charge;
+        at an isotropic strain of one per cent it gives the charge of a fresh
+        calculation built at the strained cell (:func:`_scaled_spiral`), which
+        shares no code with the strain path beyond the table's assembly; and the
+        unstrained table -- what ``copy.copy`` carried before the rebuild -- misses
+        that charge by four orders more than the identity allows. The force and the
+        stress on a two-atom chain against its supercell are in
+        ``notes/incompat/spiral-forces.md``.
+        """
+        from defuqumat.io.pwin import parse_pw_input
+    
+        def calculation_of(text):
+            system = build_system(parse_pw_input(text))
+            pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                            for s in system.structure.species)
+            return Calculation(system, pseudos)
+    
+        calculation = calculation_of(_scaled_spiral(1.0))
+        assert calculation.cross_augmentation is not None
+        nh = int(calculation.projectors.qq.shape[-1])
+        rng = np.random.default_rng(7)
+        pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+        becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    
+        def transverse(calc):
+            return np.asarray(calc.cross_augmentation.charge(becsum))
+    
+        reference = transverse(calculation)
+        same = transverse(calculation.at_strain(jnp.zeros((3, 3))))
+        np.testing.assert_allclose(same, reference, rtol=0, atol=1e-12 * np.abs(reference).max())
+    
+        eps = 0.01
+        fresh = calculation_of(_scaled_spiral(1.0 + eps))
+        assert fresh.basis.dense.grid == calculation.basis.dense.grid
+        # The same G-vectors, in an order that may differ where two have the same
+        # ``|G - q|`` to round-off: compared in the order of their box index.
+        mine = np.asarray(calculation.spiral_dense.fft_index)
+        theirs = np.asarray(fresh.spiral_dense.fft_index)
+        np.testing.assert_array_equal(np.sort(mine), np.sort(theirs))
+        expected = transverse(fresh)[np.argsort(theirs)]
+        strained = transverse(calculation.at_strain(eps * jnp.eye(3)))[np.argsort(mine)]
+        reference = reference[np.argsort(mine)]
+        scale = np.abs(expected).max()
+>       assert np.abs(strained - expected).max() < 1e-10 * scale
+E       AssertionError: assert np.float64(5.555120766096778e-06) < (1e-10 * np.float64(0.0050824972671201524))
+E        +  where np.float64(5.555120766096778e-06) = <built-in method max of numpy.ndarray object at 0x7535959dfe10>()
+E        +    where <built-in method max of numpy.ndarray object at 0x7535959dfe10> = array([7.27129821e-07, 3.03043440e-06, 4.99939150e-06, ...,\n       2.99297528e-06, 4.49057850e-06, 3.75399314e-06], shape=(35755,)).max
+E        +      where array([7.27129821e-07, 3.03043440e-06, 4.99939150e-06, ...,\n       2.99297528e-06, 4.49057850e-06, 3.75399314e-06], shape=(35755,)) = <ufunc 'absolute'>((array([-0.00417575+0.00121271j, -0.00369068+0.00120201j,\n       -0.00199941+0.00120562j, ...,  0.00080323+0.00074994j,\n       -0.00074776+0.00074281j, -0.00248124+0.0006589j ], shape=(35755,)) - array([-0.00417647+0.00121264j, -0.00368765+0.00120202j,\n       -0.00199441+0.0012056j , ...,  0.00080024+0.00075008j,\n       -0.00075225+0.00074266j, -0.00248499+0.00065867j], shape=(35755,))))
+E        +        where <ufunc 'absolute'> = np.abs
+
+tests/unit/test_stress_machinery.py:323: AssertionError
+1 failed, 23 passed, 2 deselected in 85.86s (0:01:25)

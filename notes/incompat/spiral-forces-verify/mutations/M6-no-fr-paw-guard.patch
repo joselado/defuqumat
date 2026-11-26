@@ -1,0 +1,11 @@
+--- a/defuqumat/forces/energy.py	2026-11-26 22:18:31.455310274 +0200
++++ b/defuqumat/forces/energy.py	2026-11-26 22:18:31.465310193 +0200
+@@ -497,7 +497,7 @@
+     """
+     if not getattr(calculation, "spiral", False):
+         return
+-    if getattr(calculation, "is_paw", False) and getattr(calculation, "lspinorb", False):
++    if False:
+         # Measured on a fully-relativistic *ultrasoft* dataset at
+         # ``soc_scale = 0``; a fully-relativistic PAW one adds its own
+         # one-centre terms and the tree has no light dataset to check it on.

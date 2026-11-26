@@ -1,0 +1,11 @@
+--- a/defuqumat/forces/energy.py	2026-11-26 22:18:31.490309990 +0200
++++ b/defuqumat/forces/energy.py	2026-11-26 22:18:31.501309900 +0200
+@@ -508,7 +508,7 @@
+             "supercell, and PAW's one-centre terms of a fully-relativistic "
+             "dataset on a spiral have no check")
+     hubbard = getattr(calculation, "hubbard", None)
+-    if (hubbard is not None and hubbard.projectors not in SPIRAL_FORCE_HUBBARD_PROJECTORS
++    if (False and hubbard is not None and hubbard.projectors not in SPIRAL_FORCE_HUBBARD_PROJECTORS
+             and getattr(calculation, "is_ultrasoft", False)):
+         raise NotImplementedError(
+             f"the force and the stress of an ultrasoft or PAW spin spiral with "

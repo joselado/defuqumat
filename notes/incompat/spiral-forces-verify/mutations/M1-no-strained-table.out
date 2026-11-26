@@ -1,0 +1,106 @@
+[py1] waiting for the python lock (held by: 3518977 22:20:11 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde notes/incompat/I11-harness/harness.py o2walk)
+.............FF.........                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_an_augmented_spiral_strains_its_displaced_table _____________
+
+pseudo_dir = PosixPath('/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/tests/data/pseudo')
+
+    def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
+        """Under a strain the displaced table ``Q_ij(G - q)`` follows ``G - q``.
+    
+        The transverse augmentation charge of an ultrasoft spiral is the transform
+        of ``Q_ij(G - q) e^{-i (G - q).tau}`` on the laboratory sphere, and a strain
+        moves both ``G`` and ``q`` (held in lattice coordinates). Three things,
+        with no SCF: at zero strain ``at_strain`` gives the constructor's charge;
+        at an isotropic strain of one per cent it gives the charge of a fresh
+        calculation built at the strained cell (:func:`_scaled_spiral`), which
+        shares no code with the strain path beyond the table's assembly; and the
+        unstrained table -- what ``copy.copy`` carried before the rebuild -- misses
+        that charge by four orders more than the identity allows. The force and the
+        stress on a two-atom chain against its supercell are in
+        ``notes/incompat/spiral-forces.md``.
+        """
+        from defuqumat.io.pwin import parse_pw_input
+    
+        def calculation_of(text):
+            system = build_system(parse_pw_input(text))
+            pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                            for s in system.structure.species)
+            return Calculation(system, pseudos)
+    
+        calculation = calculation_of(_scaled_spiral(1.0))
+        assert calculation.cross_augmentation is not None
+        nh = int(calculation.projectors.qq.shape[-1])
+        rng = np.random.default_rng(7)
+        pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+        becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    
+        def transverse(calc):
+            return np.asarray(calc.cross_augmentation.charge(becsum))
+    
+        reference = transverse(calculation)
+        same = transverse(calculation.at_strain(jnp.zeros((3, 3))))
+        np.testing.assert_allclose(same, reference, rtol=0, atol=1e-12 * np.abs(reference).max())
+    
+        eps = 0.01
+        fresh = calculation_of(_scaled_spiral(1.0 + eps))
+        assert fresh.basis.dense.grid == calculation.basis.dense.grid
+        # The same G-vectors, in an order that may differ where two have the same
+        # ``|G - q|`` to round-off: compared in the order of their box index.
+        mine = np.asarray(calculation.spiral_dense.fft_index)
+        theirs = np.asarray(fresh.spiral_dense.fft_index)
+        np.testing.assert_array_equal(np.sort(mine), np.sort(theirs))
+        expected = transverse(fresh)[np.argsort(theirs)]
+        strained = transverse(calculation.at_strain(eps * jnp.eye(3)))[np.argsort(mine)]
+        reference = reference[np.argsort(mine)]
+        scale = np.abs(expected).max()
+>       assert np.abs(strained - expected).max() < 1e-10 * scale
+E       AssertionError: assert np.float64(0.00015571460935104658) < (1e-10 * np.float64(0.0050824972671201524))
+E        +  where np.float64(0.00015571460935104658) = <built-in method max of numpy.ndarray object at 0x78db991ba610>()
+E        +    where <built-in method max of numpy.ndarray object at 0x78db991ba610> = array([1.31079127e-04, 1.08622445e-04, 4.37538478e-05, ...,\n       6.99166187e-05, 3.17964071e-05, 4.98414860e-05], shape=(35755,)).max
+E        +      where array([1.31079127e-04, 1.08622445e-04, 4.37538478e-05, ...,\n       6.99166187e-05, 3.17964071e-05, 4.98414860e-05], shape=(35755,)) = <ufunc 'absolute'>((array([-0.00430228+0.00124945j, -0.00378998+0.00123847j,\n       -0.00201875+0.00124196j, ...,  0.00086784+0.0007679j ,\n       -0.00072707+0.00076208j, -0.0025323 +0.00067435j], shape=(35755,)) - array([-0.00417647+0.00121264j, -0.00368765+0.00120202j,\n       -0.00199441+0.0012056j , ...,  0.00080024+0.00075008j,\n       -0.00075225+0.00074266j, -0.00248499+0.00065867j], shape=(35755,))))
+E        +        where <ufunc 'absolute'> = np.abs
+
+tests/unit/test_stress_machinery.py:323: AssertionError
+______ test_the_strained_displaced_table_has_the_derivative_of_its_values ______
+
+pseudo_dir = PosixPath('/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/tests/data/pseudo')
+
+    def test_the_strained_displaced_table_has_the_derivative_of_its_values(pseudo_dir):
+        """A traced strain through ``at_strain`` gives the tangent of the concrete ones.
+    
+        The stress is a reverse pass through :meth:`~defuqumat.scf.driver.Calculation.at_strain`
+        with the strain traced, which the test above never does: it calls the
+        method with a concrete strain. Here the transverse augmentation charge of
+        the ultrasoft spiral is pushed forward along a shear plus a stretch, in
+        memory mode, where the displaced table is the scanned one, and held against
+        a central difference of the same charge at two concrete strains. A traced
+        ``q`` that reached the host (``|shift|`` read for the knots, the defect the
+        ``shift_extent`` forwarding fixed) raises here, and a shift taken from the
+        unstrained ``spiral_qcart`` gives a tangent with the ``q`` part missing.
+        No SCF.
+        """
+        from defuqumat.io.pwin import parse_pw_input
+    
+        system = build_system(parse_pw_input(_scaled_spiral(1.0)))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+        calculation = Calculation(system, pseudos, memory_mode="memory")
+        assert calculation.cross_augmentation is not None
+        nh = int(calculation.projectors.qq.shape[-1])
+        rng = np.random.default_rng(11)
+        pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+        becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+        direction = jnp.asarray([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
+    
+        def charge(t):
+            return calculation.at_strain(t * direction).cross_augmentation.charge(becsum)
+    
+        _, tangent = jax.jvp(charge, (jnp.asarray(0.0),), (jnp.asarray(1.0),))
+        h = 1.0e-4
+        difference = (np.asarray(charge(jnp.asarray(h))) - np.asarray(charge(jnp.asarray(-h)))) / (2 * h)
+        scale = np.abs(difference).max()
+>       assert scale > 1e-3
+E       assert np.float64(0.0) > 0.001
+
+tests/unit/test_stress_machinery.py:362: AssertionError
+2 failed, 22 passed, 2 deselected in 72.17s (0:01:12)

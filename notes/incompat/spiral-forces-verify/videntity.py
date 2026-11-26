@@ -249,6 +249,26 @@ if "dedq" in stages:
              gradient_cartesian=g.gradient_cartesian, outer=outer)
     jax.clear_caches()
 
+if "stress-alt" in stages:
+    # The spiral's stress alone, compared with the supercell's and the spiral's
+    # own from an earlier run of this script, and with (1/V) q (x) dE/dq. Run
+    # with ``qcart.patch`` applied and ``VERIFY_Q_CARTESIAN=1`` for the
+    # q-fixed-in-cartesian convention.
+    saved = np.load(OUT / f"{tag}-stress.npz")
+    s_alt = np.asarray(compute_stress(unit, state_u).tensor)
+    print(f"[{tag}] VERIFY_Q_CARTESIAN={os.environ.get('VERIFY_Q_CARTESIAN')!r}; "
+          f"stress\n{s_alt}", flush=True)
+    report("stress (this convention) against the supercell", s_alt, saved["s_s"])
+    shift = s_alt - saved["s_u"]
+    print(f"[{tag}] this convention - q fixed in lattice units\n{shift}", flush=True)
+    if (OUT / f"{tag}-dedq.npz").exists():
+        outer = np.load(OUT / f"{tag}-dedq.npz")["outer"]
+        for label, guess in (("-(1/V) q_a g_b", -outer), ("-(1/V) sym(q g)", -0.5 * (outer + outer.T))):
+            print(f"[{tag}] {label}: max|shift - prediction| = "
+                  f"{np.abs(shift - guess).max():.3e} on max|prediction| "
+                  f"{np.abs(guess).max():.3e}", flush=True)
+    jax.clear_caches()
+
 REFERENCE = OUT / f"{tag}-reference.npz"
 if results:
     previous = dict(np.load(REFERENCE)) if REFERENCE.exists() else {}

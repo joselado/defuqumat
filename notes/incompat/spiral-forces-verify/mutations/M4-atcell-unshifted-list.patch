@@ -1,0 +1,11 @@
+--- a/defuqumat/scf/driver.py	2026-11-26 22:18:31.363311021 +0200
++++ b/defuqumat/scf/driver.py	2026-11-26 22:18:31.373310940 +0200
+@@ -4170,8 +4170,6 @@
+             # tabulated displaced table from. The spheres, the laboratory
+             # spheres and the ``'grad_m'`` selection keep their Miller indices,
+             # as every sphere of a moved cell does.
+-            moved.basis_kpoints = spiral_kpoints(moved.system.kpoints,
+-                                                 moved.system.spiral_q, cell)
+             moved.spiral_qcart = (np.asarray(spiral_cartesian(moved.system.spiral_q, cell))
+                                   * float(cell.tpiba))
+         # The integration spheres are measured in the cell's own metric, so a
