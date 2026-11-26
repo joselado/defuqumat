@@ -1,0 +1,28 @@
+[py1] waiting for the python lock (held by: 3454359 19:55:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py us-pbe none energy,force,stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-15.614354628176 in 2.3 s
+Traceback (most recent call last):
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/notes/incompat/I11-harness/harness.py", line 294, in <module>
+    arm_si(sys.argv[2], sys.argv[3])
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/notes/incompat/I11-harness/harness.py", line 149, in arm_si
+    response_and_constants(calculation, result, name)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/notes/incompat/I11-harness/harness.py", line 93, in response_and_constants
+    response = strain_response(calculation, psi, eigenvalues,
+                               jnp.asarray(result.density), result.becsum,
+                               walk=walks, **IDENTITY)
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/response/strain.py", line 373, in strain_response
+    solver = SternheimerSolver(
+        calculation, hamiltonians, wavefunctions, eigenvalues, weights,
+    ...<11 lines>...
+        kpoint_weights=calculation.system.kpoints.weights,
+    )
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/response/sternheimer.py", line 413, in __init__
+    _require_a_gap_at_the_cut(np.asarray(eigenvalues), counts)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/response/sternheimer.py", line 1477, in _require_a_gap_at_the_cut
+    raise NotImplementedError(
+    ...<11 lines>...
+    )
+NotImplementedError: spin channel 0 occupies 4 bands and the gap to the first empty one is 5.55e-16 Ry: the filling cuts a degenerate multiplet, so there is no response to compute. Which member of the multiplet the eigensolver returned is arbitrary, so P_c is built for an arbitrary subspace of a degenerate shell and the answer is a property of the eigensolver rather than of the density -- measured at 100 per cent against a finite difference on the oxygen atom, with the CG converging normally, which is why this is refused rather than warned about. It is the physics rather than a missing term (a Hund's-rule atom is exactly this case); occupy the whole shell, or use a smearing

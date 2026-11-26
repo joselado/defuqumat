@@ -1,0 +1,19 @@
+19:52:47 si spinor whole: lock busy, attempt 1
+19:55:42 si spinor whole: rc=0
+20:03:05 si spinor-halved whole: rc=1
+20:04:13 si two-guard whole: rc=0
+20:05:58 si one walk: rc=0
+20:06:46 si two walk: rc=0
+20:08:42 si spinor walk: rc=0
+20:10:02 us one: rc=0
+20:18:02 us two: lock busy, attempt 1
+20:22:20 us two: rc=0
+20:30:53 paw one: rc=0
+20:38:35 paw two: rc=0
+20:38:35 queue done
+20:41:48 compare: rc=0
+20:45:28 si spinor-halfrho whole: rc=0
+20:48:07 se fd 0: rc=0
+20:48:07 queue done
+20:56:17 se jvp: lock busy, attempt 1
+21:04:17 se jvp: lock busy, attempt 2

@@ -182,7 +182,11 @@ occupations. This is the quantity `pw.x` computes with `lorbm`.
     sets that derivative to zero, as for a slab. Without `divisions`, k-points
     that do not come from a uniform grid give an error.
 
-    A spinor run has no elastic constants and no electrostriction.
+    A spinor run has the strain response and the elastic constants, with or
+    without spin-orbit coupling, if the dataset is norm-conserving and the run
+    has no magnetization. A spinor with a magnetization, an ultrasoft or PAW
+    spinor and a spinor metal give an error for both. A spinor run has no
+    electrostriction.
     `get_forces(method="analytic")` gives an error for a spinor run, while the
     default forces and the stress work.
 

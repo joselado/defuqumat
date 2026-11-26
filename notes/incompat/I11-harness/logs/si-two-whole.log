@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 3448063 19:30:45 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/atcell.py us ortho-atomic)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-15.614354628176 in 3.8 s
+si-two-whole: strain response walked=False converged=True iterations=13 in 49.8 s
+si-two-whole: elastic walked=False in 16.9 s; C11 = 209.37742939644 GPa

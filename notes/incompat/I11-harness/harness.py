@@ -122,7 +122,7 @@ def response_and_constants(calculation, result, name, elastic=True):
 def arm_si(regime, route):
     name = f"si-{regime}-{route}"
     overrides = {"one": {}, "two": UNPOLARIZED, "spinor": {"noncolin": True},
-                 "spinor-halved": {"noncolin": True},
+                 "spinor-halved": {"noncolin": True}, "spinor-halfrho": {"noncolin": True},
                  "two-guard": UNPOLARIZED}[regime]
     system, pseudos = inputs("si-electrostriction", **overrides)
     calculation, result = converged(system, pseudos, route)
@@ -140,22 +140,67 @@ def arm_si(regime, route):
     if regime == "spinor-halved":
         # The control: the spinor's occupied count at the nspin = 1 value, the
         # Kramers doubling dropped. A check that cannot tell this from the
-        # identity proves nothing.
+        # identity proves nothing. (Measured: the solver's own guard refuses it,
+        # since 4 of 8 spinor bands cut silicon's multiplets.)
         original = strain_module.occupied_counts
 
         def halved(calc):
             return tuple(int(c) // 2 for c in original(calc))
         strain_module.occupied_counts = halved
+    if regime == "spinor-halfrho":
+        # The control that returns a number: the lifted call itself, the spinor
+        # branch of the strained density, with its occupations halved -- a
+        # factor of two in the spin sum of the one term the lift added.
+        original_density = strain_module._smooth_density
+
+        def half(moved, states, weights):
+            if moved.noncolin:
+                return original_density(moved, states, 0.5 * weights)
+            return original_density(moved, states, weights)
+        strain_module._smooth_density = half
     response_and_constants(calculation, result, name)
 
 
-def arm_augmented(case, regime):
-    name = f"{case}-{regime}-whole"
+def arm_augmented(case, regime, route="whole"):
+    """An augmented cell; walked, the strain response alone (C_ijkl takes whole-k)."""
+    name = f"{case}-{regime}-{route}"
     overrides = {"one": {}, "two": UNPOLARIZED}[regime]
     system, pseudos = inputs({"us": "si-us-nosym", "paw": "si-paw-nosym"}[case],
                              **overrides)
-    calculation, result = converged(system, pseudos, "whole")
-    response_and_constants(calculation, result, name)
+    calculation, result = converged(system, pseudos, route)
+    response_and_constants(calculation, result, name, elastic=(route == "whole"))
+
+
+def arm_ground_state(case):
+    """The floor of the nspin = 2 identity in the ground state itself, no response.
+
+    The two SCFs of one cell, at nspin = 1 and with two identical channels: the
+    density summed over the channels, each channel's potential and becsum, and the
+    total energy, so that a response identity at the same level is read as the
+    ground state's floor rather than as a term.
+    """
+    file = {"si": "si-electrostriction", "us": "si-us-nosym", "paw": "si-paw-nosym"}[case]
+    runs = {}
+    for regime, overrides in (("one", {}), ("two", UNPOLARIZED)):
+        system, pseudos = inputs(file, **overrides)
+        calculation, result = converged(system, pseudos, "whole")
+        potential = calculation.potential(jnp.asarray(result.density))
+        runs[regime] = (result, np.asarray(potential.v_scf))
+    (one, v_one), (two, v_two) = runs["one"], runs["two"]
+    rho_one, rho_two = np.asarray(one.density), np.asarray(two.density)
+    print(f"gs {case}: E {one.total_energy:.14f} against {two.total_energy:.14f}, "
+          f"difference {abs(one.total_energy - two.total_energy):.2e} Ry", flush=True)
+    print(f"gs {case}: density (sum of channels) {relative(rho_two.sum(axis=0), rho_one[0]):.2e}",
+          flush=True)
+    for spin in range(2):
+        print(f"gs {case}: v_scf[{spin}] {relative(v_two[spin], v_one[0]):.2e}", flush=True)
+    if one.becsum is not None and len(one.becsum):
+        for a, (b_one, b_two) in enumerate(zip(one.becsum, two.becsum)):
+            if b_one is None:
+                continue
+            b_one, b_two = np.asarray(b_one), np.asarray(b_two)
+            print(f"gs {case}: becsum[{a}] summed {relative(b_two.sum(axis=0), b_one[0]):.2e} "
+                  f"shapes {b_one.shape} {b_two.shape}", flush=True)
 
 
 def arm_se(kind, offset=None):
@@ -229,7 +274,7 @@ def compare():
         one = load(f"si-one-{route}")
         if one is None:
             continue
-        for regime in ("two", "spinor", "spinor-halved"):
+        for regime in ("two", "spinor", "spinor-halved", "spinor-halfrho"):
             arm = load(f"si-{regime}-{route}")
             if arm is None:
                 continue
@@ -271,6 +316,12 @@ def compare():
               f"{max(relative(two['deigenvalues'][:, :, s], one['deigenvalues'][:, :, 0]) for s in range(2)):.2e}, C_ijkl "
               f"{relative(two['tensor'], one['tensor']):.2e} (C11 {two['voigt'][0, 0]:.11f} "
               f"against {one['voigt'][0, 0]:.11f})")
+        walked = load(f"{case}-two-walk")
+        if walked is not None:
+            print(f"-- {case} nspin = 2, walked against whole-k: drho "
+                  f"{relative(walked['drho'], two['drho']):.2e}, dvscf "
+                  f"{relative(walked['dvscf'], two['dvscf']):.2e}, deig "
+                  f"{relative(walked['deigenvalues'], two['deigenvalues']):.2e}")
     energies = {o: load(f"se-fd{o:+d}") for o in (-2, -1, 0, 1, 2)}
     jvp = load("se-jvp")
     if jvp is not None and all(v is not None for v in energies.values()):
@@ -293,10 +344,12 @@ if __name__ == "__main__":
     if what == "si":
         arm_si(sys.argv[2], sys.argv[3])
     elif what in ("us", "paw"):
-        arm_augmented(what, sys.argv[2])
+        arm_augmented(what, *sys.argv[2:])
     elif what == "se":
         arm_se(*sys.argv[2:])
     elif what == "o2":
         arm_o2(sys.argv[2], sys.argv[3])
+    elif what == "gs":
+        arm_ground_state(sys.argv[2])
     elif what == "compare":
         compare()

@@ -383,10 +383,11 @@ which we compute in the page about stress with `get_elastic_constants()`.
     GGA, because the exchange-correlation kernel is infinite where one spin
     channel is empty, and with the LDA it works.
 
-    The phonons, the Raman tensors, the strain response, the elastic constants
-    and the electrostriction tensors give an error for a noncollinear or
-    spin-orbit run. The Raman tensors, the strain response, the elastic constants
-    and the electrostriction tensors also give an error for `nspin = 2`. The
+    The phonons, the Raman tensors and the electrostriction tensors give an
+    error for a noncollinear or spin-orbit run. The Raman tensors and the
+    electrostriction tensors also give an error for `nspin = 2`. The strain
+    response and the elastic constants work in both cases, with the limits
+    given below and on the page about stress. The
     phonons at $\Gamma$ work for `nspin = 2`. The phonons at $\Gamma$ of an ultrasoft
     or PAW metal work with one spin channel and `nosym`, for the whole cell. They give
     an error with symmetry, for `nspin = 2` and for a subset of the atoms (`atoms=`).
@@ -444,11 +445,15 @@ which we compute in the page about stress with `get_elastic_constants()`.
     that the phonons at $\mathbf q$ refuse. There is no Eliashberg function
     $\alpha^2F(\omega)$, no $\lambda$ averaged over the zone and no $T_c$.
 
-    The strain response needs `nspin = 1`, and it is clamped-ion. It works with
-    norm-conserving, ultrasoft and PAW datasets, and so do the elastic constants,
-    which also need the whole k-mesh. For a metal with a smearing, both work with a
-    norm-conserving dataset only, and the highest band must be empty. The page
-    about stress has the details.
+    The strain response is clamped-ion. It works with norm-conserving, ultrasoft
+    and PAW datasets, and so do the elastic constants, which also need the whole
+    k-mesh. Both work for an insulator at `nspin = 2` with the LDA, and for a
+    spinor with no magnetization and a norm-conserving dataset. A GGA at
+    `nspin = 2`, a spinor with a magnetization and an ultrasoft or PAW spinor
+    give an error for both, and the elastic constants of a magnet
+    (`tot_magnetization` not zero) give an error. For a metal with a smearing,
+    both work with a norm-conserving dataset and `nspin = 1` only, and the
+    highest band must be empty. The page about stress has the details.
 
 The notebooks for this page are
 [19, linear response](https://github.com/joselado/defuqumat/blob/master/notebooks/19_linear_response.ipynb),
