@@ -62,7 +62,9 @@ Scope
 
 Norm-conserving, ultrasoft or PAW; ``nspin = 1``, a collinear ``nspin = 2``
 (whose two channels add) or a spinor run; an **insulator** with fixed
-occupations, on a k-grid closed under the point group. DFT+U on a
+occupations, on a k-grid closed under the point group or its wedge, magnetic or
+not (on a magnetic group the real and imaginary parts of the coefficients are
+completed apart, :func:`_completed`, ``notes/incompat/magwedge.md``). DFT+U on a
 norm-conserving collinear run, with the converged ``ns`` passed
 (``notes/incompat/I92.md``).
 Refused by name, each for its own missing term, in

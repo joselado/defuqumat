@@ -500,9 +500,16 @@ needs a whole run, so the dense mesh is a job for `get_nonlinear_spectrum`, and
     needs a term which this sum over states does not use.
 
     For both tensors a symmetry-reduced k-set is averaged over the group it was
-    cut with, so the tensor is the same as on the whole mesh. A magnetic run,
-    and a shifted mesh, still give an error. Then you pass the whole unshifted
-    mesh as `kpoints`.
+    cut with, so the tensor is the same as on the whole mesh. This also holds
+    for a magnetic run, where some operations reverse the moment and come with
+    time reversal. The shift current is even under time reversal, so these
+    operations only rotate it. For SHG they turn each term into its complex
+    conjugate, so the code keeps the real and the imaginary parts of the terms
+    apart on a magnetic k-set. We checked SHG on AlAs and on selenium in a
+    magnetic field, and the shift current on selenium. There the wedge agrees
+    with the whole mesh to $10^{-7}$. A
+    shifted mesh still gives an error. Then you pass the whole unshifted mesh as
+    `kpoints`.
     The band count is not converged for you, so read `.truncation`. The code
     warns when `nbnd` cuts a degenerate level (`band_cut_gap` below $10^{-8}$
     Ry), because then the result depends on an arbitrary choice inside the
