@@ -80,7 +80,31 @@ other atoms. A collinear hydrogen chain with no spiral, unit cell against the
 doubled cell, both converged at 1e-12: `atomic` 1.6e-12 Ry per cell,
 `ortho-atomic` 4.9e-13, `norm-atomic` **4.0e-4** (`norm-atomic-cell.log`). So the
 same crystal has two `norm-atomic` energies, and the supercell identity cannot
-check the spiral's. FDNORM
+check the spiral's.
+
+**`norm-atomic` on a norm-conserving spiral, against finite differences** (`fd.py`,
+`fdstress.py`). The hydrogen spiral with `U = 4` eV, every SCF from scratch at
+`conv_thr = 1e-13`. The force on the off-axis atom against `-(E(x + h) - E(x - h))/2h`:
+
+| projectors | component | h = 0.01 bohr | h = 0.005 bohr | force |
+|---|---|---|---|---|
+| `norm-atomic` | x | -1.7e-7 | -4.1e-8 | 2.0e-2 |
+| `norm-atomic` | z | -3.4e-7 | -9.9e-8 | 1.1e-2 |
+| `atomic` (floor) | x | 4.5e-8 | 7.2e-9 | 2.1e-2 |
+| `atomic` (floor) | z | -4.2e-7 | -1.0e-7 | 1.2e-2 |
+
+and `sigma_zz` against `-(1/V) (E(1 + h) - E(1 - h))/2h`, the chain stretched by
+`at_cell` so both energies are in the stress's own frozen basis: `norm-atomic`
+-8.0e-10 at `h = 0.002` and -1.5e-10 at 0.001 on 7.2e-5 Ry/bohr^3, `atomic`
+5.0e-11 and -1.1e-11 on 1.1e-4. Both fall as `h^2`, `norm-atomic` like the
+`atomic` floor, so neither has a missing term above the difference's own
+error. What this covers is narrow and is stated so: on a norm-conserving dataset
+the diagonal of the overlap is a sum over the orbital's own images, which does
+not depend on the positions at all, so the force check meets the normalisation
+as a constant and only the stress check meets its derivative (in the strain).
+On an ultrasoft or PAW dataset `S` moves with every atom and so does the
+normalisation, which no difference has checked; `norm-atomic` is lifted on a
+norm-conserving spiral and refused on an augmented one.
 
 **The PBE rows** are `O.pbe-rrkjus.UPF` and `O.pbe-kjpaw.UPF` under the default
 `noncollinear_gga = 'grad_m'`, on both sides. The ultrasoft PBE spiral did not
@@ -127,18 +151,19 @@ which refuses a spiral in `at_rows` by name ("at_rows on a spin spiral is not
 implemented"), measured on the hydrogen chain. On a CPU the store is on the device
 and the single pass is taken. Not changed here.
 
-**Still refused**: the force and the stress of a spiral with `norm-atomic` Hubbard
-projectors (`forces/energy.py:reject_spinor_spiral`,
+**Still refused**: the force and the stress of an ultrasoft or PAW spiral with
+`norm-atomic` Hubbard projectors (`forces/energy.py:reject_spinor_spiral`,
 `SPIRAL_FORCE_HUBBARD_PROJECTORS`); the k-chunked walk on a spiral (`at_rows`).
-Fast tests: `tests/unit/test_spinor_refusals.py::test_the_spiral_force_refuses_only_norm_atomic_projectors`
-(the regimes measured pass the guard, `norm-atomic` fires at `reject_spinor_spiral`
-and at `require_a_differentiable_cell`), `tests/unit/test_row_subset.py` (the
-`at_rows` refusal, unchanged).
+Fast tests: `tests/unit/test_spinor_refusals.py::test_the_spiral_force_refuses_only_augmented_norm_atomic_projectors`
+(the regimes measured pass the guard, ultrasoft `norm-atomic` fires at
+`reject_spinor_spiral` and at `require_a_differentiable_cell`),
+`tests/unit/test_row_subset.py` (the `at_rows` refusal, unchanged).
 
 **Tests.** Slow, written and not run: `tests/regression/test_spiral_forces_augmented.py`
 (the ten measured cases, force and stress, 3 to 5 minutes each);
 `tests/regression/test_stress.py::test_an_input_asking_for_an_impossible_stress_warns_rather_than_raising`
-now uses the hydrogen spiral with `norm-atomic` projectors as its refused regime.
+now uses the ultrasoft oxygen spiral with `norm-atomic` projectors as its
+refused regime.
 
 **User guide.** `docs/guide/spirals.md` and `docs/guide/forces.md`, Limits.
 
