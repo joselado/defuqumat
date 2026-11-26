@@ -41,8 +41,15 @@ operation, and the spin factor has to be the inverse of the same operation.
 are built with; a nonmagnetic run averages each column with its Kramers partner
 as well. It is checked on fcc platinum, ultrasoft and PAW, by the same wedge
 against the closed grid, and the closed grid's columns against ``projwfc.x``'s
-own (``lsym = .false.``). A magnetic spin-orbit run stays refused, and the
-refusal is tested by name in ``tests/unit/test_projwfc.py``.
+own (``lsym = .false.``).
+
+**A magnetic spin-orbit run** (``sym_proj_so``'s ``domag`` branch) has no
+Kramers average and, under an operation that is a symmetry only with time
+reversal, takes the row of ``-m_j``. It is checked on norm-conserving fcc
+nickel with the moment along z and along (1,1,1), by the wedge against the
+closed grid and by the wedge against ``projwfc.x``'s own symmetrised wedge
+(``lsym = .true.``), band by band. An ultrasoft or PAW magnetic run stays
+refused, and the refusal is tested by name in ``tests/unit/test_projwfc.py``.
 """
 
 from functools import lru_cache
@@ -232,3 +239,101 @@ def test_the_spin_orbit_wedge_reproduces_the_closed_grid(wedge, closed, stem):
     assert against_closed < 1.0e-5
     assert against_qe < 1.0e-5
     assert unsymmetrised > 1.0e-2
+
+
+# --------------------------------------------------------------------------
+# The magnetic spin-orbit run: sym_proj_so's domag branch
+# --------------------------------------------------------------------------
+
+
+class _Rule:
+    """The projection under one of the time-reversal rules the controls need.
+
+    ``"flip"`` is ``sym_proj_so``'s (the ``-m_j`` row); ``"unitary"`` treats a
+    time-reversed operation as unitary, ``"naive"`` puts ``i sigma_y U*``
+    through the unitary formula, ``"drop"`` leaves the operation out. The
+    switch is private to ``build_projection_symmetry`` and is reached here by
+    wrapping it, so no public keyword carries a wrong rule.
+    """
+
+    def __init__(self, rule):
+        self.rule = rule
+
+    def __enter__(self):
+        import functools
+
+        import defuqumat.projwfc.projections as projections
+
+        self.module = projections
+        self.original = projections.build_projection_symmetry
+        projections.build_projection_symmetry = functools.partial(
+            self.original, _time_reversed=self.rule)
+
+    def __exit__(self, *exc):
+        self.module.build_projection_symmetry = self.original
+
+
+#: ``(wedge, closed, operations, time-reversed, the rules that must miss, by
+#: how much)``. Along z every operation is diagonal in ``m_j`` once the
+#: time-reversed ones take the ``-m_j`` row, so the group average changes no
+#: column: dropping the time-reversed operations and not symmetrising at all
+#: are nulls there, and only the row tells the rules apart. Along (1,1,1) the
+#: matrices are dense and the unsymmetrised wedge misses too, while dropping
+#: the time-reversed operations is still an exact null, at every k: the
+#: two-fold axis (1,-1,0) with time reversal is in the group and sends z to
+#: -z, and the part of the average the time-reversed operations carry is odd
+#: under it, so it has no diagonal element in a basis quantized along z.
+#: Along (1,2,0) the only time-reversed rotation is about z itself, and every
+#: wrong rule misses (``notes/incompat/I17-mag.md``).
+MAGNETIC = (
+    ("ni-soc-z.in", "ni-soc-z-nosym.in", 16, 8, ("unitary", "naive"), 1.0e-2),
+    ("ni-soc-111.in", "ni-soc-111-nosym.in", 12, 6, ("unitary", "naive", "raw"),
+     1.0e-2),
+    ("ni-soc-120.in", "ni-soc-120-nosym.in", 4, 2,
+     ("unitary", "naive", "drop", "raw"), 1.0e-3),
+)
+
+
+@pytest.mark.parametrize("wedge, closed, nsym, nrev, misses, by", MAGNETIC)
+def test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid(
+        wedge, closed, nsym, nrev, misses, by):
+    """``sym_proj_so``'s ``domag`` branch: the wedge's ``|j m_j>`` charges.
+
+    The closed grid is ``nosym`` and ``noinv`` on the whole unshifted 4x4x4
+    grid, which shares nothing with the group average. Every wrong rule that
+    the cell can see has to miss by a thousand times the floor or more, or the
+    agreement of the right one proves nothing.
+    """
+    calc_w, scf_w = _converged(wedge)
+    symmetries = calc_w.calculation.symmetries
+    assert calc_w.calculation.use_symmetry and calc_w.system.domag
+    assert symmetries.nsym == nsym and symmetries.t_rev_array().sum() == nrev
+    calc_c, scf_c = _converged(closed)
+    assert scf_w.converged and scf_c.converged
+    assert abs(scf_w.total_energy - scf_c.total_energy) < 1.0e-8
+    moment_w = np.asarray(scf_w.magnetization_vector)
+    moment_c = np.asarray(scf_c.magnetization_vector)
+    assert np.linalg.norm(moment_w) > 0.5
+    assert np.abs(moment_w - moment_c).max() < 1.0e-4
+
+    reference = _column_charges(calc_c, scf_c, symmetrize=False)
+    with _Rule("flip"):
+        right = _column_charges(calc_w, scf_w, symmetrize=True)
+    wrong = {"raw": _column_charges(calc_w, scf_w, symmetrize=False)}
+    for rule in ("unitary", "naive", "drop"):
+        with _Rule(rule):
+            wrong[rule] = _column_charges(calc_w, scf_w, symmetrize=True)
+    floor = np.abs(right - reference).max()
+    missed = {rule: np.abs(q - reference).max() for rule, q in wrong.items()}
+    print(f"\n{wedge}: wedge-closed {floor:.3e}; "
+          + ", ".join(f"{rule} {value:.3e}" for rule, value in missed.items()))
+    # Measured 2026-11-26 on the workstation (notes/incompat/I17-mag.md):
+    # along z 3.7e-8 electrons, the unitary rule 6.8e-2 (half of the closed
+    # grid's largest m_j against -m_j asymmetry, 0.137), the naive one 0.44;
+    # along (1,1,1) 1.2e-6, the unitary rule 4.0e-2, the naive one 0.44, the
+    # unsymmetrised wedge 1.6e-2; along (1,2,0) 1.4e-6, the unitary rule,
+    # the dropped operations and the unsymmetrised wedge 6.5e-3 each, the
+    # naive one 0.44.
+    assert floor < 5.0e-6
+    for rule in misses:
+        assert missed[rule] > by, (rule, missed[rule])

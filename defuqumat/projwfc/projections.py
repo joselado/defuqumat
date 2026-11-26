@@ -207,9 +207,12 @@ def build_projection_symmetry(
     **A nonmagnetic spin-orbit run also averages over time reversal**
     (``domag = False``, ``sym_proj_so``'s second pass): each column is averaged
     with its Kramers partner ``m_j -> -m_j``, which is what
-    :attr:`ProjectionSymmetry.partner` carries. A magnetic spin-orbit run is
-    refused by :func:`atomic_projections` before this is reached, because no
-    wedge against a closed grid has been measured for it.
+    :attr:`ProjectionSymmetry.partner` carries. **A magnetic one does not**
+    (``domag``): time reversal alone is not a symmetry, and an operation that is
+    one only together with it contracts the row of ``-m_j`` of the unitary
+    ``D^j`` instead (:func:`_spin_orbit_symmetry`). Measured on fcc nickel
+    along z, (1,1,1) and (1,2,0), the wedge against the closed grid and
+    against ``projwfc.x`` (``notes/incompat/I17-mag.md``).
     """
     relativistic = any(channel.j is not None for channel in channels)
     trivial = symmetries is None or symmetries.nsym <= 1
