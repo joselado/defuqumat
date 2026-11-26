@@ -148,6 +148,12 @@ spiral). With the fresh calculation's Ewald sum on the moved one the energy agre
 exactly, the force to 2.2e-15 Ry/bohr and the stress to 1.4e-16 Ry/bohr^3; with
 its own, 9.6e-9 and 1.2e-9. An SCF from scratch on the moved calculation lands
 3.4e-8 Ry from the fresh one at `conv_thr = 1e-10`, the Ewald term less 7.5e-9.
+The same check on the PAW PBE spiral under `'grad_m'` (`atcell-paw-pbe.log`), which
+adds PAW's one-centre terms and the laboratory gradient: again only Ewald differs
+(4.2e-8 Ry); with one Ewald sum the force agrees to 4e-16 and the stress to 2e-16;
+the two Hamiltonians diagonalised at the fresh run's `(rho, becsum)` give levels
+that agree to 8e-15 Ry, which is the part only the SCF reads; and an SCF from
+scratch on the moved calculation lands on the fresh energy exactly.
 The fast test `test_stress_machinery.py::test_a_moved_spiral_cell_keeps_both_spheres`
 holds the shifted list, `spiral_qcart` and `|k +- q/2 + G|^2` of the moved
 calculation against the fresh one, with no SCF.
