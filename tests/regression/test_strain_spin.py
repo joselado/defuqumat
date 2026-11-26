@@ -396,6 +396,16 @@ def test_the_elastic_constants_of_an_antiferromagnet_are_refused():
             calculation, np.stack([half + staggered, half - staggered]))
     noise = 0.1 * MAGNETIZATION_TOLERANCE
     _require_a_measured_spin_state(calculation, np.stack([half + noise, half - noise]))
+    # Fixed ratios as well, so that the test does not move with the constant: a
+    # tolerance of 1e-3 or of 0 passed the two lines above (verifier, 2026-11-26).
+    # Round-off between two equal channels passes, a weak moment of 1e-6 of the
+    # density is refused.
+    scale = float(np.abs(2 * half).max())
+    _require_a_measured_spin_state(
+        calculation, np.stack([half + 0.5e-12 * scale, half - 0.5e-12 * scale]))
+    with pytest.raises(NotImplementedError, match="antiferromagnet"):
+        _require_a_measured_spin_state(
+            calculation, np.stack([half + 0.5e-6 * scale, half - 0.5e-6 * scale]))
 
 
 #: A smeared copy of the identity's cell: the metal I88 measured at ``nspin = 1``.

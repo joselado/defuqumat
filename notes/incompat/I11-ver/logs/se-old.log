@@ -1,1 +1,7 @@
 [py1] waiting for the python lock (held by: 3568403 00:39:17 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/lock_check.py soc-lda,soc,scalar)
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/old853/defuqumat/__init__.py
+  scf: converged=True E=-56.67331921978948 iterations=11 in 15.7 s
+  response: converged=True passes=23 last |ddv|^2=2.798e-25 in 468.1 s
+se-old: elastic in 21.0 s; tr2=1e-24 conv_thr=1e-12; C_1111 C_1212 C_3333 (Ry/bohr^3) = 6.5210792059e-03 2.0551057947e-03 1.0518081309e-02
+se-old: history 1.92e-05 3.11e-06 1.03e-06 7.94e-08 2.48e-09 3.14e-11 3.65e-12 4.32e-13 3.38e-14 1.52e-14 6.59e-16 8.31e-17 6.46e-18 6.67e-19 1.02e-19 2.84e-20 6.32e-21 2.85e-22 1.27e-22 6.30e-23 3.78e-24 3.37e-24 2.80e-25
+se-old: against the five-point 6.5210793358e-03: 1.99e-08
