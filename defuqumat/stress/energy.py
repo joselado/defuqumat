@@ -119,7 +119,8 @@ def require_a_differentiable_cell(calculation) -> None:
         # ``k`` is (:meth:`~defuqumat.scf.driver.Calculation.at_strain`), which
         # is the supercell's own strain, and an augmented spiral's displaced
         # table is rebuilt at the strained ``G - q``; what is still refused is
-        # what that function names (``norm-atomic`` Hubbard projectors).
+        # what that function names (``norm-atomic`` Hubbard projectors on an
+        # ultrasoft or PAW dataset).
         reject_spinor_spiral(calculation)
     if calculation.magnetic_field is not None:
         raise NotImplementedError(

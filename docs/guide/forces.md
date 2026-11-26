@@ -199,12 +199,12 @@ some binding in it.
     supercell. On the NiI chain (norm-conserving) the force agrees to 1e-8
     Ry/bohr. On a chain with two oxygen atoms per cell, ultrasoft or PAW, with
     and without DFT+U, the force agrees to 2e-8 Ry/bohr and the stress to 1e-9
-    Ry/bohr^3. They give an error with `norm-atomic` Hubbard projectors, which
-    depend on the choice of cell, so the supercell cannot check them. They also
-    give an error when the states are kept in host memory (the default on a GPU
-    in memory mode) and with k-point pools. `get_relax()` on a spiral has not
-    been run. The derivative of the energy with respect to the wavevector of a
-    spiral is on the page about spin spirals.
+    Ry/bohr^3. They give an error on an ultrasoft or PAW spiral with
+    `norm-atomic` Hubbard projectors, which depend on the choice of cell, so
+    the supercell cannot check them. They also give an error when the states
+    are kept in host memory (the default on a GPU in memory mode) and with
+    k-point pools. VCRELAXGUIDE The derivative of the energy with respect to
+    the wavevector of a spiral is on the page about spin spirals.
 
     A noncollinear or spin-orbit run has forces, a stress and a relaxation, but
     the elastic constants and the electrostriction give an error, because they

@@ -439,14 +439,22 @@ def reject_spinors(calculation) -> None:
 
 
 #: The Hubbard projector sets whose force and stress on a spin spiral are
-#: measured, each against the four-cell supercell at one ``(rho, becsum, ns)``
-#: (``notes/incompat/spiral-forces.md``): on a norm-conserving, an ultrasoft and
-#: a PAW dataset. ``norm-atomic`` is not, and the supercell cannot check it: it
+#: measured against the four-cell supercell at one ``(rho, becsum, ns)``
+#: (``notes/incompat/spiral-forces.md``), on a norm-conserving, an ultrasoft and
+#: a PAW dataset.
+#:
+#: ``norm-atomic`` is not among them, and the supercell cannot check it: it
 #: divides each Bloch-summed orbital by the diagonal of its overlap, which sums
 #: the orbital's overlap with its own images in one cell and with *other*
 #: atoms' orbitals in a larger one, so the same crystal in two cells has two
 #: projector sets -- 4.0e-4 Ry per cell between a collinear hydrogen chain and
-#: its doubled cell, with no spiral at all.
+#: its doubled cell, with no spiral at all. On a **norm-conserving** spiral it
+#: is checked instead against central differences of SCF energies in the same
+#: frozen basis (the force to 4e-8 Ry/bohr, ``sigma_zz`` to 1.5e-10 Ry/bohr^3,
+#: both falling as ``h^2``, as the ``atomic`` floor does). There the diagonal of
+#: the overlap does not depend on the positions at all and only the strain
+#: moves it. On an ultrasoft or PAW dataset ``S`` moves with every atom, so the
+#: normalisation does too, and that has no check.
 SPIRAL_FORCE_HUBBARD_PROJECTORS = ("atomic", "ortho-atomic")
 
 
@@ -465,34 +473,39 @@ def reject_spinor_spiral(calculation) -> None:
 
     * **norm-conserving**, the NiI chain at ``q = b3/4`` (``notes/incompat/I20.md``,
       ``I21.md``);
-    * **ultrasoft and PAW** (2026-11-26), a two-oxygen chain with one atom off
-      the axis at ``q = b3/4``: the transverse augmentation charge is the
-      displaced table ``Q_ij(G - q) e^{-i (G - q).tau}``, which follows the atoms
-      in :meth:`~defuqumat.scf.driver.Calculation.at_positions` and is rebuilt
-      at the strained ``G - q`` in :meth:`~defuqumat.scf.driver.Calculation.at_strain`,
-      stored, scanned or tabulated;
+    * **ultrasoft and PAW** (2026-11-26), LDA and PBE, a two-oxygen chain with
+      one atom off the axis at ``q = b3/4``: the transverse augmentation charge
+      is the displaced table ``Q_ij(G - q) e^{-i (G - q).tau}``, which follows
+      the atoms in :meth:`~defuqumat.scf.driver.Calculation.at_positions` and is
+      rebuilt at the strained ``G - q`` in
+      :meth:`~defuqumat.scf.driver.Calculation.at_strain`, stored, scanned or
+      tabulated;
     * **DFT+U** with ``atomic`` and ``ortho-atomic`` projectors on all three
       dataset kinds, ``wfcU`` rebuilt by both movers on the two spheres
-      (:data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`).
+      (:data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`), and with ``norm-atomic`` on a
+      norm-conserving dataset, against finite differences.
 
-    What is still refused is ``norm-atomic`` (see
-    :data:`SPIRAL_FORCE_HUBBARD_PROJECTORS` for why the supercell cannot check
-    it), and the k-chunked walk of a streamed or pooled store refuses a spiral
-    in ``at_rows``. A moving cell (``at_cell``, a variable-cell step) is the
-    fresh spiral calculation at the new cell term for term, the Ewald sum's
-    truncation aside (``notes/incompat/spiral-forces.md``).
+    What is still refused is ``norm-atomic`` on an ultrasoft or PAW dataset
+    (see :data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`), and the k-chunked walk of a
+    streamed or pooled store refuses a spiral in ``at_rows``. A moving cell
+    (``at_cell``, a variable-cell step) is the fresh spiral calculation at the
+    new cell term for term, the Ewald sum's truncation aside
+    (``notes/incompat/spiral-forces.md``).
     """
     if not getattr(calculation, "spiral", False):
         return
     hubbard = getattr(calculation, "hubbard", None)
-    if hubbard is not None and hubbard.projectors not in SPIRAL_FORCE_HUBBARD_PROJECTORS:
+    if (hubbard is not None and hubbard.projectors not in SPIRAL_FORCE_HUBBARD_PROJECTORS
+            and getattr(calculation, "is_ultrasoft", False)):
         raise NotImplementedError(
-            f"the force and the stress of a spin spiral with {hubbard.projectors!r} "
-            "Hubbard projectors are not implemented: they are checked against the "
-            "commensurate supercell for "
-            f"{' and '.join(repr(k) for k in SPIRAL_FORCE_HUBBARD_PROJECTORS)}, and "
-            "the supercell cannot check 'norm-atomic', whose normalisation by the "
-            "diagonal of the Bloch-summed overlap depends on the cell")
+            f"the force and the stress of an ultrasoft or PAW spin spiral with "
+            f"{hubbard.projectors!r} Hubbard projectors are not implemented: the "
+            "supercell cannot check them, since their normalisation by the "
+            "diagonal of the Bloch-summed overlap depends on the cell, and on an "
+            "augmented dataset that normalisation moves with every atom through "
+            "S, which no finite difference has checked. 'atomic' and "
+            "'ortho-atomic' are checked against the supercell, and 'norm-atomic' "
+            "on a norm-conserving dataset against finite differences")
 
 
 def reject_single_band_side(calculation, what: str | None = None) -> None:

@@ -1,0 +1,4 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[nc-norm-atomic] E = -1.870753944111, sigma_zz = 7.174285482e-05
+[nc-norm-atomic] h=0.002: -(1/V) dE/deps_zz = 7.174205508e-05, sigma_zz = 7.174285482e-05, diff = -7.997e-10
+[nc-norm-atomic] h=0.001: -(1/V) dE/deps_zz = 7.174269987e-05, sigma_zz = 7.174285482e-05, diff = -1.549e-10

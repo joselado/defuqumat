@@ -442,16 +442,17 @@ def test_an_input_asking_for_an_impossible_stress_warns_rather_than_raising(pseu
     cluster node in ``OPEN.md`` Part XIII item 4. What the test is about is the
     switching-off, not the regime, so it now uses a regime
     :func:`~defuqumat.stress.energy.require_a_differentiable_cell` still refuses:
-    a spin spiral with ``norm-atomic`` Hubbard projectors, whose normalisation
-    depends on the cell, so the supercell cannot check its stress. (It was the
-    ultrasoft spiral until 2026-11-26, when that stress was checked against its
-    supercell, ``test_spiral_forces_augmented.py``.) The spinor stress itself is
+    an ultrasoft spin spiral with ``norm-atomic`` Hubbard projectors, whose
+    normalisation depends on the cell, so the supercell cannot check its stress,
+    and moves with every atom through ``S``. (It was the ultrasoft spiral alone
+    until 2026-11-26, when that stress was checked against its supercell,
+    ``test_spiral_forces_augmented.py``.) The spinor stress itself is
     covered by ``test_spinor_forces.py::test_stress_matches_quantum_espresso``,
     against ``pw.x``, which is where that claim belongs.
     """
     from defuqumat.io.pwin import parse_pw_input
 
-    text = (CASES / "h-chain-spiral.in").read_text() + "HUBBARD {norm-atomic}\nU H-1s 4.0\n"
+    text = (CASES / "o-chain-spiral-us.in").read_text() + "HUBBARD {norm-atomic}\nU O-2p 4.0\n"
     system = build_system(parse_pw_input(text))
     assert not system.tstress
     assert system.spiral_q is not None  # the refusal under test hangs on this

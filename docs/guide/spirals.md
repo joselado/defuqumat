@@ -305,16 +305,23 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     of the reciprocal lattice vectors, so the spiral is strained as its
     supercell is. We checked each case against the four-cell supercell at
     $\mathbf q = \mathbf b_3/4$, with both cells diagonalised at the same
-    density. On a chain with two oxygen atoms per cell, ultrasoft or PAW, with
-    or without $U = 4$ eV on O-2p, the force agrees to
+    density. On a chain with two oxygen atoms per cell, ultrasoft or PAW, LDA
+    or PBE, with or without $U = 4$ eV on O-2p, the force agrees to
     $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$.
     On an ultrasoft or PAW dataset the augmentation charge between the two
     spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
-    and it moves with the atoms and with the strain. With `norm-atomic`
-    Hubbard projectors the forces and the stress give an error. These
+    and it moves with the atoms and with the strain. `norm-atomic` Hubbard
     projectors depend on the choice of cell, also without a spiral, so a
     spiral and its supercell are two different calculations and the
-    supercell cannot check them. The forces and the stress of a spiral also
+    supercell cannot check them. On a norm-conserving dataset we checked them
+    against the slope of two converged energies instead, and they work. On an
+    ultrasoft or PAW dataset the forces and the stress with `norm-atomic`
+    projectors give an error, because there the normalisation of the
+    projectors moves with every atom, and we have not checked it. A
+    variable-cell relaxation of a spiral keeps `spiral_q` fixed in units of the
+    reciprocal lattice vectors. Each step of it is the same calculation as a
+    new spiral run in the new cell, apart from the Ewald sum, which differs
+    by $4\times10^{-8}$ Ry. The forces and the stress of a spiral also
     give an error when the states are kept in host memory, which is the
     default on a GPU in memory mode, and with k-point pools. The reason is that
     the walk over chunks of k-points is not written for the two spheres of a
