@@ -13,6 +13,7 @@ calculation with a stub solver whose second channel is deficient.
 import types
 from pathlib import Path
 
+import jax.numpy as jnp
 import numpy as np
 
 from defuqumat.io.pwin import read_pw_input
@@ -59,7 +60,10 @@ def test_the_overlap_derivatives_mask_the_deficient_channel():
     rng = np.random.default_rng(1)
     psi = (rng.standard_normal((2, nk, nocc, npwx))
            + 1j * rng.standard_normal((2, nk, nocc, npwx)))
-    solver = types.SimpleNamespace(psi=psi, projector_mask=_deficient_mask(nk, nocc, counts))
+    # Device arrays, as the solver holds them: ``overlap_matrix`` indexes the
+    # states with a traced k index.
+    solver = types.SimpleNamespace(
+        psi=jnp.asarray(psi), projector_mask=jnp.asarray(_deficient_mask(nk, nocc, counts)))
     derivatives = overlap_derivatives(calculation, solver)
     for a in range(3):
         for b in range(a, 3):
