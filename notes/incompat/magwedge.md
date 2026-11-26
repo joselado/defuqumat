@@ -271,8 +271,8 @@ wedge it refused on this branch; the fix round lifted that for norm-conserving d
   transforms, and the norm-conserving (nickel, selenium) and ultrasoft (cobalt, AlAs) arms agree;
   PAW adds only k-independent one-centre terms to the same velocity, so it is admitted, as I40
   admitted it for the non-magnetic wedge, but no PAW magnet was run on this branch. The verifier
-  ran one for the conductivity (tetragonal Ni at 40/320 Ry, "Verification"); the file's own
-  75/480 Ry is on Triton.
+  ran one for the conductivity (tetragonal Ni at 40/320 Ry, "Verification"), and the file's own
+  75/480 Ry ran on Triton (job 21885313, wedge against whole 1.1e-8 and 2.1e-8, "Verification").
 - **A group whose time reversal comes with a translation** (an antiferromagnet whose two
   sublattices a half translation exchanges). Its anti-unitary operations carry the rotations of
   the unitary half, so SHG takes the old real-part branch (`shg._magnetic` is False), which is
@@ -362,7 +362,18 @@ Hall part is relative to its own largest element. One run each on this workstati
 | bcc Nb, `Nb.rel-pbe-nc-sg15`, 30 Ry, no moment, smeared, 4x4x4 (`sts_spinor.py nb`, `sts-nb.log`) | 96 (48) | 8 of 64 | STS, charge (`nbnd = 22`) | **1.1e-9** | the tip alone **0.93**; the first half of the images 1.3e-9 (a null on this cell) |
 | trigonal Se, `Se.rel-pbe-nc-sg15`, 20 Ry, no moment, 3x3x3 (`sts_spinor.py se`, `sts-se.log`) | 12 (6) | 7 of 27 | STS, charge (`nbnd = 30`) | **3.2e-8** | the tip alone **0.74**; the first half of the images 0.49 |
 
-PAW at 75/480 Ry: Triton job 21885313, pending.
+**PAW at the file's own 75/480 Ry**, Triton job 21885313 (batch-csl, 8 CPUs, 10 min 11 s, peak
+3.7 GB; `paw.sbatch` at 091af8c8, log `paw-75-480.log`): tetragonal Ni, unshifted 4x4x3, where
+`kz = 1/3` makes the dropped control non-null along [110].
+
+| moment | group (anti-unitary) | frequency route: `sigma`, Hall | curvature route | controls |
+|---|---|---|---|---|
+| z (13 SCF iterations, E -429.1263597 Ry, m 0.8615) | 16 (8) | 1.1e-8, Hall 1.1e-6 (Re 7.4e-7, Im 1.0e-6 at w > 0.1 Ry) | 2.4e-6 | as unitary: Hall **1.000**; uncompleted 0.61; dropped 5.3e-8 (a null along z, as expected) |
+| [110] (14 iterations, E -429.1264014 Ry) | 8 (4) | 2.1e-8, Hall 4.3e-7 | 5.1e-7; Hall conductivity 496.9813 against 496.9815 S/cm | as unitary: Hall **1.000**; uncompleted 0.44; dropped **0.21** |
+
+So PAW on a magnetic wedge is measured at the converged cutoff, and the admission above is now a
+measurement for the conductivity. The other consumers rest on the same per-k transformation law and
+were not run on PAW.
 
 The 40/320 Ry label of the PAW row is the one the verifier's commit (66736963) and its
 `paw.sbatch` give for `paw-smoke.log`. A second PAW run, 2x2x2 (`paw-becsum.log`, 6 of 8 points,
