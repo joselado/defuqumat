@@ -868,9 +868,14 @@ so its size moves by a few per cent with the mesh and its sign does not.
     because here $\psi(\mathbf r)$ is sampled and squared at the tip. On a
     symmetry-reduced k-mesh the spectrum at each tip point is averaged over the
     images of the point under the symmetry operations, so it is the same as on
-    the full mesh. A reduced k-mesh still gives an error for a magnetic run, for
-    `nspin = 2` and for a spinor, which have not been checked, and for a shifted
-    mesh, which the group does not map onto itself. There you pass `grid`, which
+    the full mesh. This also works for a spinor run with a moment. There some
+    operations reverse the moment and come with time reversal, so they are
+    taken as well, and the three magnetization channels are turned back as an
+    axial vector before the average. We checked this on fcc nickel, where the
+    charge and the magnetization agree with the full mesh to $10^{-6}$ of their
+    size. A reduced k-mesh still gives an error for `nspin = 2` and for a spinor
+    without a moment, which have not been checked, and for a shifted mesh, which
+    the group does not map onto itself. There you pass `grid`, which
     builds the full mesh, or run with `nosym`. A tip inside the augmentation
     sphere of an ultrasoft or PAW atom gives an error, because there the
     pseudo-wavefunction is not the true one. So the tip has to be farther from

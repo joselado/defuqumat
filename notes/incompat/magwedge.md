@@ -154,4 +154,37 @@ The SHG number is the second arm of the change described for AlAs, on a norm-con
 dataset and a group with a threefold axis: the old real part per k-point is 7.5 per cent off
 here, where the magnetic part is the field's small correction to a large tensor.
 
-PENDING: STS, collinear.
+## The tunnelling spectrum, with its spin channels
+
+`run_sts` on the nickel cell of the conductivity (moment along z, 13 of 64 points, `nspin_mag =
+4`), a 6x6 plane at crystal height 0.35 along the third lattice vector, three energies at
+`E_F - 0.04`, `E_F`, `E_F + 0.04` Ry, the width the run's own `degauss`, `nbnd = 24`. The wedge
+arm passes `kpoints=system.kpoints`, the whole arm `grid=(4, 4, 4)`, both re-solving their bands
+at `conv_thr = 1e-12`. Harness `notes/incompat/magwedge-harness/sts.py ni-z`, log
+`sts-ni-z.log`, one run. Each channel against the whole grid, relative to its own largest value:
+
+| channel | largest value | wedge against whole grid |
+|---|---|---|
+| charge `n` (and `values`) | 0.491 | **2.5e-9** |
+| `m_x` | 1.8e-3 | **9.8e-7** |
+| `m_y` | 1.8e-3 | **8.8e-7** |
+| `m_z` | 0.203 | **5.6e-9** |
+
+The transverse channels are about 1e-2 of `m_z` at these tip points (spin-orbit coupling tilts
+the local spin away from the moment), and their error in absolute terms, 1.7e-9, is the same as
+the charge's, so they are at the floor too.
+
+**Two changes, each with its control.** The tip images were those of the unitary half of the
+group (`keep = ~antiunitary`); on a magnetic group that drops eight of the sixteen spatial
+operations, and the charge alone is then **6.5e-2** off. `_tip_orbit` now takes each spatial
+operation once (`_spatial_operations`), which is the unitary half again on a non-magnetic group.
+And the magnetization read at the image `g(r)` is `d_g R_g m(r)` of the image state, so it is
+turned back by `d_g R_g^T` with `d_g = det(R_g) (-1)^t_rev` (`_turned_back`). Not turning it back
+leaves `m_x` and `m_y` off by 2.8 and 5.2; turning by `R` instead of `R^T` by 2.4 and 1.6;
+leaving out the time-reversal sign by 2.2, 2.1, and `m_z` by **1.09**. `m_z` itself does not
+see `R` against `R^T` here, since every operation of `4/mm'm'` keeps the z axis, so the `R^T`
+choice is fixed by the transverse channels.
+
+## Collinear `nspin = 2`
+
+PENDING.
