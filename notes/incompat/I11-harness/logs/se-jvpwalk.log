@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 3520745 22:28:02 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a97cfa8ae53eba6c0 notes/incompat/magwedge-fix/mutdriver.py notes/incompat/magwedge-fix/mutations-extra.log files=tests/unit/test_magnetic_wedge_wiring.py sts-orbit,sts-turn-unitary files=tests/unit/test_stm_constant_current.py:tests/unit/test_gamma_basis.py:tests/regression/test_wedge_completion.py none)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-56.673319219789 in 19.9 s
+se-jvpwalk: strain response walked=True converged=True iterations=23 last |ddv|^2=2.80e-25 in 678.1 s
+se-jvpwalk: elastic walked=True in 21.1 s; C11 = 95.92838683706 GPa
+se-jvpwalk: C_1111 C_1212 C_3333 (Ry/bohr^3) = 6.5210792059e-03 2.0551057947e-03 1.0518081309e-02
+se walked against whole-k: C_ijkl 1.69e-13, drho 5.50e-16, deig 9.37e-16
