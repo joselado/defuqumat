@@ -164,6 +164,27 @@ def test_the_orbitals_are_averaged_and_not_renormalised(name):
         sum(o.occupation for o in raw.orbitals))
 
 
+def test_which_orbitals_count_is_pw_x_s_stale_oc():
+    """``average_pp`` leaves ``oc`` at its old index; only its sign is read.
+
+    ``pw.x``'s merged orbital ``n`` keeps the file's ``oc(n)``, so whether it
+    counts as an atomic wavefunction (``oc >= 0``) is decided by the *file's*
+    orbital ``n``. With two of nickel's orbitals flagged unbound, ``pw.x``
+    keeps the merged 3s, 3p and 4s and drops the 3d; this code keeps the same
+    three, and the sizes are the shells' own where they can be.
+    """
+    raw = read_upf(PSEUDO / "Ni.rel-pbe-nc-dojo.UPF")
+    orbitals = list(raw.orbitals)  # 3s, 3p(3/2), 3p(1/2), 3d(5/2), 3d(3/2), 4s
+    orbitals[2] = dataclasses.replace(orbitals[2], occupation=-1.0)
+    orbitals[5] = dataclasses.replace(orbitals[5], occupation=-1.0)
+    flagged = dataclasses.replace(raw, orbitals=tuple(orbitals))
+    stale = [o.occupation for o in orbitals[:4]]  # pw.x's oc(1:nwfc) after the merge
+    averaged = average_pp(flagged)
+    assert [o.l for o in averaged.orbitals] == [0, 1, 2, 0]
+    assert [o.occupation >= 0.0 for o in averaged.orbitals] == [s >= 0.0 for s in stale]
+    assert [o.occupation for o in averaged.orbitals] == [2.0, 0.0, -1.0, 0.0]
+
+
 def test_the_projection_columns_are_the_ones_projwfc_x_builds():
     """``natomwfc`` of nickel: 10 collinear and 20 spinor columns, as ``projwfc.x``.
 

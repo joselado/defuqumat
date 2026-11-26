@@ -44,11 +44,13 @@ Three things ``average_pp`` leaves alone, and what is done with them here:
   at their *old* positions in ``pw.x``: after the merge, orbital ``n`` carries
   the occupation and the label of the file's orbital ``n``, which on
   ``Ni.rel-pbe-nc-dojo`` gives the ``3d`` shell the ``3p`` label and the ``4s``
-  the ``3d`` one. In ``pw.x`` only the sign of ``oc`` is read outside DFT+U,
-  and DFT+U is refused with this transform, so here the merged orbital carries
-  the **sum** of the pair's occupations and its own label. Every orbital of the
-  committed relativistic datasets has ``oc >= 0``, so the sign test, which is
-  the one thing that could change a calculation, agrees with ``pw.x`` on them;
+  the ``3d`` one. In ``pw.x`` only the sign of ``oc`` is read outside DFT+U
+  (``oc >= 0`` makes an atomic wavefunction and a ``projwfc.x`` column), and
+  DFT+U is refused with this transform. So here the merged orbital carries its
+  own label, the **sum** of the pair's occupations as its size, and the sign
+  of ``pw.x``'s stale ``oc(n)`` (:func:`_shell_occupation`), which keeps every
+  count equal to ``pw.x``'s. Every orbital of the committed relativistic
+  datasets has ``oc >= 0``, where this is simply the sum;
 * ``kbeta``, each projector's own cutoff, is not updated; ``kkbeta``, the one
   the form factors integrate to, cannot change, since every old projector
   enters exactly one new one. Here the merged projector takes the larger of its
@@ -202,6 +204,24 @@ def _average_projectors(pseudo: Pseudopotential):
     return tuple(merged), np.diag(diagonal)
 
 
+def _shell_occupation(own: float, stale: float) -> float:
+    """The merged orbital's occupation: its own size, ``pw.x``'s sign.
+
+    ``average_pp`` leaves ``oc`` where it was, so ``pw.x``'s orbital ``nb``
+    after the merge carries the file's ``oc(nb)`` (``stale``), whatever orbital
+    now sits there. Outside DFT+U, which is refused with this transform, only
+    its sign is ever read: ``oc >= 0`` is what counts an atomic wavefunction in
+    ``n_atom_wfc`` and what makes a column of ``projwfc.x``. So the sign is
+    taken from ``stale``, which keeps every such count equal to ``pw.x``'s, and
+    the size is the shell's own (``own``, the pair's sum), which is the only
+    number a reader of the field could want. On every orbital of the committed
+    files both are positive and the result is ``own``.
+    """
+    if stale < 0.0:
+        return stale
+    return max(own, 0.0)
+
+
 def _average_orbitals(pseudo: Pseudopotential):
     """``average_pp.f90``'s ``chi`` half: the merged atomic orbitals."""
     orbitals = pseudo.orbitals
@@ -210,28 +230,27 @@ def _average_orbitals(pseudo: Pseudopotential):
     path = pseudo.path or pseudo.element
     merged: list[AtomicOrbital] = []
     nbe = 0
-    for _ in range(_kept(orbitals)):
+    for nb in range(_kept(orbitals)):
         first = orbitals[nbe]
+        stale = orbitals[nb].occupation  # pw.x's oc(nb) after the merge
         l = first.l
         if l != 0:
             ind, ind1 = _pair(orbitals, nbe, "chi", path)
             upper, lower = orbitals[ind], orbitals[ind1]
             chi = ((l + 1.0) * np.asarray(upper.chi)
                    + l * np.asarray(lower.chi)) / (2.0 * l + 1.0)
-            # ``oc`` is not touched by ``average_pp`` (see the module
-            # docstring); the shell's occupation is the pair's sum, and an
-            # orbital the reader flagged as not one (``oc < 0``) keeps the flag.
             if upper.occupation >= 0.0 and lower.occupation >= 0.0:
-                occupation = upper.occupation + lower.occupation
+                own = upper.occupation + lower.occupation
             else:
-                occupation = min(upper.occupation, lower.occupation)
+                own = min(upper.occupation, lower.occupation)
             merged.append(AtomicOrbital(
-                l=l, occupation=occupation, chi=chi,
+                l=l, occupation=_shell_occupation(own, stale), chi=chi,
                 label=upper.label or lower.label,
             ))
             nbe += 1
         else:
-            merged.append(replace(first, j=None))
+            merged.append(replace(
+                first, j=None, occupation=_shell_occupation(first.occupation, stale)))
         nbe += 1
     return tuple(merged)
 
@@ -330,4 +349,8 @@ def datasets_for_run(system, pseudos, *, refuse: bool = True) -> tuple:
             prepared.append(source)
             continue
         prepared.append(average_pp(source))
+    # The caller's own tuple when nothing changed, so that a tuple shared
+    # between calculators stays one object (``Calculator._derived``).
+    if isinstance(pseudos, tuple) and all(a is b for a, b in zip(prepared, pseudos)):
+        return pseudos
     return tuple(prepared)
