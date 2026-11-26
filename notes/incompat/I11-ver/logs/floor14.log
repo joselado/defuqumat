@@ -1,0 +1,8 @@
+[py1] waiting for the python lock (held by: 3594529 01:40:10 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/relax.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+  scf: converged=True E=-15.61435462817629 iterations=9 in 2.9 s
+floor14 si start=0.5 conv_thr=1e-12: ratio 1.000e-07 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True E=-15.61435462817642 iterations=10 in 0.4 s
+floor14 si start=0.5 conv_thr=1e-13: ratio 2.769e-08 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True E=-15.61435462817643 iterations=11 in 0.4 s
+floor14 si start=0.5 conv_thr=1e-14: ratio 1.978e-08 -> guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
