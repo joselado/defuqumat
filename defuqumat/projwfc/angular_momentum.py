@@ -271,7 +271,10 @@ def angular_momenta(
     _refuse_what_is_not_written(calculation)
 
     system = calculation.system
-    channels = projection_channels(calculation.pseudos, system.structure)
+    channels = projection_channels(
+        calculation.pseudos, system.structure,
+        lspinorb=bool(getattr(system, "lspinorb", False)),
+    )
     if not channels:
         raise ValueError(
             "none of the pseudopotentials carries an atomic orbital to project "

@@ -144,10 +144,14 @@ def projection_channels(
     channels: list[AtomicChannel] = []
     for atom, species in enumerate(structure.types):
         pseudo = pseudos[species]
-        # A collinear run has no lspinorb, so a j-resolved dataset here is the
-        # file's, handed in past the average (verification of I123, finding 5):
-        # it would give 2 (2l+1) labels per j shell where projwfc.x gives 2l+1.
-        _refuse_a_j_resolved_dataset(pseudo)
+        # Without lspinorb a j-resolved dataset here is the file's, handed in
+        # past the average (verification of I123, finding 5): it would give
+        # 2 (2l+1) labels per j shell where projwfc.x gives 2l+1. With lspinorb
+        # this branch is the per-PP_CHI table of a spinor run's angular momenta
+        # and anisotropy projection (angular_momentum.py, anisotropy.py), which
+        # is built on the j-resolved shells on purpose.
+        if not lspinorb:
+            _refuse_a_j_resolved_dataset(pseudo)
         counters = [1, 2, 3, 4]  # fill_nlmchi's nn: the guessed principal number
         for orbital_index, orbital in enumerate(pseudo.orbitals, start=1):
             if orbital.occupation < 0.0:
