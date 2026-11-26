@@ -1,4 +1,4 @@
-[py1] waiting for the python lock (held by: 3564271 00:23:09 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/zero_move.py scalar-lda)
+[py1] waiting for the python lock (held by: 3564271 00:23:09 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u <scratch>/i3/zero_move.py scalar-lda)
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
   scf: converged=True E=-56.67331921978961 iterations=13 in 10.3 s
   response: converged=True passes=23 last |ddv|^2=2.547e-25 in 462.8 s

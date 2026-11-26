@@ -1,4 +1,4 @@
-[py1] waiting for the python lock (held by: 3554753 23:55:47 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u notes/incompat/I3-debug/harness.py soc-lda both /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/smoke-soclda-12b.json --ecut 12,96 --tr2 1e-8 --h 0.01 --dirs z,x)
+[py1] waiting for the python lock (held by: 3554753 23:55:47 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u notes/incompat/I3-debug/harness.py soc-lda both <scratch>/i3/smoke-soclda-12b.json --ecut 12,96 --tr2 1e-8 --h 0.01 --dirs z,x)
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
   scf: converged=True E=-3.15261848871024 iterations=9 in 7.6 s
   channel 0: 2 occupied, smallest gap at the cut 0.1089 Ry

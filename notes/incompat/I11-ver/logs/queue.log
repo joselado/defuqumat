@@ -6,7 +6,7 @@
 23:36:51 o2: rc=0
 23:44:00 front: rc=0
 23:55:47 I11_TR2=1e-28 se tight: rc=0
-23:55:47 VER_ROOT=/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/old853 DEFUQUMAT_CACHE_DIR=/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/cache-old se old: rc=1
+23:55:47 VER_ROOT=<scratch>/strainver/old853 DEFUQUMAT_CACHE_DIR=<scratch>/strainver/cache-old se old: rc=1
 23:55:47 queue done
 00:08:07 h3: rc=0
 00:23:09 pawhist: rc=0
@@ -20,3 +20,5 @@
 01:43:51 floor14: rc=0
 01:46:30 h3sym: rc=0
 01:46:30 queue done
+01:50:26 spinorc11: rc=1
+01:50:26 queue done

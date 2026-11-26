@@ -1,4 +1,4 @@
-[py1] waiting for the python lock (held by: 3539860 23:01:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/I17mag/run_cell.py ni-soc-111-nosym /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/I17mag/npz)
+[py1] waiting for the python lock (held by: 3539860 23:01:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 <scratch>/I17mag/run_cell.py ni-soc-111-nosym <scratch>/I17mag/npz)
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
 floor: MAGNETIZATION_TOLERANCE = 1e-08
   scf: converged=True E=-15.61435461488903 iterations=5 in 2.9 s
