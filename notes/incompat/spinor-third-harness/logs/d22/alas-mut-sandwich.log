@@ -1,0 +1,8 @@
+# slot 4 cpu 5 d22-0161 2026-11-27 18:37:24 in /l/ladovj1/w-spinor-third-e/.: /l/ladovj1/w-spinor-third-e/notes/incompat/spinor-third-harness/soc.py alas base
+defuqumat from /l/ladovj1/w-spinor-third-e/defuqumat/__init__.py
+route walk ({'memory_mode': 'memory', 'k_batch': 1}), conv_thr 1e-13
+alas-base-mut-sandwich-piezo+piezoz: SCF E = -25.413121013734 Ry in 13 s
+alas-base-mut-sandwich-piezo+piezoz: eps diag [40.43182317 40.43182239 40.43182287]
+alas-base-mut-sandwich-piezo+piezoz: piezo max = 2.5099993893e-02 in 79 s
+alas-base-mut-sandwich-piezo+piezoz: piezoz max = 2.5733275800e-02 in 185 s
+# exit 0 after 349 s

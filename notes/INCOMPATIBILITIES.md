@@ -69,6 +69,7 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 - QE/Elk: neither.
 - Partial, 2026-10-16: not merged (record only, `incompat/strain`); see `notes/incompat/I11.md`.
 - Partial, 2026-11-27 (P191, branch `nc-compat`): the strain response and `C_ijkl` of a nonmagnetic spinor, with and without SOC, re-landed: equal to `nspin = 1` to 1e-13 on silicon (also with the spin frame turned by a global SU(2), and on a 48-operation wedge), Se with SOC against a five-point difference 2.0e-8 at `conv_thr` 1e-12 (4.8e-9 at 1e-14, the SCF stop sets it). A smeared spinor is refused by name; electrostriction and piezo still refuse.
+- Partial, 2026-11-27 (P202, branch `spinor-third`): the electrostriction and the piezoelectric tensor of a nonmagnetic spinor lifted (`notes/incompat/spinor-third.md`). Without SOC equal to `nspin = 1` on one ground state (3.2e-10 and 6.2e-11 on NC AlAs, whole and walked; piezo also ultrasoft 7.5e-11 and PAW 4.7e-11); with SOC on Se against differences over strained cells, 3.2e-5 to 7.7e-5 on `d(eps)/dx` and 3.8e-5 to 4.9e-5 on the piezo, `soc_scale = 0` 3e-3 to 2e-2 away. The differentiated piezo of a spinor is symmetrised in its strain pair (6.3e-4 on Se before). Still refused: the strain response, `C_ijkl` and the electrostriction of an ultrasoft or PAW spinor; a magnetization; a fully relativistic PAW dataset; a spinor metal.
 
 ### I16. Collinear DFT+U x a group with time-reversed operations (`t_rev`)
 
@@ -533,6 +534,7 @@ Only identities remain; the entry names the one available.
 - Missing: the assembly with a spin axis or two components; for LSDA the third derivative of `E_xc^LSDA` (HOLES #19).
 - Check: a finite difference of the dielectric tensor over displaced cells (validated for the nonmagnetic spinor and LSDA insulators).
 - QE/Elk: QE refuses: `phq_readin.f90:817-818` (`lraman` with `noncolin`), `PHonon/PH/raman.f90:28` (spin-polarized), `phq_readin.f90:775` (U).
+- Partial, 2026-11-27 (P202, branch `spinor-third`): the spinor without a magnetization lifted, on the whole-k route. Without SOC equal to `nspin = 1` on one ground state (NC 7.0e-11, ultrasoft 2.2e-14, PAW 4.9e-11); with SOC against a difference of the spinor `epsilon` over displaced cells, extrapolated: Se (NC) 1.7e-5 and 5.7e-6, AlAs (fully relativistic ultrasoft) 4.1e-6 and 1.1e-6. Still refused: a magnetization, a fully relativistic PAW dataset, `nspin = 2`, DFT+U.
 
 ### I134. Any Sternheimer response x constrained `tot_magnetization` with a smearing
 

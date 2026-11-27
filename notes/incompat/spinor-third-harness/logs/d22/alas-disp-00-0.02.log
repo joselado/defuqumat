@@ -1,0 +1,6 @@
+# slot 2 cpu 8 d22-0161 2026-11-27 18:08:20 in /l/ladovj1/w-spinor-third-c/.: /l/ladovj1/w-spinor-third-c/notes/incompat/spinor-third-harness/soc.py alas disp 0 0 0.02
+defuqumat from /l/ladovj1/w-spinor-third-c/defuqumat/__init__.py
+route whole ({'memory_mode': 'speed'}), conv_thr 1e-13
+alas-disp-00-0.02 plus: E = -25.413076516833, eps diag [40.44515194 40.4433457  40.44334562] in 95 s
+alas-disp-00-0.02 minus: E = -25.413076516833, eps diag [40.44515354 40.44334709 40.44334711] in 86 s
+# exit 0 after 184 s

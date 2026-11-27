@@ -1,0 +1,11 @@
+# slot 4 cpu 5 d22-0161 2026-11-27 18:43:33 in /l/ladovj1/w-spinor-third-g/.: /l/ladovj1/w-spinor-third-g/notes/incompat/spinor-third-harness/identity.py alas-piezo-tiny piezo walk --tag=alas-us-tightscf
+defuqumat from /l/ladovj1/w-spinor-third-g/defuqumat/__init__.py
+nk = 8 (scalar), 8 (spinor), wedge = False
+[walk] streams: one True, spinor True; density of the two SCFs 2.91e-07
+[walk] becsum of the two SCFs 2.46e-07, shapes [(1, 1, 18, 18), (1, 1, 8, 8)] against [(1, 1, 18, 18), (1, 1, 8, 8)]
+[one/walk] piezo: max = 2.575958144404e-02 in 21 s
+[spinor-embedded/walk] piezo: max = 2.575958144515e-02 in 23 s
+    piezo spinor-embedded/walk against one/walk: 7.474e-11
+[spinor-turned/walk] piezo: max = 2.575958144515e-02 in 18 s
+    piezo spinor-turned/walk against one/walk: 7.476e-11
+# exit 0 after 73 s

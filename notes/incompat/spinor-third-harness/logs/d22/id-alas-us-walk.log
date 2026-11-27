@@ -1,0 +1,19 @@
+# slot 0 cpu 4 d22-0161 2026-11-27 18:31:03 in /l/ladovj1/w-spinor-third-b/.: /l/ladovj1/w-spinor-third-b/notes/incompat/spinor-third-harness/identity.py alas-piezo-tiny piezo,raman walk --control --tag=alas-us-walk
+defuqumat from /l/ladovj1/w-spinor-third-b/defuqumat/__init__.py
+[walk] streams: one True, spinor True; density of the two SCFs 4.34e-07
+[walk] becsum of the two SCFs 5.30e-07, shapes [(1, 1, 18, 18), (1, 1, 8, 8)] against [(1, 1, 18, 18), (1, 1, 8, 8)]
+[one/walk] piezo: max = 2.575960004544e-02 in 67 s
+[spinor-embedded/walk] piezo: max = 2.575960019188e-02 in 58 s
+    piezo spinor-embedded/walk against one/walk: 6.242e-09
+[spinor-turned/walk] piezo: max = 2.575960011931e-02 in 18 s
+    piezo spinor-turned/walk against one/walk: 3.146e-09
+[spinor-halved/walk] piezo: max = 1.492204582619e-02 in 15 s
+    CONTROL piezo spinor with halved occupations against one/walk: 4.207e-01
+[one/walk] raman: max = 3.540707221641e+01 in 78 s
+[spinor-embedded/walk] raman: max = 3.540707221590e+01 in 208 s
+    raman spinor-embedded/walk against one/walk: 5.747e-11
+[spinor-turned/walk] raman: max = 3.540707220113e+01 in 123 s
+    raman spinor-turned/walk against one/walk: 1.330e-09
+[spinor-halved/walk] raman: max = 2.065592926111e+01 in 104 s
+    CONTROL raman spinor with halved occupations against one/walk: 4.400e-01
+# exit 0 after 700 s

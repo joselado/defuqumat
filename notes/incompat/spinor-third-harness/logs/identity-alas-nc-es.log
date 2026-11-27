@@ -1,0 +1,37 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.63e-07
+[one/whole] esel: max = 1.024246545485e+03 in 64 s
+[spinor-embedded/whole] esel: max = 1.024246545482e+03 in 78 s
+    esel spinor-embedded/whole against one/whole: 3.830e-10
+[spinor-turned/whole] esel: max = 1.024246545482e+03 in 53 s
+    esel spinor-turned/whole against one/whole: 3.830e-10
+[spinor-halved/whole] esel: max = 2.040235929119e+03 in 44 s
+    CONTROL esel spinor with halved occupations against one/whole: 2.926e+00
+[one/whole] piezo: max = 2.254952175923e-02 in 14 s
+[spinor-embedded/whole] piezo: max = 2.254952175783e-02 in 15 s
+    piezo spinor-embedded/whole against one/whole: 6.202e-11
+[spinor-turned/whole] piezo: max = 2.254952175783e-02 in 14 s
+    piezo spinor-turned/whole against one/whole: 6.202e-11
+[spinor-halved/whole] piezo: max = 1.338233226614e-02 in 12 s
+    CONTROL piezo spinor with halved occupations against one/whole: 4.065e-01
+[walk] streams: one True, spinor True; density of the two SCFs 2.63e-07
+[one/walk] esel: max = 1.024246545485e+03 in 36 s
+[spinor-embedded/walk] esel: max = 1.024246545482e+03 in 58 s
+    esel spinor-embedded/walk against one/walk: 3.833e-10
+[spinor-turned/walk] esel: max = 1.024246545482e+03 in 51 s
+    esel spinor-turned/walk against one/walk: 3.833e-10
+[spinor-halved/walk] esel: max = 2.040235929119e+03 in 43 s
+    CONTROL esel spinor with halved occupations against one/walk: 2.926e+00
+[one/walk] piezo: max = 2.254952175923e-02 in 8 s
+[spinor-embedded/walk] piezo: max = 2.254952175783e-02 in 15 s
+    piezo spinor-embedded/walk against one/walk: 6.202e-11
+[spinor-turned/walk] piezo: max = 2.254952175783e-02 in 14 s
+    piezo spinor-turned/walk against one/walk: 6.202e-11
+[spinor-halved/walk] piezo: max = 1.338233226614e-02 in 12 s
+    CONTROL piezo spinor with halved occupations against one/walk: 4.065e-01
+esel one: walk against whole 4.044e-13
+esel embedded: walk against whole 1.042e-13
+esel turned: walk against whole 3.814e-14
+piezo one: walk against whole 1.613e-14
+piezo embedded: walk against whole 4.222e-15
+piezo turned: walk against whole 3.539e-15

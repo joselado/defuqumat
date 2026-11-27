@@ -85,7 +85,9 @@ equation and no eigenvalue whose crossing of one is the mode. Nothing in
 response of which the transverse block computed here is the collinear corner.
 
 **10. Raman tensors, QE (✓).** `ph.x` refuses a gradient-corrected functional
-here (`phq_setup.f90`), where this does not.
+here (`phq_setup.f90`), where this does not. `ph.x` also gives an error for a
+noncollinear or spin-orbit run and for ultrasoft and PAW datasets
+(`phq_readin.f90`), and this code computes these cases.
 
 **11. LO-TO splitting and the static dielectric constant, Elk (✓).** Elk adds
 the same non-analytic term (`dynqnat.f90`, under `tphnat`) and computes Born
