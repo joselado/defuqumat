@@ -965,6 +965,53 @@ def test_the_band_projections_of_a_symmetric_magnet_are_its_states_projections(
                              calculation=calc, spin_axis="local")
 
 
+def test_a_hand_built_wedge_of_a_magnet_is_refused_where_it_is_summed():
+    """The PDOS along a transverse axis of a symmetric non-spiral magnet needs the whole mesh.
+
+    The zigzag chain with two species turned apart (``angle1`` 60 and 120): its
+    magnetic group is ``{E, T m_y}``, and the automatic ``2 1 4 1 0 1`` grid
+    keeps 4 of 8 points with equal weights. Given as an explicit list, that
+    wedge is not seen by ``is_reduced``, and a raw sum along ``y`` was wrong
+    by 9.8e-4 in ``s_y`` per orbital against 1e-9 on the whole grid (measured,
+    by the second review of P203). ``project_states`` refuses it; along ``z``
+    and on the whole grid under ``nosym`` it runs. Random states, no SCF.
+    """
+    import equinox as eqx
+
+    from defuqumat.system.kpoints import for_spin, is_reduced
+    from defuqumat.workflows.pdos import project_states
+
+    text = (_zigzag_text(spiral=False, grid="2 1 4")
+            .replace("nat = 2, ntyp = 1", "nat = 2, ntyp = 2")
+            .replace("    starting_magnetization(1) = 0.6\n",
+                     "    starting_magnetization(1) = 0.6\n    starting_magnetization(2) = 0.6\n")
+            .replace("    angle1(1) = 60.0\n", "    angle1(1) = 60.0\n    angle1(2) = 120.0\n")
+            .replace(" H  1.008  H.pz-vbc.UPF", " H1  1.008  H.pz-vbc.UPF\n H2  1.008  H.pz-vbc.UPF")
+            .replace(" H  0.06 0.0 0.0\n H -0.06 0.0 0.5", " H1  0.06 0.0 0.0\n H2 -0.06 0.0 0.5")
+            .replace(" 2 1 4 0 0 0", " 2 1 4 1 0 1"))
+    auto = _calculation_from(text)
+    assert auto.use_symmetry and auto.system.kpoints.nk == 4
+    cell = auto.system.cell
+    points = np.asarray(auto.system.kpoints.crystal(cell))
+    listed = for_spin(KPoints.from_crystal(points, np.ones(len(points)), cell),
+                      auto.system.nspin)
+    wedge = Calculation(eqx.tree_at(lambda s: s.kpoints, auto.system, listed), auto.pseudos)
+    assert wedge.use_symmetry and wedge.system.kpoints.grid is None
+    assert not is_reduced(wedge.system.kpoints)  # the hole the guard closes
+    options = dict(scheme="gaussian", degauss=0.02)
+    psi, eig, wg = _random_pdos_inputs(wedge)
+    for symmetrize in (False, True):
+        with pytest.raises(NotImplementedError, match="needs a k-set known to be the whole"):
+            project_states(wedge, psi, eig, wg, symmetrize=symmetrize,
+                           spin_axis=(0.0, 1.0, 0.0), **options)
+    assert project_states(wedge, psi, eig, wg, spin_axis="z", **options).spin_axis == "z"
+    whole = _calculation_from(text.replace(
+        "    noncolin = .true.", "    noncolin = .true.\n    nosym = .true."))
+    psi, eig, wg = _random_pdos_inputs(whole)
+    along_y = project_states(whole, psi, eig, wg, spin_axis=(0.0, 1.0, 0.0), **options)
+    assert along_y.spin_axis == "vector"
+
+
 def _multiplet_sums(eigenvalues, weights, like, tol=1e-6):
     """``weights`` ``(nk, nproj, nbnd)`` summed over each degenerate multiplet
     of ``eigenvalues`` and spread back over its members (rule D4), checked to

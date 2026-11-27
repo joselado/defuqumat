@@ -53,7 +53,7 @@ from defuqumat.pseudo.upf import Pseudopotential
 from defuqumat.scf.driver import Calculation
 from defuqumat.scf.tetrahedra import build_tetrahedra, folded_grid, tetrahedron_kind
 from defuqumat.system.builder import System
-from defuqumat.system.kpoints import KPoints
+from defuqumat.system.kpoints import KPoints, covers_a_whole_grid, is_reduced
 from defuqumat.units import RY_TO_EV
 from defuqumat.workflows.dos import (
     DEFAULT_DELTA_E,
@@ -864,6 +864,28 @@ def project_states(
         if default is not None:
             axes = np.tile([0.0, 0.0, 1.0], (system.structure.nat, 1))
     else:
+        kset = system.kpoints
+        whole = not is_reduced(kset) and (
+            kset.grid is not None or covers_a_whole_grid(kset, system.cell))
+        if not calculation.spiral and calculation.use_symmetry and not whole:
+            # The components of each state are exact, but this sums them with
+            # the k-weights, and on a wedge the sum needs the group average
+            # that ``atomic_projections`` refuses (V8). Read here rather than
+            # there, because a band path is also an explicit list that covers
+            # no whole grid, and its states are read one by one. Measured on
+            # a zigzag magnet with the group {E, T m_y}, its 4-of-8 wedge
+            # given as an explicit list of equal weights (which
+            # ``is_reduced`` does not see): s_y per orbital -9.8e-4 against
+            # 1e-9 on the whole grid.
+            raise NotImplementedError(
+                "a PDOS along an axis other than z of a noncollinear run that "
+                "is not a spin spiral, with symmetry, needs a k-set known to be "
+                "the whole mesh: this one is reduced or an explicit list that "
+                "covers no whole grid, and the group average of the transverse "
+                "spin under a magnetic group with time-reversed operations is "
+                "not checked. Run with nosym = .true. on an automatic grid, or "
+                "use spin_axis='z'"
+            )
         components = atomic_projections(
             calculation, wavefunctions, kind=projectors, symmetrize=symmetrize,
             components="spin",
