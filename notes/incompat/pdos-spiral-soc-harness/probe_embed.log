@@ -1,0 +1,35 @@
+# probe_embed.py, three runs on this workstation, 2026-11-27, branch worktree-agent-affdfc5f69980062b at b33b91b1.
+# Each block is the tail of one run (py1.sh, one Python at a time). No SCF: five random states per k-point.
+
+## h2-chain-spiral.in against h2-chain-4cell.in (norm-conserving, H.pz-vbc, 1s)
+nk 4 npwx 904 N 4 q [0.   0.   0.25] ultrasoft False kind ortho-atomic
+the halves the splice drops: 9.608691918988318e-17 1.317932840421794e-16
+embedded norms off one by: 2.220446049250313e-16
+largest |c|^2: 4.583e-03
+diagonal blocks, N |c_sc|^2 - |c_spiral|^2: 2.602e-17
+cross block conj(c_up) c_dn, supercell cell R against spiral * exp(-i q.R): 1.883e-17
+  the other sense, exp(+i q.R) (guard): 3.090e-03
+  unturned (guard): 3.090e-03
+sum over columns of |c|^2, spiral: 0.002467019720960895  supercell: 0.002467019720960895
+
+## o2-chain-spiral-us.in against o2-chain-4cell-us.in (ultrasoft, O.pz-rrkjus, 2s and 2p)
+nk 4 npwx 904 N 4 q [0.   0.   0.25] ultrasoft True kind ortho-atomic
+the halves the splice drops: 9.718204330226324e-17 9.788771254777501e-17
+embedded norms off one by: 2.220446049250313e-16
+largest |c|^2: 4.532e-03
+diagonal blocks, N |c_sc|^2 - |c_spiral|^2: 1.366e-16
+cross block conj(c_up) c_dn, supercell cell R against spiral * exp(-i q.R): 1.186e-16
+  the other sense, exp(+i q.R) (guard): 6.934e-03
+  unturned (guard): 6.934e-03
+sum over columns of |c|^2, spiral: 0.012472984333650891  supercell: 0.01247298433365093
+
+## the same pair with O.pz-rrkjus.UPF replaced by O.pz-kjpaw.UPF (PAW)
+nk 4 npwx 904 N 4 q [0.   0.   0.25] ultrasoft True kind ortho-atomic
+the halves the splice drops: 9.473481144713398e-17 1.1120005444888218e-16
+embedded norms off one by: 2.220446049250313e-16
+largest |c|^2: 4.510e-03
+diagonal blocks, N |c_sc|^2 - |c_spiral|^2: 1.405e-16
+cross block conj(c_up) c_dn, supercell cell R against spiral * exp(-i q.R): 1.233e-16
+  the other sense, exp(+i q.R) (guard): 6.718e-03
+  unturned (guard): 6.718e-03
+sum over columns of |c|^2, spiral: 0.012163757210826619  supercell: 0.012163757210826647
