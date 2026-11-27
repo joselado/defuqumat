@@ -74,7 +74,7 @@ that order (section 7).
 So for spin-orbit coupling one refusal is lifted (O16), two gaps are closed (O3, O4), and
 O6, O8, O9, O10 and O11 stay with the reason given. O6 and O9 have a reason that says
 "not checked", not a measured one. They are a spinor overlap and a spinor trial function,
-each a phase of its own, and they are put to the coordinator in section 4 D10.
+each a phase of its own, and they are put to the user in section 12, question 4.
 
 ### 1.3 Stale text found by the sweep
 
@@ -428,7 +428,10 @@ its text, and record it.
 
 `defuqumat/workflows/pdos.py`: nothing. `split_spin_columns` already takes up/down labels.
 
-Acceptance (fast, section 7): F1, F2, F3, F6, F8, F9.
+Acceptance (fast, section 7): the stage 1 part of F1 (the diagonal blocks through
+`components="weights"`, with the `S = 1` and other-sphere arms), F2, F3, F6, F9. The
+cross block of F1 with its two turn arms, and F8, need `components="spin"` and gate
+stage 3.
 
 ### Stage 2. The wedge, diagonal blocks
 
@@ -500,8 +503,8 @@ Under `nosym` it is the same code with no phase. With symmetry the table is toda
 V8. If V8 does not pass, `spin_axis != "z"` with symmetry on a run that is not a spiral is
 refused with the measured miss, and the `nosym` route stays.
 
-Acceptance: F1 (cross block), F5, F8, F10, and the harness form of V4 with its five wrong
-rules.
+Acceptance: the stage 3 part of F1 (the cross block, with the two turn arms), F5, F8,
+F10, and the harness form of V4 with its five wrong rules.
 
 ### Stage 4. The site angular momenta of a spiral
 
@@ -718,8 +721,13 @@ computation on D22, and the test's tolerance is that number with its margin stat
 
 ## 9. Guide text for the coordinator to apply
 
+**Do not apply any of this until the stages of section 5 are merged.** Today every
+projection of a spiral still gives an error, and the guide is right as it stands.
+
 Written for the state after stages 1 to 5. If a stage did not land, its sentence is not
-applied. The numbers in brackets are filled from the record. `spirals.md` has the shape
+applied. Everything in square brackets is filled or confirmed from the record of the
+implementation: the bracketed numbers that are already given were measured by hand in the
+two probes, not through the code that will ship. `spirals.md` has the shape
 of 2026-11-27 (a visible Limits note, the folded tables, the folded numbers); `dos.md`
 and `spin-orbit.md` are older pages with one Limits note.
 
@@ -744,7 +752,7 @@ density of states | Error, also with `nosym` | ..." by these rows:
 > | The spin axis of the projected density of states | $z$ by default, or `spin_axis="local"` | The default gives the up and down curves along the rotation axis $z$. This is what `projwfc.x` prints for the supercell, and what Elk prints by default. On a planar spiral the two curves are equal. With `spin_axis="local"` each atom is resolved along its own moment, in the frame that turns with $\mathbf q$. An atom with a moment below 1e-3 keeps $z$. |
 > | A fixed spin axis with a part across $z$ | Error | The weight along a fixed transverse axis is not the same in every cell, because the moment turns from one cell to the next. |
 > | The projected density of states with symmetry | Works | It is for a norm-conserving dataset without DFT+U, because the other cases need `nosym` for the SCF. It gives the same result as `nosym`. |
-> | The projected density of states with a fully relativistic dataset at `soc_scale = 0` | Works, resolved by spin | Each shell has one radial function, the average of its $j = l + 1/2$ and $j = l - 1/2$ functions that DFT+U also uses. The curves are resolved by $l$, $m$ and spin. The weight of one state on an $|l\,j\,m_j\rangle$ orbital is not the same in every cell of a spiral, so asking for it gives an error. |
+> | The projected density of states with a fully relativistic dataset at `soc_scale = 0` | Works, resolved by spin | Each shell has one radial function, the average of its $j = l + 1/2$ and $j = l - 1/2$ functions that DFT+U also uses. The curves are resolved by $l$, $m$ and spin. The weight of one state on an $|l\,j\,m_j\rangle$ orbital is not the same in every cell of a spiral, so asking for it gives an error. [This row is for a norm-conserving dataset. For a fully relativistic ultrasoft dataset write "Works" only if the record says that its overlap is diagonal in spin at `soc_scale = 0`; otherwise "Error", with the measured value.] |
 > | The projected density of states by KPM, `get_kpm_pdos()` | Error | The KPM traces are not written for the two spheres of a spiral. |
 > | The site angular momenta, `get_angular_momenta()` | Works | Also with an ultrasoft or PAW dataset, with symmetry and with the states in host memory. A fully relativistic ultrasoft or PAW dataset gives an error. |
 
@@ -753,10 +761,10 @@ density of states | Error, also with `nosym` | ..." by these rows:
 > The projected density of states of a spiral is the one of its supercell. We checked
 > it on the hydrogen chain and on the oxygen chain with ultrasoft and PAW datasets, at
 > $\mathbf q = \mathbf b_3/4$ against the cell with four periods. A state of the spiral
-> written in the supercell has the same weight on every orbital to 1e-16. The curves of
+> written in the supercell has the same weight on every orbital to [1e-16]. The curves of
 > the two runs agree to [number]. With symmetry the weights agree with the whole k-mesh
-> to 2e-10 on a zigzag hydrogen chain and to 1.5e-11 on an fcc cell with a $p$ shell. A
-> wrong rule for the spin misses there by 38 to 100 per cent of the transverse weight.
+> to [2e-10] on a zigzag hydrogen chain and to [1.5e-11] on an fcc cell with a $p$ shell.
+> A wrong rule for the spin misses there by [38 to 100] per cent of the transverse weight.
 
 **`docs/guide/dos.md`, after the sentence "For a spin-orbit run, the channels are
 resolved by $j$ and $m_j$ instead of $m$."** (line 160). Add:
@@ -846,6 +854,14 @@ an averaged label; the floor of the local axis stays 1e-3, absolute; a vector al
 is accepted on a spiral; the refusal of `|l j m_j>` columns on a spiral stays; O6, S9 and
 O9 stay out of P203, named as the KPM machine's and Wannier's.
 
+**The reviewer's source readings that entered this file** were rechecked by grep after
+the review, and held: `PW/src/gen_at_dj.f90:149-154` (the first `j = l - 1/2` of that
+`l`), the 3P and 4P pairs of `Fe.rel-pbe-spn-rrkjus_psl.0.2.1.UPF` (`PP_RELWFC.3` to
+`.6`), `scf/driver.py:3052-3073` (`qq_so` built for every noncollinear augmented run), and
+the invariance of the starting density (`tests/unit/test_spiral_symmetry.py:154`, 1e-12).
+Its other readings (`partialdos.f90:330-334`, Elk's one `su2` before the k loop, the
+padding of `k_chunks`) are the reviewer's and were not rechecked.
+
 **What nobody verified.** The spreads of V6 on the NiI supercell. The `t_rev` conjugation
 of V8. Cell (d). The `S = 1` and other-sphere arms of F1. `atomic` in the embedding.
 Whether `qq_so` of a fully relativistic ultrasoft dataset is diagonal in spin at
@@ -855,6 +871,10 @@ Whether `qq_so` of a fully relativistic ultrasoft dataset is diagonal in spin at
 
 ## 11. Rules for the executor
 
+- **Start from a branch that has this file**: `worktree-agent-affdfc5f69980062b`, or
+  master once it is merged there. Master has moved since `b33b91b1` (P202 changed
+  `scope.md`), so merge master first. **Every line number in this file is of `b33b91b1`**:
+  grep the function name or the error text, do not trust the number.
 - This is a lift of refusals, so the `lift-a-refusal` skill is the procedure (it is in
   the main checkout and in the Skill tool, not in a worktree at `b33b91b1`). Its steps 1
   and 2 are this file. Steps 3 to 8 are yours. Two of them are easy to skip: each new
