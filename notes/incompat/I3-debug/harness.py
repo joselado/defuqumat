@@ -94,7 +94,7 @@ def replace_once(text: str, old: str, new: str) -> str:
     return text.replace(old, new)
 
 
-def input_text(arm: str, ecut, kmesh) -> str:
+def input_text(arm: str, ecut, kmesh, zcrystal=None) -> str:
     text = CASE.read_text()
     if arm == "soc":
         pass
@@ -120,6 +120,14 @@ def input_text(arm: str, ecut, kmesh) -> str:
                             f"ecutwfc = {ecut[0]}, ecutrho = {ecut[1]},")
     if kmesh is not None:
         text = replace_once(text, " 4 4 1 0 0 0", " {} {} {} 0 0 0".format(*kmesh))
+    if zcrystal is not None:
+        # The sheet moved rigidly along z, both atoms in one plane. At z = 1/2
+        # the mirror is still z -> -z with no fractional translation, and with 81
+        # dense planes along c the sheet then sits halfway between two of them
+        # instead of on one: the same crystal with the opposite phase of the
+        # atom-against-grid (egg-box) energy.
+        for xy in ("0.333333333333 0.666666666667", "0.666666666667 0.333333333333"):
+            text = replace_once(text, f" Bi {xy} 0.0", f" Bi {xy} {zcrystal}")
     return text
 
 
@@ -340,6 +348,8 @@ def main():
     # topped up with random vectors, which is what lets the start leave a
     # symmetry sector the atomic orbitals do not reach.
     p.add_argument("--nbnd", type=int, default=None)
+    # The sheet's crystal z (both atoms); 0.5 puts it between two dense planes.
+    p.add_argument("--zcrystal", type=float, default=None)
     args = p.parse_args()
     args.tr2 = [float(x) for x in args.tr2.split(",")]
     args.h = [float(x) for x in args.h.split(",")]
@@ -355,10 +365,10 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     data = {"arm": args.arm, "task": args.task, "argv": sys.argv,
             "ecut": ecut, "kmesh": kmesh, "conv_thr": args.conv_thr,
-            "nbnd": args.nbnd,
+            "nbnd": args.nbnd, "zcrystal": args.zcrystal,
             "threads": os.environ.get("DEFUQUMAT_THREADS"),
             "host": os.uname().nodename, "dfpt": [], "fd": []}
-    text = input_text(args.arm, ecut, kmesh)
+    text = input_text(args.arm, ecut, kmesh, args.zcrystal)
     print(f"arm {args.arm}, task {args.task}, ecut {ecut}, kmesh {kmesh}, "
           f"conv_thr {args.conv_thr}, tr2 {args.tr2}, h {args.h}, dirs {args.dirs}",
           flush=True)
