@@ -124,6 +124,10 @@ def parse(run):
     return head, opts
 
 
+def _f(value):
+    return None if value is None else float(value)
+
+
 def rows(array):
     return "\n".join(" " + " ".join(f"{float(v):.17e}" for v in row) for row in array)
 
@@ -221,7 +225,7 @@ def main():
         cos = np.clip(np.sum(moments * units, axis=1) / np.linalg.norm(moments, axis=1), -1, 1)
         first = [dict(accuracy=float(h.get("accuracy", float("nan"))),
                       energy=float(h.get("total_energy", float("nan"))),
-                      becsum_accuracy=h.get("becsum_accuracy"),
+                      becsum_accuracy=_f(h.get("becsum_accuracy")),
                       site_moments=h.get("site_moments"),
                       site_residuals=(np.asarray(h["site_residuals"]).tolist()
                                       if "site_residuals" in h else None))
@@ -244,7 +248,7 @@ def main():
                    first=first,
                    last=[dict(accuracy=float(h.get("accuracy", float("nan"))),
                               energy=repr(float(h.get("total_energy", float("nan")))),
-                              becsum_accuracy=h.get("becsum_accuracy"))
+                              becsum_accuracy=_f(h.get("becsum_accuracy")))
                          for h in result.history[-3:]])
         print("RESULT " + json.dumps(out), flush=True)
 
