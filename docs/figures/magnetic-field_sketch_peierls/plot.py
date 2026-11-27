@@ -6,7 +6,7 @@ with A at the origin and B at a1/3 + 2 a2/3. The gauge and the sign are those
 of defuqumat/magnetic/conventions.py: a(r) = 2 pi (p/q) (b1 . r) b2, and a hop
 from r_nu to r_mu has the phase -a(mid) . (r_mu - r_nu). The script asserts
 that the six phases of a hexagon add up to -2 pi p/q, and that the state at
-the Dirac energy sits at q (K2 - kappa2) cells from the first cell.
+the Dirac energy sits at q (K2 - kappa2) / p cells from the first cell.
 
 The ribbon is WIDTH cells along a1, open, and periodic along a2. Its Bloch
 phase is exp(2 pi i kappa2 R2), with R2 the cell of the ket along a2.
