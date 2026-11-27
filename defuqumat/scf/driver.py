@@ -340,8 +340,8 @@ def atomic_random_factor(count: int, npol: int, width: int, padded: int, dtype):
     sphere (``wfcinit.f90:324-356``). **One draw for every k-point**, where
     ``pw.x`` draws again at each one from ``randy``'s running sequence: the
     factor then has no k axis, so a streamed chunk, a k-point pool and the
-    whole set multiply their rows by the same numbers, and their starts are
-    the same to the last bit. It is drawn at the sphere's own ``width`` and
+    whole set multiply their rows by the same numbers, and the factor adds no
+    chunk dependence of its own. It is drawn at the sphere's own ``width`` and
     padded with ones to ``padded`` per component, for the reason
     :func:`~defuqumat.solvers.davidson.starting_vectors` draws at it: a padded
     basis (a spiral scan's common shape) then perturbs its plane waves with
@@ -6837,8 +6837,11 @@ class Calculation:
         their orbitals, their random top-up, their Rayleigh-Ritz -- and
         returns ``(nspin, len(rows), nbnd, ndim)``. Every piece is per k-point
         (the random vectors use one fixed key at every k), so the chunks
-        together are the whole-set start to the last bit. The
-        ``atomic+random`` factor has no k axis at all, so it keeps that.
+        together are the whole-set start. Not to the last bit: a chunk's atomic
+        orbitals differ from the whole set's by 2.0e-16 on eight-k-point
+        silicon, the batch shape being different
+        (``notes/incompat/startingwfc.md``), and the ``atomic+random`` factor,
+        which has no k axis, adds nothing to that.
         """
         require_known_startingwfc(startingwfc)
         if rows is not None:

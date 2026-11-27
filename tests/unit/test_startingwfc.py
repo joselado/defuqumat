@@ -174,14 +174,18 @@ def test_a_chunked_start_is_the_whole_start_under_the_factor(silicon):
             np.testing.assert_allclose(np.abs(np.diag(overlap)), 1.0, atol=1e-8)
 
 
-def test_the_perturbed_span_of_a_chunk_is_the_whole_span_bit_for_bit(silicon, monkeypatch):
-    """The span handed to the Rayleigh-Ritz, compared with ``assert_array_equal``.
+def test_the_factor_adds_no_chunk_dependence_to_the_span(silicon, monkeypatch):
+    """The span handed to the Rayleigh-Ritz, a chunk's rows against the whole set's.
 
     The rotation is replaced by the identity, so what is compared is the
-    atomic orbitals times the factor, after the cast to the band precision: a
-    chunk's rows of it are the whole set's to the last bit. (The rotated
-    vectors of the test above agree to 1e-8, since an ``eigh`` compiled over
-    another batch shape need not round alike.)
+    atomic orbitals times the factor, after the cast to the band precision.
+    **It is not bitwise, and that is not the factor's doing**: the atomic
+    orbitals a chunk builds already differ from the whole set's by 2.0e-16
+    here (measured, ``notes/incompat/startingwfc/chunk_bits.py``), the batch
+    shape being different. What the factor must not do is add to that, so the
+    chunk-to-whole difference under ``'atomic+random'`` is held to the one under
+    ``'atomic'``, scaled by the factor's largest modulus (1.05), plus one
+    rounding of the product.
     """
     from defuqumat.scf import driver
 
@@ -190,14 +194,18 @@ def test_the_perturbed_span_of_a_chunk_is_the_whole_span_bit_for_bit(silicon, mo
         driver, "_rotate_all",
         lambda hamiltonian, vectors, nbnd, k_batch, indices=None: (None, vectors[..., :nbnd, :]))
     nbnd = 8
-    whole = np.asarray(calculation.starting_wavefunctions(hamiltonians, nbnd))
-    atomic = np.asarray(calculation.starting_wavefunctions(
-        hamiltonians, nbnd, startingwfc="atomic"))
-    assert np.abs(whole - atomic).max() > 1e-3
+    whole = {start: np.asarray(calculation.starting_wavefunctions(
+        hamiltonians, nbnd, startingwfc=start)) for start in STARTINGWFC}
+    assert np.abs(whole["atomic+random"] - whole["atomic"]).max() > 1e-3
     for rows, live in k_chunks(calculation.system.kpoints.nk, 3):
-        chunk = np.asarray(calculation.starting_wavefunctions(
-            hamiltonians, nbnd, rows=rows))
-        np.testing.assert_array_equal(chunk[:, :live], whole[:, np.asarray(rows[:live])])
+        picked = np.asarray(rows[:live])
+        moved = {}
+        for start in STARTINGWFC:
+            chunk = np.asarray(calculation.starting_wavefunctions(
+                hamiltonians, nbnd, rows=rows, startingwfc=start))
+            moved[start] = np.abs(chunk[:, :live] - whole[start][:, picked]).max()
+        assert moved["atomic"] < 1e-15
+        assert moved["atomic+random"] <= 1.05 * moved["atomic"] + 2.3e-16
 
 
 @pytest.mark.parametrize("case, nbnd", [

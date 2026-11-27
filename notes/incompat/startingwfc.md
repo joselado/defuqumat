@@ -30,8 +30,11 @@ every coefficient `wfcatom(ig, ipol, ibnd)` is multiplied by
   the factor once, `(count, npol, width)` from `PRNGKey(ATOMIC_RANDOM_SEED = 1)`, in the real
   type of the vectors, padded with ones per component to `padded`. **It has no k axis**, where
   `pw.x` draws again at each k-point from `randy`'s running sequence: the same numbers at every
-  k-point is what keeps a streamed chunk, a k-point pool and a padded basis bit-identical to the
-  whole set, the rule `starting_vectors` already follows for the top-up. `width` is the sphere's
+  k-point is what keeps the factor of a streamed chunk, a k-point pool and a padded basis the
+  whole set's, the rule `starting_vectors` already follows for the top-up. The starts themselves
+  are not bit-identical, and were not before: a chunk's atomic orbitals differ from the whole
+  set's by 2.0e-16 on the eight-k-point silicon, with the factor and without it alike
+  (`startingwfc/chunk_bits.py`, the identity in place of the rotation, chunks of 1, 3 and 5). `width` is the sphere's
   own `npwx` (the largest `npw` over the whole set, not the chunk's). It is applied in
   `Calculation.starting_wavefunctions` when `span is None` and `missing <= 0`, before the cast to
   the band precision and before `_rotate_all`; under `'atomic'` that branch runs no arithmetic.
@@ -66,6 +69,12 @@ the wedge, `nsym = 24`), 12/96 Ry, `conv_thr = 1e-14`, `memory_mode = 'speed'`, 
 The default reaches the low state of the record to every printed digit, at 0.05, the amplitude
 of `pw.x`, with no fallback, and `'atomic'` reproduces the old high state to every digit, which
 is the guard seen to fire. Each run took 7 to 15 s and at most 1.4 GB here.
+
+**At the real defaults.** Every run above passes `memory_mode = 'speed'` and `startingwfc`. A
+plain `Calculator.from_text(text, conv_thr=1e-14).get_scf()` on the same PBE cell, so memory mode
+(`k_batch = 1`, `projectors = rebuild`, `wfc_store = device` on this 4-point mesh), gives
+-259.4077281706 Ry in 19 iterations (`startingwfc/lock_defaults.py`, its log beside it), so a
+plain call takes the factor.
 
 ## The independent A/B: `pw.x` on the same cell
 
@@ -154,6 +163,11 @@ rebinding.
   factor applies (checked to differ from `'atomic'` by more than 1e-3): the overlap's singular
   values are 1 to 1e-10 and its diagonal is 1 to 1e-8 in modulus, so the vectors agree and not
   only their span;
+- the factor adds no chunk dependence: with the rotation replaced by the identity, the chunk's
+  span differs from the whole set's by less than 1e-15 under `'atomic'` (2.0e-16 measured, the
+  atomic orbitals themselves) and by no more than 1.05 times that plus 2.3e-16 under
+  `'atomic+random'`. A first version asserted bit identity and failed at 2.0e-16, which is how
+  the pre-existing difference of the atomic orbitals was found;
 - three spinor starts go through the factor, each building its atomic set its own way: the
   doubled scalar orbital of `h-atom-noncolin.in` (`nbnd = 2`), the two spheres of
   `h-chain-spiral.in` (`nbnd = 2`) and the 12 spin-angle functions of `pt-soc-nosym.in`
@@ -173,11 +187,14 @@ The fast tests of the files a change of start could move, run under `py1.sh` wit
 `test_residual_spiral`, `test_residual_solver_refusals` (144 passed);
 `regression/test_magnetic_constraints`, `regression/test_scf_solvers`, `test_magnetic_bloch`,
 `test_ldos_mixing` (67 passed); the fast ultracell files, `tests/unit/test_ultracell_*.py`,
-`regression/test_ultracell.py` and `regression/test_ultracell_regimes.py` (180 passed). The final
-`test_startingwfc.py` alone: 8 passed, 2 deselected, in 18.6 s, the slowest test 4.5 s. No failure
-and no skip, so no committed fast test needed a change: every arm-against-arm equality draws the
-same factor in both arms, and no fast iteration count or bound moved. `tools/check_guide.py`
-passes.
+`regression/test_ultracell.py` and `regression/test_ultracell_regimes.py` (180 passed); the
+signature and documentation files `test_facade_documentation`, `test_empty_band_threshold`,
+`test_degeneracy_tolerance`, `test_mixing` and the fast parts of `regression/test_relax`,
+`test_vc_relax` and `test_spiral_relaxation`, which import the three drivers with their new
+parameter (64 passed, beside the first bitwise version of the chunk test above). No failure
+and no skip in a committed file, so no committed fast test needed a change: every
+arm-against-arm equality draws the same factor in both arms, and no fast iteration count or bound
+moved. `tools/check_guide.py` passes.
 
 ## The guide
 
