@@ -6,9 +6,11 @@ harness (output to ``<mode>-<cell>.log`` beside this file) or
 fails does not stop the next one.
 """
 
+import os
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +24,14 @@ for step in sys.argv[1:]:
         mode, cell = step.split(":")
         command = [sys.executable, str(HERE / "harness.py"), mode, cell]
         log = HERE / f"{mode}-{cell}.log"
+    # ``STEP_TIMEOUT`` (seconds) bounds each step, so that a step that does not
+    # fit the workstation's budget is stopped and moved to Triton.
+    limit = float(os.environ.get("STEP_TIMEOUT", "0")) or None
+    start = time.perf_counter()
     with open(log, "w") as out:
-        code = subprocess.run(command, stdout=out, stderr=subprocess.STDOUT).returncode
-    print(f"{step}: exit {code}", flush=True)
+        try:
+            code = subprocess.run(command, stdout=out, stderr=subprocess.STDOUT,
+                                  timeout=limit).returncode
+        except subprocess.TimeoutExpired:
+            code = "timeout"
+    print(f"{step}: exit {code} ({time.perf_counter() - start:.0f} s)", flush=True)

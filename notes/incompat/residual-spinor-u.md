@@ -16,3 +16,40 @@ itself (a real `ns` handed to a spinor state is promoted to complex first), `fla
 off-diagonal content counts twice in the Euclidean norm GMRES uses, exactly as it does in the loop's
 packed vector. The Kerker preconditioner passes the tail of the state through at `beta = 1`, so the `ns`
 block is not preconditioned in either form. A collinear `ns` is real and keeps its old packing.
+
+**The fixed point, and why it is not at the loop's last accuracy.** Harness
+`notes/incompat/residual-spinor-u-harness/harness.py` on this workstation (CPU, the session's py1.sh
+wrapper, worktree at the branch tip, one sample each, logs beside it). The mixing loop to `conv_thr = 1e-9`
+(`mixing_beta = 0.3`, the default Anderson), then `accuracy_of(F(x*) - x*)` of the residual at the loop's
+returned state, with `make_residual(calculation, nbnd, 1e-13)` and a cold start (`psi0 = None`). The ns
+part is `ns_ddot`, the density part `scf_accuracy_split` (charge, magnetic).
+
+`nii-chain-spiral.in` with `HUBBARD {atomic}` U Ni-3d 4.0 (norm-conserving fully-relativistic datasets at
+`soc_scale = 0`, spiral `q = b3/4`, 34 Ry, 1x1x8, grid (50, 45, 18), nbnd 34, log
+`mixfix-spiral.log`): the loop takes 29 iterations to 8.90e-10, E = -351.9855993558 Ry, 124 s with the
+first call. `ns` is complex128 (4, 1, 5, 5), max abs(Re) 0.941, max abs(Im) 4.48e-2.
+
+| packing | total | density (charge, magnetic) | ns |
+|---|---|---|---|
+| complex pairs (this branch) | 2.5139e-8 | 2.3105e-8 (2.2550e-8, 5.547e-10) | 2.034e-9 |
+| real part only (the code before, the control) | 2.4928e-4 | 2.3368e-4 (6.405e-5, 1.696e-4) | 1.560e-5 |
+| the loop's own iteration from `x*` (`loopone-spiral.log`) | 2.5138e-8 | (2.2550e-8, 5.547e-10) | in the total |
+
+The control reproduces I72's 2.34e-4 (ns part 1.56e-5), and the complex packing reproduces I72's
+hand-built check (2.3e-8, ns part 2.0e-9). **The 2.5e-8 is not a defect of the map, and it is not "the
+loop's own level" either.** `run_scf` returns, at convergence, the *output* of its last iteration
+(`rho = rho_out`, `ns_state = ns_out`, `driver.py` after `if converged:`), so `x* = F(x_in)` and
+`F(x*) - x*` is the loop's *next* residual, about `dF` times the last one. The charge part carries the
+amplification (2.26e-8 against a last total of 8.9e-10), which is the long-wavelength charge response of
+this metallic chain. The identity that tests the map is therefore not a bound but an equality: one
+iteration of the mixing loop itself from `x*` (`starting_density`, `starting_ns` the saved state,
+`diago_thr_init = 1e-13`, `diago_full_acc = True`, `max_iterations = 1`) computes the same number with the
+loop's own code, from the complex `ns` as the loop holds it. It reads **2.5138374e-8** against the
+residual's **2.5138776e-8**, 1.6e-5 relative, with the charge and magnetic halves equal to five digits; the
+old packing is 1e4 away. Without a U, on the three other chains of I72 (`fixpoint-N.log`), the same
+quantity was below the loop's last accuracy; the nickel chain without a U was not run, so whether the
+amplification belongs to the U or to this cell is not settled here.
+
+(The loop's iteration from `x*` reports `total_energy` -351.9825217870 Ry, 3.1e-3 Ry above the converged
+total. That is the unconverged iteration's total, whose Hartree and XC terms are the input potential's
+and which is compared nowhere; not investigated further here.)
