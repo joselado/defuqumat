@@ -7,7 +7,9 @@ the physics and what does it mean physically, which types of systems one can des
 which types of phenomena one can describe", with "schematics", "which material, which
 phenomenology", and "of course to use the code after".
 
-**Status: plan, no page was edited.** The guide is `docs/guide/*.md`, 29 pages. The
+**Status: stage 1 done 2026-11-27** (the new Home, `what-dft-describes.md`, `paths.md`, the nav by
+phenomenon, branch `worktree-agent-af17b80142c0b1660`); stage 2, the spirals pilot, in progress.
+When the plan was written the guide was `docs/guide/*.md`, 29 pages. The
 diagnosis rests on a full reading of the body of 14 pages (index, ground-state, bands,
 magnetism, spin-orbit, anisotropy, spirals, magnons, magnetic-field, dft-plus-u, forces,
 stress, topology, stm), four of them with their Limits note (spirals, anisotropy,
