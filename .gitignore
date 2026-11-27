@@ -73,3 +73,5 @@ elk_reference/
 
 # workstation-only helpers (the one-Python lock wrapper py1.sh)
 tools/local/
+# the private recipe for D22 and Triton (host names, paths, accounts)
+.claude/skills/remote-runs/
