@@ -104,9 +104,13 @@ force constants) along the strain tangent this module already builds. They are a
 phase, not a function, and until they are here the coefficients reported are the
 clamped-ion ones and say so.
 
-``nspin = 1`` and insulators: everything :mod:`defuqumat.response.strain` and
+``nspin = 1`` or a spinor without a magnetization, and insulators: everything
+:mod:`defuqumat.response.strain` and
 :func:`~defuqumat.response.sternheimer.require_a_sternheimer_regime` refuse is
-refused here too.
+refused here too. **The spinor** (``PLAN.md`` P202) needed the functional's
+density and ``becsum`` built with the spinor builders and nothing else; what is
+measured and what is still refused is
+:func:`require_a_measured_spinor_third_derivative`.
 
 **Ultrasoft and PAW run here, and what had them refused was a reference rather
 than a term** (``PLAN.md`` P100). Three tangents are what it takes and all

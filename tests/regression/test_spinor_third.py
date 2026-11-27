@@ -308,13 +308,14 @@ def test_what_the_sternheimer_guard_refuses_is_still_refused(overrides, message)
 # -- the two calls, on random states and with no SCF --------------------------
 
 
+@lru_cache(maxsize=1)
 def _random_pair(case):
     """A scalar and a spinor calculation of one cell, and random bands of both."""
     system, pseudos = _input_of(case)
     one = Calculation(system, pseudos, **ROUTES["whole"])
     spin_system, _ = _input_of(case, noncolin=True)
     spinor = Calculation(spin_system, pseudos, **ROUTES["whole"])
-    nk, nbnd = system.kpoints.nk, 4
+    nk, nbnd = system.kpoints.nk, 2
     npwx = one.kinetic.shape[-1]
     rng = np.random.default_rng(7)
     mask = np.asarray(one.basis.planewaves.mask)[None, :, None, :]

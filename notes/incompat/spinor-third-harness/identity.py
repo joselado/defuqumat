@@ -1,7 +1,10 @@
 """The exact identity of P202: a spinor without spin-orbit coupling is ``nspin = 1``.
 
     identity.py <case> <quantities> <routes> [--k=N] [--bypass] [--control]
-                [--own] [--tag=NAME] [--set key=value ...]
+                [--own] [--wedge] [--tag=NAME] [--set key=value ...]
+
+``--wedge`` keeps the crystal's point group, so both regimes run on the
+symmetry-reduced k-set and the averages of the assembled tensors are live.
 
     quantities: raman, es (elastic=False), esel (elastic=True: d(eps)/dx, C_ijkl
                 and M), piezo, piezoz (method='zstar_eu'), spectrum
@@ -86,8 +89,11 @@ def attempt(label, quantity, calculation, result):
 
 
 results = {}
-one_system, pseudos = inputs(case, kmesh=kmesh, **overrides)
-spin_system, _ = inputs(case, kmesh=kmesh, noncolin=True, **overrides)
+wedge = "--wedge" in flags
+one_system, pseudos = inputs(case, kmesh=kmesh, wedge=wedge, **overrides)
+spin_system, _ = inputs(case, kmesh=kmesh, wedge=wedge, noncolin=True, **overrides)
+print(f"nk = {one_system.kpoints.nk} (scalar), {spin_system.kpoints.nk} (spinor), "
+      f"wedge = {wedge}", flush=True)
 for route in routes:
     calc_one, res_one = converged(one_system, pseudos, route)
     calc_spin, res_spin = converged(spin_system, pseudos, route)

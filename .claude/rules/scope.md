@@ -138,7 +138,10 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   `dv_of_drho` is one `jvp` of `v_of_rho`, `dvqpsi_us` one `jvp` through `at_positions`,
   `int3` one `jvp` of `newd`, `PAW_dpotential` one `jvp` of `onecenter`. A spinor
   without a magnetization runs the dielectric response, the Born charges, the strain
-  response and, since P192 (I3), the `Gamma` dynamical matrix on the whole-k route. Still
+  response, since P192 (I3) the `Gamma` dynamical matrix on the whole-k route, and since
+  P202 the Raman tensors (whole-k), the piezoelectric tensor and the electrostriction, the
+  last on a norm-conserving dataset only and none of the three on a fully relativistic PAW
+  one (`electrostriction.require_a_measured_spinor_third_derivative`). Still
   refused: noncollinear magnetism (a magnetized spinor), DFT+U, spin spirals, a potential-only meta-GGA, **a ground
   state converged under a magnetic field or a constrained moment** (the stack rebuilds
   its potential from the *input* field, which `reducebf` and the fixed-spin-moment
@@ -155,7 +158,11 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
 - **Third derivatives** (P26, P35, P36, P43): the Raman tensor, electrostriction, the
   elastic and elasto-optic constants, from one `jvp` of the second-order energy at frozen
   first-order wavefunctions — the 2n+1 theorem, which is P15's and P25's envelope argument
-  one order up. `symtensor3`/`symmatrix3` are implemented at **any** rank.
+  one order up. `symtensor3`/`symmatrix3` are implemented at **any** rank. **An identity
+  between two spin regimes is taken on one ground state** (P202): two SCFs of the same
+  cell at `nspin = 1` and as a spinor stop at densities 2.6e-7 apart at `conv_thr = 1e-12`,
+  and a third derivative is first order in that, so the scalar state is written as a
+  spinor (each Kramers pair turned) rather than converged a second time.
 - **Meta-GGA, potential-only** (P30-P32): `tb09` and `bj06` are potentials with no energy
   functional, so they invert the rule above — nothing is differentiated, the expression
   *is* `v_x`. The consequences are enforced rather than documented: `run_scf` warns that

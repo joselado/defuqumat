@@ -85,9 +85,15 @@ the incomplete tensor, and every other caller gets
 was not: the function is in ``__all__``, and until this was fixed the only call
 to that refusal in the package was in a test asserting that it raises.
 
-**Refusals, inherited rather than restated.** Norm-conserving, ``nspin = 1``,
-insulators, ``Gamma`` and an **unshifted** k-grid: everything P25 and P26 refuse
-is refused here, through the same functions. A *shifted* grid is refused because
+**Refusals, inherited rather than restated.** ``nspin = 1`` or a spinor
+without a magnetization, insulators, ``Gamma`` and an **unshifted** k-grid:
+everything P25 and P26 refuse is refused here, through the same functions.
+**The spinor** (``PLAN.md`` P202) is one ``ph.x`` refuses by name
+(``phq_readin.f90:817``, "lraman, elop, and noncolin not programmed"); here it
+is the same ``jvp`` of the same functional, on the whole-k route, checked
+against ``nspin = 1`` on one ground state and against a finite difference of
+the spinor dielectric tensor with spin-orbit coupling
+(:func:`~defuqumat.response.electrostriction.require_a_measured_spinor_third_derivative`). A *shifted* grid is refused because
 it is not closed under the point group, so neither running it whole nor
 symmetrising a wedge of it is sound (P24).
 
