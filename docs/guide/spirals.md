@@ -69,6 +69,25 @@ the next four sections.
     --8<-- "spirals_sketch_bloch/plot.py"
     ```
 
+![Sketch: a helix, a cycloid and a conical spiral on a chain, with the axis of rotation and the wavevector.](img/spirals_sketch_kinds.png#only-light)
+![Sketch: a helix, a cycloid and a conical spiral on a chain, with the axis of rotation and the wavevector.](img/spirals_sketch_kinds-dark.png#only-dark)
+
+The three panels show the same chain with $\mathbf q$ along it. In the helix
+$\hat{\mathbf n}$ is along $\mathbf q$, so the moments turn in the plane across
+the chain, and the dotted circle of each atom is seen almost from the side. In
+the cycloid $\hat{\mathbf n}$ is across $\mathbf q$ and points toward the
+reader, so the moments turn in the plane of the drawing, which contains the
+chain. The third panel is a conical spiral. It is a helix with a constant moment
+along $\hat{\mathbf n}$ added, so each moment stays on a cone and the chain has
+a net moment. This is the state of a helimagnet in a field along
+$\hat{\mathbf n}$. The spirals of this page are flat, with no constant part.
+
+??? example "Code of this figure (docs/figures/spirals_sketch_kinds/)"
+
+    ```python title="plot.py"
+    --8<-- "spirals_sketch_kinds/plot.py"
+    ```
+
 ## Where spirals appear
 
 - **The rare-earth metals.** Holmium, terbium and dysprosium order as helices
@@ -99,6 +118,26 @@ how the skyrmions of FeGe were imaged. In a multiferroic the electric
 polarization appears together with the spiral, and it changes sign with the sense
 of rotation. So the wavevector and the sense of rotation are what the experiments
 give, and they are also what we compute.
+
+![Sketch: the Bragg points of a crystal with the magnetic satellites of a spiral, and the magnetic intensity along a cut through one Bragg point.](img/spirals_sketch_satellites.png#only-light)
+![Sketch: the Bragg points of a crystal with the magnetic satellites of a spiral, and the magnetic intensity along a cut through one Bragg point.](img/spirals_sketch_satellites-dark.png#only-dark)
+
+The left panel shows reciprocal space. Each Bragg point $\mathbf G$ of the
+lattice has two satellites, at $\mathbf G + \mathbf q$ and at
+$\mathbf G - \mathbf q$. The right panel is the magnetic intensity of a model
+chain along the cut of the left panel. Neutrons see the part of the moment that
+is normal to $\mathbf Q$. A helix puts all its magnetic intensity in the two
+satellites and none at $\mathbf G$. A conical spiral with a half angle of 50
+degrees keeps the satellites, lower by $\sin^2$ of this angle, and its constant
+moment adds magnetic intensity on the Bragg point itself, as a ferromagnet
+does. So the position of the satellites gives $\mathbf q$, and their
+intensities give the size and the plane of the turning moment.
+
+??? example "Code of this figure (docs/figures/spirals_sketch_satellites/)"
+
+    ```python title="plot.py"
+    --8<-- "spirals_sketch_satellites/plot.py"
+    ```
 
 ## One cell is enough: the generalized Bloch theorem
 

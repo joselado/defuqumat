@@ -1,15 +1,86 @@
 # DFT+U
 
-In this page we add a Hubbard $U$ to a localized shell, here the $3d$ shell of iron
-in FeO, and we see what it does to the occupations and to the density of states.
+Why is an oxide such as FeO an insulator, when a band calculation says that it
+is a metal? In this page we first see the energy that a local functional misses
+when electrons sit in a localized $d$ or $f$ shell, the Hubbard $U$, with FeO as
+the material and with photoemission and inverse photoemission as the
+experiments. Then we add a $U$ to the $3d$ shell of iron in FeO, and we see what
+it does to the occupations and to the density of states.
+
+| | In short |
+|---|---|
+| **What we compute** | The Hubbard energy $E_U$, the occupation matrix $n^{I\sigma}$ of a localized shell and its eigenvalues, and the bands and the density of states with $U$ |
+| **What measures it** | Photoemission and inverse photoemission give the occupied and the empty $d$ states, so the gap between them. Optical absorption gives the gap. Neutron diffraction gives the moment. |
+| **Where it appears** | The monoxides of the $3d$ metals (MnO, FeO, CoO, NiO), the parent compounds of the cuprates (La$_2$CuO$_4$), oxides of the $f$ elements (UO$_2$) |
+| **The calls** | `Calculator.from_keywords(..., hubbard={"U": {"Fe-3d": 4.3}})`, `calc.get_scf()`, `seed_occupations(...)`, `occupation_eigenvalues(...)` |
+
+## What does a local functional miss?
+
+Let us take the simplest case, one localized orbital on an atom that can exchange
+electrons with the rest of the crystal. To put a second electron in the same
+shell costs the Coulomb repulsion with the first one. This cost is
+$U = E(N+1) + E(N-1) - 2E(N)$, with $E(N)$ the energy of the shell with $N$
+electrons. For an isolated shell the exact energy between two whole numbers of
+electrons is a straight line, because the shell is then $N$ electrons part of the
+time and $N + 1$ the rest. The slope of the line is the energy of the added
+electron, and it jumps by $U$ at each whole number.
+
+LDA and GGA do not have this jump. Their energy is a smooth curve that passes
+below the straight line, and for an orbital with the occupation $n$ between 0
+and 1 it is too low by about $\tfrac U2 n(1-n)$. So these functionals prefer
+orbitals that are half full, and they spread the electrons of a shell evenly
+over its orbitals. The simplest correction adds the missing energy back:
+
+$$
+E_U = \frac U2\, n\,(1 - n), \qquad V = \frac{dE_U}{dn} = U\Big(\frac12 - n\Big) ,
+$$
+
+meaning that the energy is zero when the orbital is full or empty and positive
+in between, and that the potential pushes a full orbital down by $U/2$ and an
+empty one up by $U/2$.
+
+![Sketch: the Hubbard energy and its potential for one orbital, the energy of a shell between two whole numbers of electrons, and the two levels with and without U.](img/dft-plus-u_sketch_penalty.png#only-light)
+![Sketch: the Hubbard energy and its potential for one orbital, the energy of a shell between two whole numbers of electrons, and the two levels with and without U.](img/dft-plus-u_sketch_penalty-dark.png#only-dark)
+
+The left panel shows $E_U$ and its potential. The potential is $+U/2$ for an
+empty orbital, zero at half filling, and $-U/2$ for a full one. The middle panel
+shows the energy of a shell between $N$ and $N + 1$ electrons. The exact one is
+the straight line, the local functional is the curve below it, and with $E_U$
+added the curve is the line again. In the right panel a full and an empty
+orbital are close in energy without $U$. With $U$ the full one moves down and
+the empty one moves up, so the gap between them grows by $U$. This is what is
+called DFT+U, and the gap it opens is the gap of a Mott insulator.
+
+??? example "Code of this figure (docs/figures/dft-plus-u_sketch_penalty/)"
+
+    ```python title="plot.py"
+    --8<-- "dft-plus-u_sketch_penalty/plot.py"
+    ```
+
+## Where it appears
+
+- **The monoxides of the $3d$ metals.** MnO, FeO, CoO and NiO are
+  antiferromagnetic insulators, and the gap of NiO is about 4 eV. A local
+  functional makes metals of FeO and CoO, and it gives MnO and NiO gaps that
+  are much too small. Photoemission and inverse photoemission see the occupied
+  and the empty $d$ states on the two sides of the gap.
+- **The parent compounds of the cuprates.** La$_2$CuO$_4$ is an
+  antiferromagnetic insulator with an optical gap of about 2 eV. A local
+  functional gives a metal with no moment.
+- **Oxides of the $f$ elements.** UO$_2$ is an insulator with a gap of about
+  2 eV, and a local functional gives a metal, because it puts the narrow $5f$
+  band at the Fermi level.
+
+In NiO the top of the valence band has a large part of oxygen $2p$ states, so
+the gap is between these states and the empty nickel $d$ states. This is what
+is called a charge-transfer insulator. A $U$ on the $d$ shell still opens this
+gap, because it pushes the empty $d$ states up.
 
 ## The Hubbard correction
 
-We start with what goes wrong without $U$. LDA and GGA spread the electrons of a
-localized $d$ or $f$ shell too evenly over its orbitals, so they often make a metal
-of an oxide that is an insulator. DFT+U adds an energy that is zero when each
-orbital of the shell is full or empty, and positive in between. In the simplest
-form (Dudarev) it is:
+We start with a whole shell. DFT+U adds an energy that is zero when each orbital
+of the shell is full or empty, and positive in between. In the simplest form
+(Dudarev) it is:
 
 $$
 E_U = \sum_{I,\sigma} \frac{U^I}{2}\,
@@ -21,12 +92,33 @@ n^{I\sigma}_{mm'} = \sum_{n\mathbf k} f_{n\mathbf k\sigma}
 $$
 
 Here $n^{I\sigma}$ is the occupation matrix of the shell on atom $I$, the
-projection of the occupied states on its atomic orbitals $\varphi^I_m$. The
-potential of $E_U$ pushes the occupied orbitals down and the empty ones up, by
-about $U/2$ each. This is the physics of a Mott insulator that the functional
-misses, and photoemission and inverse photoemission see the gap between the two.
+projection of the occupied states on its atomic orbitals $\varphi^I_m$. This is
+the parabola of the sketch, once for each orbital of the shell and for each
+spin. The potential of $E_U$ pushes the occupied orbitals down and the empty
+ones up, by about $U/2$ each. This is the physics of a Mott insulator that the
+functional misses, and photoemission and inverse photoemission see the gap
+between the two.
 
-You give $U$ in the `HUBBARD` card of `pw.x`, in eV:
+![Sketch: the density of states of a half-filled shell without U and with U, and the gap as a function of U.](img/dft-plus-u_sketch_gap.png#only-light)
+![Sketch: the density of states of a half-filled shell without U and with U, and the gap as a function of U.](img/dft-plus-u_sketch_gap-dark.png#only-dark)
+
+The sketch shows how this opens a gap in a half-filled shell, as the $3d^5$
+shell of MnO. It is a model with one band for each spin channel. In the left
+panel there is no $U$. The exchange splitting $D$ is smaller than the band
+width, so the majority and the minority band overlap, and the model is a metal.
+In the middle panel $U$ is two half band widths. The majority band is full and
+moves down by $U/2$, the minority band is empty and moves up by $U/2$, and
+there is a gap. The right panel shows the gap as a function of $U$. It is zero
+up to $U = 0.8$, and then it grows as $D + U$ minus the band width.
+
+??? example "Code of this figure (docs/figures/dft-plus-u_sketch_gap/)"
+
+    ```python title="plot.py"
+    --8<-- "dft-plus-u_sketch_gap/plot.py"
+    ```
+
+You give $U$ with the keyword `hubbard`, in eV, for each species and shell. It
+writes the `HUBBARD` card of `pw.x`, which is also in eV:
 
 ```
 HUBBARD {atomic}
@@ -34,17 +126,38 @@ U Fe1-3d 4.3
 U Fe2-3d 4.3
 ```
 
-The projectors are `atomic`, `ortho-atomic` or `norm-atomic`. A value of $U$ is
-only meaningful together with the projectors it was chosen for. Here we take
-antiferromagnetic FeO, with the moments of the two iron atoms opposite, and we
-compute its ground state with `get_scf()`:
+The projectors are `atomic`, `ortho-atomic` or `norm-atomic`, and you choose them
+with the keyword `hubbard_projectors`. A value of $U$ is only meaningful together
+with the projectors it was chosen for. Here we take antiferromagnetic FeO, with
+the moments of the two iron atoms opposite, and we compute its ground state with
+`get_scf()`. The two iron atoms are two species, `Fe1` and `Fe2`, so that each
+has its own starting moment:
 
 ```python
+import numpy as np
 from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
 
-folder = "docs/figures/dft-plus-u_feo/"
-feo = Calculator.from_file(folder + "feo.in", pseudo_dir="tests/data/pseudo")
-scf = feo.get_scf()
+bohr = 0.529177210903          # angstrom
+a = 8.19 * bohr
+
+def feo(hubbard, **system):
+    """Antiferromagnetic FeO, with the Hubbard parameters in eV."""
+    return Calculator.from_keywords(
+        lattice=a * np.array([[0.5, 0.5, 1.0], [0.5, 1.0, 0.5], [1.0, 0.5, 0.5]]),
+        atoms=[("O", (0.25, 0.25, 0.25)), ("O", (0.75, 0.75, 0.75)),
+               ("Fe1", (0, 0, 0)), ("Fe2", (0.5, 0.5, 0.5))],
+        pseudos={"O": "O.pz-rrkjus.UPF", "Fe1": "Fe.pz-nd-rrkjus.UPF",
+                 "Fe2": "Fe.pz-nd-rrkjus.UPF"}, pseudo_dir="tests/data/pseudo",
+        ecut=30.0 * RY_TO_EV, ecutrho=240.0 * RY_TO_EV, kmesh=(2, 2, 2), nbands=20,
+        smearing=0.01 * RY_TO_EV, spin="collinear", hubbard=hubbard,
+        qe={"system": {"starting_magnetization(1)": 0.0, "starting_magnetization(2)": 0.5,
+                       "starting_magnetization(3)": -0.5,
+                       "hubbard_occ(2,1)": 6.0, "hubbard_occ(3,1)": 6.0, **system},
+            "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3, "conv_thr": 1e-9}})
+
+feo_u = feo({"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}})
+scf = feo_u.get_scf()
 print(f"total energy {scf.total_energy:.8f} Ry")
 print(f"Hubbard term {scf.energy_terms['hubbard']:.8f} Ry")
 for atom, (up, down, total) in scf.hubbard_occupations.items():
@@ -80,37 +193,6 @@ orbitals equal, $U$ cannot fill one and empty the other. To get the insulator, w
 must break this degeneracy, for example with a lower symmetry or a starting
 occupation (`starting_ns_eigenvalue`, as in `pw.x`). The run above uses neither.
 
-We can also give the starting occupation matrix ourselves. `seed_occupations` puts
-chosen occupations on the orbitals of chosen atoms, the majority ones along the
-spin axis of the atom and the minority ones against it, in a collinear or a
-spinor run. Here we put the minority electron of each iron in the $xz$ orbital
-alone, and read the occupations of the natural orbitals back with
-`occupation_eigenvalues`:
-
-```python
-import numpy as np
-from defuqumat.hubbard import occupation_eigenvalues, seed_occupations
-
-seed = seed_occupations(feo.calculation, {2: ([1, 1, 1, 1, 1], [0, 1, 0, 0, 0]),
-                                          3: ([1, 1, 1, 1, 1], [0, 1, 0, 0, 0])})
-for atom, values in occupation_eigenvalues(seed, feo.calculation.hubbard).items():
-    print(f"atom {atom + 1}: {np.round(values, 3).tolist()}")
-```
-
-```
-atom 3: [[1.0, 1.0, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.0, 1.0]]
-atom 4: [[0.0, 0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0, 1.0]]
-```
-
-The rows are the two spin channels, and each atom keeps its own majority channel.
-The orbitals are in the order of the real harmonics of `pw.x`, $z^2, xz, yz,
-x^2-y^2, xy$. You pass `seed` as `feo.get_scf(starting_ns=seed)`. After the run,
-`scf.hubbard_eigenvalues` gives the same numbers for the converged matrix. Two
-values near 0.5 then mean an electron shared by a pair of orbitals, and one value
-near 1 an electron in one orbital, which the traces of `hubbard_occupations`
-cannot tell apart. In a spinor run each atom gives the $2(2l+1)$ eigenvalues of
-its whole matrix, as `pw.x` prints them.
-
 ??? example "Code of this figure (docs/figures/dft-plus-u_feo/)"
 
     ```python title="compute.py"
@@ -121,13 +203,68 @@ its whole matrix, as `pw.x` prints them.
     --8<-- "dft-plus-u_feo/plot.py"
     ```
 
+## An electron shared by two orbitals
+
+Why can $U$ not open the gap of this run? Let us take two degenerate orbitals
+with one electron, as the minority electron of Fe$^{2+}$ above.
+
+![Sketch: the Hubbard energy of one electron in two degenerate orbitals, and the levels of the shared state and of the state with the electron in one orbital.](img/dft-plus-u_sketch_shared.png#only-light)
+![Sketch: the Hubbard energy of one electron in two degenerate orbitals, and the levels of the shared state and of the state with the electron in one orbital.](img/dft-plus-u_sketch_shared-dark.png#only-dark)
+
+The left panel shows $E_U$ when the first orbital holds $n_1$ of the electron
+and the second one the rest. It is $U n_1(1 - n_1)$, so the shared state, with
+half an electron in each orbital, is the maximum, $U/4$. The potential
+$U(\tfrac12 - n)$ is zero for both orbitals there. So in the shared state the
+two levels stay together at the Fermi level, as in the right panel, and the run
+is a metal for any $U$. With the electron in one orbital, the full orbital is at
+$-U/2$ and the empty one at $+U/2$, and there is a gap $U$. The SCF goes from
+the first state to the second one only if something breaks the symmetry between
+the two orbitals.
+
+??? example "Code of this figure (docs/figures/dft-plus-u_sketch_shared/)"
+
+    ```python title="plot.py"
+    --8<-- "dft-plus-u_sketch_shared/plot.py"
+    ```
+
+We can give the starting occupation matrix ourselves. `seed_occupations` puts
+chosen occupations on the orbitals of chosen atoms, the majority ones along the
+spin axis of the atom and the minority ones against it, in a collinear or a
+spinor run. Here we put the minority electron of each iron in the $xz$ orbital
+alone, and we get the occupations of the natural orbitals back with
+`occupation_eigenvalues`:
+
+```python
+from defuqumat.hubbard import occupation_eigenvalues, seed_occupations
+
+seed = seed_occupations(feo_u.calculation, {2: ([1, 1, 1, 1, 1], [0, 1, 0, 0, 0]),
+                                            3: ([1, 1, 1, 1, 1], [0, 1, 0, 0, 0])})
+for atom, values in occupation_eigenvalues(seed, feo_u.calculation.hubbard).items():
+    print(f"atom {atom + 1}: {np.round(values, 3).tolist()}")
+```
+
+```
+atom 3: [[1.0, 1.0, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.0, 1.0]]
+atom 4: [[0.0, 0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0, 1.0]]
+```
+
+The rows are the two spin channels, and each atom keeps its own majority channel.
+The orbitals are in the order of the real harmonics of `pw.x`, $z^2, xz, yz,
+x^2-y^2, xy$. You pass `seed` as `feo_u.get_scf(starting_ns=seed)`. After the run,
+`scf.hubbard_eigenvalues` gives the same numbers for the converged matrix. Two
+values near 0.5 then mean an electron shared by a pair of orbitals, and one value
+near 1 an electron in one orbital, which the traces of `hubbard_occupations`
+cannot tell apart. In a spinor run each atom gives the $2(2l+1)$ eigenvalues of
+its whole matrix, as `pw.x` prints them.
+
 ## The full interaction, and the double counting
 
 Let us now go beyond a single $U$. $U$ alone is the cost of two electrons in the
 same shell, and it does not say which two. Hund's rule says that two electrons in
 different orbitals with parallel spins cost less. To describe this, you add a `J`
-on the card, which asks for the full interaction of the shell, built from the
-Slater integrals $F^0 = U$, $F^2$ and $F^4$:
+to `hubbard`, which asks for the full interaction of the shell, built from the
+Slater integrals $F^0 = U$, $F^2$ and $F^4$. On the card of `pw.x` it is one more
+line:
 
 ```
 HUBBARD {atomic}
@@ -142,14 +279,15 @@ a magnetic insulator. Around mean field (`'amf'`) assumes that the shell is fill
 evenly, so an even shell gets no correction:
 
 ```python
-for name in ("feo-fll.in", "feo-amf.in"):
-    scf = Calculator.from_file(folder + name, pseudo_dir="tests/data/pseudo").get_scf()
+UJ = {"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}, "J": {"Fe1-3d": 1.0, "Fe2-3d": 1.0}}
+for name, system in (("fll", {}), ("amf", {"hubbard_double_counting": "amf"})):
+    scf = feo(UJ, **system).get_scf()
     print(f"{name}: E_U = {scf.energy_terms['hubbard']:+.4f} Ry")
 ```
 
 ```
-feo-fll.in: E_U = +0.2321 Ry
-feo-amf.in: E_U = -0.0052 Ry
+fll: E_U = +0.2321 Ry
+amf: E_U = -0.0052 Ry
 ```
 
 The two runs have the same $U$ and $J$, and only the double counting differs. We
@@ -166,9 +304,12 @@ dataset, because only PAW has the all-electron partial wave.
 The occupation matrix of a shell can also be written as a sum of multipoles, the
 tensor moments $w^{kpr}_t$, with $k$ the rank in the orbital index, $p$ the rank in
 spin and $r$ their coupling. The charge is $w^{000}$, the spin moment is $w^{011}$,
-and $\mathbf{L}\cdot\mathbf{S}$ is $w^{110}_0$. With a `TENSOR_MOMENTS` card you
-fix one of them, and the SCF converges to a state that carries it, which selects an
-orbital or multipolar order that the SCF would not find on its own:
+and $\mathbf{L}\cdot\mathbf{S}$ is $w^{110}_0$. With the keyword `tensor_moments`,
+which writes a `TENSOR_MOMENTS` card, you fix one of them, and the SCF converges
+to a state that carries it, which selects an orbital or multipolar order that the
+SCF would not find on its own. With keywords it is
+`tensor_moments=[("N-2p", 1, 1, 0, 0, -0.40)]` and
+`qe={"system": {"tensor_moment_penalty": 20.0}}`, and in a file:
 
 ```
 &system
@@ -179,7 +320,7 @@ TENSOR_MOMENTS
 ```
 
 The constraint is a quadratic penalty with strength `tensor_moment_penalty`, so the
-moment approaches its target as the penalty grows rather than reaching it. The energy
+moment approaches its target as the penalty grows and does not reach it. The energy
 of the penalty is not part of the reported total energy.
 
 ## DFT+U with the Tran-Blaha potential
@@ -224,87 +365,128 @@ The gap is taken on the $4\times4\times4$ mesh, so it is an upper bound of the
 true one. Each term opens the gap by about 0.7 eV, and together they open it by
 1.36 eV, a little less than the sum. There is no reference in `pw.x` for this
 run, because its `tb09` is a different potential (see the Limits note of the
-page on your own crystal). So we checked it on its own. With $U = 0$ the run is
-the same as `tb09` alone, exactly. The mixing loop and the Newton-Krylov solver
-land on the same state, as close as they do without $U$. A band calculation on the
-converged density, $\tau$ and occupation matrix gives back the SCF eigenvalues
-to 1e-8 Ry. Without the occupation matrix it misses them by 0.34 Ry, so this
-check sees the Hubbard term. We made the same checks on a PAW dataset and at
-`nspin = 2`. As with `tb09` alone, the total energy is not the energy of any
-functional, so forces and stress give an error. A spinor run (`noncolin`) and
-`lmbj` with a $U$ also give an error, because we have not checked them.
+page on [your own crystal](own-crystal.md)). So we checked it on its own, and
+the numbers are in the folded note at the end of this page. As with `tb09`
+alone, the total energy is not the energy of any functional, so forces and
+stress give an error. A spinor run (`noncolin`) and `lmbj` with a $U$ also give
+an error, because we have not checked them.
+
+## What DFT+U leaves out
+
+DFT+U is a static correction on one shell, and three things are outside it. The
+first one is the value of $U$. It is a parameter of the calculation, it belongs
+to one choice of projectors, and quantities such as the gap and the exchange
+constants move with it. The second one is that the gap needs an order. $U$
+opens a gap only between orbitals that are full and orbitals that are empty, so
+the calculation has to break the spin or the orbital symmetry. A Mott insulator
+above its Néel temperature, with moments that have no order, is outside this
+method. The third one is the dynamics of the shell. The satellites and the
+narrow bands that photoemission sees in correlated metals need a self-energy
+that depends on the energy, and DFT+U has none. Also a run with $U$ often has
+more than one self-consistent solution, so the result depends on the starting
+occupations, as FeO shows above.
 
 !!! note "Limits"
-    The intersite $V$ gives an error, and so do background channels (a second
-    manifold on the same species, or `hubbard_occ` for a second channel), orbital
-    indices on a `HUBBARD` line (the orbital-resolved form) and the `wf` and
-    `pseudo` projectors.
+    These are the limits that you meet first. The tables after this note have
+    the complete list and the numbers of our checks.
 
-    `hubbard_double_counting = 'amf'` needs the full form of DFT+U, which a `J` on
-    the card or `hubbard_slater = 'yukawa'` selects. Without them it gives an
-    error, because the simple form of DFT+U is the fully localized limit itself.
-    `ALPHA`, `J0` or `BETA` together with a `J` give an error, as in `pw.x`. There is no input for Slater
-    or Racah integrals given directly (Elk's `inpdftu = 2` and `3`), since they are
-    the same three numbers as $U$, $J$ and $B$, and there is no interpolation
-    between the fully localized limit and around mean field.
+    - **A $U$ goes with its projectors.** A value of $U$ chosen for `atomic`
+      projectors is not the value for `ortho-atomic` ones.
+    - **A $U$ does not break a symmetry by itself.** An electron shared by
+      degenerate orbitals stays shared, as in the FeO of this page. You break
+      the degeneracy with `starting_ns_eigenvalue`, with `starting_ns` or with a
+      lower symmetry.
+    - **Only one manifold with a $U$ for each species.** The intersite $V$, a
+      second manifold on the same species and the orbital-resolved form give an
+      error.
+    - **`'amf'` needs a `J`.** `hubbard_double_counting = 'amf'` without a `J`
+      or `hubbard_slater = 'yukawa'` gives an error.
+    - **No $U$ in the linear response.** A Hubbard $U$ gives an error in the
+      linear response and in the force theorem for the anisotropy.
+    - **With `tb09` there are no forces.** DFT+U with the Tran-Blaha potential
+      gives an error for forces and stress, and for a spinor run.
 
-    In a collinear DFT+U run the code drops the operations that reverse every
-    moment, as in any collinear run, so you do not need `nosym`. With
-    `use_spinflip = .true.` it keeps them and swaps the two spin channels of the
-    occupation matrix, as `pw.x` does (see the Limits note of the magnetism
-    page). On a rutile test cell with U on H 1s the energy is the same as without
-    the flip to 5e-14 Ry. A spinor run (`noncolin = .true.`) keeps these
-    operations anyway.
+??? note "All the limits of DFT+U, as tables"
 
-    A spinor run without magnetization differs from `pw.x` in one place. Its
-    k-points are reduced with time reversal, so $k$ and $-k$ count as one point.
-    We average the occupation matrix with its time-reversed image, and `pw.x`
-    does not. In a crystal with inversion this changes nothing: for fcc and hcp
-    Pt the matrix is the same as without the average to 5e-15. In a crystal
-    without inversion (wurtzite,
-    zincblende) `pw.x` keeps a part of the matrix that is odd under time
-    reversal, and its value depends on which point of each $k$, $-k$ pair the
-    reduction kept. We remove it. This holds for an automatic grid reduced by
-    symmetry, and also for a `K_POINTS tpiba` or `crystal` list, because `pw.x`
-    also reads such a list as reduced with time reversal. The only list that keeps
-    the average over the space group alone is a whole grid written out, with equal
-    weights on every point of an $n_1 \times n_2 \times n_3$ mesh, since there
-    $k$ and $-k$ are both in the list. A magnetic run, `noinv = .true.` and a
-    fixed tensor moment keep the average over the space group only.
+    Each row is one combination, what the code does with it, and why or what to
+    do.
 
-    A fixed tensor moment needs a spinor run, because in a collinear run it
-    reduces to the fixed spin moment that `constrained_magnetization` already
-    gives.
+    **The `HUBBARD` card**
 
-    With a fixed tensor moment the forces, the stress and the gradient in the
-    spiral wavevector give an error. The energy of the penalty is not in the
-    total energy, so the converged state is not a stationary point of the
-    energy we differentiate, and the force would miss the derivative of the
-    penalty. On the BN layer of `tests/data/qe/bn-ldau-noncol.in` with the card
-    above, at `ecutwfc = 25` and a penalty of 20 Ry, this missing force on N is
-    $4.9\times10^{-3}$ Ry/bohr. A
-    `tstress = .true.` in the input then gives a warning, and `scf.stress` is
-    `None`. A constrained moment (`constrained_magnetization`) gives the same
-    error for the same reason.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The intersite $V$ | Error | |
+    | Background channels: a second manifold on the same species, or `hubbard_occ` for a second channel | Error | |
+    | Orbital indices on a `HUBBARD` line, the orbital-resolved form | Error | |
+    | The `wf` and `pseudo` projectors | Error | |
+    | `hubbard_double_counting = 'amf'` without a `J` on the card and without `hubbard_slater = 'yukawa'` | Error | `'amf'` needs the full form of DFT+U, which a `J` on the card or `hubbard_slater = 'yukawa'` selects. The simple form of DFT+U is the fully localized limit itself. |
+    | `ALPHA`, `J0` or `BETA` together with a `J` | Error | As in `pw.x`. |
+    | Slater or Racah integrals given directly (Elk's `inpdftu = 2` and `3`) | No input for them | They are the same three numbers as $U$, $J$ and $B$. |
+    | An interpolation between the fully localized limit and around mean field | Not in the code | |
 
-    `starting_ns_eigenvalue` gives an error with `scf_solver='newton-krylov'`.
-    `pw.x` applies it once, to the occupation matrix of the first iteration of
-    the mixing loop, and the Newton solver has no such iteration. You can run the
-    request with the mixing loop and give that result to the Newton solver with
-    `starting_from`, or give the occupation matrix you want with `starting_ns`.
+    **Symmetry and the occupation matrix**
 
-    `hubbard_slater = 'yukawa'` needs a PAW dataset. A norm-conserving or
-    ultrasoft orbital would give a far too small $F^0$, so it gives an error.
-    It also gives an error when the partial wave has a norm below 0.7 inside the
-    cutoff, which is by default the augmentation radius of the dataset, and you
-    can set a larger one with `hubbard_radial_cutoff`. The run keeps, with each
-    manifold, the cutoff it used and the norm inside it, and this norm tells you
-    whether the shell is bound inside the cutoff. `J0`, `ALPHA` and `BETA` give
-    an error with `'yukawa'`.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A collinear DFT+U run | The code drops the operations that reverse every moment | As in any collinear run, so you do not need `nosym`. |
+    | The same with `use_spinflip = .true.` | The code keeps them and swaps the two spin channels of the occupation matrix | As `pw.x` does (see the Limits note of the [magnetism](magnetism.md) page). |
+    | A spinor run (`noncolin = .true.`) | It keeps these operations anyway | |
+    | A spinor run without magnetization, in a crystal with inversion | The same occupation matrix as `pw.x` | Its k-points are reduced with time reversal, so $k$ and $-k$ count as one point. We average the occupation matrix with its time-reversed image, and `pw.x` does not. In a crystal with inversion this changes nothing. |
+    | A spinor run without magnetization, in a crystal without inversion (wurtzite, zincblende) | Differs from `pw.x` | `pw.x` keeps a part of the matrix that is odd under time reversal, and its value depends on which point of each $k$, $-k$ pair the reduction kept. We remove it. This holds for an automatic grid reduced by symmetry, and also for a `K_POINTS tpiba` or `crystal` list, because `pw.x` also reads such a list as reduced with time reversal. |
+    | The same on a whole grid written out, with equal weights on every point of an $n_1 \times n_2 \times n_3$ mesh | The average over the space group alone | This is the only list that keeps it, since there $k$ and $-k$ are both in the list. |
+    | A magnetic run, `noinv = .true.` or a fixed tensor moment | The average over the space group only | |
 
-    A Hubbard $U$ gives an error in the force theorem for the anisotropy and in
-    the linear response. The magnons work with the simplified functional. The
-    relaxed anisotropy works.
+    **Tensor moments and starting occupations**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A fixed tensor moment in a collinear run | Error | It needs a spinor run, because in a collinear run it reduces to the fixed spin moment that `constrained_magnetization` already gives. |
+    | The forces, the stress and the gradient in the spiral wavevector with a fixed tensor moment | Error | The energy of the penalty is not in the total energy, so the converged state is not a stationary point of the energy we differentiate, and the force would miss the derivative of the penalty. |
+    | `tstress = .true.` in the input with a fixed tensor moment | Warning, and `scf.stress` is `None` | |
+    | The forces with a constrained moment (`constrained_magnetization`) | Error | For the same reason. |
+    | `starting_ns_eigenvalue` with `scf_solver='newton-krylov'` | Error | `pw.x` applies it once, to the occupation matrix of the first iteration of the mixing loop, and the Newton solver has no such iteration. You can run the request with the mixing loop and give that result to the Newton solver with `starting_from`, or give the occupation matrix you want with `starting_ns`. |
+
+    **`hubbard_slater = 'yukawa'`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A norm-conserving or ultrasoft dataset | Error | It needs a PAW dataset. A norm-conserving or ultrasoft orbital would give a far too small $F^0$. |
+    | A partial wave with a norm below 0.7 inside the cutoff | Error | The cutoff is by default the augmentation radius of the dataset, and you can set a larger one with `hubbard_radial_cutoff`. The run keeps, with each manifold, the cutoff it used and the norm inside it, and this norm tells you whether the shell is bound inside the cutoff. |
+    | `J0`, `ALPHA` or `BETA` with `'yukawa'` | Error | |
+
+    **Other quantities**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A Hubbard $U$ in the force theorem for the anisotropy | Error | |
+    | A Hubbard $U$ in the linear response | Error | |
+    | Magnons with a $U$ | Works | With the simplified functional. |
+    | The relaxed anisotropy with a $U$ | Works | |
+    | Forces and stress with `tb09` and a $U$ | Error | As with `tb09` alone, the total energy is not the energy of any functional. |
+    | A spinor run (`noncolin`) with `tb09` and a $U$, or `lmbj` with a $U$ | Error | We have not checked them. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | `use_spinflip` with $U$ on H $1s$, on a rutile test cell | The run without the flip | The energy is the same to 5e-14 Ry. |
+    | The occupation matrix of a spinor run without magnetization, for fcc and hcp Pt | The matrix without the average over time reversal | The same to 5e-15. |
+    | The force that a fixed tensor moment would miss, on the BN layer of `tests/data/qe/bn-ldau-noncol.in` with the card above, at `ecutwfc = 25` and a penalty of 20 Ry | | The missing force on N is $4.9\times10^{-3}$ Ry/bohr. |
+    | `tb09` with $U = 0$, on AlAs | `tb09` alone | The same run, exactly. |
+    | The mixing loop with `tb09` and a $U$ | The Newton-Krylov solver | They land on the same state, as close as they do without $U$. |
+    | A band calculation on the converged density, $\tau$ and occupation matrix | The SCF eigenvalues | It gives them back to 1e-8 Ry. Without the occupation matrix it misses them by 0.34 Ry, so this check sees the Hubbard term. |
+    | The same checks on a PAW dataset and at `nspin = 2` | | Made, with the same result. |
+
+## Things to try
+
+- **Change $U$.** Run `feo({"U": {"Fe1-3d": 2.0, "Fe2-3d": 2.0}})` and the same
+  with 6.0, and print the traces again. Does the minority shell lose electrons
+  as $U$ grows, and does the moment of each iron, the difference of the two
+  traces, grow with it?
+- **Seed the orbital order.** Run `feo_u.get_scf(starting_ns=seed)` with the
+  `seed` of this page, and print `scf.hubbard_eigenvalues`. Does the minority
+  electron stay in one orbital, or does the symmetry of the cell share it
+  again? Compare the total energy with the $-174.47156068$ Ry of the run above.
 
 The notebook for this page is
 [13, DFT+U](https://github.com/joselado/defuqumat/blob/master/notebooks/13_dft_plus_u.ipynb).
