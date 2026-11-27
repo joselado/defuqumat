@@ -1,0 +1,24 @@
+[py1] waiting for the python lock (held by: 3607750 02:26:36 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py fe-us fe atomic ctl-wfcu,ctl-aug)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm spinor-scalar, task dfpt, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-14], h [0.01, 0.005], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -259.407728170581 Ry, 12 iterations, accuracy 5.995831202825807e-15, converged True, 18 s [     23 s, peak 1.12 GB]
+  iter 1: |ddv_scf|^2 = 6.733e-05
+  iter 2: |ddv_scf|^2 = 2.505e-04
+  iter 3: |ddv_scf|^2 = 1.398e-06
+  iter 4: |ddv_scf|^2 = 6.925e-07
+  iter 5: |ddv_scf|^2 = 2.941e-08
+  iter 6: |ddv_scf|^2 = 9.916e-09
+  iter 7: |ddv_scf|^2 = 1.547e-10
+  iter 8: |ddv_scf|^2 = 1.840e-11
+  iter 9: |ddv_scf|^2 = 4.764e-11
+  iter 10: |ddv_scf|^2 = 2.717e-12
+  iter 11: |ddv_scf|^2 = 2.158e-13
+  iter 12: |ddv_scf|^2 = 7.869e-14
+  iter 13: |ddv_scf|^2 = 1.443e-14
+  iter 14: |ddv_scf|^2 = 1.442e-15
+DFPT tr2=1e-14: D(0z,0z) = 0.16781173  D(0z,1z) = -0.17253138  S_z = -4.7197e-03  D(0x,0x) = -0.45337891  D(0x,1x) = 0.45065830  S_x = -2.7206e-03
+   frequencies [-239.0727 -239.0727  -17.274   -13.1151  -13.1151  146.6883] cm^-1; 14 passes, converged True, asymmetry 4.44e-16, 290 s [    313 s, peak 1.72 GB]
+   history [6.73e-05 2.50e-04 1.40e-06 6.92e-07 2.94e-08 9.92e-09 1.55e-10 1.84e-11
+ 4.76e-11 2.72e-12 2.16e-13 7.87e-14 1.44e-14 1.44e-15]
+done [    313 s, peak 1.72 GB]

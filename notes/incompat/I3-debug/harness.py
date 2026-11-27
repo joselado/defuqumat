@@ -25,11 +25,16 @@ Arms (all the committed cell, 20/160 Ry, 4x4x1, unless overridden):
   ``nspin = 1`` (ultrasoft, PBE, core charge, vacuum; the control of the record);
 * ``soc-lda`` and ``scalar-lda``: ``soc`` and ``scalar`` with ``input_dft =
   'PZ'`` (the gradient correction off, ``OPEN.md`` Part XXVIII item 2). Not a
-  control of the spin-orbit question: at 12/96 Ry their DFPT matrix is not
-  translation invariant at all and their forces disagree with their energy
-  along z (``smoke/smoke-soclda-12b.log``, ``smoke/smoke-scalarlda-12-nb22.log``).
-  ``scalar-lda`` at 20/160 with ``--nbnd 22`` is task 3 of the job, which asks
-  whether that survives the committed cutoff;
+  control of the spin-orbit question, because their energy is not smooth in
+  the atom's position: at 20/160 Ry (job 21893026, task 3) the energy curvature
+  is 0.057 (z) and 0.045 (x) against force constants of 0.098 and 0.105, and
+  ``pw.x`` gives the same energies to 1e-9 Ry and the same forces to 1e-7
+  Ry/bohr, so this is the override and not this code. The smoke rows of their
+  DFPT at 12/96 Ry (``smoke/smoke-soclda-12b.log``,
+  ``smoke/smoke-scalarlda-12-nb22.log``) are **not** a finding: they stopped at
+  ``tr2 = 1e-8``, and ``spinor-scalar`` stopped there too is as far off, while
+  the same arm at 1e-14 meets its finite difference to 0.1 per cent
+  (``smoke/smoke-spinorscalar-12*.log``);
 * ``spinor-scalar``: the scalar file with ``noncolin = .true.`` and no
   ``lspinorb`` (the spinor identity on this cell; not scheduled).
 

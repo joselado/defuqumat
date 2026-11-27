@@ -1,0 +1,19 @@
+[py1] waiting for the python lock (held by: 3604560 02:14:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/fdnorm_seeded.py norm-atomic stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm soc, task fd, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-16, 1e-18, 1e-20], h [0.01], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -259.170253766075 Ry, 21 iterations, accuracy 1.6894565118075058e-15, converged True, 27 s [     33 s, peak 1.88 GB]
+centre raw forces [[ 2.438e-14 -3.856e-14  2.112e-13]
+ [ 2.438e-14 -3.856e-14  2.112e-13]] [     35 s, peak 1.88 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.01 z SCF: E = -259.170248651982 Ry, 15 iterations, accuracy 8.479218475925392e-15, converged True, 18 s [     56 s, peak 2.73 GB]
+atom 0 +0.01 z raw forces [[ 1.183489e-07 -7.863039e-08 -1.023819e-03]
+ [ 1.183489e-07 -7.863039e-08  1.082679e-03]], net [ 2.367e-07 -1.573e-07  5.886e-05], 1 s [     56 s, peak 2.73 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.01 z SCF: E = -259.170248651982 Ry, 15 iterations, accuracy 8.47921757258649e-15, converged True, 17 s [     77 s, peak 2.79 GB]
+atom 0 -0.01 z raw forces [[ 1.183489e-07 -7.863037e-08  1.023819e-03]
+ [ 1.183489e-07 -7.863037e-08 -1.082679e-03]], net [ 2.367e-07 -1.573e-07 -5.886e-05], 1 s [     78 s, peak 2.79 GB]
+FD h=0.01 z: D(0z,0z) = 0.10238190  D(0z,1z) = -0.10826785  S = -5.8859e-03  energy curvature D(0z,0z) = 0.10228185  (E+ - E- = -5.684e-14) [     78 s, peak 2.79 GB]
+done [     78 s, peak 2.79 GB]
