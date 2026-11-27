@@ -439,3 +439,131 @@ def test_the_hubbard_spiral_is_the_supercell(pseudo_dir):
         mine = np.sort(own[folded == where].ravel())[:count]
         theirs = np.sort(levels[index])[:count]
         assert np.abs(theirs - mine).max() < HUBBARD_IDENTITY
+
+
+#: V6 of P203: the PDOS of a spiral on a fully relativistic dataset, on the
+#: j-averaged up/down set, against its supercell projected on the same set by
+#: hand. The ultrasoft oxygen chain on ``O.rel-pbe-n-rrkjus_psl`` at
+#: ``soc_scale = 0``, whose ``qq_so`` has no spin off-diagonal block there.
+#: Measured (``notes/incompat/pdos-spiral-soc-harness/relativistic-o2-usrel.log``)
+#: 2.14e-10 in ``n``, 1.91e-10 in ``s_z`` and 2.00e-10 in the turned cross block
+#: per orbital (bound 23 times), and 6.06e-10 relative in the curves along ``z``
+#: (bound 16 times); the cross block not turned misses by 0.727 (bound 0.3).
+RELATIVISTIC_ORBITAL = 5.0e-9
+RELATIVISTIC_CURVE = 1.0e-8
+RELATIVISTIC_UNTURNED = 0.3
+
+
+def test_the_relativistic_spiral_pdos_is_the_supercell_s():
+    """V6, the harness's ``identities.py nii o2-usrel`` as a test.
+
+    The spiral's SCF, its states re-solved at its density, the four-cell
+    supercell (a plain ``lspinorb`` run at ``soc_scale = 0``) diagonalised once
+    at the unfolded density. ``projwfc`` projects that supercell on
+    ``|l j m_j>``, so its up/down set is built here with the same builder, and
+    its occupation-weighted ``(n, s)`` per orbital and its curves along ``z``
+    are the spiral's, with the cross block turned by ``exp(2 pi i q . tau)``.
+    """
+    from dataclasses import replace
+
+    import jax.numpy as jnp
+
+    from defuqumat.hubbard.projectors import build_atomic_projectors
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.projwfc.channels import averaged_spinor_channels
+    from defuqumat.projwfc.projections import (
+        atomic_projections, calculation_channels, spin_columns,
+    )
+    from defuqumat.pseudo import read_upf
+    from defuqumat.scf.driver import run_scf
+    from defuqumat.system.builder import build_system
+    from defuqumat.workflows.pdos import compute_pdos, project_states
+
+    root = Path(__file__).resolve().parents[1]
+    swaps = (("O.pz-rrkjus.UPF", "O.rel-pbe-n-rrkjus_psl.1.0.0.UPF"),
+             ("    noncolin = .true.\n",
+              "    noncolin = .true., lspinorb = .true., soc_scale = 0.0\n"))
+
+    def build(name):
+        text = (root / "data" / "qe" / name).read_text()
+        for old, new in swaps:
+            assert old in text, old
+            text = text.replace(old, new)
+        system = build_system(parse_pw_input(text))
+        pseudos = tuple(read_upf(root / "data" / "pseudo" / s.pseudo_file)
+                        for s in system.structure.species)
+        return system, pseudos
+
+    system, pseudos = build("o2-chain-spiral-us.in")
+    calc = Calculation(system, pseudos)
+    assert calc.qq_so is not None
+    result = run_scf(system, pseudos, calculation=calc, conv_thr=1e-10,
+                     mixing_beta=0.3, max_iterations=200)
+    assert result.converged
+    unit, _, eig_u, psi_u = fixed_density_states(system, pseudos, result.density,
+                                                 conv_thr=1e-10)
+    w_u = np.asarray(unit.occupations(jnp.asarray(eig_u))[0])
+    sys_c, pse_c = build("o2-chain-4cell-us.in")
+    sys_c = sys_c.with_soc_scale(0.0)
+    scalc = Calculation(sys_c, pse_c)
+    cells, nat = sys_c.structure.nat // system.structure.nat, system.structure.nat
+    lab = unfold_spiral_density(np.asarray(result.density), system.spiral_q,
+                                (1, 1, cells), scalc.basis.dense.grid)
+    scalc, _, eig_s, psi_s = fixed_density_states(sys_c, pse_c, lab, conv_thr=1e-10,
+                                                  calculation=scalc)
+    w_s = np.asarray(scalc.occupations(jnp.asarray(eig_s))[0])
+
+    spin_u = atomic_projections(unit, psi_u, components="spin")
+    labels_u = [c for c in calculation_channels(unit) if c.s_z > 0]
+    phi = np.asarray(build_atomic_projectors(
+        scalc.pseudos, sys_c.structure, sys_c.cell, scalc.basis.smooth,
+        scalc.basis.planewaves, scalc.basis_kpoints, scalc._spinor_overlap,
+        kind="ortho-atomic", noncolin=True, spinor_basis="updown"))
+    ch_s = averaged_spinor_channels(scalc.pseudos, sys_c.structure)
+    assert phi.shape[-1] == len(ch_s)
+    c_s = np.einsum("kgi,kbg->kib", phi.conj(), np.asarray(psi_s)[0])
+    up_s, dn_s = spin_columns(ch_s)
+    u, d = c_s[:, up_s], c_s[:, dn_s]
+    spin_s = np.stack([np.abs(u) ** 2 + np.abs(d) ** 2, 2 * np.real(np.conj(u) * d),
+                       2 * np.imag(np.conj(u) * d), np.abs(u) ** 2 - np.abs(d) ** 2])
+    labels_s = [c for c in ch_s if c.s_z > 0]
+    tau_s = np.asarray(system.cell.to_crystal(sys_c.structure.positions))
+    sum_u = np.einsum("xkpb,kb->xp", spin_u, w_u[0])
+    sum_s = np.einsum("xkpb,kb->xp", spin_s, w_s[0])
+    worst = {"n": 0.0, "s_z": 0.0, "turned": 0.0, "unturned": 0.0}
+    for i_s, c in enumerate(labels_s):
+        atom = c.atom % nat
+        i_u = next(i for i, e in enumerate(labels_u)
+                   if e.atom == atom and (e.wfc, e.l, e.m) == (c.wfc, c.l, c.m))
+        turn = np.exp(2j * np.pi * float(np.asarray(system.spiral_q) @ tau_s[c.atom]))
+        cross_s = sum_s[1, i_s] + 1j * sum_s[2, i_s]
+        cross_u = sum_u[1, i_u] + 1j * sum_u[2, i_u]
+        worst["n"] = max(worst["n"], abs(sum_s[0, i_s] - sum_u[0, i_u]))
+        worst["s_z"] = max(worst["s_z"], abs(sum_s[3, i_s] - sum_u[3, i_u]))
+        worst["turned"] = max(worst["turned"], abs(cross_s * turn - cross_u))
+        worst["unturned"] = max(worst["unturned"], abs(cross_s - cross_u))
+    assert worst["n"] < RELATIVISTIC_ORBITAL and worst["s_z"] < RELATIVISTIC_ORBITAL
+    assert worst["turned"] < RELATIVISTIC_ORBITAL
+    assert worst["unturned"] > RELATIVISTIC_UNTURNED
+
+    # the curves along z: the spiral through project_states, the supercell from
+    # its up/down weights, below the top band minus six widths (rule D4)
+    top = min(float(np.asarray(e)[..., -1].min()) for e in (eig_u, eig_s)) - 6 * 0.01
+    emin = float(min(np.min(eig_u), np.min(eig_s))) - 0.05
+    a = project_states(unit, psi_u, eig_u, w_u, scheme="gaussian", degauss=0.01,
+                       emin=emin, emax=top + 0.05, delta_e=0.002, spin_axis="z")
+    plain = tuple(replace(c, index=i, s_z=None) for i, c in enumerate(labels_s))
+    b = compute_pdos(np.concatenate([np.asarray(eig_s), np.asarray(eig_s)]),
+                     sys_c.kpoints.weights, np.stack([np.abs(u) ** 2, np.abs(d) ** 2]),
+                     a.energies, "gaussian", plain, degauss=0.01,
+                     total_eigenvalues=eig_s)
+    inside = a.energies < top
+    worst_curve, big = 0.0, 0.0
+    for c in plain:
+        atom = c.atom % nat
+        e = next(e for e in a.channels
+                 if e.atom == atom and (e.wfc, e.l, e.m) == (c.wfc, c.l, c.m))
+        worst_curve = max(worst_curve, np.abs(a.pdos_by_spin[:, e.index, inside]
+                                              - b.pdos_by_spin[:, c.index, inside]).max())
+        big = max(big, np.abs(a.pdos_by_spin[:, e.index, inside]).max())
+    assert worst_curve < RELATIVISTIC_CURVE * big
