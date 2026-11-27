@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a335000157a56bda4/defuqumat/__init__.py
+default  CPU default (k_batch=1, device)  E=-15.614354628176372 it=10 k_batch=1 path=whole | again E=-15.614354628176372 it=10 same=True
+default  whole axis (k_batch=None)        E=-15.614354628176372 it=10 k_batch=None path=whole | again E=-15.614354628176372 it=10 same=True
+default  streamed k_batch=1               E=-15.614354628176374 it=10 k_batch=1 path=['stream'] | again E=-15.614354628176374 it=10 same=True
+default  streamed k_batch=3               E=-15.614354628176372 it=10 k_batch=3 path=['stream'] | again E=-15.614354628176372 it=10 same=True
+atomic   CPU default (k_batch=1, device)  E=-15.61435462817628 it=8 k_batch=1 path=whole | again E=-15.61435462817628 it=8 same=True
+atomic   whole axis (k_batch=None)        E=-15.61435462817628 it=8 k_batch=None path=whole | again E=-15.61435462817628 it=8 same=True
+atomic   streamed k_batch=1               E=-15.614354628176278 it=8 k_batch=1 path=['stream'] | again E=-15.614354628176278 it=8 same=True
+atomic   streamed k_batch=3               E=-15.61435462817628 it=8 k_batch=3 path=['stream'] | again E=-15.61435462817628 it=8 same=True

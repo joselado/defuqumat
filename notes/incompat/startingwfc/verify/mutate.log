@@ -1,0 +1,33 @@
+== M1 amplitude 0: ['7 failed, 6 passed, 2 deselected in 24.19s']
+   caught by the existing tests: ['test_a_chunked_start_is_the_whole_start_under_the_factor', 'test_a_spinor_start_goes_through_the_factor[h-atom-noncolin.in-2]', 'test_a_spinor_start_goes_through_the_factor[h-chain-spiral.in-2]', 'test_a_spinor_start_goes_through_the_factor[pt-soc-nosym.in-12]', 'test_the_constants', 'test_the_factor_adds_no_chunk_dependence_to_the_span', 'test_the_factor_applies_exactly_without_a_top_up']
+   caught by the new tests:      NONE
+== M2 factor also with a top-up: ['1 failed, 12 passed, 2 deselected in 24.89s']
+   caught by the existing tests: ['test_the_factor_applies_exactly_without_a_top_up']
+   caught by the new tests:      NONE
+== M3a draw shaped by the chunk (position in chunk): ['3 failed, 10 passed, 2 deselected in 28.90s']
+   caught by the existing tests: ['test_a_chunked_start_is_the_whole_start_under_the_factor', 'test_the_factor_adds_no_chunk_dependence_to_the_span']
+   caught by the new tests:      ['test_the_factor_is_one_array_at_every_k']
+== M3b key folded with the global k row: ['1 failed, 12 passed, 2 deselected in 26.08s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_factor_is_one_array_at_every_k']
+== M4a run_relax drops it from _scf_loop_options: ['1 failed, 12 passed, 2 deselected in 24.89s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_relaxations_hand_startingwfc_to_their_scf']
+== M4b run_relax does not name it: ['1 failed, 12 passed, 2 deselected in 24.55s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_relaxations_hand_startingwfc_to_their_scf']
+== M5a leaf maps 'atomic' to the default: ['7 failed, 6 passed, 2 deselected in 22.88s']
+   caught by the existing tests: ['test_a_chunked_start_is_the_whole_start_under_the_factor', 'test_a_spinor_start_goes_through_the_factor[h-atom-noncolin.in-2]', 'test_a_spinor_start_goes_through_the_factor[h-chain-spiral.in-2]', 'test_a_spinor_start_goes_through_the_factor[pt-soc-nosym.in-12]', 'test_the_factor_adds_no_chunk_dependence_to_the_span', 'test_the_factor_applies_exactly_without_a_top_up']
+   caught by the new tests:      ['test_the_factor_is_one_array_at_every_k']
+== M5b run_scf whole-store call drops it: ['1 failed, 12 passed, 2 deselected in 25.27s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_run_scf_hands_startingwfc_to_the_start[whole]']
+== M5c stream_start does not pass it on: ['1 failed, 12 passed, 2 deselected in 24.79s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_run_scf_hands_startingwfc_to_the_start[stream]']
+== M5d run_scf streamed call drops it: ['1 failed, 12 passed, 2 deselected in 24.42s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_run_scf_hands_startingwfc_to_the_start[stream]']
+== M5e run_scf maps 'atomic' to the default: ['2 failed, 11 passed, 2 deselected in 25.42s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_run_scf_hands_startingwfc_to_the_start[stream]', 'test_run_scf_hands_startingwfc_to_the_start[whole]']
