@@ -1,0 +1,20 @@
+.................................                                        [100%]
+=============================== warnings summary ===============================
+tests/unit/test_collinear_symmetry.py::test_the_filter_changes_nothing_on_the_committed_collinear_inputs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/tests/unit/test_collinear_symmetry.py:135: UserWarning: tefield: no symmetry is used with a saw-tooth electric field, as in pw.x (nosym = .true.)
+    system = system_from_file(path)
+
+tests/unit/test_collinear_symmetry.py::test_the_filter_changes_nothing_on_the_committed_collinear_inputs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/tests/unit/test_collinear_symmetry.py:135: UserWarning: symmetry_with_labels = .true. is not implemented: each species label is its own species for the symmetry search, so the group can be smaller than pw.x's and the k-set larger. To keep the operations between two sublattices of one element, give them one species and their moments with a STARTING_MOMENTS card
+    system = system_from_file(path)
+
+tests/unit/test_symmetry.py::test_the_position_tolerance_has_room_on_every_committed_cell
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/tests/unit/test_symmetry.py:222: UserWarning: tefield: no symmetry is used with a saw-tooth electric field, as in pw.x (nosym = .true.)
+    system = system_from_file(path)
+
+tests/unit/test_symmetry.py::test_the_position_tolerance_has_room_on_every_committed_cell
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/tests/unit/test_symmetry.py:222: UserWarning: symmetry_with_labels = .true. is not implemented: each species label is its own species for the symmetry search, so the group can be smaller than pw.x's and the k-set larger. To keep the operations between two sublattices of one element, give them one species and their moments with a STARTING_MOMENTS card
+    system = system_from_file(path)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 160 deselected, 4 warnings in 12.73s

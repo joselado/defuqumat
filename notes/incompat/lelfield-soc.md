@@ -7,7 +7,7 @@
 transverse points `(kx, ky)` in `{0, 1/2}^2` (16 k-points), `nberrycyc = 3`, `mixing_beta = 0.5`,
 `conv_thr = 1e-13`. The field is `efield` along `gdir` with an explicit list, the form of the I103
 and I85 references; the brief named `efield_cart`, whose automatic-grid form (`l3dstring`) was not
-used, a choice of this session (the I57 path is the same strings once the grid is written out).
+used, a choice of this session. That form is admitted for this cell by the gate and was not run.
 The crystal is chiral and not polar (point group 32, D3): the twofold axes perpendicular to c forbid
 `P_z`, so `el_pol(0) = 0` and `E(E)` is even in the field, and the threefold screw makes the three z
 forces equal, so with `pw.x`'s net-force removal they are zero. Both are residues. The evidence is
@@ -74,7 +74,7 @@ own truncation is small and goes as `E^2`:
 |---|---|---|---|
 | N = 4, E = 0.001 / 0.0005 / 0.00025 | 11.787844 / 11.778888 / 11.776671 | 18.794986 | |
 | N = 4, E -> 0 (Richardson on the last two) | 11.775933 | 18.794986 | 7.019 (37 %) |
-| N = 8, E = 0.0005 | 13.265826 | 14.733449 | 1.468 (10 %) |
+| N = 8, E = 0.0005 (one field, no step in E) | 13.265826 | 14.733449 | 1.468 (10 %) |
 
 On N = 4, `chi(E) - chi(E/2)` is 0.39336 and then 0.09733, a ratio of **4.04**, so the field's
 truncation is `E^2` and is 1e-3 of `eps` at 0.001. The gap is 7.0 and does not move with `E`. From
@@ -94,7 +94,8 @@ To follow the gap further on a cheap cell, the same crystal on the `kx = ky = 0`
 | 16 | 7.331432 | 7.357384 | 0.02595 (0.35 %) | 6.64 |
 
 The gap falls **17 times from N = 4 to 16**, local exponents 1.8, 2.1 and 2.5, so roughly as `1/N^2`
-and no extrapolation in N is made from it. Sternheimer is converged in N to 5e-5 from N = 8. On the
+and no extrapolation in N is made from it. Sternheimer moves by 2.4e-4 from N = 8 to 12 and by 5e-5
+from 12 to 16. On the
 column the field step is at the noise of `el_pol` (`eps(0.0002) - eps(0.0001)` is +3e-5, +1e-4,
 -2.5e-4 and +1.9e-4, changing sign), so no Richardson step in `E` is taken there and the field term
 is a bound of about 3e-4.
@@ -154,6 +155,11 @@ paragraph says where the coupling lives and what still refuses.
 - Everything the gate refused before: `nspin = 2` with unequal channels, smearing, DFT+U, `tefield`
   together, gamma-only storage, an oblique `a_gdir`.
 
+**Admitted and not measured with the coupling**: the streamed store (`wfc_store = 'stream'`) and
+`efield_cart` on an automatic grid. Both run the same string code as the measured run (the host
+chunks gather and multiply the same spinors; the grid is written out as the same kind of explicit
+strings), and both were measured on the `nspin = 1` Si8 chain only (I56, I57).
+
 The admission test is `test_a_norm_conserving_spinor_with_spin_orbit_coupling_is_built` (a real
 one-atom `Se.rel-pbe-nc-sg15` calculation: `nocc = 6`, `npol = 2`, `spin_factor = 1`, not augmented).
 
@@ -167,7 +173,19 @@ field module (`test_input_sweep.py`, `test_ultracell_regimes.py`, `test_band_pre
 `test_robust_mixing.py`, `test_sawtooth_response.py`, `test_tip_orbitals.py`, and the two slow
 regression files, which deselect entirely and so check that they import) 370 passed, 2 skipped (the
 `eval_infix` input of `test_input_sweep.py`, skipped before this change too), 42 deselected, 77 s;
-`test_realtime.py` 20 passed, 11 deselected.
+`test_realtime.py` 20 passed, 11 deselected. For the guide edit and the new files in
+`tests/data/qe/`: `test_check_guide.py`, `test_shapes_against_qe.py` (it globs `reference.out.*`),
+`test_collinear_symmetry.py` and `test_symmetry.py` (they glob `tests/data/qe/*.in`), 33 passed,
+160 deselected, 12.7 s.
+
+**For the integrator.** `I15.md` and `I85.md` cite the removed test
+`test_a_spinor_with_spin_orbit_coupling_is_refused`. The "What to remember" list of notebook 54
+(`notebooks/54_finite_electric_field.md`, "An ultrasoft or PAW dataset, two spin channels and the
+three-direction form (`efield_cart`) give an error") was already stale before this item (I14, I57,
+I103) and is not touched here. The D22 run left the worktree `/l/ladovj1/w-lelfield-soc` (detached at
+6167c003), the branch `nc-lelfield-soc` in `/l/ladovj1/defumat`, `/l/ladovj1/bundles/lelfield-soc.bundle`
+and `/l/ladovj1/review/lelfield-soc/`. Another agent's job ran on D22 at the same time, so no timing
+from there is quoted.
 
 Slow, written and **not run** (the slow rule), `tests/regression/test_berryfield.py`, section "spin-orbit
 coupling on a norm-conserving dataset": `test_spin_orbit_coupling_is_pw_x` (totals, `el_pol` at 1e-5,
@@ -176,8 +194,10 @@ coupling on a norm-conserving dataset": `test_spin_orbit_coupling_is_pw_x` (tota
 `test_the_check_tells_spin_orbit_coupling_from_its_absence` (the control, > 1e-3). The numbers they
 assert are the harness's above, and `check_refs.py` reads the three references with the tests' own
 calls (`read_qe_output(...).total_energy`, `.forces`, the dipole lines) against `dq-pwx.json`
-(`check_refs.log`). The section was never timed as a whole: it is seven SCFs (zero, 0.001, 0.002,
+(`check_refs.log`). The section was never timed as a whole: it is six SCFs (zero, 0.001, 0.002,
 0.0005, and the control's two) of 25 to 35 s each on this workstation, plus one force and compilation.
+`SOC_DIPOLE = 1e-5` sits below the 1.3e-5 by which `pw.x`'s own `el_pol` moves in its last iteration
+at 0.001, and passes the measured 3.5e-7 by a factor of 30.
 
 ## User guide
 

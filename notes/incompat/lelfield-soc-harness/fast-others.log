@@ -1,0 +1,38 @@
+[py1] waiting for the python lock (held by: 3723804 07:14:25 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a335000157a56bda4 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/swver/energies.py)
+...................................ss................................... [ 19%]
+........................................................................ [ 38%]
+........................................................................ [ 58%]
+........................................................................ [ 77%]
+........................................................................ [ 96%]
+............                                                             [100%]
+=============================== warnings summary ===============================
+tests/unit/test_band_precision.py::test_h_psi_stays_32_bit_for_a_spinor_a_spiral_and_dftu[spiral]
+tests/unit/test_band_precision.py::test_every_derivative_is_still_refused_on_a_lifted_regime[spiral]
+tests/unit/test_band_precision.py::test_a_spiral_dE_dq_is_refused_on_a_single_band_side
+tests/unit/test_band_precision.py::test_a_spiral_scan_point_stays_in_single_precision
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PW but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_band_precision.py::test_every_derivative_is_still_refused_on_a_lifted_regime[tb09]
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_band_precision.py::test_a_sawtooth_field_is_refused_in_single_precision
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/tests/unit/test_band_precision.py:120: UserWarning: tefield: no symmetry is used with a saw-tooth electric field, as in pw.x (nosym = .true.)
+    system = build_system(read_pw_input(edited))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+5.64s call     tests/unit/test_band_precision.py::test_it_lands_within_its_floor_and_a_double_run_continues_from_it
+5.38s call     tests/unit/test_band_precision.py::test_mixed_switches_inside_the_run_and_converges_to_the_double_state
+3.47s call     tests/unit/test_band_precision.py::test_a_single_source_keeps_its_count_tolerance_through_a_checkpoint
+3.45s call     tests/unit/test_robust_mixing.py::test_silicon_lands_where_anderson_lands
+3.28s call     tests/unit/test_band_precision.py::test_every_derivative_is_still_refused_on_a_lifted_regime[paw]
+3.17s call     tests/unit/test_band_precision.py::test_the_band_side_is_32_bit_and_the_grid_side_64
+2.94s call     tests/unit/test_band_precision.py::test_h_psi_stays_32_bit_for_a_spinor_a_spiral_and_dftu[dftu]
+2.82s call     tests/unit/test_band_precision.py::test_every_derivative_is_still_refused_on_a_lifted_regime[ultrasoft]
+2.25s call     tests/unit/test_band_precision.py::test_every_derivative_is_still_refused_on_a_lifted_regime[dftu]
+1.98s call     tests/unit/test_band_precision.py::test_what_it_has_not_been_checked_on_is_refused
+=========================== short test summary info ============================
+SKIPPED [2] tests/regression/test_input_sweep.py:141: eval_infix arithmetic in an input field is not implemented
+370 passed, 2 skipped, 42 deselected, 6 warnings in 76.73s (0:01:16)
