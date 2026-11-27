@@ -1,12 +1,110 @@
 # Wannier functions
 
-In this page we compute maximally localized Wannier functions. This is the work that
-`pw2wannier90.x` and `wannier90.x` do after a `pw.x` run, here in one call. We take a
-set of Bloch bands, rotate them at each k-point, and Fourier transform them to
-functions centred in the unit cell. The rotation is chosen so that the functions are
-as localized as possible. What we get is a tight-binding model of the bands: the
-centres and spreads of the functions, the hoppings $H_{mn}(\mathbf R)$, and the bands
-interpolated at any k-point.
+Can the bands of a crystal be written as a few orbitals in the unit cell, with
+hoppings between them? In this page we build such orbitals, the maximally localized
+Wannier functions, for the chemical bonds of diamond and silicon, and we use them as a
+tight-binding model whose bands are the ones that ARPES measures. We take a set of
+Bloch bands, rotate them at each k-point, and Fourier transform them to functions
+centred in the unit cell. The rotation is chosen so that the functions are as
+localized as possible. What we get is a tight-binding model of the bands: the centres
+and spreads of the functions, the hoppings $H_{mn}(\mathbf R)$, and the bands
+interpolated at any k-point. This is the work that `pw2wannier90.x` and `wannier90.x`
+do after a `pw.x` run, here in one call.
+
+| | In short |
+|---|---|
+| **What we compute** | The Wannier functions of a set of bands: their centres, their spreads $\Omega = \Omega_I + \Omega_D + \Omega_{OD}$, the hoppings $H_{mn}(\mathbf R)$, and the bands interpolated at any k-point |
+| **What measures it** | A Wannier function is a choice of phases, so it is not measured itself. ARPES and quantum oscillations measure the bands that the model interpolates. The sum of the centres of the occupied functions is the electronic polarization, whose changes a ferroelectric hysteresis loop measures. $\Omega_I$ is fixed by the optical absorption, through a sum rule. |
+| **Where it appears** | The bonds of covalent semiconductors (Si, diamond), the polarization and Born charges of ferroelectrics (BaTiO$_3$), the $d$-orbital models of transition-metal oxides (SrVO$_3$), the obstruction in topological insulators (Bi$_2$Se$_3$) |
+| **The calls** | `calc.get_wannier(num_wann, projections)`, with `projections="auto"` or `"scdm"` to let the code choose, then `w.bands_ev(k)`, `w.hoppings` and `w.write_w90(prefix)` |
+
+## How do Bloch states make one localized orbital?
+
+Let us take the simplest case, one band in a one-dimensional crystal with one atom per
+cell. The Bloch states $\psi_k(x)$ spread over the whole crystal, and the left panel of
+the sketch shows three of them. Each state has a free phase, because
+$e^{i\varphi(k)}\psi_k$ is as good an eigenstate as $\psi_k$. We now add the Bloch
+states of the $N$ k-points of the mesh, each with a phase that depends on a cell $R$:
+
+$$
+w_R(x) = \frac{1}{\sqrt N}\sum_k e^{-ikR}\,\psi_k(x) ,
+$$
+
+meaning that $w_R(x) = w_0(x - R)$ is one function, repeated in every cell. This is a
+Wannier function. Its shape depends on the phases $\varphi(k)$. When the phases change
+smoothly with $k$, the states add up near $R$ and cancel far from it, so $w_R$ is
+localized. When the phases are random, nothing cancels and $w_R$ is as spread as the
+states themselves.
+
+![Sketch: Bloch states of one band, their sum over k with smooth and with random phases, and the hoppings of the localized function.](img/wannier_sketch_bloch.png#only-light)
+![Sketch: Bloch states of one band, their sum over k with smooth and with random phases, and the hoppings of the localized function.](img/wannier_sketch_bloch-dark.png#only-dark)
+
+The model is one electron in a cosine potential, on a mesh of 32 k-points. In the left
+panel the states at $k = 0$, $\pi/4$ and $\pi/2$ repeat after 1, 8 and 4 cells, and none
+of them is localized. The middle panel shows $w_0$ for two choices of the phases. With
+the phases chosen so that $\psi_k(0) > 0$ at every $k$, the function sits in one cell,
+with a spread of 0.099 cells$^2$. With random phases the same states give $|w_0|$ with
+a spread of 80.3 cells$^2$, spread over the whole supercell of 32 cells. So the Bloch
+states fix the band, and the phases fix the function.
+
+The localized functions give a tight-binding model. The hopping between the functions
+of two cells and the band are:
+
+$$
+t(R) = \langle w_0 | H | w_R \rangle , \qquad E(k) = \sum_R t(R)\, e^{ikR} ,
+$$
+
+meaning that the hoppings are the Fourier coefficients of the band. A smooth band has
+hoppings that fall fast with $R$, as the right panel shows on a log scale. So a few
+hoppings give the band at any $k$, also between the points of the mesh. This is
+Wannier interpolation.
+
+With one band the only freedom is a phase. With several bands the freedom is a unitary
+matrix $U(\mathbf k)$ at each k-point, which mixes the bands. Among all these choices,
+Marzari and Vanderbilt take the one with the smallest total spread, and these are the
+maximally localized Wannier functions. For the four valence bands of diamond and
+silicon they sit at the centres of the four bonds, one electron pair each, which is the
+chemical bond written with bands. The functions themselves depend on the choice, but
+three things do not: the bands, the sum of the centres up to a lattice vector, and the
+part $\Omega_I$ of the spread. These three are what experiments see.
+
+??? example "Code of this figure (docs/figures/wannier_sketch_bloch/)"
+
+    ```python title="plot.py"
+    --8<-- "wannier_sketch_bloch/plot.py"
+    ```
+
+## Where Wannier functions appear
+
+- **Covalent semiconductors.** In diamond and silicon the four valence bands give four
+  functions on the bonds, as we compute below. ARPES measures the bands that the model
+  interpolates, and the gap of the model is the Kohn-Sham gap.
+- **Ferroelectrics.** The electronic polarization is the sum of the centres of the
+  occupied functions, times the charge of the electron, per volume. It is defined only
+  up to a quantum, a lattice vector per electron. In BaTiO$_3$ the oxygen $2p$
+  functions hybridize with the titanium $3d$ orbitals, and their centres move when
+  titanium moves, so the Born charge of titanium is about 7 and not its nominal 4. A
+  hysteresis loop measures the change of the polarization, and the LO-TO splitting in
+  infrared spectra measures the Born charges.
+  [Electric fields and polarization](electric-field.md) computes the polarization
+  with the Berry phase, and [phonons](phonons.md) computes the Born charges with
+  linear response.
+- **Transition-metal oxides.** In SrVO$_3$ the three $t_{2g}$ bands of vanadium cross
+  the Fermi level, and their three Wannier functions are the model on which dynamical
+  mean-field theory adds the Hubbard $U$. Photoemission sees the narrowed band and the
+  lower Hubbard band that this model gives. [DFT+U](dft-plus-u.md) adds a static $U$ on
+  orbitals of the same kind.
+- **Topological insulators.** A Chern insulator has no exponentially localized
+  Wannier functions at all, and a $\mathbb Z_2$ insulator such as Bi$_2$Se$_3$ has none
+  that respect time reversal. The obstruction is the topology itself. ARPES sees it as
+  the Dirac cone of the surface, and [Topology](topology.md) computes $\mathbb Z_2$ from
+  the flow of the Wannier centres.
+
+What one does with the model is the reason to build it. The hoppings $H_{mn}(\mathbf R)$
+are a tight-binding model with no free parameter, so a quantity that needs dense
+k-meshes or large cells is computed on the model instead of the plane waves. For
+example, [Landau levels in a magnetic field](magnetic-field.md) puts the field on each
+hopping as a Peierls phase.
 
 ## What is minimised
 
@@ -40,6 +138,25 @@ These are the `.mmn` and `.amn` files of `pw2wannier90.x`. When there are more b
 than functions, the code first chooses the best subspace inside an energy window, the
 disentanglement of Souza, Marzari and Vanderbilt (PRB 65, 035109 (2001)). The bands
 inside the frozen window are kept exactly.
+
+![Sketch: three entangled bands, the outer and the frozen window for two functions, and the same states sorted by projectability.](img/wannier_sketch_windows.png#only-light)
+![Sketch: three entangled bands, the outer and the frozen window for two functions, and the same states sorted by projectability.](img/wannier_sketch_windows-dark.png#only-dark)
+
+The sketch is a chain with an $s$ and a $p$ orbital, which we want as two functions,
+and a third orbital with a wide band that crosses the $p$ band and mixes with it. In
+the left panel the frozen window holds the lowest band, the $s$ band, and it is kept
+exactly. The outer window holds the states from which the code chooses, at each
+k-point, the second state of the subspace. Where the wide band and the $p$ band cross,
+this choice follows the $p$ character from one band to the other. The states above
+the outer window are left out. The right panel sorts the same states in another way,
+by their weight on the $s$ and $p$ orbitals, which we use in the section
+[Without choosing the orbitals](#without-choosing-the-orbitals).
+
+??? example "Code of this figure (docs/figures/wannier_sketch_windows/)"
+
+    ```python title="plot.py"
+    --8<-- "wannier_sketch_windows/plot.py"
+    ```
 
 ## Diamond: four bond orbitals
 
@@ -81,9 +198,10 @@ symmetry of the crystal says. $\Omega_D$ is zero because each centre sits on a p
 of high symmetry. By default the code also imposes the space group of the crystal on
 the functions, so here `w.nsym` is 48. The section
 [Wannier functions with the symmetry of the crystal](#wannier-functions-with-the-symmetry-of-the-crystal)
-says what this changes, and when the code runs without it. The Wannier mesh is the k-mesh of the SCF here. You can choose
-another one with `divisions=(n1, n2, n3)`. The mesh must be uniform and centred at
-$\Gamma$, because the overlaps connect each k-point with its neighbours.
+says what this changes, and when the code runs without it. The Wannier mesh is the
+k-mesh of the SCF here. You can choose another one with `divisions=(n1, n2, n3)`. The
+mesh must be uniform and centred at $\Gamma$, because the overlaps connect each
+k-point with its neighbours.
 
 The same cell through `pw.x`, `pw2wannier90.x` and `wannier90.x` gives
 $\Omega = 2.349146$ Å$^2$ when the cell is given as $a = 6.1$ bohr. The small
@@ -126,12 +244,33 @@ equivalent by symmetry. The reason is the trial orbitals. `Si:sp3` puts the lobe
 $(1,1,1)$, $(1,-1,-1)$, $(-1,1,-1)$ and $(-1,-1,1)$ on both atoms. On the second atom
 these are the directions of its four bonds, but on the atom at the origin the bonds
 point the opposite way. So the two sets start from different orbitals, and even the
-symmetry of the crystal does not make them equal. With `symmetry=False` the
-minimisation is free, and it gives the two groups 1.8177 and 2.1956 Å$^2$ and
-$\Omega = 16.05319$ Å$^2$. This is the result of `wannier90.x` without `site_symmetry`
-(see [How we checked it](#how-we-checked-it)). The free minimum is lower by
-$10^{-2}$ Å$^2$ because it breaks the symmetry a little. If we turn the axes of the
-second atom by 90 degrees about $z$, both atoms start in the same way:
+symmetry of the crystal does not make them equal.
+
+![Sketch: the lobes of the sp3 trial orbitals on the two atoms of silicon, as Si:sp3 gives them and with the axes of the second atom turned.](img/wannier_sketch_sp3.png#only-light)
+![Sketch: the lobes of the sp3 trial orbitals on the two atoms of silicon, as Si:sp3 gives them and with the axes of the second atom turned.](img/wannier_sketch_sp3-dark.png#only-dark)
+
+The sketch shows the two atoms of the cell, with the bond between them drawn
+horizontally, and the four bonds of each atom in grey. The cell is the fcc cell of
+`pw.x`, so the second atom, at $(1/4, 1/4, 1/4)$ in crystal coordinates, is at
+$\tfrac a4(-1, 1, 1)$ in Cartesian coordinates. Its bonds point along $(1,1,1)$,
+$(1,-1,-1)$, $(-1,1,-1)$ and $(-1,-1,1)$, the lobes of `Si:sp3`. In the left panel
+the orange lobes of the second atom point along its bonds, and the blue lobes of the
+first atom point away from its bonds. In the right panel the axes of the second atom
+are turned by 90 degrees about $z$. This maps its set of four lobes onto the opposite
+set, and now both sets point away from their bonds in the same way.
+
+??? example "Code of this figure (docs/figures/wannier_sketch_sp3/)"
+
+    ```python title="plot.py"
+    --8<-- "wannier_sketch_sp3/plot.py"
+    ```
+
+With `symmetry=False` the minimisation of `Si:sp3` is free, and it gives the two
+groups 1.8177 and 2.1956 Å$^2$ and $\Omega = 16.05319$ Å$^2$. This is the result of
+`wannier90.x` without `site_symmetry` (see [How we checked it](#how-we-checked-it)).
+The free minimum is lower by $10^{-2}$ Å$^2$ because it breaks the symmetry a little.
+If we turn the axes of the second atom by 90 degrees about $z$, as in the right panel,
+both atoms start in the same way:
 
 ```python
 w = si.get_wannier(8, ["f=0,0,0:sp3", "f=0.25,0.25,0.25:sp3:z=0,0,1:x=0,1,0"],
@@ -199,11 +338,14 @@ $$
 meaning that the orbitals are first made orthonormal (Löwdin) and then $p$ is the
 weight of the state on them, between 0 and 1. A state with $p \geq 0.95$ is kept
 exactly, a state with $p < 0.01$ is left out, and the states in between go into the
-disentanglement. Every state up to 2 eV above an edge is also kept exactly. The edge
-is the Fermi level of a metal and the conduction band minimum of an insulator. This is
-the projectability disentanglement of Qiao, Pizzi and Marzari (arXiv:2303.07877), with
-their recommended energy part. The decisions are taken on the mean of $p$ over each
-degenerate multiplet, so a multiplet is kept, left out or disentangled as a whole.
+disentanglement. This is the right panel of the sketch of
+[What is minimised](#what-is-minimised), where the windows are now drawn by the
+character of each state and not by its energy. Every state up to 2 eV above an edge is
+also kept exactly, a part the sketch does not draw. The edge is the Fermi level of a
+metal and the conduction band minimum of an insulator. This is the projectability
+disentanglement of Qiao, Pizzi and Marzari (arXiv:2303.07877), with their recommended
+energy part. The decisions are taken on the mean of $p$ over each degenerate
+multiplet, so a multiplet is kept, left out or disentangled as a whole.
 
 We compute it with `calc.get_wannier()` and no orbitals. Here we take silicon on a
 4x4x4 mesh:
@@ -239,11 +381,11 @@ the conduction band minimum, 6.965 eV. Between 4 and 8 states are kept exactly a
 k-point, and 110 states of the 1024 are left out. The functions keep the shape of the
 atomic orbitals: one $s$ and three equal $p$ on each atom. `w.projectability`, `w.outer`
 and `w.frozen` are arrays of shape `(nk, num_bands)`, so you can see which state went
-where. The projectability is averaged over each degenerate multiplet, so the states of one
-multiplet always go to the same set. You can change the thresholds with `proj_min` and `proj_max`, the energy part
-with `froz_above_edge` (in eV, `None` to switch it off), and `num_bands`. Here too the
-symmetry of the crystal is imposed, so the states kept exactly and the states left out
-are the same at all the k-points of a star.
+where. The projectability is averaged over each degenerate multiplet, so the states of
+one multiplet always go to the same set. You can change the thresholds with `proj_min`
+and `proj_max`, the energy part with `froz_above_edge` (in eV, `None` to switch it
+off), and `num_bands`. Here too the symmetry of the crystal is imposed, so the states
+kept exactly and the states left out are the same at all the k-points of a star.
 
 A semicore shell is a shell with a partner of the same $l$ and a higher principal number
 in the same file, for example $3s$ beside $4s$. Its bands are deep and flat, so they are
@@ -283,8 +425,9 @@ For chromium the code also gives a warning and runs without the symmetry, so `w.
 is 1. The warning starts with "the frozen states at k-point 2 carry an irrep the trial
 orbitals do not". The nine frozen states there carry an irreducible representation
 that the $4s$, $3p$ and $3d$ orbitals do not have, or have fewer times. So no
-symmetric rotation keeps them all. We did not identify which one it is. `w.symmetry_fallback` keeps this reason. With `froz_above_edge=None` the
-symmetry is imposed (see
+symmetric rotation keeps them all. We did not identify which one it is.
+`w.symmetry_fallback` keeps this reason. With `froz_above_edge=None` the symmetry is
+imposed (see
 [the section on symmetry](#wannier-functions-with-the-symmetry-of-the-crystal)).
 
 How good is the model? We use the band distance of Qiao and coworkers. It is the root
@@ -308,12 +451,12 @@ silicon (the cell above) and aluminium ($s$ and $p$, four functions), in meV:
 The density is the one of the 4x4x4 SCF in every row, and only the Wannier mesh
 changes. The table was taken without symmetry (`symmetry=False`). For the automatic
 set of Si and Al on 4x4x4, and of Si on 6x6x6, the symmetric runs give the same
-$\Omega$ to $10^{-6}$ Å$^2$ and the same $\eta_2$. For the occupied bands ($\eta_0$) the automatic set and the hand-made hybrids
-are close, and the automatic set needs no input. Up to 2 eV above the gap ($\eta_2$)
-the hybrids do better here. Qiao and coworkers find that the lowest conduction band of
-silicon near X has a $d$ component, which the $s$ and $p$ orbitals of this file cannot
-describe. The error of aluminium falls fast with the mesh, from 463 meV on 4x4x4 to
-75 meV on 8x8x8.
+$\Omega$ to $10^{-6}$ Å$^2$ and the same $\eta_2$. For the occupied bands ($\eta_0$)
+the automatic set and the hand-made hybrids are close, and the automatic set needs no
+input. Up to 2 eV above the gap ($\eta_2$) the hybrids do better here. Qiao and
+coworkers find that the lowest conduction band of silicon near X has a $d$ component,
+which the $s$ and $p$ orbitals of this file cannot describe. The error of aluminium
+falls fast with the mesh, from 463 meV on 4x4x4 to 75 meV on 8x8x8.
 
 ## Selected columns of the density matrix
 
@@ -349,8 +492,8 @@ with `num_wann` the number of pseudo-atomic orbitals. The factor 3 gives a weigh
 about $10^{-5}$ to a state with half of its weight outside the orbitals, so such a
 state is almost, but not fully, ignored. After this the spread is minimised with no
 disentanglement step, so the subspace is the one of the SCDM projections. This is the
-SCDM+MLWF protocol of that paper. We compute it on the silicon cell above with
-`calc.get_wannier(projections="scdm")`:
+SCDM+MLWF protocol of that paper. We compute it on the silicon cell of the section
+above, on the 4x4x4 mesh, with `calc.get_wannier(projections="scdm")`:
 
 ```python
 w = si.get_wannier(projections="scdm", engine_options=dict(num_iter=3000, conv_window=3))
@@ -381,9 +524,10 @@ four points are the four bond centres of the atom at the origin, in crystal
 coordinates on the 16x16x16 grid. `w.scdm.points` holds the points and
 `w.projectability` the $p$ of the fit. SCDM runs without the symmetry of the crystal,
 because the selected points do not transform with the group. With the default the
-code says so in a warning, and with `symmetry=False` it runs without the warning. The spread, 20.007 Å$^2$, is larger than the
-15.78 Å$^2$ of the automatic set above. For the four valence bands alone the weight is
-$f = 1$, and the functions are the four bond orbitals:
+code says so in a warning, and with `symmetry=False` it runs without the warning. The
+spread, 20.007 Å$^2$, is larger than the 15.78 Å$^2$ of the automatic set above. For
+the four valence bands alone the weight is $f = 1$, and the functions are the four
+bond orbitals:
 
 ```python
 v = si.get_wannier(4, "scdm", scdm_entanglement="isolated",
@@ -426,7 +570,7 @@ silicon on 6x6x6 stops after 400 steps without converging.
 The result keeps the matrices in the layout of Wannier90. `w.write_w90(prefix)` writes
 `prefix.mmn`, `.amn`, `.eig` and a `.win` with the cell, the mesh and the keywords you
 pass. So you can run `wannier90.x` itself, or its post-processing (`postw90.x`), on the
-states of this code:
+states of this code. Here `w` is the SCDM result of the section above:
 
 ```python
 crystal = np.asarray(si.system.structure.positions_crystal(si.system.cell))
@@ -490,13 +634,14 @@ for symmetry in (False, True):
 
 `w.nsym` is the number of operations imposed, 48 for the diamond group, and half of
 them carry a fractional translation. The total is lower than the 16.06 Å$^2$ of the
-section above only because the frozen window is gone. With symmetry $\Omega$ goes up
-by $6 \times 10^{-3}$ Å$^2$, which means that the free minimum was not exactly
-symmetric. The two groups of spreads stay, because `Si:sp3` itself is not
-symmetric: an operation that exchanges the two atoms turns a lobe along $(1,1,1)$
-into one along $(-1,-1,-1)$, which is not in the set of the other atom. With the
-turned axes of the section above the eight functions are equivalent, and we can
-check that the bands at a k-point and at its 48 images are the same:
+section on $sp^3$ orbitals only because the frozen window is gone. With symmetry
+$\Omega$ goes up by $6 \times 10^{-3}$ Å$^2$, which means that the free minimum was not
+exactly symmetric. The two groups of spreads stay, because `Si:sp3` itself is not
+symmetric. An operation that exchanges the two atoms turns a lobe along $(1,1,1)$
+into one along $(-1,-1,-1)$, which is not in the set of the other atom, as the sketch
+of the section on $sp^3$ orbitals shows. With the turned axes the eight functions are
+equivalent, and we can check that the bands at a k-point and at its 48 images are the
+same:
 
 ```python
 k = np.array([[0.1, 0.2, 0.3]])
@@ -514,16 +659,16 @@ for symmetry in (False, True):
 
 ```
 1 [1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234] 13.78719
-  max change of the bands over the 48 images of k: 1.9e-08 eV
+  max change of the bands over the 48 images of k: 7.9e-08 eV
 48 [1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234] 13.78719
-  max change of the bands over the 48 images of k: 6.6e-13 eV
+  max change of the bands over the 48 images of k: 5.8e-13 eV
 ```
 
-Here the free minimum is already symmetric to $2 \times 10^{-8}$ eV, and the
+Here the free minimum is already symmetric to $8 \times 10^{-8}$ eV, and the
 constraint makes it exact. For `Si:sp3` the same test gives $3 \times 10^{-7}$ eV
-without symmetry and $5 \times 10^{-13}$ eV with it. With a `nosym` run the group is the identity
-alone, and the symmetry then changes nothing. `w.write_w90(prefix)` also writes
-`prefix.dmn` and `site_symmetry = .true.`, so `wannier90.x` can run the same
+without symmetry and $5 \times 10^{-13}$ eV with it. With a `nosym` run the group is
+the identity alone, and the symmetry then changes nothing. `w.write_w90(prefix)` also
+writes `prefix.dmn` and `site_symmetry = .true.`, so `wannier90.x` can run the same
 symmetric minimisation on our files.
 
 Can we keep a frozen window too? Wannier90 does not allow it with symmetry. It keeps
@@ -593,201 +738,237 @@ symmetry, and the symmetric one has 4.43 Å$^2$. With the default frozen window 
 symmetry cannot be kept for chromium, and the code runs without it (see the section
 "Without choosing the orbitals").
 
-Notebook
-[59](https://github.com/joselado/defuqumat/blob/master/notebooks/59_wannier_symmetry.ipynb)
-shows the spreads of the four runs without a frozen window, and then the frozen window
-and the automatic orbitals with symmetry.
+## What the model leaves out
+
+A Wannier model is as good as the bands it was built from, and only on them. Three
+things are outside it. The first one is the functional. The bands are Kohn-Sham bands
+of LDA or PBE, so the gap of silicon is too small by about half, and the model has the
+same gap. The hoppings come from a mean-field Hamiltonian, so a Hubbard $U$ or
+dynamical mean-field theory added on top of them counts part of the interaction twice,
+unless a double-counting term removes it. The second one is the mesh. Between the
+points of the mesh the model is an interpolation, and it is good only where the
+hoppings have decayed inside the supercell of the mesh. The third one is the
+entangled bands. Above the frozen window the model follows the bands only where they
+are not mixed with others, as the figure of silicon shows.
+
+!!! note "Limits"
+    These are the limits that you meet first. The two notes after this one have the
+    complete list and the numbers of our checks.
+
+    - **Spinors with given projections only.** Spinor calculations (`noncolin`, with
+      or without spin-orbit coupling) work with projections given as lines. For
+      spinors, `projections="auto"` and `projections="scdm"` give an error, and the
+      site symmetry is not imposed. A spin spiral gives an error.
+    - **One spin channel at a time.** At `nspin = 2` one channel is computed at a
+      time: pass `spin=0` or `spin=1`, as the `spin_component` of `pw2wannier90.x`.
+    - **Not in the code.** Selective localization from the input, random projections
+      and `K_POINTS gamma` are not implemented. A `K_POINTS gamma` run gives an error,
+      also with SCDM. The Wannier functions themselves on a real-space grid
+      (`wannier_plot`) and the position matrix $\mathbf r_{mn}(\mathbf R)$ are not
+      written.
+    - **The symmetry when it can.** With the default `symmetry=None` the code runs
+      without the symmetry when it cannot impose it, with a warning, and
+      `w.symmetry_fallback` keeps the reason. `symmetry=True` gives an error instead.
+    - **Sites in Å.** A site given as `c=x,y,z` is Cartesian in Å, as in a `.win` file
+      of Wannier90. Before the audit of 2026-11-20 the code read it in bohr.
+
+??? note "All the limits of Wannier functions, as tables"
+
+    Each row is one combination, what the code does with it, and why or what to
+    do.
+
+    **Spin and spinors**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A spinor calculation (`noncolin`, with or without spin-orbit coupling), with projections given as lines | Works | The lines are read as Wannier90 reads them with `spinors = .true.`. So `"Pt:d"` gives each orbital twice, spin up and then spin down along $z$, and `"Pt:d(u)"` keeps only spin up. We compared $A$ and $M$ with `pw2wannier90.x` with spin-orbit coupling on trigonal Se (norm-conserving), fcc Pt (ultrasoft and PAW) and magnetic fcc Ni (norm-conserving, moment along $z$). Without the coupling, the spinor functions of Si are its scalar functions twice, with norm-conserving, ultrasoft and PAW pseudopotentials. |
+    | A spin axis of a spinor projection other than `[0,0,1]` or `[0,0,-1]` | Error | `pw2wannier90.x` builds the spinor of a general axis in two different ways in its norm-conserving and ultrasoft code, so there is no single reference to compare with. |
+    | `projections="auto"` or `projections="scdm"` for spinors | Error | |
+    | The site symmetry for spinors | Not imposed | A spinor transforms under the double group. With the default `symmetry=None` the run goes on without symmetry and gives a warning, and `symmetry=True` gives an error. |
+    | A spin spiral | Error | |
+    | The minimisation with spin-orbit coupling | Slow | After 400 steps the spread still goes down by $10^{-5}$ Å$^2$ per step on Se and by $3 \times 10^{-7}$ Å$^2$ on Pt. On Pt the spread also stays near 22.85 Å$^2$ for 60 to 90 steps before it goes down. After 400 steps it is at 17.4119 Å$^2$ with the matrices of `pw2wannier90.x` and at 17.4144 Å$^2$ with ours. The two sets of matrices agree to $2 \times 10^{-8}$, and the starting spreads to $3 \times 10^{-8}$ Å$^2$, so very small differences change where the minimisation ends. |
+    | `nspin = 2` | One channel at a time | Pass `spin=0` or `spin=1`, as the `spin_component` of `pw2wannier90.x`. |
+
+    **The input**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | Selective localization from the input, random projections | Not implemented | |
+    | A `K_POINTS gamma` run | Error, also with SCDM | |
+    | The Wannier functions on a real-space grid (`wannier_plot`), the position matrix $\mathbf r_{mn}(\mathbf R)$ | Not written | |
+    | A site given as `c=x,y,z` | Cartesian in Å | This is the unit of a `.win` file of Wannier90, so the `.win` that `write_w90` writes gives `wannier90.x` the same site. Before the audit of 2026-11-20 the code read it in bohr, so an older call with a nonzero `c=` site now puts the orbital at another point. The same holds for `trials=` of the Landau levels. |
+    | A first line `ang` or `bohr` in the list | Error | |
+    | `zona` | In 1/bohr | This is how `pw2wannier90.x` reads it. The user guide of Wannier90 writes it in 1/Å. The default, 1, is the same number in both codes. |
+    | The minimisation | Runs in NumPy on the host | On silicon with twelve bands it takes 2 s, about four times `wannier90.x`. |
+
+    **The automatic orbitals, `projections="auto"`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A species without `PP_PSWFC` orbitals, such as the SG15 files | Error | The automatic set needs the `PP_PSWFC` orbitals on every species. |
+    | `"auto"` together with `dis_win`, `dis_froz` or `exclude_bands` | Error | `num_wann` must be the number of orbitals that are kept. |
+    | A band that needs an orbital the file does not have (the $d$ component near X in silicon) | Works, with a large error | The automatic set uses only the orbitals of the file. Orbitals of higher $l$ cannot be added yet. |
+    | A semicore shell | Cut or kept | It is found from the labels of the orbitals (`3S` beside `4S`). It is cut only if its bands are the lowest ones at every k-point, with most of their weight on it. Otherwise it is kept, with a warning. |
+    | `wannier90.x` redoing an automatic run from the `.win` file | Not possible | The states kept exactly and the states left out are chosen for each k-point, and the `.win` file has only energy windows. It can redo it when the sets are energy windows, for example with `proj_max=2.0, proj_min=0.0`. |
+
+    **The symmetry**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `precond`, projections given as a name other than `"auto"` (so SCDM), `exclude_bands` given by hand, or a magnetic group whose operations need time reversal | Runs without the symmetry, with a warning | `symmetry=True` gives an error. |
+    | A set of trial orbitals that the group does not map onto itself | Runs without the symmetry, with a warning | No rotation satisfies the constraint. `symmetry=True` gives an error. |
+    | A band set, an outer window or a frozen window that cuts a degenerate multiplet at some k-point | Runs without the symmetry, with a warning | No rotation satisfies the constraint. `symmetry=True` gives an error. |
+    | Frozen states with an irreducible representation that the trial orbitals do not have, at least as many times | Runs without the symmetry, with a warning | There is no symmetric rotation that keeps them. For bcc chromium with the automatic orbitals this happens with the default frozen window, 2 eV above the Fermi level. With `froz_above_edge=None` the symmetry is imposed. |
+    | A `nosym` run | Nothing to impose | The group is the identity alone, so there is no warning. |
+    | The time of the symmetric minimisation | About 2 to 4 times the free one | It is a loop in Python over the operations and the irreducible k-points. |
+    | A frozen window together with symmetry | Works | This is not in Wannier90, so this part has no reference code. We checked it on identities instead (see "How we checked it"). |
+    | Time reversal | Not imposed | On the GaAs example of Wannier90 the imaginary part of $H_{mn}(\mathbf R)$ is $3 \times 10^{-10}$ eV anyway. |
+
+    **Selected columns of the density matrix, `projections="scdm"`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | SCDM with the default `symmetry=None` | Runs without the symmetry | The points the factorisation selects do not transform with the group. `symmetry=True` gives an error. |
+    | Two equivalent points with the same weight | One is picked by rounding | A tie between equivalent points is broken by rounding, so another library or another input can pick other points with the same spread and different interpolated bands. |
+    | `scdm_sigma` not positive, `scdm_mu` without `scdm_sigma`, `"isolated"` with either of them, an isolated metal without `num_wann` | Error | `scdm_mu` and `scdm_sigma` come together, and `"isolated"` takes neither. |
+    | The automatic $\mu$ and $\sigma$ without the `PP_PSWFC` orbitals, or when $p$ never drops below 1/2 in the solved bands | Error | The fit needs both. |
+    | An ultrasoft or PAW dataset | Works | SCDM uses the pseudo-wavefunctions on the grid, without the augmentation, as `pw2wannier90.x` does. |
+    | Spinors | Error | |
 
 ## How we checked it
 
-We checked the two halves apart, against `pw2wannier90.x` and `wannier90.x` of QE 7.5
-and Wannier90 3.1.0, on the same inputs. The engine is the one of `wannier90.x`, a port
-of its Fortran. On the `.mmn`, `.amn` and `.eig` files of `pw2wannier90.x` it gives the
-spread of `wannier90.x` to $2 \times 10^{-8}$ Å$^2$ for diamond and $1.3 \times 10^{-7}$
-Å$^2$ for silicon with the windows. Then `wannier90.x` itself, run on our files, gives
-the spread it gives on the files of `pw2wannier90.x`. These runs are without
-symmetry on both sides (`symmetry=False` here, no `site_symmetry` there):
+We checked the two halves apart, the matrices and the minimisation, against
+`pw2wannier90.x` and `wannier90.x` of QE 7.5 and Wannier90 3.1.0, on the same inputs.
+For given projections the spreads agree to $4 \times 10^{-7}$ Å$^2$ at most, and for
+SCDM to $10^{-5}$ Å$^2$ at most, with the same spread also where the two codes select
+different but equivalent grid points. A frozen window with
+symmetry has no reference code, so we checked it on three identities. The numbers are
+in the note below.
 
-| cell | `wannier90.x` on `pw2wannier90.x` (Å$^2$) | `wannier90.x` on ours (Å$^2$) |
-|---|---|---|
-| diamond, 4 bands, ecut 40 Ry | 2.317428277 | 2.317428275 |
-| silicon, 12 to 8, norm-conserving | 16.053195110 | 16.053194713 |
-| silicon, 12 to 8, ultrasoft | 18.358070827 | 18.358070728 |
-| silicon, 12 to 8, PAW | 18.362772917 | 18.362772978 |
+??? note "What we checked, and the numbers"
 
-The differences are those of two SCF runs, at most $4 \times 10^{-7}$ Å$^2$. The bands
-interpolated by this code from the matrices of `wannier90.x` agree with its
-`si_band.dat` to $9 \times 10^{-6}$ eV.
+    The engine is the one of `wannier90.x`, a port of its Fortran. On the `.mmn`,
+    `.amn` and `.eig` files of `pw2wannier90.x` it gives the spread of `wannier90.x`
+    to $2 \times 10^{-8}$ Å$^2$ for diamond and $1.3 \times 10^{-7}$ Å$^2$ for silicon
+    with the windows. Then `wannier90.x` itself, run on our files, gives the spread it
+    gives on the files of `pw2wannier90.x`. These runs are without symmetry on both
+    sides (`symmetry=False` here, no `site_symmetry` there):
 
-For `projections="auto"` the reference is `pw2wannier90.x` with `atom_proj = .true.`
-and `atom_proj_ortho = .true.`, which writes the projections on the orthonormal atomic
-orbitals. That code writes the orbitals with the spherical harmonics of QE and these
-use the ones of Wannier90, so we compare $p_{m\mathbf k}$, averaged over each
-degenerate multiplet, which does not depend on that choice. On the 4x4x4 mesh:
+    | cell | `wannier90.x` on `pw2wannier90.x` (Å$^2$) | `wannier90.x` on ours (Å$^2$) |
+    |---|---|---|
+    | diamond, 4 bands, ecut 40 Ry | 2.317428277 | 2.317428275 |
+    | silicon, 12 to 8, norm-conserving | 16.053195110 | 16.053194713 |
+    | silicon, 12 to 8, ultrasoft | 18.358070827 | 18.358070728 |
+    | silicon, 12 to 8, PAW | 18.362772917 | 18.362772978 |
 
-| cell | bands | largest difference of $p$ | mean difference |
-|---|---|---|---|
-| Si, norm-conserving | 16 | $1.1 \times 10^{-6}$ | $1.7 \times 10^{-7}$ |
-| Si, ultrasoft | 16 | $7.2 \times 10^{-8}$ | $1.0 \times 10^{-8}$ |
-| Al, norm-conserving | 8 | $1.5 \times 10^{-7}$ | $2.4 \times 10^{-8}$ |
-| Cr, ultrasoft, $3s$ excluded | 19 | $1.4 \times 10^{-7}$ | $1.0 \times 10^{-8}$ |
+    The differences are those of two SCF runs, at most $4 \times 10^{-7}$ Å$^2$. The
+    bands interpolated by this code from the matrices of `wannier90.x` agree with its
+    `si_band.dat` to $9 \times 10^{-6}$ eV.
 
-For chromium `pw2wannier90.x` ran with `exclude_bands = 1` and `atom_proj_exclude(1) =
-1`, the same cut as ours. When the kept and left-out states are energy windows, we can
-also give our files to `wannier90.x` with the same windows. On silicon with 14 bands it
-gives $\Omega = 16.253091461$ Å$^2$ against our 16.253091603 Å$^2$ (ultrasoft:
-16.380204649 against 16.380204793). The difference is the same, $1.4 \times 10^{-7}$
-Å$^2$, at every convergence threshold. It is the conversion from bohr to Å: with the
-older value of the Bohr radius, 0.52917720859 Å instead of 0.529177210903 Å, our
-spread is that of `wannier90.x` to $10^{-9}$ Å$^2$.
+    For `projections="auto"` the reference is `pw2wannier90.x` with
+    `atom_proj = .true.` and `atom_proj_ortho = .true.`, which writes the projections
+    on the orthonormal atomic orbitals. That code writes the orbitals with the
+    spherical harmonics of QE and these use the ones of Wannier90, so we compare
+    $p_{m\mathbf k}$, averaged over each degenerate multiplet, which does not depend
+    on that choice. On the 4x4x4 mesh:
 
-For `symmetry=True` we checked the same two halves. On the two site-symmetry
-examples of the Wannier90 test suite (GaAs, isolated, and H$_3$S, twenty bands to
-twelve) the engine gives the spreads of `wannier90.x` to every printed digit. On
-silicon our matrix $D$ is the one of `pw2wannier90.x` to $10^{-15}$, and the
-characters of $d$ agree to $3 \times 10^{-11}$. The whole chain of `pw.x`,
-`pw2wannier90.x` and `wannier90.x` with `site_symmetry` gives:
+    | cell | bands | largest difference of $p$ | mean difference |
+    |---|---|---|---|
+    | Si, norm-conserving | 16 | $1.1 \times 10^{-6}$ | $1.7 \times 10^{-7}$ |
+    | Si, ultrasoft | 16 | $7.2 \times 10^{-8}$ | $1.0 \times 10^{-8}$ |
+    | Al, norm-conserving | 8 | $1.5 \times 10^{-7}$ | $2.4 \times 10^{-8}$ |
+    | Cr, ultrasoft, $3s$ excluded | 19 | $1.4 \times 10^{-7}$ | $1.0 \times 10^{-8}$ |
 
-| silicon, 12 to 8, outer window only | QE chain (Å$^2$) | this code (Å$^2$) |
-|---|---|---|
-| `Si:sp3` | 15.773697207 | 15.773696950 |
-| turned axes | 13.787202895 | 13.787202775 |
+    For chromium `pw2wannier90.x` ran with `exclude_bands = 1` and
+    `atom_proj_exclude(1) = 1`, the same cut as ours. When the kept and left-out
+    states are energy windows, we can also give our files to `wannier90.x` with the
+    same windows. On silicon with 14 bands it gives $\Omega = 16.253091461$ Å$^2$
+    against our 16.253091603 Å$^2$ (ultrasoft: 16.380204649 against 16.380204793).
+    The difference is the same, $1.4 \times 10^{-7}$ Å$^2$, at every convergence
+    threshold. It is the conversion from bohr to Å: with the older value of the Bohr
+    radius, 0.52917720859 Å instead of 0.529177210903 Å, our spread is that of
+    `wannier90.x` to $10^{-9}$ Å$^2$.
 
-A frozen window with symmetry is not in Wannier90, so for it we checked three
-identities that do not use the symmetric code. First, the frozen states must be in the
-subspace at every k-point, also at the points that are filled from the star. Second,
-the projector on the subspace must obey $P(g\mathbf k) = d\, P(\mathbf k)\, d^\dagger$.
-Third, the result must be a stationary point of the normal disentanglement without
-symmetry. This holds because $\Omega_I$ itself has the symmetry of the crystal, so a
-stationary point among the symmetric subspaces is one among all subspaces. We test it
-with the residual $|(1-P) Z P|$ of the free problem and with one free step from the
-symmetric result. On the H$_3$S example of Wannier90, with the outer window to 65 eV
-and the frozen window to 20 eV:
+    For `symmetry=True` we checked the same two halves. On the two site-symmetry
+    examples of the Wannier90 test suite (GaAs, isolated, and H$_3$S, twenty bands to
+    twelve) the engine gives the spreads of `wannier90.x` to every printed digit. On
+    silicon our matrix $D$ is the one of `pw2wannier90.x` to $10^{-15}$, and the
+    characters of $d$ agree to $3 \times 10^{-11}$. The whole chain of `pw.x`,
+    `pw2wannier90.x` and `wannier90.x` with `site_symmetry` gives:
 
-| check | value |
-|---|---|
-| frozen states, $\max_{\mathbf k} \lvert (1 - U U^\dagger) E_F \rvert$ | $1.2 \times 10^{-11}$ |
-| $\lvert P(g\mathbf k) - d P(\mathbf k) d^\dagger \rvert$ | $1.5 \times 10^{-11}$ |
-| residual $\lvert (1-P) Z P \rvert$ | $2.5 \times 10^{-6}$ |
-| change of $\Omega_I$ in one free step | $-4 \times 10^{-11}$ Å$^2$ |
-| $\Omega_I$, symmetric and free | 3.6431179138 and 3.6431179138 Å$^2$ |
+    | silicon, 12 to 8, outer window only | QE chain (Å$^2$) | this code (Å$^2$) |
+    |---|---|---|
+    | `Si:sp3` | 15.773697207 | 15.773696950 |
+    | turned axes | 13.787202895 | 13.787202775 |
 
-The residual is small but not zero because the loop stops at $10^{-10}$ in
-$\Omega_I$, which is quadratic in the error of the subspace. The wrong way to do it,
-the free result symmetrised afterwards, loses the frozen states (0.38) and gives
-$\Omega_I = 4.66$ Å$^2$, so these checks do see the difference. On silicon the frozen
-states stay exact to $3 \times 10^{-13}$ with the frozen window and with the automatic set,
-on 4x4x4 and 6x6x6 meshes.
+    A frozen window with symmetry is not in Wannier90, so for it we checked three
+    identities that do not use the symmetric code. First, the frozen states must be in
+    the subspace at every k-point, also at the points that are filled from the star.
+    Second, the projector on the subspace must obey
+    $P(g\mathbf k) = d\, P(\mathbf k)\, d^\dagger$. Third, the result must be a
+    stationary point of the normal disentanglement without symmetry. This holds
+    because $\Omega_I$ itself has the symmetry of the crystal, so a stationary point
+    among the symmetric subspaces is one among all subspaces. We test it with the
+    residual $|(1-P) Z P|$ of the free problem and with one free step from the
+    symmetric result. On the H$_3$S example of Wannier90, with the outer window to
+    65 eV and the frozen window to 20 eV:
 
-For `projections="scdm"` the reference is `pw2wannier90.x` with `scdm_proj = .true.`
-and the same $\mu$ and $\sigma$, then `wannier90.x` with `dis_num_iter = 0` and the
-same convergence settings. For silicon we ran the `pw.x` nscf on the 16x16x16 grid of
-our SCF (`nr1 = nr2 = nr3 = 16`). Without this the `nosym` nscf of `pw.x` uses a
-15x15x15 grid, and the points move. On the 4x4x4 mesh:
+    | check | value |
+    |---|---|
+    | frozen states, $\max_{\mathbf k} \lvert (1 - U U^\dagger) E_F \rvert$ | $1.2 \times 10^{-11}$ |
+    | $\lvert P(g\mathbf k) - d P(\mathbf k) d^\dagger \rvert$ | $1.5 \times 10^{-11}$ |
+    | residual $\lvert (1-P) Z P \rvert$ | $2.5 \times 10^{-6}$ |
+    | change of $\Omega_I$ in one free step | $-4 \times 10^{-11}$ Å$^2$ |
+    | $\Omega_I$, symmetric and free | 3.6431179138 and 3.6431179138 Å$^2$ |
 
-| case | QE chain (Å$^2$) | this code (Å$^2$) | `wannier90.x` on ours (Å$^2$) | same points |
-|---|---|---|---|---|
-| diamond, 4 bands, isolated | 2.349146274 | 2.349146410 | 2.349146389 | no |
-| Si, 4 bands, isolated | 6.385637632 | 6.385638001 | 6.385637946 | yes |
-| Si, 16 bands to 8, erfc | 20.007424685 | 20.007425199 | 20.007425024 | 4 of 8 |
-| Si, 12 bands to 8, erfc | 20.037985411 | 20.037994814 | 20.037994640 | 4 of 8 |
-| Al, 8 bands to 4, erfc | 7.095953075 | 7.095953145 | 7.095953083 | no |
+    The residual is small but not zero because the loop stops at $10^{-10}$ in
+    $\Omega_I$, which is quadratic in the error of the subspace. The wrong way to do
+    it, the free result symmetrised afterwards, loses the frozen states (0.38) and
+    gives $\Omega_I = 4.66$ Å$^2$, so these checks do see the difference. On silicon
+    the frozen states stay exact to $3 \times 10^{-13}$ with the frozen window and
+    with the automatic set, on 4x4x4 and 6x6x6 meshes.
 
-Where the points differ, they are equivalent by symmetry. The columns at these points
-give the same pivots $|R_{jj}|$ of the factorisation to $10^{-9}$, so the two LAPACK
-libraries break a tie in a different way. The spread does not see this, but the
-interpolated bands do: along L-$\Gamma$-X they differ from those of the QE chain by up
-to 0.11 eV (Si, 16 bands) and 0.32 eV (Al). With the points of `pw2wannier90.x` given
-to our code the bands agree to $2 \times 10^{-5}$ eV and the spread to
-$5 \times 10^{-7}$ Å$^2$. So the
-SCDM model is fixed only up to this choice of tied points.
+    For `projections="scdm"` the reference is `pw2wannier90.x` with
+    `scdm_proj = .true.` and the same $\mu$ and $\sigma$, then `wannier90.x` with
+    `dis_num_iter = 0` and the same convergence settings. For silicon we ran the
+    `pw.x` nscf on the 16x16x16 grid of our SCF (`nr1 = nr2 = nr3 = 16`). Without this
+    the `nosym` nscf of `pw.x` uses a 15x15x15 grid, and the points move. On the
+    4x4x4 mesh:
 
-!!! note "Limits"
-    - Spinor calculations (`noncolin`, with or without spin-orbit coupling) work with
-      projections given as lines. The lines are read as Wannier90 reads them with
-      `spinors = .true.`. So `"Pt:d"` gives each orbital twice, spin up and then spin
-      down along $z$, and `"Pt:d(u)"` keeps only spin up. We compared $A$ and $M$ with
-      `pw2wannier90.x` with spin-orbit coupling on trigonal Se (norm-conserving), fcc Pt
-      (ultrasoft and PAW) and magnetic fcc Ni (norm-conserving, moment along $z$).
-      Without the coupling, the spinor functions of Si are its scalar functions twice,
-      with norm-conserving, ultrasoft and PAW pseudopotentials.
-    - The spin axis of a spinor projection must be `[0,0,1]` or `[0,0,-1]`. Another
-      axis gives an error. The reason is that `pw2wannier90.x` builds the spinor of a
-      general axis in two different ways in its norm-conserving and ultrasoft code, so
-      there is no single reference to compare with.
-    - For spinors, `projections="auto"` and `projections="scdm"` give an error. The
-      site symmetry is not imposed, because a spinor transforms under the double group.
-      With the default `symmetry=None` the run goes on without symmetry and gives a
-      warning, and `symmetry=True` gives an error. A spin spiral gives an error.
-    - With spin-orbit coupling the minimisation was slow in both of our tests. After
-      400 steps the spread still goes down by $10^{-5}$ Å$^2$ per step on Se and by
-      $3 \times 10^{-7}$ Å$^2$ on Pt. On Pt the spread also stays near 22.85 Å$^2$ for
-      60 to 90 steps before it goes down. After 400 steps it is at 17.4119 Å$^2$ with
-      the matrices of `pw2wannier90.x` and at 17.4144 Å$^2$ with ours. The two sets of
-      matrices agree to $2 \times 10^{-8}$, and the starting spreads to
-      $3 \times 10^{-8}$ Å$^2$, so very small differences change where the minimisation
-      ends.
-    - At `nspin = 2` one channel is computed at a time: pass `spin=0` or `spin=1`,
-      as the `spin_component` of `pw2wannier90.x`.
-    - Selective localization from the input, random projections and `K_POINTS gamma`
-      are not implemented. A `K_POINTS gamma` run gives an error, also with SCDM.
-    - `projections="auto"` needs the `PP_PSWFC` orbitals on every species. A file
-      without them, such as the SG15 ones, gives an error. It cannot be combined with
-      `dis_win`, `dis_froz` or `exclude_bands`, and `num_wann` must be the number of
-      orbitals that are kept.
-    - The automatic set uses only the orbitals of the file. If a band needs an orbital
-      the file does not have (the $d$ component near X in silicon), its error stays
-      large. Orbitals of higher $l$ cannot be added yet.
-    - A semicore shell is found from the labels of the orbitals (`3S` beside `4S`).
-      It is cut only if its bands are the lowest ones at every k-point, with most of
-      their weight on it. Otherwise it is kept, with a warning.
-    - The states kept exactly and the states left out are chosen for each k-point. So
-      `wannier90.x` cannot redo an automatic run from the `.win` file, which has only
-      energy windows. It can redo it when the sets are energy windows, for example
-      with `proj_max=2.0, proj_min=0.0`.
-    - The symmetry is not imposed with `precond`, with projections given as a
-      name other than `"auto"` (so not with SCDM), with `exclude_bands` given by
-      hand, or with a magnetic group whose operations need time reversal. It is not
-      imposed either for a set of trial orbitals that the group does not map onto
-      itself, or for a band set, an outer window or a frozen window that cuts a
-      degenerate multiplet at some k-point, because then no rotation satisfies the
-      constraint. In all these cases the default runs without the symmetry and
-      gives a warning with the reason, and `symmetry=True` gives an error.
-    - With frozen states, the frozen states at each k-point must have only
-      irreducible representations that the trial orbitals also have, at least as
-      many times. Otherwise there is no symmetric rotation that keeps them, and the
-      default runs without the symmetry, with a warning. For bcc chromium with the
-      automatic orbitals this happens with the default frozen window, 2 eV above the
-      Fermi level. With `froz_above_edge=None` the symmetry is imposed.
-    - The symmetric minimisation takes about 2 to 4 times as long as the free one,
-      because it is a loop in Python over the operations and the irreducible
-      k-points.
-    - A frozen window together with symmetry is not in Wannier90, so this part has
-      no reference code. We checked it on identities instead (see "How we checked
-      it").
-    - With the symmetry time reversal is not imposed. On the GaAs example of
-      Wannier90 the imaginary part of $H_{mn}(\mathbf R)$ is $3 \times 10^{-10}$ eV
-      anyway.
-    - `projections="scdm"` runs without the symmetry, and gives an error with
-      `symmetry=True`. The points the factorisation selects do not transform with
-      the group. A tie between
-      equivalent points is broken by rounding, so another library or another input
-      can pick other points with the same spread and different interpolated bands.
-    - With SCDM, `scdm_sigma` must be positive, `scdm_mu` and `scdm_sigma` come
-      together, `"isolated"` takes neither, and `num_wann` must be given for an
-      isolated metal. The automatic $\mu$ and $\sigma$ need the `PP_PSWFC` orbitals,
-      and the fit gives an error if $p$ never drops below 1/2 in the solved bands.
-    - SCDM uses the pseudo-wavefunctions on the grid, without the augmentation of an
-      ultrasoft or PAW dataset, as `pw2wannier90.x` does. Spinors give an error.
-    - A site given as `c=x,y,z` is cartesian in Å, as in a `.win` file of Wannier90,
-      so the `.win` that `write_w90` writes gives `wannier90.x` the same site. Before
-      the audit of 2026-11-20 the code read it in bohr, so an older call with a
-      nonzero `c=` site now puts the orbital at another point. A first line `ang` or
-      `bohr` in the list gives an error. The same holds for `trials=` of the Landau
-      levels.
-    - `zona` is in 1/bohr, as `pw2wannier90.x` reads it. The user guide of Wannier90
-      writes it in 1/Å. The default, 1, is the same number in both codes.
-    - The Wannier functions themselves on a real-space grid (`wannier_plot`) and the
-      position matrix $\mathbf r_{mn}(\mathbf R)$ are not written.
-    - The minimisation runs in NumPy on the host. On silicon with twelve bands it
-      takes 2 s, about four times `wannier90.x`.
+    | case | QE chain (Å$^2$) | this code (Å$^2$) | `wannier90.x` on ours (Å$^2$) | same points |
+    |---|---|---|---|---|
+    | diamond, 4 bands, isolated | 2.349146274 | 2.349146410 | 2.349146389 | no |
+    | Si, 4 bands, isolated | 6.385637632 | 6.385638001 | 6.385637946 | yes |
+    | Si, 16 bands to 8, erfc | 20.007424685 | 20.007425199 | 20.007425024 | 4 of 8 |
+    | Si, 12 bands to 8, erfc | 20.037985411 | 20.037994814 | 20.037994640 | 4 of 8 |
+    | Al, 8 bands to 4, erfc | 7.095953075 | 7.095953145 | 7.095953083 | no |
+
+    Where the points differ, they are equivalent by symmetry. The columns at these
+    points give the same pivots $|R_{jj}|$ of the factorisation to $10^{-9}$, so the
+    two LAPACK libraries break a tie in a different way. The spread does not see this,
+    but the interpolated bands do: along L-$\Gamma$-X they differ from those of the QE
+    chain by up to 0.11 eV (Si, 16 bands) and 0.32 eV (Al). With the points of
+    `pw2wannier90.x` given to our code the bands agree to $2 \times 10^{-5}$ eV and
+    the spread to $5 \times 10^{-7}$ Å$^2$. So the SCDM model is fixed only up to this
+    choice of tied points.
+
+## Things to try
+
+- **A denser Wannier mesh.** In the snippet of the section on $sp^3$ orbitals, change
+  `divisions=(4, 4, 4)` to `divisions=(6, 6, 6)`. The figure of silicon says that
+  $\Omega$ grows from 16.06 to 19.49 Å$^2$. Does $\Omega_I$ grow too, although the
+  bands are the same? The finite-difference spread is a sum over the neighbours
+  $\mathbf b$ of each k-point, so what changes is how well this sum samples the
+  Brillouin zone.
+- **Start the bonds of diamond from one atom.** In the diamond snippet, replace the
+  four $s$ orbitals `bonds` by the four hybrids of one atom,
+  `["f=0.125,0.125,0.125:sp3"]`. The four valence bands are isolated, so $\Omega_I$
+  cannot change. Do the four centres still move to the bond centres, with the same
+  spread of 0.5873 Å$^2$, or does the minimisation stop at another minimum?
+
+The notebooks for this page are
+[58, Wannier functions of silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/58_wannier_functions.ipynb)
+and
+[59, Wannier functions with symmetry](https://github.com/joselado/defuqumat/blob/master/notebooks/59_wannier_symmetry.ipynb).
+Notebook 59 shows the spreads of the four runs without a frozen window, and then the
+frozen window and the automatic orbitals with symmetry.
