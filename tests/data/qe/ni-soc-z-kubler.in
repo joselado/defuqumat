@@ -1,0 +1,26 @@
+! fcc nickel with spin-orbit coupling, the moment along z (OPEN.md Part XXXIII item 3).
+!
+! The cell of tests/data/wannier/ni-soc/ni.scf at conv_thr = 1e-13, run by pw.x 7.5 for
+! reference.ni-soc-z-kubler.json (eigenvalues to full precision from its XML). pw.x's
+! noncollinear GGA is the Kubler form, so this code meets it under
+! noncollinear_gga = 'kubler' (1.8e-6 eV at the k-points both wedges share) and
+! not under its default 'grad_m' (3.9e-4 eV): spin-orbit coupling turns the
+! magnetization a little in space, and there the two are different functionals.
+ &control
+    calculation = 'scf', prefix = 'ni-soc-z-kubler'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 45.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3, angle1(1) = 0.0
+ /
+ &electrons
+    conv_thr = 1.0d-13, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS {crystal}
+ Ni 0.0 0.0 0.0
+K_POINTS {automatic}
+ 6 6 6 0 0 0

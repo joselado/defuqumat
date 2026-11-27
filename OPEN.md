@@ -10050,7 +10050,7 @@ to zero with the grid or to a floor; then the term, if a floor.
 to the in-plane block's 1e-4 at a converged dense grid, or the term that separates them is named
 and measured.
 
-## 3. A magnetic spin-orbit ground state differs from `pw.x` by 1e-4 to 1e-2 eV in its eigenvalues, on two cells, with each code's own wedge and closed grid agreeing **[open 2026-11-27, seen beside I17 (P190) and the spinor Wannier work (P197), not investigated]**
+## 3. A magnetic spin-orbit ground state differs from `pw.x` by 1e-4 to 1e-2 eV in its eigenvalues, on two cells, with each code's own wedge and closed grid agreeing **[closed 2026-11-27 in P201: it is the default `noncollinear_gga = 'grad_m'` against `pw.x`'s Kubler form; under `'kubler'` nickel meets `pw.x` to 1.8e-6 eV and cobalt to 1.7e-4 eV at `conv_thr` 1e-10, below which the Kubler form stalls in both codes]**
 
 **What was measured.** Two cells, each run in both codes with the same input:
 - hcp Co, `Co.rel-pbe-nd-rrkjus` (ultrasoft, fully relativistic), 25/200 Ry, 3x3x2, moment along c, `mv` 0.02 Ry, `conv_thr` 1e-10: the occupied eigenvalues differ by a median of 2e-3 to 3e-3 eV and at most 1.4e-2 eV, and the total energies by 8.6e-6 Ry. `pw.x`'s own wedge and closed grid agree to 1e-8 Ry and this code's to 3.3e-8 Ry, so it is not the symmetry (`notes/incompat/I17-mag.md`, `I17-mag-ver.md`).
@@ -10059,6 +10059,21 @@ and measured.
 The projections, the Wannier matrices and the symmetrisation agree with QE on the same states, so neither item is affected; what differs is the self-consistent magnetic spin-orbit state itself. The nonmagnetic spin-orbit cells (Pt, Se, bismuthene) agree with `pw.x` to 1e-8 Ry or better, so the suspect is the magnetized spinor's SCF: the noncollinear GGA (`lsign`, the `ux` axis), the treatment of `|m|` near zero, or the mixing of the magnetization.
 
 **What would locate it.** The same pair in both codes under `nosym` (about 15 min, tells whether `pw.x`'s symmetrisation of `m` takes part); then the LDA in place of PBE (tells whether it is the noncollinear GGA); then `soc_scale = 0` with the moment kept (tells whether it is the coupling or the magnetism).
+
+**Fix log (2026-11-27, P201, `notes/incompat/xxxiii3.md`).** Both comparisons ran this code's
+default `noncollinear_gga = 'grad_m'`; `pw.x` evaluates the gradient correction in the Kubler form.
+Rerun on D22 with `pw.x`'s eigenvalues from its XML, at the k-points both wedges share: nickel under
+`'grad_m'` 3.9e-4 eV (the 4.4e-4 above), under `'kubler'` 1.6e-5 eV at `conv_thr` 1e-12 and 1.8e-6 eV
+at 1e-13, `m_z` 0.62007856 against 0.62007836, the total 1.1e-8 Ry; the LDA, which has no gradient
+term, 1.2e-5 eV. Cobalt under `'grad_m'` 1.36e-2 eV and 8.6e-6 Ry (the numbers above), under
+`'kubler'` 1.7e-4 eV and 2.0e-8 Ry at 1e-10 (1.4e-5 eV at 1e-13, between two runs that both stopped unconverged on the floor below). So neither SCF, the symmetrisation
+nor the magnetic group is in it, and the `nosym`, LDA and `soc_scale` steps listed above were not
+needed beyond the LDA one. Found on the way: **the Kubler form stalls on cobalt between 7e-11 and
+5e-10 Ry in both codes** (`pw.x` 100 iterations, this code 200, at `conv_thr = 1e-13`; `'grad_m'`
+converges in 19), so the committed `conv_thr = 1e-10` sits on that floor. Pinned by
+`tests/regression/test_magnetic_soc_against_pwx.py` (nickel under `'kubler'` against
+`reference.ni-soc-z-kubler.json`, fast; the `'grad_m'` control slow). The default stays `'grad_m'` (P143); the guide says to set
+`'kubler'` for a comparison with `pw.x`.
 
 ## 4. One unconverged mixing iteration from a converged spinor DFT+U state reports a total 3.1e-3 Ry off **[closed 2026-11-27 in P200: it was the Hartree and exchange-correlation energy of the input density, in every run and not a Hubbard term; an unconverged total now carries the first-order term and is pw.x's Harris-Foulkes estimate]**
 

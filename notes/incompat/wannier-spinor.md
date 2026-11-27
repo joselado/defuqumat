@@ -186,6 +186,8 @@ of magnetic Ni with the coupling (`ni.scf`, 6x6x6 with the magnetic group in bot
 coupling, moment along x, 4x4x4 shifted) agreed to 5.4e-5 eV. For the Wannier check the
 separation still holds: the swapped spins sit 5000 times above the agreement.
 
+**Found 2026-11-27 (P201, `notes/incompat/xxxiii3.md`): the gap is the default `noncollinear_gga = 'grad_m'` against `pw.x`'s Kubler form.** Under `'kubler'` the SCF eigenvalues of `ni.scf` meet `pw.x`'s to 1.6e-5 eV at `conv_thr` 1e-12 (1.8e-6 at 1e-13), at the 19 k-points both wedges share, and `m_z` to 2e-7 mu_B; under `'grad_m'` 3.9e-4 eV. The Wannier matrices above were therefore compared across two functionals.
+
 ## 2. The control
 
 Each check above is run again with a defect that a spinor implementation could plausibly have,

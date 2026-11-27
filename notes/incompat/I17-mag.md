@@ -162,7 +162,7 @@ On cobalt the floor is the two ground states, not the projection: the occupied e
 two codes differ by a median 2e-3 to 3e-3 eV at every point, deep bands included (7.5e-3 at a
 band 6.3 eV below the Fermi level), the total energies by 8.6e-6 Ry (pw.x -149.04727018,
 here -149.04727878), and the Loewdin p and d charges by 3e-4 (0.9756 against 0.975316, 7.6900
-against 7.690345). Its cause is not known and was not chased. What is known: it is not the
+against 7.690345). Its cause is not known and was not chased. **Found 2026-11-27 (P201, `notes/incompat/xxxiii3.md`): the cause is the default `noncollinear_gga = 'grad_m'` against `pw.x`'s Kubler form.** Under `'kubler'` the eigenvalues of this cell meet `pw.x` to 1.7e-4 eV at `conv_thr` 1e-10 (1.4e-5 at 1e-13, where both codes stall on the Kubler form's floor) and the totals to 2.0e-8 Ry. What is known: it is not the
 symmetry and not the grid. `pw.x`'s own wedge and closed grid agree to 1e-8 Ry (-149.04727018
 and -149.04727019), as this code's do to 3.3e-8, and both codes take the same 24 operations and
 the same 24x24x36 FFT grid. It is in the eigenvalues, which no symmetrisation of a projection
@@ -222,3 +222,11 @@ gives an error ..." is replaced by what is done and checked.
 
 No cell changes: the row "**Projected density of states**, by atom, $l$, $m$ and $j$" already
 carries QE's tick, and the symmetrised magnetic projection is `projwfc.x`'s default too.
+
+## Correction, 2026-11-27 (P201, `notes/incompat/xxxiii3.md`)
+
+The floor called "the two codes" above, on every magnetic cell of the `projwfc.x` table, is the default
+`noncollinear_gga = 'grad_m'` against `pw.x`'s Kubler form. Rerun under `'kubler'`, the occupied sum per k
+with QE's rule is 1.3e-5 (z), 1.5e-6 (1,1,1), 1.3e-6 (1,2,0), 1.3e-6 (ultrasoft), 2.0e-6 (PAW) and 2.3e-6
+(cobalt), and the occupied eigenvalues meet `projwfc.x`'s print to its 5e-5 eV rounding. The test's
+`projwfc.x` comparison now runs under `'kubler'` at 1e-4 on all six cells.
