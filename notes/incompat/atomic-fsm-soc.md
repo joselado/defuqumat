@@ -221,3 +221,5 @@ This workstation, under the 4 GB wrapper, `-m 'not slow' -rfEs`, over
 two): **257 passed, 69 deselected, no skips, no failures**, in 352 s (`afsm/fast2.log`). The four
 warnings are existing tests' (TB09 and PBE on PZ datasets, and the hand-over warning that
 `test_residual_fields.py` asserts). The new slow test is collected and deselected.
+After the last text fixes (the residual guard's message and the test docstring),
+`test_magnetic_fields.py` and `test_residual_fields.py` again: 87 passed in 28 s.
