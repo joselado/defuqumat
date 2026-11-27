@@ -132,3 +132,27 @@ The floor, 1.23e-5, is the closed grid's own: its net moment drifted to 1.4e-4 a
 rule misses by 2500 to 6000 times the floor, and gathering from the own atom is wrong by half of
 the unitary rule. So the rule holds on a compensated magnet whose sublattices are exchanged by
 time-reversed operations, including dense ones, with no new case in the code.
+
+## 6. Cobalt: this code's wedge against its own closed grid
+
+`tests/data/qe/co-hcp-soc-z.in` and its `-nosym` twin as committed (25/200 Ry, unshifted 3x3x2,
+`Co.rel-pbe-nd-rrkjus`). Wedge -149.04727878 Ry (13 iterations, 18 s), closed grid -149.04727881
+(15 iterations, 28 s): **3.3e-8 Ry apart**, moments 4.40464 and 4.40465 Bohr mag. `pw.x`'s own
+pair is 1e-8 apart (the record). Both pairs sit 260 times below the 8.6e-6 Ry between the two
+codes, so that gap is a ground-state difference against `pw.x` and not the projection; it was not
+chased further.
+
+The same two runs give the two-atom row of the identity, with this verifier's harness:
+
+| column charges against the closed grid | this check | the record |
+|---|---|---|
+| **the code's tables** | **1.63e-6** | **1.6e-6** |
+| time-reversed operations as unitary | 0.228 | 0.23 |
+| own atom under `t_rev` | 1.25e-2 | 1.3e-2 |
+| no symmetrisation | 2.51e-2 | 2.5e-2 |
+| Kramers average left on | 0.228 | |
+| a random phase per (operation, column) | 1.63e-6 (projections moved by 2.2e-16) | |
+
+The group has 24 operations, and the 12 that exchange the atoms all carry the fractional
+translation (1/3, 2/3, 1/2) (`group.log`), 6 of them time-reversed, so this is the cell where a
+fractional-translation phase would have shown if it were needed. It is not needed, as derived.
