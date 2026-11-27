@@ -31,6 +31,16 @@ that all of it reads this way. The full rule, with a before and after, is
 `.claude/rules/user-docs-style.md`, and it wins over the global voice file for these texts.
 `README.md` is the reference example.
 
+## Which model runs an agent
+
+Every agent and every workflow agent passes its model explicitly, and it is never Sonnet
+(the user's lock of 2026-11-13). **Opus is the default and Fable is the exception** (the
+user, 2026-11-27: "fable only for challenging tasks for which you think opus wouldnot be
+enough"). Executing a written plan, rewriting the guide, running a harness and keeping the
+record go to Opus. Fable is for what Opus would not be enough for: a hard derivation, a sign
+or convention question, the review of a phase-sized plan, a debugging dead end. Choose it
+only with a reason you could state.
+
 ## What this project is
 
 A ground-up reimplementation of Quantum ESPRESSO in Python + JAX ("defuqumat"). The
