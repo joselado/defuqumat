@@ -302,3 +302,52 @@ pair in the position coordinate), and `zstar_eu` and the whole-k route have
 mutation** says it would have read differently: with `1 x qq` for `qq_so` in
 `constraint_strain_term`, `zstar_eu` moves by 2.5e-2 and the two routes split by 2.5e-2, where
 they agree to 3.0e-10.
+
+The control of the Raman difference: the analytic tensor at `soc_scale = 0` is 1.0e-2 away, so
+the difference sees the coupling by more than three orders. **One mutation did not
+discriminate**: with the `becsum` inside the second-order energy built at `soc_scale = 0`
+(`fcoef` dropped), the Raman tensor moves by 4.6e-7, below the extrapolated difference. That
+term is not resolved on this cell. The piezoelectric tensor's own spin-orbit shift here is
+1.9e-4 (`e_14` 2.51048e-2 at `soc_scale = 0`).
+
+### 3.6 Routes, and what is open
+
+- **Raman**: whole-k for every spinor, by name. The Raman tensor of `alas-piezo-tiny-paw.in` as a
+  spinor did not fit a 6 GB slot (exit 137, `id-alas-paw-walk.log`), so PAW is measured on
+  silicon only (`OPEN.md` Part XXXIV item 2). On the ultrasoft AlAs cell the Raman identity
+  reads 5.7e-11 embedded and 1.3e-9 turned at `conv_thr = 1e-12` (control 0.44).
+- **Piezo**: walks. Se with spin-orbit coupling, walked against whole-k on one ground state:
+  1.5e-14.
+- **Electrostriction**: whole-k for every spinor, by name, **because the walked one is 4.5e-7
+  from it with spin-orbit coupling** (Se, one ground state: 163.78720555 against 163.78719344;
+  `se-walk.log`, `se-base-es.log`), where the spinor without spin-orbit coupling reads 9.9e-14.
+  Not located (`OPEN.md` Part XXXIV item 1). The rule was added after the measurements of 3.2,
+  whose walked `d(eps)/dx` column is therefore of a route that is no longer offered.
+
+### 3.7 Still refused, each with a fast test (`tests/regression/test_spinor_third.py`)
+
+- a spinor with a magnetization, at the three doors and the input-only piezo guard;
+- a fully relativistic PAW dataset;
+- the electrostriction of an ultrasoft or PAW spinor, before any state is read;
+- `nspin = 2`, a spinor metal, a spiral, a spinor with a Hubbard U, a spinor under a magnetic
+  field: the last three used to stop at the `noncolin` line of the Sternheimer guard and now
+  rest on their own lines.
+
+Fast tests, one pytest process per file through the lock wrapper, `-m 'not slow'`: the 30 files
+that name a touched function, 682 passed, none failed, 168 deselected
+(`spinor-third-harness/logs/fast-tests.log`, taken before the last five fast tests and the
+electrostriction's route rule were added); `test_spinor_third.py` and `test_strain_spin.py`
+again at the end, 28 passed, 30 deselected. `tools/check_guide.py` passes.
+
+Slow, written and not run (the user's rule): the 18 slow tests of `test_spinor_third.py`. Their
+bounds are the harness's numbers above with a margin, each at the `conv_thr` it was measured
+at.
+
+### 3.8 Where the runs are
+
+This workstation: `spinor-third-harness/logs/` (the probe, the norm-conserving identities, the
+wedge identities, the fast tests). D22: `/l/ladovj1/review/spinor-third/*.log` and `out*/`,
+the logs copied to `spinor-third-harness/logs/d22/`. The code of each D22 run is the worktree
+named in its log's first line (`w-spinor-third` to `w-spinor-third-g`, refs `spinor-third-a` to
+`-g`); the package code is the same from `-e` on, and before `-e` it lacks the strain-pair
+symmetrisation only. The electrostriction's whole-k rule for a spinor came after every D22 run.

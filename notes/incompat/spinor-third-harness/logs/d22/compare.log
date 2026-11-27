@@ -1,0 +1,66 @@
+# soc.py se compare
+d(eps)/dx_00: analytic max 1.07267568e+02; FD(h=0.002) 3.22e-05; FD(h=0.004) 1.05e-04; Richardson 4.27e-05; soc_scale=0 analytic differs by 1.49e-02
+e_k00 (piezo): analytic max 1.05299497e-02; FD(h=0.002) 4.87e-05; FD(h=0.004) 8.61e-05; Richardson 6.72e-05; soc_scale=0 analytic differs by 3.23e-03
+e_k00 (piezoz): analytic max 1.05299497e-02; FD(h=0.002) 4.87e-05; FD(h=0.004) 8.61e-05; Richardson 6.72e-05; soc_scale=0 analytic differs by 3.23e-03
+e_k00 (piezos): analytic max 1.05299493e-02; FD(h=0.002) 4.87e-05; FD(h=0.004) 8.61e-05; Richardson 6.73e-05;
+d(eps)/dx_12: analytic max 2.50602662e+01; FD(h=0.002) 7.71e-05; FD(h=0.004) 1.67e-04; Richardson 1.07e-04; soc_scale=0 analytic differs by 1.83e-02
+e_k12 (piezo): analytic max 2.88764944e-03; FD(h=0.002) 8.22e-05; FD(h=0.004) 1.08e-04; Richardson 1.45e-04; soc_scale=0 analytic differs by 1.17e-02
+e_k12 (piezoz): analytic max 2.88738914e-03; FD(h=0.002) 3.76e-05; FD(h=0.004) 1.98e-04; Richardson 5.53e-05; soc_scale=0 analytic differs by 1.16e-02
+e_k12 (piezos): analytic max 2.88738920e-03; FD(h=0.002) 3.76e-05; FD(h=0.004) 1.98e-04; Richardson 5.53e-05;
+d(eps)/dtau_00: analytic max 1.61202450e+01; FD(h=0.01) 1.54e-04; FD(h=0.02) 6.46e-04; Richardson 1.73e-05; soc_scale=0 analytic differs by 2.29e-02
+d(eps)/dtau_02: analytic max 2.49747483e+01; FD(h=0.01) 4.23e-04; FD(h=0.02) 1.70e-03; Richardson 5.71e-06; soc_scale=0 analytic differs by 2.08e-02
+piezo against piezoz: 6.307e-04 (max 1.052995e-02 e/bohr^2)
+piezo against piezos: 6.307e-04 (max 1.052995e-02 e/bohr^2)
+born: Z* + (the stress route's electronic half), trace/3 [6. 6. 6.], largest departure from Z_valence * 1: 0.000e+00
+epsilon: the wedge against the closed grid 1.590e-07
+es: the wedge against the closed grid 3.756e-07
+piezo: the wedge against the closed grid 4.486e-07
+piezoz: the wedge against the closed grid 4.486e-07
+raman: the wedge against the closed grid 1.995e-06
+epsilon: soc_scale=0 differs by 1.530e-02
+# soc.py alas compare
+MUTANT becsum: raman moves by 4.628e-07
+MUTANT sandwich: piezo moves by 8.356e-10
+MUTANT sandwich: piezoz moves by 2.523e-02
+MUTANT sandwich: piezo against piezoz 2.461e-02
+d(eps)/dtau_00: analytic max 3.10030279e+01; FD(h=0.01) 3.31e-05; FD(h=0.02) 1.39e-04; Richardson 4.10e-06; soc_scale=0 analytic differs by 1.01e-02
+d(eps)/dtau_12: analytic max 3.10028002e+01; FD(h=0.01) 3.42e-05; FD(h=0.02) 1.40e-04; Richardson 1.07e-06; soc_scale=0 analytic differs by 1.01e-02
+piezo against piezoz: 9.799e-10 (max 2.509999e-02 e/bohr^2)
+epsilon: the wedge against the closed grid 1.639e-07
+piezo: the wedge against the closed grid 4.030e-07
+piezoz: the wedge against the closed grid 4.033e-07
+raman: the wedge against the closed grid 1.918e-07
+epsilon: soc_scale=0 differs by 7.823e-03
+# walked against whole-k, Se with spin-orbit coupling
+epsilon: walked against whole 0.000e+00
+es: walked against whole 4.524e-07
+piezo: walked against whole 1.483e-14
+# the strain-pair antisymmetric part (asym.py): before the symmetrisation (out), after (out-e)
+alas-base-mut-sandwich-piezo+piezoz.npz
+  autodiff: max 2.509999e-02, antisymmetric part in (i, j) 0.000e+00
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 2.523e-02; symmetrised autodiff - piezoz 2.523e-02
+alas-base-piezo+piezoz.npz
+  autodiff: max 2.509999e-02, antisymmetric part in (i, j) 8.356e-10
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 9.799e-10; symmetrised autodiff - piezoz 9.418e-10
+alas-base-soc0-raman+piezo+piezoz.npz
+  autodiff: max 2.510476e-02, antisymmetric part in (i, j) 0.000e+00
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 5.898e-10; symmetrised autodiff - piezoz 5.898e-10
+alaswedge-base-raman+piezo+piezoz.npz
+  autodiff: max 2.510000e-02, antisymmetric part in (i, j) 3.801e-16
+  piezoz: antisymmetric 2.073e-16; autodiff - piezoz 6.042e-10; symmetrised autodiff - piezoz 6.042e-10
+se-base-piezo+piezoz+piezos+born.npz
+  autodiff: max 1.052995e-02, antisymmetric part in (i, j) 6.307e-04
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 6.307e-04; symmetrised autodiff - piezoz 6.936e-14
+  piezos: antisymmetric 0.000e+00; autodiff - piezos 6.307e-04; symmetrised autodiff - piezos 4.584e-08
+se-base-soc0-piezo+piezoz.npz
+  autodiff: max 1.049592e-02, antisymmetric part in (i, j) 2.586e-14
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 7.619e-14; symmetrised autodiff - piezoz 7.619e-14
+sewedge-base-raman+es+piezo+piezoz.npz
+  autodiff: max 1.052995e-02, antisymmetric part in (i, j) 6.307e-04
+  piezoz: antisymmetric 1.274e-17; autodiff - piezoz 6.307e-04; symmetrised autodiff - piezoz 1.137e-14
+alas-base-piezo+piezoz.npz
+  autodiff: max 2.510000e-02, antisymmetric part in (i, j) 0.000e+00
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 2.964e-10; symmetrised autodiff - piezoz 2.964e-10
+se-base-piezo+piezoz.npz
+  autodiff: max 1.052995e-02, antisymmetric part in (i, j) 0.000e+00
+  piezoz: antisymmetric 0.000e+00; autodiff - piezoz 5.124e-14; symmetrised autodiff - piezoz 5.124e-14

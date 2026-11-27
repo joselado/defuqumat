@@ -962,8 +962,11 @@ def require_a_measured_spinor_third_derivative(calculation, what: str,
     written as a spinor, plain and with every Kramers pair turned, gives the
     ``nspin = 1`` tensors on norm-conserving, ultrasoft and PAW datasets; with
     spin-orbit coupling each quantity meets a finite difference that shares no
-    assembly with it, on a norm-conserving dataset and, for the Raman tensor
-    and the piezoelectric tensor, on a fully relativistic ultrasoft one.
+    assembly with it on a norm-conserving dataset (trigonal Se). On a fully
+    relativistic ultrasoft one (AlAs) the Raman tensor meets the same
+    difference, and the piezoelectric tensor's differentiated and transcribed
+    routes, which carry two copies of the spinor constraint sandwich, agree,
+    where a scalar metric in one of them splits them by 2.5e-2.
 
     Refused, by name:
 
@@ -1143,6 +1146,16 @@ def electrostriction(
     # this call builds beside them.
     lacks = (_walk_lacks(calculation)
              if elastic or calculation.system.occupations != "fixed" else None)
+    if lacks is None and calculation.noncolin:
+        # **A spinor takes the whole-k route**, the one its finite differences
+        # were taken on (``PLAN.md`` P202). Without spin-orbit coupling the
+        # walked third derivative of a spinor is the whole-k one to 9.9e-14;
+        # with it, on trigonal Se, the two are 4.5e-7 apart on one ground
+        # state (the walked piezoelectric tensor of the same run is 1.5e-14
+        # from the whole-k one), which the difference over strained cells
+        # (3e-5) cannot arbitrate. Not located (``OPEN.md`` Part XXXIV).
+        lacks = ("a measured spin-orbit third derivative in the strain "
+                 "coordinate (walked and whole-k differ by 4.5e-7 on Se)")
     walked = _streams(calculation, result.wavefunctions, False,
                       what="the electrostriction", whole_k=lacks)
     if elastic:

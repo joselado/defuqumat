@@ -309,7 +309,9 @@ The two runs together took 123 s on one core.
     magnetization, and it gives an error for `nspin = 2` and for a spinor with a
     magnetization. A spinor without spin-orbit coupling gives the `nspin = 1`
     tensor to about 1e-10 when both runs start from the same ground state, with
-    norm-conserving, ultrasoft and PAW datasets. With spin-orbit coupling we
+    norm-conserving, ultrasoft and PAW datasets. For the ultrasoft cell this
+    needs a ground state converged to `conv_thr = 1e-16`, and at `1e-12` the two
+    agree to 6e-9. With spin-orbit coupling we
     checked trigonal Se with a norm-conserving dataset. There the tensor agrees
     to about 7e-5 with a finite difference over strained cells, which projects
     the occupied states of each strained cell on the response to the field. For
@@ -330,7 +332,8 @@ The two runs together took 123 s on one core.
     $\partial\varepsilon/\partial x$ of trigonal Se agrees to about 1e-4 with a
     finite difference of the dielectric tensor over strained cells. An ultrasoft
     or PAW spinor gives an error, because the strain response is not checked for
-    it, and `nspin = 2` and a spinor with a magnetization give an error too. In the diamond structure a tetragonal
+    it, and `nspin = 2` and a spinor with a magnetization give an error too. A
+    spinor run holds every k-point in memory for these tensors. In the diamond structure a tetragonal
     strain moves no atom inside the cell, so $p_{11}$ and $p_{12}$ of silicon
     are complete, while $p_{44}$ misses the term from the internal displacement
     of the atoms. They work on norm-conserving, ultrasoft and PAW datasets, and so do

@@ -1,0 +1,22 @@
+# slot 2 cpu 8 d22-0161 2026-11-27 18:00:48 in /l/ladovj1/w-spinor-third-c/.: /l/ladovj1/w-spinor-third-c/notes/incompat/spinor-third-harness/identity.py alas-raman es whole,walk --k=2 --control --tag=alas-nc-es2
+defuqumat from /l/ladovj1/w-spinor-third-c/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.63e-07
+[one/whole] es: max = 5.172679589383e+01 in 80 s
+[spinor-embedded/whole] es: max = 5.172679591021e+01 in 84 s
+    es spinor-embedded/whole against one/whole: 3.168e-10
+[spinor-turned/whole] es: max = 5.172679591021e+01 in 36 s
+    es spinor-turned/whole against one/whole: 3.168e-10
+[spinor-halved/whole] es: max = 4.205724630196e+01 in 31 s
+    CONTROL es spinor with halved occupations against one/whole: 2.942e-01
+[walk] streams: one True, spinor True; density of the two SCFs 2.63e-07
+[one/walk] es: max = 5.172679589383e+01 in 53 s
+[spinor-embedded/walk] es: max = 5.172679591021e+01 in 67 s
+    es spinor-embedded/walk against one/walk: 3.170e-10
+[spinor-turned/walk] es: max = 5.172679591021e+01 in 38 s
+    es spinor-turned/walk against one/walk: 3.170e-10
+[spinor-halved/walk] es: max = 4.205724630196e+01 in 30 s
+    CONTROL es spinor with halved occupations against one/walk: 2.942e-01
+es one: walk against whole 1.806e-13
+es embedded: walk against whole 9.918e-14
+es turned: walk against whole 1.406e-14
+# exit 0 after 447 s

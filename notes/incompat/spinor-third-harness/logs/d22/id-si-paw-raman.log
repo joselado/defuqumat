@@ -1,0 +1,10 @@
+# slot 3 cpu 10 d22-0161 2026-11-27 18:28:23 in /l/ladovj1/w-spinor-third-b/.: /l/ladovj1/w-spinor-third-b/notes/incompat/spinor-third-harness/identity.py si-paw-nosym raman whole --tag=si-paw
+defuqumat from /l/ladovj1/w-spinor-third-b/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.52e-07
+[whole] becsum of the two SCFs 3.25e-07, shapes [(1, 2, 8, 8)] against [(1, 2, 8, 8)]
+[one/whole] raman: max = 6.860403365521e+01 in 70 s
+[spinor-embedded/whole] raman: max = 6.860403365856e+01 in 134 s
+    raman spinor-embedded/whole against one/whole: 4.897e-11
+[spinor-turned/whole] raman: max = 6.860403365856e+01 in 93 s
+    raman spinor-turned/whole against one/whole: 4.898e-11
+# exit 0 after 309 s

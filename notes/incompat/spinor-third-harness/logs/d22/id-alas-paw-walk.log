@@ -1,0 +1,11 @@
+# slot 5 cpu 7 d22-0161 2026-11-27 18:32:03 in /l/ladovj1/w-spinor-third-b/.: /l/ladovj1/w-spinor-third-b/notes/incompat/spinor-third-harness/identity.py alas-piezo-tiny-paw piezo,raman walk --tag=alas-paw-walk
+defuqumat from /l/ladovj1/w-spinor-third-b/defuqumat/__init__.py
+[walk] streams: one True, spinor True; density of the two SCFs 8.66e-08
+[walk] becsum of the two SCFs 1.80e-07, shapes [(1, 1, 18, 18), (1, 1, 8, 8)] against [(1, 1, 18, 18), (1, 1, 8, 8)]
+[one/walk] piezo: max = 2.559594860153e-02 in 178 s
+[spinor-embedded/walk] piezo: max = 2.559594860272e-02 in 126 s
+    piezo spinor-embedded/walk against one/walk: 4.659e-11
+[spinor-turned/walk] piezo: max = 2.559594860272e-02 in 71 s
+    piezo spinor-turned/walk against one/walk: 4.659e-11
+[one/walk] raman: max = 3.527428446596e+01 in 345 s
+# exit 137 after 1302 s

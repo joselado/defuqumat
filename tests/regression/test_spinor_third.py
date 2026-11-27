@@ -25,8 +25,10 @@ Still refused, each with a fast test here: a magnetization (``nspin_mag = 4``),
 a fully relativistic PAW dataset, the electrostriction of an ultrasoft or PAW
 spinor, ``nspin = 2`` and a spinor metal.
 
-Peak of the slow identities, one cell at a time under the clearing fixture:
-below 3 GB on the norm-conserving cell (this workstation, 5 GB cap).
+The slow identities ran one cell at a time: the norm-conserving cell under this
+workstation's 5 GB cap, the ultrasoft and PAW ones in a 6 GB slot on D22. The
+Raman tensor of the PAW AlAs cell as a spinor did not fit 6 GB (whole-k, exit
+137) and is not among them.
 """
 
 import dataclasses
@@ -74,11 +76,17 @@ PSEUDO = Path(__file__).resolve().parents[1] / "data" / "pseudo"
 IDENTITY = {"tr2": 1.0e-24, "threshold": 1.0e-12}
 
 #: The embedded spinor against ``nspin = 1``, relative to the largest element.
-#: Measured (``notes/incompat/spinor-third.md``): 6.2e-11 to 7.0e-11 on the
-#: norm-conserving cell for the three tensors on either route, which is the
-#: re-diagonalisation's ``ethr`` and not round-off; a spinor with its
-#: occupations halved reads 0.41 to 0.45.
+#: Measured (``notes/incompat/spinor-third.md``) at the scalar SCF's
+#: ``conv_thr = 1e-12``: 6.2e-11 to 3.8e-10 on the norm-conserving cell for the
+#: three tensors on either route, 2.2e-14 and 4.9e-11 for the Raman tensor of
+#: ultrasoft and PAW silicon, 4.7e-11 for the PAW piezoelectric tensor; a
+#: spinor with its occupations halved reads 0.29 to 0.45. **The ultrasoft AlAs
+#: cell is first order in the SCF's stop**: its piezoelectric tensor reads
+#: 3e-9 to 6e-9 at 1e-12 and 6.1e-11 to 7.5e-11 at 1e-16, so its two piezo
+#: cases converge the scalar SCF to 1e-16, and its Raman tensor, 1.3e-9 at
+#: 1e-12, has the looser bound :data:`LOOSE`.
 TOLERANCE = 1e-8
+LOOSE = 1e-7
 
 ROUTES = {"whole": {"memory_mode": "speed"},
           "walk": {"memory_mode": "memory", "k_batch": 1}}
@@ -202,9 +210,11 @@ def test_a_nonmagnetic_spinor_passes_every_door(sentinel, case, overrides):
 
     The same calls on a magnetized spinor stop at their refusal
     (:func:`test_a_magnetized_spinor_is_refused_at_every_door`), so the sentinel
-    cannot pass for guards that never ran. The Raman tensor of a spinor takes
-    the whole-k route even from a host store in memory mode, the route its
-    displacement response is measured on, and the electrostriction walks.
+    cannot pass for guards that never ran. Both take the whole-k route even
+    from a host store in memory mode: the Raman tensor because its displacement
+    response is measured there, the electrostriction because its walked third
+    derivative is 4.5e-7 from the whole-k one with spin-orbit coupling
+    (``OPEN.md`` Part XXXIV).
     """
     system, pseudos = _input_of(case, **overrides)
     calculation = Calculation(system, pseudos, **ROUTES["walk"])
@@ -215,17 +225,22 @@ def test_a_nonmagnetic_spinor_passes_every_door(sentinel, case, overrides):
     assert sentinel["stream"] is False
     with pytest.raises(_PastTheGuards):
         es_module.electrostriction(calculation, result, elastic=False)
-    assert sentinel["stream"] is True
+    assert sentinel["stream"] is False
     require_a_piezoelectric_tensor(system, pseudos=pseudos)
     require_a_piezoelectric_tensor(calculation)
 
 
-def test_a_scalar_run_still_walks_the_raman_tensor(sentinel):
-    """The spinor's route rule moved nothing for ``nspin = 1``."""
+def test_a_scalar_run_still_walks_both(sentinel):
+    """The spinor's route rules moved nothing for ``nspin = 1``."""
     system, pseudos = _input_of("si-electrostriction")
     calculation = Calculation(system, pseudos, **ROUTES["walk"])
     with pytest.raises(_PastTheGuards):
         nl_module.raman_tensors(calculation, _host_result(calculation))
+    assert sentinel["stream"] is True
+    sentinel.clear()
+    with pytest.raises(_PastTheGuards):
+        es_module.electrostriction(calculation, _host_result(calculation),
+                                   elastic=False)
     assert sentinel["stream"] is True
 
 
@@ -326,6 +341,40 @@ def test_the_differentiated_piezoelectric_tensor_of_a_spinor_is_symmetric_in_the
     assert np.abs(out - 0.5 * (tensor + tensor.transpose(0, 2, 1))).max() < 1e-15
 
 
+@pytest.mark.parametrize("case, message", [
+    ("h-chain-spiral-fixed", "spin spiral"),
+    ("bn-ldau-noncol", "Hubbard U"),
+    ("alas-magnetoelectric-nosoc", "magnetic field or a constrained moment"),
+])
+def test_the_spinor_regimes_behind_the_lifted_line_are_still_refused(case, message):
+    """A spiral, a spinor with a Hubbard U and a spinor under a field.
+
+    Each used to stop at the ``noncolin`` line of the Sternheimer guard, which
+    the three doors no longer meet, so each now rests on its own line further
+    down. Asked of the input alone, through the piezoelectric tensor's guard,
+    and of the shared guard as the Raman and electrostriction doors call it.
+    """
+    from defuqumat.response.piezo import _Regime
+    from defuqumat.response.sternheimer import require_a_sternheimer_regime
+
+    system, pseudos = _input_of(case)
+    assert system.noncolin
+    with pytest.raises(NotImplementedError, match=message):
+        require_a_piezoelectric_tensor(system, pseudos=pseudos)
+    with pytest.raises(NotImplementedError, match=message):
+        require_a_sternheimer_regime(_Regime.of(system, pseudos), noncollinear=True)
+
+
+def test_a_spiral_is_refused_at_the_raman_and_electrostriction_doors():
+    """The same, through the two entry points that build a calculation."""
+    system, pseudos = _input_of("h-chain-spiral-fixed")
+    calculation = Calculation(system, pseudos)
+    assert calculation.spiral
+    for door in (nl_module.raman_tensors, es_module.electrostriction):
+        with pytest.raises(NotImplementedError):
+            door(calculation, None)
+
+
 # -- the two calls, on random states and with no SCF --------------------------
 
 
@@ -395,19 +444,57 @@ def test_the_spinor_overlap_derivative_is_the_scalar_one_in_each_pair():
         assert np.abs(ours[..., 0::2, 1::2]).max() < 1e-12 * scale
 
 
+def test_the_embedding_helpers_do_what_the_slow_identities_assume():
+    """``_input_of(kmesh=)`` and ``_as_spinor``, which only the slow tests reach."""
+    system, _ = _input_of("alas-raman", kmesh=2)
+    assert system.kpoints.nk == 8
+
+    @dataclasses.dataclass
+    class Result:
+        wavefunctions: object
+        eigenvalues: object
+        occupations: object
+        density: object
+        becsum: object
+
+    rng = np.random.default_rng(5)
+    nk, nbnd, npwx = 3, 2, 5
+    psi = rng.normal(size=(1, nk, nbnd, npwx)) + 1j * rng.normal(size=(1, nk, nbnd, npwx))
+    one = Result(psi, rng.normal(size=(nk, nbnd)), np.full((nk, nbnd), 2.0),
+                 np.ones((1, 2, 2, 2)), ())
+    like = Result(None, np.zeros((nk, 2 * nbnd)), np.zeros((nk, 2 * nbnd)), None, None)
+    out = _as_spinor(one, like)
+    assert out.wavefunctions.shape == (1, nk, 2 * nbnd, 2 * npwx)
+    assert np.allclose(out.eigenvalues[:, 0::2], one.eigenvalues)
+    assert np.allclose(out.eigenvalues[:, 1::2], one.eigenvalues)
+    assert np.allclose(out.occupations, 1.0)
+    # Each pair is a unitary turn of ``(psi_n, 0), (0, psi_n)``: its own 2x2
+    # Gram matrix is ``<psi_n|psi_n>`` times the identity, and no member is
+    # pure up or pure down.
+    spinors = out.wavefunctions[0]
+    norms = np.einsum("kng,kng->kn", psi[0].conj(), psi[0]).real
+    for n in range(nbnd):
+        pair = spinors[:, 2 * n:2 * n + 2]
+        gram = np.einsum("kag,kbg->kab", pair.conj(), pair)
+        assert np.allclose(gram, norms[:, n, None, None] * np.eye(2))
+        up = np.einsum("kag,kag->ka", pair[..., :npwx].conj(), pair[..., :npwx]).real
+        assert (up > 1e-3 * norms[:, n, None]).all()
+        assert (up < (1 - 1e-3) * norms[:, n, None]).all()
+
+
 # -- the identity, on one ground state ---------------------------------------
 
 
 @lru_cache(maxsize=None)
-def _ground_states(case, route, kmesh=None):
+def _ground_states(case, route, kmesh=None, conv_thr=1e-12):
     """``(scalar calculation, its result, spinor calculation, the embedded result)``.
 
     Unbounded beside the clearing fixture: one case and route per test.
     """
     system, pseudos = _input_of(case, kmesh=kmesh)
     one = Calculation(system, pseudos, **ROUTES[route])
-    result = run_scf(system, pseudos, calculation=one, conv_thr=1e-12,
-                     max_iterations=100)
+    result = run_scf(system, pseudos, calculation=one, conv_thr=conv_thr,
+                     max_iterations=200)
     assert result.converged
     spin_system, _ = _input_of(case, kmesh=kmesh, noncolin=True)
     spinor = Calculation(spin_system, pseudos, **ROUTES[route])
@@ -444,7 +531,12 @@ def _piezo_transcribed(calculation, result):
 ], ids=["raman", "electrostriction-whole", "electrostriction-walk",
         "piezo-whole", "piezo-walk", "piezo-transcribed"])
 def test_a_spinor_without_spin_orbit_gives_the_nspin_one_tensor(quantity, route):
-    """Norm-conserving AlAs on ``2 2 2``: zincblende, so all three are nonzero."""
+    """Norm-conserving AlAs on ``2 2 2``: zincblende, so all three are nonzero.
+
+    ``walk`` is memory mode with one k-point a chunk: the scalar run walks, the
+    spinor's piezoelectric tensor walks, and its electrostriction takes the
+    whole-k route by rule, so that case compares the two routes as well.
+    """
     one, result, spinor, embedded = _ground_states("alas-raman", route, kmesh=2)
     reference = np.asarray(quantity(one, result))
     assert np.abs(reference).max() > 1e-3
@@ -463,26 +555,28 @@ def test_the_electrostriction_tensors_of_a_spinor_are_the_nspin_one_ones():
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("case, quantity, route", [
-    ("si-us-nosym", _raman, "whole"),
-    ("si-paw-nosym", _raman, "whole"),
-    ("alas-piezo-tiny", _raman, "whole"),
-    ("alas-piezo-tiny", _piezo, "walk"),
-    ("alas-piezo-tiny", _piezo_transcribed, "whole"),
-    ("alas-piezo-tiny-paw", _piezo, "walk"),
+@pytest.mark.parametrize("case, quantity, route, conv_thr, tolerance", [
+    ("si-us-nosym", _raman, "whole", 1e-12, TOLERANCE),
+    ("si-paw-nosym", _raman, "whole", 1e-12, TOLERANCE),
+    ("alas-piezo-tiny", _raman, "whole", 1e-12, LOOSE),
+    ("alas-piezo-tiny", _piezo, "walk", 1e-16, TOLERANCE),
+    ("alas-piezo-tiny", _piezo_transcribed, "whole", 1e-16, TOLERANCE),
+    ("alas-piezo-tiny-paw", _piezo, "walk", 1e-12, TOLERANCE),
 ], ids=["raman-us", "raman-paw", "raman-us-alas", "piezo-us", "piezo-us-transcribed",
         "piezo-paw"])
-def test_an_augmented_spinor_gives_the_nspin_one_tensor(case, quantity, route):
+def test_an_augmented_spinor_gives_the_nspin_one_tensor(case, quantity, route,
+                                                        conv_thr, tolerance):
     """Ultrasoft and PAW, without spin-orbit coupling.
 
     The whole-k differentiated piezoelectric route of an ultrasoft cell holds a
     tape of 10 GiB at ``nspin = 1`` (``piezo.py``), so it is taken walked, and
-    the transcribed route is the whole-k one.
+    the transcribed route is the whole-k one. Each case runs the scalar SCF at
+    the ``conv_thr`` its bound was measured at (:data:`TOLERANCE`).
     """
-    one, result, spinor, embedded = _ground_states(case, route)
+    one, result, spinor, embedded = _ground_states(case, route, conv_thr=conv_thr)
     reference = np.asarray(quantity(one, result))
     assert np.abs(reference).max() > 1e-3
-    assert _relative(quantity(spinor, embedded), reference) < TOLERANCE
+    assert _relative(quantity(spinor, embedded), reference) < tolerance
 
 
 @pytest.mark.slow
@@ -536,9 +630,13 @@ def _richardson(difference, step):
 
 
 #: The spin-orbit finite differences, relative to the largest element of the
-#: column. Measured on D22 (``notes/incompat/spinor-third.md``), with the same
-#: analytic number at ``soc_scale = 0`` as the control.
-SOC_TOLERANCE = 2e-4
+#: column. Measured on D22 (``notes/incompat/spinor-third.md``), extrapolated:
+#: 1.7e-5 and 5.7e-6 for the Raman columns, which fall as ``h^2``; 4.3e-5 and
+#: 1.07e-4 for ``d(eps)/dx`` and 6.7e-5 and 5.5e-5 for the piezoelectric
+#: columns, which sit on a floor of about 5e-5 and do not. The same analytic
+#: columns at ``soc_scale = 0`` are 3e-3 to 2e-2 away.
+SOC_RAMAN_TOLERANCE = 1e-4
+SOC_STRAIN_TOLERANCE = 5e-4
 
 
 @pytest.mark.slow
@@ -558,7 +656,8 @@ def test_the_spin_orbit_raman_tensor_matches_a_finite_difference(cart):
         return (at(+1) - at(-1)) / (2 * step)
 
     reference = _richardson(difference, 0.02)
-    assert np.abs(ours - reference).max() < SOC_TOLERANCE * np.abs(reference).max()
+    assert (np.abs(ours - reference).max()
+            < SOC_RAMAN_TOLERANCE * np.abs(reference).max())
 
 
 @pytest.mark.slow
@@ -605,7 +704,7 @@ def test_the_spin_orbit_strain_derivatives_match_finite_differences(component):
     reference_eps = (4.0 * fine[0] - coarse[0]) / 3.0
     reference_piezo = (4.0 * fine[1] - coarse[1]) / 3.0
     assert (np.abs(ours_eps - reference_eps).max()
-            < SOC_TOLERANCE * np.abs(reference_eps).max())
+            < SOC_STRAIN_TOLERANCE * np.abs(reference_eps).max())
     assert np.abs(ours_piezo).max() > 1e-4
     # The transcribed route, which differentiates along symmetric strains only.
     # Without the symmetrisation of the differentiated one in its strain pair
@@ -613,4 +712,4 @@ def test_the_spin_orbit_strain_derivatives_match_finite_differences(component):
     whole = np.asarray(_piezo(calculation, result))
     assert _relative(whole, _piezo_transcribed(calculation, result)) < 1e-9
     assert (np.abs(ours_piezo - reference_piezo).max()
-            < SOC_TOLERANCE * np.abs(ours_piezo).max())
+            < SOC_STRAIN_TOLERANCE * np.abs(ours_piezo).max())
