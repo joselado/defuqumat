@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[o2-us] max |qq_so| spin off-diagonal 0.000e+00 of diagonal 2.179e+00
+[o2-us] spiral SCF converged=True iterations=49 max|m_perp| 2.364e-01 max|m_z| 7.148e-05 t=35s
+[o2-us] Fermi levels spiral -0.3748446393 supercell -0.3748446393; top-band occupations 5.88e-42 2.73e-44 t=61s
+[o2-us] PDOS z    : per orbital max|supercell - spiral| 2.18e-09 of 1.232e+01 states/Ry, relative 1.77e-10; total N x spiral against supercell 3.41e-10 of 3.021e+02; window top 0.5140 Ry
+[o2-us] z: max|up - down| of the spiral 1.31e-02; axes [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]] kept_z ()
+[o2-us] PDOS local: per orbital max|supercell - spiral| 3.89e-09 of 2.391e+01 states/Ry, relative 1.63e-10; total N x spiral against supercell 3.41e-10 of 3.021e+02; window top 0.5140 Ry
+[o2-us] local: max|up - down| of the spiral 2.32e+01; axes [[0.775667, -0.631143, 0.00018], [0.92458, -0.380987, -0.000319]] kept_z ()
+[o2-us] |M_a| (turned frame) [1.2357842320546593, 1.2358629779996282]
+[o2-us] <S>: max|supercell - spiral turned| 4.75e-11 of 5.713e-01; charge 4.57e-11; arm exchanged spheres 4.94e-01; <L> spiral 8.27e-07
+[o2-us] V11 at SCF: max|moment - 2<S>| 1.80e-15
+[o2-us] done t=65s

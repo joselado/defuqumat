@@ -1,0 +1,13 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[o2-usrel] max |qq_so| spin off-diagonal 0.000e+00 of diagonal 1.611e-01
+[o2-usrel] spiral SCF converged=True iterations=49 max|m_perp| 1.706e-01 t=47s
+  scalc, _, eig_s, psi_s = fixed_density_states(sys_c, pse_c, lab, conv_thr=SOLVE,
+[o2-usrel] Fermi levels spiral -0.3303240619 supercell -0.3303240619; top-band occupations 3.04e-40 8.17e-42 t=81s
+Traceback (most recent call last):
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/notes/incompat/pdos-spiral-soc-harness/identities.py", line 560, in <module>
+    supercell(sys.argv[3])
+    ~~~~~~~~~^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/notes/incompat/pdos-spiral-soc-harness/identities.py", line 340, in supercell
+    c = next(c for c in a.channels if c.atom == atom and
+             (c.wfc, c.l, c.m) == (d.wfc, d.l, d.m))
+StopIteration

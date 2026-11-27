@@ -1,0 +1,21 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[wedge helix] wedge:
+  solved 20 k in 19.9 s, nsym 3, use_symmetry True
+[wedge helix] whole grid:
+  solved 36 k in 27.1 s, nsym 3, use_symmetry False
+[wedge helix] nk wedge 20 whole 36; operations 3; weights 12.000000000000 12.000000000000
+[wedge helix] whole grid sizes |n| 1.3701 |s_x| 0.2436 |s_y| 0.0011 |s_z| 0.1421
+[wedge helix] the rule       max|d n| 1.57e-10  |d s_x| 1.24e-10  |d s_y| 2.16e-10  |d s_z| 1.60e-10
+[wedge helix] (o) none       max|d n| 1.08e-01  |d s_x| 1.63e-01  |d s_y| 2.43e-02  |d s_z| 1.02e-01
+[wedge helix] (i) no-turn    max|d n| 1.57e-10  |d s_x| 6.28e-02  |d s_y| 1.24e-01  |d s_z| 1.60e-10
+[wedge helix] (ii) minus     max|d n| 1.57e-10  |d s_x| 1.87e-01  |d s_y| 1.52e-01  |d s_z| 1.60e-10
+[wedge helix] (iii) rotate   max|d n| 1.57e-10  |d s_x| 2.82e-01  |d s_y| 3.25e-02  |d s_z| 1.60e-10
+[wedge helix] (iv) unit-D    max|d n| 1.44e-01  |d s_x| 1.01e-01  |d s_y| 1.11e-03  |d s_z| 6.00e-02
+[wedge helix] PDOS z     gaussian      : max|wedge - whole| 4.08e-09 of 3.679e+00 states/Ry in the window (top 0.3550 Ry); Loewdin charges 1.48e-10
+[wedge helix] PDOS z     tetrahedra_opt: max|wedge - whole| 1.98e-01 of 3.205e+00 states/Ry in the window (top 0.3550 Ry); Loewdin charges 1.48e-10
+[wedge helix] PDOS local gaussian      : max|wedge - whole| 4.40e-09 of 4.392e+00 states/Ry in the window (top 0.3550 Ry); Loewdin charges 1.32e-10
+[wedge helix] local axes wedge [[0.864527, 0.0, 0.502586], [0.748703, -0.432264, 0.502586], [0.432264, -0.748703, 0.502586]] whole [[0.864527, 0.0, 0.502586], [0.748703, -0.432264, 0.502586], [0.432264, -0.748703, 0.502586]] kept_z ()
+[wedge helix] PDOS local tetrahedra_opt: max|wedge - whole| 2.56e-01 of 3.933e+00 states/Ry in the window (top 0.3550 Ry); Loewdin charges 1.32e-10
+[wedge helix] <S> wedge - whole 1.84e-10 of 3.305e-01; <L> 3.51e-10 of 6.464e-03
+[wedge helix] <S> arms: unsymmetrised wedge 5.32e-02, axial det(S) S 3.62e-01; rule 1.84e-10
+[wedge helix] done t=84s

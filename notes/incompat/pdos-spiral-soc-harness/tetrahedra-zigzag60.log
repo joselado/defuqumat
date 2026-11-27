@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+  solved 16 k in 14.9 s, nsym 4, use_symmetry True
+  solved 36 k in 29.0 s, nsym 4, use_symmetry False
+[zigzag60] wedge: degenerate pairs (gap < 1e-6 Ry) below the top 0 of 48
+[zigzag60] whole: degenerate pairs (gap < 1e-6 Ry) below the top 0 of 108
+[zigzag60] tetrahedra as they are: 1.51e-08 of 2.228e+01
+[zigzag60] multiplets averaged on both sides: 1.51e-08
+[zigzag60] wedge against the whole grid with the group average at every point: 1.25e-08; that against the whole grid 6.70e-09

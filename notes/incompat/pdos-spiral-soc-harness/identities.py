@@ -292,7 +292,7 @@ def supercell(name):
                      mixing_beta=0.3, max_iterations=200)
     rho = np.asarray(result.density)
     print(f"[{name}] spiral SCF converged={result.converged} iterations={result.iterations} "
-          f"max|m_perp| {np.abs(rho[1:3]).max():.3e} {stamp()}", flush=True)
+          f"max|m_perp| {np.abs(rho[1:3]).max():.3e} max|m_z| {np.abs(rho[3]).max():.3e} {stamp()}", flush=True)
     extra = {"becsum": result.becsum} if calc.is_paw else {}
     unit, _, eig_u, psi_u = fixed_density_states(system, pseudos, result.density,
                                                  conv_thr=SOLVE, **extra)
@@ -430,7 +430,7 @@ def grid():
           f"{stamp()}", flush=True)
 
 
-def nii():
+def nii(name="nii"):
     """V6: the NiI chain on fully relativistic datasets at ``soc_scale = 0``.
 
     The spiral is projected on the j-averaged up/down set. The supercell is a plain
@@ -444,16 +444,19 @@ def nii():
     from defuqumat.projwfc.channels import averaged_spinor_channels
     from defuqumat.workflows.pdos import compute_pdos, turned_to_laboratory
 
-    system, pseudos = build((QE / "nii-chain-spiral.in").read_text())
+    spiral_in, supercell_in, swaps = CHAINS[name]
+    system, pseudos = build(text_of(spiral_in, swaps))
     calc = Calculation(system, pseudos)
-    result = run_scf(system, pseudos, calculation=calc, conv_thr=1e-9, mixing_beta=0.3,
+    result = run_scf(system, pseudos, calculation=calc,
+                     conv_thr=1e-9 if name == "nii" else 1e-10, mixing_beta=0.3,
                      max_iterations=200)
-    print(f"[nii] spiral SCF converged={result.converged} iterations={result.iterations} {stamp()}",
+    print(f"[{name}] max|m_z| {np.abs(np.asarray(result.density)[3]).max():.3e}", flush=True)
+    print(f"[{name}] spiral SCF converged={result.converged} iterations={result.iterations} {stamp()}",
           flush=True)
     unit, _, eig_u, psi_u = fixed_density_states(system, pseudos, result.density,
                                                  conv_thr=SOLVE)
     w_u, lev_u = weights_of(unit, eig_u)
-    sys_c, pse_c = build((QE / "nii-chain-4cell.in").read_text())
+    sys_c, pse_c = build(text_of(supercell_in, swaps))
     sys_c = sys_c.with_soc_scale(0.0)
     scalc = Calculation(sys_c, pse_c)
     cells, nat = sys_c.structure.nat // system.structure.nat, system.structure.nat
@@ -463,7 +466,7 @@ def nii():
     scalc, _, eig_s, psi_s = fixed_density_states(sys_c, pse_c, lab, conv_thr=SOLVE,
                                                   calculation=scalc)
     w_s, lev_s = weights_of(scalc, eig_s)
-    print(f"[nii] Fermi levels {lev_u.get('fermi_energy'):.10f} {lev_s.get('fermi_energy'):.10f}; "
+    print(f"[{name}] Fermi levels {lev_u.get('fermi_energy'):.10f} {lev_s.get('fermi_energy'):.10f}; "
           f"top-band occupations {np.abs(w_u[0][:, -1]).max():.2e} {np.abs(w_s[0][:, -1]).max():.2e} "
           f"{stamp()}", flush=True)
     # the spiral, through the public route
@@ -498,12 +501,12 @@ def nii():
         worst["s_z"] = max(worst["s_z"], abs(sum_s[3, i_s] - sum_u[3, i_u]))
         worst["turned cross"] = max(worst["turned cross"], abs(cross_s * turn - cross_u))
         worst["unturned cross"] = max(worst["unturned cross"], abs(cross_s - cross_u))
-    print(f"[nii] V6 per orbital, occupation-weighted, supercell - spiral: "
+    print(f"[{name}] V6 per orbital, occupation-weighted, supercell - spiral: "
           + ", ".join(f"{k} {v:.2e}" for k, v in worst.items())
           + f"; sizes n {np.abs(sum_u[0]).max():.3e} |cross| "
           f"{np.abs(sum_u[1] + 1j * sum_u[2]).max():.3e}", flush=True)
     moments = site_moments(spin_u, w_u[0], labels_u, nat)
-    print(f"[nii] |M_a| turned frame (Ni, I): {np.linalg.norm(moments, axis=1).tolist()}; "
+    print(f"[{name}] |M_a| turned frame (Ni, I): {np.linalg.norm(moments, axis=1).tolist()}; "
           f"laboratory {np.round(turned_to_laboratory(moments, unit), 6).tolist()}", flush=True)
     # curves along z: the spiral through project_states, the supercell from its weights
     degauss = 0.01
@@ -526,13 +529,12 @@ def nii():
         worst_curve = max(worst_curve, np.abs(a.pdos_by_spin[:, e.index, inside]
                                               - b.pdos_by_spin[:, c.index, inside]).max())
         big = max(big, np.abs(a.pdos_by_spin[:, e.index, inside]).max())
-    print(f"[nii] V6 curves along z, per orbital: max|supercell - spiral| {worst_curve:.2e} of "
+    print(f"[{name}] V6 curves along z, per orbital: max|supercell - spiral| {worst_curve:.2e} of "
           f"{big:.3e}, relative {worst_curve / big:.2e}; window top {top:.4f} Ry", flush=True)
     # the |l j m_j> PDOS of the supercell, nickel by nickel
     j = project_states(scalc, psi_s, eig_s, w_s, scheme="gaussian", degauss=degauss,
                        emin=emin, emax=top + 0.05, delta_e=0.002)
-    nickel = [a for a in range(sys_c.structure.nat) if sys_c.structure.species[
-        sys_c.structure.types[a]].name.startswith("Ni")]
+    nickel = [a for a in range(sys_c.structure.nat) if a % nat == 0]
     spread_m, spread_j, size = 0.0, 0.0, 0.0
     per_atom = {}
     for c in j.channels:
@@ -547,7 +549,7 @@ def nii():
     for key, stacks in shells.items():
         total = np.sum(stacks, axis=0)
         spread_j = max(spread_j, np.abs(total - total[0]).max())
-    print(f"[nii] V6 |l j m_j> PDOS of the supercell, spread over the {len(nickel)} nickel atoms: "
+    print(f"[{name}] V6 |l j m_j> PDOS of the supercell, spread over the {len(nickel)} nickel atoms: "
           f"per m_j column {spread_m:.2e}, per j shell {spread_j:.2e}, of {size:.3e} states/Ry "
           f"{stamp()}", flush=True)
 
@@ -561,4 +563,4 @@ if __name__ == "__main__":
     elif what == "grid":
         grid()
     elif what == "nii":
-        nii()
+        nii(sys.argv[3] if len(sys.argv) > 3 else "nii")

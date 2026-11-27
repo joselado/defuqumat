@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[o2-usrel] max|m_z| 3.392e-05
+[o2-usrel] spiral SCF converged=True iterations=49 t=46s
+  scalc, _, eig_s, psi_s = fixed_density_states(sys_c, pse_c, lab, conv_thr=SOLVE,
+[o2-usrel] Fermi levels -0.3303240619 -0.3303240619; top-band occupations 3.04e-40 8.17e-42 t=80s
+[o2-usrel] V6 per orbital, occupation-weighted, supercell - spiral: n 2.14e-10, s_z 1.91e-10, turned cross 2.00e-10, unturned cross 7.27e-01; sizes n 1.991e+00 |cross| 3.657e-01
+[o2-usrel] |M_a| turned frame (Ni, I): [0.8314625854279594, 0.8304231182074874]; laboratory [[0.622854, -0.550802, -0.000193], [0.776425, -0.294563, 0.000193]]
+[o2-usrel] V6 curves along z, per orbital: max|supercell - spiral| 7.25e-09 of 1.196e+01, relative 6.06e-10; window top 0.5376 Ry
+[o2-usrel] V6 |l j m_j> PDOS of the supercell, spread over the 4 nickel atoms: per m_j column 6.98e+00, per j shell 9.69e-04, of 1.196e+01 states/Ry t=83s
