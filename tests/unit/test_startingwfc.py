@@ -208,6 +208,111 @@ def test_the_factor_adds_no_chunk_dependence_to_the_span(silicon, monkeypatch):
         assert moved["atomic+random"] <= 1.05 * moved["atomic"] + 2.3e-16
 
 
+def test_the_factor_is_one_array_at_every_k(silicon, monkeypatch):
+    """The span over the plain one is ``atomic_random_factor`` itself, at each k-point.
+
+    The chunk tests above cannot see a draw keyed by the global k index, since
+    such a draw is the same in a chunk and in the whole set. This pins the
+    documented property, one draw with no k axis, so that a change to it is
+    a decision rather than a drift. The rotation is replaced by the identity.
+    """
+    from defuqumat.scf import driver
+
+    _, calculation, hamiltonians = silicon
+    monkeypatch.setattr(
+        driver, "_rotate_all",
+        lambda hamiltonian, vectors, nbnd, k_batch, indices=None: (None, vectors[..., :nbnd, :]))
+    span = {start: np.asarray(calculation.starting_wavefunctions(
+        hamiltonians, 8, startingwfc=start))[0] for start in STARTINGWFC}
+    own = int(np.asarray(calculation.basis.planewaves.mask).sum(-1).max())
+    factor = np.asarray(atomic_random_factor(8, 1, own, calculation.basis.npwx,
+                                             np.complex128))
+    for ik in range(calculation.system.kpoints.nk):
+        live = np.abs(span["atomic"][ik]) > 1e-8
+        assert live.sum() > 100, ik
+        ratio = span["atomic+random"][ik][live] / span["atomic"][ik][live]
+        np.testing.assert_allclose(ratio, factor[live], rtol=0, atol=1e-12)
+
+
+class _StartSeen(Exception):
+    """Raised by the spies below once they have recorded what reached them."""
+
+
+@pytest.mark.parametrize("store", ["stream", "whole"])
+def test_run_scf_hands_startingwfc_to_the_start(store, monkeypatch):
+    """The value reaches ``starting_wavefunctions`` from ``run_scf`` and from a calculator default.
+
+    The other fast tests call ``starting_wavefunctions`` directly, so a
+    ``run_scf`` call site or ``stream_start`` that dropped the keyword would
+    turn ``'atomic'`` into the default unseen. The spy records the call and
+    stops the run before any Davidson step. ``rows`` is recorded too, which is
+    what tells the streamed start (one chunk at a time) from the whole one; on
+    a CPU every memory mode keeps the store on the device, so the stream is
+    asked for by name.
+    """
+    from defuqumat.scf import driver
+
+    stream = dict(wfc_store="stream") if store == "stream" else {}
+    options = dict(k_batch=1, **stream) if store == "stream" else dict(k_batch=None)
+    seen = []
+
+    def spy(self, hamiltonians, nbnd, span=None, rows=None, startingwfc="atomic+random"):
+        seen.append((startingwfc, rows is None))
+        raise _StartSeen
+
+    monkeypatch.setattr(driver.Calculation, "starting_wavefunctions", spy)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calc = Calculator.from_text(SILICON_8K, PSEUDO, announce=False, **options)
+        for given in ({}, {"startingwfc": "atomic"}):
+            with pytest.raises(_StartSeen):
+                run_scf(calc.system, calc.pseudos, calculation=calc.calculation,
+                        **stream, **given)
+        default = Calculator.from_text(SILICON_8K, PSEUDO, announce=False,
+                                       startingwfc="atomic", **options)
+        with pytest.raises(_StartSeen):
+            default.get_scf()
+    whole = store == "whole"
+    assert seen == [("atomic+random", whole), ("atomic", whole), ("atomic", whole)]
+
+
+def test_the_relaxations_hand_startingwfc_to_their_scf(monkeypatch):
+    """``run_relax`` and ``run_vc_relax`` pass it on, given by name or as a calculator default.
+
+    A relaxation driver drops any option it neither names nor forwards
+    (``SCF_LOOP_OPTIONS``), and a calculator default reaches the driver only
+    through a named parameter. The spy keeps ``run_scf``'s signature, for the
+    reason ``test_calculator._spy`` gives, and stops the run at the first SCF.
+    """
+    import inspect
+
+    import defuqumat.workflows.relax as relax
+    import defuqumat.workflows.vc_relax as vc_relax
+
+    seen = []
+
+    def spy(*args, **options):
+        seen.append(options.get("startingwfc"))
+        raise _StartSeen
+
+    spy.__signature__ = inspect.signature(run_scf)
+    monkeypatch.setattr(relax, "run_scf", spy)
+    monkeypatch.setattr(vc_relax, "run_scf", spy)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        default = Calculator.from_text(SILICON_8K, PSEUDO, announce=False,
+                                       startingwfc="atomic")
+        plain = Calculator.from_text(SILICON_8K, PSEUDO, announce=False)
+        for variable_cell in (False, True):
+            with pytest.raises(_StartSeen):
+                default.get_relax(variable_cell=variable_cell)
+            with pytest.raises(_StartSeen):
+                plain.get_relax(variable_cell=variable_cell, startingwfc="atomic")
+            with pytest.raises(_StartSeen):
+                plain.get_relax(variable_cell=variable_cell)
+    assert seen == ["atomic", "atomic", None] * 2
+
+
 @pytest.mark.parametrize("case, nbnd", [
     # A hydrogen atom, a scalar dataset: its orbital used in both spin
     # components (``atomic_wfc_nc``), 2 spinors.
