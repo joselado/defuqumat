@@ -56,6 +56,7 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 - Check: nonmagnetic `nspin = 2` equals `nspin = 1`; on a magnet T3, a finite difference of the `nspin = 2` stress (pw.x-validated to 2.7e-7); no norm-conserving LSDA insulator is committed.
 - QE/Elk: QE n (no strain perturbation); Elk `piezoelt.f90` (task 380) has no spin check per queue.md's lookup.
 - Partial, 2026-10-16: not merged (record only, `incompat/strain`); what was measured and what is missing is in `notes/incompat/I10.md`.
+- Partial, 2026-11-27 (P191, branch `nc-compat`): the strain response and `C_ijkl` re-landed and lifted for an LDA insulator at `nspin = 2` (NC, US, PAW), equal to `nspin = 1` to 1e-13 on a nonmagnetic cell and to a central difference to 1e-5 to 1e-4 on the O2 magnet; the strain response of a magnet runs, its `C_ijkl` refuses. Refused by name: a smeared metal, an antiferromagnet (tolerance `max(1e-8, sqrt(conv_thr))` of the state's stop), a density with fewer than two channels, a GGA kernel; electrostriction and piezo still refuse (the guards above stay for them).
 
 ### I11. Strain family (strain response, elastic constants, electrostriction, piezo) x nonmagnetic spinor
 
@@ -66,6 +67,7 @@ Physics regimes first (an `nspin`, spinor, supercell or `nosym` identity), then 
 - Check: `noncolin` without SOC equals `nspin = 1`; with SOC, T3, a five-point difference of the spinor energy.
 - QE/Elk: neither.
 - Partial, 2026-10-16: not merged (record only, `incompat/strain`); see `notes/incompat/I11.md`.
+- Partial, 2026-11-27 (P191, branch `nc-compat`): the strain response and `C_ijkl` of a nonmagnetic spinor, with and without SOC, re-landed: equal to `nspin = 1` to 1e-13 on silicon (also with the spin frame turned by a global SU(2), and on a 48-operation wedge), Se with SOC against a five-point difference 2.0e-8 at `conv_thr` 1e-12 (4.8e-9 at 1e-14, the SCF stop sets it). A smeared spinor is refused by name; electrostriction and piezo still refuse.
 
 ### I16. Collinear DFT+U x a group with time-reversed operations (`t_rev`)
 

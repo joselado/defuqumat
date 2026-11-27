@@ -137,7 +137,13 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   scheme both make wrong), and — for
   `nspin = 2` — a **GGA** kernel (P70 covered the LDA; `dgcxc_spin` has its own thresholds
   and gates in a different routine) and the *assemblies* above the solve, which is the
-  dynamical matrix, the strain response and the two third derivatives.
+  dynamical matrix and the two third derivatives. The strain response runs at `nspin = 2`
+  for an LDA insulator, a fixed `tot_magnetization` magnet included, and on a nonmagnetic
+  spinor since P191 (I10, I11); the elastic constants run there too except for a magnet
+  (`tot_magnetization` not zero) and an antiferromagnet, and a smeared metal is refused for
+  both. The antiferromagnet guard's tolerance is `max(1e-8, sqrt(conv_thr))` of the state's
+  own stop (`SCFResult.conv_thr`), since a started moment leaves a residue of order
+  `sqrt(conv_thr)`.
 - **Third derivatives** (P26, P35, P36, P43): the Raman tensor, electrostriction, the
   elastic and elasto-optic constants, from one `jvp` of the second-order energy at frozen
   first-order wavefunctions — the 2n+1 theorem, which is P15's and P25's envelope argument
