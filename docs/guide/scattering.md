@@ -248,7 +248,7 @@ point down, so the bond charges cancel, as the glide plane says they must.
 What do neutrons see that X-rays do not? In an antiferromagnet the two sublattices
 are the same atom with opposite moments, so the charge repeats with half the
 period of the magnetization. The reflections then split into two sets, one for
-each probe.
+the charge and one for the magnetization.
 
 ![Sketch: the charge and the magnetization of a chain with two opposite moments per cell, and the two arrows of each reflection for X-rays and for the magnetic part of the neutron signal.](img/scattering_sketch_neutron.png#only-light)
 ![Sketch: the charge and the magnetization of a chain with two opposite moments per cell, and the two arrows of each reflection for X-rays and for the magnetic part of the neutron signal.](img/scattering_sketch_neutron-dark.png#only-dark)

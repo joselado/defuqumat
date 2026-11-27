@@ -42,7 +42,7 @@ Not all the states decay in the same way. A state that moves along the surface
 with the momentum $\mathbf k_\parallel$ has less energy left for the direction
 $z$, so it decays faster, with
 $\kappa = \sqrt{\kappa_0^2 + k_\parallel^2}$. The middle panel shows this for
-the Fermi level of this graphene cell, 3.8 eV below the vacuum level, so
+the Fermi level of the graphene cell of this page, 3.8 eV below the vacuum level, so
 $\kappa_0 = 0.53$ bohr$^{-1}$. A state at
 $\mathbf k_\parallel = 0$ falls by a factor of ten every 2.2 bohr, and a state
 at the K point every 1.1 bohr. So far from the surface the tip sees mostly the
