@@ -24,7 +24,11 @@ for item in "$@"; do
   stage=${item#*:}
   read -r dataset kind controls <<< "${CASE[$step]}"
   [ "$stage" = ctl ] && stage=$controls
-  echo "=== $step $stage $(date +%T)" >> $L/fixchain.log
-  $P $V "$dataset" tri "$kind" "$stage" > "$L/$step-${stage//,/-}.log" 2>&1
+  # The ultrasoft PBE spiral on the two-oxygen chain converged at beta 0.1 and not at 0.3
+  # (spiral-forces.md); the identity is at one input either way.
+  beta=0.3
+  [ "$step" = pbe-kubler ] && beta=0.1
+  echo "=== $step $stage beta $beta $(date +%T)" >> $L/fixchain.log
+  VERIFY_BETA=$beta $P $V "$dataset" tri "$kind" "$stage" > "$L/$step-${stage//,/-}.log" 2>&1
   echo "--- $step $stage rc=$? $(date +%T)" >> $L/fixchain.log
 done

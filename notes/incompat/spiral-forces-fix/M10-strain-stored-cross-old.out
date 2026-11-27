@@ -1,0 +1,3 @@
+[py1] waiting for the python lock (held by: 3635714 03:35:21 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainfix/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/regression/test_strain_spin.py tests/unit/test_strain_occupied_block.py tests/unit/test_elastic_augmented.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py)
+............................                                             [100%]
+28 passed, 3 deselected in 95.51s (0:01:35)

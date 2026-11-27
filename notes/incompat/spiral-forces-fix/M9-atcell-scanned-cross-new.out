@@ -1,0 +1,50 @@
+[py1] waiting for the python lock (held by: 3634641 03:33:57 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainfix/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/regression/test_strain_spin.py tests/unit/test_strain_occupied_block.py tests/unit/test_elastic_augmented.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py)
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_a_moved_spiral_cell_stores_its_displaced_table ______________
+
+pseudo_dir = PosixPath('/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/tests/data/pseudo')
+radial_evaluations = <function radial_evaluations.<locals>.read at 0x7f7ad86c1170>
+
+    def test_a_moved_spiral_cell_stores_its_displaced_table(pseudo_dir, radial_evaluations):
+        """``at_cell`` builds a spiral's displaced table ``Q_ij(G - q)`` as the constructor does.
+    
+        The same rule as the resident table above, for the transverse pair of an
+        ultrasoft spiral (``at_strain``'s ``scanned = ... and not _moving``): in
+        memory mode the moved cell's displaced table is stored, so its ``charge()``
+        and ``integrals()`` evaluate no radial transform in the SCF iterations,
+        while the strain derivative's table at the moved cell is the scanned one
+        and does (the guard can fire). Both equal the table of a fresh calculation
+        at the scaled cell, compared by box index. Dropping ``and not _moving``
+        gives the same numbers to round-off, so only the count sees it: measured,
+        that mutation passed every other fast test (``notes/incompat/spiral-forces.md``,
+        fix round). No SCF.
+        """
+        base = _scaled_spiral_calculation(pseudo_dir, 1.0, memory_mode="memory")
+        assert base.memory_mode == "memory" and base.cross_augmentation is not None
+        fresh = _scaled_spiral_calculation(pseudo_dir, 1.02, memory_mode="memory")
+        moved = base.at_cell(jnp.asarray(fresh.system.cell.at))
+    
+        nh = int(base.projectors.qq.shape[-1])
+        rng = np.random.default_rng(3)
+        pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+        becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+        ngm = base.spiral_dense.ngm
+        potential = jnp.asarray(rng.normal(size=ngm) + 1j * rng.normal(size=ngm))
+    
+        def exercise(table):
+            return np.asarray(table.charge(becsum)), [np.asarray(x) for x in table.integrals(potential)]
+    
+        start = radial_evaluations()
+        rho, integrals = exercise(moved.cross_augmentation)
+>       assert radial_evaluations() == start, (
+            "charge() and integrals() of a moved spiral's displaced table evaluated "
+            "the radial transforms")
+E       AssertionError: charge() and integrals() of a moved spiral's displaced table evaluated the radial transforms
+E       assert 36 == 18
+E        +  where 36 = <function radial_evaluations.<locals>.read at 0x7f7ad86c1170>()
+
+tests/unit/test_moved_cell_routes.py:243: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_moved_cell_routes.py::test_a_moved_spiral_cell_stores_its_displaced_table
+1 failed in 12.61s

@@ -243,3 +243,49 @@ refused regime.
 **User guide.** `docs/guide/spirals.md` and `docs/guide/forces.md`, Limits.
 
 **README feature table.** No tick changes (no QE or Elk spiral force).
+
+## Fix round (2026-11-27, branch `nc/spiral-forces-fix`)
+
+The verifier's material is `spiral-forces-verify/` (its harness `videntity.py`,
+`vcells.py`, the logs and the mutation table); the fix round's is
+`spiral-forces-fix/`. The decisions are the main session's, on the verifier's
+findings.
+
+**1. `Calculator.with_positions(p).get_forces()` on a spiral raised**
+(`ValueError: a spin spiral builds its own plane-wave basis on the shifted
+k-points; pass basis = None`, `spiral-forces-verify/relax.log`): `_frozen_basis`
+handed the derived calculator the parent's basis, and the spiral's constructor
+refuses any. It now returns `None` for a spiral, so the child builds its own.
+What it builds is the parent's set, measured with no SCF (`withpos.py`,
+`withpos-o2-u-basis.log`, `withpos-h2-u.log`), the second atom moved by
+(0.05, -0.03, 0.04) bohr: on the ultrasoft two-oxygen chain with U = 4 eV
+`ortho-atomic` and on the two-hydrogen chain with U = 4 eV, the dense and smooth
+grids and Miller sets, both wavefunction spheres (8 rows of `k +- q/2`, `npwx`
+904, Miller index by Miller index and mask by mask), the shifted list and the
+laboratory sphere (20163 members on the oxygen chain, none on the single-grid
+hydrogen one) are identical. On the hydrogen chain at 25 Ry, `conv_thr = 1e-10`,
+transverse moment 0.157: the child of a parent with no SCF against a fresh
+calculator at the moved positions, both 17 iterations, energy and forces
+identical to the last bit (0.0 on forces of 2.0e-2 Ry/bohr); the child of a
+converged parent, now seeded by its density for the first time on a spiral, 12
+iterations against 17, energy 4.0e-12 Ry and forces 1.7e-6 Ry/bohr from the
+fresh run, the SCF stop. Without U the hydrogen chain is not magnetic
+(transverse moment 1.7e-6, `withpos-h2-noU.log`), so the check and the fast test
+carry the U.
+
+The grid is the one set that can move, and only with symmetry on: `_fft_factors`
+reads the crystal's group when `nosym` is false, so a norm-conserving spiral run
+with symmetry whose move changes the group's `fft_factors` gets a new grid, and
+a converged parent's seed is then refused by `_check_grid`, as for any rebuilt
+grid (read, not run; every ultrasoft, PAW and DFT+U spiral runs under `nosym`,
+where it cannot happen). `with_cell` passes no basis and seeds nothing, so a
+spiral builds its own there already. `relaxed()` passes no basis either; it
+carries the relaxation's last SCF, which `run_relax` ran through `at_positions`
+on the parent's basis, and that is the set the rebuilt `Calculation` has under
+`nosym` (the measurement above), so neither needs the line (both read, not
+run on a spiral). Fast test:
+`tests/unit/test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator`
+(the hydrogen chain with U at 10/40 Ry, `nbnd = 6`, unseeded to 1e-10 and seeded
+to 2e-5 Ry/bohr; four SCFs and three forces, 15 s with the compile cache warm
+and 24 s with it empty, against 15 s and 26 s at 12/48 Ry and `nbnd = 8`, so
+the cost is not the cutoff).
