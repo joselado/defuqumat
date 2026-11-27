@@ -10139,3 +10139,9 @@ master, with a threshold shown to reach the runs.
 -0.065. The page now states the number (on this cell, with a Gamma-centred 4x4x4 mesh and 10 Ry,
 the charges add up to -1.26 instead of zero) and points here. Why the sum is this large is not
 measured; the cutoff and the mesh are candidates, not a measured cause [open 2026-11-27].
+
+**4. Correction to the record, 2026-11-27: `ph.x`'s default `tr2_ph` is 1e-12, not 1e-14** (`PHonon/PH/phq_readin.f90:251`,
+`INPUT_PH.txt`). 1e-14 is the most common value the QE test-suite inputs set (13 of 32 lines). `PLAN.md` (around
+lines 24117, 26355 and 26368, P149 and the decision after it) and Part XXIX of this file (around lines 9455 and 9470)
+call 1e-14 "`ph.x`'s stop"; read those as "the test-suite's usual stop". The guide, `scope.md` and
+`response/phonon.py` are corrected. The numbers measured there do not change, only the name given to the threshold.

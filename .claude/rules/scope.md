@@ -242,7 +242,7 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   are a pair**: capped, `tr2` is 1e-16 (`TR2_AT_Q_CAPPED`), since with the CG noise gone the
   pass-to-pass change falls below 1e-14 before the potential is converged and the capped loop
   stopped two passes short on silicon (`D(q)` against `D(q + G)` 1.03e-5 where the Ewald floor is
-  8.2e-7); uncapped, 1e-14, `ph.x`'s `tr2_ph`.
+  8.2e-7); uncapped, 1e-14, the most common `tr2_ph` of the QE test-suite inputs (the `ph.x` default is 1e-12, `phq_readin.f90:251`; corrected 2026-11-27).
 - **Real-time propagation, high harmonics and the third harmonic** (P134 to P138,
   `defuqumat/realtime/`, `workflows/realtime.py`): the occupied states under
   `H(k + kappa(t))`, `kappa = A/c`, on the sphere built for `k`, at the ground state's
