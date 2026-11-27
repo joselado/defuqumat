@@ -194,6 +194,30 @@ outputs of `index.md` (silicon, 7 iterations, -15.83929992 Ry, the same `si.in`,
 unchanged above), `elk-seed.md` (4 iterations), `qe-seed.md`, `ultracell.md`, `anisotropy.md`,
 `magnetism.md`, and the notebooks' exports.
 
+## Slow tests that may move (not run here)
+
+A slow test moves when it starts an SCF from atomic orbitals with no top-up and then pins an
+iteration count, a bound, or a number tighter than its `conv_thr` delivers. Arm-against-arm
+equalities draw the same factor in both arms and should hold. The ones to look at first:
+
+- `tests/unit/test_startingwfc.py`: the two new lock tests (2x2x1, passed once here; 4x4x1).
+- `tests/regression/test_elk_seed.py:208`, `seeded.iterations == atomic.iterations == 4`, and its
+  1e-12 agreement between the seeded and the atomic start (the whole file is slow).
+- `tests/regression/test_scf_solvers.py:720` and `:828`, `newton.iterations <= 2`.
+- `tests/regression/test_ultracell.py:1512` (`<= 15`) and `:2404` (`<= 12`), and the
+  `iterations == 1` restarts of `test_ultracell.py` and `test_ultracell_regimes.py:129`, if their
+  seeds come from a unit-cell SCF whose start moved.
+- `tests/regression/test_magnetic_bloch_slow.py:150` (`<= 12`), `tests/unit/test_magnetic_bloch.py:568`
+  (`<= 15`).
+- `tests/regression/test_ldos_mixing_runs.py:41` (`<= 14`, the same count at 16 and 64 bohr) and
+  `:53` (`<= 24`).
+- `tests/regression/test_anisotropy.py:1449` (`< 20`).
+- The relaxations, whose first SCF now takes the factor: `tests/regression/test_relax*.py`,
+  `test_vc_relax*.py` and the step counts in their records.
+- The slow arm-against-arm files named in the brief: `test_streaming.py`, `test_batching_scf.py`,
+  `test_wfc_store.py`, `test_projector_storage.py`, `test_fft_layout.py` (slow parts), and
+  `test_streamed_phonons.py`, `test_streamed_response.py`, `test_continuation.py`.
+
 ## What else takes the new default
 
 A calculator default of `'atomic'` reaches `get_scf`, the three relaxation drivers and the two
