@@ -34,8 +34,15 @@ PWX = os.environ.get("PWX", "/l/ladovj1/qe-7.5/bin/pw.x")
 
 
 def cell_text(cell: str) -> str:
-    text = (ROOT / "tests" / "data" / "wannier" / "ni-soc" / "ni.scf").read_text()
-    text = text.replace("pseudo_dir = '../../pseudo/'", f"pseudo_dir = '{PSEUDO}/'")
+    if cell.split("-")[0] == "co":
+        # hcp Co, Co.rel-pbe-nd-rrkjus (ultrasoft, fully relativistic), 25/200 Ry,
+        # 3x3x2, the moment along c (I17's magnetic cell).
+        text = (ROOT / "tests" / "data" / "qe" / "co-hcp-soc-z.in").read_text()
+        text = text.replace("calculation = 'scf'",
+                            f"calculation = 'scf', prefix = 'co', outdir = './', pseudo_dir = '{PSEUDO}/'")
+    else:
+        text = (ROOT / "tests" / "data" / "wannier" / "ni-soc" / "ni.scf").read_text()
+        text = text.replace("pseudo_dir = '../../pseudo/'", f"pseudo_dir = '{PSEUDO}/'")
     parts = cell.split("-")[1:]
     for p in parts:
         if p == "lda":
@@ -55,6 +62,7 @@ def cell_text(cell: str) -> str:
 def pw(cell: str, tag: str) -> None:
     RUN.mkdir(parents=True, exist_ok=True)
     text = cell_text(cell).replace("prefix = 'ni'", f"prefix = '{tag}'").replace(
+        "prefix = 'co'", f"prefix = '{tag}'").replace(
         "outdir = './'", f"outdir = '{RUN}/'")
     (RUN / f"{tag}.in").write_text(text)
     start = time.perf_counter()
