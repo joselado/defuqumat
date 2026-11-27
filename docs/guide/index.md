@@ -51,7 +51,8 @@ anisotropy, which says where the moment wants to point. The excitations of the
 magnet, the magnons, come from the spin susceptibility. The pages are
 [Collinear and noncollinear magnetism](magnetism.md),
 [Spin-orbit coupling](spin-orbit.md), [Magnetic anisotropy](anisotropy.md),
-[Spin spirals](spirals.md) and [Magnons](magnons.md).
+[Spin spirals](spirals.md), [Magnons](magnons.md) and
+[From DFT to a spin model](spin-model.md).
 
 ![The bands and the DOS of fcc nickel, for the majority and the minority channel.](img/magnetism_nickel_dos.png#only-light)
 ![The bands and the DOS of fcc nickel, for the majority and the minority channel.](img/magnetism_nickel_dos-dark.png#only-dark)
