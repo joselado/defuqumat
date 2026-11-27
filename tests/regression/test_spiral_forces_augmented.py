@@ -30,6 +30,11 @@ The two PBE cases run the same oxygen cell on ``O.pbe-rrkjus.UPF`` and
 Measured on this workstation, 2026-11-26 (``notes/incompat/spiral-forces.md``):
 forces 6e-9 to 2.2e-8 Ry/bohr on forces of 6e-3 to 1e-1, stresses 5e-10 to
 1.1e-9 Ry/bohr^3 on 1.4e-4 to 1.4e-3. Every case takes three to five minutes.
+The last three cases (PAW with U and J, ultrasoft ``ortho-atomic`` with U and J,
+the fully-relativistic dataset with U) were added in the fix round, 2026-11-27,
+and measured on this cell with ``spiral-forces-harness/identity.py``: forces
+1.5e-8 to 2.6e-8, stresses 9.4e-10 to 1.0e-9, the smallest force component
+3.3e-4 and the smallest ``sigma_xz`` 1.8e-6.
 """
 
 from functools import lru_cache
@@ -188,7 +193,10 @@ def _pair(dataset, kind, pseudo_dir):
 
 CASES = [("us", "none"), ("paw", "none"), ("nc", "atomic"), ("nc", "ortho-atomic"),
          ("us", "atomic"), ("us", "ortho-atomic"), ("paw", "atomic"), ("paw", "ortho-atomic"),
-         ("us-pbe", "none"), ("paw-pbe", "none"), ("us-rel", "none"), ("us", "atomic+J")]
+         ("us-pbe", "none"), ("paw-pbe", "none"), ("us-rel", "none"), ("us", "atomic+J"),
+         # The fix round's (2026-11-27), measured on this cell with the harness
+         # ``spiral-forces-harness/identity.py``: force 1.6e-8, 1.5e-8 and 2.6e-8.
+         ("paw", "atomic+J"), ("us", "ortho-atomic+J"), ("us-rel", "atomic")]
 
 
 @pytest.mark.parametrize("dataset, kind", CASES)

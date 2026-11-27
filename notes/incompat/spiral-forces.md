@@ -351,9 +351,15 @@ moments started along the texture; this is in the guide's Limits.
 their own cell: PAW + U and J force 1.6e-8 on 1.9e-2 and stress 9.9e-10 on
 9.5e-4 (levels 3.3e-14, transverse moment 0.41); ultrasoft `ortho-atomic` + U
 and J 1.5e-8 on 1.3e-2 and 1.0e-9 on 6.8e-4 (2.6e-14, 0.40); the
-fully-relativistic dataset with U: see `o2-us-rel-atomic.log`. The PBE
-`'kubler'` case is not in the slow test: its SCF does not converge, and
-`_pair` asserts a converged one.
+fully-relativistic dataset with U 2.6e-8 on 1.3e-2 and 9.4e-10 on 1.2e-2
+(2.7e-14, 0.44), all at the 1e-10 solve, each SCF converged (31, 29 and 66
+iterations at `mixing_beta = 0.3`), every force component above 3.3e-4 and the
+shear `sigma_xz` above 1.7e-6, which are the floors the slow test asserts. They
+are three new cases of `tests/regression/test_spiral_forces_augmented.py`
+(slow, written and not run as a test), under its existing bounds 1e-7 (3e-7 for
+the fully-relativistic dataset) and 1e-8. The PBE `'kubler'` case is not in the
+slow test: its SCF does not converge, `_pair` asserts a converged one, and its
+supercell would need the texture start.
 
 No regime failed, none could not be built and none lost its moment, so the
 guard is unchanged and no refusal was added. The fast test
