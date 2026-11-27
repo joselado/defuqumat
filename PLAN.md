@@ -32174,4 +32174,6 @@ The singular values of A do not change when the up and down columns are swapped,
 
 **Tests.** `test_kubler_meets_pwx_on_magnetic_nickel_with_spin_orbit` (fast, a direct `pw.x` comparison, 77 s on four threads here): eigenvalues within 5e-5 eV, `m_z` within 2e-6, total within 1e-7 Ry; passed. `test_the_default_grad_m_is_another_functional_here` (slow, not run: the harness measured its quantities at 3.9e-4 eV and 3.5e-5) asserts the same bounds fail by four or more.
 
-**Not done.** Cobalt is not pinned (the floor). Whether a magnetic spin-orbit run should default to `pw.x`'s `'kubler'` is the user's choice; `'grad_m'` converges where Kubler stalls on cobalt.
+**The sweep.** `test_spinor_projection_symmetry.py::test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own` compared six magnetic spin-orbit wedges with `projwfc.x` under `'grad_m'` at bounds of 1e-3 and 5e-3. Rerun under `'kubler'` on D22 (`xxxiii3-harness/compare_qe.py`), the occupied sum per k is 1.3e-5 (Ni z), 1.3e-6 to 2.0e-6 (the other four Ni cells, NC, US and PAW) and 2.3e-6 (Co), against 7.6e-5 to 1.9e-3 under `'grad_m'`; the wrong rules still miss by 7.9e-2 or more. The test now runs under `'kubler'` (`_converged_as_pwx`) at 1e-4 on every cell; slow, not run. The guide's DOS page says it.
+
+**Not done.** Cobalt is not pinned against `pw.x`'s eigenvalues (the floor). The default stays `'grad_m'` (P143); the guide says to set `'kubler'` for a comparison with `pw.x`.

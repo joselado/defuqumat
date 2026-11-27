@@ -78,3 +78,28 @@ total within 1e-7 Ry. The `'grad_m'` control (slow, not run by me: measured by t
 The cobalt cell is not pinned in a test (it would carry the floor above). Whether the default for a
 magnetic spin-orbit run should be `'kubler'`, which is `pw.x`'s, or stay `'grad_m'` (P143's choice, which
 converges where Kubler stalls) is the user's; the numbers above are the input to that choice.
+
+## The sweep: the `projwfc.x` comparisons of I17 under `'kubler'`
+
+`tests/regression/test_spinor_projection_symmetry.py::test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own`
+compared six magnetic spin-orbit wedges with `projwfc.x` under the default `'grad_m'`, at bounds of 1e-3
+(nickel) and 5e-3 (cobalt) set to absorb the gap above. The same quantity, each column's occupied sum per k
+against `projwfc.x` with QE's rule, was rerun on D22 under both functionals with
+`xxxiii3-harness/compare_qe.py` (a copy of `I17-mag-harness/compare_qe.py` that takes the functional; logs
+`/l/ladovj1/review/xxxiii3/projwfc/`, 20 to 61 s each):
+
+| cell | `'grad_m'` | `'kubler'` | wrong rules under `'kubler'` (unitary, drop, irt, raw) | occupied eigenvalues against `projwfc.x`'s print, `'grad_m'` / `'kubler'` (eV) |
+|---|---|---|---|---|
+| ni-soc-z | 5.4e-4 | 1.3e-5 | 0.37, -, -, - | 6.8e-4 / 2.8e-5 |
+| ni-soc-111 | 4.9e-4 | 1.5e-6 | 0.15, -, -, 0.13 | 5.7e-4 / 3.7e-5 |
+| ni-soc-120 | 1.1e-4 | 1.3e-6 | 7.9e-2, 7.9e-2, -, 7.9e-2 | 6.4e-4 / 3.1e-5 |
+| ni-soc-111-us | 7.6e-5 | 1.3e-6 | 0.16, -, -, 0.13 | 2.3e-4 / 2.4e-5 |
+| ni-soc-111-paw | 1.6e-4 | 2.0e-6 | 0.16, -, -, 0.13 | 2.3e-4 / 3.3e-5 |
+| co-hcp-soc-z | 1.9e-3 | 2.3e-6 | 0.39, -, 9.5e-2, 0.19 | 1.4e-2 / 4.4e-5 |
+
+(a dash: a rule the test does not assert a miss for on that cell.) The `'kubler'` eigenvalue column sits at
+the 5e-5 eV rounding of `projwfc.x`'s four printed decimals. The test now builds its state with `_converged_as_pwx` (the input plus
+`noncollinear_gga = 'kubler'`) and holds every cell at 1e-4, 8 to 80 times the measured floor, while the
+wrong rules still miss by 7.9e-2 or more. The slow file was not run (the user's rule); the harness is the
+same computation. The PDOS curve check keeps its 2e-2 of the largest curve, which is set by the three
+digits the file prints.

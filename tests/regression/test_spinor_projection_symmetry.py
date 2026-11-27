@@ -88,6 +88,24 @@ def _converged(stem):
     return calc, calc.get_scf()
 
 
+@lru_cache(maxsize=2)
+def _converged_as_pwx(stem):
+    """The same cell under ``pw.x``'s own noncollinear GGA, the Kubler form.
+
+    A comparison with ``projwfc.x`` is a comparison with ``pw.x``'s ground state,
+    and a magnetic spin-orbit state under this code's default ``'grad_m'`` is
+    another functional's (``OPEN.md`` Part XXXIII item 3, ``PLAN.md`` P201): on
+    these cells it moved the occupied eigenvalues by up to 6.8e-4 eV (nickel) and
+    1.4e-2 eV (cobalt).
+    """
+    text = (CASES / stem).read_text()
+    assert "noncolin = .true.," in text, stem
+    text = text.replace("noncolin = .true.,",
+                        "noncolin = .true., noncollinear_gga = 'kubler',")
+    calc = Calculator.from_text(text, pseudo_dir=PSEUDO)
+    return calc, calc.get_scf()
+
+
 def _column_charges(calc, scf, symmetrize):
     """``sum_k sum_n f_nk |<phi_c|S|psi_nk>|^2``, one number per column.
 
@@ -473,16 +491,18 @@ def _star_order(calculation, points):
 
 
 #: ``(stem, bound on QE's rule, the wrong rules that must miss by 2e-2)``.
-#: The bound is the two codes' floor on the cell, measured: on hcp cobalt their
-#: occupied eigenvalues differ by a median 2e-3 to 3e-3 eV at every k (1.4e-2 at
-#: most), five times nickel's, so its bound is wider.
+#: Under ``pw.x``'s Kubler GGA (``_converged_as_pwx``) the two codes' floor,
+#: measured on D22 2026-11-27 (``notes/incompat/xxxiii3.md``), is 1.3e-5 (z),
+#: 1.5e-6 (1,1,1), 1.3e-6 (1,2,0), 1.3e-6 (ultrasoft), 2.0e-6 (PAW) and 2.3e-6
+#: (cobalt). Under the default ``'grad_m'`` it was 5.4e-4, 4.9e-4, 1.1e-4,
+#: 7.6e-5, 1.6e-4 and 1.9e-3, which the old bounds of 1e-3 and 5e-3 absorbed.
 AGAINST_PROJWFC = (
-    ("ni-soc-z", 1.0e-3, ("unitary",)),
-    ("ni-soc-111", 1.0e-3, ("unitary", "raw")),
-    ("ni-soc-120", 1.0e-3, ("unitary", "drop", "raw")),
-    ("ni-soc-111-us", 1.0e-3, ("unitary", "raw")),
-    ("ni-soc-111-paw", 1.0e-3, ("unitary", "raw")),
-    ("co-hcp-soc-z", 5.0e-3, ("unitary", "irt", "raw")),
+    ("ni-soc-z", 1.0e-4, ("unitary",)),
+    ("ni-soc-111", 1.0e-4, ("unitary", "raw")),
+    ("ni-soc-120", 1.0e-4, ("unitary", "drop", "raw")),
+    ("ni-soc-111-us", 1.0e-4, ("unitary", "raw")),
+    ("ni-soc-111-paw", 1.0e-4, ("unitary", "raw")),
+    ("co-hcp-soc-z", 1.0e-4, ("unitary", "irt", "raw")),
 )
 
 
@@ -504,9 +524,10 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem, bound, misses)
 
     from defuqumat.units import RY_TO_EV
 
-    calc, scf = _converged(f"{stem}.in")
+    calc, scf = _converged_as_pwx(f"{stem}.in")
     calculation = calc.calculation
     assert calculation.use_symmetry and calc.system.domag
+    assert calculation.noncollinear_gga == "kubler"
     reference = _read_filproj(CASES / f"reference.{stem}.projwfc_up")
     stdout = (CASES / f"reference.projwfc.{stem}").read_text()
     points = np.array([[float(x) for x in m.groups()] for m in re.finditer(
@@ -539,11 +560,11 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem, bound, misses)
             missed[rule] = worst(np.asarray(atomic_projections(calculation, states)))
     print(f"\n{stem}: occupied sums per k against projwfc.x {right:.3e}; "
           + ", ".join(f"{rule} {value:.3e}" for rule, value in missed.items()))
-    # Measured 2026-11-27 (notes/incompat/I17-mag.md): 5.4e-4 (z, where the
-    # symmetrisation changes nothing, so this is the two codes), 4.9e-4
-    # (1,1,1), 1.1e-4 (1,2,0), 7.6e-5 (ultrasoft), 1.6e-4 (PAW), 1.9e-3
-    # (cobalt); the unitary rule 0.37, 0.15, 7.9e-2, 0.16, 0.16, 0.39; the
-    # wrong atom under time reversal on cobalt 9.5e-2.
+    # Measured 2026-11-27 under 'kubler' (notes/incompat/xxxiii3.md): 1.3e-5
+    # (z), 1.5e-6 (1,1,1), 1.3e-6 (1,2,0), 1.3e-6 (ultrasoft), 2.0e-6 (PAW),
+    # 2.3e-6 (cobalt); under 'grad_m' (notes/incompat/I17-mag.md) 5.4e-4 to
+    # 1.9e-3. The unitary rule 0.37, 0.15, 7.9e-2, 0.16, 0.16, 0.39 and the
+    # wrong atom under time reversal on cobalt 9.5e-2, the same under both.
     assert right < bound
     for rule in misses:
         assert missed[rule] > 2.0e-2, (rule, missed[rule])

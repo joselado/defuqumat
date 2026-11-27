@@ -486,7 +486,11 @@ diagonalize.
     exchange the two atoms. The symmetrized wedge gives the charge of each $m_j$
     column of the whole k-mesh to 2e-6 electrons, and it agrees with `projwfc.x`
     on the same wedge at every k-point, with norm-conserving, ultrasoft and PAW
-    datasets.
+    datasets. For this comparison we set `noncollinear_gga = 'kubler'`, which is
+    the GGA of `pw.x`. Then the occupied charge of each column at each k-point
+    agrees to between 1.3e-6 and 1.3e-5 electrons. With our default
+    `'grad_m'` the ground state itself is a little different, and the same
+    numbers are 7.6e-5 to 1.9e-3.
 
     A noncollinear run, with or without spin-orbit coupling, has no
     $m$-resolved charges, and `charges.charges_lm` is `None`. The charges per

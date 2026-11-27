@@ -222,3 +222,11 @@ gives an error ..." is replaced by what is done and checked.
 
 No cell changes: the row "**Projected density of states**, by atom, $l$, $m$ and $j$" already
 carries QE's tick, and the symmetrised magnetic projection is `projwfc.x`'s default too.
+
+## Correction, 2026-11-27 (P201, `notes/incompat/xxxiii3.md`)
+
+The floor called "the two codes" above, on every magnetic cell of the `projwfc.x` table, is the default
+`noncollinear_gga = 'grad_m'` against `pw.x`'s Kubler form. Rerun under `'kubler'`, the occupied sum per k
+with QE's rule is 1.3e-5 (z), 1.5e-6 (1,1,1), 1.3e-6 (1,2,0), 1.3e-6 (ultrasoft), 2.0e-6 (PAW) and 2.3e-6
+(cobalt), and the occupied eigenvalues meet `projwfc.x`'s print to its 5e-5 eV rounding. The test's
+`projwfc.x` comparison now runs under `'kubler'` at 1e-4 on all six cells.
