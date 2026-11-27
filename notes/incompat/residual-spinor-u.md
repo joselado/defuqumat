@@ -199,3 +199,19 @@ an ultrasoft spiral, PAW, spin-orbit coupling switched on, pools and `jvp = 'aut
 (all refused); the loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state
 (above). Timings are single samples with the first call included, on a workstation shared with other
 agents' runs, so no timing claim is made.
+
+**Fast runs** (`-m 'not slow' -rfEs`, under py1.sh, one file per process, at the branch rebased on
+`nc-compat` at bec6cc00, logs `residual-spinor-u-harness/tests-NN.log`): `test_residual_spinor_u.py` 9
+passed (4 slow deselected), `test_residual_spiral.py` 5 passed, `test_residual_fields.py` 38,
+`test_residual_split.py` 15, `test_scf_solvers.py` 17 (27 deselected), `test_residual_solver_refusals.py` 3,
+`test_unreachable_combinations.py` 21, `test_becsum_stop.py` 2, `test_hubbard.py` 35,
+`test_meta_hubbard.py` 4, `test_lmbj.py` 27, `test_mgga.py` 30, `test_ldos_mixing.py` 23,
+`test_robust_mixing.py` 29; `test_lsda.py`, `test_magnetic_constraints.py` and `test_response.py` have
+no fast test (all deselected). `test_parallel.py` failed three cases of
+`test_a_pooled_residual_refuses_tetrahedra_before_any_collective`, whose last block asserted the old
+blanket refusal of a spiral with a U on a stand-in without `noncolin`; it now asserts the ultrasoft spiral's
+refusal, and the rerun reads 13 passed (`steps-8.log`). These are the files that name the residual solver (`scf_solver`, `make_residual`,
+`ScfResidual`, `newton_krylov`, `newton-krylov`); the 88 other test files in which the word "residual"
+appears were not run here. Eight of these files in one process stopped with a bare `Terminated` at the
+same test three times: most likely the 4 GB cap, since the user manager's `DefaultOOMPolicy=stop` stops
+the whole scope with SIGTERM after an OOM kill, so the wrapper's exit-137 message never prints.
