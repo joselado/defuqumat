@@ -155,15 +155,26 @@ below, and the final spreads at 400 steps are 14.7346 (`wannier90.x` on its file
 (`wannier90.x` on ours) and 15.4259 A^2 (our engine). Running `wannier90.x` on our matrices with
 `pw2wannier90.x`'s `.eig` gives our start to 1e-7, so the windows are not the cause.
 
-The Ni numbers are 50 to 500 times those of the nonmagnetic cells, and the reason is the ground
-state, most likely, rather than the matrices: the eigenvalue difference has zero mean (2e-6 eV),
-and its mean over k has opposite signs in the two bands of each of the 13 neighbouring pairs,
-the lower band lower in 11 of them, by up to 1.2e-4 eV (`eigdiff.py`), which is what a slightly
-different exchange splitting gives; the two totals agree to 4e-10 Ry (the energy is variational,
-the splitting is not). Both SCFs ran at `conv_thr = 1e-12`. **Not chased here**:
-whether it is the symmetry-reduced 6x6x6 SCF of either code (a `nosym` pair would tell) is
-outside this record. For the Wannier check the separation still holds: the swapped spins sit
-5000 times above the agreement.
+The Ni numbers are 50 to 500 times those of the nonmagnetic cells, and the reason is a
+difference between the two SCF ground states, not the fixed-density route nor the matrices:
+
+- the eigenvalue difference has zero mean (2e-6 eV), and its mean over k has opposite signs in
+  the two bands of each of the 13 neighbouring pairs, the lower band lower in 11 of them, by up to
+  1.2e-4 eV (`eigdiff.py`), which is what a slightly different exchange splitting gives; the two
+  totals agree to 4e-10 Ry (the energy is variational, the splitting is not). Both SCFs ran at
+  `conv_thr = 1e-12`; our moment is 0.6201140 mu_B/cell (`pw.x` prints 0.62);
+- **our route is clean** (`statecheck.py ni`): the fixed-density solve that `run_wannier` uses,
+  at the SCF's own 30 k-points with the SCF's density and magnetization, gives the SCF's
+  eigenvalues to **1.1e-5 eV** (mean 5.7e-6, bands 1 to 22), 40 times below the gap to `pw.x`;
+  the residual is the SCF's own last potential update at `conv_thr = 1e-12`;
+- **`pw.x`'s route is clean** too, at its printed precision: its scf and nscf eigenvalues at
+  Gamma agree to 1e-4 eV in all 22 converged bands.
+
+**Open, not chased here**: why the two SCFs differ by 4e-4 eV in the exchange-split eigenvalues
+of magnetic Ni with the coupling (`ni.scf`, 6x6x6 with the magnetic group in both codes; a
+`nosym` pair would tell whether it is the symmetrisation). P188's `ni-rel-noncolin` (no
+coupling, moment along x, 4x4x4 shifted) agreed to 5.4e-5 eV. For the Wannier check the
+separation still holds: the swapped spins sit 5000 times above the agreement.
 
 ## 2. The control
 
@@ -206,6 +217,21 @@ brackets (its density is the scalar one to 4e-17, the totals equal to 1e-12 Ry).
 | `H_uu(R) - H(R)`, `H_dd(R) - H(R)` | 3.9e-9, 3.9e-9 (3.1e-9, 3.0e-9) eV, max \|H\| 1.24 eV |
 | `H_ud(R)`, `H_du(R)` | 3.8e-10 (3.9e-10) eV |
 | eigenvalues, each spinor pair against the scalar band | 1.6e-13 eV |
+
+**Ultrasoft and PAW without the coupling** (`si_identity_us.py`, `si_identity_paw.py`): the
+same silicon with `Si.pz-n-rrkjus_psl.0.1` and `Si.pz-n-kjpaw_psl.0.1`, ecutwfc 30, ecutrho 240,
+3x3x3 mesh, each run from its own SCF (the spinor density equals the scalar one to 2.6e-16 and
+1.5e-10); ultrasoft through `run_wannier` at a solve threshold of 1e-13, PAW through
+`get_wannier` (which hands over `becsum`) at the default 1e-10. Here `S` acts on the spinor
+with the scalar `qq` on both spin blocks (`transform_qq_so` of a scalar dataset).
+
+| quantity | ultrasoft | PAW |
+|---|---|---|
+| `Omega_total(spinor)/2 - Omega_total(scalar)` | -5.0e-9 A^2 (on 5.4489) | -4.7e-9 A^2 (on 5.4495) |
+| per function against the scalar | 3.7e-9 A^2 | 3.2e-9 A^2 |
+| centres | 2.2e-9 A | 2.2e-9 A |
+| `H_uu - H`, `H_dd - H` | 1.6e-9, 4.7e-9 eV | 1.9e-9, 4.5e-9 eV |
+| `H_ud`, `H_du` | 2.9e-9 eV | 2.7e-9 eV |
 
 The residual is the fixed-density solve's (two independent Davidson runs on the scalar and the
 spinor Hamiltonian). **This identity is blind to the u/d convention**: without the coupling
@@ -257,12 +283,15 @@ interpolated, and the splitting of every pair along the path to 0.034 eV.
   identity test fire it. Spinor site symmetry is not implemented (out of scope).
 - **The Peierls route on a spinor model** (`bonds_from_wannier`), by name:
   `test_spinor_wannier_functions_have_no_peierls_route`.
-- Not measured and not refused: a noncollinear magnet whose moment is **not along z** (Ni above
-  has it along z, where the direction is fixed by symmetry; a tilted moment rotates under the
-  coupling and the two SCFs would have to stop at the same angle to be compared), an ultrasoft
-  or PAW spinor run **without** `lspinorb` (the `qq_so` of a scalar dataset is `qq` on both spin
-  blocks, the path of the Berry phases), and a magnetic ultrasoft or PAW spinor. Nothing in the
-  matrices depends on the direction of the moment or on the dataset beyond what was measured.
+- Admitted with the state source measured but no `pw2wannier90.x` comparison: a noncollinear
+  magnet whose moment is **not along z**. `A` and `M` do not see the moment, only the states do,
+  and the fixed-density solve that `run_wannier` uses reproduces the SCF's eigenvalues of a
+  tilted magnet to **5.0e-6 eV** (`statecheck.py tilt`: fcc Ni, `Ni.pbe-nc-sg15`, ecutwfc 40,
+  no coupling, moment 0.527 mu_B at theta = 60, phi = 30 degrees as started, 36 k-points, bands
+  1 to 22). A tilted moment with the coupling was not run: it rotates under the coupling, so two
+  SCFs would have to stop at the same angle to be compared.
+- Admitted without a `pw2wannier90.x` comparison: a magnetic ultrasoft or PAW spinor run (the
+  ultrasoft and PAW comparisons above are nonmagnetic, the magnetic one norm-conserving).
 
 ## Also changed
 
