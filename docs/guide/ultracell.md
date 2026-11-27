@@ -1,20 +1,83 @@
 # Long-range modulations: the ultracell
 
-In this page we compute a crystal whose density or magnetization changes slowly
-over many unit cells, for example a spin density wave, a screened impurity or a
-domain wall. We first apply a potential over eight cells of silicon and see the
+How do we compute a crystal whose magnetization or charge changes slowly, over
+many unit cells? In this page we compute such a crystal, for example a spin
+density wave like the one of chromium, which neutron diffraction sees as
+satellites and a spin-polarized scanning-tunnelling microscope sees in real
+space. We first apply a potential over eight cells of silicon and see the
 electrons screen it. Then we compute the energy of the modulation, a spin
 density wave, and what a scanning-tunnelling microscope sees above it. We end
 with what tunnels through a modulated sheet and with a magnetic texture that
 the calculation keeps without any field.
 
-## A modulation over many cells
+| | In short |
+|---|---|
+| **What we compute** | The density $\rho(\mathbf r) = \sum_{\mathbf Q}\rho_{\mathbf Q}(\mathbf r)\,e^{i\mathbf Q\cdot\mathbf r}$ of a long cell of $N$ unit cells, its energy per unit cell, the moment of each cell, and the tunnelling image, spectrum and transmission of the long cell |
+| **What measures it** | Neutron and X-ray diffraction give $\mathbf Q$ from the satellites. Spin-polarized STM and STS see the wave in real space and in energy. |
+| **Where it appears** | The spin density wave of chromium, the charge-density waves of NbSe$_2$ and 1T-TaS$_2$, the helix of MnSi, twisted bilayers |
+| **The calls** | `calc.get_ultracell(supercell=..., kgrid=..., nbnd=...)`, `calc.get_ultracell_stm()`, `calc.get_ultracell_sts()`, `calc.get_ultracell_transport()` |
 
-A spin density wave in chromium repeats every 21 unit cells, and a skyrmion is
-hundreds of cells across. In both cases the crystal is still periodic on the
-scale of the atoms, and only a slow envelope changes from cell to cell. A
-supercell pays for the envelope the same price as for the atoms, so we do
-something else. We take $N = n_1 n_2 n_3$ copies of the unit cell, the long
+## A slow envelope on a fast lattice
+
+Let us take the simplest case, a chain of atoms with one moment each, where the
+moment changes from atom to atom as a cosine with a period of eight cells. This
+crystal has two lengths. On the scale of the atoms it is still periodic, and
+only a slow envelope changes from cell to cell. So the magnetization is a
+product, $m(x) = u(x)\cos(Qx)$, of a part $u$ with the period of the lattice and
+of the envelope, as in the left panel of the sketch.
+
+![Sketch: a moment modulated over eight unit cells, the eight vectors Q of the long cell in the Brillouin zone, and the states of the unit cell that fold onto one k-point of the long cell.](img/ultracell_sketch_envelope.png#only-light)
+![Sketch: a moment modulated over eight unit cells, the eight vectors Q of the long cell in the Brillouin zone, and the states of the unit cell that fold onto one k-point of the long cell.](img/ultracell_sketch_envelope-dark.png#only-dark)
+
+A supercell of eight cells can hold this wave. But a supercell pays for the
+envelope the same price as for the atoms: eight times the plane waves and eight
+times the bands, for a function that has one new number per cell. In reciprocal
+space the wave is much simpler. The long cell of $N = 8$ unit cells has
+reciprocal lattice vectors that are eight times denser along $\mathbf b_1$, and
+eight of them are inside the Brillouin zone of the unit cell. These are the
+vectors $\mathbf Q = m\,\mathbf b_1/8$ of the middle panel, and the envelope is
+a sum of a few of them.
+
+The electrons see the same thing. A state of the long cell at the wavevector
+$k$ is a mix of the states of the unit cell at the eight points $k + Q$, which
+fold onto the same point of the long cell. In the right panel these are the
+dots on the two bands. The wave of wavevector $Q$ mixes each point with its
+neighbours, and it mixes them strongly only where their energies are close. So
+if we already have the states of the unit cell, the modulation is a small
+problem. We need a matrix of the size $N$ times the number of bands, and not
+the plane waves of the supercell. This long cell built from the states of the
+unit cell is what is called the ultracell.
+
+??? example "Code of this figure (docs/figures/ultracell_sketch_envelope/)"
+
+    ```python title="plot.py"
+    --8<-- "ultracell_sketch_envelope/plot.py"
+    ```
+
+## Where slow modulations appear
+
+- **Chromium.** The spin density wave of chromium repeats every 21 unit cells,
+  about, at low temperature. Neutron diffraction sees it as magnetic
+  satellites, and X-ray diffraction sees a charge-density wave with half the
+  period. We find the same halving in the section about the tip.
+- **Charge-density waves.** In 2H-NbSe$_2$ the charge changes with a period
+  close to three lattice constants, and in 1T-TaS$_2$ the tantalum atoms group
+  in stars of 13 atoms. A scanning-tunnelling microscope sees both waves
+  directly on the surface.
+- **Chiral magnets.** The moments of MnSi form a helix with a pitch of about
+  18 nm, which is about 40 lattice constants, and a skyrmion is hundreds of
+  cells across.
+- **Twisted bilayers.** Two layers of graphene twisted by about one degree
+  have a moiré period of about 13 nm, with more than ten thousand atoms in the
+  cell.
+
+None of these materials is computed on this page. We take silicon under an
+applied potential and a lattice of hydrogen atoms, which are the simplest cells
+that show each quantity.
+
+## The long cell from the states of the unit cell
+
+We take $N = n_1 n_2 n_3$ copies of the unit cell, the long
 cell or ultracell. Its reciprocal lattice vectors inside the Brillouin zone of
 the unit cell are $N$ wavevectors $\mathbf Q$, and the density is written as
 
@@ -23,9 +86,10 @@ $$
    e^{i\mathbf Q\cdot\mathbf r},
 $$
 
-with each $\rho_{\mathbf Q}$ periodic on the unit cell. A state of the long
-cell is expanded in the Kohn-Sham states of the unit cell at the $N$ k-points
-that fold onto the same point of the long cell:
+with each $\rho_{\mathbf Q}$ periodic on the unit cell, meaning that
+$\rho_{\mathbf 0}$ is the uniform crystal and the other terms are the envelope.
+A state of the long cell is expanded in the Kohn-Sham states of the unit cell
+at the $N$ k-points that fold onto the same point of the long cell:
 
 $$
 |\Psi_{\mathbf k}\rangle = \sum_{\mathbf Q}\sum_{n=1}^{n_{\rm bnd}}
@@ -51,9 +115,22 @@ $\mathbf a_1$. We compute it with `calc.get_ultracell()`:
 ```python
 import numpy as np
 from defuqumat import Calculator
+from defuqumat.units import BOHR_TO_ANGSTROM, RY_TO_EV
 
-calc = Calculator.from_file("docs/figures/ultracell_sdw/si.in",
-                            pseudo_dir="tests/data/pseudo")
+bohr = BOHR_TO_ANGSTROM                        # angstrom
+a = 10.20 * bohr                               # the cubic lattice constant
+
+def silicon(system=None, **more):
+    """Bulk silicon on the 8 x 2 x 2 k-mesh, without symmetry."""
+    return Calculator.from_keywords(
+        lattice="fcc", a=a, coordinates="angstrom",
+        atoms=[("Si", (0, 0, 0)), ("Si", (a / 4, a / 4, a / 4))],
+        pseudos={"Si": "Si.pz-vbc.UPF"}, pseudo_dir="tests/data/pseudo",
+        ecut=12 * RY_TO_EV, kmesh=(8, 2, 2),
+        qe={"system": {"nosym": True, "noinv": True, **(system or {})},
+            "electrons": {"conv_thr": 1e-10}}, **more)
+
+calc = silicon()
 applied = lambda x: 0.02 * np.cos(2 * np.pi * x[..., 0] / 8)   # Ry, x in unit cells
 ulr = calc.get_ultracell(supercell=(8, 1, 1), kgrid=(1, 2, 2), nbnd=32,
                          external=applied)
@@ -69,12 +146,12 @@ print(f"applied 20.00 mRy, felt {1000 * felt:.2f} mRy")
 ```
 9 iterations, converged True
 (1, 120, 15, 15)
-largest induced density 7.647e-05 e/bohr^3
+largest induced density 7.654e-05 e/bohr^3
 applied 20.00 mRy, felt 2.00 mRy
 ```
 
 `supercell` is the number of unit cells along each lattice vector, and `kgrid`
-is the k-mesh of the long cell. The k-mesh of the input must be
+is the k-mesh of the long cell. The k-mesh of the unit cell must be
 `supercell` times `kgrid`, here $8\times2\times2$, because the long cell folds
 onto exactly these points. `external` is the applied potential in Ry, as a
 function of the crystal coordinates of the unit cell, which run from 0 to
@@ -87,7 +164,7 @@ the induced charge.
 The loop converges in 9 iterations, and the density is on a grid of
 $120\times15\times15$ points, which is eight times the grid of the unit cell
 along $\mathbf a_1$. The largest change of the density is
-$7.6\times10^{-5}$ e/bohr$^3$, so the modulation is small, as it should be for a
+$7.7\times10^{-5}$ e/bohr$^3$, so the modulation is small, as it should be for a
 potential of 20 mRy. What the electrons feel is the cosine component of the
 plane average of `delta_v`, and it is 2.00 mRy, ten times smaller than what we
 apply. This is screening: the induced charge builds a Hartree potential that
@@ -97,6 +174,22 @@ eight cells. It is only roughly this, because `delta_v` also holds the
 exchange-correlation potential of the induced charge. The value 10 is also
 below the converged LDA value, because `nbnd=32` and the $1\times2\times2$
 mesh of the long cell are not converged.
+
+![Sketch: the applied potential over eight cells, the potential of the induced charge, the potential that an electron feels, and the induced electron density.](img/ultracell_sketch_screening.png#only-light)
+![Sketch: the applied potential over eight cells, the potential of the induced charge, the potential that an electron feels, and the induced electron density.](img/ultracell_sketch_screening-dark.png#only-dark)
+
+The sketch shows the three potentials of this run with their sizes. The
+potential is the potential energy of an electron, so the electrons gather in
+the middle of the long cell, where the applied potential is lowest, as in the
+right panel. Their own potential is then highest there. It has the opposite
+sign of the applied one and 18 of its 20 mRy, so what is left is the black
+curve of 2 mRy.
+
+??? example "Code of this figure (docs/figures/ultracell_sketch_screening/)"
+
+    ```python title="plot.py"
+    --8<-- "ultracell_sketch_screening/plot.py"
+    ```
 
 ## The energy of a modulation
 
@@ -142,11 +235,12 @@ the two spin channels share one Fermi level, so spin-up electrons can gather in
 the cells where the field favours them and spin-down electrons in the others.
 This is what a spin density wave is made of. The silicon cell has no moment of its own, so the
 moment we get is the spin response of the crystal at the wavevector of the
-field, the $\mathbf Q$-resolved spin susceptibility:
+field, the $\mathbf Q$-resolved spin susceptibility. The cell is the silicon
+cell above with two spin channels and a small smearing:
 
 ```python
-magnet = Calculator.from_file("docs/figures/ultracell_sdw/si-mag.in",
-                              pseudo_dir="tests/data/pseudo")
+magnet = silicon(spin="collinear", smearing=0.02 * RY_TO_EV,
+                 system={"starting_magnetization(1)": 0.2})
 field = lambda x: 0.02 * np.cos(2 * np.pi * x[..., 0] / 8)     # Ry
 wave = magnet.get_ultracell(supercell=(8, 1, 1), kgrid=(1, 2, 2), nbnd=32,
                             magnetic_field=field)
@@ -167,7 +261,7 @@ field is largest to $-0.122$ $\mu_B$ four cells later, with $\pm0.047$ $\mu_B$
 in between. The total moment is zero, so this is a spin density wave and not a
 ferromagnet. The moment comes from the same mixing of valence and conduction
 states that screens the potential in the first section, now with opposite signs
-in the two spin channels. The gaussian smearing of 0.02 Ry in the input only
+in the two spin channels. The gaussian smearing of 0.02 Ry of this cell only
 adds a small part from the tails of the band edges. `field_energy` is $-\int\mathbf B\cdot\mathbf m$,
 $-1.29$ mRy per cell here, and you add it to `total_energy` when you compare
 this state with another one under the same field.
@@ -184,7 +278,8 @@ I(\mathbf r_{\rm tip}) \propto \sum_{n\mathbf k} |\Psi_{n\mathbf k}(\mathbf r_{\
 $$
 
 with $\delta_w$ a delta function smeared by the width $w$. A tip with a moment sees
-only one spin channel, and a normal tip sees the sum of the two. We compute the
+only one spin channel, and a normal tip sees the sum of the two. The
+[STM page](stm.md) builds this picture step by step. We compute the
 image with `calc.get_ultracell_stm()`, on the same `magnet` as above:
 
 ```python
@@ -297,8 +392,13 @@ long cell are different. We compute the transmission with
 `calc.get_ultracell_transport()`:
 
 ```python
-sheet = Calculator.from_file("docs/figures/ultracell_sdw/si-sheet-paw.in",
-                             pseudo_dir="tests/data/pseudo")
+sheet = Calculator.from_keywords(
+    lattice="tetragonal", a=5.5 * bohr, c=2.5 * 5.5 * bohr,
+    atoms=[("Si", (0, 0, 0.5))], pseudos={"Si": "Si.pz-n-kjpaw_psl.0.1.UPF"},
+    pseudo_dir="tests/data/pseudo",
+    ecut=20 * RY_TO_EV, ecutrho=160 * RY_TO_EV, kmesh=(4, 4, 1),
+    smearing=0.05 * RY_TO_EV, nbands=8,
+    qe={"system": {"nosym": True, "noinv": True}, "electrons": {"conv_thr": 1e-11}})
 sheet.get_ultracell(supercell=(2, 1, 1), kgrid=(2, 4, 1), nbnd=12,
                     external=lambda x: 0.05 * np.cos(np.pi * x[..., 0]))
 t = sheet.get_ultracell_transport(exit_height=0.15, height=0.85, axis=2,
@@ -354,11 +454,17 @@ simple cubic lattice of hydrogen atoms, collinear, with a moment on each atom,
 and we seed one period over two cells, which puts the two atoms antiparallel:
 
 ```python
-import numpy as np
-from defuqumat import Calculator
+def hydrogen(spin, electrons=None, **system):
+    """Simple cubic hydrogen, 5.5 bohr, with a starting moment on the atom."""
+    return Calculator.from_keywords(
+        lattice="cubic", a=5.5 * bohr, atoms=[("H", (0.5, 0.5, 0.5))],
+        pseudos={"H": "H.pz-vbc.UPF"}, pseudo_dir="tests/data/pseudo",
+        ecut=15 * RY_TO_EV, kmesh=(4, 2, 2), smearing=0.02 * RY_TO_EV, spin=spin,
+        qe={"system": {"nosym": True, "noinv": True,
+                       "starting_magnetization(1)": 0.8, **system},
+            "electrons": {"conv_thr": 1e-11, **(electrons or {})}})
 
-h = Calculator.from_file("docs/figures/ultracell_sdw/h-mag.in",
-                         pseudo_dir="tests/data/pseudo")
+h = hydrogen("collinear")
 print(f"unit cell {h.get_scf().magnetization:.4f} mu_B")
 tiled = h.get_ultracell(supercell=(2, 1, 1), kgrid=(2, 2, 2), nbnd=24)
 print(f"{tiled.iterations} iteration(s), cells", np.round(tiled.cell_moments(), 4))
@@ -393,8 +499,8 @@ seed a helix that turns by 90 degrees per cell in the $yz$ plane, over four
 cells:
 
 ```python
-spinor = Calculator.from_file("docs/figures/ultracell_sdw/h-noncolin.in",
-                              pseudo_dir="tests/data/pseudo")
+spinor = hydrogen("noncollinear", electrons={"mixing_beta": 0.3},
+                  **{"angle1(1)": 90.0, "angle2(1)": 0.0})
 print("unit cell", np.round(spinor.get_scf().magnetization_vector, 4))
 
 def helix(x):                  # 90 degrees per cell, in the yz plane
@@ -413,7 +519,7 @@ print(f"gain {gain:.3f} mRy per cell")
 ```
 
 ```
-unit cell [ 0.6234  0.     -0.    ]
+unit cell [0.6234 0.     0.    ]
 11 iterations
 [[ 0.      0.4608 -0.0023]
  [ 0.      0.0023  0.4608]
@@ -429,7 +535,24 @@ plane. The helix is 0.738 mRy per cell below the ferromagnet, but 2.3 mRy per
 cell above the two-cell antiferromagnet of the last run, so on this lattice the
 antiferromagnet is the lowest of the three states we tried. The two long cells
 are at different `nbnd`, 24 and 8 with their partners, so this ranking is
-rough. For a magnet whose moment is free to turn,
+rough.
+
+![Sketch: the tiled ferromagnet, the antiferromagnet and the helix of the hydrogen lattice, with the moment of each cell and the energy of each state.](img/ultracell_sketch_textures.png#only-light)
+![Sketch: the tiled ferromagnet, the antiferromagnet and the helix of the hydrogen lattice, with the moment of each cell and the energy of each state.](img/ultracell_sketch_textures-dark.png#only-dark)
+
+The sketch shows the three states with the moments and the energies of the two
+runs. The lattice vector $\mathbf a_1$ is along $x$, so the helix turns in the
+plane normal to the direction in which it changes. From one cell to the next
+along $x$ the moment goes from $y$ to $z$, to $-y$ and to $-z$. In the sketch
+$z$ points toward the reader, and we draw it down and to the left.
+
+??? example "Code of this figure (docs/figures/ultracell_sketch_textures/)"
+
+    ```python title="plot.py"
+    --8<-- "ultracell_sketch_textures/plot.py"
+    ```
+
+For a magnet whose moment is free to turn,
 the long cell is built by default from the states of the unit cell together
 with their time-reversed partners, the same orbitals with the spin flipped
 (`kramers_pairs`). Without them the basis holds spin only along the moment of
@@ -438,135 +561,153 @@ direction. So `nbnd=8` here gives 16 states per folded k-point. The period is
 your choice: the code does not search for a better one, and to find the best
 period you compare the energies of several long cells, one run each.
 
+## What the long cell leaves out
+
+The long cell computes what a modulation does to a fixed crystal. The atoms do
+not move, so a charge-density wave of this page has no lattice distortion,
+while in a real material the two come together. The states of the long cell
+are built from `nbnd` bands of the unit cell, so a weak and slow modulation is
+described well, and a strong one, which changes the bonds, needs many bands.
+The period is a whole number of cells, so an incommensurate wave, as the one of
+chromium, is replaced by a commensurate one that is close to it. The energies
+that decide between two textures are a few mRy per cell or less, as above, and
+this is also the size of the error of the functional for a magnetic energy. And
+a texture here is static and at zero temperature, so the page says nothing
+about how a wave moves or melts.
+
 !!! note "Limits"
-    The long cell needs `nosym` and the full, unshifted k-mesh of the unit cell,
-    and this mesh must be `supercell` times `kgrid`, because the tiled density
-    of the unit cell is a solution of the long cell only on the points it folds
-    onto. On another mesh the loop would report the difference in sampling as a
-    modulation. The check is on the points, so an explicit list of k-points that
-    is this grid also works. If you do not give `kgrid`, the code divides the
-    mesh of the input by `supercell`, which is the one value that works. A mesh
-    reduced by symmetry gives an error, and so does a ground
-    state that is not converged, since its density is the one thing the long
-    cell keeps fixed. The long cell must be a whole number of unit cells along
-    each lattice vector.
+    These are the limits that you meet first. The tables after this note have
+    the complete list and the numbers of our checks.
 
-    The functional must be LDA, or a gradient-corrected functional on a cell
-    with no spin polarization. The code takes the gradient over the whole long
-    cell, so it contains the gradient of the envelope. A gradient-corrected
-    functional on a spin-polarized or noncollinear cell gives an error, because
-    only the unpolarized case has been checked against a supercell. A meta-GGA
-    that is only a potential (`tb09`, `bj06`) also runs, on a cell with no spin
-    polarization and a norm-conserving dataset. The code builds `tau` from the
-    states of the long cell, so it is the same `tau` as in a supercell. On a
-    spin-polarized cell, or with an ultrasoft or PAW dataset, a meta-GGA gives an
-    error. `nosource` also runs. Its projection couples every cell of the long
-    cell to every other one, and the code takes it over the whole long cell, as a
-    supercell does. The occupations must
-    be `'fixed'` or `'smearing'`. Tetrahedra give an error, because a state of
-    the long cell mixes bands from the $N$ folded k-points and is not a band of
-    any mesh, and `'from_input'` gives an error because there is no single band
-    left to hold the occupation you give.
+    - **The k-mesh.** The long cell needs `nosym` and the full, unshifted
+      k-mesh of the unit cell, and this mesh must be `supercell` times `kgrid`.
+    - **The functional.** It must be LDA, or a gradient-corrected functional on
+      a cell with no spin polarization.
+    - **The occupations.** They must be `'fixed'` or `'smearing'`.
+    - **No spin spirals and no `K_POINTS gamma`.**
+    - **A field in the unit cell.** A noncollinear ground state converged under
+      a field gives an error. You converge the unit cell without the field and
+      give it with `magnetic_field` in the long cell instead.
+    - **The images.** The images, spectra and transmissions need a long cell
+      that kept its states, and a tip outside the augmentation spheres of an
+      ultrasoft or PAW atom.
 
-    DFT+U runs, with one occupation matrix for each of the $N$ copies of each
-    atom. It needs a norm-conserving dataset, a cell with no spin polarization
-    and `'atomic'` projectors. Other projectors, an ultrasoft or PAW dataset, a
-    spin-polarized or noncollinear cell and `TENSOR_MOMENTS` give an error. Spin
-    spirals and `K_POINTS gamma` also give an error. A saw-tooth electric field
-    (`tefield`, also with `dipfield`) runs when the long cell is one unit cell
-    long along the field, `edir`. This is the slab geometry the saw-tooth is
-    for. Along a direction with more than one cell it gives an error, because
-    the saw-tooth of the long cell then has a different period. A field from the
-    Berry phase (`lelfield`) gives an error.
+??? note "All the limits of the long cell, as tables"
 
-    A collinear ground state converged under a fixed magnetic field (`B_field`
-    or a `LOCAL_MAGNETIC_FIELDS` card) runs. The code keeps the same field on
-    every copy of the unit cell, so the result is the supercell under the same
-    field. A ground state converged with `constrained_magnetization = 'fsm'`
-    also runs. Here the long cell keeps moving the field until the moment per
-    cell is on the target again, which is what a supercell under the same scheme
-    does, because the modulation changes the moment. This uses the update of Elk
-    (`fsm_update = 'elk'`) with the `lambda` of the unit cell as the gain. A
-    gain that converges the unit cell can fail in any longer cell, the long cell
-    and the supercell alike. In the long cell the first steps react much more
-    strongly than in the unit cell. In a supercell the step acts on the moment
-    of all `N` cells, so the gain is `N` times larger. On a hydrogen lattice,
-    `lambda = 2` did not converge in a 2x1x1 long cell and `lambda = 0.25` did.
-    On a 3x1x1 supercell `lambda = 0.25` did not converge and `lambda = 0.08`
-    did. So start from a smaller gain than the unit cell needs, and lower it
-    again if the long cell or the supercell does not converge. A ground state
-    converged with `reducebf` below 1 also runs if the field of the unit cell
-    has faded below 1.5e-4 Ry, and the long cell keeps reducing the field from
-    where the unit cell stopped. Otherwise it gives an error. The penalty
-    schemes, the per-atom schemes `'atomic fsm'` and `'atomic fsm direction'`,
-    `fsm_update = 'secant'`, and `'fsm'` together with `reducebf` below 1 give
-    an error. A fixed total moment with `tot_magnetization` still runs, with one
-    Fermi level for each spin channel. A noncollinear ground state converged
-    under a field also gives an error. For these cases, you converge the unit
-    cell without the field and give it with `magnetic_field` in the long cell
-    instead.
+    Each row is one combination, what the code does with it, and why or what to
+    do.
 
-    An ultrasoft or PAW dataset runs, but with `ecutrho` at four times
-    `ecutwfc` the code warns that the augmentation charge is then on the
-    wavefunction grid, so you set `ecutrho` to 8 to 12 times `ecutwfc`. The
-    mixer `mixing_mode='ldos'` works with smearing and a norm-conserving
-    dataset. It gives an error with an ultrasoft or PAW dataset and with
-    spin-orbit or noncollinear spin. `mixing_mode='robust'` gives an error. A
-    mixer that takes no preconditioner needs `kerker=False`.
+    **The k-mesh and the ground state of the unit cell**
 
-    A seed with $|s| > 1$ gives an error, because it asks for more magnetization
-    than the cell has. A seed on a unit cell with no moment gives an error,
-    because there is nothing to scale. On an antiferromagnetic unit cell a
-    vector seed turns the whole cell about its Neel axis, and `s` gives the
-    direction of the first magnetic atom. If the moments of the cell are not
-    collinear, a vector seed gives an error, because there is no single axis to
-    turn about. The length of the moments changes with the twist, and it
-    follows the explicit supercell. On the H2 chain, with helices that turn by
-    60, 90, 120 and 180 degrees per cell, the moments on the atoms agree with the
-    supercell to $8\times10^{-5}$ or better. To compare moments between the two
-    cells, put both on the same FFT grid first. The two cells can round to
-    different grids, and a small sphere then holds a different volume on each.
-    On a collinear cell,
-    `seed_from_field=True` starts the loop with the moment turned over where the
-    field is negative. On two-cell hydrogen this start ends in the
-    antiferromagnet, which is the lowest state of the supercell under the field.
-    The normal start stays in the ferromagnet, 3.8 mRy per cell higher. So if a
-    cell can have two solutions under the field, you compare
-    `total_energy + field_energy` between the two starts. A
-    `magnetic_field` on a noncollinear cell with no magnetization gives an
-    error, because the field has no magnetization to be added to. There, you
-    give the unit cell a small `starting_magnetization`, and the run then
-    measures the Pauli susceptibility. `kramers_pairs=True` on a collinear cell
-    gives an error, because the partner of one spin channel is the other
-    channel, which is already in the basis. On a nonmagnetic spinor cell it also
-    gives an error, because the states already come in Kramers pairs.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `nosym` and the full, unshifted k-mesh of the unit cell, equal to `supercell` times `kgrid` | Needed | The tiled density of the unit cell is a solution of the long cell only on the points it folds onto. On another mesh the loop would report the difference in sampling as a modulation. |
+    | An explicit list of k-points that is this grid | Works | The check is on the points. |
+    | No `kgrid` | Works | The code divides the mesh of the input by `supercell`, which is the one value that works. |
+    | A mesh reduced by symmetry | Error | |
+    | A ground state that is not converged | Error | Its density is the one thing the long cell keeps fixed. |
+    | A long cell that is not a whole number of unit cells along each lattice vector | Not possible | The long cell must be a whole number of unit cells along each lattice vector. |
+    | Spin spirals, `K_POINTS gamma` | Error | |
 
-    The images, spectra and transmissions need a long cell that kept its states
-    (`keep_states=True`, the default). A denser k-mesh for an image is a new
-    long-cell run with another `kgrid`. A tip or a plane inside the
-    augmentation sphere of an ultrasoft or PAW atom gives an error, and so does
-    `tot_magnetization`, whose two Fermi levels leave no single tip energy. The
-    transmission needs a long cell that is one cell deep along the stacking axis,
-    with one k-point along it. With an ultrasoft or PAW dataset the exit region
-    can also be the whole cell. Then the code includes the augmentation charge of
-    every copy of every atom. The result is the image to 1e-13 on the two-cell
-    silicon sheet. The overlap itself is exact to 1e-14 on two- and three-cell
-    ultracells. With spin-orbit coupling (`lspinorb`) this whole-cell exit region
-    gives an error, because it is not checked there. A spectrum gives an error if you also
-    give `bias`, since the energy axis already holds it, and a constant-current
-    spectrum is not computed. A constant-current image without `heights` gives
-    an error, as on the [STM page](stm.md), because the scan has to end in the
-    vacuum and the code does not know where that is. A `magnetic_field` does not give an error here,
-    where a unit-cell image refuses it, because in the long cell the field is
-    the driver of the modulation and the tip energy is read from the
-    eigenvalues under it.
+    **Functionals and occupations**
 
-    Two things are not errors but limit what a number means. With
-    Methfessel-Paxton smearing the energy is not a variational bound, so you use
-    Gaussian, Fermi-Dirac or Marzari-Vanderbilt smearing when you compare
-    energies. And when a cell has several self-consistent solutions, the energy
-    ranks them at one `nbnd`, but the code does not find the same solution at
-    every `nbnd` by itself.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | LDA, or a gradient-corrected functional on a cell with no spin polarization | Works | The code takes the gradient over the whole long cell, so it contains the gradient of the envelope. |
+    | A gradient-corrected functional on a spin-polarized or noncollinear cell | Error | Only the unpolarized case has been checked against a supercell. |
+    | A meta-GGA that is only a potential (`tb09`, `bj06`), on a cell with no spin polarization and a norm-conserving dataset | Works | The code builds `tau` from the states of the long cell, so it is the same `tau` as in a supercell. |
+    | A meta-GGA on a spin-polarized cell, or with an ultrasoft or PAW dataset | Error | |
+    | `nosource` | Works | Its projection couples every cell of the long cell to every other one, and the code takes it over the whole long cell, as a supercell does. |
+    | Occupations `'fixed'` or `'smearing'` | Works | The occupations must be one of these two. |
+    | Tetrahedra | Error | A state of the long cell mixes bands from the $N$ folded k-points and is not a band of any mesh. |
+    | Occupations `'from_input'` | Error | There is no single band left to hold the occupation you give. |
+    | Methfessel-Paxton smearing, when you compare energies | Do not use | With it the energy is not a variational bound. You use Gaussian, Fermi-Dirac or Marzari-Vanderbilt smearing when you compare energies. |
+
+    **DFT+U and electric fields**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | DFT+U with a norm-conserving dataset, a cell with no spin polarization and `'atomic'` projectors | Works | There is one occupation matrix for each of the $N$ copies of each atom. |
+    | DFT+U with other projectors, an ultrasoft or PAW dataset, a spin-polarized or noncollinear cell, or `TENSOR_MOMENTS` | Error | |
+    | A saw-tooth electric field (`tefield`, also with `dipfield`) when the long cell is one unit cell long along the field, `edir` | Works | This is the slab geometry the saw-tooth is for. |
+    | A saw-tooth electric field along a direction with more than one cell | Error | The saw-tooth of the long cell then has a different period. |
+    | A field from the Berry phase (`lelfield`) | Error | |
+
+    **A unit cell converged under a magnetic field or a constraint**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A collinear ground state converged under a fixed magnetic field (`B_field` or a `LOCAL_MAGNETIC_FIELDS` card) | Works | The code keeps the same field on every copy of the unit cell, so the result is the supercell under the same field. |
+    | A ground state converged with `constrained_magnetization = 'fsm'` | Works | The long cell keeps moving the field until the moment per cell is on the target again, which is what a supercell under the same scheme does, because the modulation changes the moment. This uses the update of Elk (`fsm_update = 'elk'`) with the `lambda` of the unit cell as the gain. |
+    | The gain `lambda` of an `'fsm'` run | Start from a smaller gain than the unit cell needs | A gain that converges the unit cell can fail in any longer cell, the long cell and the supercell alike. In the long cell the first steps react much more strongly than in the unit cell. In a supercell the step acts on the moment of all `N` cells, so the gain is `N` times larger. Lower the gain again if the long cell or the supercell does not converge. |
+    | A ground state converged with `reducebf` below 1 | Works if the field of the unit cell has faded below 1.5e-4 Ry, and an error otherwise | The long cell keeps reducing the field from where the unit cell stopped. |
+    | The penalty schemes, the per-atom schemes `'atomic fsm'` and `'atomic fsm direction'`, `fsm_update = 'secant'`, and `'fsm'` together with `reducebf` below 1 | Error | You converge the unit cell without the field and give it with `magnetic_field` in the long cell instead. |
+    | A fixed total moment with `tot_magnetization` | Works | It has one Fermi level for each spin channel. |
+    | A noncollinear ground state converged under a field | Error | You converge the unit cell without the field and give it with `magnetic_field` in the long cell instead. |
+
+    **Datasets and mixers**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | An ultrasoft or PAW dataset | Works | With `ecutrho` at four times `ecutwfc` the code warns that the augmentation charge is then on the wavefunction grid, so you set `ecutrho` to 8 to 12 times `ecutwfc`. |
+    | `mixing_mode='ldos'` with smearing and a norm-conserving dataset | Works | |
+    | `mixing_mode='ldos'` with an ultrasoft or PAW dataset, or with spin-orbit or noncollinear spin | Error | |
+    | `mixing_mode='robust'` | Error | |
+    | A mixer that takes no preconditioner | Needs `kerker=False` | |
+
+    **The seed and the applied magnetic field**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A seed with $\lvert s\rvert > 1$ | Error | It asks for more magnetization than the cell has. |
+    | A seed on a unit cell with no moment | Error | There is nothing to scale. |
+    | A vector seed on an antiferromagnetic unit cell | Works | It turns the whole cell about its Neel axis, and `s` gives the direction of the first magnetic atom. |
+    | A vector seed when the moments of the cell are not collinear | Error | There is no single axis to turn about. |
+    | The length of the moments in a twisted texture | Changes with the twist | It follows the explicit supercell. To compare moments between the two cells, put both on the same FFT grid first. The two cells can round to different grids, and a small sphere then holds a different volume on each. |
+    | `seed_from_field=True` on a collinear cell | Works | It starts the loop with the moment turned over where the field is negative. If a cell can have two solutions under the field, you compare `total_energy + field_energy` between the two starts. |
+    | A `magnetic_field` on a noncollinear cell with no magnetization | Error | The field has no magnetization to be added to. There, you give the unit cell a small `starting_magnetization`, and the run then measures the Pauli susceptibility. |
+    | `kramers_pairs=True` on a collinear cell | Error | The partner of one spin channel is the other channel, which is already in the basis. |
+    | `kramers_pairs=True` on a nonmagnetic spinor cell | Error | The states already come in Kramers pairs. |
+    | A cell with several self-consistent solutions | Works | The energy ranks them at one `nbnd`, but the code does not find the same solution at every `nbnd` by itself. |
+
+    **Images, spectra and transmissions**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | An image, a spectrum or a transmission | Needs a long cell that kept its states (`keep_states=True`, the default) | |
+    | A denser k-mesh for an image | A new long-cell run | You run the long cell again with another `kgrid`. |
+    | A tip or a plane inside the augmentation sphere of an ultrasoft or PAW atom | Error | |
+    | `tot_magnetization` | Error | Its two Fermi levels leave no single tip energy. |
+    | The transmission | Needs a long cell that is one cell deep along the stacking axis, with one k-point along it | |
+    | The whole cell as the exit region, with an ultrasoft or PAW dataset | Works | The code includes the augmentation charge of every copy of every atom. |
+    | The whole cell as the exit region with spin-orbit coupling (`lspinorb`) | Error | It is not checked there. |
+    | A spectrum together with `bias` | Error | The energy axis already holds it. |
+    | A constant-current spectrum | Not computed | |
+    | A constant-current image without `heights` | Error | As on the [STM page](stm.md), the scan has to end in the vacuum and the code does not know where that is. |
+    | A `magnetic_field` in the long cell | Works | A unit-cell image refuses a field. In the long cell the field is the driver of the modulation, and the tip energy is read from the eigenvalues under it. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | The moments on the atoms of the H2 chain, with helices that turn by 60, 90, 120 and 180 degrees per cell | The explicit supercell | $8\times10^{-5}$ or better. |
+    | `seed_from_field=True` on two-cell hydrogen | The normal start | This start ends in the antiferromagnet, which is the lowest state of the supercell under the field. The normal start stays in the ferromagnet, 3.8 mRy per cell higher. |
+    | The gain of `'fsm'` on a hydrogen lattice, in a 2x1x1 long cell | | `lambda = 2` did not converge and `lambda = 0.25` did. |
+    | The gain of `'fsm'` on a hydrogen lattice, on a 3x1x1 supercell | | `lambda = 0.25` did not converge and `lambda = 0.08` did. |
+    | The transmission with the whole cell as the exit region, on the two-cell silicon sheet | The image | 1e-13. |
+    | The overlap with the augmentation charge, on two- and three-cell ultracells | | Exact to 1e-14. |
+
+## Things to try
+
+- **Halve the period.** Change the `8` in `applied` to `4`, so that the long
+  cell holds two periods of the potential, and run the silicon cell again. The
+  wavevector of the potential is now twice as large. Do the electrons screen it
+  more or less, and what does this say about the dielectric function of
+  silicon at a larger wavevector?
+- **A tip with half the polarization.** Add `polarization=0.5` to the call
+  `magnet.get_ultracell_stm(spin="up", **plane)`. The tip now sees a mix of
+  the charge, with two periods, and of the spin, with one. How much of the
+  contrast of 82 per cent is left, and where are the minima now?
 
 The notebooks for this page are
 [44, a modulation over many unit cells](https://github.com/joselado/defuqumat/blob/master/notebooks/44_ultra_long_range.ipynb),
