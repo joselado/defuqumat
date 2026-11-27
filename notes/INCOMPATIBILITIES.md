@@ -778,6 +778,10 @@ Landed on 2026-11-27 in P190 (branch `nc-compat`, merge of `nc/I17-mag-ver`, whi
 
 - I17 rest, the symmetrised spin-orbit projection of a magnetic run: `sym_proj_so`'s `domag` branch, the row of `-m_j` of the unitary `D^j` under a time-reversed operation and no Kramers average. Wedge against the closed grid 3.7e-8 to 1.7e-6 electrons on fcc Ni (NC along z, (1,1,1), (1,2,0); PAW along (1,1,1)) and hcp Co (US, time-reversed operations that swap the atoms), where the anti-unitary half taken as unitary costs 6.5e-3 to 0.23; against `projwfc.x` on the same wedge 7.6e-5 to 1.9e-3 (unitary 0.08 to 0.39). The verifier's type-II Ni antiferromagnet, with time-reversed sublattice swaps, 1.2e-5 against 3e-2 to 7.5e-2. Nothing of the item still refuses.
 
+Landed on 2026-11-27 in P193 (branch `nc-compat`, merge of `nc/spiral-forces-fix`, which holds `nc/spiral-forces` and `nc/spiral-forces-ver`; record `notes/incompat/spiral-forces.md`):
+
+- Force and stress of an ultrasoft or PAW spiral, and of a spiral with DFT+U (`forces/energy.py:469`, `:463`, `driver.py:4232` before): against the M-cell supercell at one density, about 1e-8 Ry/bohr and 1e-9 Ry/bohr^3 on O2 chains (US, PAW), a triclinic O3 cell (US, US + U `ortho-atomic`, PAW, PAW + U and J, US `ortho-atomic` + U and J, fully relativistic US + U, PBE `'kubler'`) and an Fe chain with U; the frozen displaced table or `wfcU` costs 2e-3 to 1.2e-2. The stress keeps `q` fixed in lattice units (the cartesian convention misses by 1.8e-6 on the triclinic cell). `norm-atomic` on a norm-conserving spiral runs. Still refused: `norm-atomic` on an augmented spiral, a fully relativistic PAW spiral, the `at_rows` force walk on a spiral.
+
 Earlier:
 
 - LSDA kernel at `|zeta| >= 1` for the LDA (HOLES #1): `_fully_polarized`, 5.1e-6 against `ph.x` on O2; the GGA half is the T4 entry on the screening kernel.

@@ -32039,3 +32039,32 @@ The Löwdin charges agree with `projwfc.x` to every printed digit on nickel; alo
 **Still refused**: the magnetized spinor (`nspin_mag = 4`, I79's message), and the walked route for any spinor (`chunked_phonon.py` contracts the collinear `qq`); memory mode takes the whole-k route for the nonmagnetic spinor (`_walk_lacks`), as for `nspin = 2` and an ultrasoft metal. The phonon at `q` of a spinor, Raman and electrostriction still refuse.
 
 **Tests.** Fast: `test_a_nonmagnetic_spinor_phonon_passes_every_front_door_guard` (a sentinel past the refusals), `test_a_magnetic_spinor_phonon_is_refused_by_name`, the routing case in `test_partial_walked_phonons.py`. Slow, **written and not run, for the user**: `tests/regression/test_spinor_phonons.py::test_the_spin_orbit_shift_of_bismuthene_matches_quantum_espresso` (two 20/160 cells, about 6 GB and 20 min, so a Triton test; bounds 0.25 and 1.5 cm^-1 against the measured 0.084 and 0.715; its scalar arm walks the k axis in the default mode, where the numbers above were whole-k), `test_a_nonmagnetic_spinor_gives_the_scalar_run_s_force_constants` (three cases, now through the front door) and `test_the_relativistic_ultrasoft_phonon_matches_quantum_espresso` (AlAs).
+
+### P193 -- The force and the stress of an ultrasoft, PAW and DFT+U spin spiral. DONE 2026-11-27 on branch `nc-compat` (worked on `nc/spiral-forces` from `e016e739`, verified on `nc/spiral-forces-ver`, fixed on `nc/spiral-forces-fix`; `defuqumat/forces/energy.py`, `scf/driver.py` (`at_cell` moves `spiral_qcart`, the strained displaced table rebuilt), `calculator.py` `_frozen_basis`; tests `tests/unit/test_stress_machinery.py`, `test_spinor_refusals.py`, `test_moved_cell_routes.py`, `test_calculator.py`, fast, and `tests/regression/test_spiral_forces_augmented.py`, `test_stress.py`, slow; the guide's spiral and force pages; the record `notes/incompat/spiral-forces.md` with its harnesses)
+
+**Why.** Rank 3 of the session's queue. P184 gave DFT+U to ultrasoft and PAW spirals, and their forces and stress were refused (`forces/energy.py:469`, `:463`, `driver.py:4232`), so a magnetic spiral on an augmented dataset could not be relaxed.
+
+**The check.** Each spiral against its M-cell supercell at one input density (I20's method): the spiral's SCF density unfolded onto the supercell, `becsum` and `ns` turned onto each cell by `e^{-i q.R_j}`, both diagonalised at that input, so the comparison is of the derivative and not of two SCF convergences. New two-atom chain cells, since every committed augmented spiral had one atom and a symmetry-zero force.
+
+| cell | force identity / largest (Ry/bohr) | stress identity / largest (Ry/bohr^3) | control (force / stress) |
+|---|---|---|---|
+| O2 chain US, q = b3/4 | 8.7e-9 / 8.5e-2 | 1.0e-9 / 1.1e-3 | displaced table frozen 2.9e-3 / 1.6e-4 |
+| O2 chain PAW | 1.5e-8 / 1.0e-1 | 9.7e-10 / 1.4e-3 | 2.0e-3 / 8.8e-5 |
+| verifier: triclinic O3, US, q = b3/3 (q with a transverse cartesian part) | 4.8e-9 / 6.7e-2 | 4.5e-10 / 1.0e-3 | 3.1e-3 / 2.1e-4 |
+| verifier: triclinic O3, US + U `ortho-atomic` | 9.0e-9 | 4.6e-10 | `wfcU` frozen 5.5e-3 / 6.7e-4 |
+| verifier: triclinic O3, PAW | 1.4e-8 | 4.0e-10 | 3.2e-3 / 1.3e-4 |
+| verifier: Fe zigzag chain, US + U, solves at 1e-13 | 8.3e-9 / 1.46e-1 | 7.6e-10 / 5.1e-4 | table 1.2e-2 / 1.1e-3, `wfcU` 1.1e-2 / 5.3e-3 |
+| fix round: triclinic O3, PAW + U and J | 8.3e-9 | 4.1e-10 | 9.3e-3 / 4.0e-4 |
+| fix round: US `ortho-atomic` + U and J | 8.6e-9 | 4.6e-10 | 7.7e-3 / 4.2e-4 |
+| fix round: fully relativistic US + U (`soc_scale = 0`), solves at 1e-13 | 1.5e-8 | 3.6e-10 | 7.7e-3 / 2.3e-4 |
+| fix round: PBE `'kubler'`, supercell started along the texture | 1.0e-8 | 4.5e-10 | 5.4e-3 / 2.8e-4 |
+
+**The stress convention.** A commensurate spiral is a magnetic supercell, which under strain keeps its period in lattice units, so the stress is taken with `q` fixed in crystal coordinates. The two conventions differ by `-(1/V) sym(q_a dE/dq_b)`, zero only at a relaxed `q`. On the triclinic cell, `q` held cartesian misses the supercell by 1.79e-6 against 4.5e-10, and the gap equals `-(1/V) sym(q dE/dq)` from `compute_spiral_gradient` to 3.6e-18. This is also what a variable-cell relaxation at fixed `spiral_q` needs.
+
+**Traps found.** The strained displaced table `Q_ij(G - q)` must be rebuilt at the strained `G` and the strained `q` (an unstrained `q` misses by 5.4e-8, 120 times the residual). `norm-atomic` projectors are cell-dependent; on a norm-conserving spiral they run, checked by three-step finite differences (force intercept 5e-9, stress 1e-12 once the SCF stop is taken out). With `'kubler'` under PBE, a supercell started with parallel moments takes QE's `lsign` axis, a different functional for a turning moment (1.9e-3 Ry apart), while the spiral always takes `|m|`; the supercell started along the texture is the matching one, and the guide says so. `Calculator.with_positions` on a spiral raised (on master) because `_frozen_basis` handed the parent's basis to a spiral, which builds its own; it now rebuilds the two spheres, which do not depend on the positions (equal sets checked, energy and forces equal a fresh calculator to the last bit).
+
+**Weak points, recorded.** The positions-only relaxation of the US O2 spiral converged (18 steps, largest force 5.7e-4) but the oxygens bonded at 2.31 bohr and the transverse moment fell to 3e-7 by step 3, so it is a weak test of a spiral. PAW coverage is oxygen only. The Ewald term of `at_cell` keeps the frozen dense set's alpha (2.5 against a fresh cell's 2.4), 4.2e-8 Ry on one cell.
+
+**Still refused, by name**: `norm-atomic` projectors on an ultrasoft or PAW spiral; a fully relativistic PAW spiral; the k-chunked (`at_rows`) force walk on a spiral (the Fe2S2 project's pools need it, queued).
+
+**Tests.** Fast: the verifier's shear and traced-strain tests (they kill the transposed `q @ bg.T` and the unforwarded `shift_extent`, which survived the implementer's isotropic test), the refusals, `test_a_moved_spiral_has_the_forces_of_a_fresh_calculator` (15 s warm), `test_a_moved_spiral_cell_stores_its_displaced_table` (9 s, kills the `at_cell` route mutations). Slow, **written and not run, for the user**: `tests/regression/test_spiral_forces_augmented.py` (the chains, and three fix-round cases: PAW U+J, US ortho U+J, relativistic US + U), the touched `test_stress.py` cases, and `tests/unit/test_spinor_refusals.py::test_the_four_regimes_measured_in_the_fix_round_pass_the_guard` (marked slow at integration, 15 s).
