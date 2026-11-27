@@ -9,7 +9,7 @@ phenomenology", and "of course to use the code after".
 
 **Status: stages 1 to 7 done 2026-11-27.** Stage 1 (Home, `what-dft-describes.md`, `paths.md`, the nav), the
 spirals pilot the user accepted, and every other page in the shape of `.claude/rules/user-docs-style.md`
-("The shape of a guide page"), plus the new page `spin-model.md`, with about 85 matplotlib sketches. Each page was
+("The shape of a guide page"), plus the new page `spin-model.md`, with 56 matplotlib sketches. Each page was
 rechecked by a second model (`guide-physics-checker`) and its findings applied. Stage 8, the real-material runs,
 is not started (the user's decision 10).
 When the plan was written the guide was `docs/guide/*.md`, 29 pages. The
