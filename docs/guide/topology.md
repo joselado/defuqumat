@@ -469,10 +469,13 @@ scattering between them.
 
 How does a band structure get $\nu = 1$? The simplest picture is a band
 inversion. We take a crystal with an inversion centre, so that at each of the
-time-reversal-invariant momenta $\Gamma_i$ a state is even or odd. In a normal
-insulator the occupied band has the same parity at all of them. If the two
+time-reversal-invariant momenta $\Gamma_i$ a state is even or odd. In the model
+of the sketch below, with an even and an odd orbital on each site, the occupied
+band of the normal insulator has the same parity at all of them. If the two
 bands exchange their order at one momentum only, the occupied band has there
-the other parity, and it cannot be deformed back without closing the gap.
+the other parity, and it cannot be deformed back without closing the gap. In a
+general crystal the parity at one momentum depends on where we put the
+inversion centre, and only the product over the momenta has a meaning.
 
 ![Sketch: the two bands of a model before, at and after a band inversion at Gamma, with the parity of the occupied band at the time-reversal-invariant momenta.](img/topology_sketch_inversion.png#only-light)
 ![Sketch: the two bands of a model before, at and after a band inversion at Gamma, with the parity of the occupied band at the time-reversal-invariant momenta.](img/topology_sketch_inversion-dark.png#only-dark)

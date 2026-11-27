@@ -85,9 +85,9 @@ linear in $B$ and equally spaced.
   the 78912 T of the graphene cell. In such samples transport sees the
   Hofstadter spectrum.
 - **Diamagnetic insulators.** An insulator has no Landau levels at the Fermi
-  energy, but its filled bands still answer to the field. The susceptibility of
-  diamond is about $-5.9\times10^{-6}$ cm³/mol per carbon atom. Graphite and
-  bismuth are much stronger diamagnets.
+  energy, but its filled bands still answer to the field. Diamond is a weak
+  diamagnet, and graphite and bismuth are much stronger ones. A susceptibility
+  measurement sees this.
 
 In a metal the levels cross the Fermi energy one after the other as the field
 grows, so the magnetization and the resistance oscillate in $1/B$. The period
@@ -251,9 +251,10 @@ touches a wall, and these states are drawn in orange. The right panel shows why.
 the Landau gauge the momentum $\kappa_2$ places the orbit. The state at $E_D$ of the
 valley at $K_2$ sits at $q(K_2 - \kappa_2)/p$ cells from the first cell, which is the
 dashed line, and the other valley does the same from $K_2'$. So when $\kappa_2$ moves,
-the orbit moves across the ribbon, and at the end it meets a wall. In this model a
-wall also holds a state at $E_D$ of its own for $\kappa_2$ between the two valleys,
-the edge state of a zigzag edge.
+the orbit moves across the ribbon, and at the end it meets a wall. In this model each
+wall also holds a state at $E_D$ of its own over about a third of the range of
+$\kappa_2$, the edge state of a zigzag edge. These are the flat parts of the two
+curves of the right panel, near the cells 0 and 39.
 
 ??? example "Code of this figure (docs/figures/magnetic-field_sketch_peierls/)"
 
