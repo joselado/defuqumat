@@ -30,8 +30,8 @@ $|\psi|^2$ falls by a factor of ten every 2 bohr, which is about 1 Å.
 We now bring a second metal, the tip, a few ångström above the surface. The
 tails of the two metals overlap, so an electron can tunnel from one to the
 other. A bias $V$ on the sample shifts its levels by $eV$ with respect to the
-tip. Then the electrons of the tip find empty states of the sample in a window
-between $E_F$ and $E_F + eV$, as in the left panel of the sketch, and a current
+tip. Then, for a positive sample bias, the electrons of the tip find empty
+states of the sample in a window between $E_F$ and $E_F + eV$, as in the left panel of the sketch, and a current
 flows. Each state of the window gives a current proportional to its density at
 the tip, so the current is a sum of tails.
 
@@ -42,7 +42,8 @@ Not all the states decay in the same way. A state that moves along the surface
 with the momentum $\mathbf k_\parallel$ has less energy left for the direction
 $z$, so it decays faster, with
 $\kappa = \sqrt{\kappa_0^2 + k_\parallel^2}$. The middle panel shows this for
-the vacuum of graphene, $\kappa_0 = 0.53$ bohr$^{-1}$. A state at
+the Fermi level of this graphene cell, 3.8 eV below the vacuum level, so
+$\kappa_0 = 0.53$ bohr$^{-1}$. A state at
 $\mathbf k_\parallel = 0$ falls by a factor of ten every 2.2 bohr, and a state
 at the K point every 1.1 bohr. So far from the surface the tip sees mostly the
 states with a small $\mathbf k_\parallel$, and the fine detail of an image,
@@ -560,9 +561,11 @@ $\Gamma$, with the most weight near the X points, where the band is flat. In the
 middle we see the current that tunnels through, which has more weight on the
 diagonals instead. On the right we divide the two, k-point by k-point: the
 current per state of the Fermi surface falls by a factor of 2 between
-$|\mathbf k_\parallel| = 0.33$ and $0.51$, in units of $2\pi/a$. This is the
-factor $e^{-\sqrt{\kappa_0^2 + k_\parallel^2}\,z}$ at work, for the tip and for
-the substrate, each 3 bohr from the sheet. The mesh is $32\times32\times1$ with a
+$|\mathbf k_\parallel| = 0.33$ and $0.51$, in units of $2\pi/a$. The factor
+$e^{-\sqrt{\kappa_0^2 + k_\parallel^2}\,z}$, for the tip and for the substrate,
+each 3 bohr from the sheet, sets the direction of this trend. Over the 3 + 3 bohr
+it would give a factor of 5 to 9, and the fall is smaller here because 3 bohr
+from the sheet the potential is not yet flat. The mesh is $32\times32\times1$ with a
 broadening of 0.03 Ry.
 
 ??? example "Code of this figure (docs/figures/stm_momentum/)"
@@ -1014,8 +1017,9 @@ one and no tunnelling maps, so we do not show a figure here.
 
 The current of this page comes from the states of the sample alone, to first
 order in the coupling to the tip. So the tip does not change the sample. This
-holds a few ångström away, and it fails close to contact, where the tip pulls
-on the atoms and bends the bands of a semiconductor. The states and their
+fails close to contact, where the tip pulls on the atoms. On a semiconductor it
+also fails at the normal tunnelling distances, because the field of the tip
+bends the bands under it. The states and their
 energies are the Kohn-Sham ones. A gap in a spectrum is then the gap of the
 functional, which is too small with LDA or PBE, and the peaks are where the
 bands of the functional put them. The potential of LDA and PBE in the vacuum

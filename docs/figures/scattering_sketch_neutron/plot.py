@@ -3,7 +3,8 @@
 A schematic, with no data.npz. Two equal atoms per cell, at 0 and at c/2, with
 opposite moments. The density of each atom is a Gaussian. The arrows of the
 right panel are the two terms of F(l) = f (1 + exp(i pi l)) for the charge and
-of F(l) = mu (1 - exp(i pi l)) for the magnetization.
+of F(l) = mu (1 - exp(i pi l)) for the magnetization, the magnetic part of the
+neutron signal (the nuclei scatter neutrons on the even l as well).
 """
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
@@ -65,7 +66,7 @@ def phasors(ax):
         pair(ax, x0, 0.0, -phase, style.color(1))
     ax.text(-0.5, 3.0, r"X-rays:  $F = f\,(1 + e^{i\pi l})$", color=style.color(0),
             ha="left", va="bottom", fontsize=9)
-    ax.text(-0.5, 0.7, r"neutrons:  $F = \mu\,(1 - e^{i\pi l})$", color=style.color(1),
+    ax.text(-0.5, 0.7, r"the magnetic part:  $F = \mu\,(1 - e^{i\pi l})$", color=style.color(1),
             ha="left", va="bottom", fontsize=9)
     ax.text(-0.5, -1.35, r"the atom at $c/2$ has the phase $e^{i\pi l}$,"
             "\nand its moment has the opposite sign", ha="left", va="top", fontsize=9)

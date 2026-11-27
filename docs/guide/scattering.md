@@ -13,7 +13,7 @@ spiral can form.
 | | In short |
 |---|---|
 | **What we compute** | The structure factors $F(\mathbf H)$ of the charge and $F_j(\mathbf H)$ of the magnetization on the reciprocal lattice vectors $\mathbf H$, and the nesting function $N(\mathbf q)$ of the Fermi surface |
-| **What measures it** | X-ray diffraction gives $\lvert F(\mathbf H)\rvert$. Neutron diffraction gives $\lvert F_j(\mathbf H)\rvert$. Inelastic X-ray and neutron scattering see the phonon that softens at a nesting vector, and diffraction sees the superlattice reflections of the wave that forms there. |
+| **What measures it** | X-ray diffraction gives $\lvert F(\mathbf H)\rvert$. Neutron diffraction sees the nuclei on every allowed reflection, and the part of $F_j(\mathbf H)$ normal to $\mathbf H$. Inelastic X-ray and neutron scattering see the phonon that softens at a nesting vector, and diffraction sees the superlattice reflections of the wave that forms there. |
 | **Where it appears** | The forbidden (222) reflection of silicon, the magnetic reflections of MnO, the spin density wave of chromium, the chain compounds TTF-TCNQ and K$_{0.3}$MoO$_3$ |
 | **The calls** | `calc.get_structure_factors(hmax=...)`, `calc.get_nesting(grid=...)` |
 
@@ -78,7 +78,7 @@ section about the structure factors.
   the magnetic cell is twice as long as the chemical one.
 - **Chromium.** The Fermi surface of chromium has an electron pocket and a hole
   pocket of almost the same shape. A shift by a wavevector close to $2\pi/a$,
-  about 0.95 of it, puts one on the other. Below 311 K chromium has a spin
+  about 0.95 of it, puts one on the other. Below about 311 K chromium has a spin
   density wave with this wavevector, and neutron diffraction sees its magnetic
   satellites.
 - **Chain compounds.** In TTF-TCNQ and in the blue bronze K$_{0.3}$MoO$_3$ the
@@ -114,8 +114,9 @@ $$
 
 for every reciprocal lattice vector $\mathbf H$ with $|\mathbf H|$ below a
 cutoff `hmax`. This is the sum of arrows of the first section, now for a smooth
-density and not for two points. X-rays scatter on the charge, so they see $F$,
-and neutrons scatter on the magnetization, so they see $F_j$. $F(0)$ is the
+density and not for two points. X-rays scatter on the charge, so they see $F$.
+Neutrons scatter on the nuclei and on the magnetization, and of the
+magnetization they see only the part of $F_j$ normal to $\mathbf H$. $F(0)$ is the
 number of electrons in the cell and $F_j(0)$ is the magnetic moment of the cell,
 in Bohr magnetons.
 
@@ -170,7 +171,9 @@ take two rows each, with the same $|F|$ and opposite imaginary parts, because th
 collapses only the members of a star that have the same phase, and in diamond the
 two halves of these stars differ by a fractional translation. The row
 $(1,\bar1,\bar1)$ has equal and opposite real and imaginary parts, which is the
-sum $1 - i$ of the two arrows of the sketch. Let us now look at four reflections
+sum $1 - i$ of the two arrows of the sketch. The row $(2,0,\bar2)$ is the two
+parallel arrows, $F = 2f$, with a negative real part, because the valence form
+factor $f$ is negative at the (220), and the row $(0,0,\bar4)$ needs the same. Let us now look at four reflections
 by their index:
 
 ```python
@@ -247,13 +250,14 @@ are the same atom with opposite moments, so the charge repeats with half the
 period of the magnetization. The reflections then split into two sets, one for
 each probe.
 
-![Sketch: the charge and the magnetization of a chain with two opposite moments per cell, and the two arrows of each reflection for X-rays and for neutrons.](img/scattering_sketch_neutron.png#only-light)
-![Sketch: the charge and the magnetization of a chain with two opposite moments per cell, and the two arrows of each reflection for X-rays and for neutrons.](img/scattering_sketch_neutron-dark.png#only-dark)
+![Sketch: the charge and the magnetization of a chain with two opposite moments per cell, and the two arrows of each reflection for X-rays and for the magnetic part of the neutron signal.](img/scattering_sketch_neutron.png#only-light)
+![Sketch: the charge and the magnetization of a chain with two opposite moments per cell, and the two arrows of each reflection for X-rays and for the magnetic part of the neutron signal.](img/scattering_sketch_neutron-dark.png#only-dark)
 
 In the left panel the cell of length $c$ has two atoms, and the second moment is
 opposite to the first. The charge has the period $c/2$ and the magnetization
 has the period $c$. In the right panel each reflection $l$ along the chain is
-again a sum of two arrows. The atom at $c/2$ has the phase $e^{i\pi l}$, which
+again a sum of two arrows, for the charge and for the magnetic part of the
+neutron signal. The atom at $c/2$ has the phase $e^{i\pi l}$, which
 is $-1$ for odd $l$ and $+1$ for even $l$. For the charge the two atoms are
 equal, so they cancel at odd $l$ and add at even $l$. For the magnetization the
 second atom has the opposite sign, so it is the other way round.
@@ -298,8 +302,10 @@ for row, (h, k, l) in enumerate(np.asarray(afm.vectors.miller)):
 
 The even reflections, $l = 0$ and 2, have charge (2.000000 and 0.859082
 electrons) and no magnetization, and the odd reflections, $l = 1$ and 3, have
-magnetization (1.228710 and 0.387127 $\mu_B$) and no charge. So the chain scatters
-neutrons exactly on the reflections where it does not scatter X-rays. These odd
+magnetization (1.228710 and 0.387127 $\mu_B$) and no charge. Neutrons see the
+nuclei on every allowed reflection, and the part of $F_j$ normal to $\mathbf H$.
+So the odd reflections are purely magnetic, if the moments are not along the
+chain, since a moment along the chain gives zero at $(00l)$. These odd
 reflections are the superlattice reflections of the antiferromagnet, and seeing
 them with neutrons is how antiferromagnetic order is found. The magnetization at
 $l = 0$ is the total moment of the cell, which is zero for an antiferromagnet. The
@@ -391,7 +397,9 @@ instability happens.
 The right panel of the sketch is this function for three simple metals, with
 the same Gaussian width for the delta function. For the chain at half filling
 it has a second peak at $2k_F$, as high as the one at $q = 0$. For free
-electrons in two dimensions the peak at $2k_F$ is small, about 0.13 of $N(0)$. In three
+electrons in two dimensions the peak at $2k_F$ is small, about 0.13 of $N(0)$
+for the Gaussian width of the sketch, $0.2\,E_F$, and this ratio goes to zero as
+the width goes to zero. In three
 dimensions there is no peak at all: $N$ falls smoothly with $q$ and goes to
 zero past $2k_F$. So the more dimensions the electrons move in, the less a
 round Fermi surface is nested.

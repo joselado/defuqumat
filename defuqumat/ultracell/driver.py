@@ -474,7 +474,7 @@ class UltracellResult:
         return self.density[0] - self.density[1]
 
     def cell_moments(self) -> np.ndarray:
-        """The moment of each unit cell of the ultracell, in mu_B/2.
+        """The moment of each unit cell of the ultracell, in mu_B.
 
         ``(N,)`` for a collinear run and ``(N, 3)`` for a noncollinear one: the
         integral of the magnetization over one cell ``R``, which is the quantity
