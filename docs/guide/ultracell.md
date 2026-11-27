@@ -65,8 +65,8 @@ unit cell is what is called the ultracell.
   in stars of 13 atoms. A scanning-tunnelling microscope sees both waves
   directly on the surface.
 - **Chiral magnets.** The moments of MnSi form a helix with a pitch of about
-  18 nm, which is about 40 lattice constants, and a skyrmion is hundreds of
-  cells across.
+  18 nm, which is about 40 lattice constants, and a skyrmion is about 40 cells
+  across, and more than a thousand cells in area.
 - **Twisted bilayers.** Two layers of graphene twisted by about one degree
   have a moiré period of about 13 nm, with more than ten thousand atoms in the
   cell.
@@ -544,7 +544,10 @@ The sketch shows the three states with the moments and the energies of the two
 runs. The lattice vector $\mathbf a_1$ is along $x$, so the helix turns in the
 plane normal to the direction in which it changes. From one cell to the next
 along $x$ the moment goes from $y$ to $z$, to $-y$ and to $-z$. In the sketch
-$z$ points toward the reader, and we draw it down and to the left.
+$z$ points toward the reader, and we draw it down and to the left. A collinear
+run has no axis, so the first two panels draw its moments along $y$ by choice,
+while the reference of the helix is the noncollinear unit cell with its moment
+along $x$.
 
 ??? example "Code of this figure (docs/figures/ultracell_sketch_textures/)"
 

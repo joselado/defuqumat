@@ -5,7 +5,9 @@ output of the page: the tiled ferromagnet, the antiferromagnet of the
 two-cell run, and the helix of the four-cell run. In the helix the moments are
 (0, 1, 0), (0, 0, 1), (0, -1, 0), (0, 0, -1) from cell to cell along x, so
 they turn from y to z. The view has x to the right, y up and z toward the
-reader, drawn down and to the left.
+reader, drawn down and to the left. A collinear run has no axis, so the
+ferromagnet and the antiferromagnet are drawn along y by choice. The reference of
+the helix, the noncollinear unit cell, has its moment along x.
 """
 import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
