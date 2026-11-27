@@ -156,7 +156,10 @@ iterations to 6.2e-12, E = -351.9855993192 Ry, 3.7e-8 from the saved state, d in
 from it with no warm-up (`newtonnear-spiral.log`): converged on its own in 2 outer steps (25 evaluations
 of `F`, 11 JVPs, 130 s), `solver.accuracy` 7.4e-11, one loop iteration after the hand-off, E =
 -351.9855993258 Ry, so **6.6e-9 Ry from the loop continued to 1e-11** and 3.0e-8 from the 1e-9 loop;
-`ns_ddot(d ns)` 1.5e-9, max abs(d ns) 4.0e-5, d int abs(m) -5.0e-5 against the saved state. So the cell has
+`ns_ddot(d ns)` 1.5e-9, max abs(d ns) 4.0e-5, d int abs(m) -5.0e-5 against the saved state. On D22, from
+D22's own loop state (`d22/newtonnear-spiral.log`): 1 outer step, 10 evaluations of `F`, 4 JVPs, 28 s,
+`solver.accuracy` 7.4e-10, one loop iteration after the hand-off, dE 2.2e-8 Ry against that state and
+2.4e-8 against D22's loop continued to 1e-11, `ns_ddot(d ns)` 8.8e-10, d int abs(m) 3.1e-5. So the cell has
 **two self-consistent solutions** with U = 4 eV: the loop's from the atomic start (E -351.98560 Ry, Ni
 moment 0.903 mu_B) and one 7.3 mRy lower (E -351.99294 Ry, 0.793 mu_B, `ns` apart by 0.20), which Newton
 from the atomic start with six Kerker warm-up steps finds. Newton started at the loop's solution stays
