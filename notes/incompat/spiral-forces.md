@@ -289,3 +289,27 @@ run on a spiral). Fast test:
 to 2e-5 Ry/bohr; four SCFs and three forces, 15 s with the compile cache warm
 and 24 s with it empty, against 15 s and 26 s at 12/48 Ry and `nbnd = 8`, so
 the cost is not the cutoff).
+
+**3. The displaced-table route on the `at_cell` path, mutated.** The verifier's
+table (`spiral-forces-verify/mutations/`) did not touch `scanned =
+self.memory_mode == "memory" and not _moving` on `at_strain`'s displaced table.
+Two mutations, written by pattern (`spiral-forces-fix/M9-*.patch`, `M10-*.patch`,
+`run_mutations.sh`, `mutations.log`): M9 drops `and not _moving`, so a moved cell
+in memory mode (`at_cell`, every variable-cell step) keeps the scanned table and
+evaluates the radial transforms of `Q_ij` inside every `charge()` and
+`integrals()` of every SCF iteration, the defect `OPEN.md` Part XXIII item 15
+fixed for the resident table; M10 inverts it, so the moved cell is scanned and
+the strain derivative stored. The scanned and stored tables agree to round-off,
+so neither moves an energy, a force or a stress, and each passed all 28 fast
+tests of `test_stress_machinery.py`, `test_spinor_refusals.py` and
+`test_moved_cell_routes.py` (95 s each). The new fast test
+`tests/unit/test_moved_cell_routes.py::test_a_moved_spiral_cell_stores_its_displaced_table`
+(12 s, no SCF) counts executions of the radial kernel, as the resident-table test
+beside it does, on the one-oxygen ultrasoft spiral in memory mode moved to the
+cell scaled by 1.02 (both cutoffs scaled): none in the moved table's `charge()`
+and `integrals()`, some in the strain derivative's table at the moved cell, the
+two equal to 1e-13 (charge) and 1e-12 (integrals) relative, and the moved
+table's charge equal to a fresh calculation's at the scaled cell to 1e-10
+relative, compared by box index. Both mutations fail it at its first assertion
+(18 executions in the moved table's `charge()` and `integrals()`); the second,
+that the strain derivative stays scanned, was not mutated on its own.

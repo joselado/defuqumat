@@ -328,6 +328,20 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     runs have the same plane waves. The energy, the forces and the stress
     agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry on
     the oxygen chain. This is inside the tolerance of the Ewald sum itself.
+    `calc.with_positions(p)` works on a spiral. The new calculator builds its
+    own plane waves, and they are the same as before the move, because they
+    depend on the cell, the k-points, $\mathbf q$ and the cutoffs only. On the
+    hydrogen chain with $U = 4$ eV its forces are those of a new calculator
+    at the same positions, to the last digit. If the old calculator has a
+    converged SCF, its density is the starting guess, and the forces then
+    agree to $2\times10^{-6}$ Ry/bohr at `conv_thr = 1e-10`.
+    A relaxation of the positions alone, `get_relax()`, runs on a spiral. On
+    the chain with two oxygen atoms it converged in 18 steps, but the two atoms
+    bonded at 2.3 bohr and the moment went to zero. So the run ends as a
+    nonmagnetic molecule, and we have no relaxed spiral to show.
+    All our PAW checks use oxygen: `O.pz-kjpaw.UPF` on two cells and
+    `O.pbe-kjpaw.UPF` on one. A silicon chain and an arsenic chain with PAW
+    datasets did not keep a moment, so they could not check anything.
 
     The forces and the stress of a spiral also give an error when the states
     are kept in host memory, which is the

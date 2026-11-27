@@ -210,7 +210,11 @@ some binding in it.
     stress of -27 kbar along the chain, because at 25 Ry the plane waves of the
     starting cell are far from those of the new one. As for any crystal, you
     then relax again from the new cell. A
-    relaxation of the positions alone on a spiral has not been run. The
+    relaxation of the positions alone runs on a spiral. On the chain with two
+    oxygen atoms it converged in 18 steps, but the atoms bonded and the moment
+    went to zero, so we have no relaxed spiral to show.
+    `calc.with_positions(p).get_forces()` works on a spiral, and it gives the
+    forces of a new calculator at those positions. The
     derivative of the energy with respect to
     the wavevector of a spiral is on the page about spin spirals.
 
