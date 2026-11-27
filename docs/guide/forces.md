@@ -205,7 +205,8 @@ some binding in it.
     in host memory (the default on a GPU in memory mode) and with k-point
     pools. Then the code walks over the k-points in chunks, and each k-point
     of a spiral brings the plane waves of both of its spheres. This walk gives
-    the force and the stress of one pass over all k-points to round-off. With
+    the force and the stress of one pass over all k-points to round-off, and
+    two pools give those of one process, also to round-off. With
     `lelfield`, a spiral with its states in host memory gives an error.
     `get_relax(variable_cell=True)` runs on a spiral and keeps
     `spiral_q` fixed in units of the reciprocal lattice vectors. On the ultrasoft

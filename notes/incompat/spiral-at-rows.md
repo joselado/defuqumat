@@ -63,7 +63,28 @@ slices is never read by the force or the stress. The rebuild is what the
 orbitals at its own `kcart`. The slice itself is held by the fast test
 `test_a_spiral_row_subset_takes_wfcU_by_state_row`.
 
-**Pools.** POOLS_TEXT
+**Pools.** Two pools (`DEFUQUMAT_POOLS=2`, two processes on this workstation under
+one 4 GB cap, two threads each, `spiral-at-rows-harness/pools.py`) against one process,
+both stopping the SCF after five iterations (`conv_thr = 1e-16`, so neither stops early
+and both take the same steps). The one process keeps its states on the device and takes
+the single pass; each pool holds a `PoolStore` of its two k-points and walks them
+through `at_rows`, all-reducing the raw sums and the pulled-back gradient. Numbers
+through `compute_forces` and `compute_stress`, as a user gets them:
+
+| cell | energy, two pools - one | force, two pools - one | stress, two pools - one | largest force / stress | RSS a pool |
+|---|---|---|---|---|---|
+| H + U `atomic`, 25/100 Ry | -8.9e-16 | 9.9e-17 | 5.9e-18 | 2.0e-2 / 2.6e-4 | 1.1 to 1.2 GB |
+| ultrasoft + U `atomic`, 20/120 Ry | -5.0e-14 | 1.7e-15 | 2.7e-16 | 9.8e-3 / 2.3e-3 | 1.9 GB |
+| control: H + U, the pools' `at_rows` takes the up rows for both components | -8.9e-16 | 4.3e-2 | 7.6e-4 | | |
+
+Logs `h2+U-pools.log`, `us+U-small-pools.log`, `h2+U-up-for-down-pools.log`; every
+rank prints the worktree's `defuqumat/__init__.py`. The ultrasoft + U cell runs at
+20/120 Ry because two pools at 25/200 would pass the cap (2.4 GB a process above); the
+identity between one process and two pools does not depend on the cutoff. **Not run:
+the PAW PBE + U `ortho-atomic` cell under pools**, the Fe2S2 regime, since one process
+of it peaks at 3.5 GB. `spiral-at-rows-harness/triton.sbatch` is prepared for it (one
+job of about 15 to 20 minutes: that cell under pools, its `up-for-down` control under
+pools, and the ultrasoft + U cell at 25/200 Ry), and not submitted.
 
 **What changed.**
 

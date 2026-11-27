@@ -365,8 +365,11 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     k-point brings the plane waves and projectors of both of its spheres,
     $\mathbf k + \mathbf q/2$ and $\mathbf k - \mathbf q/2$. On the chains with
     two atoms per cell this walk gives the force and the stress of one pass
-    over all k-points to round-off, about $10^{-16}$, with norm-conserving,
-    ultrasoft and PAW datasets and with DFT+U. With the states on the device, a
+    over all k-points to round-off, about $10^{-15}$ Ry/bohr, with
+    norm-conserving, ultrasoft and PAW datasets and with DFT+U. We also checked
+    two k-point pools against one process, on the hydrogen chain and on the
+    ultrasoft oxygen chain, both with DFT+U, and they agree to round-off too.
+    With the states on the device, a
     spiral still takes one pass over all k-points, as before. A spiral with
     `lelfield` and its states in host memory gives an error for the force. The
     other quantities that walk over the k-points in chunks, for example the
