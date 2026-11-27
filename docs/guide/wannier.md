@@ -81,13 +81,14 @@ part $\Omega_I$ of the spread. These three are what experiments see.
   interpolates, and the gap of the model is the Kohn-Sham gap.
 - **Ferroelectrics.** The electronic polarization is the sum of the centres of the
   occupied functions, times the charge of the electron, per volume. It is defined only
-  up to a quantum, a lattice vector per electron. In BaTiO$_3$ the centres of the
-  oxygen $2p$ functions move toward titanium when titanium moves, so the Born charge of
-  titanium is about 7 and not its nominal 4. A hysteresis loop measures the change of
-  the polarization, and the LO-TO splitting in infrared spectra measures the Born
-  charges. We compute both with the Berry phase in
-  [Electric fields and polarization](electric-field.md) and in
-  [phonons](phonons.md).
+  up to a quantum, a lattice vector per electron. In BaTiO$_3$ the oxygen $2p$
+  functions hybridize with the titanium $3d$ orbitals, and their centres move when
+  titanium moves, so the Born charge of titanium is about 7 and not its nominal 4. A
+  hysteresis loop measures the change of the polarization, and the LO-TO splitting in
+  infrared spectra measures the Born charges.
+  [Electric fields and polarization](electric-field.md) computes the polarization
+  with the Berry phase, and [phonons](phonons.md) computes the Born charges with
+  linear response.
 - **Transition-metal oxides.** In SrVO$_3$ the three $t_{2g}$ bands of vanadium cross
   the Fermi level, and their three Wannier functions are the model on which dynamical
   mean-field theory adds the Hubbard $U$. Photoemission sees the narrowed band and the
@@ -255,8 +256,8 @@ $\tfrac a4(-1, 1, 1)$ in Cartesian coordinates. Its bonds point along $(1,1,1)$,
 $(1,-1,-1)$, $(-1,1,-1)$ and $(-1,-1,1)$, the lobes of `Si:sp3`. In the left panel
 the orange lobes of the second atom point along its bonds, and the blue lobes of the
 first atom point away from its bonds. In the right panel the axes of the second atom
-are turned by 90 degrees about $z$, which reverses its four lobes, and now both sets
-point away from their bonds in the same way.
+are turned by 90 degrees about $z$. This maps its set of four lobes onto the opposite
+set, and now both sets point away from their bonds in the same way.
 
 ??? example "Code of this figure (docs/figures/wannier_sketch_sp3/)"
 
@@ -748,8 +749,7 @@ unless a double-counting term removes it. The second one is the mesh. Between th
 points of the mesh the model is an interpolation, and it is good only where the
 hoppings have decayed inside the supercell of the mesh. The third one is the
 entangled bands. Above the frozen window the model follows the bands only where they
-are not mixed with others, as the figure of silicon shows. The model also describes
-one structure. A phonon or a strain needs a new run.
+are not mixed with others, as the figure of silicon shows.
 
 !!! note "Limits"
     These are the limits that you meet first. The two notes after this one have the

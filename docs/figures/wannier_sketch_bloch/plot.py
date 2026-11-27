@@ -4,8 +4,9 @@ A schematic, with no data.npz. The model is one electron in one dimension,
 H = -d^2/dx^2 - 2 V0 cos(2 pi x), solved in plane waves, and we take its lowest
 band on a mesh of NK k-points. The Wannier function at the cell R is
 
-    w_R(x) = (1/NK) sum_k exp(-i k R) psi_k(x).
+    w_R(x) = (1/sqrt NK) sum_k exp(-i k R) psi_k(x),
 
+with each psi_k normalized to one over the NK cells.
 Each psi_k has a free phase. With the phases chosen so that psi_k(0) > 0 the
 sum is localized, and with random phases it is not. The hoppings
 t(R) = <w_0|H|w_R> do not depend on the phases when there is one band, and
