@@ -415,9 +415,8 @@ $C_{44}$ of silicon, comes out too large.
 ## Things to try
 
 - **Find the Pulay stress.** Change the cutoff of the first snippet from `40.0`
-  to `12.0` and compute the stress again. The pressure should move by about 44
-  kbar. Does it move up or down, and what does the sign say about a lattice
-  constant relaxed at 12 Ry?
+  to `12.0` and compute the stress again. Does the pressure move up or down, and
+  by how much? What does the sign say about a lattice constant relaxed at 12 Ry?
 - **Relax at another pressure.** Change `"press": 100.0` to `"press": 50.0` in
   the eight-atom cell. Is the change of the volume half of the 8% above? The
   curve $E(V)$ is not a parabola, so compare with the right panel of the first

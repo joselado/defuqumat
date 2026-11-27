@@ -30,8 +30,10 @@ def molecule(ax, y, moves):
     for x, (dx, dy), carbon in zip(sites, moves, (False, True, False)):
         ax.add_patch(Circle((x, y), 0.2 if carbon else 0.25, zorder=3,
                             color=style.ink2() if carbon else style.color(1)))
+        # the carbon circle has the secondary ink, so its label takes the page color
+        page = style.INK["dark" if style.THEME == "light" else "light"]
         ax.text(x, y, "C" if carbon else "O", ha="center", va="center", fontsize=8,
-                color="white", zorder=4)
+                color=page if carbon else "white", zorder=4)
         if dx:
             arrow(ax, (x - 0.5 * dx, y + 0.42), (x + 0.5 * dx, y + 0.42), style.color(0))
         if dy:
