@@ -987,6 +987,8 @@ def read_pdos_file(path: str | Path) -> tuple[np.ndarray, np.ndarray, tuple[str,
     """
     path = Path(path)
     lines = path.read_text().splitlines()
-    names = tuple(lines[0].lstrip("#").split())
+    # A header that names a spin axis after the columns (``write_pdos`` on a
+    # spiral's ``'local'`` PDOS) carries it after ``spin axis:``.
+    names = tuple(lines[0].lstrip("#").split("spin axis:")[0].split())
     values = np.array([_floats(line) for line in lines[1:] if line.strip()])
     return values[:, 0], values[:, 1:].T, names[2:]

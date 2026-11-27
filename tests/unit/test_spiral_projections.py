@@ -476,6 +476,13 @@ def test_the_axis_of_a_spiral_pdos_is_named_in_its_files_and_its_label(tmp_path)
             assert f"spin axis: local ({axis[0]:.6f}, {axis[1]:.6f}, {axis[2]:.6f})" \
                 in lines[0]
     assert np.abs(local.spin_axes[:, :2]).max() > 0.1  # not z, so the note says something
+    from defuqumat.io.qeref import read_pdos_file
+
+    for key in written["local"]:
+        energies, columns, names = read_pdos_file(tmp_path / f"local.{key}")
+        _, plain_columns, plain_names = read_pdos_file(tmp_path / f"z.{key}")
+        assert names == plain_names and columns.shape == plain_columns.shape
+        assert not any("axis" in name for name in names)
     with pytest.raises(ValueError, match="spin_axis='z' with axes that are not"):
         project_states(spiral, psi, eig, wg, spin_axis="z", axes=local.spin_axes,
                        **options)
@@ -845,7 +852,7 @@ def test_a_symmetrised_spiral_is_solved_on_a_path_under_nosym():
     SCF's states enters, and the weights and eigenvalues are those of the same
     input with ``nosym`` (measured 0.0 apart). The ``local`` axes come from the
     wedge's group-averaged states and are the slow
-    ``test_spiral_pdos.py::test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid's``.
+    ``test_spiral_pdos.py::test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid_s``.
     """
     import types
 
