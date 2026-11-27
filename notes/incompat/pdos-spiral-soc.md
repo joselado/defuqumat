@@ -995,3 +995,12 @@ header and no longer raises on the total file of a noncollinear run without spin
 (`partialdos_nc`'s `dos pdosup pdosdw`); `project_states('z', axes)` with axes off `+z` is
 refused. New slow tests, not run: `test_spiral_pdos.py::test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid_s`,
 `test_spiral_supercell.py::test_the_relativistic_spiral_pdos_is_the_supercell_s`.
+
+**Review fixes, second round, 2026-11-27.** A Fable read of the first round found the narrowed
+guard's hole: a wedge given as an explicit list of equal weights (the zigzag magnet with the
+group `{E, T m_y}`, 4 of 8 points) is not seen by `is_reduced`, and a PDOS along `y` on it was
+wrong by 9.8e-4 in `s_y` per orbital. `project_states` now refuses a non-`z` axis on a non-spiral
+run with symmetry unless the k-set is known whole. Also: a `calculation = 'bands'` input of a
+symmetric spiral now takes the route of section 13's review fixes; the box refusal without a
+calculation names the dense box only; `read_pdos_file` reads a header with an axis note. Numbers
+in `PLAN.md` P203.
