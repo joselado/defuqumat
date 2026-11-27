@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+[spinor/whole] scf converged=True E=-16.7413954863 nk=8 streams=False
+[spinor/whole] raman: FAIL ValueError: Incompatible types for broadcasting: input type=complex128[338] and requested type=complex128[169]
+    at ['batching.py:1052:sum_bands', 'batching.py:739:sum_k', 'density.py:77:one_band', 'fft.py:61:g_to_r', 'fft.py:48:scatter_to_box']
+[spinor/whole] es: FAIL AttributeError: 'function' object has no attribute 'electrostriction'
+    at ['probe.py:109:<module>', 'probe.py:89:run']
+[spinor/whole] piezo: FAIL NotImplementedError: this path is not implemented for a noncollinear or spin-orbit calculation; the force and the stress are (defuqumat.forces, defuqumat.stress), on norm-conserving, ultrasoft and PAW pseudopotentials
+    at ['eager.py:314:<lambda>', 'piezo.py:1015:<lambda>', 'piezo.py:788:energy', 'energy.py:763:energy_at', 'energy.py:427:reject_spinors']
+[spinor/whole] piezoz: OK max = 2.254953193622e-02 in 23.7 s

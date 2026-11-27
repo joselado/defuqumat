@@ -1,0 +1,11 @@
+# slot 3 cpu 10 d22-0161 2026-11-27 18:23:42 in /l/ladovj1/w-spinor-third-f/.: /l/ladovj1/w-spinor-third-f/notes/incompat/spinor-third-harness/probe.py si-us-nosym raman,es whole,walk one --tag=after-si-us
+defuqumat from /l/ladovj1/w-spinor-third-f/defuqumat/__init__.py
+[one/whole] scf converged=True E=-22.5594801303 nk=8 streams=False
+[one/whole] raman: OK max = 6.860662601400e+01 in 62.6 s
+[one/whole] es: OK max = 2.142549799346e+02 in 96.0 s
+[one/walk] scf converged=True E=-22.5594801303 nk=8 streams=True
+[one/walk] raman: OK max = 6.860662601400e+01 in 21.7 s
+[one/walk] es: OK max = 2.142549799346e+02 in 79.7 s
+('one', 'walk', 'raman'): against one/whole 4.669e-14
+('one', 'walk', 'es'): against one/whole 6.624e-15
+# exit 0 after 271 s

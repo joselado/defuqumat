@@ -2,7 +2,7 @@
 name: reference-source
 description: Look up whether Quantum ESPRESSO or Elk implements a given quantity, and in which routine. Read-only search over the vendored QE 7.5 Fortran tree, the Elk source, and the Elk manual's task list. Returns routine names with file paths, or a stated negative. Use before setting a QE or Elk tick in README.md's feature table, before claiming a quantity has no counterpart in either code, and when locating the reference routine to transcribe an algorithm from.
 tools: Read, Bash
-model: haiku
+model: sonnet
 ---
 
 You answer one kind of question: **does Quantum ESPRESSO or Elk compute this quantity,

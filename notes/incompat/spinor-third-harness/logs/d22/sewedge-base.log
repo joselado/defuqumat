@@ -1,0 +1,10 @@
+# slot 4 cpu 5 d22-0161 2026-11-27 18:08:15 in /l/ladovj1/w-spinor-third-c/.: /l/ladovj1/w-spinor-third-c/notes/incompat/spinor-third-harness/soc.py sewedge base
+defuqumat from /l/ladovj1/w-spinor-third-c/defuqumat/__init__.py
+route whole ({'memory_mode': 'speed'}), conv_thr 1e-13
+sewedge-base-raman+es+piezo+piezoz: SCF E = -56.673319219415 Ry in 14 s
+sewedge-base-raman+es+piezo+piezoz: eps diag [12.07925169 12.07925169 28.38701051]
+sewedge-base-raman+es+piezo+piezoz: raman max = 2.4974732320e+01 in 565 s
+sewedge-base-raman+es+piezo+piezoz: es max = 1.6378715049e+02 in 452 s
+sewedge-base-raman+es+piezo+piezoz: piezo max = 1.0529945551e-02 in 133 s
+sewedge-base-raman+es+piezo+piezoz: piezoz max = 1.0529945551e-02 in 108 s
+# exit 0 after 1401 s

@@ -1,0 +1,111 @@
+== tests/unit/test_piezo_machinery.py
+tests/unit/test_piezo_machinery.py::test_the_transcribed_route_refuses_paw_and_the_quantity_no_longer_does
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/tests/unit/test_piezo_machinery.py:182: UserWarning: K_POINTS gamma asks for the half-sphere storage of the gamma-point trick, which this run cannot consume -- it is implemented for a norm-conserving calculation with no Hubbard U, no spinor or spiral and nosym = .true., and this one is ultrasoft/PAW, carries a U, is a spinor or a spiral, or uses symmetry (see gamma_storage_is_consumable). Running at an explicit k = 0 with the full G sphere instead: the result is the same and the cost is twice the plane waves
+    return Calculation(*_input(case))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+28 passed, 1 deselected, 3 warnings in 57.61s
+== tests/unit/test_sibling_refusals.py
+.......................................                                  [100%]
+39 passed in 8.71s
+== tests/unit/test_spinor_refusals.py
+......                                                                   [100%]
+6 passed, 3 deselected in 44.94s
+== tests/unit/test_facade_documentation.py
+......                                                                   [100%]
+6 passed in 2.06s
+== tests/unit/test_field_blocks.py
+..                                                                       [100%]
+2 passed in 2.11s
+== tests/unit/test_paw_wedge_third_order.py
+......                                                                   [100%]
+6 passed in 9.93s
+== tests/unit/test_elastic_augmented.py
+...........                                                              [100%]
+11 passed in 11.70s
+== tests/unit/test_strain_occupied_block.py
+..                                                                       [100%]
+2 passed in 7.34s
+== tests/unit/test_spin_flip_symmetry.py
+...............                                                          [100%]
+15 passed, 2 deselected in 36.71s
+== tests/unit/test_sawtooth_response.py
+..............                                                           [100%]
+14 passed in 4.67s
+== tests/unit/test_check_guide.py
+..                                                                       [100%]
+2 passed in 0.91s
+== tests/regression/test_electrostriction.py
+
+29 deselected in 2.02s
+== tests/regression/test_nonlinear.py
+
+13 deselected in 1.98s
+== tests/regression/test_piezoelectric.py
+
+10 deselected in 2.36s
+== tests/regression/test_piezoelectric_augmented.py
+
+3 deselected in 2.05s
+== tests/regression/test_piezoelectric_wedge.py
+
+2 deselected in 2.00s
+== tests/regression/test_piezoelectric_paw.py
+
+2 deselected in 2.01s
+== tests/regression/test_streamed_third.py
+
+7 deselected in 2.00s
+== tests/regression/test_streamed_piezo.py
+
+7 deselected in 1.99s
+== tests/regression/test_streamed_strain.py
+
+5 deselected in 1.99s
+== tests/regression/test_spinor_phonons.py
+...                                                                      [100%]
+3 passed, 9 deselected in 15.20s
+== tests/regression/test_spinor_response.py
+.                                                                        [100%]
+1 passed, 11 deselected in 6.18s
+== tests/regression/test_spinor_dielectric.py
+...                                                                      [100%]
+3 passed, 7 deselected in 18.37s
+== tests/regression/test_lsda_response.py
+tests/regression/test_lsda_response.py::test_a_potential_only_functional_is_refused_by_name
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 9 deselected, 1 warning in 7.25s
+== tests/regression/test_spectra.py
+
+15 deselected in 2.12s
+== tests/regression/test_elastic_one_trace.py
+
+3 deselected in 2.02s
+== tests/unit/test_state_across_boundaries.py
+....................                                                     [100%]
+20 passed in 4.73s
+== tests/unit/test_notebook_conventions.py
+........................................................................ [ 43%]
+........................................................................ [ 57%]
+........................................................................ [ 72%]
+........................................................................ [ 86%]
+.................................................................        [100%]
+497 passed in 1.35s
+== tests/regression/test_spinor_third.py
+tests/regression/test_spinor_third.py::test_an_ultrasoft_spinor_has_the_raman_and_piezoelectric_doors_only
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/response/nonlinear.py:507: RuntimeWarning: the Raman tensors takes the whole-k route, with every k-point's states on the device at once: the route that walks the k axis a chunk at a time does not carry the spinor's overlap qq_so in the walked displacement response
+    walked = _streams(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+11 passed, 18 deselected, 3 warnings in 22.56s
+== tests/regression/test_strain_spin.py
+tests/regression/test_strain_spin.py::test_a_gradient_corrected_functional_at_nspin_two_is_refused
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PBE but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 12 deselected, 1 warning in 28.42s
+# done

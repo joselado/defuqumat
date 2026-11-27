@@ -282,9 +282,20 @@ def mixed_becsum(moved, states, weights) -> tuple:
     reciprocal-space table it is tabulated on. Both fall out of the same ``jvp``
     through :meth:`~defuqumat.scf.driver.Calculation.at_strain`, which is why
     this is a builder and not an array.
+
+    **A spinor takes ``sum_bec`` then ``add_becsum_so``**
+    (:meth:`~defuqumat.scf.driver.Calculation._noncollinear_becsum`), the branch
+    :meth:`~defuqumat.response.sternheimer.SternheimerSolver._raw_becsum` and
+    :func:`~defuqumat.response.born._raw_mixed_state` make: the collinear
+    builder projects over ``npwx`` where a spinor is ``2 npwx`` long. The third
+    derivatives of a spinor reach it through the second-order energy
+    (``PLAN.md`` P202); the strain response of an ultrasoft or PAW spinor is
+    still refused before it gets here (:func:`require_a_measured_spin_regime`).
     """
     if not moved.is_ultrasoft:
         return ()
+    if moved.noncolin:
+        return moved._noncollinear_becsum(states, weights)
     return becsum_of(
         states, moved.projectors.vkb, weights, moved.species_channels,
         moved.k_batch,
@@ -512,20 +523,39 @@ def overlap_derivatives(calculation, solver) -> np.ndarray | None:
 
     ``PLAN.md`` P39's object in the strain coordinate. ``None`` for a
     norm-conserving dataset, where ``S`` is the identity and does not deform.
+
+    **For a spinor the band is ``2 npwx`` long and the metric is ``qq_so``**,
+    the contraction :func:`~defuqumat.response.phonon.orthogonality_states`
+    has in the position coordinate (I3). It is here for one caller, the
+    transcribed piezoelectric route of an ultrasoft spinor
+    (:func:`~defuqumat.response.piezo._multiplier_strain_term`, ``PLAN.md``
+    P202); the strain response of an augmented spinor is still refused before
+    it reaches this function (:func:`require_a_measured_spin_regime`).
     """
     if not calculation.is_ultrasoft:
         return None
     psi = solver.psi
     batch = calculation.k_batch
     zero = jnp.zeros((3, 3))
+    noncolin = bool(calculation.noncolin)
 
     def overlap_matrix(strain):
         moved = calculation.at_strain(strain)
         vkb = moved.projectors.vkb
-        qq = moved.projectors.qq.astype(psi.dtype)
+        npwx = vkb.shape[1]
+        qq = jnp.asarray(
+            moved.qq_so if noncolin else moved.projectors.qq
+        ).astype(psi.dtype)
         blocks = []
         for spin in range(psi.shape[0]):
             def one_k(ik, spin=spin):
+                if noncolin:
+                    bands = psi[spin][ik]
+                    becp = jnp.einsum(
+                        "gc,nag->nac", vkb[ik].conj(),
+                        bands.reshape(bands.shape[:-1] + (2, npwx)),
+                    )
+                    return jnp.einsum("mai,abij,nbj->mn", becp.conj(), qq, becp)
                 becp = jnp.einsum("gc,ng->nc", vkb[ik].conj(), psi[spin][ik])
                 return jnp.einsum("mi,ij,nj->mn", becp.conj(), qq, becp)
 

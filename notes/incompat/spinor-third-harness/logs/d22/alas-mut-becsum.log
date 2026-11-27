@@ -1,0 +1,7 @@
+# slot 3 cpu 10 d22-0161 2026-11-27 18:40:04 in /l/ladovj1/w-spinor-third-e/.: /l/ladovj1/w-spinor-third-e/notes/incompat/spinor-third-harness/soc.py alas base
+defuqumat from /l/ladovj1/w-spinor-third-e/defuqumat/__init__.py
+route walk ({'memory_mode': 'memory', 'k_batch': 1}), conv_thr 1e-13
+alas-base-mut-becsum-raman: SCF E = -25.413121013734 Ry in 16 s
+alas-base-mut-becsum-raman: eps diag [40.43182317 40.43182239 40.43182287]
+alas-base-mut-becsum-raman: raman max = 3.1003013676e+01 in 304 s
+# exit 0 after 402 s

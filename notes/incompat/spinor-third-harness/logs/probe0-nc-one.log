@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+[one/whole] scf converged=True E=-16.7413954863 nk=8 streams=False
+[one/whole] raman: OK max = 1.906515721258e+01 in 53.6 s
+[one/whole] es: OK max = 5.172679589383e+01 in 66.7 s
+[one/whole] piezo: OK max = 2.254952175923e-02 in 22.1 s
+[one/walk] scf converged=True E=-16.7413954863 nk=8 streams=True
+[one/walk] raman: OK max = 1.906515721258e+01 in 33.6 s
+[one/walk] es: OK max = 5.172679589383e+01 in 37.8 s
+[one/walk] piezo: OK max = 2.254952175923e-02 in 10.4 s
+('one', 'walk', 'raman'): against one/whole 7.893e-15
+('one', 'walk', 'es'): against one/whole 2.107e-13
+('one', 'walk', 'piezo'): against one/whole 1.613e-14

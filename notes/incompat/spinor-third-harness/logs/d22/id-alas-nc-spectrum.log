@@ -1,0 +1,14 @@
+# slot 1 cpu 6 d22-0161 2026-11-27 17:58:08 in /l/ladovj1/w-spinor-third-c/.: /l/ladovj1/w-spinor-third-c/notes/incompat/spinor-third-harness/identity.py alas-raman spectrum,raman whole --k=2 --tag=alas-nc-spectrum
+defuqumat from /l/ladovj1/w-spinor-third-c/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.63e-07
+[one/whole] spectrum: max = 1.669666315520e+04 in 117 s
+[spinor-embedded/whole] spectrum: max = 1.669666315643e+04 in 180 s
+    spectrum spinor-embedded/whole against one/whole: 4.996e-10
+[spinor-turned/whole] spectrum: max = 1.669666315643e+04 in 124 s
+    spectrum spinor-turned/whole against one/whole: 4.996e-10
+[one/whole] raman: max = 1.906515721258e+01 in 68 s
+[spinor-embedded/whole] raman: max = 1.906515721393e+01 in 111 s
+    raman spinor-embedded/whole against one/whole: 7.045e-11
+[spinor-turned/whole] raman: max = 1.906515721393e+01 in 116 s
+    raman spinor-turned/whole against one/whole: 7.045e-11
+# exit 0 after 754 s

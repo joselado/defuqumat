@@ -1,0 +1,19 @@
+[py1] waiting for the python lock (held by: 4082321 17:58:14 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da -m pytest -m not slow -q -rs --tb=short tests/regression/test_spinor_third.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+nk = 8 (scalar), 8 (spinor), wedge = True
+[whole] streams: one False, spinor False; density of the two SCFs 4.32e-08
+[one/whole] raman: max = 3.138093243576e+00 in 46 s
+[spinor-embedded/whole] raman: max = 3.138093243576e+00 in 76 s
+    raman spinor-embedded/whole against one/whole: 5.675e-14
+[spinor-turned/whole] raman: max = 3.138093243576e+00 in 63 s
+    raman spinor-turned/whole against one/whole: 1.387e-14
+[one/whole] es: max = 4.973423338864e+00 in 70 s
+[spinor-embedded/whole] es: max = 4.973423343453e+00 in 77 s
+    es spinor-embedded/whole against one/whole: 9.230e-10
+[spinor-turned/whole] es: max = 4.973423343453e+00 in 51 s
+    es spinor-turned/whole against one/whole: 9.230e-10
+[one/whole] piezo: max = 1.334557032684e-02 in 15 s
+[spinor-embedded/whole] piezo: max = 1.334557032684e-02 in 17 s
+    piezo spinor-embedded/whole against one/whole: 5.459e-15
+[spinor-turned/whole] piezo: max = 1.334557032684e-02 in 14 s
+    piezo spinor-turned/whole against one/whole: 1.027e-14

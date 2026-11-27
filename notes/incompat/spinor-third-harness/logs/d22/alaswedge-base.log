@@ -1,0 +1,9 @@
+# slot 0 cpu 4 d22-0161 2026-11-27 18:21:22 in /l/ladovj1/w-spinor-third-d/.: /l/ladovj1/w-spinor-third-d/notes/incompat/spinor-third-harness/soc.py alaswedge base
+defuqumat from /l/ladovj1/w-spinor-third-d/defuqumat/__init__.py
+route walk ({'memory_mode': 'memory', 'k_batch': 1}), conv_thr 1e-13
+alaswedge-base-raman+piezo+piezoz: SCF E = -25.413121013734 Ry in 23 s
+alaswedge-base-raman+piezo+piezoz: eps diag [40.43182901 40.43182901 40.43182901]
+alaswedge-base-raman+piezo+piezoz: raman max = 3.1003033722e+01 in 239 s
+alaswedge-base-raman+piezo+piezoz: piezo max = 2.5100003077e-02 in 62 s
+alaswedge-base-raman+piezo+piezoz: piezoz max = 2.5100003092e-02 in 166 s
+# exit 0 after 563 s

@@ -85,9 +85,15 @@ the incomplete tensor, and every other caller gets
 was not: the function is in ``__all__``, and until this was fixed the only call
 to that refusal in the package was in a test asserting that it raises.
 
-**Refusals, inherited rather than restated.** Norm-conserving, ``nspin = 1``,
-insulators, ``Gamma`` and an **unshifted** k-grid: everything P25 and P26 refuse
-is refused here, through the same functions. A *shifted* grid is refused because
+**Refusals, inherited rather than restated.** ``nspin = 1`` or a spinor
+without a magnetization, insulators, ``Gamma`` and an **unshifted** k-grid:
+everything P25 and P26 refuse is refused here, through the same functions.
+**The spinor** (``PLAN.md`` P202) is one ``ph.x`` refuses by name
+(``phq_readin.f90:817``, "lraman, elop, and noncolin not programmed"); here it
+is the same ``jvp`` of the same functional, on the whole-k route, checked
+against ``nspin = 1`` on one ground state and against a finite difference of
+the spinor dielectric tensor with spin-orbit coupling
+(:func:`~defuqumat.response.electrostriction.require_a_measured_spinor_third_derivative`). A *shifted* grid is refused because
 it is not closed under the point group, so neither running it whole nor
 symmetrising a wedge of it is sound (P24).
 
@@ -127,6 +133,7 @@ from defuqumat.response.electrostriction import (
     _second_order_energy_at,
     field_blocks,
     refined_states,
+    require_a_measured_spinor_third_derivative,
     require_a_whole_grid_for_paw,
 )
 from defuqumat.response.phonon import (
@@ -465,7 +472,10 @@ def raman_tensors(
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(getattr(calculation, "system", None), "raman_tensors")
     require_a_symmetrisable_response(calculation)
-    require_a_sternheimer_regime(calculation)
+    # ``noncollinear``: a spinor without a magnetization is measured
+    # (``PLAN.md`` P202), and the guard after this one names what is not.
+    require_a_sternheimer_regime(calculation, noncollinear=True)
+    require_a_measured_spinor_third_derivative(calculation, "the Raman tensors")
     # **Ultrasoft and PAW are in as of P43**, so what is checked here is the
     # same *combination* the dynamical matrix refuses -- a metal with a moving
     # overlap -- and not the dataset. The strain coordinate's own third
@@ -489,8 +499,15 @@ def raman_tensors(
     # time from its own stores.
     from defuqumat.response.efield import _streams
 
+    # **A spinor takes the whole-k route**, the one its displacement response
+    # is measured on (I3): the walked one contracts the collinear ``qq``
+    # (:mod:`defuqumat.response.chunked_phonon`), and a dynamical matrix built
+    # from a walked response refuses a spinor, which is what
+    # :func:`~defuqumat.response.spectra.vibrational_spectrum` does next.
     walked = _streams(
-        calculation, result.wavefunctions, False, what="the Raman tensors")
+        calculation, result.wavefunctions, False, what="the Raman tensors",
+        whole_k=("the spinor's overlap qq_so in the walked displacement "
+                 "response" if calculation.noncolin else None))
     eigenvalues, psi = refined_states(calculation, result, stream=walked)
     density = jnp.asarray(result.density)
 
