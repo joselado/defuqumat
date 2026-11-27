@@ -200,13 +200,13 @@ print(f"sum over the cell: {eps.born_charges[:, 0, 0].sum():.4f}")
 ```
 
 ```
-[[ 9.5203  0.     -0.    ]
- [-0.      9.5203 -0.    ]
- [ 0.     -0.      9.5203]]
+[[ 9.5203  0.      0.    ]
+ [ 0.      9.5203  0.    ]
+ [-0.     -0.      9.5203]]
 Z* of Al:
-[[2.1011 0.     0.    ]
- [0.     2.1011 0.    ]
- [0.     0.     2.1011]]
+[[ 2.1011 -0.      0.    ]
+ [-0.      2.1011  0.    ]
+ [ 0.      0.      2.1011]]
 Z*_xx of Al and As: [ 2.1011 -2.1658]
 sum over the cell: -0.0648
 ```
@@ -268,8 +268,8 @@ print(gamma.matrix.shape)
 ```
 
 ```
-[  4.33   4.33   4.33 519.2  519.2  519.2 ] cm^-1
-acoustic residue 4.33 cm^-1
+[  4.34   4.34   4.34 519.2  519.2  519.2 ] cm^-1
+acoustic residue 4.34 cm^-1
 (2, 3, 2, 3)
 ```
 
@@ -285,13 +285,13 @@ with the shape (atom, direction, atom, direction).
 
 We see the triply degenerate optical mode of silicon at 519.20 cm$^{-1}$, which is
 the Raman line. The three acoustic modes, a rigid translation of the crystal,
-must be at zero frequency exactly, and here they are at 4.33 cm$^{-1}$.
+must be at zero frequency exactly, and here they are at 4.34 cm$^{-1}$.
 `gamma.acoustic_residue` gives this number. It comes from the finite plane-wave
 basis, because the energy changes a little when the atoms move relative to the
 FFT grid, so the crystal is not exactly invariant under a translation, and a
 larger `ecutrho` makes it smaller. We checked this number in an independent way.
 We moved the whole crystal by a small step and took the second derivative of the
-energy by finite differences, and this gives 4.33 cm$^{-1}$ too.
+energy by finite differences, and this gave 4.33 cm$^{-1}$, the same to 0.01 cm$^{-1}$.
 
 The response loop of `get_phonons()` stops at `tr2 = 1e-18`, which is tighter
 than the `tr2_ph = 1e-14` of `ph.x`. If you want the stop of `ph.x`, for example to
@@ -365,7 +365,7 @@ and all six branches split. The upper three branches stay between 371 and
 At $\Gamma$ the acoustic branches start at 4.4 cm$^{-1}$ rather than at zero. This
 is the same error as above. `get_phonons_at_q` stops its response loop a little
 earlier than `get_phonons()` does, so its residue of 4.37 cm$^{-1}$ is close to,
-but not exactly, the 4.33 cm$^{-1}$ of `get_phonons()`.
+but not exactly, the 4.34 cm$^{-1}$ of `get_phonons()`.
 
 ??? example "Code of this figure (docs/figures/phonons_silicon_q/)"
 

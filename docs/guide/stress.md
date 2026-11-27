@@ -138,7 +138,7 @@ print(f"pressure {stress.pressure_kbar:.2f} kbar")
 ```
 
 ```
-[7.369 7.369 7.369]
+[7.37 7.37 7.37]
 pressure 7.37 kbar
 ```
 

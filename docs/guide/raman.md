@@ -161,9 +161,9 @@ print(f"sum over the atoms: {raman.sum_rule_relative:.1e} of the largest entry")
 
 ```
 (2, 3, 3, 3)
-Al moved along x, eps_yz: -3.137192 1/bohr
-As moved along x, eps_yz: +3.138084 1/bohr
-Al moved along x, eps_xx: -7.8e-16 1/bohr
+Al moved along x, eps_yz: -3.137194 1/bohr
+As moved along x, eps_yz: +3.138085 1/bohr
+Al moved along x, eps_xx: -1.2e-16 1/bohr
 sum over the atoms: 2.8e-04 of the largest entry
 ```
 
@@ -224,12 +224,12 @@ print(spectrum.table())
 
 ```
 # mode   [cm-1]    [THz]      IR          Raman   depol.fact
-    1      1.85    0.0554    0.3600         0.0000    0.7500
-    2      1.85    0.0554    0.3600         0.0000    0.7500
-    3      1.85    0.0554    0.3600         0.0000    0.7500
-    4    353.25   10.5902    5.9216       452.3227    0.7500
-    5    353.25   10.5902    5.9216       452.3227    0.7500
-    6    353.25   10.5902    5.9216       452.3227    0.7500
+    1      1.86    0.0557    0.3600         0.0000    0.7500
+    2      1.86    0.0557    0.3600         0.0000    0.7500
+    3      1.86    0.0557    0.3600         0.0000    0.7500
+    4    353.25   10.5902    5.9216       452.3232    0.7500
+    5    353.25   10.5902    5.9216       452.3232    0.7500
+    6    353.25   10.5902    5.9216       452.3232    0.7500
 ```
 
 The infrared activity is in (D/Å)$^2$/amu and the Raman activity in
@@ -239,7 +239,7 @@ The optical triplet of AlAs at 353.25 cm$^{-1}$ is active in both channels, as
 we expect in a crystal without an inversion centre, and
 its depolarization ratio is 3/4, because its Raman tensor has no trace. The
 acoustic triplet should be at zero frequency with no activity. It comes out at
-1.85 cm$^{-1}$ with an infrared activity of 0.36, because the acoustic sum rule
+1.86 cm$^{-1}$ with an infrared activity of 0.36, because the acoustic sum rule
 and the charge neutrality of $Z^*$ are not imposed, so these numbers measure how
 far this cell is from converged, in the cutoff and in the k-mesh. Let us now take silicon:
 
@@ -258,12 +258,12 @@ print(si.table())
 
 ```
 # mode   [cm-1]    [THz]      IR          Raman   depol.fact
-    1      4.31    0.1293    2.3509         0.0000    0.5249
-    2      4.31    0.1293    2.3509         0.0000    0.3160
-    3      4.31    0.1293    2.3509         0.0000    0.4466
-    4    519.20   15.5654    0.0000      9750.4875    0.7500
-    5    519.20   15.5654    0.0000      9750.4875    0.7500
-    6    519.20   15.5654    0.0000      9750.4875    0.7500
+    1      4.31    0.1292    2.3509         0.0000    0.6859
+    2      4.31    0.1292    2.3509         0.0000    0.7440
+    3      4.31    0.1292    2.3509         0.0000    0.6341
+    4    519.20   15.5654    0.0000      9750.4879    0.7500
+    5    519.20   15.5654    0.0000      9750.4879    0.7500
+    6    519.20   15.5654    0.0000      9750.4879    0.7500
 ```
 
 The optical triplet of silicon is at 519.20 cm$^{-1}$, against 520 cm$^{-1}$
@@ -281,8 +281,8 @@ instead of zero. The $4\times4\times4$ mesh contains $\Gamma$, where the gap is
 smallest, so the dielectric constant of silicon is 23.6 here against 11.7
 measured.
 
-Note the depolarization ratios of the acoustic triplet, 0.5249, 0.3160 and
-0.4466. A degenerate multiplet has no preferred basis, so the code can return
+Note the depolarization ratios of the acoustic triplet, 0.6859, 0.7440 and
+0.6341. A degenerate multiplet has no preferred basis, so the code can return
 any rotation of its three modes, and the number of one mode inside the multiplet
 depends on that rotation. The sum over the multiplet does not, because both
 invariants are quadratic in $R^\nu$. So when you compare two runs or two codes,
@@ -295,12 +295,12 @@ for freq, raman_sum, ir_sum in si.by_manifold():
 
 ```
    4.31 cm^-1   Raman     0.0000   IR 7.1e+00
- 519.20 cm^-1   Raman 29251.4626   IR 4.2e-30
+ 519.20 cm^-1   Raman 29251.4636   IR 1.1e-30
 ```
 
 Each row is one multiplet, with its mean frequency and the activities summed over
 its modes. The infrared activity of the optical triplet of silicon is
-$4\times10^{-30}$, which is zero to round-off.
+$1\times10^{-30}$, which is zero to round-off.
 
 ## LO-TO splitting and the static dielectric constant
 
@@ -363,8 +363,8 @@ print(f"splitting {lo_freq - to_freq:.1f} cm^-1")
 ```
 
 ```
-[  1.8   1.8   1.8 353.3 353.3 391.4]
-[  1.8   1.8   1.8 353.3 353.3 353.3]
+[  1.9   1.9   1.9 353.3 353.3 391.4]
+[  1.9   1.9   1.9 353.3 353.3 353.3]
 splitting 38.1 cm^-1
 ```
 
@@ -385,7 +385,7 @@ print(np.round(raw.frequencies, 1))       # without neutralize
 ```
 
 ```
-[  1.8   1.8  33.9 353.3 353.3 383.6]
+[  1.9   1.9  33.9 353.3 353.3 383.6]
 ```
 
 One acoustic mode is now at 33.9 cm$^{-1}$ and the LO mode is 7.8 cm$^{-1}$
