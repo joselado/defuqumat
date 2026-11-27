@@ -69,7 +69,8 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   density; **the stress keeps `q` fixed in lattice units** (a commensurate spiral is a
   magnetic supercell, which keeps its period under strain), so the strained displaced
   table is rebuilt at the strained `G` and `q`. Refused there: `norm-atomic` on an
-  augmented spiral, a fully relativistic PAW spiral, the `at_rows` walk. Also refused for a spiral: the structure factors (the transverse
+  augmented spiral, a fully relativistic PAW spiral. The k-chunked walk and pools run them
+  since P195 (`at_rows` takes the state rows and the doubled basis rows). Also refused for a spiral: the structure factors (the transverse
   moment is on the satellites `H -/+ q`, audit 2026-11-20c #8), and every atomic projection,
   with and without symmetry, so the PDOS (`projwfc/projections.py`: the orbitals have `2 nk`
   rows and the states `nk`; the cure is the commensurate supercell, audit 2026-11-20c #18).
