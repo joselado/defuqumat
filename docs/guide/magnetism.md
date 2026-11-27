@@ -482,8 +482,40 @@ what we read is the torque on each site.
     `fsm_update = 'secant'` with `lspinorb = .true.` gives an error, because the
     secant updates each Cartesian component of the field from the same
     component of the moment, and spin-orbit coupling couples the components.
-    `'atomic fsm'` and `'atomic fsm direction'` with `lspinorb = .true.` give an
-    error, because we did not test them. There you use `'total'` or `'atomic'`.
+    `'atomic fsm direction'` also runs with `lspinorb = .true.`, with the
+    default update `fsm_update = 'elk'`. We checked it on two iron atoms in the
+    cubic cell of bcc iron with `celldm(1) = 5.217`, with the same
+    pseudopotential and k-mesh, and with the two directions 45 degrees apart. We
+    applied the final field on each atom as a fixed `LOCAL_MAGNETIC_FIELDS` card,
+    starting from the final density. The first iteration was then already
+    self-consistent (`dr2` = 1e-10), and the total energy agreed to 4e-9 Ry.
+    Spin-orbit coupling changes the field on each atom by 1.7e-5 Ry, and the
+    fields of the same run without the coupling fail this check (`dr2` = 4e-9).
+    The run took about 100 iterations. On this cell the torque of spin-orbit
+    coupling on the moments was small, 3e-8 Ry per radian. In the runs with
+    `'atomic fsm'` below it was near 1e-4 Ry per radian, and there we did not
+    test `'atomic fsm direction'`. With `celldm(1) = 5.42`, the lattice
+    constant of the example above, the same pair with spin-orbit coupling did
+    not converge with `mixing_mode = 'adaptive'` and `mixing_beta = 0.05`, with
+    or without a constraint. So with spin-orbit coupling you first check that the
+    free run converges on your cell. This is not enough, though. We tried
+    `get_relaxed_sublattice_angle` once with spin-orbit coupling, on the pair
+    with `celldm(1) = 5.217` started at 90 degrees, and its first SCF did not
+    converge in 400 iterations. The same 90-degree pair did not converge without
+    spin-orbit coupling either, because the moments collapse, so this is a
+    problem of that start and not of the coupling. Started from the pair 45
+    degrees apart, the relaxation ran three steps with spin-orbit coupling. The
+    torques agreed with the run without the coupling to 0.2%. In both runs the
+    energy difference over the first 10 degrees agreed with the torque to 2.8%,
+    so on this cell the torque formula is good to a few percent with or without
+    the coupling. `'atomic fsm'` with
+    `lspinorb = .true.` still gives an error, because we could not check it. On
+    the same pair with the targets 1.0 and 1.4 Bohr magnetons it did not converge
+    in 700 iterations with spin-orbit coupling, while it converged in 308
+    iterations without it. With the targets 1.5 and 1.8 Bohr magnetons it also
+    did not converge. There you use `'atomic'`. With `lspinorb = .true.`,
+    `fsm_update = 'secant'` with `'atomic fsm direction'` gives an error,
+    because we did not test it, and so does the Newton solver with this scheme.
     The three field schemes with `reducebf` below 1 also give an
     error. The Newton solver (`scf_solver = 'newton-krylov'`) runs with these
     three schemes, with the limits listed on the ground-state page. On a canted
@@ -491,7 +523,7 @@ what we read is the torque on each site.
     `scf_solver_options={"max_iterations": 80}`. `'atomic fsm'` and `'atomic fsm
     direction'` need `noncolin = .true.` and a `STARTING_MOMENTS` card, and they
     cannot be used together with a `LOCAL_MAGNETIC_FIELDS` card. `'atomic fsm
-    direction'` gives an error for a zero row in the card. With these two
+    direction'` gives an error when every row of the card is zero. With these two
     schemes and `fsm_update = 'elk'`, the default, the code warns unless
     `mixing_mode = 'adaptive'`, because the other mixers run away. `mixing_mode
     = 'adaptive'` with `mixing_beta = 0.05` is what Elk uses.

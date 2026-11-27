@@ -498,3 +498,113 @@ def test_fsm_under_spin_orbit_needs_its_transverse_field(pseudo_dir, monkeypatch
     _, held = _fsm_soc_run(pseudo_dir, "1.0", _fixed(parallel), starting_from=fsm,
                            max_iterations=1)
     assert held.history[0]["accuracy"] > 1e-8
+
+
+_PAIR_SOC = """
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 1, celldm(1) = 5.217, nat = 2, ntyp = 1,
+    ecutwfc = 25.0, ecutrho = 200.0,
+    occupations = 'smearing', smearing = 'marzari-vanderbilt', degauss = 0.05
+    noncolin = .true.
+    nosym = .true.
+    noinv = .true.
+    lspinorb = .true.
+    soc_scale = %(soc)s
+    starting_magnetization(1) = 0.5
+%(constraint)s
+ /
+ &electrons
+    conv_thr = 1.0d-10
+ /
+ATOMIC_SPECIES
+ Fe 55.847 Fe.rel-pbe-spn-rrkjus_psl.0.2.1.UPF
+ATOMIC_POSITIONS (alat)
+ Fe 0.00 0.00 0.00
+ Fe 0.50 0.50 0.50
+STARTING_MOMENTS
+%(moments)s
+%(local)sK_POINTS automatic
+ 2 2 2 1 1 1
+"""
+
+
+def _unit(theta, phi):
+    t, p = np.radians(theta), np.radians(phi)
+    return np.array([np.sin(t) * np.cos(p), np.sin(t) * np.sin(p), np.cos(t)])
+
+
+#: ``'atomic fsm direction'``: two directions 45 degrees apart in the vertical
+#: plane at 20 degrees, which is not a mirror of the cubic cell.
+_PAIR_DIRECTIONS = np.array([_unit(30.0, 20.0), _unit(75.0, 20.0)])
+
+
+def _rows(array):
+    return "\n".join(" " + " ".join(f"{float(v):.17e}" for v in row) for row in array)
+
+
+def _pair_run(pseudo_dir, soc, scheme=None, moments=None, local=None, starting_from=None,
+              max_iterations=600):
+    """The harness of ``notes/incompat/atomic-fsm-soc.md``: a constrained leg or a held field."""
+    constraint = ("" if scheme is None else
+                  f"    constrained_magnetization = '{scheme}'\n    lambda = 0.02")
+    card = "" if local is None else "LOCAL_MAGNETIC_FIELDS\n" + _rows(local) + "\n"
+    text = _PAIR_SOC % dict(soc=soc, constraint=constraint, moments=_rows(moments),
+                            local=card)
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+    seed = {} if starting_from is None else dict(starting_from=starting_from)
+    return system, run_scf(system, pseudos, conv_thr=1e-10, max_iterations=max_iterations,
+                           mixing_beta=0.05, mixing_mode="adaptive", **seed)
+
+
+def _tight(monkeypatch):
+    """The stop tolerances every number of the record was taken at."""
+    import defuqumat.scf.fields as fields
+
+    monkeypatch.setattr(fields, "FSM_TOLERANCE", 1.0e-5)
+    monkeypatch.setattr(fields, "FSM_ANGLE_TOLERANCE", 1.0e-3)
+
+
+def test_atomic_fsm_direction_under_spin_orbit_is_a_fixed_field_fixed_point(pseudo_dir,
+                                                                            monkeypatch):
+    """The per-atom direction field under ``lspinorb`` is self-consistent when held fixed.
+
+    ``notes/incompat/atomic-fsm-soc.md``, ``D-a5217.log``: the SOC leg converges
+    in 102 iterations with ``|B| = 0.02189`` Ry per atom; the same fields as a
+    ``LOCAL_MAGNETIC_FIELDS`` card from that state start at ``dr2`` 1.06e-10 and
+    end 3.8e-9 Ry from the feedback total (inside that run's own scatter of
+    2e-6 Ry, ``becsum`` being outside ``dr2``). The control that reads
+    differently because of the coupling: the ``soc_scale = 0`` fields (1.7e-5 Ry
+    away per atom) held the same way start at 4.1e-9, 39 times the whole
+    field's and 7 times the ``soc_scale = 0`` identity's 6.0e-10. About 4
+    minutes on the development workstation, from the harness timings.
+    """
+    _tight(monkeypatch)
+    seeds = 2.0 * _PAIR_DIRECTIONS
+    _, fsm = _pair_run(pseudo_dir, "1.0", "atomic fsm direction", _PAIR_DIRECTIONS)
+    assert fsm.converged
+    field = np.asarray(fsm.magnetic_field.atomic, dtype=float)
+    _, held = _pair_run(pseudo_dir, "1.0", moments=seeds, local=field, starting_from=fsm,
+                        max_iterations=30)
+    np.testing.assert_array_equal(np.asarray(held.magnetic_field.atomic), field)
+    assert held.history[0]["accuracy"] < 3e-10
+    moments = np.asarray(held.history[0]["site_moments"], dtype=float)
+    cosine = np.sum(moments * _PAIR_DIRECTIONS, axis=1) / np.linalg.norm(moments, axis=1)
+    assert np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))).max() < 1e-3
+    assert held.converged and held.iterations <= 3
+    # Measured 3.8e-9 Ry after two iterations. Loose on purpose: if the first
+    # iteration already meets conv_thr the run stops there, and the total a
+    # run prints at its first iteration from a converged state is 4e-6 Ry off
+    # (I111 saw 7.7e-5); the feedback run's own last totals scatter by 2e-6.
+    assert abs(held.total_energy - fsm.total_energy) < 1e-5
+
+    _, free = _pair_run(pseudo_dir, "0.0", "atomic fsm direction", _PAIR_DIRECTIONS)
+    assert free.converged
+    uncoupled = np.asarray(free.magnetic_field.atomic, dtype=float)
+    assert np.linalg.norm(field - uncoupled, axis=1).min() > 1e-5
+    _, control = _pair_run(pseudo_dir, "1.0", moments=seeds, local=uncoupled,
+                           starting_from=fsm, max_iterations=1)
+    assert control.history[0]["accuracy"] > 10 * held.history[0]["accuracy"]

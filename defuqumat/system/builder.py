@@ -2839,34 +2839,67 @@ def _refuse_feedback_spin_orbit(constraint: str, fsm_update: str) -> None:
       susceptibility as diagonal. Spin-orbit coupling ties the moment to the
       lattice, so a push along x moves the moment along z as well. What is
       missing is a secant with the full 3x3 ``dm_a/dB_b``.
-    * ``'atomic fsm'`` and ``'atomic fsm direction'`` run the same rules per
-      atom and were not measured under spin-orbit coupling at all.
+    * ``'atomic fsm direction'`` with ``fsm_update = 'elk'`` is **admitted**:
+      the same fixed gain per atom, with the error orthogonalised against each
+      target. Measured on two Fe atoms in the simple cubic cell of bcc Fe
+      (``celldm(1) = 5.217``, the same dataset and mesh, ``nosym``, ``noinv``),
+      targets canted by 45 degrees in a plane that is not a mirror
+      (``notes/incompat/atomic-fsm-soc.md``): the per-atom fields held fixed
+      as a ``LOCAL_MAGNETIC_FIELDS`` card from the converged state are
+      self-consistent at the first iteration (``dr2`` 1.06e-10) and end 3.8e-9
+      Ry from the feedback total, inside that run's own scatter of 2e-6 Ry
+      (``becsum``, outside ``dr2``). The coupling changes each field by 1.7e-5
+      Ry, and the ``soc_scale = 0`` fields held the same way start at 4.1e-9.
+      On ``celldm(1) = 5.42`` the free SOC run itself does not converge with
+      the adaptive mixer, so that cell says nothing about the controller.
+    * ``'atomic fsm'`` with ``fsm_update = 'elk'`` stays **refused**: on the same
+      pair held at 1.0 and 1.4 mu_B along 30 degrees from z it did not converge
+      in 700 iterations with the coupling (a plateau at ``dr2`` 5e-8 with
+      bursts, then 4.4e-3 at the cap), where it converged in 308 without it, so
+      the failure is the coupling's and no fixed point was there to check; at
+      1.5 and 1.8 mu_B it plateaued at 3e-8 and burst again (stopped at 477).
+    * The per-atom secant (the non-``'elk'`` branch of ``_atomic_step``) is
+      diagonal in atom and component, and was not measured under the
+      coupling: refused for ``'atomic fsm direction'`` (and ``'atomic fsm'``
+      is refused with either update).
     """
     from defuqumat.scf.fields import FEEDBACK, FEEDBACK_ATOMIC
 
-    if constraint not in FEEDBACK:
+    if constraint == "atomic fsm":
+        raise ValueError(
+            "constrained_magnetization = 'atomic fsm' with lspinorb = .true. is "
+            "refused, with either fsm_update: the per-atom vector field has not "
+            "been measured to a fixed point under spin-orbit coupling (on two Fe atoms held at 1.0 "
+            "and 1.4 mu_B it did not converge in 700 iterations with the "
+            "coupling and converged in 308 without it, and at 1.5 and 1.8 mu_B "
+            "it had not converged after 477; notes/incompat/atomic-fsm-soc.md). "
+            "'atomic fsm direction' is measured, and so is 'fsm' for the moment "
+            "of the cell; the penalty scheme 'atomic' holds the vector"
+        )
+    if constraint not in FEEDBACK or fsm_update == "elk":
         return
     if constraint in FEEDBACK_ATOMIC:
         raise ValueError(
-            f"constrained_magnetization = {constraint!r} with lspinorb = .true. "
-            "is refused: the per-atom feedback field has not been measured "
-            "under spin-orbit coupling. 'fsm' (the moment of the cell, with "
-            "fsm_update = 'elk') is, and so are the penalty schemes 'atomic' "
-            "and 'atomic direction'"
-        )
-    if fsm_update != "elk":
-        raise ValueError(
             f"constrained_magnetization = {constraint!r} with fsm_update = "
-            f"{fsm_update!r} and lspinorb = .true. is refused: the secant "
-            "updates each cartesian component of the field from its own "
-            "component of the moment, which assumes dm_a/dB_b is diagonal, and "
-            "spin-orbit coupling is exactly what makes it not (on bcc Fe the "
-            "converged field on a 2x2x2 mesh at a 1.0 mu_B target has a "
-            "transverse part of 1.5e-4 Ry that is 1.7e-7 Ry without the "
-            "coupling, and it ranged from 3.7e-7 to 1.55e-4 Ry over the three "
-            "cells measured). Use fsm_update = 'elk' (the default), "
-            "whose fixed gain assumes nothing about dm_a/dB_b"
+            f"{fsm_update!r} and lspinorb = .true. is refused: the per-atom "
+            "secant measures dm/dB one atom and one cartesian component at a "
+            "time, which assumes dm_a/dB_b is diagonal in both, and spin-orbit "
+            "coupling is what makes it not; the per-atom secant was not "
+            "measured under the coupling. Use fsm_update = 'elk' (the default), "
+            "whose per-atom fixed point under the coupling is measured"
         )
+    raise ValueError(
+        f"constrained_magnetization = {constraint!r} with fsm_update = "
+        f"{fsm_update!r} and lspinorb = .true. is refused: the secant "
+        "updates each cartesian component of the field from its own "
+        "component of the moment, which assumes dm_a/dB_b is diagonal, and "
+        "spin-orbit coupling is exactly what makes it not (on bcc Fe the "
+        "converged field on a 2x2x2 mesh at a 1.0 mu_B target has a "
+        "transverse part of 1.5e-4 Ry that is 1.7e-7 Ry without the "
+        "coupling, and it ranged from 3.7e-7 to 1.55e-4 Ry over the three "
+        "cells measured). Use fsm_update = 'elk' (the default), "
+        "whose fixed gain assumes nothing about dm_a/dB_b"
+    )
 
 
 def _atomic_b_field(pwin: PwInput, nat: int) -> tuple:

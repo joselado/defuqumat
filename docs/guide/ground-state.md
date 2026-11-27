@@ -340,7 +340,8 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
     over and accepts the moment to 1e-3 Bohr magnetons, so the run reports
     converged while the total energy can be off by 1e-11 to 3e-9 Ry. The code
     warns when this happens. With `fsm_update = 'secant'`, with `fsm` in a
-    noncollinear run, with k-point pools, and together with a Hubbard $U$, a
+    noncollinear run, with `atomic fsm` or `atomic fsm direction` together with
+    `lspinorb = .true.`, with k-point pools, and together with a Hubbard $U$, a
     meta-GGA, tetrahedra or `from_input` occupations, or `K_POINTS gamma`, it
     gives an error. It also gives an error for `reducebf` below 1, because there
     the field goes to zero, so the solver would solve the problem without the

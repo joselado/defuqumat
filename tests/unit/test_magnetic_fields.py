@@ -742,12 +742,46 @@ K_POINTS gamma
 """
 
 
-@pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
-def test_the_per_atom_feedback_field_still_refuses_spin_orbit_coupling(scheme):
-    """Elk's rule per atom is unmeasured under SOC, so it stays refused (I111)."""
-    _build(_ATOMIC_FSM_SOC % (".false.", scheme))
-    with pytest.raises(ValueError, match="per-atom feedback field has not been"):
-        _build(_ATOMIC_FSM_SOC % (".true.", scheme))
+def test_the_per_atom_direction_field_runs_under_spin_orbit_coupling():
+    """Elk's per-atom direction rule is admitted under SOC (``notes/incompat/atomic-fsm-soc.md``).
+
+    The same fixed gain as the cell-wide ``'fsm'`` of I111, one field per atom,
+    so it assumes nothing about ``dm_a/dB_b``. Measured by holding the converged
+    per-atom fields fixed as a ``LOCAL_MAGNETIC_FIELDS`` card from the converged
+    state, which is self-consistent at its first iteration (``dr2`` 1.06e-10;
+    ``tests/regression/test_magnetic_constraints.py::test_atomic_fsm_direction_under_spin_orbit_is_a_fixed_field_fixed_point``).
+    """
+    system = _build(_ATOMIC_FSM_SOC % (".true.", "atomic fsm direction"))
+    assert system.lspinorb and system.fsm_update == "elk"
+    assert system.constrained_magnetization == "atomic fsm direction"
+
+
+def test_the_per_atom_vector_field_still_refuses_spin_orbit_coupling():
+    """``'atomic fsm'`` under SOC is not measured to a fixed point, so it stays refused.
+
+    On two Fe atoms held at 1.0 and 1.4 mu_B it did not converge in 700
+    iterations with the coupling, where it converged in 308 without it
+    (``notes/incompat/atomic-fsm-soc.md``).
+    """
+    _build(_ATOMIC_FSM_SOC % (".false.", "atomic fsm"))
+    with pytest.raises(ValueError, match="per-atom vector field has not been measured"):
+        _build(_ATOMIC_FSM_SOC % (".true.", "atomic fsm"))
+
+
+@pytest.mark.parametrize(("scheme", "match"), [
+    ("atomic fsm direction", "per-atom secant"),
+    ("atomic fsm", "per-atom vector field has not been measured"),
+])
+def test_the_per_atom_secant_refuses_spin_orbit_coupling(scheme, match):
+    """The per-atom secant is diagonal in atom and component, and is unmeasured under SOC.
+
+    ``'atomic fsm'`` is refused under SOC with either update, by its own message.
+    """
+    secant = "\n    fsm_update = 'secant'\n"
+    text = _ATOMIC_FSM_SOC.replace("    lspinorb = %s\n", "    lspinorb = %s\n" + secant)
+    _build(text % (".false.", scheme))  # without SOC the secant is allowed
+    with pytest.raises(ValueError, match=match):
+        _build(text % (".true.", scheme))
 
 
 def test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field():
@@ -760,9 +794,17 @@ def test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field():
     secant = _build(_fsm_soc(".false.", "\n    fsm_update = 'secant'\n"))
     with pytest.raises(ValueError, match="dm_a/dB_b is diagonal"):
         secant.with_spin(4, lspinorb=True)
+    atomic_secant = _build(
+        _ATOMIC_FSM_SOC.replace("    lspinorb = %s\n",
+                                "    lspinorb = %s\n    fsm_update = 'secant'\n")
+        % (".false.", "atomic fsm direction"))
+    with pytest.raises(ValueError, match="per-atom secant"):
+        atomic_secant.with_spin(4, lspinorb=True)
     atomic = _build(_ATOMIC_FSM_SOC % (".false.", "atomic fsm"))
-    with pytest.raises(ValueError, match="per-atom feedback field has not been"):
+    with pytest.raises(ValueError, match="per-atom vector field has not been measured"):
         atomic.with_spin(4, lspinorb=True)
+    direction = _build(_ATOMIC_FSM_SOC % (".false.", "atomic fsm direction"))
+    assert direction.with_spin(4, lspinorb=True).lspinorb
     elk = _build(_fsm_soc(".false."))
     assert elk.with_spin(4, lspinorb=True).lspinorb
     # A system with no feedback field is unaffected by the check.

@@ -337,6 +337,24 @@ def test_a_local_field_card_is_refused():
         make_residual(calculation, 8, 1e-10)
 
 
+@pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
+def test_a_per_atom_feedback_field_under_spin_orbit_coupling_is_refused(scheme):
+    """Newton's per-atom field rows are not measured under ``lspinorb``.
+
+    ``notes/incompat/atomic-fsm-soc.md`` admits ``'atomic fsm direction'`` under
+    spin-orbit coupling in the mixing loop (``'atomic fsm'`` stays refused at
+    input). The residual's field rows were
+    measured on the canted iron pair without the coupling (I73), so the pair
+    with the residual solver stays refused by name.
+    """
+    field = SimpleNamespace(constraint=scheme, fsm_update="elk", penalty=0.02,
+                            reducebf=1.0, atomic=np.zeros((2, 3)))
+    calculation = SimpleNamespace(system=SimpleNamespace(lspinorb=True),
+                                  magnetic_field=field, noncolin=True)
+    with pytest.raises(NotImplementedError, match="lspinorb = .true. is not yet checked"):
+        make_residual(calculation, 8, 1e-10)
+
+
 _QE = Path(__file__).resolve().parents[1] / "data" / "qe"
 
 #: A Hubbard U on the iron 3d shell, as in the verifier's probes.
