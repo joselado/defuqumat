@@ -61,4 +61,30 @@ the cubic cell.
   coupling.
 - **`soc_scale = 0` identity**: first `dr2` 6.0e-10 (the leg ended at 4.9e-11).
 
-(the `'atomic fsm'` section, the relaxation and what changed follow)
+
+## `'atomic fsm'`
+
+**Targets 1.0 and 1.4 mu_B, both along 30 degrees from z in the xz plane** (`A10-14-a5217.log`;
+the free moment of the cell is 2.008 mu_B):
+
+- `soc_scale = 0`: converged in 308 iterations (351 s), with a bounce from 6.8e-7 at iteration 69
+  up to 3.3e-4 at 99 on the way. Fields along the targets -0.021316 and -0.013598 Ry, transverse
+  4.2e-7 and 1.5e-7 Ry.
+- **With the coupling: not converged in 700 iterations** (781 s). `dr2` reached 7.8e-8 at
+  iteration 199 and then sat on a plateau of 4e-8 to 6e-8 (almost all in the magnetic half, with
+  the `becsum` residual at 2.8e-3 against 7e-5 in the converged `soc_scale = 0` leg and the
+  printed total moving by 2e-4 Ry from one iteration to the next), with bursts to 1e-5 every
+  130 to 150 iterations, and it ended at 4.4e-3 with bursts to 1e-2. The orientation torque on
+  the plateau was 1.2e-4 Ry/rad, against 2.6e-8 Ry/rad for the free state at 2.0 mu_B: at these
+  reduced moments the coupling ties the moments to the lattice 5000 times harder. At the cap (not
+  a converged state, so only a size) the fields along the targets were -0.01967 and -0.00999 Ry
+  and the transverse parts 5.0e-5 and 6.6e-5 Ry.
+- Same cell, targets, gain and mixer, so the failure is the coupling's, and there was no fixed
+  point to hold. `run_scf` reports it as not converged, so it is not a silent wrong answer, but
+  no number says the per-atom vector controller reaches its fixed point under the coupling.
+  (The hold after it raised: the unconverged density integrates to 31.99943 electrons, which
+  `starting_from` refuses.)
+- At `celldm(1) = 5.42` the same targets limit-cycled too (`A10-14.log`, `dr2` between 1e-6 and
+  5e-4 with a period of about 110 iterations), but there the free SOC run fails as well.
+
+(milder targets: being run)
