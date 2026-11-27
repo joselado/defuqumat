@@ -743,11 +743,28 @@ K_POINTS gamma
 
 
 @pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
-def test_the_per_atom_feedback_field_still_refuses_spin_orbit_coupling(scheme):
-    """Elk's rule per atom is unmeasured under SOC, so it stays refused (I111)."""
-    _build(_ATOMIC_FSM_SOC % (".false.", scheme))
-    with pytest.raises(ValueError, match="per-atom feedback field has not been"):
-        _build(_ATOMIC_FSM_SOC % (".true.", scheme))
+def test_the_per_atom_feedback_field_runs_under_spin_orbit_coupling(scheme):
+    """Elk's rule per atom is admitted under SOC (``notes/incompat/atomic-fsm-soc.md``).
+
+    The same fixed gain as the cell-wide ``'fsm'`` of I111, one field per atom,
+    so it assumes nothing about ``dm_a/dB_b``. Measured by holding the converged
+    per-atom fields fixed as a ``LOCAL_MAGNETIC_FIELDS`` card from the converged
+    state, which is self-consistent at its first iteration
+    (``tests/regression/test_magnetic_constraints.py::test_atomic_fsm_under_spin_orbit_is_a_fixed_field_fixed_point``).
+    """
+    system = _build(_ATOMIC_FSM_SOC % (".true.", scheme))
+    assert system.lspinorb and system.fsm_update == "elk"
+    assert system.constrained_magnetization == scheme
+
+
+@pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
+def test_the_per_atom_secant_refuses_spin_orbit_coupling(scheme):
+    """The per-atom secant is diagonal in atom and component, and is unmeasured under SOC."""
+    secant = "\n    fsm_update = 'secant'\n"
+    text = _ATOMIC_FSM_SOC.replace("    lspinorb = %s\n", "    lspinorb = %s\n" + secant)
+    _build(text % (".false.", scheme))  # without SOC the secant is allowed
+    with pytest.raises(ValueError, match="per-atom secant"):
+        _build(text % (".true.", scheme))
 
 
 def test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field():
@@ -760,9 +777,14 @@ def test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field():
     secant = _build(_fsm_soc(".false.", "\n    fsm_update = 'secant'\n"))
     with pytest.raises(ValueError, match="dm_a/dB_b is diagonal"):
         secant.with_spin(4, lspinorb=True)
+    atomic_secant = _build(
+        _ATOMIC_FSM_SOC.replace("    lspinorb = %s\n",
+                                "    lspinorb = %s\n    fsm_update = 'secant'\n")
+        % (".false.", "atomic fsm"))
+    with pytest.raises(ValueError, match="per-atom secant"):
+        atomic_secant.with_spin(4, lspinorb=True)
     atomic = _build(_ATOMIC_FSM_SOC % (".false.", "atomic fsm"))
-    with pytest.raises(ValueError, match="per-atom feedback field has not been"):
-        atomic.with_spin(4, lspinorb=True)
+    assert atomic.with_spin(4, lspinorb=True).lspinorb
     elk = _build(_fsm_soc(".false."))
     assert elk.with_spin(4, lspinorb=True).lspinorb
     # A system with no feedback field is unaffected by the check.
