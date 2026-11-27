@@ -1,0 +1,7 @@
+se_variants.log variants.py data/wannier/se-soc se.scf se_ours.npz se_var '{"divisions": [4, 4, 4], "num_bands": 18, "exclude_bands": [1, 2, 3, 4, 5, 6, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36], "variants": {"mz": {"projections": ["f=0.22540,0.00000,0.33333:p[0,0,-1]", "f=0.00000,0.22540,0.66667:p[0,0,-1]", "f=-0.22540,-0.22540,0.00000:p[0,0,-1]"]}, "nodown": {"projections": ["f=0.22540,0.00000,0.33333:p", "f=0.00000,0.22540,0.66667:p", "f=-0.22540,-0.22540,0.00000:p"], "mutation": "no_down"}}}'
+pt_variants.log variants.py data/wannier/pt-soc pt.scf pt_ours.npz pt_var '{"divisions": [4, 4, 4], "num_bands": 24, "exclude_bands": [25, 26, 27, 28, 29, 30], "variants": {"scalarq": {"projections": ["Pt:s;p;d"], "mutation": "scalar_q"}, "nodown": {"projections": ["Pt:s;p;d"], "mutation": "no_down"}}}'
+se_cmp_mz.log compare.py data/wannier/se-soc se se_var_mz.npz se_mz.amn
+se_cmp_nodown.log compare.py data/wannier/se-soc se se_var_nodown.npz
+pt_cmp_scalarq.log compare.py data/wannier/pt-soc pt pt_var_scalarq.npz
+pt_cmp_nodown.log compare.py data/wannier/pt-soc pt pt_var_nodown.npz
+si_identity_shared.log si_identity.py 1e-13 shared
