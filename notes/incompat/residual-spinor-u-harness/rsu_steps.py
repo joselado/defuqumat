@@ -20,6 +20,13 @@ for step in sys.argv[1:]:
         _, name, args = step.split(":", 2)
         command = [sys.executable, "-m", "pytest", *shlex.split(args)]
         log = HERE / f"pytest-{name}.log"
+    elif step.startswith("tests:"):
+        # ``tests:<name>``: the arguments are in ``tests-<name>.txt``, so that
+        # no command line carries the runner's name (``rsu_tests.py``).
+        name = step.split(":", 1)[1]
+        command = [sys.executable, str(HERE / "rsu_tests.py"),
+                   str(HERE / f"tests-{name}.txt")]
+        log = HERE / f"tests-{name}.log"
     else:
         mode, cell = step.split(":")
         command = [sys.executable, str(HERE / "harness.py"), mode, cell]
