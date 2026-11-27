@@ -58,8 +58,9 @@ computes (the later commits change docstrings, tests, the guard and one `ValueEr
 numbers at `f8238603` plus that `ValueError`. The harnesses are in
 `notes/incompat/I17-mag-harness/` (`run_cell.py` runs one SCF and saves the projections under
 every rule, `compare.py` the wedge against its closed grid, `perk.py` the rules point by point,
-`compare_qe.py` the wedge against `projwfc.x`), run with `PYTHONPATH` at the worktree. Wedge SCF
-30 to 60 s, closed grid 35 to 260 s.
+`compare_qe.py` the wedge against `projwfc.x`, `shapes.py` the symmetry count and FFT grid
+against the references), run with `PYTHONPATH` at the worktree. Wedge SCF 30 to 60 s, closed
+grid 35 to 260 s.
 
 Ground states. The wedge and its closed grid agree in energy to 4.5e-13 Ry (the three
 norm-conserving directions) and 5.0e-9 Ry (PAW), and in moment to 1.3e-5 Bohr mag (nothing holds
@@ -97,11 +98,17 @@ We read the 1e-6 floor off z as the closed grid's moment drift (1e-5 off the axi
 the weights of columns quantized along z at first order for a moment off z and at second order
 for a moment on z, where the floor is 3.7e-8; this reading was not measured separately.
 
-The ultrasoft cell has no closed grid. `ni-soc-111-us-nosym.in` diverges, in `pw.x` 7.5
-(estimated SCF accuracy 2.4e4 Ry after 100 iterations, about 0.97 electrons of negative density
-from the third iteration, at `ecutrho = 280` and again at 480) and in this code (100 iterations,
-not converged, 0.35 Ry from the wedge). The wedges converge in both codes in 16 or 17 iterations.
-So the ultrasoft check is `projwfc.x` alone, below.
+The ultrasoft nickel cell has no closed grid. Its `nosym`/`noinv` twin (written, run, and not
+committed) did not converge in 100 iterations at `ecutrho = 280`, in `pw.x` 7.5 (estimated SCF
+accuracy 2.4e4 Ry at the end; from the second iteration on, the second number of `pw.x`'s
+"negative rho (up, down)" line reads 0.97, and at `nspin = 4` that number is the fraction of grid
+points where `|m| > n`, `v_of_rho.f90:585`, so the closed-grid run sits in an unphysical
+magnetization from the start, where the wedge never prints the line) and in this code (100
+iterations, not converged, 0.35 Ry below the wedge, moment off (1,1,1)). A `pw.x` run at
+`ecutrho = 480` showed the same line (0.85 to 0.99) and estimated accuracies of 1.7e3 to 2.4e4 Ry
+over its first 10 iterations and was stopped there; this code was not run at 480. The wedges converge in both codes in 16 or 17
+iterations. So the ultrasoft nickel check is `projwfc.x`, below; the ultrasoft closed-grid
+identity is cobalt's, which converges.
 
 **Which controls are nulls, and why.** Along z every operation is diagonal in `m_j` once the
 time-reversed ones take the `-m_j` row, so the average changes no column: dropping the
@@ -155,9 +162,16 @@ On cobalt the floor is the two ground states, not the projection: the occupied e
 two codes differ by a median 2e-3 to 3e-3 eV at every point, deep bands included (7.5e-3 at a
 band 6.3 eV below the Fermi level), the total energies by 8.6e-6 Ry (pw.x -149.04727018,
 here -149.04727878), and the Loewdin p and d charges by 3e-4 (0.9756 against 0.975316, 7.6900
-against 7.690345). We did not chase it: it is the old `Co.rel-pbe-nd-rrkjus.UPF` at 25/200 Ry,
-and it is in the eigenvalues, which no symmetrisation of a projection touches. The wrong rules
-are still a factor 50 or more above QE's on this cell.
+against 7.690345). Its cause is not known and was not chased. What is known: it is not the
+symmetry and not the grid. `pw.x`'s own wedge and closed grid agree to 1e-8 Ry (-149.04727018
+and -149.04727019), as this code's do to 3.3e-8, and both codes take the same 24 operations and
+the same 24x24x36 FFT grid. It is in the eigenvalues, which no symmetrisation of a projection
+touches, and the wrong rules are still a factor 50 or more above QE's on this cell.
+
+The symmetry count and the FFT grid of all six new references agree with this code's (16, 12, 4,
+12, 12, 24 operations; 24^3, 24^3, 24^3, 25^3, 25^3, 24x24x36), checked without an SCF by
+`I17-mag-harness/shapes.py`, which is what the slow `tests/regression/test_shapes_against_qe.py`
+will assert on them.
 
 The floor here is the two codes, not the symmetrisation: along z the symmetrisation changes
 nothing (the unsymmetrised wedge gives the same 5.4e-4), and with the dojo dataset the occupied

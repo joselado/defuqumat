@@ -309,10 +309,12 @@ MAGNETIC = (
     ("ni-soc-120.in", "ni-soc-120-nosym.in", 4, 2,
      ("unitary", "naive", "drop", "raw"), 1.0e-3),
     # The PAW dataset, where ``S`` carries ``qq_so``. Its closed grid takes 49
-    # SCF iterations and 4.3 minutes on one core. The ultrasoft twin is not
-    # here: its closed grid diverges, in pw.x 7.5 as in this code, with about
-    # one electron of negative density from the third iteration, at 280 and at
-    # 480 Ry, so its check is projwfc.x's wedge alone (the test below).
+    # SCF iterations and 4.3 minutes on one core. The ultrasoft nickel twin is
+    # not here: its closed grid did not converge in 100 iterations, in pw.x 7.5
+    # as in this code, at ecutrho = 280 (pw.x finds |m| > n on 97 per cent of
+    # the grid from the second iteration), so its check is projwfc.x's wedge
+    # (the test below). The ultrasoft closed grid that does converge is
+    # cobalt's.
     ("ni-soc-111-paw.in", "ni-soc-111-paw-nosym.in", 12, 6,
      ("unitary", "naive", "raw"), 1.0e-2),
     # Two atoms: hcp cobalt along c, where 6 of the 12 time-reversed operations
@@ -500,6 +502,7 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem, bound, misses)
                          for c in mine]) / RY_TO_EV
         assert ours.shape == columns.shape, path.name
         # The file prints three significant digits; measured at most 3.3e-3 of
-        # the cell's largest curve on nickel and 7.0e-3 on cobalt.
+        # the cell's largest curve on nickel and 7.0e-3 on cobalt, held at the
+        # 2e-2 the platinum curves are held to.
         gap = np.abs(ours - columns)[:, window].max()
-        assert gap < 1.0e-2 * peak, (path.name, gap)
+        assert gap < 2.0e-2 * peak, (path.name, gap)
