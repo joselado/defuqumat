@@ -202,9 +202,11 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   and `'koller'` (the paper's). Refused: PAW, spinors, spirals, `nosource`, `mbj_c`, and every
   regime lifted for TB09 with one `c` (`xc/functional.py:refuse_local_meta`).
 - **Van der Waals** (P27): Grimme's **D2** only, as a pair sum over the nuclei outside
-  `v_of_rho`. The other four are **refused by name**, where QE's `set_vdw_corr` warns and
-  silently runs with no correction at all — D3's `C6` has a coordination derivative of its
-  own, and TS/MBD/XDM are functionals of the self-consistent density.
+  `v_of_rho`. The other four, which `pw.x` has (`set_vdw_corr` sets `ldftd3`, `ts_vdw`,
+  `mbd_vdw`, `lxdm`, and `electrons.f90` computes each), are **refused by name** here; QE
+  warns and runs with no correction only for a name it does not know — D3's `C6` has a
+  coordination derivative of its own, and TS/MBD/XDM are functionals of the self-consistent
+  density.
 - **Optical spectra with excitons** (P37): the one place a **sum over states** earns its
   keep, because a spectrum needs `chi_0` as a matrix over `G` at every frequency where the
   Sternheimer stack gives a static operator. The Dyson equation is solved with a kernel

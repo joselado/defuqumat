@@ -1,9 +1,13 @@
 """Sketch: the three elastic constants of a cubic crystal, and the internal relaxation.
 
 A schematic, with no data.npz. Left: a pull along x with the other lengths
-held. The crystal pulls back along x with C11 eps and across with C12 eps.
-Middle: a shear eps_xy = eps_yx is a stretch along one diagonal and a
-compression along the other, and the crystal answers with 2 C44 eps_xy.
+held. The crystal pulls back along x with a stress -C11 eps and across with
+-C12 eps. Middle: a shear eps_xy = eps_yx is a stretch along one diagonal and a
+compression along the other, and the crystal answers with -2 C44 eps_xy.
+The sign is the page's and the code's, sigma = -(1/Omega) dE/d eps
+(stress.md, the stress equation), so a positive sigma is a pressure and a
+negative one a tension: the arrows point back against the strain, and the
+labels carry the minus sign of a stress that pulls back.
 Right: a planar model with two atoms per cell, an atom B with three bonds of
 length d to atoms A, one of them along the pull. The bonds are three equal
 springs. With clamped ions B follows the strain, and the bond along the pull
@@ -43,9 +47,9 @@ def pull(ax):
     for sign in (-1.0, 1.0):
         arrow(ax, (sign * 1.2, 0.0), (sign * 0.72, 0.0), style.color(1))
         arrow(ax, (0.0, sign * 0.9), (0.0, sign * 0.6), style.color(2))
-    ax.text(1.22, 0.1, r"$C_{11}\epsilon$", ha="right", va="bottom", fontsize=11,
+    ax.text(1.22, 0.1, r"$-C_{11}\epsilon$", ha="right", va="bottom", fontsize=11,
             color=style.color(1))
-    ax.text(0.07, 0.72, r"$C_{12}\epsilon$", ha="left", va="center", fontsize=11,
+    ax.text(0.07, 0.72, r"$-C_{12}\epsilon$", ha="left", va="center", fontsize=11,
             color=style.color(2))
     ax.text(0.0, 1.18, r"a pull $\epsilon_{xx} = \epsilon$", ha="center", va="top",
             fontsize=10)
@@ -66,7 +70,7 @@ def shear(ax):
               sign * (short_corner + 0.5) * across, style.color(1))
     ax.text(0.0, 1.18, r"a shear $\epsilon_{xy} = \epsilon_{yx}$", ha="center", va="top",
             fontsize=10)
-    ax.text(0.0, -1.0, "the crystal answers\n" r"with $2C_{44}\,\epsilon_{xy}$",
+    ax.text(0.0, -1.0, "the crystal answers\n" r"with $-2C_{44}\,\epsilon_{xy}$",
             ha="center", va="top", fontsize=9)
 
 

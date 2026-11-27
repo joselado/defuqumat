@@ -10136,4 +10136,6 @@ master, with a threshold shown to reach the runs.
 **3. The Born charges of the guide's Raman AlAs cell are far from summing to zero.** On
 `raman.md`, AlAs with a Gamma-centred 4x4x4 mesh at 10 Ry gives a sum of -1.26 against charges of 1.92 and
 -3.18 (`spectra.py` prints the same), where the phonon page's AlAs on a shifted mesh at 25 Ry gives
--0.065. The page is to blame the cutoff and the mesh; that reading is not measured [open 2026-11-27].
+-0.065. The page now states the number (on this cell, with a Gamma-centred 4x4x4 mesh and 10 Ry,
+the charges add up to -1.26 instead of zero) and points here. Which of the cutoff and the mesh makes
+the sum this large is not measured [open 2026-11-27].

@@ -177,14 +177,17 @@ ALPHA_MIX = 0.7
 #: vector would loosen the per-mode one by ``(3 nat)^2``. A subset run
 #: (``atoms=``) tests over the modes it solves.
 #:
-#: **1e-18, four orders below ``ph.x``'s 1e-14**, the user's decision of
+#: **1e-18, four orders below 1e-14**, the most common ``tr2_ph`` of the QE
+#: test-suite's ``ph.x`` inputs (``ph.x``'s own default is 1e-12,
+#: ``phq_readin.f90``), the user's decision of
 #: 2026-10-15 (``OPEN.md`` Part XXVII item 1, ``PLAN.md`` P149): the acoustic
 #: residue is a 1e-4 fraction of the force constants and is the first number a
 #: loop that stops early moves. On ``docs/figures/phonons_silicon_q/si.in`` it
 #: reads 5.68 cm^-1 at 1e-14 and 4.326 at 1e-18, against 4.325 from a finite
 #: difference of the energy, for 9 passes against 6; the optical mode moves by
-#: 1.5e-3 cm^-1. **``tr2=1e-14`` is ``ph.x``'s stop** and is what to pass for a
-#: like-for-like comparison with ``ph.x``; every P24 and P25 number before
+#: 1.5e-3 cm^-1. **``tr2=1e-14`` is the most common test-suite stop** and is
+#: what to pass for a like-for-like comparison with a ``ph.x`` run at that
+#: ``tr2_ph``; every P24 and P25 number before
 #: 2026-10-15 was taken there. The CG schedule stays the bare one
 #: (:func:`~defuqumat.response.sternheimer.pass_threshold`, uncapped), measured
 #: to reach 1e-18 on every cell the phonon tests build (P149's note).
@@ -338,8 +341,9 @@ def dynamical_matrix(
             that is wanted).
         tr2: the loop's stop on ``|ddv_scf|^2``, in the units of ``ph.x``'s
             ``tr2_ph``. The default, :data:`TR2` (1e-18), converges the acoustic
-            residue; ``tr2=1e-14`` is ``ph.x``'s own stop, for a like-for-like
-            comparison with it.
+            residue; ``tr2=1e-14`` is the stop of most of the QE test-suite's
+            ``ph.x`` inputs (``ph.x``'s default ``tr2_ph`` is 1e-12), for a
+            like-for-like comparison with such a run.
         acoustic_sum_rule: whether to impose ``sum_b D_(a i)(b j) = 0`` before
             diagonalising. **Off by default, because ``ph.x`` does not impose
             it** and the residue is the diagnostic described in
