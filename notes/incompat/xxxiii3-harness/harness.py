@@ -84,8 +84,12 @@ def ours(cell: str, tag: str, gga: str) -> None:
                                    f"noncolin = .true., noncollinear_gga = '{gga}',")
     system = build_system(parse_pw_input(text))
     pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    electrons = parse_pw_input(text).namelists.get("electrons", {})
+    conv_thr = float(str(electrons.get("conv_thr", "1e-6")).replace("d", "e"))
+    beta = float(electrons.get("mixing_beta", 0.7))
+    print(f"conv_thr {conv_thr:.1e}, mixing_beta {beta}", flush=True)
     start = time.perf_counter()
-    r = run_scf(system, pseudos)
+    r = run_scf(system, pseudos, conv_thr=conv_thr, mixing_beta=beta, max_iterations=200)
     wall = time.perf_counter() - start
     RUN.mkdir(parents=True, exist_ok=True)
     np.savez(RUN / f"{tag}-ours.npz", eig=np.asarray(r.eigenvalues),
@@ -119,14 +123,22 @@ def compare(pwtag: str, ourtag: str) -> None:
     p = read_pw(pwtag)
     o = np.load(RUN / f"{ourtag}-ours.npz")
     ok, oe = o["k"], o["eig"]
-    order = []
-    for kp in p["k"]:
-        d = np.linalg.norm(ok - kp, axis=1)
-        j = int(np.argmin(d))
-        assert d[j] < 1e-8, (kp, d[j])
-        order.append(j)
-    oe = oe[order]
+    # The two wedges of a magnetic group can hold different members of one star
+    # (I17), so a pw.x point is matched to our point of the same length whose
+    # eigenvalues are closest; star members have equal eigenvalues, and a wrong
+    # match reads far above the differences looked for here.
     nb = min(oe.shape[1], p["eig"].shape[1])
+    order, exact = [], 0
+    for kp, ep in zip(p["k"], p["eig"]):
+        d = np.abs(np.linalg.norm(ok, axis=1) - np.linalg.norm(kp))
+        cand = np.flatnonzero(d < 1e-8)
+        assert len(cand), kp
+        j = int(cand[np.argmin([np.max(np.abs(oe[c, :nb - 4] - ep[:nb - 4])) for c in cand])])
+        exact += int(np.linalg.norm(ok[j] - kp) < 1e-8)
+        order.append(j)
+    print(f"  matched {len(order)} points, {exact} at the same coordinates, "
+          f"{len(set(order))} distinct")
+    oe = oe[order]
     # the converged bands: drop the top four of the smaller set (Davidson's spare bands)
     nb = nb - 4
     diff = (oe[:, :nb] - p["eig"][:, :nb]) * 13.605693122994
