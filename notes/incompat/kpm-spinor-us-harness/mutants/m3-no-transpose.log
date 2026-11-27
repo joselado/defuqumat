@@ -1,0 +1,30 @@
+mutant m3-no-transpose: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index 91301fca..c3eb0aff 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -155,7 +155,7 @@ def spinor_q(qq_so, dtype):
+     the two components laid out one after the other.
+     """
+     nkb = qq_so.shape[-1]
+-    return qq_so.astype(dtype).transpose(0, 2, 1, 3).reshape(2 * nkb, 2 * nkb)
++    return qq_so.astype(dtype).reshape(2 * nkb, 2 * nkb)
+ 
+ 
+ def _spinor_overlap_factors(table, qq_so, exponent: float):
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+        except jax.errors.TracerArrayConversionError:  # inside a trace: nothing to read
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_off_diagonal_spin_blocks_are_seen[pt-soc]
+7 failed, 2 passed, 5 deselected, 1 warning in 20.38s

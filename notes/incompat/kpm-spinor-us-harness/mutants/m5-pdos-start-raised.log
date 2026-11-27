@@ -1,0 +1,20 @@
+mutant m5-pdos-start-raised: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index 91301fca..03a03406 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -438,6 +438,10 @@ def half_inverse_vectors(wrapped, vectors, k_batch=None):
+         return vectors
+     block = (_half_inverse_spinor_block if isinstance(wrapped, SymmetrizedSpinorHamiltonian)
+              else _half_inverse_block)
++    if isinstance(wrapped, SymmetrizedSpinorHamiltonian):  # mutant m5: S^(1/2) chi
++        up_basis, up_shifted = spinor_overlap_powers(wrapped.hamiltonian, 0.5)
++        return block(up_basis, up_shifted, jnp.asarray(vectors).astype(wrapped.dtype),
++                     wrapped.mask, k_batch=k_batch)
+     return block(wrapped.basis, wrapped.shifted, jnp.asarray(vectors).astype(wrapped.dtype),
+                  wrapped.mask, k_batch=k_batch)
+ 
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[pt-soc]
+2 failed, 7 passed, 5 deselected, 1 warning in 33.49s

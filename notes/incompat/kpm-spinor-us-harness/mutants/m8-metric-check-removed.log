@@ -1,0 +1,17 @@
+mutant m8-metric-check-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index 91301fca..2737bdd8 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -479,7 +479,7 @@ def symmetrized(hamiltonians, k_batch=None, fold=None) -> tuple:
+             if getattr(hamiltonian, "spiral", False):
+                 raise NotImplementedError(SPIRAL_OVERLAP_REFUSED)
+             basis, shifted, smallest = _spinor_overlap_setup(hamiltonian, k_batch=k_batch)
+-            require_a_metric(smallest, "qq_so")
++            pass  # mutant m8: require_a_metric(smallest, "qq_so")
+             out.append(SymmetrizedSpinorHamiltonian(hamiltonian, basis, shifted))
+             continue
+         if (shared is not None and hamiltonian.projectors is shared[0].projectors
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_an_overlap_that_is_not_positive_is_named
+1 failed, 8 passed, 5 deselected, 1 warning in 29.25s

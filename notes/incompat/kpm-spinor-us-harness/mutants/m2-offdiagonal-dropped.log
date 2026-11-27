@@ -1,0 +1,18 @@
+mutant m2-offdiagonal-dropped: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index 91301fca..b0460b61 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -165,6 +165,7 @@ def _spinor_overlap_factors(table, qq_so, exponent: float):
+     two components, and ``M = 1 + R2 Q R2^dagger`` with ``R2 = diag(R, R)`` and
+     ``Q`` from :func:`spinor_q`, ``(2 nkb, 2 nkb)``.
+     """
++    qq_so = qq_so * jnp.eye(2, dtype=qq_so.dtype)[:, :, None, None]
+     basis, upper = jnp.linalg.qr(table, mode="reduced")
+     zero = jnp.zeros_like(upper)
+     doubled = jnp.concatenate([jnp.concatenate([upper, zero], axis=1),
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[pt-soc]
+3 failed, 6 passed, 5 deselected, 1 warning in 34.05s

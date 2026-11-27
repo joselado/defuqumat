@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+V7 si-nc-mag: largest spin moment 7.727e+00; spin_moments against <x|sigma S|x> 3.45e-14; control <x|sigma|x> 4.27e-01; per axis mu_0 [-0. -0.  0.]
+   pt-soc: max_n,i |<y|sigma_i|y> - <x|sigma_i S|x>| 2.41e-03 (why D3 refuses)
+V8 plain: 256 samples, max z 2.19, median standard error 4.738e-01 (1.00 of the plain trace's)
+V8 variate: 256 samples, max z 2.12, median standard error 4.609e-01 (0.97 of the plain trace's)
+V8 variate on another seed's key: 256 samples, max z 2.28, median standard error 4.854e-01 (1.02 of the plain trace's)
+V8 control: mean not added back: 256 samples, max z 191.22, median standard error 4.609e-01 (0.97 of the plain trace's)
+V9 pt-soc: factors k_batch=1 against None 0.00e+00; exact moments 0.00e+00 of mu_0
+V11 ni-ldau-noncol: nk 2, npwx 74, max|qq_so[0,1]| 0.00e+00, nspin_mag 4: exact moments against eigh(matrix_by_application, S) 8.43e-15 of mu_0; control, eigh(matrix, S) without the Hubbard term 2.17e-02 (7.9 s)
+V11 fe-kind1-noncol: nk 2, npwx 84, max|qq_so[0,1]| 2.04e-01, nspin_mag 4: exact moments against eigh(matrix_by_application, S) 7.94e-15 of mu_0; control, eigh(matrix, S) without the Hubbard term 1.55e-03 (9.2 s)

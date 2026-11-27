@@ -386,3 +386,228 @@ def test_an_overlap_that_is_not_positive_is_named():
                          20.0 * collinear.projectors.qq)
     with pytest.raises(ValueError, match="matrix qq is not a metric"):
         symmetrized((broken,))
+
+
+def _sigma(axis, vectors):
+    """``sigma_axis`` on spinors restricted to their live components, up half then down half."""
+    half = vectors.shape[0] // 2
+    up, down = vectors[:half], vectors[half:]
+    if axis == 0:
+        return np.concatenate([down, up])
+    if axis == 1:
+        return np.concatenate([-1j * down, 1j * up])
+    return np.concatenate([up, -down])
+
+
+#: The spin trace runs one recursion of ``n_moments - 2`` steps (no doubling), so 20 here.
+SPIN_MOMENTS = 20
+
+
+def _dense_spin_moments(name, centre, half, with_overlap=True, n_moments=N_MOMENTS):
+    """``(3, N)``: ``sum_k w_k sum_n <x_n|sigma_i S|x_n> T_n(e_n')`` (``S`` dropped for the control)."""
+    weights = np.asarray(_cell(name)[1].system.kpoints.weights)
+    out = np.zeros((3, n_moments))
+    for w, (_, s, _, values, vectors) in zip(weights, _dense(name)):
+        right = s @ vectors if with_overlap else vectors
+        chebyshev = _chebyshev(values, centre, half, n_moments)
+        for axis in range(3):
+            spin = np.real(np.einsum("in,in->n", vectors.conj(), _sigma(axis, right)))
+            out[axis] += w * spin @ chebyshev
+    return out
+
+
+def test_the_uncoupled_spin_dos_is_the_augmented_one():
+    """``spin_resolved`` on ``si-nc-mag``: the exact spin moments are ``<x_n|sigma_i S|x_n>`` of ``eigh(H, S)``, to 1e-9.
+
+    Without spin-orbit coupling ``S = S_s x 1`` commutes with ``sigma``, so
+    ``Tr[sigma_i delta(E - H^)]`` on ``H^ = S^(-1/2) H S^(-1/2)`` is the
+    augmented spin of each state, the integral of its magnetization density
+    with the augmentation charge in it. The control is the spin without ``S``,
+    ``<x_n|sigma_i|x_n>``, which the bound must tell apart: probe6 read it 0.43
+    of the largest moment away, against 3.5e-14 for the right one (at 40 moments).
+    """
+    from defuqumat.kpm.dos import spin_resolved_dos
+
+    _, calculation, hamiltonian, _, _ = _cell("si-nc-mag")
+    wrapped = _wrapped(hamiltonian)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    centre, half, _ = spectral_interval(wrapped)
+    # the spin trace alone; run_kpm_dos' door and its whole-grid move are the refusal test's
+    _, moments = spin_resolved_dos(wrapped, weights, centre, half, SPIN_MOMENTS, 1, 0, "jackson",
+                                   np.zeros(3), None, trace="exact")
+    reference = _dense_spin_moments("si-nc-mag", centre, half, n_moments=SPIN_MOMENTS)
+    scale = np.abs(reference).max()
+    assert scale > 1e-1  # the moment is in the plane, sigma_x and sigma_y carry it
+    np.testing.assert_allclose(moments, reference, rtol=0, atol=1e-9 * scale)
+    bare = _dense_spin_moments("si-nc-mag", centre, half, with_overlap=False,
+                                n_moments=SPIN_MOMENTS)
+    assert np.abs(bare - reference).max() > 1e-3 * scale
+
+
+def test_the_variate_is_unbiased_on_the_spinor_operator():
+    """The control variate on the spinor ``S^(-1/2) H S^(-1/2)``: 32 random vectors, the mean within 4.5 standard errors of the exact trace.
+
+    The block is ``atomic_orbitals``' columns as they are, ``chi = S phi_L``,
+    spinors of the uncoupled ``si-nc-mag``; the variate is unbiased for any
+    orthonormal set, and the filter's block is orthonormalised by an SVD, so the
+    spinor operator needs nothing new there and this is the check that the
+    shapes are read right (``live_mask`` on ``2 npwx``). The spread of the
+    samples' ``mu_0`` shows that the correction is applied. In probe6 (8 seeds of 32) the
+    variate read a largest z of 2.1, and the projection subtracted without its mean
+    added back, the biased control, 191.
+    """
+    from defuqumat.kpm.control import FILTER_CUT, FILTER_DEGREE
+    from defuqumat.kpm.dos import variate_corrections
+
+    _, calculation, hamiltonian, _, _ = _cell("si-nc-mag")
+    wrapped = _wrapped(hamiltonian)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    centre, half, _ = spectral_interval(wrapped)
+    n_random = 32
+    exact = _exact_reference("si-nc-mag", centre, half)  # eigh(H, S), the exact trace
+    cut = max(d[3][7] for d in _dense("si-nc-mag")) + FILTER_CUT  # 8 electrons, 8 spinor bands
+    samples = (kpm_moments(wrapped, weights, centre, half, N_MOMENTS, n_random=n_random, seed=3)
+               + variate_corrections(calculation, wrapped, weights, centre, half, N_MOMENTS,
+                                     n_random, 3, "stochastic", cut, FILTER_DEGREE))[0]
+    assert samples[:, 0].std() > 1e-3 * exact[0], samples[:, 0]
+    mean = samples.mean(axis=0)
+    spread = samples.std(axis=0, ddof=1) / np.sqrt(samples.shape[0])
+    window = spread > 1e-9 * np.abs(exact).max()
+    assert window.any()
+    z = np.abs(mean - exact)[window] / spread[window]
+    assert z.max() < 4.5, (z.max(), mean[0], spread[0], exact[0])
+
+
+def test_the_spinor_overlap_does_not_depend_on_the_k_chunk():
+    """``U`` and ``M^(-1/2) - 1`` of ``pt-soc`` with one k-point in flight equal the whole-axis ones."""
+    from defuqumat.kpm.overlap import spinor_overlap_powers
+
+    _, _, hamiltonian, _, _ = _cell("pt-soc")
+    whole = spinor_overlap_powers(hamiltonian, -0.5, k_batch=None)
+    chunked = spinor_overlap_powers(hamiltonian, -0.5, k_batch=1)
+    assert whole[0].shape[0] == 2
+    for a, b in zip(whole, chunked):
+        assert a.shape == b.shape
+        np.testing.assert_allclose(np.asarray(b), np.asarray(a), rtol=0, atol=1e-12)
+
+
+def test_the_coupled_spin_dos_is_refused_at_the_door(monkeypatch):
+    """``spin_resolved`` on ``pt-soc`` is refused before any Hamiltonian is built; ``pt-soc0`` passes the door.
+
+    The refusal reads ``calculation.qq_so``, never ``lspinorb``: ``pt-soc0`` is
+    the same fully relativistic dataset at ``soc_scale = 0``, ``lspinorb`` set
+    and ``qq_so`` uncoupled, and it must reach the setup. ``kpm_setup`` is
+    replaced by a function that fails, so the refusal costs no recursion. A
+    direct call of ``spin_resolved_dos`` on the coupled wrapper is refused too.
+    """
+    import defuqumat.kpm.dos as dos_module
+
+    class ReachedTheSetup(Exception):
+        pass
+
+    def no_setup(*args, **kwargs):
+        raise ReachedTheSetup
+
+    monkeypatch.setattr(dos_module, "kpm_setup", no_setup)
+    calc, calculation, hamiltonian, density, _ = _cell("pt-soc")
+    with pytest.raises(NotImplementedError, match="qq_so does not commute with sigma"):
+        dos_module.run_kpm_dos(calc.system, calc.pseudos, density, calculation=calculation,
+                               spin_resolved=True, n_moments=8, n_random=1)
+    with pytest.raises(NotImplementedError, match="qq_so does not commute with sigma"):
+        dos_module.spin_resolved_dos(_wrapped(hamiltonian), np.ones(2), 0.0, 1.0, 8, 1, 0,
+                                     "jackson", np.zeros(3), None)
+    calc, calculation, _, density, _ = _cell("pt-soc0")
+    assert calculation.system.lspinorb
+    with pytest.raises(ReachedTheSetup):
+        dos_module.run_kpm_dos(calc.system, calc.pseudos, density, calculation=calculation,
+                               spin_resolved=True, n_moments=8, n_random=1)
+
+
+def test_an_augmented_spinor_ldos_is_refused():
+    """The local DOS of an augmented spinor is refused by ``S^-1 H``: the augmentation charge at the point is not in a plane-wave start vector."""
+    from defuqumat.kpm.traces import run_kpm_ldos
+
+    calc, calculation, _, density, _ = _cell("si-nc-mag")
+    with pytest.raises(NotImplementedError, match="S\\^-1 H"):
+        run_kpm_ldos(calc.system, calc.pseudos, density, [(0.1, 0.1, 0.1)],
+                     calculation=calculation, n_moments=8, fermi_energy=0.5)
+
+
+def test_an_augmented_spinor_conductivity_is_refused():
+    """The KPM conductivity of an augmented spinor is refused by ``S^-1 H``: its velocity carries ``dS/dk``."""
+    from defuqumat.kpm.conductivity import run_kpm_conductivity
+
+    calc, calculation, _, density, _ = _cell("si-nc-mag")
+    with pytest.raises(NotImplementedError, match="S\\^-1 H"):
+        run_kpm_conductivity(calc.system, calc.pseudos, density, calculation=calculation,
+                             fermi_energy=0.5, n_moments=8, n_random=1)
+
+
+def test_an_augmented_spinor_unfolding_is_refused():
+    """The unfolded spectrum of an augmented spinor is refused by ``S^-1 H``: the plane-wave subset is not a projector in the ``S`` metric."""
+    from defuqumat.kpm.traces import run_kpm_unfolded
+
+    calc, calculation, _, density, _ = _cell("si-nc-mag")
+    with pytest.raises(NotImplementedError, match="S\\^-1 H"):
+        run_kpm_unfolded(calc.system, calc.pseudos, density,
+                         np.asarray(calc.system.cell.at), np.array([[0.1, 0.2, 0.3]]),
+                         calculation=calculation, n_moments=8, fermi_energy=0.5)
+
+
+#: D5: two augmented spinor cells with a Hubbard U, from the committed inputs at low
+#: cutoff on two k-points (chosen for cost; probe6 of the harness, 8 and 9 s a cell).
+HUBBARD_CELLS = {
+    "ni-ldau-noncol": ("ni-ldau-noncol.in", {
+        "ecutwfc = 25.0": "ecutwfc = 15.0", "ecutrho = 200.0": "ecutrho = 120.0",
+        "4 4 4 0 0 0": "2 1 1 1 1 1",
+        "noncolin = .true.": "noncolin = .true., nosym = .true., noinv = .true.",
+        "angle1(1) = 0.0": "angle1(1) = 60.0"}),
+    "fe-kind1-noncol": ("fe-kind1-noncol.in", {
+        "ecutwfc=35.0": "ecutwfc=15.0", "ecutrho=280.0": "ecutrho=120.0",
+        "4 4 4 1 1 1": "2 1 1 1 1 1", "nosym=.true.": "nosym=.true., noinv=.true."}),
+}
+
+
+@pytest.mark.slow  # 8 to 9 s a cell (probe6), one cell built per parameter
+@pytest.mark.parametrize("name", list(HUBBARD_CELLS))
+def test_dft_u_on_an_augmented_spinor_is_the_generalised_spectrum(name):
+    """D5, the wiring of DFT+U: the wrapper's exact moments against ``eigh(matrix_by_application, S)``, to 1e-9.
+
+    The unfolded apply calls ``H``'s own ``apply``, the Hubbard term included,
+    and the identity holds for any Hermitian ``H``, so this checks the wiring,
+    at the starting density and ``starting_ns``. Probe6 read 8.4e-15 (Ni,
+    scalar relativistic, ``nspin_mag = 4``) and 7.9e-15 (Fe, fully relativistic,
+    ``lda_plus_u_kind = 1``, ``qq_so`` coupled); the same spectrum without the
+    Hubbard term misses by 2.2e-2 and 1.6e-3 of ``mu_0``.
+    """
+    case, edits = HUBBARD_CELLS[name]
+    text = (Path(__file__).parents[1] / "data" / "qe" / case).read_text()
+    for old, new in edits.items():
+        assert old in text, (case, old)
+        text = text.replace(old, new)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calc = Calculator.from_text(text, PSEUDO, announce=False)
+    calculation = calc.calculation
+    hamiltonian = fixed_density_hamiltonians(calculation, calculation.starting_density(),
+                                             ns=calculation.starting_ns())[0]
+    assert hamiltonian.hubbard is not None and hamiltonian.has_overlap
+    no_u = eqx.tree_at(lambda h: h.hubbard, hamiltonian, None, is_leaf=lambda x: x is None)
+    mask = np.asarray(hamiltonian.mask)
+    spectra, bare = [], []
+    for ik in range(mask.shape[0]):
+        live = np.concatenate([mask[ik], mask[ik]])
+        eye = jnp.eye(hamiltonian.ndim, dtype=hamiltonian.dtype)
+        s = np.asarray(hamiltonian.apply_s(eye, ik)).T[np.ix_(live, live)]
+        full = np.asarray(hamiltonian.matrix_by_application(ik))[np.ix_(live, live)]
+        spectra.append(scipy.linalg.eigh(full, s, eigvals_only=True))
+        plain = np.asarray(no_u.matrix(ik))[np.ix_(live, live)]
+        bare.append(scipy.linalg.eigh(plain, s, eigvals_only=True))
+    wrapped = _wrapped(hamiltonian)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    centre, half, _ = spectral_interval(wrapped)
+    moments = kpm_moments(wrapped, weights, centre, half, N_MOMENTS, trace="exact")[0, 0]
+    exact = sum(w * _chebyshev(v, centre, half).sum(axis=0) for v, w in zip(spectra, weights))
+    without = sum(w * _chebyshev(v, centre, half).sum(axis=0) for v, w in zip(bare, weights))
+    np.testing.assert_allclose(moments, exact, rtol=0, atol=1e-9 * exact[0])
+    assert np.abs(moments - without).max() > 1e-4 * exact[0]
