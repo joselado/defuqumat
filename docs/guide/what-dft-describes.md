@@ -96,11 +96,12 @@ aluminium changes by 20 per cent between two k-meshes. So for a metal you
 converge the k-mesh and the smearing before you ask about the functional.
 
 In a band magnet, such as iron, cobalt or nickel, the moment comes out close to
-the measured one. For nickel we get 0.728 $\mu_B$ on the coarse mesh of the page
-about [magnetism](magnetism.md), and 0.624 $\mu_B$ on the denser mesh of the page
-about [magnons](magnons.md), against 0.61 $\mu_B$ measured. The two runs also
-differ in the functional and in the pseudopotential, so these two numbers do not
-say which of the three closes the distance. The orbital moment of nickel is
+the measured one. For nickel we get 0.728 $\mu_B$ on the page about
+[magnetism](magnetism.md), on a compressed cell with a coarse 4x4x4 mesh and a broad
+smearing, and 0.624 $\mu_B$ on the denser mesh of the page about
+[magnons](magnons.md), against 0.61 $\mu_B$ measured. A converged local-functional run
+gives about 0.6 $\mu_B$, so the larger number comes from the cell and the mesh, and
+not from the functional. The orbital moment of nickel is
 0.036 $\mu_B$ and the spin moment 0.625 $\mu_B$, so their ratio is 0.058, against
 a measured ratio of about 0.09. A local functional gives orbital moments that are
 too small ([Spin-orbit coupling](spin-orbit.md)).
