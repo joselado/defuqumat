@@ -7,3 +7,15 @@
 === pbe-kubler scf beta 0.1 03:47:34
 --- pbe-kubler scf rc=0 03:55:14
 === paw-uj force beta 0.3 03:55:36
+--- paw-uj force rc=0 03:57:23
+=== paw-uj stress beta 0.3 03:57:23
+--- paw-uj stress rc=0 04:00:48
+=== paw-uj ctl-wfcu,ctl-aug beta 0.3 04:00:48
+--- paw-uj ctl-wfcu,ctl-aug rc=0 04:11:12
+=== us-orthoj force beta 0.3 04:11:12
+--- us-orthoj force rc=0 04:15:53
+=== us-orthoj stress beta 0.3 04:15:53
+--- us-orthoj stress rc=0 04:19:50
+=== us-orthoj ctl-wfcu,ctl-aug beta 0.3 04:19:50
+--- us-orthoj ctl-wfcu,ctl-aug rc=0 04:30:20
+=== pbe-kubler force beta 0.1 04:30:20

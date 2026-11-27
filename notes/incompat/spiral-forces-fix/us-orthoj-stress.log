@@ -1,0 +1,28 @@
+[py1] waiting for the python lock (held by: 3651191 04:15:53 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb8b2136c5f6e76f notes/incompat/atomic-fsm-soc-harness/harness.py A16-20 free:it=80)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/notes/incompat/spiral-forces-verify/videntity.py:64: RuntimeWarning: this spin spiral's k-grid is (1, 1, 3) and is odd along z, where spiral_q = (0.0, 0.0, 0.3333333333333333) is nonzero. E(q + G) = E(q) is an exact identity and it needs a k-set invariant under a shift by G/2, which a Monkhorst-Pack grid has only when that dimension is even: measured on a hydrogen chain, the identity holds to 2e-9 Ry on 1x1x4 and fails by 2e-3 Ry on 1x1x3. A single q is still well defined; an E(q) scan on this grid is not comparable across the zone boundary, and a Heisenberg fit to it can be entirely the sampling
+  system = build_system(parse_pw_input(text))
+[us-tri-ortho-atomic+J] spiral_q (0.0, 0.0, 0.3333333333333333), q_cart (2pi/alat) [-0.04435282  0.0378007   0.39917542]
+[us-tri-ortho-atomic+J] SCF state read from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/fix-out/us-tri-ortho-atomic+J.npz
+[us-tri-ortho-atomic+J] max |m_transverse| = 4.372e-01, max |m_z| = 1.059e-06
+[us-tri-ortho-atomic+J] spiral resolved: noncollinear_gga 'kubler', lspinorb False, soc_scale 1.0, paw False, hubbard ('ortho-atomic', 'lda_plus_u_kind', 1)
+[us-tri-ortho-atomic+J] spiral top-band occupation 1.618e-37, t=13s
+[us-tri-ortho-atomic+J] supercell resolved: noncollinear_gga 'kubler', lspinorb False, soc_scale 1.0, paw False, hubbard ('ortho-atomic', 'lda_plus_u_kind', 1)
+[us-tri-ortho-atomic+J] supercell top-band occupation 1.098e-38, t=43s
+[us-tri-ortho-atomic+J] lowest 24 levels: max|supercell - folded spiral| = 8.882e-15 Ry
+[us-tri-ortho-atomic+J] becsum: measured - turned(sense -1) = 9.716e-09
+[us-tri-ortho-atomic+J]   per channel [9.72e-09 3.74e-09 5.20e-09 4.05e-09]; largest at (channel, atom, i, j) = (np.int64(0), np.int64(8), np.int64(0), np.int64(0)), of 2.004e+00 in that channel
+[us-tri-ortho-atomic+J] becsum: measured - turned(sense +1) = 1.304e+00
+[us-tri-ortho-atomic+J] ns: measured - turned(sense -1) = 2.733e-11
+[us-tri-ortho-atomic+J] ns: measured - turned(sense +1) = 6.958e-01
+[us-tri-ortho-atomic+J] spiral stress
+[[-6.36381236e-04  4.47771885e-05 -6.33439649e-06]
+ [ 4.47771885e-05 -6.15488757e-04 -2.33207104e-05]
+ [-6.33439649e-06 -2.33207104e-05 -7.58606055e-04]]
+[us-tri-ortho-atomic+J] supercell stress
+[[-6.36381667e-04  4.47771681e-05 -6.33440368e-06]
+ [ 4.47771681e-05 -6.15489214e-04 -2.33207278e-05]
+ [-6.33440368e-06 -2.33207278e-05 -7.58606504e-04]]
+[us-tri-ortho-atomic+J] stress: max|supercell - spiral| = 4.571e-10 on max|spiral| = 7.586e-04
+t=125s
+[us-tri-ortho-atomic+J] done t=127s
