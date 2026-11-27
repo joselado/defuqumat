@@ -1,0 +1,15 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=4s] E_F -0.286490 Ry, nbnd 8, occupation of band nbnd+1 at most 2.1e-15
+[t=4s] moment per spatial orbital, all states: [[0.207235, 0.029911, 0.0], [0.207181, -0.029933, 0.0]]
+[t=4s] lowest nbnd against all: 0.00e+00
+[t=4s] N =    64 none    : |M - M_exact| 1.61e-04, largest angle 3.86e-02 deg
+[t=4s] N =    64 jackson : |M - M_exact| 1.97e-02, largest angle 4.19e+00 deg
+[t=4s] N =   128 none    : |M - M_exact| 1.55e-08, largest angle 1.48e-06 deg
+[t=4s] N =   128 jackson : |M - M_exact| 9.56e-03, largest angle 1.67e+00 deg
+[t=4s] N =   256 none    : |M - M_exact| 3.50e-16, largest angle 1.21e-06 deg
+[t=4s] N =   256 jackson : |M - M_exact| 3.01e-03, largest angle 5.03e-01 deg
+[t=5s] N =   512 none    : |M - M_exact| 3.81e-15, largest angle 1.21e-06 deg
+[t=5s] N =   512 jackson : |M - M_exact| 8.25e-04, largest angle 1.36e-01 deg
+[t=5s] N =  1024 none    : |M - M_exact| 9.88e-15, largest angle 1.21e-06 deg
+[t=5s] N =  1024 jackson : |M - M_exact| 2.14e-04, largest angle 3.50e-02 deg
+[t=5s] DONE

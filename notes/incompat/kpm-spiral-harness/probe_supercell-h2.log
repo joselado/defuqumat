@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=7s] h2 spiral nk 4 live [208 212 216 212] supercell nk 1 live [848] weights [0.25, 0.25, 0.25, 0.25] [1.0] nkb 0 0
+[t=9s] interval [-0.7697, 5.9384]
+[t=20s] S1 DOS exact: 4.0 sum_k w Tr vs Tr_K: 1.93e-11 of mu_0 848.0
+[t=42s] S2 supercell exact conductivity moments (22s), max |mu| 4.149e+03, norms <= 1.000000
+[t=49s] S2 spiral, doubled list k+q/2, k-q/2: zz 1.25e-10, xx 4.87e-11, xz 1.46e-12 of max |mu_zz| 4.014e+03, |mu_xx| 4.149e+03
+[t=54s] S2 spiral, arm: both halves at k: zz 7.74e+01, xx 4.87e-11, xz 2.40e-02 of max |mu_zz| 4.014e+03, |mu_xx| 4.149e+03
+[t=60s] S2 spiral, arm: halves exchanged: zz 3.10e+02, xx 4.87e-11, xz 4.80e-02 of max |mu_zz| 4.014e+03, |mu_xx| 4.149e+03
+[t=62s] L LDOS moments, rows ik and nk + ik, k +- q/2: 6.15e-16 of mu_0 5.0332e-01
+[t=62s] L LDOS moments, rows ik and nk + ik, k on both (phase only): 6.02e-16 of mu_0 5.0332e-01
+[t=62s] L LDOS moments, arm: both halves on the up rows: 1.15e-02 of mu_0 5.0332e-01
+[t=62s] DONE

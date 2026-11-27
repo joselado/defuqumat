@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=1s] zero spiral: True plain spiral: False
+[t=2s] starting densities differ by 0.00e+00
+[t=3s] live masks equal: True
+[t=8s] q = 0 vs plain, stochastic DOS samples (plain): 0.00e+00 of 210.5
+[t=13s] q = 0 vs plain, stochastic DOS samples (variate): 0.00e+00 of 211.0
+[t=16s] q = 0 vs plain, PDOS moments: 0.00e+00
+[t=16s] DONE

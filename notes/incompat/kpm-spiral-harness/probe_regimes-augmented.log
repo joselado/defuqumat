@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=6s] ultrasoft raised NotImplementedError this KPM trace is implemented for norm-conserving pseudopotentials only: with an ultrasoft or PAW dataset the states solve H x = e S x, so the polynomial must be in S^-1 H, and the moments of H alone give another spectrum. The total and projected density of st
+[t=6s] ultrasoft max |qq_so[0,1]| 0.0e+00, |qq_so[0,0] - qq_so[1,1]| 0.0e+00
+[t=12s] paw raised NotImplementedError this KPM trace is implemented for norm-conserving pseudopotentials only: with an ultrasoft or PAW dataset the states solve H x = e S x, so the polynomial must be in S^-1 H, and the moments of H alone give another spectrum. The total and projected density of st
+[t=12s] paw max |qq_so[0,1]| 0.0e+00, |qq_so[0,0] - qq_so[1,1]| 0.0e+00
+[t=12s] DONE
