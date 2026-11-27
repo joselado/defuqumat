@@ -2839,8 +2839,23 @@ def _refuse_feedback_spin_orbit(constraint: str, fsm_update: str) -> None:
       susceptibility as diagonal. Spin-orbit coupling ties the moment to the
       lattice, so a push along x moves the moment along z as well. What is
       missing is a secant with the full 3x3 ``dm_a/dB_b``.
-    * ``'atomic fsm'`` and ``'atomic fsm direction'`` run the same rules per
-      atom and were not measured under spin-orbit coupling at all.
+    * ``'atomic fsm direction'`` with ``fsm_update = 'elk'`` is **admitted**:
+      the same fixed gain per atom, with the error orthogonalised against each
+      target. Measured on two Fe atoms in the simple cubic cell of bcc Fe
+      (``celldm(1) = 5.217``, the same dataset and mesh, ``nosym``, ``noinv``),
+      targets canted by 45 degrees in a plane that is not a mirror
+      (``notes/incompat/atomic-fsm-soc.md``): the per-atom fields held fixed
+      as a ``LOCAL_MAGNETIC_FIELDS`` card from the converged state are
+      self-consistent at the first iteration (``dr2`` 1.06e-10) and end 3.8e-9
+      Ry from the feedback total, inside that run's own scatter of 2e-6 Ry
+      (``becsum``, outside ``dr2``). The coupling changes each field by 1.7e-5
+      Ry, and the ``soc_scale = 0`` fields held the same way start at 4.1e-9.
+      On ``celldm(1) = 5.42`` the free SOC run itself does not converge with
+      the adaptive mixer, so that cell says nothing about the controller.
+    * ``'atomic fsm'`` with ``fsm_update = 'elk'``: see the record.
+    * The per-atom secant (the non-``'elk'`` branch of ``_atomic_step``) is
+      diagonal in atom and component, and was not measured under the
+      coupling: refused for both per-atom schemes.
     """
     from defuqumat.scf.fields import FEEDBACK, FEEDBACK_ATOMIC
 
