@@ -127,6 +127,11 @@ if len(atoms) == 2:
             for c in channels if c.atom == atoms[0]]
     print(f"closed grid: max|q_A(m_j) - q_B(-m_j)| = {max(cross):.2e}, "
           f"max|q_A(m_j) - q_B(m_j)| = {max(same):.2e}")
+    # sum_c m_j q_c over an atom's columns: the projected <J_z>, the moment's proxy.
+    mj = np.array([c.mj for c in channels])
+    for atom in atoms:
+        mine = np.array([c.atom == atom for c in channels])
+        print(f"closed grid: projected <J_z> on atom {atom} = {(mj * q_closed)[mine].sum():+.4f}")
 for name, p in rules.items():
     q = charges(p, wedge["wg"])
     print(f"  {name:9s} max|q_wedge - q_closed| = {np.abs(q - q_closed).max():.2e}")
