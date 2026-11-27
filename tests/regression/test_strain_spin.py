@@ -414,7 +414,7 @@ def test_the_elastic_constants_of_an_antiferromagnet_are_refused():
             _require_a_measured_spin_state(
                 calculation, np.stack([half + staggered, half - staggered]), stop)
     # The floor, alone when the stop is not known and below sqrt(conv_thr) = 1e-9.
-    assert magnetization_tolerance(None) == MAGNETIZATION_TOLERANCE == 1e-8
+    assert magnetization_tolerance(None) == MAGNETIZATION_TOLERANCE
     for stop in (None, 1e-18):
         _require_a_measured_spin_state(calculation, channels(0.99e-8), stop)
         with pytest.raises(NotImplementedError, match="the floor 1e-08"):
