@@ -1,0 +1,105 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+######## Si.pz-n-rrkjus_psl.0.1.UPF: has_overlap True, nk 8, npwx 190, sum w 2.000
+
+== kind 'ortho-atomic': Gram of chi = atomic_orbitals(...), max deviation from 1 over k:
+   chi^H S^-1 chi: 1.03e-14   chi^H chi: 7.46e-02   chi^H S chi: 1.06e-01
+   |chi - S phi_mine|: 2.67e-15   |chi - phi_mine|: 7.70e-02   (phi_mine = raw atomic wfc times O^(-1/2), my own)
+   atomic_projections (the projwfc route) on the dense eigenvectors, lowest 169 states: against |<chi|x>|^2 3.33e-16; against |<chi|S|x>|^2 8.98e-02
+   shipped get_kpm_pdos mu_0 per orbital: [1.798023 1.849263 1.849263 1.849263 1.798023 1.849263 1.849263 1.849263]
+   dense total weight, |<chi|x>|^2:   [2. 2. 2. 2. 2. 2. 2. 2.]
+   dense total weight, |<chi|S|x>|^2: [1.798023 1.849263 1.849263 1.849263 1.798023 1.849263 1.849263 1.849263]
+   shipped moments (N=30) against dense |<chi|x>|^2: 1.273e-01; against dense |<chi|S|x>|^2: 8.424e-15
+   corrected start S^(-1/2) chi: mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]
+   its moments against dense |<chi|x>|^2: 1.010e-14; against dense |<chi|S|x>|^2: 1.273e-01
+   kernel-free Loewdin charges (4 occupied bands, weights sum to 2), per orbital:
+     |<chi|x>|^2   [1.038962 0.974666 0.974666 0.974666 1.038962 0.974666 0.974666 0.974666]  total 7.92592
+     |<chi|S|x>|^2 [0.930873 0.919328 0.919328 0.919328 0.930873 0.919328 0.919328 0.919328]  total 7.37771
+     ratio         [0.895964 0.943223 0.943223 0.943223 0.895964 0.943223 0.943223 0.943223]
+   gap of the dense spectrum on this grid: 0.0286 Ry, mid-gap 0.4977
+   broadening 0.005 (N = 2698): shipped charges_at(mid-gap) total 7.37890, max per-orbital miss from Loewdin 1.08e-01 (from the <chi|S|x> sum 5.56e-04); corrected start total 7.92716, max miss 6.20e-04
+   broadening 0.0025 (N = 5394): shipped charges_at(mid-gap) total 7.37781, max per-orbital miss from Loewdin 1.08e-01 (from the <chi|S|x> sum 4.71e-05); corrected start total 7.92602, max miss 5.26e-05
+
+== kind 'atomic': Gram of chi = atomic_orbitals(...), max deviation from 1 over k:
+   chi^H S^-1 chi: 1.24e+00   chi^H chi: 1.21e+00   chi^H S chi: 1.20e+00
+   |chi - S phi_mine|: 1.33e-15   |chi - phi_mine|: 8.19e-02   (phi_mine = raw atomic wfc)
+   atomic_projections (the projwfc route) on the dense eigenvectors, lowest 169 states: against |<chi|x>|^2 4.44e-16; against |<chi|S|x>|^2 8.85e-02
+   shipped get_kpm_pdos mu_0 per orbital: [1.857532 1.85452  1.85452  1.85452  1.857532 1.85452  1.85452  1.85452 ]
+   dense total weight, |<chi|x>|^2:   [1.994446 1.952222 1.952222 1.952222 1.994446 1.952222 1.952222 1.952222]
+   dense total weight, |<chi|S|x>|^2: [1.857532 1.85452  1.85452  1.85452  1.857532 1.85452  1.85452  1.85452 ]
+   shipped moments (N=30) against dense |<chi|x>|^2: 9.235e-02; against dense |<chi|S|x>|^2: 1.397e-14
+   corrected start S^(-1/2) chi: mu_0 [1.994446 1.952222 1.952222 1.952222 1.994446 1.952222 1.952222 1.952222]
+   its moments against dense |<chi|x>|^2: 1.322e-14; against dense |<chi|S|x>|^2: 9.235e-02
+   kernel-free Loewdin charges (4 occupied bands, weights sum to 2), per orbital:
+     |<chi|x>|^2   [1.826508 1.57849  1.57849  1.57849  1.826508 1.57849  1.57849  1.57849 ]  total 13.12396
+     |<chi|S|x>|^2 [1.678199 1.49076  1.49076  1.49076  1.678199 1.49076  1.49076  1.49076 ]  total 12.30096
+     ratio         [0.918802 0.944421 0.944421 0.944421 0.918802 0.944421 0.944421 0.944421]
+(68.9 s)
+
+######## Si.pz-n-kjpaw_psl.0.1.UPF: has_overlap True, nk 8, npwx 190, sum w 2.000
+
+== kind 'ortho-atomic': Gram of chi = atomic_orbitals(...), max deviation from 1 over k:
+   chi^H S^-1 chi: 1.42e-14   chi^H chi: 7.46e-02   chi^H S chi: 1.06e-01
+   |chi - S phi_mine|: 1.40e-15   |chi - phi_mine|: 7.70e-02   (phi_mine = raw atomic wfc times O^(-1/2), my own)
+   atomic_projections (the projwfc route) on the dense eigenvectors, lowest 169 states: against |<chi|x>|^2 2.78e-16; against |<chi|S|x>|^2 8.97e-02
+   shipped get_kpm_pdos mu_0 per orbital: [1.798025 1.849268 1.849268 1.849268 1.798025 1.849268 1.849268 1.849268]
+   dense total weight, |<chi|x>|^2:   [2. 2. 2. 2. 2. 2. 2. 2.]
+   dense total weight, |<chi|S|x>|^2: [1.798025 1.849268 1.849268 1.849268 1.798025 1.849268 1.849268 1.849268]
+   shipped moments (N=30) against dense |<chi|x>|^2: 1.273e-01; against dense |<chi|S|x>|^2: 6.745e-15
+   corrected start S^(-1/2) chi: mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]
+   its moments against dense |<chi|x>|^2: 7.327e-15; against dense |<chi|S|x>|^2: 1.273e-01
+   kernel-free Loewdin charges (4 occupied bands, weights sum to 2), per orbital:
+     |<chi|x>|^2   [1.039054 0.974632 0.974632 0.974632 1.039054 0.974632 0.974632 0.974632]  total 7.92590
+     |<chi|S|x>|^2 [0.931022 0.919333 0.919333 0.919333 0.931022 0.919333 0.919333 0.919333]  total 7.37804
+     ratio         [0.896028 0.943261 0.943261 0.943261 0.896028 0.943261 0.943261 0.943261]
+   gap of the dense spectrum on this grid: 0.0285 Ry, mid-gap 0.4978
+   broadening 0.005 (N = 2700): shipped charges_at(mid-gap) total 7.37923, max per-orbital miss from Loewdin 1.07e-01 (from the <chi|S|x> sum 5.58e-04); corrected start total 7.92715, max miss 6.22e-04
+   broadening 0.0025 (N = 5398): shipped charges_at(mid-gap) total 7.37814, max per-orbital miss from Loewdin 1.08e-01 (from the <chi|S|x> sum 4.73e-05); corrected start total 7.92601, max miss 5.27e-05
+
+== kind 'atomic': Gram of chi = atomic_orbitals(...), max deviation from 1 over k:
+   chi^H S^-1 chi: 1.24e+00   chi^H chi: 1.21e+00   chi^H S chi: 1.20e+00
+   |chi - S phi_mine|: 1.11e-15   |chi - phi_mine|: 8.19e-02   (phi_mine = raw atomic wfc)
+   atomic_projections (the projwfc route) on the dense eigenvectors, lowest 169 states: against |<chi|x>|^2 3.33e-16; against |<chi|S|x>|^2 8.85e-02
+   shipped get_kpm_pdos mu_0 per orbital: [1.857535 1.854525 1.854525 1.854525 1.857535 1.854525 1.854525 1.854525]
+   dense total weight, |<chi|x>|^2:   [1.994446 1.952222 1.952222 1.952222 1.994446 1.952222 1.952222 1.952222]
+   dense total weight, |<chi|S|x>|^2: [1.857535 1.854525 1.854525 1.854525 1.857535 1.854525 1.854525 1.854525]
+   shipped moments (N=30) against dense |<chi|x>|^2: 9.235e-02; against dense |<chi|S|x>|^2: 9.641e-15
+   corrected start S^(-1/2) chi: mu_0 [1.994446 1.952222 1.952222 1.952222 1.994446 1.952222 1.952222 1.952222]
+   its moments against dense |<chi|x>|^2: 1.119e-14; against dense |<chi|S|x>|^2: 9.235e-02
+   kernel-free Loewdin charges (4 occupied bands, weights sum to 2), per orbital:
+     |<chi|x>|^2   [1.826551 1.578446 1.578446 1.578446 1.826551 1.578446 1.578446 1.578446]  total 13.12378
+     |<chi|S|x>|^2 [1.678324 1.490774 1.490774 1.490774 1.678324 1.490774 1.490774 1.490774]  total 12.30129
+     ratio         [0.918849 0.944457 0.944457 0.944457 0.918849 0.944457 0.944457 0.944457]
+(134.8 s)
+
+######## Si.pz-vbc.UPF: has_overlap False, nk 8, npwx 190, sum w 2.000
+
+== kind 'ortho-atomic': Gram of chi = atomic_orbitals(...), max deviation from 1 over k:
+   chi^H S^-1 chi: 6.66e-15   chi^H chi: 6.66e-15   chi^H S chi: 6.66e-15
+   |chi - S phi_mine|: 1.44e-15   |chi - phi_mine|: 1.44e-15   (phi_mine = raw atomic wfc times O^(-1/2), my own)
+   atomic_projections (the projwfc route) on the dense eigenvectors, lowest 169 states: against |<chi|x>|^2 2.78e-16; against |<chi|S|x>|^2 2.78e-16
+   shipped get_kpm_pdos mu_0 per orbital: [2. 2. 2. 2. 2. 2. 2. 2.]
+   dense total weight, |<chi|x>|^2:   [2. 2. 2. 2. 2. 2. 2. 2.]
+   dense total weight, |<chi|S|x>|^2: [2. 2. 2. 2. 2. 2. 2. 2.]
+   shipped moments (N=30) against dense |<chi|x>|^2: 4.663e-15; against dense |<chi|S|x>|^2: 4.663e-15
+   kernel-free Loewdin charges (4 occupied bands, weights sum to 2), per orbital:
+     |<chi|x>|^2   [1.007588 0.98495  0.98495  0.98495  1.007588 0.98495  0.98495  0.98495 ]  total 7.92488
+     |<chi|S|x>|^2 [1.007588 0.98495  0.98495  0.98495  1.007588 0.98495  0.98495  0.98495 ]  total 7.92488
+     ratio         [1. 1. 1. 1. 1. 1. 1. 1.]
+   gap of the dense spectrum on this grid: 0.0334 Ry, mid-gap 0.5011
+   broadening 0.005 (N = 2626): shipped charges_at(mid-gap) total 7.92564, max per-orbital miss from Loewdin 3.81e-04 (from the <chi|S|x> sum 3.81e-04)
+   broadening 0.0025 (N = 5248): shipped charges_at(mid-gap) total 7.92496, max per-orbital miss from Loewdin 4.29e-05 (from the <chi|S|x> sum 4.29e-05)
+
+== kind 'atomic': Gram of chi = atomic_orbitals(...), max deviation from 1 over k:
+   chi^H S^-1 chi: 1.29e+00   chi^H chi: 1.29e+00   chi^H S chi: 1.29e+00
+   |chi - S phi_mine|: 0.00e+00   |chi - phi_mine|: 0.00e+00   (phi_mine = raw atomic wfc)
+   atomic_projections (the projwfc route) on the dense eigenvectors, lowest 169 states: against |<chi|x>|^2 3.33e-16; against |<chi|S|x>|^2 3.33e-16
+   shipped get_kpm_pdos mu_0 per orbital: [1.999263 1.97208  1.97208  1.97208  1.999263 1.97208  1.97208  1.97208 ]
+   dense total weight, |<chi|x>|^2:   [1.999263 1.97208  1.97208  1.97208  1.999263 1.97208  1.97208  1.97208 ]
+   dense total weight, |<chi|S|x>|^2: [1.999263 1.97208  1.97208  1.97208  1.999263 1.97208  1.97208  1.97208 ]
+   shipped moments (N=30) against dense |<chi|x>|^2: 8.219e-15; against dense |<chi|S|x>|^2: 8.219e-15
+   kernel-free Loewdin charges (4 occupied bands, weights sum to 2), per orbital:
+     |<chi|x>|^2   [1.836249 1.619645 1.619645 1.619645 1.836249 1.619645 1.619645 1.619645]  total 13.39037
+     |<chi|S|x>|^2 [1.836249 1.619645 1.619645 1.619645 1.836249 1.619645 1.619645 1.619645]  total 13.39037
+     ratio         [1. 1. 1. 1. 1. 1. 1. 1.]
+(163.5 s)

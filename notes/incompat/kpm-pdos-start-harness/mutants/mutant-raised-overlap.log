@@ -1,0 +1,407 @@
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+[p204_mutant] applied 'raised'
+..FF..                                                                   [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=3.72628e-12
+    
+    Mismatched elements: 507 / 570 (88.9%)
+    First 5 mismatches are at indices:
+     [0, 0]: (-0.8195643835969306+1.0115271140733422j) (ACTUAL), (-1.7588015392773246+0.33433211616369846j) (DESIRED)
+     [0, 1]: (-0.44348186608084456-0.1802787826417115j) (ACTUAL), (-1.3919603008652432-0.26055645175170006j) (DESIRED)
+     [0, 2]: (-0.697283870502051+0.6745030926785425j) (ACTUAL), (-0.9712125964025782+0.2679024104425476j) (DESIRED)
+     [0, 3]: (0.37211751058592657+1.0462066033057977j) (ACTUAL), (0.05440079048703553+0.610272944159277j) (DESIRED)
+     [0, 4]: (-0.16955370171161804+0.307791718003409j) (ACTUAL), (-0.4318732749568964-0.248833737539359j) (DESIRED)
+    Max absolute difference among violations: 1.1579117
+    Max relative difference among violations: 3.9068056
+     ACTUAL: array([[-8.195644e-01+1.011527e+00j, -4.434819e-01-1.802788e-01j,
+            -6.972839e-01+6.745031e-01j,  3.721175e-01+1.046207e+00j,
+            -1.695537e-01+3.077917e-01j,  3.876616e-01-5.753480e-02j,...
+     DESIRED: array([[-1.758802e+00+3.343321e-01j, -1.391960e+00-2.605565e-01j,
+            -9.712126e-01+2.679024e-01j,  5.440079e-02+6.102729e-01j,
+            -4.318733e-01-2.488337e-01j, -5.173792e-01-1.047346e-01j,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_overlap.py:104: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=3.72628e-12
+    
+    Mismatched elements: 507 / 570 (88.9%)
+    First 5 mismatches are at indices:
+     [0, 0]: (-0.819549251443844+1.0115377292712942j) (ACTUAL), (-1.7588367019572013+0.3343094853383005j) (DESIRED)
+     [0, 1]: (-0.4434793962707165-0.18027860227602177j) (ACTUAL), (-1.3919674523735548-0.26055551459197124j) (DESIRED)
+     [0, 2]: (-0.697282663643728+0.6745021671547223j) (ACTUAL), (-0.9712165219041751+0.267901658107928j) (DESIRED)
+     [0, 3]: (0.37212019081527914+1.0462084757316423j) (ACTUAL), (0.05439531457276403+0.6102692338660315j) (DESIRED)
+     [0, 4]: (-0.16955254137258535+0.30779596708475143j) (ACTUAL), (-0.4318771097612898-0.24884017375798118j) (DESIRED)
+    Max absolute difference among violations: 1.15797194
+    Max relative difference among violations: 3.90703182
+     ACTUAL: array([[-8.195493e-01+1.011538e+00j, -4.434794e-01-1.802786e-01j,
+            -6.972827e-01+6.745022e-01j,  3.721202e-01+1.046208e+00j,
+            -1.695525e-01+3.077960e-01j,  3.876623e-01-5.753514e-02j,...
+     DESIRED: array([[-1.758837e+00+3.343095e-01j, -1.391967e+00-2.605555e-01j,
+            -9.712165e-01+2.679017e-01j,  5.439531e-02+6.102692e-01j,
+            -4.318771e-01-2.488402e-01j, -5.173845e-01-1.047330e-01j,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_overlap.py:104: AssertionError:
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+_____________________ test_a_second_setup_compiles_nothing _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing _overlap_setup for jit in 0.058077335 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(_overlap_setup) with global shapes and types (ShapedArray(bool[3,190]), ShapedArray(float64[16,16]), ShapedArray(float64[3,190,8]), ShapedArray(float64[3,190,3]), ShapedArray(bool[3,190]), ShapedArray(int64[16]), ShapedArray(complex128[8]), ShapedArray(float64[2,3])). Argument mapping: (UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(_overlap_setup) in 0.041536093 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: d4970fd4858f3a1d7068d64690c481062f7ed329d8737e6b63d4c58aea1bc1e5
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: d4970fd4858f3a1d7068d64690c481062f7ed329d8737e6b63d4c58aea1bc1e5
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 1a4ca9720913c5a8a37e3d4d884631e10da8c2f8dca3200d2a5d5c9b1b2f7d8f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: e5334c4cfaf3abc29a4578642a3599cbb55cd74db3266644c073af74f5284ccc
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: e5334c4cfaf3abc29a4578642a3599cbb55cd74db3266644c073af74f5284ccc
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: 98ff34e99533e96c38c2e555f0409f4fa755aced751eb90fbf97f20ebc7650f5
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 783fe77cbdfa8aa6f344d76363be1ccb59273dbc2d2d206600265b96a3bdac97
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: f9680da465c7b6e49694cdedfd3451332d590e80ed703f1364f1846af8e71165
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit__overlap_setup-1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit__overlap_setup' with key 'jit__overlap_setup-1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(_overlap_setup) in 0.015412807 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing _fold for jit in 0.062785149 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(_fold) with global shapes and types (ShapedArray(float64[3,190]), ShapedArray(bool[3,190]), ShapedArray(int64[3,42]), ShapedArray(int64[3,190]), ShapedArray(float64[16,16,16]), ShapedArray(float64[16,16]), ShapedArray(complex128[3,190,16]), ShapedArray(complex128[3,16,16]), ShapedArray(complex128[3,16,16])). Argument mapping: (UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(_fold) in 0.192276001 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: ff9f10db2db6de760a6a005c408de2f4ae961f7bd3cc0bc65626d55e3de799d0
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: ff9f10db2db6de760a6a005c408de2f4ae961f7bd3cc0bc65626d55e3de799d0
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 8a7d90cd4614e354731a5d9acd6234d24f07079784b0beed9e52a46472226448
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 9756aa0f9985ade9a2286208e671d168fb35adc94e417584d7c190480ad13d8a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 9756aa0f9985ade9a2286208e671d168fb35adc94e417584d7c190480ad13d8a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: e393c0036e34e16c6f251800cd65605ee50a9f1445ef83615145e52e736e2acb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 647d4ec1637cedce25d0faf0e0f16a42c7d6601699a5d6fe216052a450e74ed0
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 04cf11e40bb3b7dd0726b92e4a15230f277e146b26836a38bd989378e88ad95e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit__fold-8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit__fold' with key 'jit__fold-8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(_fold) in 0.021138906 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing convert_element_type for jit in 0.000363350 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(convert_element_type) with global shapes and types (ShapedArray(int64[], weak_type=True),). Argument mapping: (UnspecifiedValue,).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(convert_element_type) in 0.007121325 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 22ae77e7da788cfc5f2aa977eaae5792ce244f54c485e0943c76f6826ab62cd7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 22ae77e7da788cfc5f2aa977eaae5792ce244f54c485e0943c76f6826ab62cd7
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: afbbd0a6f641c1bbf5abc205191703f89bed2c66a88120157c9f2f7e6ddda76d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 62d7137aff726b198dc84ae55073064014a8eb8ce04026df1dd92bb8f9fe164a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 62d7137aff726b198dc84ae55073064014a8eb8ce04026df1dd92bb8f9fe164a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: f4667e9189e6a57ff293f7a20d79606f7771578b3c8d9f5825d25d18733a954a
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: c7e434d00efa0ce695bd0326abffacf09c70d70998baeb0ac459d8bb98f3fc67
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 797a4f96efd8a893caadbc36402eb0c3046bf2137efad4d8507957d9e51cf2c9
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 3c5e52ebb9f39588a1961d5583de5c8268342db244ab45ff67e863eea7f5a7d2
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 3c5e52ebb9f39588a1961d5583de5c8268342db244ab45ff67e863eea7f5a7d2
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_convert_element_type-3c5e52ebb9f39588a1961d5583de5c8268342db244ab45ff67e863eea7f5a7d2'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_convert_element_type' with key 'jit_convert_element_type-3c5e52ebb9f39588a1961d5583de5c8268342db244ab45ff67e863eea7f5a7d2'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(convert_element_type) in 0.003395319 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing iota for jit in 0.000332594 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(iota) with global shapes and types (). Argument mapping: ().
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(iota) in 0.007313490 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 3faf0cec6e53a772f9c205bbb45e7f0ef13a918ec3e1d853a8bfd8c6744cb5ce
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 3faf0cec6e53a772f9c205bbb45e7f0ef13a918ec3e1d853a8bfd8c6744cb5ce
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 92f5cf1e90c54cc721353ded4cfc89ad8b557b1ac335c281a3591201ca9a682d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 30036add13da88d7d4440b97acb6011a336990c5f047c26c63ff9cc5ad6104c5
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 30036add13da88d7d4440b97acb6011a336990c5f047c26c63ff9cc5ad6104c5
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: f47747a6417e79de31ea4b4227877507bdb416aae448fe812f0b1562bce2444b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 964416821ca8bc9e3718ab1a2ee04e15dd0ab3a9a79ffb33d39cf20ad96f5555
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 2f0bc9dcf20c31fc4ff8d8511e11aa3994b301550df2a6f246da3b5596b4cffc
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 8d22f0ffa345d1d8ebabd96b2e93b438bbfe4728f14e642b0daaac1824c2f86e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 8d22f0ffa345d1d8ebabd96b2e93b438bbfe4728f14e642b0daaac1824c2f86e
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_iota-8d22f0ffa345d1d8ebabd96b2e93b438bbfe4728f14e642b0daaac1824c2f86e'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_iota' with key 'jit_iota-8d22f0ffa345d1d8ebabd96b2e93b438bbfe4728f14e642b0daaac1824c2f86e'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(iota) in 0.003801584 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing iota for jit in 0.000308752 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(iota) with global shapes and types (). Argument mapping: ().
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(iota) in 0.007515430 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: a656a0f7741cba9ce03fa6cda04a6a6c6f4733a8aa418b56fe1974901021222f
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: a656a0f7741cba9ce03fa6cda04a6a6c6f4733a8aa418b56fe1974901021222f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 9fd2110d3d5d31494abcad68f87ac68b35603fcc74ba7db7ecc98b600199aa1f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 8d14f750649eb1fa04038f345b48162c36b4a40d6d370989067e312fefe1a9d4
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 8d14f750649eb1fa04038f345b48162c36b4a40d6d370989067e312fefe1a9d4
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: f47747a6417e79de31ea4b4227877507bdb416aae448fe812f0b1562bce2444b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 5e64600f7d6929458dbe1edd6997a7bd1001e8dd78182d0191290971fa9e7636
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 841f679ccf6c097fa0301ee146c2e9a42208ac4c087b7818dc0ca458a1025c4d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 66fc8025ceca3926a0c51248af025a480b1df94846645730a9a554e13f259c3e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 66fc8025ceca3926a0c51248af025a480b1df94846645730a9a554e13f259c3e
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_iota-66fc8025ceca3926a0c51248af025a480b1df94846645730a9a554e13f259c3e'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_iota' with key 'jit_iota-66fc8025ceca3926a0c51248af025a480b1df94846645730a9a554e13f259c3e'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(iota) in 0.003738642 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(add) with global shapes and types (ShapedArray(int64[16,16]), ShapedArray(int64[], weak_type=True)). Argument mapping: (UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(add) in 0.007580996 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 94d54f5164dcb2aa76d85a48a72c9ab419ec6200a7d3c850f3d4425fb5490b4e
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 94d54f5164dcb2aa76d85a48a72c9ab419ec6200a7d3c850f3d4425fb5490b4e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: a2926e21f3dff18fa7887a4c75d68fd0c543369960fa37deee418fc416056e59
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 6d69a60f01c75f7a17d65bca6d8ee3ee26668783f63d8467c0c28b622b04f41e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 6d69a60f01c75f7a17d65bca6d8ee3ee26668783f63d8467c0c28b622b04f41e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: d5c1f492c2ae892ec45c197e4198d79a5ec48123ad0a1c327dd3ccb7017640bb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 51d7b644fcafb6cebf3482a710990e5ccdb2af0520b13d6babf96535d890ff40
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: eaa70281ae022dcc4b15a7497bd87a7eae4a03ff11683be98282e5becb2e4038
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 3177b14391f09e45abaef65b25943a0fc053b0c31a97a1410b2d89c717046430
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 3177b14391f09e45abaef65b25943a0fc053b0c31a97a1410b2d89c717046430
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_add-3177b14391f09e45abaef65b25943a0fc053b0c31a97a1410b2d89c717046430'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_add' with key 'jit_add-3177b14391f09e45abaef65b25943a0fc053b0c31a97a1410b2d89c717046430'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(add) in 0.003533602 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(equal) with global shapes and types (ShapedArray(int64[16,16]), ShapedArray(int64[16,16])). Argument mapping: (UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(equal) in 0.005928993 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: d074bf614c27a707791278883783d53f8b95f0794d8a1e6e06f331feeaf21802
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: d074bf614c27a707791278883783d53f8b95f0794d8a1e6e06f331feeaf21802
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: a1d0464bcadc2e4263aec9e18acf3d967d1dad3317d0ad9c41c089fefd282a84
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 023ae346b78ff495db78e21006f34588014838e6eaf95732759836b1e5cfca62
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 023ae346b78ff495db78e21006f34588014838e6eaf95732759836b1e5cfca62
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: d5c1f492c2ae892ec45c197e4198d79a5ec48123ad0a1c327dd3ccb7017640bb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 334cfe34dba62d68741fe726e67dbc6f91bfefc3e6f4c2be87a8d82b54ef7f98
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: d301dc6e9b3e5c0a234553c1794e4c27cde3925572a0e4700f17db86e322d126
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: d920ce0923a558037a499636f04beab12ba4c158e715982f144e865cdfc22625
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: d920ce0923a558037a499636f04beab12ba4c158e715982f144e865cdfc22625
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_equal-d920ce0923a558037a499636f04beab12ba4c158e715982f144e865cdfc22625'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_equal' with key 'jit_equal-d920ce0923a558037a499636f04beab12ba4c158e715982f144e865cdfc22625'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(equal) in 0.002811909 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing convert_element_type for jit in 0.000255823 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(convert_element_type) with global shapes and types (ShapedArray(bool[16,16]),). Argument mapping: (UnspecifiedValue,).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(convert_element_type) in 0.005593538 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 570d69dd13ceae4dcae8c78425c66f66d1e929b0b8842f1fb8a659e37a1a8492
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 570d69dd13ceae4dcae8c78425c66f66d1e929b0b8842f1fb8a659e37a1a8492
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 489bf788c07dc1a1300ab2bf856d4d238f41fa52bb159f789522a6e44c5b2a71
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 7204dfb8154efeb782a101068f3e14e5de82d7b0d74ccb4c732f1c6ec7b1b8f1
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 7204dfb8154efeb782a101068f3e14e5de82d7b0d74ccb4c732f1c6ec7b1b8f1
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: f4667e9189e6a57ff293f7a20d79606f7771578b3c8d9f5825d25d18733a954a
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 1c1d51bded46b1b91f2729b416cc5196844c613ad0b40fcb0194654b9947b8c9
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: b8a50ea59f0ebef6e2535d4b783b25fa9191a91f62cdd1316fddc647ed27eb07
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 85aeb9f4cfb722197c77b7f3e27e9da915115bcc05fe82d92dffa847937a3718
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 85aeb9f4cfb722197c77b7f3e27e9da915115bcc05fe82d92dffa847937a3718
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_convert_element_type-85aeb9f4cfb722197c77b7f3e27e9da915115bcc05fe82d92dffa847937a3718'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_convert_element_type' with key 'jit_convert_element_type-85aeb9f4cfb722197c77b7f3e27e9da915115bcc05fe82d92dffa847937a3718'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(convert_element_type) in 0.002660275 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing broadcast_in_dim for jit in 0.000414133 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(broadcast_in_dim) with global shapes and types (ShapedArray(complex128[16,16]),). Argument mapping: (UnspecifiedValue,).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(broadcast_in_dim) in 0.005590677 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 01fde1ed0ef9def8789fe27bd9ef7b530bae00e701195c34c769d5875504a289
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 01fde1ed0ef9def8789fe27bd9ef7b530bae00e701195c34c769d5875504a289
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: db59cb3bd8890341196a6393ed04abe6eca4e76e4cb45de32686f5594d88117d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 50b1188d4f9a70ecf3fb9d8b5e85bbd57d333d94d69e5b0ad570e59ef0a3a141
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 50b1188d4f9a70ecf3fb9d8b5e85bbd57d333d94d69e5b0ad570e59ef0a3a141
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: f4667e9189e6a57ff293f7a20d79606f7771578b3c8d9f5825d25d18733a954a
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: e56ab3accf8ba5b0287891d9eb4bb905aefac6cd850adaab20de27afb528c9b0
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: d2036b7855ec405e174f5d3a30ef79874c2a3cc6752bd7e23527153cff2d0d69
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: f40288083163fe7c9d2453f9f9abd8a998d0fdb99b0b562ec26eac62f5ba31bb
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: f40288083163fe7c9d2453f9f9abd8a998d0fdb99b0b562ec26eac62f5ba31bb
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_broadcast_in_dim-f40288083163fe7c9d2453f9f9abd8a998d0fdb99b0b562ec26eac62f5ba31bb'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_broadcast_in_dim' with key 'jit_broadcast_in_dim-f40288083163fe7c9d2453f9f9abd8a998d0fdb99b0b562ec26eac62f5ba31bb'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(broadcast_in_dim) in 0.002348423 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing add for jit in 0.000506401 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(add) with global shapes and types (ShapedArray(complex128[1,16,16]), ShapedArray(complex128[3,16,16])). Argument mapping: (UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(add) in 0.005568027 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 3c87a60bb6a4989cc212d0e262c83aace36d1b70e5f74ceee30d87e4e16d7e22
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 3c87a60bb6a4989cc212d0e262c83aace36d1b70e5f74ceee30d87e4e16d7e22
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: a3be05f5b5882f40d441b93c745b92c331e2993b5cc94cd5ccd049b9aa554f7a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 381a63ad002bae3834a197777a1bd586941ede0421f6972c60e9645ff0bdb71b
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 381a63ad002bae3834a197777a1bd586941ede0421f6972c60e9645ff0bdb71b
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: d5c1f492c2ae892ec45c197e4198d79a5ec48123ad0a1c327dd3ccb7017640bb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 762d1710b52b6f56a55afe8304a57a01ceec4e7145e1ef3741a758b3b9f9a9ca
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 6c85645694a2dc1b1ce1e3b2fb110ff06f1004a71ba3b962d041fe8040e51202
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 1a896078b0764010cfa5da04316dc55a5b05558110f4587f3d32bdf5a6509a5f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 1a896078b0764010cfa5da04316dc55a5b05558110f4587f3d32bdf5a6509a5f
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_add-1a896078b0764010cfa5da04316dc55a5b05558110f4587f3d32bdf5a6509a5f'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_add' with key 'jit_add-1a896078b0764010cfa5da04316dc55a5b05558110f4587f3d32bdf5a6509a5f'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(add) in 0.002913952 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing inv for jit in 0.040652037 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(inv) with global shapes and types (ShapedArray(complex128[3,16,16]),). Argument mapping: (UnspecifiedValue,).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(inv) in 0.050125122 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 92ec612919726c712cdd5d91baae4ef4cb1d368c2433c7c05b51ce675118b118
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 92ec612919726c712cdd5d91baae4ef4cb1d368c2433c7c05b51ce675118b118
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: c880096ac58248f3f873ab9d5d4773b0c5e79a1b15537feb1c90cbbabc1f3547
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 0741c2c08179d603de7ab599ccf8c4b2e07fdfa7b71c8e20e4602df84826801e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 0741c2c08179d603de7ab599ccf8c4b2e07fdfa7b71c8e20e4602df84826801e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: 43b2ae9de394916dc2e134b0fefe47a69769e10ad091d79ffba1cffdf636a892
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 3cd37bb536377e74604e13c850335bfdb4d60f7f28a0e784d194cadbb15071bb
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 967b745ed04a033532a407933a19060b3affb8f5128277da4d23ba380b34456b
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 5f2f069aea53803a2d62122729ea24efdacec3651bc1dae3939f9c85e21739ec
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 5f2f069aea53803a2d62122729ea24efdacec3651bc1dae3939f9c85e21739ec
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_inv-5f2f069aea53803a2d62122729ea24efdacec3651bc1dae3939f9c85e21739ec'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_inv' with key 'jit_inv-5f2f069aea53803a2d62122729ea24efdacec3651bc1dae3939f9c85e21739ec'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(inv) in 0.015328884 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing subtract for jit in 0.000766516 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(subtract) with global shapes and types (ShapedArray(complex128[3,16,16]), ShapedArray(complex128[1,16,16])). Argument mapping: (UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(subtract) in 0.008506298 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: 0dfdd7f90635eb2a29448a53935e377a05bd059cd5989758c30d148467482599
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: 0dfdd7f90635eb2a29448a53935e377a05bd059cd5989758c30d148467482599
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 293a2b79d76dc13dab65dde328e6fb064c72ef4d3b88b79bf549ca7821b299ce
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: c50ff43e781358666cfa0784c0cb759126db668a6db0c3445568e0d29285ffd8
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: c50ff43e781358666cfa0784c0cb759126db668a6db0c3445568e0d29285ffd8
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: d5c1f492c2ae892ec45c197e4198d79a5ec48123ad0a1c327dd3ccb7017640bb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 1bd40afc05222d937a9ec5713c8ae0df947d94780c9b8465d95cba8cd5908054
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 96407b2b83a01358346e42790cc0b69480086a31fa5b332b163f8b2f830882f6
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: f4b0890f401419989ce77a1f9b8865200f51c08fcd2282e3314b44184739f392
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: f4b0890f401419989ce77a1f9b8865200f51c08fcd2282e3314b44184739f392
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_subtract-f4b0890f401419989ce77a1f9b8865200f51c08fcd2282e3314b44184739f392'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_subtract' with key 'jit_subtract-f4b0890f401419989ce77a1f9b8865200f51c08fcd2282e3314b44184739f392'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(subtract) in 0.004565716 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing _half_inverse_block for jit in 0.019072056 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(_half_inverse_block) with global shapes and types (ShapedArray(complex128[3,190,16]), ShapedArray(complex128[3,16,16]), ShapedArray(complex128[3,3,190]), ShapedArray(bool[3,190])). Argument mapping: (UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(_half_inverse_block) in 0.014534712 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: f3b27bc1342f148060a649fc85777d0c9a751cbc3e659f450c507c930a2db8fb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: f3b27bc1342f148060a649fc85777d0c9a751cbc3e659f450c507c930a2db8fb
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 8a3247c61f207996239467a1ee9525bf594a234dae51eb4a3c832a0dcc234079
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 5359119064c9448b8551da9650f09bca04facc0d7c059ac5ded492b81a1f1891
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 5359119064c9448b8551da9650f09bca04facc0d7c059ac5ded492b81a1f1891
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: 2769090527f9bcf87ddab33ca2f6c49a18ad6f57cad534c5c7bac4af5500c274
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 0d3f7dce04e6c4378dc8978430034e6f48d166e85874dc04ff2b32353b2f3a83
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 9c30a75a3501c06822d6b1c652c714adbf2840475499dcd810c0a3a9e162c8e9
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 017b17de4ff4eca4d47014c8b5b193dfb458e97986c60323f83550a7c6e5ec34
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 017b17de4ff4eca4d47014c8b5b193dfb458e97986c60323f83550a7c6e5ec34
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit__half_inverse_block-017b17de4ff4eca4d47014c8b5b193dfb458e97986c60323f83550a7c6e5ec34'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit__half_inverse_block' with key 'jit__half_inverse_block-017b17de4ff4eca4d47014c8b5b193dfb458e97986c60323f83550a7c6e5ec34'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(_half_inverse_block) in 0.005796671 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing add for jit in 0.000891685 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(add) with global shapes and types (ShapedArray(complex128[3,3,190]), ShapedArray(float64[], weak_type=True)). Argument mapping: (UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(add) in 0.008653164 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: f4ab3e98973c41bb48bd19603deba7ba552d4270fe178a148b5fae4f72db1af4
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: f4ab3e98973c41bb48bd19603deba7ba552d4270fe178a148b5fae4f72db1af4
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 2d2bdc0be59eb340e838f5fd7870a763e0d3c79e09056739593e238186025836
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 0eeab054aa517ba425725eefd99043bac8f5de3a3cf5c3f1fe855818084a5e2d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 0eeab054aa517ba425725eefd99043bac8f5de3a3cf5c3f1fe855818084a5e2d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: d5c1f492c2ae892ec45c197e4198d79a5ec48123ad0a1c327dd3ccb7017640bb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 0b418c29b2fcf8f86c64882d09dcf601c5b9b8e3594dc9edf540421842312405
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 66ed957023b462b3cbd4c3a826a714497ddd502a881a5a45a432e3221cee853d
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: bb6df251949daa41e27718b4a36b1ffe257aa49da2f2b6b0eb9e16eca982b907
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: bb6df251949daa41e27718b4a36b1ffe257aa49da2f2b6b0eb9e16eca982b907
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit_add-bb6df251949daa41e27718b4a36b1ffe257aa49da2f2b6b0eb9e16eca982b907'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit_add' with key 'jit_add-bb6df251949daa41e27718b4a36b1ffe257aa49da2f2b6b0eb9e16eca982b907'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(add) in 0.005774736 sec
+=========================== short test summary info ============================
+PASSED tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[ultrasoft]
+PASSED tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[paw]
+PASSED tests/unit/test_kpm_overlap.py::test_a_second_setup_compiles_nothing
+PASSED tests/unit/test_kpm_overlap.py::test_the_two_spin_channels_share_one_overlap_factor
+FAILED tests/unit/test_kpm_overlap.py::test_the_start_vectors_take_the_stored_half_inverse[ultrasoft]
+FAILED tests/unit/test_kpm_overlap.py::test_the_start_vectors_take_the_stored_half_inverse[paw]
+2 failed, 4 passed, 1 warning in 28.34s

@@ -543,9 +543,13 @@ matrix in that space, built once per k-point. You call `calc.get_kpm_dos()` as b
 the 64-atom cell with a PAW dataset, the bands and the DOS take 71 s, and KPM with the
 orbitals and one random vector takes 48 s with an error of 0.25 per cent. Each application
 of the Hamiltonian costs more than with a norm-conserving dataset, because $S^{-1/2}$ is
-applied on both sides and PAW has many projectors. `calc.get_kpm_pdos()` works too, with
-the orbitals multiplied by $S^{1/2}$, so its projections are the ones of `projwfc.x`,
-$\langle\phi|S|\psi\rangle$.
+applied on both sides and PAW has many projectors. `calc.get_kpm_pdos()` works too. Its
+projections are the ones of `projwfc.x`, $\langle\phi|S|\psi\rangle$. The eigenvectors of
+$S^{-1/2} H S^{-1/2}$ are $S^{1/2}\psi$, so the code starts each expansion from
+$S^{1/2}\phi$. Then each orthonormal orbital holds exactly one state per k-point.
+Until 2026-11-27 the code started from $S^{3/2}\phi$. That gave the projection
+$\langle\phi|S^2|\psi\rangle$, and the projected DOS and the charges were 6 to 10 per cent
+too low with an ultrasoft or PAW dataset.
 
 ??? example "Code of this figure (docs/figures/dos_kpm/)"
 
@@ -785,7 +789,9 @@ and not a measured quantity.
     | The symmetrized wedge of a magnetic spin-orbit run, on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$, and on hcp cobalt with the moment along $c$, where some of these operations exchange the two atoms | The whole k-mesh | The charge of each $m_j$ column agrees to 2e-6 electrons. |
     | The same runs, with norm-conserving, ultrasoft and PAW datasets and `noncollinear_gga = 'kubler'` | `projwfc.x` on the same wedge at every k-point | The occupied charge of each column at each k-point agrees to between 1.3e-6 and 1.3e-5 electrons. With our default `'grad_m'` the same numbers are 7.6e-5 to 1.9e-3. |
     | Nickel with a fully relativistic norm-conserving dataset and `lspinorb = .false.`, at `nspin = 2` and with spinors | `projwfc.x` | The Löwdin charges agree to the printed 1e-4. |
-    | The moments of the total and the projected KPM density of states of silicon with an ultrasoft and with a PAW dataset | The dense generalized eigenproblem | 1e-9. |
+    | The moments of the total KPM density of states of silicon with an ultrasoft and with a PAW dataset | The dense generalized eigenproblem | 1e-9. |
+    | The moments of the projected KPM density of states of the same silicon, for the three projector sets | The weights of `atomic_projections` on every state of the dense generalized eigenproblem | 2e-14. Until 2026-11-27 they were 9 to 13 per cent off. |
+    | The charge of each orbital of the same silicon below the gap, with `get_kpm_pdos` | The Löwdin charges of the SCF states | The largest miss per orbital is $9.5\times10^{-3}$ at a broadening of 0.01 Ry, $6\times10^{-4}$ at 0.005 Ry and $5\times10^{-5}$ at 0.0025 Ry. Until 2026-11-27 it was 0.1, and the total was 7.38 instead of 7.93. |
     | The charges of `get_kpm_pdos` and the density of `get_kpm_ldos` on a $2\times2\times2$ mesh, where the gap is only 0.033 Ry | The Löwdin charges of `get_pdos` and the SCF density | Within $4\times10^{-4}$ at a broadening of 0.005 Ry, and $4\times10^{-5}$ at 0.0025 Ry. The difference is the tail of the Jackson peak across the gap. |
     | The unfolded weight of the perfect Si8 cell below the Fermi level, with the exact trace | The four valence bands per spin | 4.000, 3.995 and 4.006 at L, Γ and X. |
     | The spin DOS of zincblende SeI with spin-orbit coupling, with the wedge written as a list | Zero, by symmetry | The wedge gave 0.035 states/Ry, which is why a list must be a whole grid. |

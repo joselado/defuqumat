@@ -454,6 +454,17 @@ def atomic_orbitals(calc, kind: str = "ortho-atomic") -> jnp.ndarray:
     as a function so that a consumer which wants the orbitals themselves (the
     kernel polynomial PDOS, :mod:`defuqumat.kpm.traces`) uses the same ones.
 
+    **The columns are ``chi = S phi``, not ``phi``** (QE's ``wfcU``, ``swfcatom``
+    of ``projwfc.x``): ``phi`` the orbitals orthonormalised in the ``S`` metric,
+    ``phi^dagger S phi = 1`` for ``"ortho-atomic"``, and ``chi`` holds the
+    ``S`` already. So a projection is the plain product ``<chi|psi> =
+    <phi|S|psi>`` with no further ``S``, which is what :func:`atomic_projections`
+    takes, and the Gram matrix of the columns is ``chi^dagger S^-1 chi = 1``
+    (``chi^dagger chi`` is not one on an ultrasoft or PAW dataset). A consumer
+    that needs ``phi`` itself, or ``S^(1/2) phi``, applies ``S^-1`` or
+    ``S^(-1/2)`` to these columns (:func:`~defuqumat.kpm.overlap.half_inverse_vectors`,
+    P204). With a norm-conserving dataset ``S = 1`` and the two are the same.
+
     **A spin spiral's set is spliced from its two spheres** (P203). The orbitals
     are built on the doubled list, row ``ik`` at ``k + q/2`` and row ``nk + ik``
     at ``k - q/2``, each a whole up/down spinor set, and the up half of row

@@ -1,0 +1,221 @@
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+[p204_mutant] applied 'plain'
+FFFFFFFFFF..F                                                            [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.8573526998535193 (ACTUAL), 2.0000000000000004 (DESIRED)
+     [0, 1]: -1.539539895820053 (ACTUAL), -1.7006385891629257 (DESIRED)
+     [0, 2]: 0.8626271215999155 (ACTUAL), 0.9251907782395704 (DESIRED)
+     [0, 3]: -0.01451783785578814 (ACTUAL), 0.021374250848579808 (DESIRED)
+     [0, 4]: -0.7152000062714384 (ACTUAL), -0.801369677900368 (DESIRED)
+    Max absolute difference among violations: 0.16109869
+    Max relative difference among violations: 1.6792209
+     ACTUAL: array([[ 1.857353, -1.53954 ,  0.862627, -0.014518, -0.7152  ,  1.082436,
+            -1.097763,  0.823382, -0.486949,  0.204477, -0.064852,  0.029214,
+            -0.041146,  0.011166,  0.060516, -0.197771,  0.368426, -0.524265,...
+     DESIRED: array([[ 2.      , -1.700639,  0.925191,  0.021374, -0.80137 ,  1.194505,
+            -1.172404,  0.87149 , -0.494951,  0.20564 , -0.065127,  0.038684,
+            -0.04604 ,  0.017444,  0.076248, -0.225262,  0.398931, -0.560311,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.902645195459927 (ACTUAL), 2.0000000000000018 (DESIRED)
+     [0, 1]: -1.7065191985153993 (ACTUAL), -1.8246787853322128 (DESIRED)
+     [0, 2]: 1.2665487785035252 (ACTUAL), 1.339945010435745 (DESIRED)
+     [0, 3]: -0.6318184698485423 (ACTUAL), -0.6545316542636288 (DESIRED)
+     [0, 4]: -0.07535636279957278 (ACTUAL), -0.09150573592150746 (DESIRED)
+    Max absolute difference among violations: 0.11815959
+    Max relative difference among violations: 0.17845441
+     ACTUAL: array([[ 1.902645, -1.706519,  1.266549, -0.631818, -0.075356,  0.707487,
+            -1.205668,  1.474941, -1.537787,  1.380285, -1.054146,  0.600785,
+            -0.08587 , -0.42285 ,  0.842354, -1.120098,  1.224909, -1.135577,...
+     DESIRED: array([[ 2.      , -1.824679,  1.339945, -0.654532, -0.091506,  0.766247,
+            -1.273164,  1.560078, -1.613906,  1.450056, -1.104033,  0.62758 ,
+            -0.086504, -0.444088,  0.888885, -1.184401,  1.290455, -1.19735 ,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1.99445e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.899158815502365 (ACTUAL), 1.9944463408220017 (DESIRED)
+     [0, 1]: -1.7091801715444594 (ACTUAL), -1.8249778831475882 (DESIRED)
+     [0, 2]: 1.2832007446156557 (ACTUAL), 1.3562241735523037 (DESIRED)
+     [0, 3]: -0.6688042755788913 (ACTUAL), -0.6927169884594481 (DESIRED)
+     [0, 4]: -0.01827704207287842 (ACTUAL), -0.03107162422359202 (DESIRED)
+    Max absolute difference among violations: 0.11579771
+    Max relative difference among violations: 0.41177706
+     ACTUAL: array([[ 1.899159, -1.70918 ,  1.283201, -0.668804, -0.018277,  0.634111,
+            -1.126382,  1.403549, -1.488715,  1.370539, -1.092766,  0.695644,
+            -0.22944 , -0.244276,  0.652522, -0.948125,  1.093506, -1.068039,...
+     DESIRED: array([[ 1.994446, -1.824978,  1.356224, -0.692717, -0.031072,  0.688922,
+            -1.189288,  1.483791, -1.5615  ,  1.437565, -1.143949,  0.725178,
+            -0.236943, -0.256602,  0.68915 , -1.001708,  1.152669, -1.125292,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.8573528037390155 (ACTUAL), 1.9999999999999987 (DESIRED)
+     [0, 1]: -1.539802160268633 (ACTUAL), -1.70080526628376 (DESIRED)
+     [0, 2]: 0.86347374647284 (ACTUAL), 0.9257389382142668 (DESIRED)
+     [0, 3]: -0.014910334063660435 (ACTUAL), 0.020542216722611993 (DESIRED)
+     [0, 4]: -0.7144465512189512 (ACTUAL), -0.8006292940110686 (DESIRED)
+    Max absolute difference among violations: 0.16100311
+    Max relative difference among violations: 1.72583861
+     ACTUAL: array([[ 1.857353, -1.539802,  0.863474, -0.01491 , -0.714447,  1.082382,
+            -1.098299,  0.824199, -0.488258,  0.20508 , -0.06542 ,  0.028875,
+            -0.040816,  0.010634,  0.060617, -0.197681,  0.367591, -0.523332,...
+     DESIRED: array([[ 2.      , -1.700805,  0.925739,  0.020542, -0.800629,  1.19428 ,
+            -1.172898,  0.872545, -0.496148,  0.206537, -0.065475,  0.038499,
+            -0.045556,  0.016975,  0.076428, -0.224998,  0.398217, -0.559329,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.9026458976499485 (ACTUAL), 1.9999999999999991 (DESIRED)
+     [0, 1]: -1.7066505622136652 (ACTUAL), -1.8247676318251587 (DESIRED)
+     [0, 2]: 1.2670861500715445 (ACTUAL), 1.3402597533360667 (DESIRED)
+     [0, 3]: -0.6321665707376848 (ACTUAL), -0.6550941538487356 (DESIRED)
+     [0, 4]: -0.07461202020062713 (ACTUAL), -0.09079662903304637 (DESIRED)
+    Max absolute difference among violations: 0.11811707
+    Max relative difference among violations: 0.19251081
+     ACTUAL: array([[ 1.902646, -1.706651,  1.267086, -0.632167, -0.074612,  0.706938,
+            -1.205321,  1.474783, -1.538314,  1.380909, -1.055423,  0.602032,
+            -0.087354, -0.421607,  0.841437, -1.119851,  1.225183, -1.136637,...
+     DESIRED: array([[ 2.      , -1.824768,  1.34026 , -0.655094, -0.090797,  0.76557 ,
+            -1.272713,  1.559996, -1.614265,  1.450851, -1.105199,  0.628991,
+            -0.087984, -0.442752,  0.88792 , -1.184011,  1.290778, -1.198423,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1.99445e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.899159377730482 (ACTUAL), 1.9944462197819817 (DESIRED)
+     [0, 1]: -1.709303907773568 (ACTUAL), -1.8250608544601847 (DESIRED)
+     [0, 2]: 1.2837104299617383 (ACTUAL), 1.3565178810411869 (DESIRED)
+     [0, 3]: -0.6691249674231027 (ACTUAL), -0.6932397660798779 (DESIRED)
+     [0, 4]: -0.017592756492837203 (ACTUAL), -0.030417572055066615 (DESIRED)
+    Max absolute difference among violations: 0.11575695
+    Max relative difference among violations: 0.42162522
+     ACTUAL: array([[ 1.899159, -1.709304,  1.28371 , -0.669125, -0.017593,  0.633605,
+            -1.126093,  1.403402, -1.489219,  1.371102, -1.0939  ,  0.696767,
+            -0.230732, -0.243122,  0.651675, -0.947834,  1.093651, -1.068946,...
+     DESIRED: array([[ 1.994446, -1.825061,  1.356518, -0.69324 , -0.030418,  0.688306,
+            -1.188888,  1.483734, -1.561839,  1.438287, -1.144987,  0.726424,
+            -0.238253, -0.2554  ,  0.688246, -1.001286,  1.152867, -1.126174,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.8573526998535193 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.9166844821869107 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.9166844821869105 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.9166844821869093 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.8573526998535206 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.1426473
+    Max relative difference among violations: 0.07132365
+     ACTUAL: array([1.857353, 1.916684, 1.916684, 1.916684, 1.857353, 1.916684,
+           1.916684, 1.916684])
+     DESIRED: array(2.)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.902645195459927 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.9407812457438598 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.9407812457438598 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.9407812457438602 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.9026451954599266 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.0973548
+    Max relative difference among violations: 0.0486774
+     ACTUAL: array([1.902645, 1.940781, 1.940781, 1.940781, 1.902645, 1.940781,
+           1.940781, 1.940781])
+     DESIRED: array(2.)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.8573528037390155 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.9166863801583267 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.9166863801583285 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.9166863801583285 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.8573528037390168 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.1426472
+    Max relative difference among violations: 0.0713236
+     ACTUAL: array([1.857353, 1.916686, 1.916686, 1.916686, 1.857353, 1.916686,
+           1.916686, 1.916686])
+     DESIRED: array(2.)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.9026458976499485 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.9407835822250874 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.9407835822250876 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.9407835822250878 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.902645897649949 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.0973541
+    Max relative difference among violations: 0.04867705
+     ACTUAL: array([1.902646, 1.940784, 1.940784, 1.940784, 1.902646, 1.940784,
+           1.940784, 1.940784])
+     DESIRED: array(2.)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=0.02
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 0.9771836247355122 (ACTUAL), 1.038961768569898 (DESIRED)
+     [1]: 0.9459632155653326 (ACTUAL), 0.9746659518025176 (DESIRED)
+     [2]: 0.945963215565334 (ACTUAL), 0.9746659518025167 (DESIRED)
+     [3]: 0.9459632155653331 (ACTUAL), 0.9746659518025174 (DESIRED)
+     [4]: 0.9771836247355082 (ACTUAL), 1.038961768569898 (DESIRED)
+    Max absolute difference among violations: 0.06177814
+    Max relative difference among violations: 0.05946142
+     ACTUAL: array([0.977184, 0.945963, 0.945963, 0.945963, 0.977184, 0.945963,
+           0.945963, 0.945963])
+     DESIRED: array([1.038962, 0.974666, 0.974666, 0.974666, 1.038962, 0.974666,
+           0.974666, 0.974666])
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_augmented.py:312: AssertionError:
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/unit/test_kpm_augmented.py::test_the_atomic_orbitals_hold_the_overlap[ultrasoft]
+PASSED tests/unit/test_kpm_augmented.py::test_the_atomic_orbitals_hold_the_overlap[paw]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[ultrasoft-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[ultrasoft-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[ultrasoft-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[paw-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[paw-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[paw-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[ultrasoft-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[ultrasoft-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[paw-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[paw-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_orbital_charges_are_the_loewdin_charges[ultrasoft-0.01]
+11 failed, 2 passed, 17 deselected, 1 warning in 60.53s (0:01:00)

@@ -1,0 +1,10 @@
+[py1] waiting for the python lock (held by: 39187 23:52:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/edit_mut.py)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+...........................                                              [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+27 passed, 3 deselected, 1 warning in 176.82s (0:02:56)

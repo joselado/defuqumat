@@ -209,30 +209,37 @@ class SymmetrizedHamiltonian(eqx.Module):
 
 
 @functools.partial(jax.jit, static_argnames=("k_batch",))
-def _raised(basis, shifted, vectors, mask, k_batch=None):
-    """``S^(1/2) v`` at every k-point from ``U`` and ``W = M^(-1/2) - 1``: ``M^(1/2) - 1 = (1 + W)^-1 - 1``."""
+def _half_inverse_block(basis, shifted, vectors, mask, k_batch=None):
+    """``S^(-1/2) v`` at every k-point from the stored ``U`` and ``W = M^(-1/2) - 1``."""
 
     def one_k(args):
         u, w, v, m = args
-        eye = jnp.eye(w.shape[0], dtype=w.dtype)
-        return apply_power(u, jnp.linalg.inv(eye + w) - eye, v, m[None, :])
+        return apply_power(u, w, v, m[None, :])
 
     return map_k(one_k, (basis, shifted, vectors, mask), batch=k_batch)
 
 
-def raised_vectors(wrapped, vectors, k_batch=None):
-    """``(nk, r, ndim)``: ``S^(1/2) v`` at every k-point, for start vectors of ``H^``.
+def half_inverse_vectors(wrapped, vectors, k_batch=None):
+    """``(nk, r, ndim)``: ``S^(-1/2) v`` at every k-point, the start vectors of ``H^`` for given ``v``.
 
-    A projection ``<phi|S|x>`` of a generalised eigenvector ``x`` is
-    ``<S^(1/2) phi|S^(1/2) x>``, the plain inner product with the eigenvector of
-    ``H^``, so the projected density of states of ``(H, S)`` is the one of ``H^`` on
-    ``S^(1/2) phi``. ``U`` and ``M^(-1/2) - 1`` are the wrapped operator's own,
-    so no second QR is taken and no second ``U`` is held.
+    The atomic orbitals of :func:`~defuqumat.projwfc.projections.atomic_orbitals`
+    are ``chi = S phi`` (QE's ``wfcU``), and a projection of a generalised
+    eigenvector ``x`` is ``<chi|x> = <phi|S|x>``. The eigenvector of ``H^`` is
+    ``x^ = S^(1/2) x``, so ``<chi|x> = <S^(-1/2) chi|x^>``: the projected density of
+    states of ``(H, S)`` on ``chi`` is the one of ``H^`` on ``S^(-1/2) chi =
+    S^(1/2) phi``, and its ``mu_0`` is ``<chi|S^-1|chi> = <phi|S|phi>``, one for a
+    Loewdin orbital. ``U`` and ``M^(-1/2) - 1`` are the wrapped operator's own, so
+    no second QR is taken and no inverse is formed. A Hamiltonian that is not
+    wrapped (``S = 1``) passes ``vectors`` through unchanged.
+
+    P171 to P203 started from ``S^(1/2) chi = S^(3/2) phi`` here, which is
+    ``<chi|S|x>``, a projection with one ``S`` too many: 6 to 10 per cent low on
+    an ultrasoft or PAW dataset (P204).
     """
     if not isinstance(wrapped, SymmetrizedHamiltonian):
         return vectors
-    return _raised(wrapped.basis, wrapped.shifted, jnp.asarray(vectors).astype(wrapped.dtype),
-                   wrapped.mask, k_batch=k_batch)
+    return _half_inverse_block(wrapped.basis, wrapped.shifted, jnp.asarray(vectors).astype(wrapped.dtype),
+                    wrapped.mask, k_batch=k_batch)
 
 
 def _foldable(hamiltonian) -> bool:

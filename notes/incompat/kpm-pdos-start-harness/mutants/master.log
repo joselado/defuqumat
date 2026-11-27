@@ -1,0 +1,220 @@
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/defuqumat/__init__.py
+FFFFFFFFFF..F                                                            [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.7980229991205685 (ACTUAL), 2.0000000000000004 (DESIRED)
+     [0, 1]: -1.4460886931209145 (ACTUAL), -1.7006385891629257 (DESIRED)
+     [0, 2]: 0.8255504925625838 (ACTUAL), 0.9251907782395704 (DESIRED)
+     [0, 3]: -0.03613890227944694 (ACTUAL), 0.021374250848579808 (DESIRED)
+     [0, 4]: -0.6704207406671434 (ACTUAL), -0.801369677900368 (DESIRED)
+    Max absolute difference among violations: 0.2545499
+    Max relative difference among violations: 2.69076814
+     ACTUAL: array([[ 1.798023, -1.446089,  0.82555 , -0.036139, -0.670421,  1.018755,
+            -1.060174,  0.797239, -0.485166,  0.204252, -0.065099,  0.022186,
+            -0.038591,  0.004771,  0.050569, -0.182023,  0.354002, -0.505373,...
+     DESIRED: array([[ 2.      , -1.700639,  0.925191,  0.021374, -0.80137 ,  1.194505,
+            -1.172404,  0.87149 , -0.494951,  0.20564 , -0.065127,  0.038684,
+            -0.04604 ,  0.017444,  0.076248, -0.225262,  0.398931, -0.560311,...
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.8601400342703693 (ACTUAL), 2.0000000000000018 (DESIRED)
+     [0, 1]: -1.636761136659148 (ACTUAL), -1.8246787853322128 (DESIRED)
+     [0, 2]: 1.2214602606835996 (ACTUAL), 1.339945010435745 (DESIRED)
+     [0, 3]: -0.6172102602843086 (ACTUAL), -0.6545316542636288 (DESIRED)
+     [0, 4]: -0.06895532218907685 (ACTUAL), -0.09150573592150746 (DESIRED)
+    Max absolute difference among violations: 0.18791765
+    Max relative difference among violations: 0.34728464
+     ACTUAL: array([[ 1.86014 , -1.636761,  1.22146 , -0.61721 , -0.068955,  0.672424,
+            -1.168749,  1.423876, -1.493683,  1.338612, -1.024965,  0.586117,
+            -0.086192, -0.411365,  0.8149  , -1.082004,  1.188224, -1.100524,...
+     DESIRED: array([[ 2.      , -1.824679,  1.339945, -0.654532, -0.091506,  0.766247,
+            -1.273164,  1.560078, -1.613906,  1.450056, -1.104033,  0.62758 ,
+            -0.086504, -0.444088,  0.888885, -1.184401,  1.290455, -1.19735 ,...
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1.99445e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.8575319102937387 (ACTUAL), 1.9944463408220017 (DESIRED)
+     [0, 1]: -1.6407827858255786 (ACTUAL), -1.8249778831475882 (DESIRED)
+     [0, 2]: 1.2383095555039076 (ACTUAL), 1.3562241735523037 (DESIRED)
+     [0, 3]: -0.6536283079945042 (ACTUAL), -0.6927169884594481 (DESIRED)
+     [0, 4]: -0.01386242212480926 (ACTUAL), -0.03107162422359202 (DESIRED)
+    Max absolute difference among violations: 0.1841951
+    Max relative difference among violations: 0.55385589
+     ACTUAL: array([[ 1.857532, -1.640783,  1.23831 , -0.653628, -0.013862,  0.60121 ,
+            -1.092181,  1.355527, -1.446391,  1.330505, -1.062342,  0.679564,
+            -0.225733, -0.237782,  0.630576, -0.916493,  1.060103, -1.035972,...
+     DESIRED: array([[ 1.994446, -1.824978,  1.356224, -0.692717, -0.031072,  0.688922,
+            -1.189288,  1.483791, -1.5615  ,  1.437565, -1.143949,  0.725178,
+            -0.236943, -0.256602,  0.68915 , -1.001708,  1.152669, -1.125292,...
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.7980249740578311 (ACTUAL), 1.9999999999999987 (DESIRED)
+     [0, 1]: -1.4463043072485018 (ACTUAL), -1.70080526628376 (DESIRED)
+     [0, 2]: 0.8266803737518889 (ACTUAL), 0.9257389382142668 (DESIRED)
+     [0, 3]: -0.036202009079195324 (ACTUAL), 0.020542216722611993 (DESIRED)
+     [0, 4]: -0.6695964686956277 (ACTUAL), -0.8006292940110686 (DESIRED)
+    Max absolute difference among violations: 0.25450096
+    Max relative difference among violations: 2.76232242
+     ACTUAL: array([[ 1.798025, -1.446304,  0.82668 , -0.036202, -0.669596,  1.018775,
+            -1.060772,  0.797841, -0.486635,  0.204604, -0.065875,  0.021699,
+            -0.038394,  0.00416 ,  0.050587, -0.182078,  0.353036, -0.50448 ,...
+     DESIRED: array([[ 2.      , -1.700805,  0.925739,  0.020542, -0.800629,  1.19428 ,
+            -1.172898,  0.872545, -0.496148,  0.206537, -0.065475,  0.038499,
+            -0.045556,  0.016975,  0.076428, -0.224998,  0.398217, -0.559329,...
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=2e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.860143393215941 (ACTUAL), 1.9999999999999991 (DESIRED)
+     [0, 1]: -1.6368551787384942 (ACTUAL), -1.8247676318251587 (DESIRED)
+     [0, 2]: 1.2221962688301478 (ACTUAL), 1.3402597533360667 (DESIRED)
+     [0, 3]: -0.617383237933848 (ACTUAL), -0.6550941538487356 (DESIRED)
+     [0, 4]: -0.06815943186793408 (ACTUAL), -0.09079662903304637 (DESIRED)
+    Max absolute difference among violations: 0.18791245
+    Max relative difference among violations: 0.37459714
+     ACTUAL: array([[ 1.860143, -1.636855,  1.222196, -0.617383, -0.068159,  0.671939,
+            -1.168492,  1.423613, -1.494367,  1.339071, -1.026348,  0.587231,
+            -0.0877  , -0.410185,  0.814   , -1.08185 ,  1.188437, -1.101581,...
+     DESIRED: array([[ 2.      , -1.824768,  1.34026 , -0.655094, -0.090797,  0.76557 ,
+            -1.272713,  1.559996, -1.614265,  1.450851, -1.105199,  0.628991,
+            -0.087984, -0.442752,  0.88792 , -1.184011,  1.290778, -1.198423,...
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1.99445e-11
+    
+    Mismatched elements: 240 / 240 (100%)
+    First 5 mismatches are at indices:
+     [0, 0]: 1.8575351039243408 (ACTUAL), 1.9944462197819817 (DESIRED)
+     [0, 1]: -1.640870097729579 (ACTUAL), -1.8250608544601847 (DESIRED)
+     [0, 2]: 1.2390115879664882 (ACTUAL), 1.3565178810411869 (DESIRED)
+     [0, 3]: -0.6537840849546177 (ACTUAL), -0.6932397660798779 (DESIRED)
+     [0, 4]: -0.013133967944902125 (ACTUAL), -0.030417572055066615 (DESIRED)
+    Max absolute difference among violations: 0.18419076
+    Max relative difference among violations: 0.56821117
+     ACTUAL: array([[ 1.857535, -1.64087 ,  1.239012, -0.653784, -0.013134,  0.600754,
+            -1.09199 ,  1.355265, -1.447049,  1.330918, -1.063565,  0.680589,
+            -0.227022, -0.236653,  0.62976 , -0.916289,  1.060177, -1.036909,...
+     DESIRED: array([[ 1.994446, -1.825061,  1.356518, -0.69324 , -0.030418,  0.688306,
+            -1.188888,  1.483734, -1.561839,  1.438287, -1.144987,  0.726424,
+            -0.238253, -0.2554  ,  0.688246, -1.001286,  1.152867, -1.126174,...
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:230: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.7980229991205685 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.8492633736769084 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.8492633736769075 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.8492633736769069 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.798022999120569 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.201977
+    Max relative difference among violations: 0.1009885
+     ACTUAL: array([1.798023, 1.849263, 1.849263, 1.849263, 1.798023, 1.849263,
+           1.849263, 1.849263])
+     DESIRED: array(2.)
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.8601400342703693 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.8933766994601073 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.8933766994601073 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.8933766994601071 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.8601400342703682 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.13985997
+    Max relative difference among violations: 0.06992998
+     ACTUAL: array([1.86014 , 1.893377, 1.893377, 1.893377, 1.86014 , 1.893377,
+           1.893377, 1.893377])
+     DESIRED: array(2.)
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.7980249740578311 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.8492677912522424 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.8492677912522442 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.8492677912522442 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.798024974057833 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.20197503
+    Max relative difference among violations: 0.10098751
+     ACTUAL: array([1.798025, 1.849268, 1.849268, 1.849268, 1.798025, 1.849268,
+           1.849268, 1.849268])
+     DESIRED: array(2.)
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=1e-12
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 1.860143393215941 (ACTUAL), 2.0 (DESIRED)
+     [1]: 1.8933821191197342 (ACTUAL), 2.0 (DESIRED)
+     [2]: 1.8933821191197344 (ACTUAL), 2.0 (DESIRED)
+     [3]: 1.893382119119734 (ACTUAL), 2.0 (DESIRED)
+     [4]: 1.8601433932159408 (ACTUAL), 2.0 (DESIRED)
+    Max absolute difference among violations: 0.13985661
+    Max relative difference among violations: 0.0699283
+     ACTUAL: array([1.860143, 1.893382, 1.893382, 1.893382, 1.860143, 1.893382,
+           1.893382, 1.893382])
+     DESIRED: array(2.)
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:251: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=0.02
+    
+    Mismatched elements: 8 / 8 (100%)
+    First 5 mismatches are at indices:
+     [0]: 0.9393881925558242 (ACTUAL), 1.038961768569898 (DESIRED)
+     [1]: 0.9195910259660868 (ACTUAL), 0.9746659518025176 (DESIRED)
+     [2]: 0.919591025966088 (ACTUAL), 0.9746659518025167 (DESIRED)
+     [3]: 0.9195910259660869 (ACTUAL), 0.9746659518025174 (DESIRED)
+     [4]: 0.9393881925558168 (ACTUAL), 1.038961768569898 (DESIRED)
+    Max absolute difference among violations: 0.09957358
+    Max relative difference among violations: 0.0958395
+     ACTUAL: array([0.939388, 0.919591, 0.919591, 0.919591, 0.939388, 0.919591,
+           0.919591, 0.919591])
+     DESIRED: array([1.038962, 0.974666, 0.974666, 0.974666, 1.038962, 0.974666,
+           0.974666, 0.974666])
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/tests/unit/test_kpm_augmented.py:312: AssertionError:
+=============================== warnings summary ===============================
+../../../../../../u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/unit/test_kpm_augmented.py::test_the_atomic_orbitals_hold_the_overlap[ultrasoft]
+PASSED tests/unit/test_kpm_augmented.py::test_the_atomic_orbitals_hold_the_overlap[paw]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[ultrasoft-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[ultrasoft-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[ultrasoft-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[paw-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[paw-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_projwfc_s_weights[paw-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[ultrasoft-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[ultrasoft-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[paw-ortho-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_each_orthonormal_orbital_holds_one_state_per_k_point[paw-norm-atomic]
+FAILED tests/unit/test_kpm_augmented.py::test_the_orbital_charges_are_the_loewdin_charges[ultrasoft-0.01]
+11 failed, 2 passed, 17 deselected, 1 warning in 61.99s (0:01:01)

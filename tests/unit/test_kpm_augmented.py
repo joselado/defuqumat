@@ -165,40 +165,216 @@ def test_get_kpm_dos_takes_the_generalised_spectrum(kind):
     assert abs(fine.count_at(0.5 * (top + bottom)) - 8.0) < 0.1, (top, bottom)
 
 
-@pytest.mark.parametrize("kind", ["ultrasoft", "paw"])
-def test_the_projected_moments_are_the_s_projections(kind):
-    """``get_kpm_pdos`` against ``sum_n |<phi|S|x_n>|^2 T_n(e_n')`` from ``eigh(H, S)`` and the orbitals."""
+@functools.lru_cache(maxsize=2)
+def _whole_grid_states(kind: str):
+    """The whole-grid Hamiltonian of the converged cell and every generalised eigenpair, padded.
+
+    Returns ``(calculation, hamiltonian, dense, padded)``: ``dense[ik] = (live, s,
+    values, x)`` from ``eigh(H, S)`` of the dense matrices, and ``padded`` the
+    eigenvectors as ``(1, nk, npwx, npwx)`` states with zero rows past each
+    k-point's live count, which ``atomic_projections`` gives zero weight.
+    """
     from defuqumat.kpm.traces import whole_grid_calculation
-    from defuqumat.projwfc.projections import atomic_orbitals
 
     calc, result, _ = _silicon(kind)
-    pdos = calc.get_kpm_pdos(n_moments=30)
     calculation = whole_grid_calculation(calc.calculation)
     hamiltonian = fixed_density_hamiltonians(calculation, result.density,
                                              becsum=result.becsum)[0]
-    orbitals = np.asarray(atomic_orbitals(calculation))  # (nk, ndim, r)
-    weights = np.asarray(calculation.system.kpoints.weights)
     mask = np.asarray(hamiltonian.mask)
-    n = np.arange(30)
-    reference = 0.0
-    for ik in range(mask.shape[0]):
+    nk, npwx = mask.shape
+    dense, padded = [], np.zeros((1, nk, npwx, npwx), dtype=hamiltonian.dtype)
+    for ik in range(nk):
         live = mask[ik]
         h = np.asarray(hamiltonian.matrix(ik))[np.ix_(live, live)]
         s = np.asarray(hamiltonian.overlap_matrix(ik))[np.ix_(live, live)]
         values, vectors = scipy.linalg.eigh(h, s)
-        projections = orbitals[ik][live].conj().T @ s @ vectors  # (r, n)
-        x = (values - pdos.centre) / pdos.half_width
-        reference = reference + weights[ik] * np.abs(projections) ** 2 @ np.cos(
-            np.arccos(x)[:, None] * n[None, :])
-    np.testing.assert_allclose(pdos.moments[0], reference, rtol=0,
-                               atol=1e-9 * np.abs(reference).max())
+        dense.append((live, s, values, vectors))
+        padded[0, ik, :vectors.shape[1]][:, live] = vectors.T
+    return calculation, hamiltonian, dense, padded
+
+
+def _mid_gap(dense):
+    return 0.5 * (max(d[2][3] for d in dense) + min(d[2][4] for d in dense))
+
+
+@pytest.mark.parametrize("projectors", ["ortho-atomic", "norm-atomic", "atomic"])
+@pytest.mark.parametrize("kind", ["ultrasoft", "paw"])
+def test_the_projected_moments_are_projwfc_s_weights(kind, projectors):
+    """``get_kpm_pdos`` against ``sum_n |<chi|x_n>|^2 T_n(e_n')``, the weights of ``atomic_projections`` on every state of ``eigh(H, S)``.
+
+    ``atomic_orbitals`` returns ``chi = S phi`` and ``projwfc``'s weight is
+    ``|<chi|x>|^2 = |<phi|S|x>|^2`` (``atomic_projections`` contracts with no
+    ``S``), so the start is ``S^(-1/2) chi`` (P204). The reference shares no
+    machinery with the recursion: dense matrices, ``scipy.linalg.eigh`` and the
+    projection routine of ``get_pdos``. P171's test took ``<chi|S|x>``, one ``S``
+    too many, as its reference, and the start of the shipped code matched it;
+    that form misses the right one by 9e-2 of the largest moment, which the
+    second assertion keeps visible.
+    """
+    from defuqumat.projwfc.projections import atomic_orbitals, atomic_projections
+
+    calc, _, _ = _silicon(kind)
+    calculation, _, dense, padded = _whole_grid_states(kind)
+    pdos = calc.get_kpm_pdos(n_moments=30, projectors=projectors)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    projected = np.asarray(atomic_projections(calculation, jnp.asarray(padded), projectors,
+                                              symmetrize=False))[0]  # (nk, r, npwx)
+    chi = np.asarray(atomic_orbitals(calculation, projectors))  # (nk, npwx, r)
+    n = np.arange(30)
+    reference = wrong = 0.0
+    for ik, (live, s, values, vectors) in enumerate(dense):
+        chebyshev = np.cos(np.arccos((values - pdos.centre) / pdos.half_width)[:, None] * n[None, :])
+        reference = reference + weights[ik] * projected[ik][:, :values.size] @ chebyshev
+        wrong = wrong + weights[ik] * np.abs(chi[ik][live].conj().T @ s @ vectors) ** 2 @ chebyshev
+    scale = np.abs(reference).max()
+    np.testing.assert_allclose(pdos.moments[0], reference, rtol=0, atol=1e-11 * scale)
+    assert np.abs(wrong - reference).max() > 5e-2 * scale
+
+
+@pytest.mark.parametrize("projectors", ["ortho-atomic", "norm-atomic"])
+@pytest.mark.parametrize("kind", ["ultrasoft", "paw"])
+def test_each_orthonormal_orbital_holds_one_state_per_k_point(kind, projectors):
+    """The sum rule: ``mu_0`` of a Loewdin or normalised orbital is ``sum_k w_k``, the weights summing to 2.
+
+    ``mu_0 = <S^(-1/2) chi|S^(-1/2) chi> = <phi|S|phi> = 1`` at every k-point,
+    with no dense matrix and no reference run. The start of P171 to P203 gave
+    1.798 (s) and 1.849 (p) here; ``chi`` itself, with no ``S`` power, gives
+    ``<phi|S^2|phi>``. It does not hold for ``"atomic"``, whose orbitals are not
+    normalised in the ``S`` metric (1.994 and 1.952).
+    """
+    from defuqumat.kpm.traces import whole_grid_calculation
+
+    calc, _, _ = _silicon(kind)
+    pdos = calc.get_kpm_pdos(n_moments=4, projectors=projectors)
+    total = float(np.asarray(whole_grid_calculation(calc.calculation).system.kpoints.weights).sum())
+    assert abs(total - 2.0) < 1e-12
+    np.testing.assert_allclose(pdos.moments[0][:, 0], total, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("kind", ["ultrasoft", "paw"])
+def test_the_atomic_orbitals_hold_the_overlap(kind):
+    """``atomic_orbitals`` returns ``chi = S phi`` (QE's ``wfcU``): ``chi^H S^-1 chi = 1``, with the dense ``S``.
+
+    The convention every consumer of the orbitals builds on, ``get_kpm_pdos``'s
+    ``S^(-1/2) chi`` start among them. Whole for ``"ortho-atomic"``, the
+    diagonal for ``"norm-atomic"``; ``chi^H chi`` misses one by 7e-2, so the
+    same orbitals without ``S`` would fail.
+    """
+    from defuqumat.projwfc.projections import atomic_orbitals
+
+    calculation, _, dense, _ = _whole_grid_states(kind)
+    for projectors in ("ortho-atomic", "norm-atomic"):
+        chi = np.asarray(atomic_orbitals(calculation, projectors))
+        for ik, (live, s, _, _) in enumerate(dense):
+            c = chi[ik][live]
+            gram = c.conj().T @ np.linalg.solve(s, c)
+            plain = c.conj().T @ c
+            if projectors == "ortho-atomic":
+                np.testing.assert_allclose(gram, np.eye(gram.shape[0]), rtol=0, atol=1e-12)
+            else:
+                np.testing.assert_allclose(np.diag(gram), 1.0, rtol=0, atol=1e-12)
+            assert np.abs(np.diag(plain) - 1.0).max() > 1e-2
+
+
+def _mid_gap_charges(kind, broadening):
+    from defuqumat.projwfc.projections import atomic_projections
+
+    calc, result, _ = _silicon(kind)
+    _, _, dense, _ = _whole_grid_states(kind)
+    mid = _mid_gap(dense)
+    pdos = calc.get_kpm_pdos(broadening=broadening, reference_energy=mid)
+    charges = pdos.charges_at(mid)[0]
+    projections = atomic_projections(calc.calculation, result.wavefunctions)[0]
+    reference = np.einsum("kb,kab->a", np.asarray(result.occupations), projections)
+    return charges, reference
+
+
+@pytest.mark.parametrize("kind, broadening, bound", [
+    # all slow (7.8 s, 8.8 s and 19 s a call; 2026-11-27, a Fable decision delegated by the
+    # user): charges_at is the same _evaluate on the moments for any dataset, in the gate on
+    # the norm-conserving cell (test_kpm_traces.py), and the augmented start is pinned by the
+    # fast moments and sum rule above, which every mutant of the start fails
+    pytest.param("ultrasoft", 0.01, 2e-2, id="ultrasoft-0.01", marks=pytest.mark.slow),
+    pytest.param("paw", 0.01, 2e-2, id="paw-0.01", marks=pytest.mark.slow),
+    pytest.param("ultrasoft", 0.0025, 1.5e-4, id="ultrasoft-0.0025", marks=pytest.mark.slow),
+    pytest.param("paw", 0.0025, 1.5e-4, id="paw-0.0025", marks=pytest.mark.slow),
+])
+def test_the_orbital_charges_are_the_loewdin_charges(kind, broadening, bound):
+    """Below the gap, each orbital's KPM PDOS integrates to its Loewdin charge from the SCF states.
+
+    The reference is ``test_kpm_traces.py``'s: ``atomic_projections`` on the
+    occupied SCF states of the wedge, symmetrised, which is what ``get_pdos``
+    sums into its Loewdin charges (equal to them to 0.0 here). The difference is
+    the kernel's tail across the 0.0286 Ry gap of this mesh, and it is the s
+    orbitals' (the lowest conduction band has s weight): at (0.01 Ry, 0.0025 Ry)
+    it is (9.5e-3, 5.3e-5) on the ultrasoft dataset and (9.6e-3, 5.4e-5) on PAW.
+    The p charges are right to 4.3e-5 at 0.02 Ry, 8.2e-5 at 0.01 Ry and 6.6e-7
+    at 0.005 Ry (ultrasoft, ``d_p_charges.log`` of P204's harness), because, by
+    a Fable reading, the tail lost from the three valence states at Gamma (p
+    weight 0.9658 each) and the one gained from the six conduction states at X
+    (0.4812 each) nearly cancel, 2.897 against 2.887. The start of P171 to P203,
+    ``S^(1/2) chi``, missed by (9.96e-2, 1.08e-1) on the ultrasoft dataset, its
+    charges 7.378 in all against 7.926, and ``chi`` itself by (6.2e-2, 7.06e-2).
+    At 0.02 Ry the tail (5.1e-2) is larger than the second miss, so 0.01 Ry is
+    the coarsest broadening that tells the starts apart.
+    """
+    charges, reference = _mid_gap_charges(kind, broadening)
+    np.testing.assert_allclose(charges, reference, rtol=0, atol=bound)
+
+
+def test_the_projected_moments_of_two_augmented_channels():
+    """``nspin = 2`` ultrasoft: each channel's PDOS moments are ``|<chi|x_n>|^2`` of its own ``eigh(H_s, S)``.
+
+    ``run_kpm_pdos`` takes ``S^(-1/2)`` from channel 0's wrapper for both
+    channels, which is right because ``S`` does not depend on spin; a channel
+    that took the other's Hamiltonian would match one channel only, which the
+    difference between the channels (0.33 of the largest moment) makes visible.
+    ``mu_0`` is ``sum_k w_k = 1`` per orbital and channel.
+    """
+    from defuqumat.kpm.traces import whole_grid_calculation
+    from defuqumat.projwfc.projections import atomic_projections
+
+    calc, result, _ = _silicon("ultrasoft", 2)
+    pdos = calc.get_kpm_pdos(n_moments=30)
+    assert pdos.nspin == 2 and pdos.moments.shape[0] == 2
+    calculation = whole_grid_calculation(calc.calculation)
+    hamiltonians = fixed_density_hamiltonians(calculation, result.density, becsum=result.becsum)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    mask = np.asarray(hamiltonians[0].mask)
+    nk, npwx = mask.shape
+    padded = np.zeros((2, nk, npwx, npwx), dtype=hamiltonians[0].dtype)
+    spectra = []
+    for channel, hamiltonian in enumerate(hamiltonians):
+        per_k = []
+        for ik in range(nk):
+            live = mask[ik]
+            h = np.asarray(hamiltonian.matrix(ik))[np.ix_(live, live)]
+            s = np.asarray(hamiltonian.overlap_matrix(ik))[np.ix_(live, live)]
+            values, vectors = scipy.linalg.eigh(h, s)
+            per_k.append(values)
+            padded[channel, ik, :vectors.shape[1]][:, live] = vectors.T
+        spectra.append(per_k)
+    projected = np.asarray(atomic_projections(calculation, jnp.asarray(padded),
+                                              symmetrize=False))  # (2, nk, r, npwx)
+    n = np.arange(30)
+    for channel in range(2):
+        reference = 0.0
+        for ik, values in enumerate(spectra[channel]):
+            chebyshev = np.cos(np.arccos((values - pdos.centre) / pdos.half_width)[:, None]
+                               * n[None, :])
+            reference = reference + weights[ik] * projected[channel, ik][:, :values.size] @ chebyshev
+        np.testing.assert_allclose(pdos.moments[channel], reference, rtol=0,
+                                   atol=1e-11 * np.abs(reference).max())
+    np.testing.assert_allclose(pdos.moments[:, :, 0], weights.sum(), rtol=0, atol=1e-12)
+    assert np.abs(pdos.moments[0] - pdos.moments[1]).max() > 0.1 * np.abs(pdos.moments).max()
 
 
 def test_the_other_traces_still_refuse_an_augmented_dataset():
     """The LDOS and the conductivity are not in the symmetrised form, and the refusal says which traces are.
 
     The message used to say the projected DOS "is not implemented" while
-    ``get_kpm_pdos`` runs on these datasets to 8e-15; it now names the two traces
+    ``get_kpm_pdos`` runs on these datasets (to 1e-14 against the dense
+    projections since P204; P171's 8e-15 was against the wrong ones); it now names the two traces
     that run and the three that do not.
     """
     calc, _, _ = _silicon("ultrasoft")
@@ -273,8 +449,10 @@ def test_the_overlap_powers_do_not_depend_on_the_k_chunk():
 def test_the_variate_is_unbiased_on_the_symmetrised_operator():
     """The variate on ``S^(-1/2) H S^(-1/2)``: 8 seeds at R = 4, the mean within 4.5 standard errors of the exact trace.
 
-    The orbitals are the plain ``phi``, not ``S^(1/2) phi``: the variate is
-    unbiased for any orthonormal set, so the wrapped operator needs nothing new,
+    The orbitals are ``atomic_orbitals``' columns as they are, ``chi = S phi``
+    (not orthonormal in the plain product, and with no ``S`` power taken): the
+    filter's block is orthonormalised by an SVD and the variate is unbiased for
+    any orthonormal set, so the wrapped operator needs nothing new (P204 left it alone),
     and this is the check that it got nothing wrong. One interval for every
     seed, so the moments of all runs are of the same operator. The samples'
     ``mu_0`` spread shows the correction is applied (the plain trace's is exact).

@@ -1,0 +1,4 @@
+us_samples (1, 2, 40) array_equal True max diff 0.0
+us_dos (1001,) array_equal True max diff 0.0
+paw_samples (1, 2, 40) array_equal True max diff 0.0
+paw_dos (1001,) array_equal True max diff 0.0

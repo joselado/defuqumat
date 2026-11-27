@@ -1,0 +1,79 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+
+######## Si.pz-n-rrkjus_psl.0.1.UPF: has_overlap True, nk 8, npwx 190, live [169 180 180 190 180 190 190 180], sum w 2.000 (6.8 s)
+   dense gap 0.0286 Ry, mid-gap 0.49772
+
+== 'ortho-atomic': Gram chi^H S^-1 chi - 1: whole 1.03e-14, diagonal 1.03e-14; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 4.44e-15; moments vs atomic_projections(dense, every state) 9.992e-15 (1.2 s)
+   mutant S^(1/2) chi     mu_0 [1.798023 1.849263 1.849263 1.849263 1.798023 1.849263 1.849263 1.849263]  |mu_0 - sum w| 2.02e-01; moments vs atomic_projections(dense, every state) 1.273e-01 (1.3 s)
+   mutant S^0 chi         mu_0 [1.857353 1.916684 1.916684 1.916684 1.857353 1.916684 1.916684 1.916684]  |mu_0 - sum w| 1.43e-01; moments vs atomic_projections(dense, every state) 8.055e-02 (0.3 s)
+
+== 'norm-atomic': Gram chi^H S^-1 chi - 1: whole 8.23e-01, diagonal 4.11e-15; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 3.55e-15; moments vs atomic_projections(dense, every state) 1.540e-14 (0.3 s)
+   mutant S^(1/2) chi     mu_0 [1.86014  1.893377 1.893377 1.893377 1.86014  1.893377 1.893377 1.893377]  |mu_0 - sum w| 1.40e-01; moments vs atomic_projections(dense, every state) 9.396e-02 (0.3 s)
+   mutant S^0 chi         mu_0 [1.902645 1.940781 1.940781 1.940781 1.902645 1.940781 1.940781 1.940781]  |mu_0 - sum w| 9.74e-02; moments vs atomic_projections(dense, every state) 5.908e-02 (0.3 s)
+
+== 'atomic': Gram chi^H S^-1 chi - 1: whole 1.24e+00, diagonal 6.39e-01; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [1.994446 1.952222 1.952222 1.952222 1.994446 1.952222 1.952222 1.952222]  |mu_0 - sum w| 4.78e-02; moments vs atomic_projections(dense, every state) 1.442e-14 (0.3 s)
+   mutant S^(1/2) chi     mu_0 [1.857532 1.85452  1.85452  1.85452  1.857532 1.85452  1.85452  1.85452 ]  |mu_0 - sum w| 1.45e-01; moments vs atomic_projections(dense, every state) 9.235e-02 (0.3 s)
+   mutant S^0 chi         mu_0 [1.899159 1.897745 1.897745 1.897745 1.899159 1.897745 1.897745 1.897745]  |mu_0 - sum w| 1.02e-01; moments vs atomic_projections(dense, every state) 5.806e-02 (0.3 s)
+
+   Loewdin charges of the SCF states (wedge, symmetrised): [1.038962 0.974666 0.974666 0.974666 1.038962 0.974666 0.974666 0.974666] total 7.92592
+   get_pdos charges (atom, l): [1.038962 2.923998 1.038962 2.923998]; the SCF-state form summed the same way: [1.038962 2.923998 1.038962 2.923998]; largest difference 0.00e+00
+   broadening 0.02: [correct S^(-1/2) chi: N 676, total 8.02719, max miss 5.05e-02, 4.3 s] [mutant S^(1/2) chi: N 676, total 7.47445, max miss 6.28e-02, 2.5 s] [mutant S^0 chi: N 676, total 7.70896, max miss 2.83e-02, 2.6 s]
+   broadening 0.01: [correct S^(-1/2) chi: N 1350, total 7.94541, max miss 9.50e-03, 6.2 s] [mutant S^(1/2) chi: N 1350, total 7.39632, max miss 9.96e-02, 5.1 s] [mutant S^0 chi: N 1350, total 7.63015, max miss 6.18e-02, 4.3 s]
+   broadening 0.005: [correct S^(-1/2) chi: N 2698, total 7.92716, max miss 6.21e-04, 10.3 s] [mutant S^(1/2) chi: N 2698, total 7.37890, max miss 1.08e-01, 9.5 s] [mutant S^0 chi: N 2698, total 7.61256, max miss 7.01e-02, 9.2 s]
+   broadening 0.0025: [correct S^(-1/2) chi: N 5394, total 7.92602, max miss 5.29e-05, 18.0 s] [mutant S^(1/2) chi: N 5394, total 7.37781, max miss 1.08e-01, 19.0 s] [mutant S^0 chi: N 5394, total 7.61146, max miss 7.06e-02, 18.8 s]
+(125.6 s)
+
+######## Si.pz-n-kjpaw_psl.0.1.UPF: has_overlap True, nk 8, npwx 190, live [169 180 180 190 180 190 190 180], sum w 2.000 (128.0 s)
+   dense gap 0.0285 Ry, mid-gap 0.49779
+
+== 'ortho-atomic': Gram chi^H S^-1 chi - 1: whole 1.42e-14, diagonal 1.42e-14; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 1.02e-14; moments vs atomic_projections(dense, every state) 6.217e-15 (0.4 s)
+   mutant S^(1/2) chi     mu_0 [1.798025 1.849268 1.849268 1.849268 1.798025 1.849268 1.849268 1.849268]  |mu_0 - sum w| 2.02e-01; moments vs atomic_projections(dense, every state) 1.273e-01 (0.3 s)
+   mutant S^0 chi         mu_0 [1.857353 1.916686 1.916686 1.916686 1.857353 1.916686 1.916686 1.916686]  |mu_0 - sum w| 1.43e-01; moments vs atomic_projections(dense, every state) 8.050e-02 (0.3 s)
+
+== 'norm-atomic': Gram chi^H S^-1 chi - 1: whole 8.23e-01, diagonal 6.44e-15; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 4.22e-15; moments vs atomic_projections(dense, every state) 1.232e-14 (0.3 s)
+   mutant S^(1/2) chi     mu_0 [1.860143 1.893382 1.893382 1.893382 1.860143 1.893382 1.893382 1.893382]  |mu_0 - sum w| 1.40e-01; moments vs atomic_projections(dense, every state) 9.396e-02 (0.3 s)
+   mutant S^0 chi         mu_0 [1.902646 1.940784 1.940784 1.940784 1.902646 1.940784 1.940784 1.940784]  |mu_0 - sum w| 9.74e-02; moments vs atomic_projections(dense, every state) 5.906e-02 (0.3 s)
+
+== 'atomic': Gram chi^H S^-1 chi - 1: whole 1.24e+00, diagonal 6.39e-01; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [1.994446 1.952222 1.952222 1.952222 1.994446 1.952222 1.952222 1.952222]  |mu_0 - sum w| 4.78e-02; moments vs atomic_projections(dense, every state) 1.236e-14 (0.4 s)
+   mutant S^(1/2) chi     mu_0 [1.857535 1.854525 1.854525 1.854525 1.857535 1.854525 1.854525 1.854525]  |mu_0 - sum w| 1.45e-01; moments vs atomic_projections(dense, every state) 9.235e-02 (0.3 s)
+   mutant S^0 chi         mu_0 [1.899159 1.897748 1.897748 1.897748 1.899159 1.897748 1.897748 1.897748]  |mu_0 - sum w| 1.02e-01; moments vs atomic_projections(dense, every state) 5.804e-02 (0.3 s)
+
+   Loewdin charges of the SCF states (wedge, symmetrised): [1.039053 0.974633 0.974633 0.974633 1.039053 0.974633 0.974633 0.974633] total 7.92590
+   get_pdos charges (atom, l): [1.039053 2.923898 1.039053 2.923898]; the SCF-state form summed the same way: [1.039053 2.923898 1.039053 2.923898]; largest difference 0.00e+00
+   broadening 0.02: [correct S^(-1/2) chi: N 676, total 8.02752, max miss 5.07e-02, 2.4 s] [mutant S^(1/2) chi: N 676, total 7.47512, max miss 6.26e-02, 2.7 s] [mutant S^0 chi: N 676, total 7.70949, max miss 2.83e-02, 2.7 s]
+   broadening 0.01: [correct S^(-1/2) chi: N 1350, total 7.94564, max miss 9.62e-03, 5.1 s] [mutant S^(1/2) chi: N 1350, total 7.39688, max miss 9.94e-02, 5.0 s] [mutant S^0 chi: N 1350, total 7.63057, max miss 6.16e-02, 4.7 s]
+   broadening 0.005: [correct S^(-1/2) chi: N 2700, total 7.92715, max miss 6.24e-04, 8.5 s] [mutant S^(1/2) chi: N 2700, total 7.37923, max miss 1.07e-01, 9.6 s] [mutant S^0 chi: N 2700, total 7.61275, max miss 7.00e-02, 9.8 s]
+   broadening 0.0025: [correct S^(-1/2) chi: N 5398, total 7.92601, max miss 5.43e-05, 19.0 s] [mutant S^(1/2) chi: N 5398, total 7.37814, max miss 1.08e-01, 18.7 s] [mutant S^0 chi: N 5398, total 7.61165, max miss 7.06e-02, 18.1 s]
+(238.6 s)
+
+######## Si.pz-vbc.UPF: has_overlap False, nk 8, npwx 190, live [169 180 180 190 180 190 190 180], sum w 2.000 (240.9 s)
+   dense gap 0.0334 Ry, mid-gap 0.50105
+
+== 'ortho-atomic': Gram chi^H S^-1 chi - 1: whole 6.66e-15, diagonal 6.66e-15; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 5.33e-15; moments vs atomic_projections(dense, every state) 4.635e-15 (0.7 s)
+   mutant S^(1/2) chi     mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 5.33e-15; moments vs atomic_projections(dense, every state) 4.635e-15 (0.2 s)
+   mutant S^0 chi         mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 5.33e-15; moments vs atomic_projections(dense, every state) 4.635e-15 (0.2 s)
+
+== 'norm-atomic': Gram chi^H S^-1 chi - 1: whole 8.41e-01, diagonal 5.11e-15; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 2.66e-15; moments vs atomic_projections(dense, every state) 5.607e-15 (0.2 s)
+   mutant S^(1/2) chi     mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 2.66e-15; moments vs atomic_projections(dense, every state) 5.607e-15 (0.2 s)
+   mutant S^0 chi         mu_0 [2. 2. 2. 2. 2. 2. 2. 2.]  |mu_0 - sum w| 2.66e-15; moments vs atomic_projections(dense, every state) 5.607e-15 (0.2 s)
+
+== 'atomic': Gram chi^H S^-1 chi - 1: whole 1.29e+00, diagonal 6.74e-01; weight of a padded zero row 0.0e+00
+   correct S^(-1/2) chi   mu_0 [1.999263 1.97208  1.97208  1.97208  1.999263 1.97208  1.97208  1.97208 ]  |mu_0 - sum w| 2.79e-02; moments vs atomic_projections(dense, every state) 8.219e-15 (0.2 s)
+   mutant S^(1/2) chi     mu_0 [1.999263 1.97208  1.97208  1.97208  1.999263 1.97208  1.97208  1.97208 ]  |mu_0 - sum w| 2.79e-02; moments vs atomic_projections(dense, every state) 8.219e-15 (0.2 s)
+   mutant S^0 chi         mu_0 [1.999263 1.97208  1.97208  1.97208  1.999263 1.97208  1.97208  1.97208 ]  |mu_0 - sum w| 2.79e-02; moments vs atomic_projections(dense, every state) 8.219e-15 (0.2 s)
+
+   Loewdin charges of the SCF states (wedge, symmetrised): [1.007588 0.98495  0.98495  0.98495  1.007588 0.98495  0.98495  0.98495 ] total 7.92488
+   get_pdos charges (atom, l): [1.007588 2.954851 1.007588 2.954851]; the SCF-state form summed the same way: [1.007588 2.954851 1.007588 2.954851]; largest difference 0.00e+00
+   broadening 0.02: [correct S^(-1/2) chi: N 658, total 8.00776, max miss 4.29e-02, 3.5 s]
+   broadening 0.01: [correct S^(-1/2) chi: N 1314, total 7.93414, max miss 4.64e-03, 5.2 s]
+   broadening 0.005: [correct S^(-1/2) chi: N 2626, total 7.92564, max miss 3.81e-04, 7.6 s]
+   broadening 0.0025: [correct S^(-1/2) chi: N 5248, total 7.92496, max miss 4.28e-05, 14.9 s]
+(276.3 s)

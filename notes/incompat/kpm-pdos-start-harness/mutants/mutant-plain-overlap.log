@@ -1,0 +1,115 @@
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+[p204_mutant] applied 'plain'
+..FFF.                                                                   [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=3.72628e-12
+    
+    Mismatched elements: 507 / 570 (88.9%)
+    First 5 mismatches are at indices:
+     [0, 0]: (-1.103338449065532+0.8112453464643758j) (ACTUAL), (-1.7588015392773246+0.33433211616369846j) (DESIRED)
+     [0, 1]: (-0.7250246402444398-0.20920293015398592j) (ACTUAL), (-1.3919603008652432-0.26055645175170006j) (DESIRED)
+     [0, 2]: (-0.7818052573180567+0.5643427379443166j) (ACTUAL), (-0.9712125964025782+0.2679024104425476j) (DESIRED)
+     [0, 3]: (0.2669758563943925+0.9225562075950082j) (ACTUAL), (0.05440079048703553+0.610272944159277j) (DESIRED)
+     [0, 4]: (-0.24858072943889084+0.12721499801747693j) (ACTUAL), (-0.4318732749568964-0.248833737539359j) (DESIRED)
+    Max absolute difference among violations: 0.81060354
+    Max relative difference among violations: 2.94190712
+     ACTUAL: array([[-1.103338e+00+0.811245j, -7.250246e-01-0.209203j,
+            -7.818053e-01+0.564343j,  2.669759e-01+0.922556j,
+            -2.485807e-01+0.127215j,  1.264831e-01-0.070911j,...
+     DESIRED: array([[-1.758802e+00+3.343321e-01j, -1.391960e+00-2.605565e-01j,
+            -9.712126e-01+2.679024e-01j,  5.440079e-02+6.102729e-01j,
+            -4.318733e-01-2.488337e-01j, -5.173792e-01-1.047346e-01j,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_overlap.py:104: AssertionError:
+E   AssertionError: 
+    Not equal to tolerance rtol=0, atol=3.72628e-12
+    
+    Mismatched elements: 507 / 570 (88.9%)
+    First 5 mismatches are at indices:
+     [0, 0]: (-1.103338449065532+0.8112453464643758j) (ACTUAL), (-1.7588367019572013+0.3343094853383005j) (DESIRED)
+     [0, 1]: (-0.7250246402444398-0.20920293015398592j) (ACTUAL), (-1.3919674523735548-0.26055551459197124j) (DESIRED)
+     [0, 2]: (-0.7818052573180567+0.5643427379443166j) (ACTUAL), (-0.9712165219041751+0.267901658107928j) (DESIRED)
+     [0, 3]: (0.2669758563943925+0.9225562075950082j) (ACTUAL), (0.05439531457276403+0.6102692338660315j) (DESIRED)
+     [0, 4]: (-0.24858072943889084+0.12721499801747693j) (ACTUAL), (-0.4318771097612898-0.24884017375798118j) (DESIRED)
+    Max absolute difference among violations: 0.81064528
+    Max relative difference among violations: 2.94208077
+     ACTUAL: array([[-1.103338e+00+0.811245j, -7.250246e-01-0.209203j,
+            -7.818053e-01+0.564343j,  2.669759e-01+0.922556j,
+            -2.485807e-01+0.127215j,  1.264831e-01-0.070911j,...
+     DESIRED: array([[-1.758837e+00+3.343095e-01j, -1.391967e+00-2.605555e-01j,
+            -9.712165e-01+2.679017e-01j,  5.439531e-02+6.102692e-01j,
+            -4.318771e-01-2.488402e-01j, -5.173845e-01-1.047330e-01j,...
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_overlap.py:104: AssertionError:
+E   AssertionError: ['_overlap_setup', '_overlap_setup', '_fold', '_fold']
+    assert {'_fold', '_overlap_setup'} == {'_fold', '_h...verlap_setup'}
+      
+      Extra items in the right set:
+      '_half_inverse_block'
+      Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing _overlap_setup for jit in 0.058682442 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(_overlap_setup) with global shapes and types (ShapedArray(bool[3,190]), ShapedArray(float64[16,16]), ShapedArray(float64[3,190,8]), ShapedArray(float64[3,190,3]), ShapedArray(bool[3,190]), ShapedArray(int64[16]), ShapedArray(complex128[8]), ShapedArray(float64[2,3])). Argument mapping: (UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(_overlap_setup) in 0.041089535 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: d4970fd4858f3a1d7068d64690c481062f7ed329d8737e6b63d4c58aea1bc1e5
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: d4970fd4858f3a1d7068d64690c481062f7ed329d8737e6b63d4c58aea1bc1e5
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 1a4ca9720913c5a8a37e3d4d884631e10da8c2f8dca3200d2a5d5c9b1b2f7d8f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: e5334c4cfaf3abc29a4578642a3599cbb55cd74db3266644c073af74f5284ccc
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: e5334c4cfaf3abc29a4578642a3599cbb55cd74db3266644c073af74f5284ccc
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: 98ff34e99533e96c38c2e555f0409f4fa755aced751eb90fbf97f20ebc7650f5
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 783fe77cbdfa8aa6f344d76363be1ccb59273dbc2d2d206600265b96a3bdac97
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: f9680da465c7b6e49694cdedfd3451332d590e80ed703f1364f1846af8e71165
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit__overlap_setup-1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit__overlap_setup' with key 'jit__overlap_setup-1bd8b92a6bc8e21add845a8d439ed4e1bac30a61a94910f7aad537f892b62f6c'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(_overlap_setup) in 0.014981270 sec
+WARNING  jax._src.dispatch:dispatch.py:204 Finished tracing _fold for jit in 0.059035063 sec
+WARNING  jax._src.interpreters.pxla:pxla.py:732 Compiling jit(_fold) with global shapes and types (ShapedArray(float64[3,190]), ShapedArray(bool[3,190]), ShapedArray(int64[3,42]), ShapedArray(int64[3,190]), ShapedArray(float64[16,16,16]), ShapedArray(float64[16,16]), ShapedArray(complex128[3,190,16]), ShapedArray(complex128[3,16,16]), ShapedArray(complex128[3,16,16])). Argument mapping: (UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue, UnspecifiedValue).
+WARNING  jax._src.dispatch:dispatch.py:204 Finished jaxpr to MLIR module conversion jit(_fold) in 0.051033020 sec
+DEBUG    jax._src.compiler:compiler.py:172 get_compile_options: num_replicas=1 num_partitions=1 device_assignment=[[CpuDevice(id=0)]]
+DEBUG    jax._src.compiler:compiler.py:254 get_compile_options XLA-AutoFDO profile: using XLA-AutoFDO profile version -1
+DEBUG    jax._src.compiler:compiler.py:278 Enabling XLA autotuning cache at '/u/40/ladovj1/unix/.cache/defuqumat/jax/xla_gpu_per_fusion_autotune_cache_dir'
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized computation: ff9f10db2db6de760a6a005c408de2f4ae961f7bd3cc0bc65626d55e3de799d0
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing computation: ff9f10db2db6de760a6a005c408de2f4ae961f7bd3cc0bc65626d55e3de799d0
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized jax_lib version: f2508f9695caf8408b3257fd890587d4581439ca75efc65ab59c968fab9dbda7
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing jax_lib version: 8a7d90cd4614e354731a5d9acd6234d24f07079784b0beed9e52a46472226448
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized backend version: 3357b7ac532f27e464d9a89c8adf0b5cc6e64ffd781cbe65ac474c2494e1b57c
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing backend version: 9756aa0f9985ade9a2286208e671d168fb35adc94e417584d7c190480ad13d8a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized XLA flags: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing XLA flags: 9756aa0f9985ade9a2286208e671d168fb35adc94e417584d7c190480ad13d8a
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compile_options: e393c0036e34e16c6f251800cd65605ee50a9f1445ef83615145e52e736e2acb
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compile_options: 647d4ec1637cedce25d0faf0e0f16a42c7d6601699a5d6fe216052a450e74ed0
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized accelerator_config: cdbfe8b4329bd87fcbc0d05d31765d3b3365b863db18cf3b9f8c5d6e1069e51b
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing accelerator_config: 04cf11e40bb3b7dd0726b92e4a15230f277e146b26836a38bd989378e88ad95e
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized compression: 0ea55c28f8014d8886b6248fe3da5d588f55c0823847a6b4579f1131b051b5e2
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing compression: 8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f
+DEBUG    jax._src.cache_key:cache_key.py:149 get_cache_key hash of serialized custom_hook: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DEBUG    jax._src.cache_key:cache_key.py:155 get_cache_key hash after serializing custom_hook: 8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f
+DEBUG    jax._src.lru_cache:lru_cache.py:106 Cache hit for key: 'jit__fold-8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f'
+WARNING  jax._src.compiler:compiler.py:124 Persistent compilation cache hit for 'jit__fold' with key 'jit__fold-8dfd358c3099820bf091489bfd79ba1148303679d73a87f8d37370d1ac3ef79f'
+WARNING  jax._src.dispatch:dispatch.py:204 Finished XLA compilation of jit(_fold) in 0.017270327 sec
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/tests/unit/test_kpm_overlap.py:143: AssertionError: ['_overlap_setup', '_overlap_setup', '_fold', '_fold']
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[ultrasoft]
+PASSED tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[paw]
+PASSED tests/unit/test_kpm_overlap.py::test_the_two_spin_channels_share_one_overlap_factor
+FAILED tests/unit/test_kpm_overlap.py::test_the_start_vectors_take_the_stored_half_inverse[ultrasoft]
+FAILED tests/unit/test_kpm_overlap.py::test_the_start_vectors_take_the_stored_half_inverse[paw]
+FAILED tests/unit/test_kpm_overlap.py::test_a_second_setup_compiles_nothing
+3 failed, 3 passed, 1 warning in 27.53s

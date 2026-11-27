@@ -1,0 +1,4 @@
+[py1] waiting for the python lock (held by: 34843 23:35:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/notes/incompat/kpm-pdos-start-harness b_branch.py)
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-1dfaa376/defuqumat/__init__.py cores [4, 5, 6, 7]
+us samples (1, 2, 40) mu_0 [364.98077134 362.98396736]
+paw samples (1, 2, 40) mu_0 [364.97762614 362.98588532]
