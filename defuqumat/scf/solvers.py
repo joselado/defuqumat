@@ -193,6 +193,17 @@ def newton_krylov(
             "taken with the central difference. Use jvp='finite-difference' "
             "(the default)"
         )
+    if jvp == "autodiff" and getattr(residual, "ns_complex", False):
+        # The complex ``ns`` of a spinor run is rebuilt from its pairs with
+        # ``lax.complex`` inside the map; the residual-spinor-u measurements
+        # (``notes/incompat/residual-spinor-u.md``) took the central difference
+        # only, so the forward derivative through it backs no number yet.
+        raise NotImplementedError(
+            "jvp='autodiff' with a Hubbard U in a spinor run is not yet "
+            "checked: every residual-solver number with a complex occupation "
+            "matrix was taken with the central difference. Use "
+            "jvp='finite-difference' (the default)"
+        )
 
     x = np.asarray(x0, dtype=float).copy()
     psi = psi0

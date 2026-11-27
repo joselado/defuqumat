@@ -102,10 +102,19 @@ while the loop stops at whatever field is left, so the two answers differ by
 that field rather than by ``conv_thr``.
 
 A spin spiral runs (``notes/incompat/I72.md``): its map is the mixing loop's
-own, with no term of its own here, except under a Hubbard U, which is refused:
-a spinor ``ns`` is complex and :meth:`ScfResidual.pack` keeps its real part
-only. A spiral under a meta-GGA is refused too, as not measured, and so is a
-spiral under a field or a constraint, a pair neither I72 nor I73 measured.
+own, with no term of its own here. A spiral under a meta-GGA is refused, as not
+measured, and so is a spiral under a field or a constraint, a pair neither I72
+nor I73 measured.
+
+**A spinor ``ns`` is complex, and goes into the state as real and imaginary
+pairs** (:attr:`ScfResidual.ns_complex`), which is ``driver._pack_ns``'s view and
+so the mixing loop's own packing: all four spin blocks, each entry's real part
+then its imaginary part. Until 2026-11-27 the state kept the real part alone and
+``F`` was not the loop's map (I72: 2.3e-4 of ``accuracy_of(F(x*) - x*)`` at the
+loop's converged state of the nickel spiral with a U), so every noncollinear run
+with a U was refused. What is measured and what still refuses is
+``notes/incompat/residual-spinor-u.md`` and
+:func:`_refuse_unmeasured_spinor_hubbard`.
 
 **Tetrahedron and ``from_input`` occupations are in** (I71). Both were refused
 on the grounds that the first is "built on the host" and the second "is not a
@@ -635,6 +644,16 @@ class PooledScfResidual(ScfResidual):
                 "evaluation of F does not carry it. Run without pools "
                 "(DEFUQUMAT_POOLS unset) or use scf_solver='mixing'"
             )
+        if residual.ns_complex:
+            # ``_evaluate`` flattens the pools' ``ns`` with the same pairs, but
+            # the pooled evaluation of ``F`` with a spinor ``ns`` was not
+            # measured (``notes/incompat/residual-spinor-u.md`` ran one process).
+            raise NotImplementedError(
+                "a residual solver with a Hubbard U in a spinor run under "
+                "k-point pools is not yet checked: the complex occupation "
+                "matrix was measured with one process only. Run without pools "
+                "(DEFUQUMAT_POOLS unset) or use scf_solver='mixing'"
+            )
         return cls(residual.calculation, residual.nbnd, residual.ethr,
                    residual.shapes, residual.size, residual.ns_shape,
                    residual.tau_shape, ns_complex=residual.ns_complex,
@@ -1056,8 +1075,9 @@ def _refuse_unmeasured_feedback(calculation, field) -> None:
     Each of the other four joins the state or the occupations in a way the
     field rows were never checked against, so each is refused by name rather
     than let through by :data:`MEASURED_FEEDBACK`, which keys only on the
-    scheme and on ``noncolin``. A noncollinear Hubbard U is refused for every
-    run further down, field or not.
+    scheme and on ``noncolin``. A noncollinear Hubbard U under any field or
+    constraint is refused again further down
+    (:func:`_refuse_unmeasured_spinor_hubbard`).
     """
     scheme = field.constraint
     system = calculation.system
