@@ -22,3 +22,13 @@
 ...............................                                          [100%]
 31 passed in 15.85s
 
+=== --collect-only tests/regression/test_spiral_walk.py tests/unit/test_parallel.py::test_pooled_spiral_forces_and_stress_reproduce_one_process (exit 5, 4 s)
+no tests collected (2 deselected) in 1.79s
+
+=== tests/unit/test_row_subset.py (exit 0, 27 s)
+............                                                             [100%]
+12 passed in 21.89s
+
+=== tests/regression/test_berryfield.py tests/regression/test_streamed_response.py tests/regression/test_streamed_strain.py (exit 5, 4 s)
+24 deselected in 1.89s
+
