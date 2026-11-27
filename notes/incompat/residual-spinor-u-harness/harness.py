@@ -216,6 +216,86 @@ def newton(name: str) -> None:
     print("newton moments:", m, flush=True)
 
 
+def compare(result, saved, calculation, system, label, wall):
+    """Energy, density, ns and moments of ``result`` against the saved loop state."""
+    d_e = float(result.total_energy) - float(saved["energy"])
+    apart = scf_accuracy_split(
+        np.asarray(result.density) - saved["density"], calculation.basis.dense,
+        system.cell)
+    dns = np.asarray(result.ns) - saved["ns"]
+    m = moments(result)
+    print(f"{label}: converged {result.converged}, iterations {result.iterations}, "
+          f"accuracy {result.accuracy:.3e}, E {result.total_energy:.10f} Ry, "
+          f"wall {wall:.1f} s", flush=True)
+    print(f"  against the saved loop state: dE {d_e:.3e} Ry, dr2 apart "
+          f"{tuple(float(v) for v in apart)}, max|dns| {np.max(np.abs(dns)):.3e}, "
+          f"ns_ddot(dns) {float(calculation.ns_accuracy(dns)):.3e}, d int|m| "
+          f"{m['absolute_magnetization'] - float(saved['absolute_magnetization']):.3e}, "
+          f"max d site moment "
+          f"{np.max(np.abs(m['site_moments'] - saved['site_moments'])):.3e}", flush=True)
+    print(f"  moments: {m}", flush=True)
+
+
+def _from_saved(name):
+    saved = np.load(OUT / f"state-{name}.npz")
+    becsum_ = tuple(
+        saved[f"becsum_{i}"] if present else None
+        for i, present in enumerate(saved["becsum_present"]))
+    return saved, becsum_
+
+
+def _save(result, path):
+    becsum_ = tuple(result.becsum)
+    payload = {"density": np.asarray(result.density), "ns": np.asarray(result.ns),
+               "energy": float(result.total_energy),
+               "becsum_present": np.array([b is not None for b in becsum_]),
+               **moments(result)}
+    for i, b in enumerate(becsum_):
+        if b is not None:
+            payload[f"becsum_{i}"] = np.asarray(b)
+    np.savez(path, **payload)
+
+
+def newtonnear(name: str) -> None:
+    """Newton from the loop's saved state, no warm-up: does it stay there?"""
+    saved, becsum_ = _from_saved(name)
+    system, pseudos = system_of(name)
+    calculation = Calculation(system, pseudos)
+    start = time.perf_counter()
+    result = run_scf(
+        system, pseudos, calculation=Calculation(system, pseudos),
+        conv_thr=CONV_THR, mixing_beta=0.3, max_iterations=200,
+        starting_density=saved["density"], starting_becsum=becsum_,
+        starting_ns=saved["ns"],
+        scf_solver="newton-krylov",
+        scf_solver_options={"forcing": 0.5, "warmup": 0},
+    )
+    wall = time.perf_counter() - start
+    solver = result.solver
+    print(f"newton from the loop's state: solver converged {solver.converged}, solver "
+          f"accuracy {solver.accuracy:.3e}, outer {solver.iterations}, F evals "
+          f"{solver.steps}, JVPs {solver.jvps}", flush=True)
+    compare(result, saved, calculation, system, "newton-near (+ loop after hand-off)", wall)
+    _save(result, OUT / f"state-{name}-newtonnear.npz")
+
+
+def mixtight(name: str) -> None:
+    """The mixing loop continued from its own saved state at conv_thr = 1e-11."""
+    saved, becsum_ = _from_saved(name)
+    system, pseudos = system_of(name)
+    calculation = Calculation(system, pseudos)
+    start = time.perf_counter()
+    result = run_scf(
+        system, pseudos, calculation=Calculation(system, pseudos),
+        conv_thr=1e-11, mixing_beta=0.3, max_iterations=200,
+        starting_density=saved["density"], starting_becsum=becsum_,
+        starting_ns=saved["ns"])
+    wall = time.perf_counter() - start
+    compare(result, saved, calculation, system, "mixing continued to 1e-11", wall)
+    _save(result, OUT / f"state-{name}-mixtight.npz")
+
+
 if __name__ == "__main__":
     mode, name = sys.argv[1], sys.argv[2]
-    {"mixfix": mixfix, "loopone": loopone, "newton": newton}[mode](name)
+    {"mixfix": mixfix, "loopone": loopone, "newton": newton,
+     "newtonnear": newtonnear, "mixtight": mixtight}[mode](name)
