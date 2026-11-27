@@ -472,16 +472,104 @@ def _ratio(density):
     return float(np.abs(d[0] - d[1]).max() / np.abs(d[0] + d[1]).max())
 
 
-def test_an_insulator_started_with_a_moment_is_admitted_at_nspin_two():
+class _Admitted(Exception):
+    """Raised at the first step past the guards: the entry point let the regime in."""
+
+
+def _stop_past_the_guards(monkeypatch):
+    """The strain response stops at ``overlap_derivatives`` and ``C_ijkl`` at its columns.
+
+    Both are the first heavy step of the whole-k route after every guard of the
+    entry point (``SternheimerSolver``'s gap at the cut included), so reaching
+    them is admission, at the cost of an SCF on one k-point.
+    """
+    from defuqumat.response import elastic, strain
+
+    def stop(*args, **kwargs):
+        raise _Admitted
+
+    monkeypatch.setattr(strain, "overlap_derivatives", stop)
+    monkeypatch.setattr(elastic, "_shared_primal_columns", stop)
+
+
+def _stub_response(calculation, scf):
+    """A strain response of the right shapes, all ``C_ijkl`` reads before its columns."""
+    import types
+
+    from defuqumat.scf.occupations import occupied_counts
+
+    psi = np.asarray(scf.wavefunctions)
+    psi = psi if psi.ndim == 4 else psi[None]
+    nocc = max(occupied_counts(calculation))
+    dpsi = np.empty((3, 3), object)
+    for k in range(3):
+        for l in range(3):
+            dpsi[k, l] = np.zeros(psi.shape[:2] + (nocc,) + psi.shape[3:], psi.dtype)
+    return types.SimpleNamespace(converged=True, history=[], dpsi=dpsi, ort=None,
+                                 multipliers=None)
+
+
+def test_the_entry_points_admit_an_insulator_started_with_a_moment(monkeypatch):
     """The front door admits an ``nspin = 2`` LDA insulator, its SCF residue included.
 
-    No fast test asked the entry point to *admit* this regime (verifier,
+    No fast test asked the entry points to *admit* this regime (verifier,
     2026-11-26). Silicon at ``nspin = 2`` started at 0.5 and stopped at
     ``conv_thr = 1e-6`` keeps a moment far above the 1e-8 floor and below
-    ``sqrt(conv_thr)``, so this passes only if the state's own stop
+    ``sqrt(conv_thr)``, so ``C_ijkl`` lets it in only if the state's own stop
     (``SCFResult.conv_thr``) reaches the guard through
-    :meth:`~defuqumat.calculator.Calculator.get_elastic_constants`. The tensor
-    is then the ``nspin = 1`` one to the SCF's noise.
+    :meth:`~defuqumat.calculator.Calculator.get_elastic_constants`; the same
+    state without it is refused by the floor. Each entry point is stopped past
+    its guards (:func:`_stop_past_the_guards`); the whole run, with its tensor
+    against ``nspin = 1``, is the slow test below.
+    """
+    from defuqumat import Calculator
+    from defuqumat.response.elastic import MAGNETIZATION_TOLERANCE, elastic_constants
+
+    system, pseudos = _at_gamma(**{**UNPOLARIZED, "starting_magnetization": {(1,): 0.5}})
+    calc = Calculator(system, pseudos, announce=False, memory_mode="speed")
+    scf = calc.get_scf(conv_thr=1e-6)
+    assert scf.conv_thr == 1e-6
+    assert 10 * MAGNETIZATION_TOLERANCE < _ratio(scf.density) < 1e-3
+    _stop_past_the_guards(monkeypatch)
+    with pytest.raises(_Admitted):
+        calc.get_strain_response()
+    response = _stub_response(calc.calculation, scf)
+    monkeypatch.setattr(calc, "get_strain_response", lambda **options: response)
+    with pytest.raises(_Admitted):
+        calc.get_elastic_constants()
+    with pytest.raises(NotImplementedError, match="the floor 1e-08"):
+        elastic_constants(calc.calculation, scf.wavefunctions, scf.eigenvalues,
+                          scf.density, response)
+
+
+def test_the_entry_points_admit_a_spinor(monkeypatch):
+    """The front door admits a nonmagnetic spinor, at both entry points.
+
+    The smoke test no fast test had (verifier, 2026-11-26), stopped past the
+    guards; the whole run is the slow test below.
+    """
+    from defuqumat import Calculator
+
+    calc = Calculator(*_at_gamma(noncolin=True), announce=False, memory_mode="speed")
+    scf = calc.get_scf(conv_thr=1e-6)
+    _stop_past_the_guards(monkeypatch)
+    with pytest.raises(_Admitted):
+        calc.get_strain_response()
+    response = _stub_response(calc.calculation, scf)
+    monkeypatch.setattr(calc, "get_strain_response", lambda **options: response)
+    with pytest.raises(_Admitted):
+        calc.get_elastic_constants()
+
+
+@pytest.mark.slow
+def test_an_insulator_started_with_a_moment_is_admitted_at_nspin_two():
+    """The whole run of the admission above: finite, and the ``nspin = 1`` tensor.
+
+    Silicon at ``nspin = 2`` on one k-point, started at 0.5 and stopped at
+    ``conv_thr = 1e-6``, through :meth:`~defuqumat.calculator.Calculator.
+    get_elastic_constants`, against the same cell at ``nspin = 1``. Ran once
+    under the fast marker at ``60142c76`` (61.5 s; 40 s with a warm kernel
+    cache), so it is slow by the gate's five-second rule.
     """
     from defuqumat import Calculator
     from defuqumat.response.elastic import MAGNETIZATION_TOLERANCE
@@ -499,8 +587,13 @@ def test_an_insulator_started_with_a_moment_is_admitted_at_nspin_two():
     assert _relative(two, one) < 1e-3
 
 
+@pytest.mark.slow
 def test_a_spinor_is_admitted():
-    """The front door admits a nonmagnetic spinor: the smoke test no fast test had."""
+    """The whole run of the spinor's admission: a finite, symmetric tensor.
+
+    Ran once under the fast marker at ``60142c76`` (32.5 s; 20 s with a warm
+    kernel cache), so it is slow by the gate's five-second rule.
+    """
     from defuqumat import Calculator
 
     calc = Calculator(*_at_gamma(noncolin=True), announce=False)
