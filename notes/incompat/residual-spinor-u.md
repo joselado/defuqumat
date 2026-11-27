@@ -235,7 +235,9 @@ no fast test (all deselected). `test_parallel.py` failed three cases of
 `test_a_pooled_residual_refuses_tetrahedra_before_any_collective`, whose last block asserted the old
 blanket refusal of a spiral with a U on a stand-in without `noncolin`; it now asserts the ultrasoft spiral's
 refusal, and the rerun reads 13 passed (`steps-8.log`). These are the files that name the residual solver (`scf_solver`, `make_residual`,
-`ScfResidual`, `newton_krylov`, `newton-krylov`); the 88 other test files in which the word "residual"
-appears were not run here. Eight of these files in one process stopped with a bare `Terminated` at the
+`ScfResidual`, `newton_krylov`, `newton-krylov`). The other 88 test files in which the word "residual"
+appears, with `test_sibling_refusals.py` and `test_two_sphere_refusals.py` (90 files, six processes), ran
+on D22 at f3d5c572 with the QE tree present (`d22/tests-o0.log` to `tests-o5.log`): **904 passed, 0
+failed, 0 skipped**, 544 deselected as slow. Eight of these files in one process stopped with a bare `Terminated` at the
 same test three times: most likely the 4 GB cap, since the user manager's `DefaultOOMPolicy=stop` stops
 the whole scope with SIGTERM after an OOM kill, so the wrapper's exit-137 message never prints.
