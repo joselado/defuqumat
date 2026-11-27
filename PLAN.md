@@ -4414,9 +4414,14 @@ own rather than a table lookup; **Tkatchenko-Scheffler** and **MBD**, whose
 coefficients are rescaled by Hirshfeld volumes — functionals of the
 self-consistent density, so they enter `v_of_rho` and the null test above is
 exactly what would break; and **XDM**, density-dependent for the same reason.
-`set_vdw_corr` warns and runs on with *no* correction for a name it does not know,
-which for an input asking for D3 is 30 meV on a layered crystal and nothing in the
-output that greps as an error; here it stops.
+`pw.x` has all four (`set_vdw_corr` sets `ldftd3`, `ts_vdw`, `mbd_vdw` and `lxdm`,
+and `electrons.f90` computes D3 under `IF (ldftd3)` and the others beside it), so an
+input asking for one of them runs the correction in `pw.x` and stops here: falling through
+to no correction would give such an input plain PBE, about 30 meV on a layered crystal
+(`vdw/registry.py`'s docstring) and nothing in the output that greps as an error.
+`set_vdw_corr` warns and runs on with *no* correction only for a name it does not know,
+and that is followed here (`scf-gth.in`'s `'dft-d2'`). (Corrected 2026-11-27: this paragraph
+read as if `pw.x` ran D3 with a warning and no correction, which it does not.)
 
 **The third derivative runs on graphene itself**
 (`tests/data/qe/graphene-bilayer-electrostriction.in`), and getting there took
@@ -32030,7 +32035,7 @@ The Löwdin charges agree with `projwfc.x` to every printed digit on nickel; alo
 - **Not the stop.** D(0z,0z) from DFPT is 0.039832, 0.039732, 0.039731 at `tr2` 1e-16, 1e-18, 1e-20, against the force difference 0.04447 (h 0.01) and 0.04394 (h 0.005) and the energy curvature 0.04454 and 0.04459, so 4.8e-3 (10.8 per cent) remains converged. D(0z,1z) agrees to 0.5 per cent, and in plane D(0x,0x), D(0x,1x) meet the force difference to 1e-4. `pw.x` reproduces this code's displaced energies to 1e-8 Ry.
 - **Not the spinor's.** With both codes converged (`ph.x` at 1e-18 and 1e-22, moving by less than 0.01 cm^-1), this code minus `ph.x` is B_1g +2.44, E_2g +0.65 cm^-1 with spin-orbit and +1.73, +0.73 in the scalar route, which runs. `ph.x`'s own D(0z,0z) with spin-orbit is 0.0335, 25 per cent below the finite difference both codes agree on. The scalar file run as a spinor reproduces the scalar matrix to every printed digit.
 - **The dense grid.** Shifting the sheet by half a dense plane (z = 1/2) moves the gap from the on-site to the inter-atomic constant in spin-orbit (4.9e-3) and changes its sign in the scalar arm (1.4e-2); the modes move by +7.4 (B_1g) and -3.9 cm^-1 (E_2g). At `ecutrho` 320 the on-site gap is 7e-4 to 1.2e-3 in both arms and the translation sums are 4 to 27 times smaller. So the out-of-plane gap is the slab's egg-box at 160 Ry, in both routes and in `ph.x` (`OPEN.md` XXXIII item 2).
-- **The spinor's own quantity**, the spin-orbit shift: E_2g -2.781 against `ph.x`'s -2.695 cm^-1 (0.09), B_1g -37.804 against -38.513 (0.71). This compares the two codes on one grid: at z = 1/2 the B_1g shift is -27.8 and the E_2g shift -4.8. At `ph.x`'s default `tr2_ph` 1e-14 the E_2g shift reads -1.97, so the comparison needs the tight stop.
+- **The spinor's own quantity**, the spin-orbit shift: E_2g -2.781 against `ph.x`'s -2.695 cm^-1 (0.09), B_1g -37.804 against -38.513 (0.71). This compares the two codes on one grid: at z = 1/2 the B_1g shift is -27.8 and the E_2g shift -4.8. At `tr2_ph` 1e-14, the most common stop of the QE test-suite's `ph.x` inputs (`ph.x`'s default is 1e-12), the E_2g shift reads -1.97, so the comparison needs the tight stop.
 - **The control.** Replacing `qq_so` in `overlap_derivatives` by the collinear `1 x qq` moves E_2g from 118.1789 to 174.2945 cm^-1 at `tr2` 1e-18 and the committed cutoff (job 21900597, task 3), and D(0z,0z) from 0.0397 to 0.364.
 - **The front door** in the default memory mode, nothing patched, on the spin-orbit cell at 12/96 Ry gives D(0z,0z) 0.10173126 and D(0z,1z) -0.10811705, the speed-mode result to every printed digit.
 

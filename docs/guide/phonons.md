@@ -293,10 +293,11 @@ larger `ecutrho` makes it smaller. We checked this number in an independent way.
 We moved the whole crystal by a small step and took the second derivative of the
 energy by finite differences, and this gave 4.33 cm$^{-1}$, the same to 0.01 cm$^{-1}$.
 
-The response loop of `get_phonons()` stops at `tr2 = 1e-18`, which is tighter
-than the `tr2_ph = 1e-14` of `ph.x`. If you want the stop of `ph.x`, for example to
-compare with it number by number, you pass `tr2=1e-14`. Then the residue on this
-cell is 5.68 cm$^{-1}$, so about 1.4 cm$^{-1}$ of it is the loop that stops early,
+The response loop of `get_phonons()` stops at `tr2 = 1e-18`. This is tighter
+than `tr2_ph = 1e-14`, the most common stop in the `ph.x` inputs of the QE
+test-suite (the `ph.x` default is 1e-12). If you want to compare with such a
+`ph.x` run number by number, you pass `tr2=1e-14`. Then the residue on this
+cell is 5.68 cm$^{-1}$, so about 1.3 cm$^{-1}$ of it is the loop that stops early,
 while the optical mode moves by only 0.0015 cm$^{-1}$. The tighter default costs
 9 passes of the loop instead of 6. We do not correct the residue by default, so
 you see how large it is, and `acoustic_sum_rule=True` removes it from the matrix
@@ -473,7 +474,7 @@ is too small for the $8\times8\times8$ mesh, and this is not physics. From
 0.06 Ry the longitudinal linewidth stays near 30 GHz (31.81, 30.65 and 29.30 GHz)
 and its $\lambda$ near 0.28, while the transverse one still grows from 4.6 to
 7.3 GHz. A linewidth of 30 GHz is 1 cm$^{-1}$, so the longitudinal mode is
-sharp, with a width of 0.5 per cent of its frequency.
+sharp, with a half-width of 0.5 per cent of its frequency.
 
 ![The phonons of aluminium and their linewidths along L-Gamma-X.](img/phonons_linewidth.png#only-light)
 ![The phonons of aluminium and their linewidths along L-Gamma-X.](img/phonons_linewidth-dark.png#only-dark)

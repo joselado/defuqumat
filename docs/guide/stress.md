@@ -69,8 +69,8 @@ The bulk modulus is one combination of them.
   constant of the substrate in the plane, so it is under a strain of up to a few
   per cent. A strain changes the bands. In silicon grown on a silicon-germanium
   alloy the electrons are more mobile, and transistors use this.
-- **Hydrides at megabar pressure.** Hydrogen sulfide under about 150 GPa
-  becomes a superconductor at about 200 K. Pressure is here a way to make a
+- **Hydrides at megabar pressure.** Under about 150 GPa, hydrogen sulfide H$_2$S
+  forms the phase H$_3$S, which is a superconductor at about 200 K. Pressure is here a way to make a
   crystal that does not exist at ambient conditions.
 - **Sound.** A sound wave is a strain that travels, so its speed is
   $\sqrt{C/\rho}$ with an elastic constant $C$ and the density $\rho$. In silicon
@@ -170,7 +170,7 @@ the pressure in two ways. The line with points is the pressure from the stress,
 one SCF per volume. The dashed line is $-dE/dV$ along the curve on the left,
 which uses central differences, so it has no value at the two end points. On the
 seven inner volumes the two agree to 1.9 kbar or better, on a pressure from
-$-83$ to 161 kbar. The difference comes from the finite difference along the
+$-65$ to 115 kbar there. The difference comes from the finite difference along the
 curve and from the Pulay stress, below. The pressure is zero at 267.5
 bohr$^3$, a lattice constant of 10.23 bohr, which is the equilibrium of silicon
 in LDA with this pseudopotential. The measured lattice constant is 10.26 bohr.
@@ -259,10 +259,12 @@ A cubic crystal has three independent ones.
 ![Sketch: the three elastic constants of a cubic crystal, and an atom that moves inside a strained cell.](img/stress_sketch_elastic-dark.png#only-dark)
 
 In the left panel we pull the cell along $x$ and hold its other lengths. The
-crystal pulls back along $x$, with a stress $C_{11}\epsilon$, and it also pulls
-across, with $C_{12}\epsilon$. In the middle panel a shear makes one diagonal of
+crystal answers along $x$ with a stress $-C_{11}\epsilon$, which pulls back, and
+it also pulls across, with $-C_{12}\epsilon$. The minus sign is the sign of the
+stress on this page, $\sigma = -(1/\Omega)\,\partial E/\partial\epsilon$, where a
+positive stress is a pressure. In the middle panel a shear makes one diagonal of
 the cell longer and the other one shorter, and the crystal answers with a stress
-$2C_{44}\epsilon_{xy}$. The right panel shows something that a cell with two
+$-2C_{44}\epsilon_{xy}$, which also pulls back. The right panel shows something that a cell with two
 atoms can do and a cell with one atom cannot. It is a planar model, an atom with
 three bonds of the same length, pulled along one of them. If the atom keeps its
 place in the cell, the bond along the pull takes most of the strain. If the atom
@@ -354,7 +356,7 @@ $C_{44}$ of silicon, comes out too large.
     | An ultrasoft or PAW dataset in `memory_mode='memory'`, the default | Works, with every k-point in memory at once | The code then holds every k-point for this step. On a CPU this costs what `memory_mode='speed'` costs. On a GPU, or with a streamed wavefunction store, it puts all the wavefunctions on the card, and it gives a warning. |
     | A symmetry-reduced k-set | Error | The elastic constants need the full k-mesh (`nosym`). |
     | A shifted grid with `nosym` | Error | The full k-mesh must be an unshifted Monkhorst-Pack grid, because a shifted grid does not have the symmetry of the crystal. |
-    | The relaxation of the atoms inside the strained cell | Not computed | The elastic constants are clamped-ion only. The page about piezoelectric and strain responses has the other strain responses, which also work for ultrasoft and PAW. |
+    | The relaxation of the atoms inside the strained cell | Not computed | The elastic constants are clamped-ion only. The page [Strain and polarization couplings](piezo.md) has the other strain responses, which also work for ultrasoft and PAW. |
 
     **The elastic constants with spin**
 

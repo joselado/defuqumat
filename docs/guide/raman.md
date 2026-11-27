@@ -241,7 +241,9 @@ its depolarization ratio is 3/4, because its Raman tensor has no trace. The
 acoustic triplet should be at zero frequency with no activity. It comes out at
 1.86 cm$^{-1}$ with an infrared activity of 0.36, because the acoustic sum rule
 and the charge neutrality of $Z^*$ are not imposed, so these numbers measure how
-far this cell is from converged, in the cutoff and in the k-mesh. Let us now take silicon:
+far this cell is from converged, in the cutoff and in the k-mesh. The acoustic
+triplet has no Raman activity, so its depolarization ratio of 0.7500 is a ratio
+of two numbers that should be zero, and it has no meaning. Let us now take silicon:
 
 ```python
 a = 10.20 * bohr               # the lattice constant of silicon
@@ -266,6 +268,12 @@ print(si.table())
     6    519.20   15.5654    0.0000      9750.4879    0.7500
 ```
 
+For a mode with no Raman activity, as the acoustic modes, the ratio is 0/0 and
+the printed value has no meaning, as for AlAs above. The Raman tensor of the acoustic modes of
+silicon is round-off after the average over the group, and the code sets the
+ratio to zero only when its denominator is exactly zero, so the last column of
+the first three rows is the ratio of two numbers at the level of round-off.
+
 The optical triplet of silicon is at 519.20 cm$^{-1}$, against 520 cm$^{-1}$
 measured, which is the line every Raman spectrometer is calibrated on. This
 cell is far from converged, as we see below, so this agreement is not a measure
@@ -281,10 +289,9 @@ instead of zero. The $4\times4\times4$ mesh contains $\Gamma$, where the gap is
 smallest, so the dielectric constant of silicon is 23.6 here against 11.7
 measured.
 
-Note the depolarization ratios of the acoustic triplet, 0.6859, 0.7440 and
-0.6341. A degenerate multiplet has no preferred basis, so the code can return
-any rotation of its three modes, and the number of one mode inside the multiplet
-depends on that rotation. The sum over the multiplet does not, because both
+A degenerate multiplet has no preferred basis, so the code can return any
+rotation of its modes, and the activity of one mode inside the multiplet can
+depend on that rotation. The sum over the multiplet does not, because both
 invariants are quadratic in $R^\nu$. So when you compare two runs or two codes,
 you compare the sums, which `spectrum.by_manifold()` gives:
 
@@ -374,8 +381,12 @@ two TO modes at 353.3 cm$^{-1}$ and one LO mode at 391.4 cm$^{-1}$, so the
 splitting is 38.1 cm$^{-1}$, against 361, 402 and 41 cm$^{-1}$ measured.
 
 `neutralize=True` is important here. A crystal that is moved as a whole creates
-no field, so the Born charges must add up to zero, $\sum_a Z^*_a = 0$. A finite
-basis misses this a little, and then the cell has a net charge. The non-analytic
+no field, so the Born charges must add up to zero, $\sum_a Z^*_a = 0$. On this
+cell, with a $\Gamma$-centred $4\times4\times4$ mesh and 10 Ry, the charges add up
+to $-1.26$ instead of zero, so the cell has a net charge. Why the sum is this
+far from zero is not measured yet, and
+[`OPEN.md`](https://github.com/joselado/defuqumat/blob/master/OPEN.md), Part XXXV,
+item 3, keeps the question. The non-analytic
 term sees this charge and pushes up a longitudinal acoustic mode. We see it if we
 leave the charges as they are:
 
@@ -519,7 +530,7 @@ large, so the Raman tensor has the same kind of error.
     |---|---|---|
     | Two spin channels (`nspin = 2`) | Error | |
     | DFT+U, spin spirals, a potential-only meta-GGA | Error | |
-    | A noncollinear or spin-orbit run without a magnetization | Works | Without spin-orbit coupling such a run gives the `nspin = 1` tensors. A spinor run holds every k-point in memory for this step. `ph.x` gives an error for `lraman` with `noncolin`, so no other code gives these tensors. |
+    | A noncollinear or spin-orbit run without a magnetization | Works | Without spin-orbit coupling such a run gives the `nspin = 1` tensors. A spinor run holds every k-point in memory for this step. `ph.x` gives an error for `lraman` with `noncolin`, so `ph.x` has no reference for them. |
     | A spinor with a magnetization | Error | |
     | A fully relativistic PAW dataset | Error | We have no check for it. |
     | The phonons under the spectra | Their own limits | The page about phonons gives them. |

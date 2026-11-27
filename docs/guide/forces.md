@@ -55,10 +55,13 @@ for every position of the nuclei, so one may think that the derivative needs the
 change of the wavefunctions when an atom moves. It does not. The ground state
 energy is a minimum with respect to the wavefunctions, so a small change of them
 does not change the energy at first order. So the force is the derivative of the
-energy at fixed wavefunctions, which is the electrostatic force of the electron
-density and of the other nuclei on the nucleus. This is the Hellmann-Feynman
-theorem. It is the reason why one SCF gives all the forces at once, with no
-second calculation.
+energy at fixed wavefunctions. This is the Hellmann-Feynman theorem. It is the
+reason why one SCF gives all the forces at once, with no second calculation. In
+an all-electron calculation with a complete basis, this derivative is the
+electrostatic force of the electron density and of the other nuclei on the
+nucleus. With pseudopotentials the nonlocal part of the pseudopotential also
+gives a force, and for an ultrasoft or PAW dataset the augmentation charges give
+one more term.
 
 ## Where forces decide the structure
 
@@ -256,7 +259,7 @@ crystals and molecules on surfaces are held together by it. The D2 correction of
 Grimme adds it as a pair sum over the atoms:
 
 $$
-E_{\rm disp} = -\frac{s_6}{2} \sum_{i \neq j} \sum_{\mathbf L}
+E_{\rm disp} = -\frac{s_6}{2} \sum_{i, j} {\sum_{\mathbf L}}'
    \frac{C_6^{ij}}{|\mathbf r_{ij} + \mathbf L|^6}\,
    f_{\rm damp}\big(|\mathbf r_{ij} + \mathbf L|\big),
 \qquad
@@ -264,8 +267,12 @@ f_{\rm damp}(R) = \frac{1}{1 + e^{-d\,(R/R_{\rm vdW} - 1)}} .
 $$
 
 Here $C_6^{ij} = \sqrt{C_6^i C_6^j}$ comes from a table of atomic values, and
-$\mathbf L$ runs over the lattice. The damping function switches the $R^{-6}$
-tail off at short distance, where the functional already describes the
+$R_{\rm vdW} = R_{0,i} + R_{0,j}$ is the sum of the van der Waals radii of the
+two atoms, from the same table (these radii are not the bond length $R_0$ of
+the first sketch). The sum over $\mathbf L$ runs over the lattice, and the
+prime means that it leaves out the term $i = j$ at $\mathbf L = 0$, the atom
+with itself, so an atom does interact with its own images in other cells. The
+damping function switches the $R^{-6}$ tail off at short distance, where the functional already describes the
 interaction. The right panel of the sketch shows it for one pair, with $d = 20$
 as in the code. The dashed line is the bare $-C_6/R^6$, which diverges at short
 distance. The damped energy follows it beyond about $1.2\,R_{\rm vdW}$ and goes
@@ -345,9 +352,9 @@ with a lower energy and a lower symmetry stays hidden.
     These are the limits that you meet first. The two tables after this note
     have the complete list and the numbers of our checks.
 
-    - **Only D2.** We implement only the D2 correction. D3,
-      Tkatchenko-Scheffler, MBD and XDM give an error. `pw.x` runs them with a
-      warning and no correction at all.
+    - **Only D2.** `pw.x` has all four of D3, Tkatchenko-Scheffler, MBD and
+      XDM. We implement only D2, so an input that asks for D3, TS, MBD or XDM
+      gives an error here.
     - **No forces without an energy.** A potential-only meta-GGA (`tb09`,
       `bj06`) has no energy functional, so it has no forces and no relaxation.
     - **No external forces and no constraints.** External forces on the atoms
@@ -406,7 +413,7 @@ with a lower energy and a lower symmetry stays hidden.
     | External forces on the atoms (the `ATOMIC_FORCES` card) | Error | We do not add them to the forces. The page on your own crystal lists them. |
     | Constraints on the motion of the ions (the `CONSTRAINTS` card) | Error | We do not add them to the forces. |
     | The D2 correction of Grimme | Works | |
-    | D3, Tkatchenko-Scheffler, MBD and XDM | Error | We implement only D2. `pw.x` runs them with a warning and no correction at all. |
+    | D3, Tkatchenko-Scheffler, MBD and XDM | Error | `pw.x` has all four. We implement only D2, so an input that asks for D3, TS, MBD or XDM gives an error here. |
 
 ??? note "What we checked, and the numbers"
 
