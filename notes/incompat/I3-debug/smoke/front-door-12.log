@@ -1,0 +1,8 @@
+[py1] waiting for the python lock (held by: 3644933 03:58:19 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6 notes/incompat/spiral-forces-verify/videntity.py paw tri atomic+J stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+memory_mode memory, k_batch 1, nk 4
+SCF E = -259.170253766075 Ry, 21 iterations
+front door: D(0z,0z) = 0.10173126  D(0z,1z) = -0.10811705  D(0x,0x) = -0.42918465  D(0x,1x) = 0.42704968
+frequencies [-232.6662 -232.6662  -20.093   -11.618   -11.618   115.1833], 14 passes, converged True
+speed-mode smoke (smoke-soc-12.log): 0.10173126 -0.10811705 -0.42918465 0.42704968

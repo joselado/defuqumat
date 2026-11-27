@@ -1,0 +1,51 @@
+=== node ===
+csl25.int.triton.aalto.fi
+Fri Nov 27 01:15:38 EET 2026
+Model name:                              Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz
+fb1cd258cbfe9ac6d234d041681dee5fcd823ab7
+=== soc dfpt /scratch/work/ladovj1/calculations/incompat/I3-debug/out/21893026-soc-dfpt-16-18.json --tr2 1e-16,1e-18 ===
+Fri Nov 27 01:15:38 EET 2026
+defuqumat from /scratch/work/ladovj1/apps/defuqumat-I3/defuqumat/__init__.py
+arm soc, task dfpt, ecut None, kmesh None, conv_thr 1e-14, tr2 [1e-16, 1e-18], h [0.01, 0.005], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -295.592823019416 Ry, 12 iterations, accuracy 3.189639057355177e-15, converged True, 22 s [     29 s, peak 3.54 GB]
+centre minus pw.x's -295.59282302 Ry: 5.84e-10 Ry
+  iter 1: |ddv_scf|^2 = 1.721e-05
+  iter 2: |ddv_scf|^2 = 2.234e-05
+  iter 3: |ddv_scf|^2 = 7.414e-08
+  iter 4: |ddv_scf|^2 = 1.458e-08
+  iter 5: |ddv_scf|^2 = 1.144e-09
+  iter 6: |ddv_scf|^2 = 6.131e-11
+  iter 7: |ddv_scf|^2 = 2.103e-11
+  iter 8: |ddv_scf|^2 = 8.365e-13
+  iter 9: |ddv_scf|^2 = 9.266e-14
+  iter 10: |ddv_scf|^2 = 5.001e-15
+  iter 11: |ddv_scf|^2 = 1.171e-15
+  iter 12: |ddv_scf|^2 = 1.041e-16
+  iter 13: |ddv_scf|^2 = 3.187e-17
+DFPT tr2=1e-16: D(0z,0z) = 0.03983211  D(0z,1z) = -0.03644064  S_z = 3.3915e-03  D(0x,0x) = 0.11283800  D(0x,1x) = -0.10819893  S_x = 4.6391e-03
+   frequencies [ 14.643   17.1259  17.1259  69.4419 118.2141 118.2141] cm^-1; 13 passes, converged True, asymmetry 1.11e-16, 507 s [    536 s, peak 3.54 GB]
+   history [1.72e-05 2.23e-05 7.41e-08 1.46e-08 1.14e-09 6.13e-11 2.10e-11 8.36e-13
+ 9.27e-14 5.00e-15 1.17e-15 1.04e-16 3.19e-17]
+  iter 1: |ddv_scf|^2 = 1.721e-05
+  iter 2: |ddv_scf|^2 = 2.234e-05
+  iter 3: |ddv_scf|^2 = 7.414e-08
+  iter 4: |ddv_scf|^2 = 1.458e-08
+  iter 5: |ddv_scf|^2 = 1.144e-09
+  iter 6: |ddv_scf|^2 = 6.131e-11
+  iter 7: |ddv_scf|^2 = 2.103e-11
+  iter 8: |ddv_scf|^2 = 8.365e-13
+  iter 9: |ddv_scf|^2 = 9.266e-14
+  iter 10: |ddv_scf|^2 = 5.001e-15
+  iter 11: |ddv_scf|^2 = 1.171e-15
+  iter 12: |ddv_scf|^2 = 1.041e-16
+  iter 13: |ddv_scf|^2 = 3.187e-17
+  iter 14: |ddv_scf|^2 = 1.358e-18
+  iter 15: |ddv_scf|^2 = 1.385e-19
+DFPT tr2=1e-18: D(0z,0z) = 0.03973229  D(0z,1z) = -0.03651964  S_z = 3.2127e-03  D(0x,0x) = 0.11276889  D(0x,1x) = -0.10813624  S_x = 4.6327e-03
+   frequencies [ 14.2518  17.114   17.114   69.4324 118.1789 118.1789] cm^-1; 15 passes, converged True, asymmetry 1.39e-17, 572 s [   1108 s, peak 3.54 GB]
+   history [1.72e-05 2.23e-05 7.41e-08 1.46e-08 1.14e-09 6.13e-11 2.10e-11 8.36e-13
+ 9.27e-14 5.00e-15 1.17e-15 1.04e-16 3.19e-17 1.36e-18 1.38e-19]
+done [   1108 s, peak 3.54 GB]
+exit 0 (soc dfpt)
+Fri Nov 27 01:34:32 EET 2026

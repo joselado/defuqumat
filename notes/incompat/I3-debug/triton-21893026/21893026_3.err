@@ -1,0 +1,8 @@
+/scratch/work/ladovj1/apps/defuqumat-I3/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+/scratch/work/ladovj1/calculations/pypresso-gpu/venv/lib/python3.12/site-packages/jax/_src/compiler.py:815: UserWarning: Error reading persistent compilation cache entry for 'jit_negative': error: Error -5 while decompressing data: incomplete or truncated stream
+  warnings.warn(
+/scratch/work/ladovj1/calculations/pypresso-gpu/venv/lib/python3.12/site-packages/jax/_src/compiler.py:815: UserWarning: Error reading persistent compilation cache entry for 'jit_true_divide': error: Error -5 while decompressing data: incomplete or truncated stream
+  warnings.warn(
+/scratch/work/ladovj1/calculations/pypresso-gpu/venv/lib/python3.12/site-packages/jax/_src/compiler.py:815: UserWarning: Error reading persistent compilation cache entry for 'jit_stack': error: Error -5 while decompressing data: incomplete or truncated stream
+  warnings.warn(

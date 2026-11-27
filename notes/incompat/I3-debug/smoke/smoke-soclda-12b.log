@@ -1,0 +1,40 @@
+[py1] waiting for the python lock (held by: 3553938 23:44:01 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py us tri none force,stress,dedq)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm soc-lda, task both, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-08], h [0.01], dirs ['z', 'x']
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+centre SCF: E = -258.572031591798 Ry, 17 iterations, accuracy 1.3733603902404338e-15, converged True, 23 s [     30 s, peak 2.05 GB]
+centre raw forces [[ 3.100e-14 -3.169e-14 -2.447e-14]
+ [ 3.100e-14 -3.169e-14 -2.447e-14]] [     31 s, peak 2.05 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 +0.01 z SCF: E = -258.572029377257 Ry, 29 iterations, accuracy 5.001780534901786e-15, converged True, 28 s [     62 s, peak 2.71 GB]
+atom 0 +0.01 z raw forces [[ 1.501002e-08  7.282918e-08 -1.188959e-03]
+ [ 1.501002e-08  7.282918e-08  1.185408e-03]], net [ 3.002e-08  1.457e-07 -3.552e-06], 3 s [     65 s, peak 2.71 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 -0.01 z SCF: E = -258.572029377257 Ry, 30 iterations, accuracy 2.179540978588685e-15, converged True, 28 s [     96 s, peak 2.89 GB]
+atom 0 -0.01 z raw forces [[ 1.103499e-08 -7.084198e-08  1.189061e-03]
+ [ 1.103499e-08 -7.084198e-08 -1.185427e-03]], net [ 2.207e-08 -1.417e-07  3.635e-06], 1 s [     98 s, peak 2.89 GB]
+FD h=0.01 z: D(0z,0z) = 0.11890103  D(0z,1z) = -0.11854170  S = 3.5933e-04  energy curvature D(0z,0z) = 0.04429083  (E+ - E- = 1.705e-13) [     98 s, peak 2.89 GB]
+atom 0 +0.01 x: fresh basis (the k-set changed)
+atom 0 +0.01 x: {'nsym': 2, 'nk': 10, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 +0.01 x SCF: E = -258.572054486970 Ry, 25 iterations, accuracy 2.3808455776674803e-15, converged True, 65 s [    169 s, peak 2.92 GB]
+atom 0 +0.01 x raw forces [[ 4.576664e-03 -1.325970e-05 -2.602532e-14]
+ [-4.577800e-03  1.313351e-05 -2.602532e-14]], net [-1.136e-06 -1.262e-07 -5.205e-14], 3 s [    172 s, peak 2.92 GB]
+atom 0 -0.01 x: fresh basis (the k-set changed)
+atom 0 -0.01 x: {'nsym': 2, 'nk': 10, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 -0.01 x SCF: E = -258.572054486970 Ry, 25 iterations, accuracy 2.634390499274331e-15, converged True, 58 s [    234 s, peak 3.08 GB]
+atom 0 -0.01 x raw forces [[-4.576667e-03 -1.325963e-05 -2.853777e-14]
+ [ 4.577799e-03  1.313360e-05 -2.853777e-14]], net [ 1.133e-06 -1.260e-07 -5.708e-14], 1 s [    235 s, peak 3.08 GB]
+FD h=0.01 x: D(0x,0x) = -0.45766655  D(0x,1x) = 0.45777998  S = 1.1343e-04  energy curvature D(0x,0x) = -0.45790344  (E+ - E- = 1.705e-13) [    235 s, peak 3.08 GB]
+  iter 1: |ddv_scf|^2 = 5.169e-05
+  iter 2: |ddv_scf|^2 = 1.552e-04
+  iter 3: |ddv_scf|^2 = 1.133e-06
+  iter 4: |ddv_scf|^2 = 1.587e-08
+  iter 5: |ddv_scf|^2 = 2.607e-09
+DFPT tr2=1e-08: D(0z,0z) = -0.68276241  D(0z,1z) = 0.30295646  S_z = -3.7981e-01  D(0x,0x) = -0.58397058  D(0x,1x) = -0.80760901  S_x = -1.3916e+00
+   frequencies [-296.6135 -296.6135 -249.6396 -154.9594  118.9077  118.9077] cm^-1; 5 passes, converged True, asymmetry 2.78e-16, 150 s [    386 s, peak 3.08 GB]
+   history [5.17e-05 1.55e-04 1.13e-06 1.59e-08 2.61e-09]
+done [    386 s, peak 3.08 GB]

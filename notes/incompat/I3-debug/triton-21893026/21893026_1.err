@@ -1,0 +1,2 @@
+/scratch/work/ladovj1/calculations/pypresso-gpu/venv/lib/python3.12/site-packages/jax/_src/compiler.py:815: UserWarning: Error reading persistent compilation cache entry for 'jit_stage': error: Error -5 while decompressing data: incomplete or truncated stream
+  warnings.warn(

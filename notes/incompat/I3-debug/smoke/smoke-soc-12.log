@@ -1,0 +1,35 @@
+[py1] waiting for the python lock (held by: 3541718 23:07:22 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec -m pytest -m not slow -rs -q -p no:cacheprovider tests/unit/test_stress_machinery.py::test_a_sheared_spiral_strains_its_displaced_table_as_a_fresh_cell)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm soc, task both, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-14], h [0.01], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': "Functional(\n  name='PBE',\n  exchange=<function slater_exchange>,\n  correlation=<function pw_correlation>,\n  gradient_exchange=<function pbe_exchange>,\n  gradient_correlation=<function pbe_correlation>,\n  correlation_spin=<function pw_correlation_spin>,\n  gradient_correlation_spin=<function pbe_correlation_spin>\n)"}
+centre SCF: E = -259.170253766075 Ry, 21 iterations, accuracy 1.6894566280451248e-15, converged True, 35 s [     46 s, peak 1.96 GB]
+  iter 1: |ddv_scf|^2 = 6.257e-05
+  iter 2: |ddv_scf|^2 = 2.132e-04
+  iter 3: |ddv_scf|^2 = 1.057e-06
+  iter 4: |ddv_scf|^2 = 6.598e-07
+  iter 5: |ddv_scf|^2 = 1.743e-08
+  iter 6: |ddv_scf|^2 = 6.413e-09
+  iter 7: |ddv_scf|^2 = 1.865e-10
+  iter 8: |ddv_scf|^2 = 1.378e-11
+  iter 9: |ddv_scf|^2 = 1.921e-11
+  iter 10: |ddv_scf|^2 = 6.705e-13
+  iter 11: |ddv_scf|^2 = 2.003e-13
+  iter 12: |ddv_scf|^2 = 1.014e-14
+  iter 13: |ddv_scf|^2 = 6.006e-15
+  iter 14: |ddv_scf|^2 = 5.884e-16
+DFPT tr2=1e-14: D(0z,0z) = 0.10173126  D(0z,1z) = -0.10811705  S_z = -6.3858e-03  D(0x,0x) = -0.42918465  D(0x,1x) = 0.42704968  S_x = -2.1350e-03
+   frequencies [-232.6662 -232.6662  -20.093   -11.618   -11.618   115.1833] cm^-1; 14 passes, converged True, asymmetry 5.55e-17, 410 s [    455 s, peak 2.21 GB]
+   history [6.26e-05 2.13e-04 1.06e-06 6.60e-07 1.74e-08 6.41e-09 1.86e-10 1.38e-11
+ 1.92e-11 6.70e-13 2.00e-13 1.01e-14 6.01e-15 5.88e-16]
+centre raw forces [[ 3.539e-14 -3.023e-14 -3.369e-14]
+ [ 3.539e-14 -3.023e-14 -3.369e-14]] [    459 s, peak 2.21 GB]
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': "Functional(\n  name='PBE',\n  exchange=<function slater_exchange>,\n  correlation=<function pw_correlation>,\n  gradient_exchange=<function pbe_exchange>,\n  gradient_correlation=<function pbe_correlation>,\n  correlation_spin=<function pw_correlation_spin>,\n  gradient_correlation_spin=<function pbe_correlation_spin>\n)"}
+atom 0 +0.01 z SCF: E = -259.170248651982 Ry, 15 iterations, accuracy 8.479217218843551e-15, converged True, 19 s [    481 s, peak 3.29 GB]
+atom 0 +0.01 z raw forces [[ 1.183489e-07 -7.863038e-08 -1.023819e-03]
+ [ 1.183489e-07 -7.863038e-08  1.082679e-03]], net [ 2.367e-07 -1.573e-07  5.886e-05], 4 s [    485 s, peak 3.29 GB]
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': "Functional(\n  name='PBE',\n  exchange=<function slater_exchange>,\n  correlation=<function pw_correlation>,\n  gradient_exchange=<function pbe_exchange>,\n  gradient_correlation=<function pbe_correlation>,\n  correlation_spin=<function pw_correlation_spin>,\n  gradient_correlation_spin=<function pbe_correlation_spin>\n)"}
+atom 0 -0.01 z SCF: E = -259.170248651982 Ry, 15 iterations, accuracy 8.479217165126627e-15, converged True, 17 s [    505 s, peak 3.29 GB]
+atom 0 -0.01 z raw forces [[ 1.183489e-07 -7.863037e-08  1.023819e-03]
+ [ 1.183489e-07 -7.863037e-08 -1.082679e-03]], net [ 2.367e-07 -1.573e-07 -5.886e-05], 1 s [    506 s, peak 3.29 GB]
+FD h=0.01 z: D(0z,0z) = 0.10238190  D(0z,1z) = -0.10826785  S = -5.8859e-03  energy curvature D(0z,0z) = 0.10228186  (E+ - E- = -1.137e-13) [    506 s, peak 3.29 GB]
+done [    506 s, peak 3.29 GB]

@@ -1,0 +1,24 @@
+[py1] waiting for the python lock (held by: 3624602 03:09:49 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6b784063fa1b10fb notes/incompat/I17-mag-ver/run.py notes/incompat/I17-mag-ver/ni2-afm111-nosym.in /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver/ni2-afm111-nosym.npz)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm soc, task dfpt, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-14], h [0.01, 0.005], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -259.170253766075 Ry, 21 iterations, accuracy 1.6894566280451248e-15, converged True, 26 s [     33 s, peak 1.92 GB]
+MUTATION overlap-qq fired: max|qq_so - 1 x qq| = 2.3102e-01
+  iter 1: |ddv_scf|^2 = 6.807e-05
+  iter 2: |ddv_scf|^2 = 2.248e-04
+  iter 3: |ddv_scf|^2 = 9.672e-07
+  iter 4: |ddv_scf|^2 = 4.566e-07
+  iter 5: |ddv_scf|^2 = 1.577e-08
+  iter 6: |ddv_scf|^2 = 3.295e-09
+  iter 7: |ddv_scf|^2 = 2.097e-10
+  iter 8: |ddv_scf|^2 = 1.377e-11
+  iter 9: |ddv_scf|^2 = 1.205e-11
+  iter 10: |ddv_scf|^2 = 7.370e-13
+  iter 11: |ddv_scf|^2 = 2.242e-13
+  iter 12: |ddv_scf|^2 = 9.189e-15
+  iter 13: |ddv_scf|^2 = 2.408e-15
+DFPT tr2=1e-14: D(0z,0z) = 0.40651640  D(0z,1z) = -0.14001218  S_z = 2.6650e-01  D(0x,0x) = -0.22682564  D(0x,1x) = 0.47160885  S_x = 2.4478e-01
+   frequencies [-210.1357 -210.1357  124.4021  124.4021  129.8043  185.8846] cm^-1; 13 passes, converged True, asymmetry 1.11e-16, 348 s [    381 s, peak 2.23 GB]
+   history [6.81e-05 2.25e-04 9.67e-07 4.57e-07 1.58e-08 3.30e-09 2.10e-10 1.38e-11
+ 1.20e-11 7.37e-13 2.24e-13 9.19e-15 2.41e-15]
+done [    381 s, peak 2.23 GB]
