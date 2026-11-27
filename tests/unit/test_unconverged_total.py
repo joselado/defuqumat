@@ -95,9 +95,11 @@ def test_the_iteration_totals_are_pwx_harris_foulkes_estimates(silicon):
     history = default.history
     # Measured 9.5e-6, 6.0e-6, 4.1e-7 and 1.8e-7 Ry. The first is the one number
     # that depends on no mixer, only on the atomic density and on two
-    # eigensolvers at ethr = 7.94e-4.
+    # eigensolvers at ethr = 7.94e-4, and it moves by 1.03e-4 Ry when this
+    # code's eigensolver is run to 1e-13 instead. The bounds are therefore the
+    # eigensolver's, not the 1e-5 to 1e-7 measured on one machine.
     for entry, reference, bound in zip(history, PWX_HARRIS_FOULKES,
-                                       (3e-5, 3e-5, 2e-6, 2e-6)):
+                                       (2e-4, 2e-4, 1e-5, 1e-5)):
         assert abs(entry["total_energy"] - reference) < bound, entry["iteration"]
     # The control: the old totals are 2.2e-1, 2.1e-2, 7.4e-3 and 2.3e-3 Ry from
     # those lines, and from pw.x's "total energy" lines as well.
@@ -105,9 +107,10 @@ def test_the_iteration_totals_are_pwx_harris_foulkes_estimates(silicon):
         assert abs(_old_total(entry) - reference) > 2e-3, entry["iteration"]
         assert abs(_old_total(entry) - other) > 2e-3, entry["iteration"]
     # It is the Harris-Foulkes line and not pw.x's own total of the iteration:
-    # those two are 2.1e-2, 3.3e-4 and 2.2e-5 Ry apart at iterations 1 to 3.
-    for entry, other in zip(history[:3], PWX_TOTAL):
-        assert abs(entry["total_energy"] - other) > 1e-5, entry["iteration"]
+    # those two are 2.1e-2 and 3.3e-4 Ry apart at iterations 1 and 2, and at
+    # the first that is a hundred times the bound above.
+    assert abs(history[0]["total_energy"] - PWX_TOTAL[0]) > 1e-2
+    assert abs(history[1]["total_energy"] - PWX_TOTAL[1]) > 2e-4
 
 
 def test_a_converged_total_carries_no_correction(silicon):
@@ -182,7 +185,8 @@ def test_the_ns_and_becsum_parts(path, pseudo_dir):
     tightest = 0
     for entry in result.history[1:-1]:
         error = abs(entry["total_energy"] - result.total_energy)
-        assert error < 3.0 * entry["accuracy"], entry["iteration"]
+        # The floor is the eigensolver's: the last iterations run at 1e-12.
+        assert error < max(3.0 * entry["accuracy"], 1e-10), entry["iteration"]
         if entry["accuracy"] < 1e-6:
             # The control: the old total is first order, three orders away.
             assert abs(_old_total(entry) - result.total_energy) > 100.0 * entry["accuracy"]

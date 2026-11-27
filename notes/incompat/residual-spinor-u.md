@@ -57,7 +57,7 @@ residual of 2.5e-8. It does: the old total held `eband + deband` at the output a
 energies at the input, which is first order in the residual, its Hartree part bounded by `2 sqrt(dr2 E_H)`,
 4.7e-3 Ry here with `E_H` = 224.5 Ry. Neither `starting_density`, `diago_thr_init` nor the U is involved. On a
 second saved state of the same cell the difference was 1.697e-3 Ry, of which Hartree 1.800e-3, XC
--1.03e-4 and Hubbard 3e-7; with the first-order term the loop adds since P200 the same iteration reads
+-1.03e-4 and Hubbard -3e-7; with the first-order term the loop adds since P200 the same iteration reads
 8.1e-10 Ry from the saved state's energy. The numbers of this record that were read from such an
 iteration are residuals and not totals, so none of them moves.)
 
@@ -226,8 +226,8 @@ fast runs and their counts are at the end of this record.
 **Not verified here.** Whether `pw.x` finds either solution of the spiral, and which is the lower one
 there; why Newton from the atoms took 960 evaluations of `F` on D22 and 145 here; a norm-conserving non-spiral cell,
 an ultrasoft spiral, PAW, spin-orbit coupling switched on, pools and `jvp = 'autodiff'` with a spinor U
-(all refused); the loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state
-(above). Timings are single samples with the first call included, on a workstation shared with other
+(all refused). The loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state was
+in this list and is explained since (above, `PLAN.md` P200). Timings are single samples with the first call included, on a workstation shared with other
 agents' runs, so no timing claim is made.
 
 **Fast runs** (`-m 'not slow' -rfEs`, under py1.sh, one file per process, at the branch rebased on

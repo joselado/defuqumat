@@ -2075,12 +2075,13 @@ class SCFResult:
     #: analogues) that makes their sum second order in ``rho_out - rho_in``.
     #: The key is absent from a converged result. ``history[i]['total_energy']``
     #: is the same number per iteration, with ``history[i]['harris_correction']``
-    #: beside it. Two exceptions, both first order: under a magnetic field or a
-    #: constraint the total leaves the field's energy out, so it is
-    #: ``total_energy + field_energy + constraint_energy`` of one history entry
-    #: that is second order; and on the robust mode's bottom rung, which mixes
-    #: the Hamiltonian, no term is added and ``history[i]['merit']`` is the
-    #: energy to read (``PLAN.md`` P200).
+    #: beside it. Two exceptions, both first order: under a magnetic field the
+    #: total leaves the field's energy out, so it is ``total_energy +
+    #: field_energy`` of one history entry that is second order (measured; a
+    #: penalty constraint should be the same with ``constraint_energy`` added,
+    #: not measured); and on the robust mode's bottom rung, which mixes the
+    #: Hamiltonian, no term is added and ``history[i]['merit']`` is the energy
+    #: to read (``PLAN.md`` P200).
     total_energy: float
     energy_terms: dict
     #: ``(nk, nbnd)`` for an unpolarized run and ``(2, nk, nbnd)`` for LSDA, in

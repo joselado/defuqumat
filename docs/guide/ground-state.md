@@ -244,10 +244,11 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
 
 !!! note "Limits"
     The energy of an iteration that has not converged is second order in the
-    change of the density, with two exceptions. With a magnetic field or a
-    constrained moment the total energy does not contain the energy of the
-    field, and it is first order. The sum of `total_energy`, `field_energy` and
-    `constraint_energy` of one entry of `scf.history` is second order. On the
+    change of the density, with two exceptions. With a magnetic field the total
+    energy does not contain the energy of the field, and it is first order. The
+    sum of `total_energy` and `field_energy` of one entry of `scf.history` is
+    second order. With a constrained moment the total energy is first order
+    too, and the sum with `constraint_energy` is not measured. On the
     last rung of `mixing_mode='robust'`, which mixes the Hamiltonian, the energy
     of an iteration is first order, and `scf.history[i]["merit"]` is the energy
     to read. The converged energy has none of these limits.
