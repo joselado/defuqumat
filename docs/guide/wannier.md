@@ -703,9 +703,27 @@ $5 \times 10^{-7}$ Å$^2$. So the
 SCDM model is fixed only up to this choice of tied points.
 
 !!! note "Limits"
-    - Spinor calculations (`noncolin`, spin-orbit coupling, a spin spiral) give an
-      error. The projections on spinor trial orbitals were not checked against
-      `pw2wannier90.x`.
+    - Spinor calculations (`noncolin`, with or without spin-orbit coupling) work with
+      projections given as lines. The lines are read as Wannier90 reads them with
+      `spinors = .true.`. So `"Pt:d"` gives each orbital twice, spin up and then spin
+      down along $z$, and `"Pt:d(u)"` keeps only spin up. We compared $A$ and $M$ with
+      `pw2wannier90.x` on trigonal Se (norm-conserving) and fcc Pt (ultrasoft), both
+      with spin-orbit coupling. Without the coupling, the spinor functions of Si are
+      its scalar functions twice.
+    - The spin axis of a spinor projection must be `[0,0,1]` or `[0,0,-1]`. Another
+      axis gives an error. The reason is that `pw2wannier90.x` builds the spinor of a
+      general axis in two different ways in its norm-conserving and ultrasoft code, so
+      there is no single reference to compare with.
+    - For spinors, `projections="auto"` and `projections="scdm"` give an error. The
+      site symmetry is not imposed, because a spinor transforms under the double group.
+      With the default `symmetry=None` the run goes on without symmetry and gives a
+      warning, and `symmetry=True` gives an error. A spin spiral gives an error.
+    - With spin-orbit coupling the minimisation was slow in both of our tests. After
+      400 steps the spread still goes down by $10^{-5}$ Å$^2$ per step on Se and by
+      $3 \times 10^{-7}$ Å$^2$ on Pt. On Pt the spread also stays near 22.85 Å$^2$ for
+      60 to 90 steps before it goes down. Where it is after 400 steps then depends on
+      round-off: 17.4119 Å$^2$ with the matrices of `pw2wannier90.x` and 17.4144 Å$^2$
+      with ours, while the starting spreads agree to $3 \times 10^{-8}$ Å$^2$.
     - At `nspin = 2` one channel is computed at a time: pass `spin=0` or `spin=1`,
       as the `spin_component` of `pw2wannier90.x`.
     - Selective localization from the input, random projections and `K_POINTS gamma`

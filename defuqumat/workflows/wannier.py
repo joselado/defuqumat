@@ -23,8 +23,9 @@ down along ``z``, and ``(u)``/``(d)`` keeps one; the trial orbital is
 ``|g> x |chi_s>`` with ``chi`` the eigenvector of ``sigma_z``, which is
 ``pw2wannier90``'s ``spin_z_pos`` and ``spin_z_neg`` branches (``[0,0,1]`` and
 ``[0,0,-1]``). ``A`` and ``M`` were compared with ``pw2wannier90.x`` on
-norm-conserving silicon without the coupling, on norm-conserving trigonal
-selenium with it and on ultrasoft platinum with it. **Refused**, by name, before
+norm-conserving trigonal selenium and on ultrasoft fcc platinum, both with the
+coupling; without it, silicon's spinor functions are its scalar ones twice (an
+identity). **Refused**, by name, before
 any state is solved: a spin spiral (its two components live on the spheres of
 ``k + q/2`` and ``k - q/2``, and ``M`` between them was never built), another
 quantisation axis (``pw2wannier90`` builds the down spinor of a general axis
