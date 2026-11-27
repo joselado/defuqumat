@@ -477,8 +477,9 @@ $\mathbf m_2$ onto $\mathbf m_1$. The energy of a field is
 $-\mathbf m\cdot\mathbf B$, so the field $\mathbf B_2$ that holds $\mathbf m_2$
 points away from $\mathbf m_1$, across $\mathbf m_2$, and $\mathbf B_1$ does the
 same on the other atom. The middle panel is a model of two unit moments with the
-exchange energy $-J\cos\theta$ and a target of 90 degrees. With a penalty the
-minimum is at $\tan\theta = 2\lambda/J$, so the angle is 27 degrees short of
+exchange energy $-J\cos\theta$ and a target of 90 degrees. The first moment is
+fixed, and a penalty holds the second one. The minimum is then at
+$\tan\theta = 2\lambda/J$, so the angle is 27 degrees short of
 the target at $\lambda = J$ and 3 degrees short at $\lambda = 10J$. A field
 that is adjusted reaches the target. We come back to the right panel in the
 next section.

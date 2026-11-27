@@ -6,7 +6,8 @@ the reader: the moments are along +x and +y, and the fields that hold them are
 along -y and -x (0.0296 Ry each in that run). The energy of a field is
 -m.B, so each field pulls its moment away from the other one. The middle
 panel is a model of two unit moments with the exchange energy -J cos(theta),
-held at 90 degrees by the penalty lambda |m - m_fix|^2: the minimum is at
+held at 90 degrees by the penalty lambda |m_2 - m_fix|^2 on the second moment,
+with the first moment fixed: the minimum is at
 tan(theta) = 2 lambda / J. The right panel uses the six lines that the snippet
 of the page prints, the energy and the slope dE/dphi of each step.
 """
