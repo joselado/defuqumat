@@ -119,6 +119,50 @@ def test_a_fold_outside_the_magnetic_group_does_not_verify():
     assert "lattice fold" in c.table()
 
 
+def test_a_time_reversed_operation_folds_with_k_to_minus_k():
+    """A synthetic wedge on the nickel cell with the group cut to {E, C2x T}.
+
+    One point of this code's list is replaced by -C2x k, its image under the
+    antiunitary operation. It folds by that operation with k -> -k; with the
+    time-reversal flag cleared, no crystal operation reaches it.
+    """
+    ref = nickel()[0]
+    c2x = next(op for op in ref.symmetries if op.name == "180 deg rotation - cart. axis [1,0,0]")
+    assert c2x.time_reversal and c2x.crystal
+    keep = [op for op in ref.symmetries if op.name == "identity" or op is c2x or not op.crystal]
+    to_crystal = np.linalg.inv(ref.reciprocal)
+
+    def same(a, b):
+        d = (a - b) @ to_crystal
+        return np.abs(d - np.round(d)).max() < 1e-6
+
+    i = next(i for i, k in enumerate(ref.k)
+             if not any(same(-c2x.rotation @ k, q) for q in ref.k)
+             and not same(c2x.rotation @ k, -c2x.rotation @ k))
+    ours = deepcopy(ref)
+    ours.code, ours.symmetries = "defuqumat", []
+    ours.k[i] = -c2x.rotation @ ref.k[i]
+    ref.symmetries = keep
+    (fold,) = C.compare(ref, ours, bands=22).folds
+    assert (fold.kind, fold.sign, fold.ours) == ("crystal", -1, i) and fold.gap == 0.0
+    c2x.time_reversal = False
+    (fold,) = C.compare(ref, ours, bands=22).folds
+    assert fold.kind != "crystal"
+
+
+def test_a_saved_state_reads_back_with_its_history():
+    co = C.read_pwx(DATA / "co-1e13.xml.gz", text_output=DATA / "co-1e13.out.gz")
+    co.code = "defuqumat"
+    path = C.save_state(co, Path(pytest.importorskip("tempfile").mkdtemp()) / "co.npz")
+    back = C.load_state(path)
+    assert back.status.accuracy == co.status.accuracy
+    assert (back.status.conv_thr, back.status.converged, back.status.iterations) == \
+        (co.status.conv_thr, False, 100)
+    assert np.array_equal(back.eigenvalues, co.eigenvalues) and back.energy == co.energy
+    assert np.array_equal(back.magnetization, co.magnetization)
+    assert C.scf_floor(back.status).kind == "floor"
+
+
 def test_a_floor_reads_as_a_floor_and_a_descent_as_converged():
     co = C.read_pwx(DATA / "co-1e13.xml.gz", text_output=DATA / "co-1e13.out.gz")
     assert co.status.iterations == 100 and not co.status.converged
@@ -133,6 +177,11 @@ def test_a_floor_reads_as_a_floor_and_a_descent_as_converged():
     descent = C.ScfStatus(conv_thr=1e-13, converged=False, iterations=12,
                           accuracy=[10.0 ** -e for e in range(1, 13)])
     assert C.scf_floor(descent).kind == "not converged"
+    slow = [1e-4 * 0.7 ** n for n in range(30)]  # less than a decade in any five
+    assert C.scf_floor(C.ScfStatus(conv_thr=1e-13, converged=False, iterations=30,
+                                   accuracy=slow)).kind == "not converged"
+    assert C.scf_floor(C.ScfStatus(conv_thr=slow[-1] * 1.01, converged=True, iterations=30,
+                                   accuracy=slow)).kind == "converged"
     bounce = C.ScfStatus(conv_thr=1e-10, converged=True, iterations=12,
                          accuracy=[1e-6, 1e-8, 3e-10, 5e-10, 2e-10, 4e-10, 3e-10, 2e-10,
                                    6e-10, 3e-10, 2e-10, 9e-11])

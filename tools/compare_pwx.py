@@ -324,10 +324,16 @@ class Floor:
 
 
 def _stall(acc: np.ndarray, min_length: int):
-    """The first iteration from which the accuracy never drops a decade below itself."""
+    """The first iteration from which the accuracy neither drops a decade below itself
+    nor keeps descending: the fitted slope of ``log10(accuracy)`` over the tail is
+    above -0.05, less than a decade in twenty iterations. A slow but steady descent
+    (0.7 per iteration, -0.15) is not a floor.
+    """
     n = len(acc)
     for j in range(n - min_length + 1):
-        if acc[j:].min() > 0.1 * acc[j]:
+        tail = acc[j:]
+        slope = np.polyfit(np.arange(len(tail)), np.log10(tail), 1)[0]
+        if tail.min() > 0.1 * acc[j] and slope > -0.05:
             return j
     return None
 
@@ -336,11 +342,12 @@ def scf_floor(status: ScfStatus, min_length: int = 5) -> Floor:
     """Converged, converged off a floor, stalled on a floor, or still descending.
 
     A floor is a tail of at least ``min_length`` iterations that never drops a
-    decade below where it started. Unconverged with such a tail above
-    ``conv_thr`` is a ``floor``; converged after such a tail, within a decade of
-    ``conv_thr``, is ``converged on a floor``, meaning that ``conv_thr`` was met
-    by the floor's bounce rather than by a descent (the Kubler form on hcp Co at
-    1e-10 took 30 iterations against 17 that way).
+    decade below where it started and shows no net descent (:func:`_stall`).
+    Unconverged with such a tail above ``conv_thr`` is a ``floor``; converged
+    after such a tail, within a decade of ``conv_thr``, is ``converged on a
+    floor``, meaning that ``conv_thr`` was met by the floor's bounce rather than
+    by a descent. That needs the history: a state saved without it reads
+    ``converged`` or ``not converged`` and says the history was not recorded.
     """
     acc = np.asarray(status.accuracy, dtype=float)
     thr, last = status.conv_thr, status.last_accuracy
@@ -532,15 +539,22 @@ class Comparison:
                          "so an agreement here is agreement to the floor, not to conv_thr.")
         if any(f.kind == "not converged" for f in self.floors):
             lines.append("An SCF did not converge: the totals are not comparable beyond its accuracy.")
+        floor = any(f.kind in ("floor", "converged on a floor") for f in self.floors)
         if self.noise is not None and np.isfinite(self.max):
             ratio = self.max / self.noise
             if ratio > 10:
                 what = "above what the two convergences allow: there is a cause to find"
+            elif floor:
+                what = "within the floor's noise, which a tighter conv_thr does not lower"
             elif ratio > 3:
                 what = "marginal: tighten conv_thr in both codes and look again"
             else:
                 what = "at the convergence noise: tighten conv_thr before reading more into it"
             lines.append(f"max |d eps| / noise = {ratio:.1f}, {what}.")
+        unreached = sorted(set(self.ours_only) - {f.ours for f in self.folds})
+        if unreached:
+            lines.append(f"{len(unreached)} point(s) of this code's wedge are no pw.x point's image "
+                         f"(indices {unreached}): the two wedges do not cover the same stars.")
         if self.folds and np.isfinite(self.max) and self.fold_max > max(10 * self.max, self.noise or 0):
             lines.append(f"The folded points read {_e(self.fold_max)} eV against {_e(self.max)} at the "
                          "shared ones: a fold does not verify, check the operation or the grids.")
@@ -554,7 +568,6 @@ class Comparison:
         mo = "-" if o.magnetization is None else " ".join(f"{x:.7f}" for x in o.magnetization)
         dm = self.magnetization_difference
         wdiff = max((abs(r.weights[i] - o.weights[j]) for i, j in self.pairs), default=np.nan)
-        lattice = [f for f in self.folds if f.kind == "lattice"]
         rows = [
             ("source", Path(r.source).name, Path(o.source).name, ""),
             ("conv_thr (Ry)", _e(r.status.conv_thr), _e(o.status.conv_thr), ""),
@@ -595,9 +608,16 @@ class Comparison:
             i = self.pairs[p][0]
             out.append(f"worst shared: k = {np.round(r.k[i], 6).tolist()}, channel {c}, band {b + 1}, "
                        f"d = {self.diff[p, c, b]:+.2e} eV, pw.x occupation {r.occupations[c, i, b]:.3f}")
-        for f in lattice:
-            out.append(f"lattice fold {np.round(r.k[f.ref], 6).tolist()} by {f.operation!r}: "
-                       f"{_e(f.gap)} eV, runner-up {_e(f.runner_up)}")
+        for f in self.folds:
+            if f.kind == "unmatched":
+                out.append(f"unmatched: pw.x k = {np.round(r.k[f.ref], 6).tolist()} reaches no point")
+                continue
+            line = (f"{f.kind} fold: pw.x k = {np.round(r.k[f.ref], 6).tolist()} -> ours "
+                    f"{np.round(o.k[f.ours], 6).tolist()} by {f.operation!r}"
+                    f"{' with k -> -k' if f.sign == -1 else ''}: max |d eps| {_e(f.gap)} eV")
+            if f.kind == "lattice":
+                line += f", runner-up {_e(f.runner_up)}"
+            out.append(line)
         verdict = self.verdict()
         if verdict:
             out.append(verdict)

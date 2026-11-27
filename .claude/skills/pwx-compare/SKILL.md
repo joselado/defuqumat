@@ -95,14 +95,18 @@ Work through it in this order. Each item has produced a wrong conclusion here at
    noise says nothing until both codes are tightened. A run can also stall: the Kubler form on
    hcp Co sits between 6e-11 and 4e-9 Ry from iteration 16 on and stops at 100 in `pw.x` and at
    200 here, so at 1e-13 neither converges, and the 1.4e-5 eV between them is agreement to that
-   floor. At `conv_thr = 1e-10` the same cell "converges" by the floor's bounce, which is why it
-   took 30 iterations against 17. The tool calls these `floor` and `converged on a floor`.
+   floor. At `conv_thr = 1e-10`, which sits inside that floor, this code took 30 iterations
+   against `pw.x`'s 17; the record reads that as each code meeting 1e-10 when its bounce dips
+   below it, which was not measured. The tool calls these `floor` and `converged on a floor`,
+   and it can say so only from a saved accuracy history: the record's states have none, so
+   that pair reads `converged` on both sides.
    **An unconverged total is first order in the density error**, unless it is the
    Harris-Foulkes one, which this code reports for a run that stopped without converging
    (P200). The two codes do not build that total the same way: `pw.x`'s `etot` adds
    `delta_escf` at the mixed density (`electrons.f90`), and its "Harris-Foulkes estimate" line
-   is printed only on some iterations. So a dE between two unconverged runs (1.4e-5 Ry on the
-   cobalt floor) is a reading of the floor, not a gap.
+   is printed only with `verbosity = 'high'` (`iverbosity > 1` in `print_energies`), which the
+   record's runs did not set. So a dE between two unconverged runs (1.4e-5 Ry on the cobalt
+   floor) is a reading of the floor, not a gap.
 6. **An LDA arm as the control.** The same cell with `input_dft = 'pz'` in both codes has no
    gradient term at all. If it agrees and the GGA does not, the cause is in the gradient term.
    On nickel the LDA arm reads 1.2e-5 eV at 1e-12, which is the `'kubler'` gap, and that is what
@@ -134,5 +138,7 @@ Work through it in this order. Each item has produced a wrong conclusion here at
 `tests/unit/test_compare_pwx.py` (fast, under two seconds) runs the tool on those committed
 files: every committed `pw.x` XML reads, the nickel row of the record comes out (19 shared, 11
 folded, 1.81e-6 eV), shuffling this code's points changes nothing, a broken fold and a fold by
-an operation outside the magnetic group are both said, the cobalt history reads as a floor and
-nickel's as converged, and `'grad_m'` reads as a cause where `'kubler'` reads as noise.
+an operation outside the magnetic group are both said, an image under a time-reversed operation
+folds with k -> -k and misses without the flag, the cobalt history reads as a floor where
+nickel's and a slow descent do not, a saved state keeps its history, and `'grad_m'` reads as a
+cause where `'kubler'` reads as noise.
