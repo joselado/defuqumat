@@ -196,7 +196,8 @@ dos = calc.get_dos(grid=(12, 12, 12))   # runs the SCF, then the DOS
 ```
 
 The code also reads a normal `pw.x` input file. The file
-`docs/figures/bands_silicon/si.in` is this silicon, and we read it with
+`docs/figures/bands_silicon/si.in` is silicon as such a file, with
+$a$ = 10.20 bohr, and we read it with
 `Calculator.from_file("docs/figures/bands_silicon/si.in", pseudo_dir="tests/data/pseudo")`.
 If you have the text of an input file and not a file, you can use
 `Calculator.from_text(text, pseudo_dir=...)`, which works in the same way. The
@@ -204,11 +205,13 @@ page [Your own crystal](own-crystal.md) shows both forms and all the keywords.
 
 ## How this guide is organized
 
-- **Start here** is this page, [Your own crystal](own-crystal.md), which is how
-  we compute a crystal of your own, with its pseudopotentials and the two
-  convergence tests you always need, the page on
-  [what DFT describes](what-dft-describes.md), and the
-  [paths through the guide](paths.md).
+- **Start here** is this page and three more. [Your own crystal](own-crystal.md)
+  is how we compute a crystal of your own: the input, the pseudopotentials, and
+  the two convergence tests you always need.
+  [What DFT describes, and what it does not](what-dft-describes.md) says which
+  numbers you can compare with an experiment, and
+  [Paths through the guide](paths.md) gives four orders in which to read the
+  pages.
 - **Electrons in a crystal** is the total energy and the density, the band
   structure, the density of states, the Wannier functions and DFT+U.
 - **The lattice** is the forces, the stress, the phonons and the vibrational
@@ -224,7 +227,7 @@ page [Your own crystal](own-crystal.md) shows both forms and all the keywords.
 - **Reference** is the accuracy against other codes, the performance, and how to
   read and write the ground state of Elk and of Quantum ESPRESSO.
 
-Every page follows the same order. We first give the equation, then what it
+Every page about a quantity follows the same order. We first give the equation, then what it
 means and which experiment measures it, then the code, then a figure, and at the
 end the limits of the code. The code under each figure is the code that made the
 figure. In the plots we use moderate meshes, so that each figure computes in a

@@ -41,19 +41,19 @@ Here $E_g$ is the gap that photoemission and inverse photoemission measure,
 $\varepsilon_c - \varepsilon_v$ is the Kohn-Sham gap between the conduction and
 the valence band, and $\Delta_{\rm xc}$ is the jump of the exchange-correlation
 potential when we add one electron to the insulator. In a semilocal functional
-this jump is zero, meaning that the gap we compute is too small, also when the
-density is good.
+this jump is zero. So the gap we compute is the Kohn-Sham gap alone, and it is
+too small also when the density is good.
 
 ## The classes of materials
 
 We now go through the materials. This table is the short answer, and the sections
 below give the numbers.
 
-| Class of system | What comes out right | What comes out wrong | What the code offers |
+| Class of system | What comes out right | What comes out wrong, or is less sure | What the code offers |
 |-------------------|--------------------|--------------------|--------------------|
 | $sp$ semiconductors and insulators, such as Si, diamond and AlAs | the structure, the shape of the bands | the gap, and with it the optical peaks and the dielectric constant | the Tran-Blaha potential, a scissor shift in the spectra |
 | Simple metals, such as Al | the structure, the Fermi surface | little, and the k-mesh decides the accuracy | the smearings of `pw.x`, the nesting function, the phonon linewidth |
-| Band magnets, such as Fe, Co and Ni | the moment and its orbital part | the exchange splitting, and with it the magnon energies | collinear and noncollinear magnetism, spirals, magnons |
+| Band magnets, such as Fe, Co and Ni | the moment and its orbital part | the exchange splitting of the bands is a Kohn-Sham number, and the magnon energies depend on it | collinear and noncollinear magnetism, spirals, magnons |
 | Oxides with a localized $d$ or $f$ shell, such as FeO and NiO | with $U$, the localized shell and its moment | without $U$, often a metal where the crystal is an insulator | DFT+U, where $U$ is a parameter |
 | Heavy elements, such as Bi and Pt | the splittings from spin-orbit coupling | the gap, as in a semiconductor | fully relativistic pseudopotentials |
 | Layered crystals, such as graphite | the bonds inside a layer | the binding between the layers | the D2 correction of Grimme |
@@ -102,15 +102,17 @@ say which of the three closes the distance. The ratio of the orbital to the spin
 moment of nickel is 0.117, against about 0.1 measured
 ([Spin-orbit coupling](spin-orbit.md)).
 
-The excitations are less good. LSDA pushes the minority $d$ bands of nickel up by
-0.5 to 0.9 eV, while photoemission finds an exchange splitting of about 0.3 eV.
-The magnons feel this. Their kernel is $B_{xc}/m$, the exchange field of the same
-ground state, and it does not depend on the frequency. So the magnon has the
-exchange splitting of LSDA built in, and a splitting that is too large gives a
-magnon that is too stiff. On the page about magnons, the magnon of nickel is at
-269 meV at 0.60 Å$^{-1}$. The measured spin-wave stiffness would give 195 meV
-there, if the quadratic law still held at this wavevector. The mesh of that run
-is coarse, so we cannot say how much of this distance is the functional.
+The excitations are less sure. LSDA pushes the minority $d$ bands of nickel up by
+0.5 to 0.9 eV. This exchange splitting is a difference of Kohn-Sham levels, like
+the gap, so it is not one of the numbers that the theory is built for. The
+magnons depend on it. Their kernel is $B_{xc}/m$, the exchange field of the same
+ground state, and it does not depend on the frequency. So an error of the
+functional in the exchange splitting goes directly into the magnon energy, and
+nothing in the calculation corrects it. On the page about magnons, the magnon of
+nickel is at 269 meV at 0.60 Å$^{-1}$. The measured spin-wave stiffness would
+give 195 meV there, if the quadratic law still held at this wavevector. The mesh
+of that run is coarse, so this distance is not yet a statement about the
+functional.
 
 ### Oxides with a localized shell
 
@@ -142,18 +144,20 @@ into an insulator with a gap of 0.49 eV, at the small cutoff of the page about
 we said about the gap of silicon holds for it too.
 
 One quantity that comes from the coupling needs care for another reason. The
-magnetic anisotropy is about 1 meV on a total energy of about 1000 eV
-([Magnetic anisotropy](anisotropy.md)). Here the question is first the
-convergence with the k-mesh, and only then the functional.
+magnetic anisotropy of the cobalt cell on the page about
+[magnetic anisotropy](anisotropy.md) is about 1 meV, on a total energy of about
+1000 eV. Here the question is first the convergence with the k-mesh, and only
+then the functional.
 
 ### Layered crystals
 
 Two layers of graphene attract each other through the van der Waals interaction.
 It comes from the correlation between charge fluctuations on the two layers, and
 a functional that sees only the local density and its gradient does not have it.
-On the page about [forces](forces.md), PBE does not bind bilayer graphene: its
-energy is flat to 0.3 meV per atom beyond 8 bohr. With the D2 correction of
-Grimme the layers bind at 3.22 Å, against 3.35 Å measured in graphite.
+On the page about [forces](forces.md), PBE does not bind bilayer graphene. Its
+energy is repulsive below 8 bohr and flat to 0.3 meV per atom beyond. With the D2
+correction of Grimme the layers bind at 3.22 Å, against 3.35 Å measured in
+graphite.
 
 D2 is a sum over pairs of atoms with fixed coefficients. It does not change the
 density or the bands, only the energy, the forces and the stress. The other
@@ -171,11 +175,10 @@ the gap.
 
 The weak point is the order of the bands. In a crystal with an inversion centre,
 the insulator is topological when two bands of opposite parity are inverted. If
-the gap is small,
-the error of the functional on the gap can be larger than the gap itself, and then
-the calculation can give the wrong order. The $\mathbb Z_2$ invariant also works
-with the Tran-Blaha potential, so you can check that the inversion is still there
-when the gap is corrected.
+the gap is small, the error of the functional on the gap can be larger than the
+gap itself, and then the calculation can give the wrong order. The
+$\mathbb Z_2$ invariant also works with the Tran-Blaha potential, so you can
+check that the inversion is still there when the gap is corrected.
 
 ### Light and excitons
 
@@ -185,9 +188,9 @@ attraction between the electron and the hole. The adiabatic local kernel is fini
 at long wavelength, where the Coulomb interaction diverges. So it cannot bind an
 exciton, however strong it is ([Optical spectra](optics.md)).
 
-What the code offers is two kernels that are not local: the bootstrap kernel,
-which has no parameter, and the long-range kernel $-\alpha/q^2$, where $\alpha$ is
-an empirical number for each material. With the bootstrap kernel the exciton
+What the code offers is two kernels that are not local. These are the bootstrap
+kernel, which has no parameter, and the long-range kernel $-\alpha/q^2$, where
+$\alpha$ is an empirical number for each material. With the bootstrap kernel the exciton
 peak of LiF is at 14.05 eV, and Elk gives 13.67 eV in its own example
 ([Accuracy](accuracy.md)). There is no Bethe-Salpeter equation in the code.
 
