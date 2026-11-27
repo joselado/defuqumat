@@ -210,6 +210,7 @@ def kpm_moments(hamiltonians, weights, centre: float, half: float, n_moments: in
         raise ValueError(f"n_moments must be even (the doubling trick), got {n_moments}")
     if trace not in ("stochastic", "exact"):
         raise ValueError(f"trace must be 'stochastic' or 'exact', got {trace!r}")
+    require_the_symmetrized_operator(hamiltonians)
     n_steps = n_moments // 2 - 1
     weights = np.asarray(weights, dtype=float)
     key = jax.random.PRNGKey(seed)
@@ -226,6 +227,23 @@ def kpm_moments(hamiltonians, weights, centre: float, half: float, n_moments: in
             samples = np.einsum("k,krn->n", weights, raw)[None]
         channels.append(samples)
     return np.stack(channels)
+
+
+UNWRAPPED_OVERLAP = (
+    "these Hamiltonians carry an ultrasoft or PAW overlap S, and the moments of H alone are "
+    "of another spectrum: wrap them with kpm.overlap.symmetrized, which gives "
+    "S^(-1/2) H S^(-1/2), or call run_kpm_dos")
+
+
+def require_the_symmetrized_operator(hamiltonians) -> None:
+    """Refuse an augmented Hamiltonian handed to the moments unwrapped (a direct caller).
+
+    The wrappers report ``has_overlap = False``, so a facade run passes; an
+    unwrapped one gives ``Tr T_n(H)`` of the wrong spectrum, 2.2e-2 of ``mu_0`` on
+    magnetic Si2 (P205's review).
+    """
+    if any(getattr(h, "has_overlap", False) for h in hamiltonians):
+        raise ValueError(UNWRAPPED_OVERLAP)
 
 
 def require_a_kpm_regime(calculation, hamiltonians) -> None:
@@ -496,6 +514,7 @@ def spin_resolved_dos(hamiltonians, weights, centre, half, n_moments, n_random, 
     if len(hamiltonians) != 1 or not hasattr(hamiltonians[0], "_as_state"):
         raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
     hamiltonian = hamiltonians[0]
+    require_the_symmetrized_operator(hamiltonians)
     # a direct call below run_kpm_dos' door: the wrapped spinor's own qq_so
     if couples_spin(getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "qq", None)):
         raise NotImplementedError(SPIN_RESOLVED_COUPLED_OVERLAP)

@@ -1,0 +1,70 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+mesh 3x1x1: K_POINTS automatic 3 1 1 0 0 0
+
+=== si-nc-mag: nk 3, npwx 144, nkb 16, nspin_mag 4
+  qq_so: max|[0,1]| 0.000e+00, max|[0,0]-[1,1]| 0.000e+00
+  V1 S from the factors against apply_s: 1.32e-16
+  V2 S^(-1/2) S^(-1/2) S v - v: 7.65e-16
+  V3/V4 exact moments against eigh(H, S), true qq_so: 4.81e-15 of mu_0
+    control off-diagonal spin blocks zeroed (m2): the true metric on this cell
+    control spin trace on both components: the true metric on this cell
+    control spin indices swapped (m3b): the true metric on this cell
+    control channel indices swapped (m3c): 4.81e-15 of mu_0 (1.0e+00 times)
+    control Q without the transpose (m3): refused, the overlap S of this run is not positive definite at k-point 0 (smallest eigenvalue of M = U^dagger S U: -1.0
+    control projectors.qq on both components (m1): the true metric on this cell
+    control S = 1: 5.19e-02 of mu_0
+  V5 PDOS [ortho-atomic] (16 orbitals): moments against atomic_projections 1.13e-14 of the largest; mu_0 - sum_k w_k in [-4.44e-16, 2.22e-15]; control start S^(1/2) chi 1.40e-01, its mu_0 in [0.889, 0.924]
+  V5 PDOS [norm-atomic] (16 orbitals): moments against atomic_projections 1.19e-14 of the largest; mu_0 - sum_k w_k in [2.22e-16, 1.11e-15]
+  V5 PDOS [atomic] (16 orbitals): moments against atomic_projections 1.98e-14 of the largest; mu_0 - sum_k w_k in [-1.83e-01, 2.41e-01]
+  (32.4 s)
+
+=== pt-soc: nk 3, npwx 113, nkb 26, nspin_mag 1
+  qq_so: max|[0,1]| 3.547e-01, max|[0,0]-[1,1]| 8.191e-01
+  V1 S from the factors against apply_s: 7.64e-16
+  V2 S^(-1/2) S^(-1/2) S v - v: 1.79e-15
+  V3/V4 exact moments against eigh(H, S), true qq_so: 7.17e-15 of mu_0
+    control off-diagonal spin blocks zeroed (m2): 1.24e-02 of mu_0 (1.7e+12 times)
+    control spin trace on both components: 1.65e-02 of mu_0 (2.3e+12 times)
+    control spin indices swapped (m3b): 2.48e-02 of mu_0 (3.5e+12 times)
+    control channel indices swapped (m3c): 2.81e-02 of mu_0 (3.9e+12 times)
+    control Q without the transpose (m3): refused, the overlap S of this run is not positive definite at k-point 0 (smallest eigenvalue of M = U^dagger S U: -5.0
+    control projectors.qq on both components (m1): 1.03e-01 of mu_0 (1.4e+13 times)
+    control S = 1: 8.30e-02 of mu_0
+  V5 PDOS [ortho-atomic] (12 orbitals): moments against atomic_projections 2.65e-14 of the largest; mu_0 - sum_k w_k in [-9.99e-16, 1.55e-15]; control start S^(1/2) chi 2.11e+00, its mu_0 in [1.019, 3.107]
+  V5 PDOS [norm-atomic] (12 orbitals): moments against atomic_projections 2.86e-14 of the largest; mu_0 - sum_k w_k in [-4.44e-16, 1.11e-15]
+  V5 PDOS [atomic] (12 orbitals): moments against atomic_projections 3.19e-14 of the largest; mu_0 - sum_k w_k in [-6.04e-02, 2.26e+00]
+  (33.2 s)
+
+=== pt-soc0: nk 3, npwx 113, nkb 26, nspin_mag 1
+  qq_so: max|[0,1]| 0.000e+00, max|[0,0]-[1,1]| 0.000e+00
+  V1 S from the factors against apply_s: 7.88e-16
+  V2 S^(-1/2) S^(-1/2) S v - v: 1.74e-15
+  V3/V4 exact moments against eigh(H, S), true qq_so: 7.17e-15 of mu_0
+    control off-diagonal spin blocks zeroed (m2): the true metric on this cell
+    control spin trace on both components: the true metric on this cell
+    control spin indices swapped (m3b): the true metric on this cell
+    control channel indices swapped (m3c): 7.17e-15 of mu_0 (1.0e+00 times)
+    control Q without the transpose (m3): refused, the overlap S of this run is not positive definite at k-point 0 (smallest eigenvalue of M = U^dagger S U: -2.2
+    control projectors.qq on both components (m1): 1.03e-01 of mu_0 (1.4e+13 times)
+    control S = 1: 9.16e-02 of mu_0
+  V5 PDOS [ortho-atomic] (12 orbitals): moments against atomic_projections 1.78e-14 of the largest; mu_0 - sum_k w_k in [-1.33e-15, 1.11e-15]; control start S^(1/2) chi 2.02e+00, its mu_0 in [1.018, 3.019]
+  V5 PDOS [norm-atomic] (12 orbitals): moments against atomic_projections 1.79e-14 of the largest; mu_0 - sum_k w_k in [-6.66e-16, 4.44e-16]
+  V5 PDOS [atomic] (12 orbitals): moments against atomic_projections 7.99e-15 of the largest; mu_0 - sum_k w_k in [-4.84e-02, 2.26e+00]
+  (18.9 s)
+
+=== pt-paw-soc: nk 3, npwx 113, nkb 34, nspin_mag 1
+  qq_so: max|[0,1]| 8.957e-02, max|[0,0]-[1,1]| 2.068e-01
+  V1 S from the factors against apply_s: 1.55e-15
+  V2 S^(-1/2) S^(-1/2) S v - v: 1.25e-15
+  V3/V4 exact moments against eigh(H, S), true qq_so: 7.17e-15 of mu_0
+    control off-diagonal spin blocks zeroed (m2): 1.54e-02 of mu_0 (2.1e+12 times)
+    control spin trace on both components: 2.30e-02 of mu_0 (3.2e+12 times)
+    control spin indices swapped (m3b): 2.17e-02 of mu_0 (3.0e+12 times)
+    control channel indices swapped (m3c): 5.15e-02 of mu_0 (7.2e+12 times)
+    control Q without the transpose (m3): refused, the overlap S of this run is not positive definite at k-point 0 (smallest eigenvalue of M = U^dagger S U: -1.3
+    control projectors.qq on both components (m1): refused, the overlap S of this run is not positive definite at k-point 0 (smallest eigenvalue of M = U^dagger S U: -5.3
+    control S = 1: 1.57e-01 of mu_0
+  V5 PDOS [ortho-atomic] (18 orbitals): moments against atomic_projections 2.67e-14 of the largest; mu_0 - sum_k w_k in [-4.45e-14, 2.84e-13]; control start S^(1/2) chi 1.17e+00, its mu_0 in [0.916, 2.170]
+  V5 PDOS [norm-atomic] (18 orbitals): moments against atomic_projections 5.20e-14 of the largest; mu_0 - sum_k w_k in [-6.66e-16, 1.33e-15]
+  V5 PDOS [atomic] (18 orbitals): moments against atomic_projections 2.82e-14 of the largest; mu_0 - sum_k w_k in [-6.22e-02, 2.44e+00]
+  (35.0 s)

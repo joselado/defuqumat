@@ -121,13 +121,26 @@ def overlap_power(table, qq, exponent: float):
     return basis, shifted
 
 
+def _require_collinear(hamiltonian):
+    """Refuse a spinor in the collinear setup, at trace time: its ``projectors.qq`` is not its metric."""
+    if hasattr(hamiltonian, "_as_state"):
+        raise TypeError(
+            "the collinear overlap powers read projectors.qq on an npwx vector; a spinor's "
+            "S is qq_so on the 2 npwx vector: use spinor_overlap_powers or symmetrized")
+
+
 def _masked_table(hamiltonian, ik):
     return jnp.where(hamiltonian.mask[ik][:, None], hamiltonian.projectors.at_k(ik), 0.0)
 
 
 @functools.partial(jax.jit, static_argnames=("exponent", "k_batch"))
 def overlap_powers(hamiltonian, exponent: float = -0.5, k_batch=None):
-    """``(U, M^p - 1)`` at every k-point: ``(nk, npwx, nkb)`` and ``(nk, nkb, nkb)``."""
+    """``(U, M^p - 1)`` at every k-point: ``(nk, npwx, nkb)`` and ``(nk, nkb, nkb)``.
+
+    Collinear only: a spinor's metric is its ``qq_so`` on the ``2 npwx`` vector
+    (:func:`spinor_overlap_powers`).
+    """
+    _require_collinear(hamiltonian)
     qq = hamiltonian.projectors.qq
 
     def one_k(ik):
@@ -139,6 +152,7 @@ def overlap_powers(hamiltonian, exponent: float = -0.5, k_batch=None):
 @functools.partial(jax.jit, static_argnames=("k_batch",))
 def _overlap_setup(hamiltonian, k_batch=None):
     """``(U, R, M^(-1/2) - 1, smallest eigenvalue of M)`` at every k-point."""
+    _require_collinear(hamiltonian)
     qq = hamiltonian.projectors.qq
 
     def one_k(ik):
@@ -178,22 +192,32 @@ def _spinor_overlap_factors(table, qq_so, exponent: float):
 
 
 @functools.partial(jax.jit, static_argnames=("exponent", "k_batch"))
+def _spinor_powers(hamiltonian, exponent: float = -0.5, k_batch=None):
+    """``(U, M^p - 1, smallest eigenvalue of M)`` of a spinor at every k-point."""
+    qq_so = hamiltonian.qq
+
+    def one_k(ik):
+        basis, _, shifted, smallest = _spinor_overlap_factors(
+            _masked_table(hamiltonian, ik), qq_so, exponent)
+        return basis, shifted, smallest
+
+    return map_k(one_k, jnp.arange(hamiltonian.mask.shape[0]), batch=k_batch)
+
+
 def spinor_overlap_powers(hamiltonian, exponent: float = -0.5, k_batch=None):
     """``(U, M^p - 1)`` of a spinor at every k-point: ``(nk, npwx, nkb)`` and ``(nk, 2 nkb, 2 nkb)``.
 
     ``S^p = 1 + U2 (M^p - 1) U2^dagger`` with ``U2 = diag(U, U)``. ``M`` is built
     from the spinor's own ``qq`` (``qq_so``), never from ``projectors.qq``, the
     undressed scalar matrix, which is not the metric of a fully relativistic
-    dataset.
+    dataset. A spin spiral and an ``S`` that is not positive definite are
+    refused, as in :func:`symmetrized`.
     """
-    qq_so = hamiltonian.qq
-
-    def one_k(ik):
-        basis, _, shifted, _ = _spinor_overlap_factors(_masked_table(hamiltonian, ik), qq_so,
-                                                       exponent)
-        return basis, shifted
-
-    return map_k(one_k, jnp.arange(hamiltonian.mask.shape[0]), batch=k_batch)
+    if getattr(hamiltonian, "spiral", False):
+        raise NotImplementedError(SPIRAL_OVERLAP_REFUSED)
+    basis, shifted, smallest = _spinor_powers(hamiltonian, exponent, k_batch=k_batch)
+    require_a_metric(smallest, "qq_so")
+    return basis, shifted
 
 
 @functools.partial(jax.jit, static_argnames=("k_batch",))

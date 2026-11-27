@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+V7 si-nc-mag: largest spin moment 1.398e+01; spin_moments against <x|sigma S|x> 2.62e-14; control <x|sigma|x> 2.21e-01; per axis mu_0 [-0.  0. -0.]
+   pt-soc: max_n,i |<y|sigma_i|y> - <x|sigma_i S|x>| 5.08e-03 (why D3 refuses)
+V8 plain: 256 samples, max z 2.60, median standard error 3.665e-01 (1.00 of the plain trace's)
+V8 variate: 256 samples, max z 2.26, median standard error 3.524e-01 (0.96 of the plain trace's)
+V8 variate on another seed's key: 256 samples, max z 2.86, median standard error 3.762e-01 (1.03 of the plain trace's)
+V8 control: mean not added back: 256 samples, max z 184.44, median standard error 3.524e-01 (0.96 of the plain trace's)
+V9 pt-soc: factors k_batch=1 against None 0.00e+00; exact moments 0.00e+00 of mu_0
+V6 si-nc against si-collinear (the weights halved): 7.22e-15 of mu_0

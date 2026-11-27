@@ -2,7 +2,7 @@
 
 Run through tools/local/py1.sh with PYTHONPATH=<worktree>:
 
-    probe5.py <mesh> <cell> [<cell> ...]     mesh "2x2x2" (the plan's) or "2x1x1" (the tests')
+    probe5.py <mesh> <cell> [<cell> ...]     mesh "2x2x2" (the plan's), "2x1x1" (the first tests') or "3x1x1" (the tests')
 
 For each cell, at the starting density (no SCF): V1 (``S`` from the factors against
 the unsymmetrised ``apply_s``), V2 (``S^(-1/2) S^(-1/2) S v = v``), the exact
@@ -21,6 +21,7 @@ from pathlib import Path
 import defuqumat
 print("defuqumat from", defuqumat.__file__, flush=True)
 
+import equinox as eqx  # noqa: E402
 import jax  # noqa: E402
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
@@ -34,7 +35,7 @@ from defuqumat.kpm.overlap import (  # noqa: E402
     apply_spinor_power, spinor_overlap_powers, symmetrized,
 )
 
-MESHES = {"2x2x2": "2 2 2 0 0 0", "2x1x1": "2 1 1 1 1 1"}
+MESHES = {"2x2x2": "2 2 2 0 0 0", "2x1x1": "2 1 1 1 1 1", "3x1x1": "3 1 1 0 0 0"}
 
 
 def wrong_metrics(hamiltonian):
@@ -109,7 +110,10 @@ def run(name):
         miss = np.abs(miss - own_exact).max() / own_exact[0]
         print(f"    control {label}: {miss:.2e} of mu_0 ({miss / agreement:.1e} times)",
               flush=True)
-    plain = kpm_moments((hamiltonian,), weights, centre, half, t.N_MOMENTS, trace="exact")[0, 0]
+    # S = 1: the same H with qq removed (H itself does not read qq; kpm_moments refuses an
+    # unwrapped augmented Hamiltonian since the review of P205)
+    bare = eqx.tree_at(lambda h: h.qq, hamiltonian, None, is_leaf=lambda x: x is None)
+    plain = kpm_moments((bare,), weights, centre, half, t.N_MOMENTS, trace="exact")[0, 0]
     print(f"    control S = 1: {np.abs(plain - exact).max() / exact[0]:.2e} of mu_0", flush=True)
 
     from defuqumat.kpm.traces import _given_moments, run_kpm_pdos

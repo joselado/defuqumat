@@ -392,6 +392,10 @@ def test_the_kpm_pdos_meets_the_projections(_projection):
     peak = ours.sum(axis=0)[window].max()
     worst = np.abs(ours.sum(axis=0) - theirs.sum(axis=0))[window].max()
     assert worst < 2e-3 * peak, (worst / peak, edge, width)
+    # per orbital too, so weight moved between the two j of a shell cannot cancel
+    # (probe7: the worst orbital 3.1e-4 of its own peak)
+    per_orbital = np.abs(ours - theirs)[:, window].max(axis=1)
+    assert np.all(per_orbital < 2e-3 * np.abs(ours[:, window]).max()), per_orbital
 
 
 

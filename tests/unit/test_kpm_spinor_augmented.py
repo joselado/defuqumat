@@ -9,12 +9,12 @@ identity, unsymmetrised (the dense ``overlap_matrix`` hermitises, which would
 hide a transposed index of ``Q``), and ``scipy.linalg.eigh(H, S)``.
 
 Cells, chosen for cost (cutoffs far below converged, ``nosym``, ``noinv``, the
-2x2x2 whole grid, every Hamiltonian at the starting density, since the
-identities hold for any Hermitian ``H``):
+3x1x1 whole grid of :data:`MESH`, every Hamiltonian at the starting density,
+since the identities hold for any Hermitian ``H``):
 
 * ``si-nc-mag``: Si2, the scalar-relativistic ``Si.pz-n-rrkjus_psl.0.1.UPF``,
-  ``noncolin`` with a moment at ``angle1 = 90``, 10/40 Ry: ``qq_so`` is
-  uncoupled (``qq x 1``), ``nspin_mag = 4``;
+  ``noncolin`` with a moment at ``angle1 = 45``, ``angle2 = 30``, 10/40 Ry:
+  ``qq_so`` is uncoupled (``qq x 1``), ``nspin_mag = 4``;
 * ``pt-soc``: fcc Pt, the fully relativistic ``Pt.rel-pz-n-rrkjus.UPF``,
   ``lspinorb``, 15/120 Ry: ``qq_so`` has off-diagonal spin blocks, so this cell
   is the one where the layout of ``Q`` can be wrong (on ``si-nc-mag`` every
@@ -101,16 +101,20 @@ K_POINTS automatic
  {mesh}
 """
 
-#: Two shifted k-points, chosen for cost: the exact trace of the plan's 2x2x2 grid
-#: took 7 to 10 s a cell, and the identities hold at any k-point.
-MESH = "2 1 1 1 1 1"
+#: Three k-points, chosen for cost: the exact trace of the plan's 2x2x2 grid took 7
+#: to 10 s a cell, and the identities hold at any k-point. Not the shifted 2x1x1 of
+#: the first version: its two points are k and -k, one spectrum twice, and their
+#: spheres are full, so no padded plane wave was in the gate (the review of P205).
+#: Gamma and the pair +-b1/3 hold spheres of different sizes, so ``_cell`` asserts
+#: padding.
+MESH = "3 1 1 0 0 0"
 
 
 def cells(mesh: str = MESH) -> dict:
     """The inputs of the cells on ``mesh``; the harness takes them on the plan's 2x2x2 grid."""
     return {
         "si-nc-mag": SI.format(spin="noncolin = .true., starting_magnetization(1) = 0.5, "
-                                    "angle1(1) = 90.0, angle2(1) = 30.0", mesh=mesh),
+                                    "angle1(1) = 45.0, angle2(1) = 30.0", mesh=mesh),
         "si-nc": SI.format(spin="noncolin = .true.", mesh=mesh),
         "si-collinear": SI.format(spin="nspin = 1", mesh=mesh),
         "pt-soc": PT.format(dataset="Pt.rel-pz-n-rrkjus.UPF", mesh=mesh),
@@ -138,6 +142,8 @@ def _cell(name: str):
     becsum = calculation.starting_becsum() if calculation.is_paw else ()
     density = calculation.starting_density()
     hamiltonian = fixed_density_hamiltonians(calculation, density, becsum=becsum)[0]
+    live = np.asarray(hamiltonian.mask).sum(axis=1)
+    assert live.min() < hamiltonian.npwx, "no padded plane wave: the masks are not tested"
     return calc, calculation, hamiltonian, density, becsum
 
 
@@ -195,8 +201,8 @@ def test_the_spinor_factors_rebuild_the_overlap(name):
     """``1 + U2 (M - 1) U2^dagger`` is ``apply_s`` to 1e-12, and ``S^(-1/2) S^(-1/2) S v = v`` to 1e-10.
 
     Read from the factors at ``p = 1`` against the unsymmetrised ``apply_s`` on
-    the identity at every k-point (probe5 on these cells: 1.6e-16 and 7.0e-16),
-    and the wrapper's ``half_inverse`` twice on ``S v`` (5.5e-16 and 1.8e-15).
+    the identity at every k-point (probe5-3x1x1 on these cells: 1.3e-16 and 7.6e-16),
+    and the wrapper's ``half_inverse`` twice on ``S v`` (7.7e-16 and 1.8e-15).
     """
     from defuqumat.kpm.overlap import apply_spinor_power, spinor_overlap_powers
 
@@ -220,12 +226,12 @@ def test_the_spinor_factors_rebuild_the_overlap(name):
 def test_the_exact_trace_is_the_generalised_spectrum(name):
     """Every unit vector of ``S^(-1/2) H S^(-1/2)`` against ``sum_i T_n(e_i')`` of ``eigh(H, S)``, to 1e-9 of ``mu_0``.
 
-    Probe5 read 2.0e-15 (``si-nc-mag``) and 3.6e-15 (``pt-soc``) on these
+    Probe5 read 4.8e-15 (``si-nc-mag``) and 7.2e-15 (``pt-soc``) on these
     cells. On ``pt-soc`` this is the test the layout of ``Q`` dies in: its spin
-    indices swapped read 1.0e-2 of ``mu_0``, its channel indices swapped
-    3.3e-2, ``projectors.qq`` for ``qq_so`` 7.7e-2, and ``qq_so`` reshaped
+    indices swapped read 2.5e-2 of ``mu_0``, its channel indices swapped
+    2.8e-2, ``projectors.qq`` for ``qq_so`` 1.0e-1, and ``qq_so`` reshaped
     without the transpose gives an ``M`` that is not positive definite
-    (smallest eigenvalue -4.1), refused by name. On ``si-nc-mag`` all of them
+    (smallest eigenvalue -5.0), refused by name. On ``si-nc-mag`` all of them
     but the last are the true metric.
     """
     _, _, hamiltonian, _, _ = _cell(name)
@@ -246,10 +252,10 @@ def test_the_projected_moments_are_the_s_projections(name):
     contracts ``<chi|x>`` with ``chi = S phi_L``. The start of the trace is
     ``S^(-1/2) chi`` with the spinor ``S^(-1/2)``. The second half is the sum
     rule: ``mu_0`` of a Loewdin or normalised orbital is ``sum_k w_k = 1``, with
-    no dense matrix. Probe5 read 1.1e-14 and 1.9e-14 of the largest moment and
+    no dense matrix. Probe5 read 1.1e-14 and 2.7e-14 of the largest moment and
     the sum rule to 4e-15. The start ``S^(1/2) chi`` misses the reference by
-    0.15 (``si-nc-mag``) and 2.1 (``pt-soc``) of the largest moment, its
-    ``mu_0`` 0.88 to 3.06.
+    0.14 (``si-nc-mag``) and 2.1 (``pt-soc``) of the largest moment, its
+    ``mu_0`` 0.89 to 3.1.
     """
     from defuqumat.kpm.traces import run_kpm_pdos
     from defuqumat.projwfc.projections import atomic_projections
@@ -287,9 +293,9 @@ def _with_qq(hamiltonian, qq):
 def test_the_off_diagonal_spin_blocks_are_seen(name):
     """The control of the trace: ``qq_so`` with its off-diagonal spin blocks zeroed misses by more than 1e-3 of ``mu_0``.
 
-    The true metric is under 1e-9 in the test above (3.6e-15). Probe5 read the
-    zeroed blocks at 6.1e-3 of ``mu_0`` on this two-k-point ``pt-soc`` (1.4e-2 on
-    the plan's 2x2x2 grid), so the margin over the bound is 6; the blocks are
+    The true metric is under 1e-9 in the test above (7.2e-15). Probe5 read the
+    zeroed blocks at 1.2e-2 of ``mu_0`` on this three-k-point ``pt-soc`` (1.5e-2 on
+    the plan's 2x2x2 grid), so the margin over the bound is 12; the blocks are
     nonzero there (3.5e-1 at most), which the first assertion keeps visible.
     """
     _, _, hamiltonian, _, _ = _cell(name)
@@ -363,6 +369,10 @@ def test_symmetrized_refuses_an_augmented_spiral():
     assert hamiltonians[0].has_overlap and hamiltonians[0].spiral
     with pytest.raises(NotImplementedError, match="two spheres, k \\+ q/2 and k - q/2"):
         symmetrized(hamiltonians)
+    from defuqumat.kpm.overlap import spinor_overlap_powers
+
+    with pytest.raises(NotImplementedError, match="two spheres, k \\+ q/2 and k - q/2"):
+        spinor_overlap_powers(hamiltonians[0], 1.0)
 
 
 def test_an_overlap_that_is_not_positive_is_named():
@@ -381,6 +391,10 @@ def test_an_overlap_that_is_not_positive_is_named():
     with pytest.raises(ValueError, match="not positive definite at k-point 0") as refused:
         symmetrized((_with_qq(spinor, 20.0 * np.asarray(spinor.qq)),))
     assert "qq_so is not a metric" in str(refused.value)
+    from defuqumat.kpm.overlap import spinor_overlap_powers
+
+    with pytest.raises(ValueError, match="qq_so is not a metric"):
+        spinor_overlap_powers(_with_qq(spinor, 20.0 * np.asarray(spinor.qq)), -0.5)
     _, _, collinear, _, _ = _cell("si-collinear")
     broken = eqx.tree_at(lambda h: h.projectors.qq, collinear,
                          20.0 * collinear.projectors.qq)
@@ -423,8 +437,8 @@ def test_the_uncoupled_spin_dos_is_the_augmented_one():
     ``Tr[sigma_i delta(E - H^)]`` on ``H^ = S^(-1/2) H S^(-1/2)`` is the
     augmented spin of each state, the integral of its magnetization density
     with the augmentation charge in it. The control is the spin without ``S``,
-    ``<x_n|sigma_i|x_n>``, which the bound must tell apart: probe6 read it 0.43
-    of the largest moment away, against 3.5e-14 for the right one (at 40 moments).
+    ``<x_n|sigma_i|x_n>``, which the bound must tell apart: probe6 read it 0.22
+    of the largest moment away, against 2.6e-14 for the right one (at 40 moments, probe6-3x1x1.log).
     """
     from defuqumat.kpm.dos import spin_resolved_dos
 
@@ -437,7 +451,8 @@ def test_the_uncoupled_spin_dos_is_the_augmented_one():
                                    np.zeros(3), None, trace="exact")
     reference = _dense_spin_moments("si-nc-mag", centre, half, n_moments=SPIN_MOMENTS)
     scale = np.abs(reference).max()
-    assert scale > 1e-1  # the moment is in the plane, sigma_x and sigma_y carry it
+    # the moment at angle1 = 45, angle2 = 30: every axis carries spin
+    assert np.abs(reference).max(axis=1).min() > 1e-1, np.abs(reference).max(axis=1)
     np.testing.assert_allclose(moments, reference, rtol=0, atol=1e-9 * scale)
     bare = _dense_spin_moments("si-nc-mag", centre, half, with_overlap=False,
                                 n_moments=SPIN_MOMENTS)
@@ -453,8 +468,8 @@ def test_the_variate_is_unbiased_on_the_spinor_operator():
     spinor operator needs nothing new there and this is the check that the
     shapes are read right (``live_mask`` on ``2 npwx``). The spread of the
     samples' ``mu_0`` shows that the correction is applied. In probe6 (8 seeds of 32) the
-    variate read a largest z of 2.1, and the projection subtracted without its mean
-    added back, the biased control, 191.
+    variate read a largest z of 2.3, and the projection subtracted without its mean
+    added back, the biased control, 184.
     """
     from defuqumat.kpm.control import FILTER_CUT, FILTER_DEGREE
     from defuqumat.kpm.dos import variate_corrections
@@ -479,15 +494,23 @@ def test_the_variate_is_unbiased_on_the_spinor_operator():
 
 
 def test_the_spinor_overlap_does_not_depend_on_the_k_chunk():
-    """``U`` and ``M^(-1/2) - 1`` of ``pt-soc`` with one k-point in flight equal the whole-axis ones."""
-    from defuqumat.kpm.overlap import spinor_overlap_powers
+    """``U`` and ``M^(-1/2) - 1`` of ``pt-soc`` with one and two k-points in flight equal the whole-axis ones.
+
+    Read from the wrapper ``symmetrized`` builds (its setup), and from the public
+    ``spinor_overlap_powers``; two in flight on three k-points is a ragged chunk.
+    """
+    from defuqumat.kpm.overlap import spinor_overlap_powers, symmetrized
 
     _, _, hamiltonian, _, _ = _cell("pt-soc")
-    whole = spinor_overlap_powers(hamiltonian, -0.5, k_batch=None)
-    chunked = spinor_overlap_powers(hamiltonian, -0.5, k_batch=1)
-    assert whole[0].shape[0] == 2
-    for a, b in zip(whole, chunked):
-        assert a.shape == b.shape
+    whole = symmetrized((hamiltonian,), k_batch=None)[0]
+    assert whole.basis.shape[0] == 3
+    for batch in (1, 2):
+        chunked = symmetrized((hamiltonian,), k_batch=batch)[0]
+        for a, b in ((whole.basis, chunked.basis), (whole.shifted, chunked.shifted)):
+            assert a.shape == b.shape
+            np.testing.assert_allclose(np.asarray(b), np.asarray(a), rtol=0, atol=1e-12)
+    for a, b in zip(spinor_overlap_powers(hamiltonian, -0.5, k_batch=None),
+                    spinor_overlap_powers(hamiltonian, -0.5, k_batch=1)):
         np.testing.assert_allclose(np.asarray(b), np.asarray(a), rtol=0, atol=1e-12)
 
 
@@ -523,6 +546,22 @@ def test_the_coupled_spin_dos_is_refused_at_the_door(monkeypatch):
                                spin_resolved=True, n_moments=8, n_random=1)
 
 
+def test_the_exact_trace_at_soc_scale_zero():
+    """V3 on ``pt-soc0``: the fully relativistic dataset at ``soc_scale = 0``, whose ``qq_so`` is the spin trace of the dressed matrix.
+
+    A metric right for a scalar-relativistic and for a coupled dataset but wrong
+    for the spin-traced ``qq_so`` would pass the other cells; ``projectors.qq``
+    misses here by 1.0e-1 of ``mu_0`` (probe5, against 7.2e-15 for the true
+    metric). Placed after the door test, which builds the same cell.
+    """
+    _, _, hamiltonian, _, _ = _cell("pt-soc0")
+    qq = np.asarray(hamiltonian.qq)
+    assert np.abs(qq[0, 1]).max() == 0.0
+    assert np.abs(qq[0, 0] - np.asarray(hamiltonian.projectors.qq)).max() > 1e-1
+    moments, exact = _exact_moments("pt-soc0", _wrapped(hamiltonian))
+    np.testing.assert_allclose(moments, exact, rtol=0, atol=1e-9 * exact[0])
+
+
 def test_an_augmented_spinor_ldos_is_refused():
     """The local DOS of an augmented spinor is refused by ``S^-1 H``: the augmentation charge at the point is not in a plane-wave start vector."""
     from defuqumat.kpm.traces import run_kpm_ldos
@@ -552,6 +591,29 @@ def test_an_augmented_spinor_unfolding_is_refused():
         run_kpm_unfolded(calc.system, calc.pseudos, density,
                          np.asarray(calc.system.cell.at), np.array([[0.1, 0.2, 0.3]]),
                          calculation=calculation, n_moments=8, fermi_energy=0.5)
+
+
+def test_an_unwrapped_augmented_spinor_is_refused_below_the_facade():
+    """A direct caller that skips ``symmetrized`` is refused, not handed the moments of ``H`` alone.
+
+    ``kpm_moments`` and ``spin_resolved_dos`` on the unwrapped ``si-nc-mag``
+    returned ``Tr T_n(H)`` and ``Tr[sigma T_n(H)]``, another spectrum (2.2e-2 of
+    ``mu_0`` and 0.29 of the largest spin moment, the review of P205), and the
+    collinear ``overlap_powers`` on a spinor built ``diag(S_c, S_c)`` from
+    ``projectors.qq`` (0.27 off ``apply_s`` on ``pt-soc``).
+    """
+    from defuqumat.kpm.dos import spin_resolved_dos
+    from defuqumat.kpm.overlap import overlap_powers
+
+    _, calculation, hamiltonian, _, _ = _cell("si-nc-mag")
+    weights = np.asarray(calculation.system.kpoints.weights)
+    with pytest.raises(ValueError, match="wrap them with kpm.overlap.symmetrized"):
+        kpm_moments((hamiltonian,), weights, 0.0, 10.0, 8, n_random=1)
+    with pytest.raises(ValueError, match="wrap them with kpm.overlap.symmetrized"):
+        spin_resolved_dos((hamiltonian,), weights, 0.0, 10.0, 8, 1, 0, "jackson",
+                          np.zeros(3), None)
+    with pytest.raises(TypeError, match="use spinor_overlap_powers or symmetrized"):
+        overlap_powers(hamiltonian, -0.5)
 
 
 #: D5: two augmented spinor cells with a Hubbard U, from the committed inputs at low
