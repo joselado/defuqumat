@@ -190,7 +190,9 @@ print(f"largest Im eps_M = {spectrum.absorption[peak]:.2f} "
 ```
 
 ```
-ABSOUT
+alpha = +0.0232 after 9 passes
+eps_M(0) in RPA = 22.332, band truncation -0.0129
+largest Im eps_M = 79.18 at 3.76 eV
 ```
 
 The bootstrap kernel converged in 9 passes, and its long-range strength is
@@ -340,7 +342,9 @@ print(f"gap at the band cut {sigma.band_cut_gap:.4f} Ry, "
 ```
 
 ```
-NIOUT
+at 0.98 eV: sigma_xx =   2917.3 S/cm
+           sigma_xy =   -139.4 S/cm
+gap at the band cut 0.0054 Ry, 0 pairs dropped
 ```
 
 At 1 eV the off-diagonal conductivity is about 5% of the diagonal one, and this
@@ -437,7 +441,8 @@ print(f"ellipticity there: {kerr.imag[j]:+.3f} deg")
 ```
 
 ```
-KERROUT
+largest rotation in 1.5 to 3.5 eV: +1.031 deg at 1.85 eV
+ellipticity there: -0.902 deg
 ```
 
 Is this number converged? A metal has a Fermi surface, and both the Drude term
@@ -536,7 +541,9 @@ print(f"width of a transition {sigma.transition_broadening * 13.6057:.3f} eV")
 ```
 
 ```
-KPMOUT
+660 moments, Fermi level 0.4760 Ry
+peak of Re sigma_xx at 3.73 eV: 32416 S/cm
+width of a transition 0.388 eV
 ```
 
 The peak is at 3.73 eV. The measured peak of silicon is at 4.2 eV with about

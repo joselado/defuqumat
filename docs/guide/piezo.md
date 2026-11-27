@@ -175,7 +175,7 @@ print(f"largest component in silicon: {np.abs(e_si.voigt).max():.1e} C/m^2")
 ```
 
 ```
-largest component in silicon: SILICONZERO C/m^2
+largest component in silicon: 6.5e-24 C/m^2
 ```
 
 On the reduced mesh the code symmetrizes the tensor with the point group of the
@@ -420,10 +420,33 @@ print(null.alpha[:, 2])             # the same column without spin-orbit couplin
 ```
 
 ```
-MEOUTPUT
+[ 7.94319535e-08 -6.58344996e-08  3.42122908e-06]
+[-1.97416082e-09 -2.34215627e-09 -9.59371158e-10]
 ```
 
-MEPARA
+`directions=(2,)` steps only the $z$ component of the field, which costs two
+self-consistent runs, so only the third column of `me.alpha` is computed, and
+the other two are left at zero. `delta` is the size of the step, `nppstr` the
+number of k-points along each Berry-phase string and `transverse` the k-mesh
+across the strings. We see that a change of the field along $[111]$ creates a
+polarization along $[111]$, $3.4\times10^{-6}$. Without spin-orbit
+coupling the largest entry is $2.3\times10^{-9}$, which is the precision of
+the two self-consistent runs, so the allowed response is about 1500 times above
+the precision of the calculation and it comes from spin-orbit coupling. The two
+components that the threefold axis forces to zero are $7.9\times10^{-8}$ and
+$6.6\times10^{-8}$ with spin-orbit coupling. This is about 40 times smaller than
+the allowed one, but it is above the precision of the runs, and it does not go
+down when the ground states are converged to `conv_thr = 1e-13`. We have not
+found where this residue comes from, so you should read the column to about 2
+per cent and not better. The tensor is in
+$e/\text{bohr}^2$ per unit of the internal field of the code, so its absolute
+size is not yet a number to compare with experiment. The $2\times2\times2$
+ground-state mesh and the 2 by 2 mesh across the strings are also small, and we
+did not converge them, so the value $3.4\times10^{-6}$ is not converged either.
+It also depends on the gradient correction of the noncollinear GGA. The
+default, `noncollinear_gga = 'grad_m'`, gives the value above, and
+`noncollinear_gga = 'kubler'` gives $3.1\times10^{-6}$ on the same cell.
+The two runs together took 123 s on one core.
 
 ## What these calculations leave out
 
