@@ -707,9 +707,9 @@ SCDM model is fixed only up to this choice of tied points.
       projections given as lines. The lines are read as Wannier90 reads them with
       `spinors = .true.`. So `"Pt:d"` gives each orbital twice, spin up and then spin
       down along $z$, and `"Pt:d(u)"` keeps only spin up. We compared $A$ and $M$ with
-      `pw2wannier90.x` on trigonal Se (norm-conserving) and fcc Pt (ultrasoft), both
-      with spin-orbit coupling. Without the coupling, the spinor functions of Si are
-      its scalar functions twice.
+      `pw2wannier90.x` with spin-orbit coupling on trigonal Se (norm-conserving), fcc Pt
+      (ultrasoft and PAW) and magnetic fcc Ni (norm-conserving, moment along $z$).
+      Without the coupling, the spinor functions of Si are its scalar functions twice.
     - The spin axis of a spinor projection must be `[0,0,1]` or `[0,0,-1]`. Another
       axis gives an error. The reason is that `pw2wannier90.x` builds the spinor of a
       general axis in two different ways in its norm-conserving and ultrasoft code, so

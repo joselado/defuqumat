@@ -128,6 +128,34 @@ saddle of the symmetric projected start) and leaves it after about 60 steps on
 then sit at 17.411892 (symmetric spreads, 12 at 1.0754 and 6 at 0.7512) and 17.414378 A^2
 (`wannier90.x` on ours; our engine 17.414445). Neither has converged (3e-7 A^2 a step).
 
+**fcc Pt, PAW, `lspinorb`** (`tests/data/wannier/pt-paw-soc`, inputs, `.eig` and `.wout`
+only): the Pt cell above with `Pt.rel-pbe-n-kjpaw_psl.0.1` (`pw.x` -753.34889273 Ry, ours
+-753.3488927302), the same projections and windows (band 25 at least 0.181 eV above band 24).
+Eigenvalues 6.8e-7 eV, **`G` 3.5e-9** (max \|G\| 1.48), **`T` 3.1e-9** (max \|T\| 1.22),
+singular values of `M` 1.2e-8, `sum sv(M)` 3.5e-8. `Omega_I` 14.636440219 (`wannier90.x` on
+its files) against 14.636440427 (our engine); here both minimisations land in the same basin,
+`Omega_total` 19.316388751 against 19.316390817 at 400 steps.
+
+**Magnetic fcc Ni, norm-conserving, `lspinorb`** (`tests/data/wannier/ni-soc`, inputs, `.eig`
+and `.wout` only): `Ni.rel-pbe-nc-dojo`, ecutwfc 45, Marzari-Vanderbilt 0.02, the moment along
+z (`pw.x` site moment 0.664 mu_B, total 0.62 mu_B/cell), scf 6x6x6 with the magnetic group
+(`pw.x` -332.73423035 Ry, ours -332.7342303869), `Ni:s;p;d`, 18 functions on bands 9 to 34,
+outer window to 80 eV, frozen below 19.4 eV. Time reversal is broken, so no band is
+degenerate by symmetry. Eigenvalues **4.4e-4 eV**, `G` **1.3e-6** (max \|G\| 1.81), `T`
+**1.8e-6** (max \|T\| 1.39), singular values of `M` 2.9e-5, `sum sv(M)` 1.4e-6; the swapped
+spins give `G` 7.0e-3 and `T` 6.5e-3. `Omega_I` 9.382967977 (`wannier90.x` on its files)
+against 9.382968343 (our engine).
+
+The Ni numbers are 50 to 500 times those of the nonmagnetic cells, and the reason is the ground
+state, most likely, rather than the matrices: the eigenvalue difference has zero mean (2e-6 eV),
+and its mean over k has opposite signs in the two bands of each of the 13 neighbouring pairs,
+the lower band lower in 11 of them, by up to 1.2e-4 eV (`eigdiff.py`), which is what a slightly
+different exchange splitting gives; the two totals agree to 4e-10 Ry (the energy is variational,
+the splitting is not). Both SCFs ran at `conv_thr = 1e-12`. **Not chased here**:
+whether it is the symmetry-reduced 6x6x6 SCF of either code (a `nosym` pair would tell) is
+outside this record. For the Wannier check the separation still holds: the swapped spins sit
+5000 times above the agreement.
+
 ## 2. The control
 
 Each check above is run again with a defect that a spinor implementation could plausibly have,
@@ -220,10 +248,12 @@ interpolated, and the splitting of every pair along the path to 0.034 eV.
   identity test fire it. Spinor site symmetry is not implemented (out of scope).
 - **The Peierls route on a spinor model** (`bonds_from_wannier`), by name:
   `test_spinor_wannier_functions_have_no_peierls_route`.
-- Not measured and not refused: an `nspin = 4` run **with a magnetization** (`domag`). Nothing in
-  the matrices depends on it (the states carry the exchange field), but none of the cells above
-  is magnetic. Nor a PAW spinor run: `A` and `M` take the same `qq_so` contraction as the
-  ultrasoft one measured on Pt, but no PAW spinor cell was compared.
+- Not measured and not refused: a noncollinear magnet whose moment is **not along z** (Ni above
+  has it along z, where the direction is fixed by symmetry; a tilted moment rotates under the
+  coupling and the two SCFs would have to stop at the same angle to be compared), an ultrasoft
+  or PAW spinor run **without** `lspinorb` (the `qq_so` of a scalar dataset is `qq` on both spin
+  blocks, the path of the Berry phases), and a magnetic ultrasoft or PAW spinor. Nothing in the
+  matrices depends on the direction of the moment or on the dataset beyond what was measured.
 
 ## Also changed
 
