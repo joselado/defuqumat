@@ -1,0 +1,24 @@
+[py1] waiting for the python lock (held by: 17122 22:46:16 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/review2/same_operator.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+Traceback (most recent call last):
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/notes/incompat/kpm-spinor-us-harness/probe1.py", line 305, in <module>
+    run_case(name, CASES[name])
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/notes/incompat/kpm-spinor-us-harness/probe1.py", line 128, in run_case
+    calculation = calc.calculation
+                  ^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/calculator.py", line 798, in calculation
+    self._calculation = Calculation(
+                        ~~~~~~~~~~~^
+        self.system,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        **{name: self._setup_option(name) for name in self.SETUP_OPTIONS},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/scf/driver.py", line 2684, in __init__
+    pseudos = datasets_for_run(system, pseudos)
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/pseudo/average.py", line 359, in datasets_for_run
+    raise NotImplementedError(reason)
+NotImplementedError: Pt: this is a fully-relativistic ultrasoft dataset (has_so, a PP_SPIN_ORB section) and the run has no spin-orbit coupling. QE refuses this pair too (average_pp.f90:33, 'Fully relativistic PPs, need spin-orbit calc.'): its j-averaging merges the two j = l +- 1/2 projectors of a shell into one, which an augmented dataset cannot take without its Q_ij being merged as well. Use lspinorb = .true., or a scalar-relativistic dataset

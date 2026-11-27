@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+C platinum: mu_0 per orbital, kpm [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+C moments: |kpm - dense| / max 9.467e-13
+C N = 500: HWHM at E_F 0.0425 Ry, window up to 1.5141 Ry (lowest empty band 1.7265); total curve |kpm - bands| 1.629e-04 of the peak; worst orbital 1.874e-04 of its peak; count below E_F kpm 8.707976, bands 8.708328
+C N = 1000: HWHM at E_F 0.0212 Ry, window up to 1.6207 Ry (lowest empty band 1.7265); total curve |kpm - bands| 3.577e-04 of the peak; worst orbital 3.595e-04 of its peak; count below E_F kpm 8.931166, bands 8.931522
+(41.0 s)

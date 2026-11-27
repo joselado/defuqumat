@@ -1,0 +1,21 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+=== pt-soc: SpinorHamiltonian, nspin_mag 1, npwx 113, nkb 26, nk 8
+  qq_so: max|[0,1]| 3.547e-01  max|[1,0]| 3.547e-01  max|[0,0]-[1,1]| 8.191e-01  max|[0,0]-projectors.qq| 7.546e-01  max|qq_so| 4.096e-01
+  Q2 anti-Hermitian part 1.110e-16
+  S by apply_s: anti-Hermitian 9.448e-16, against overlap_matrix 8.882e-16, against the 2nkb structure 1 + U2 (M - 1) U2^H 1.117e-15
+  prototype S^(-1/2) S^(-1/2) S v = v: 2.268e-15 (relative)
+  max|[sigma_z, S]| 2.272e-02;  max_n |<y|sz|y> - Re<x|sz S|x>| 5.077e-03
+  dense spectrum [0.5354, 16.0307] Ry, mu_0 205.250
+  [qq_so             ] min eig M 9.771e-01; max|mu_n - dense| / mu_0 = 2.025e-15
+  [offdiag-zeroed    ] min eig M 1.000e+00; max|mu_n - dense| / mu_0 = 1.377e-02
+  [spin-trace x 1    ] min eig M 1.000e+00; max|mu_n - dense| / mu_0 = 1.744e-02
+  [projectors.qq x 1 ] min eig M 9.999e-01; max|mu_n - dense| / mu_0 = 9.461e-02
+  [S = 1             ] max|mu_n - dense| / mu_0 = 1.017e-01 (interval holds)
+  PDOS (12 orbitals): S^(1/2) phi 1.181e-14; unraised phi (control) 4.590e-01
+  (67.0 s)
+
+=== the guard lifted alone (pt-soc): the shipped wrapper on a spinor
+  _overlap_setup ran: U (8, 113, 26), W (8, 26, 26) (from projectors.qq, the scalar qq, not h.qq)
+  wrapper mask (8, 113) against the state 226; hasattr _as_state False
+  TypeError: cannot reshape array of shape (1, 113) (size 113) into shape (1, 2, 113) (size 226)

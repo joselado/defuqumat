@@ -1,0 +1,12 @@
+[py1] waiting for the python lock (held by: 21971 23:00:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral notes/incompat/kpm-spiral-harness/probe_supercell.py /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral si2 16)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+A [Si.pz-n-rrkjus_psl.0.1.UPF] sum of weights 2.000; mu_0 per orbital: correct [2. 2. 2. 2. 2. 2. 2. 2.], shipped [1.798023 1.849263 1.849263 1.849263 1.798023 1.849263 1.849263 1.849263]
+A shipped get_kpm_pdos against the correct reference: 1.273e-01; against P171's test reference (<chi|S|x>): 7.369e-15
+B started from S^(-1/2) chi: against the correct reference 9.992e-15
+
+A [Si.pz-n-kjpaw_psl.0.1.UPF] sum of weights 2.000; mu_0 per orbital: correct [2. 2. 2. 2. 2. 2. 2. 2.], shipped [1.798025 1.849268 1.849268 1.849268 1.798025 1.849268 1.849268 1.849268]
+A shipped get_kpm_pdos against the correct reference: 1.273e-01; against P171's test reference (<chi|S|x>): 7.827e-15
+B started from S^(-1/2) chi: against the correct reference 6.217e-15
+(14.8 s)
