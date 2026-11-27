@@ -126,9 +126,9 @@ E_f = \frac{\Omega}{4\pi}\,e^2\Big[-E_{\rm amp}\,D + \tfrac12 D^2\Big],
 \frac{\Omega}{4\pi}\,D = \sum_a Z_a\, s(x_a) - \int n(\mathbf r)\, s(x)\, d\mathbf r .
 $$
 
-Here $s$ is the saw-tooth times $d = 2\pi/|\mathbf b_{\rm edir}|$, the spacing of
-the lattice planes along the field, so $s$ is a length in bohr and
-$\Omega D/4\pi$ is the dipole of the cell in $e\,$bohr. The $D^2/2$ term is there only with `dipfield`. The potential and the
+Here $s$ is the saw-tooth times $2\pi/|\mathbf b_{\rm edir}|$, the spacing of the
+lattice planes along the field, so $s$ is a length in bohr and $\Omega D/4\pi$
+is the dipole of the cell in $e\,$bohr. The $D^2/2$ term is there only with `dipfield`. The potential and the
 forces are derivatives of this energy, so a relaxation in a field works. The
 variables are those of `pw.x`. With `Calculator.from_keywords` they go in the
 `qe` dictionary, because they have no keyword of their own. Here we take CO in a
@@ -266,9 +266,9 @@ k-points, and the enthalpy has no minimum. The reason is that a crystal in a
 uniform field has no ground state at all. The field tilts both band edges, so an
 electron at the top of the valence band always finds a state of the conduction
 band with the same energy, at the distance $L_t = E_{\rm gap}/(eE)$ along the
-force on the electron, against the field. A string of $N$ k-points describes a crystal that is periodic over the
-length $Na$ along the field, and it cannot hold this tunnelling while
-$Na < L_t$.
+force on the electron, against the field. A string of $N$ k-points describes a
+crystal that is periodic over the length $Na$ along the field, and it cannot
+hold this tunnelling while $Na < L_t$.
 
 ![Sketch: the band edges of an insulator in a uniform field, the tunnelling length, and the length that a string of k-points describes.](img/electric-field_sketch_breakdown.png#only-light)
 ![Sketch: the band edges of an insulator in a uniform field, the tunnelling length, and the length that a string of k-points describes.](img/electric-field_sketch_breakdown-dark.png#only-dark)
