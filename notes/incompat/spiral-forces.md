@@ -390,3 +390,30 @@ table's charge equal to a fresh calculation's at the scaled cell to 1e-10
 relative, compared by box index. Both mutations fail it at its first assertion
 (18 executions in the moved table's `charge()` and `integrals()`); the second,
 that the strain derivative stays scanned, was not mutated on its own.
+
+**4. Two weak points, as they are.** *The positions-only relaxation lost its
+spiral.* `get_relax()` on `o2-chain-spiral-us.in` at `pw.x`'s default thresholds
+(`spiral-forces-verify/relax.py`, `relax.log`) converged in 18 steps, with the
+two oxygens pulled to 2.31 bohr: the transverse moment fell from 0.24 at the
+first step to 9e-5 at the third and 3.4e-7 at the end, so the run ends as a
+nonmagnetic O2 molecule. Its last force (5.7e-4 Ry/bohr) is a fresh calculation's
+at the final positions (5.6e-4), so the relaxation is right about the geometry it
+reached, but no relaxed spiral has been shown. *PAW coverage is oxygen only.*
+Every PAW number on a spiral force or stress is `O.pz-kjpaw.UPF`, on the
+two-oxygen chain (the implementer's rows and the slow test) and on the triclinic
+three-oxygen cell (the verifier's row and the fix round's U and J row), plus
+`O.pbe-kjpaw.UPF` on the chain. The verifier's silicon
+(`Si.pz-n-kjpaw_psl.0.1.UPF`) and arsenic (`As.pbe-n-kjpaw_psl.1.0.0.UPF`) PAW
+chains lost their moment (3.1e-6 and 6.2e-6, `si-paw-atomic-scf.log`,
+`as-paw-none-scf.log`), so they would have been nulls and were not run; a PAW
+dataset of another element, with its own one-centre terms, has no check. Both
+points are in the guide's Limits (`docs/guide/spirals.md`, and the relaxation
+also in `docs/guide/forces.md`).
+
+**Tests of the fix round.** Fast, new:
+`test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator`,
+`test_moved_cell_routes.py::test_a_moved_spiral_cell_stores_its_displaced_table`,
+`test_spinor_refusals.py::test_the_four_regimes_measured_in_the_fix_round_pass_the_guard`.
+Slow, written and not run: the three new cases of
+`tests/regression/test_spiral_forces_augmented.py`. No refusal was added, so no
+refusal test.
