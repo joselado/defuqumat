@@ -1,15 +1,16 @@
 """The ``Gamma`` dynamical matrix of a spinor run without a magnetization.
 
 ``noncolin = .true.`` with no moment, with or without ``lspinorb``: the
-assembly is written (``notes/incompat/I3.md``) and **still refused** by
-:func:`~defuqumat.response.phonon._require_no_spinor`, because spin-orbit
-bismuthene does not agree with ``ph.x`` and the reason is unlocated. The
-measurements below are taken **with that guard bypassed** (the
-``spinor_guard_bypassed`` fixture), the way ``_require_one_spin_channel``'s LSDA
-numbers were, so that the assembly stays measured while it is refused; the
-gate test asserts that both refusals fire through the front door.
+assembly is written and **admitted** since 2026-11-27 (``notes/incompat/I3.md``).
+Spin-orbit bismuthene, which kept it refused, sits as far from ``ph.x`` in its
+scalar run as in its spinor run, and the spin-orbit shift agrees with ``ph.x``
+(:func:`test_the_spin_orbit_shift_of_bismuthene_matches_quantum_espresso`). A
+spinor **with** a magnetization is still refused by
+:func:`~defuqumat.response.phonon._require_no_spinor`, and its measurements below
+are taken with that guard bypassed (the ``spinor_guard_bypassed`` fixture); the
+fast tests assert which regime is refused and which is admitted.
 
-**The anchors are one identity and one external number.**
+**The anchors are one identity and two external numbers.**
 
 1. The same silicon run as a scalar and as a spinor with no magnetization is
    the same physics on a doubled space, so the force constants must be the same
@@ -23,6 +24,8 @@ gate test asserts that both refusals fire through the front door.
 2. ``ph.x`` on the fully-relativistic ultrasoft AlAs
    (``reference.out.ph-alas-epsilon-us-soc``), where ``fcoef`` is not the
    identity, though the coupling is small there (see the test).
+3. ``ph.x`` on spin-orbit bismuthene and on the same slab with the scalar file,
+   compared through the spin-orbit shift, where the coupling is large.
 
 The second half of the file is the **magnetic** spinor (I79,
 ``notes/incompat/I79.md``), also refused and measured with its guard bypassed:
@@ -135,8 +138,7 @@ IDENTITY = {
 
 @pytest.mark.slow
 @pytest.mark.parametrize("case", sorted(IDENTITY))
-def test_a_nonmagnetic_spinor_gives_the_scalar_run_s_force_constants(
-        case, spinor_guard_bypassed):
+def test_a_nonmagnetic_spinor_gives_the_scalar_run_s_force_constants(case):
     """The identity, one dataset kind at a time.
 
     Four bands of two electrons against eight of one: a factor of two lost in
@@ -163,8 +165,7 @@ OPTICAL_TOLERANCE = 0.02
 
 
 @pytest.mark.slow
-def test_the_relativistic_ultrasoft_phonon_matches_quantum_espresso(
-        spinor_guard_bypassed):
+def test_the_relativistic_ultrasoft_phonon_matches_quantum_espresso():
     """AlAs with spin-orbit coupling: the optical triplet against ``ph.x``.
 
     ``ph.x`` ran at ``tr2_ph = 1e-14`` and this at the default 1e-18; the
@@ -194,11 +195,60 @@ def test_the_relativistic_ultrasoft_phonon_matches_quantum_espresso(
                                atol=OPTICAL_TOLERANCE)
 
 
-def test_a_spinor_phonon_is_refused_by_name():
-    """Both halves of the spinor regime refuse, each with its own reason.
+#: ``ph.x`` at ``tr2_ph = 1e-22`` on the two arms of the slab, read at test time.
+#: Its own 1e-14 is not converged here (E_2g moves by 0.37 cm^-1 to 1e-18).
+BISMUTHENE_REFERENCES = {
+    "spin-orbit": "reference.out.ph-bismuthene-epsilon-us-soc-tr22",
+    "scalar": "reference.out.ph-bismuthene-epsilon-us-tr22",
+}
 
-    Cheap: no SCF, the guard reads the calculation alone. Each cell has to *be*
-    the regime its message names, or the test passes for the wrong reason.
+#: Bounds on the spin-orbit shift (spinor minus scalar) against ``ph.x``, in
+#: cm^-1. Measured 2026-11-27, one run each (this code on Triton at the default
+#: ``tr2 = 1e-18`` and at 1e-20, ``ph.x`` on the workstation at 1e-18 and
+#: 1e-22): **E_2g -2.7788 against -2.6953, 0.084; B_1g -37.798 against
+#: -38.513, 0.715.** The bounds are 3x and 2x over them. The control: the term
+#: I3 added, ``qq_so`` in ``overlap_derivatives``, replaced by the collinear
+#: ``1 x qq`` moves the matrix by 0.3 Ry/bohr^2 at 12/96 Ry and E_2g by
+#: MUTATION_E2G at this cutoff (``notes/incompat/I3.md``).
+SHIFT_TOLERANCE = {"E_2g": 0.25, "B_1g": 1.5}
+
+
+@pytest.mark.slow
+def test_the_spin_orbit_shift_of_bismuthene_matches_quantum_espresso():
+    """Spin-orbit bismuthene minus the same slab with the scalar file, against ``ph.x``.
+
+    The absolute modes are not the check. On this PBE slab this code sits above
+    ``ph.x`` by 2.4 (spin-orbit) and 1.7 (scalar) cm^-1 in B_1g and by 0.65 and
+    0.73 in E_2g: the same offset in both routes, from the out-of-plane block
+    (``OPEN.md`` Part XXXIII item 2). The shift cancels that offset and keeps
+    what the spinor adds. In ascending order the modes are three acoustic-like
+    ones, B_1g, then the E_2g pair, in both codes.
+    """
+    arms = {}
+    for label, case in (("spin-orbit", "bismuthene-epsilon-us-soc"),
+                        ("scalar", "bismuthene-epsilon-us")):
+        calculation, _, phonons = _phonons(case, False)
+        assert calculation.noncolin == (label == "spin-orbit")
+        reference = _reference_frequencies(BISMUTHENE_REFERENCES[label])
+        assert reference.shape == (6,)
+        here = np.sort(np.asarray(phonons.frequencies))
+        print(f"\nbismuthene, {label}: {np.array2string(here, precision=4)} "
+              f"against {np.array2string(reference, precision=4)}")
+        arms[label] = (here, reference)
+    (soc, soc_ref), (scalar, scalar_ref) = arms["spin-orbit"], arms["scalar"]
+    e2g = ((soc[4:].mean() - scalar[4:].mean())
+           - (soc_ref[4:].mean() - scalar_ref[4:].mean()))
+    b1g = (soc[3] - scalar[3]) - (soc_ref[3] - scalar_ref[3])
+    print(f"spin-orbit shift minus ph.x's: E_2g {e2g:+.4f}, B_1g {b1g:+.4f} cm^-1")
+    assert abs(e2g) < SHIFT_TOLERANCE["E_2g"]
+    assert abs(b1g) < SHIFT_TOLERANCE["B_1g"]
+
+
+def test_a_magnetic_spinor_phonon_is_refused_by_name():
+    """A spinor with a magnetization still refuses, with its own reason.
+
+    Cheap: no SCF, the guard reads the calculation alone. The cell has to *be*
+    the regime the message names, or the test passes for the wrong reason.
     """
     _, _, textured = _calculation("i-atom-soc", False)
     assert textured.noncolin and textured.nspin_mag == 4
@@ -208,12 +258,44 @@ def test_a_spinor_phonon_is_refused_by_name():
             jnp.zeros((4, 1, 1, 1)),
         )
 
+
+class _PastTheGuards(Exception):
+    """Raised by the first step of the dynamical matrix after its refusals."""
+
+
+def test_a_nonmagnetic_spinor_phonon_passes_every_front_door_guard(monkeypatch):
+    """The lift of I3: a spinor without a magnetization reaches the assembly.
+
+    ``_require_a_subsettable_regime`` is the first step of
+    :func:`dynamical_matrix` after its refusals, so a sentinel in its place shows
+    that every guard before it lets the regime through, with no SCF. The same
+    call on the magnetized spinor still stops at its refusal, so the sentinel
+    cannot pass for guards that never ran. Memory mode on a CPU walks the k axis
+    and the walk lacks the spinor's overlap, so the spinor takes the whole-k
+    route there rather than the walked route's refusal.
+    """
+    from defuqumat.response import phonon
+
+    def reached(calculation, atoms, nat):
+        raise _PastTheGuards
+
+    monkeypatch.setattr(phonon, "_require_a_subsettable_regime", reached)
+
     _, _, plain = _calculation("alas-epsilon-us-soc", False)
     assert plain.noncolin and plain.nspin_mag == 1
-    with pytest.raises(NotImplementedError, match="bismuthene"):
+    assert any(p.has_so for p in plain.pseudos)
+    with pytest.raises(_PastTheGuards):
         dynamical_matrix(
             plain, jnp.zeros((1, 1, 1, 1)), jnp.zeros((1, 1, 1)),
             jnp.zeros((1, 1, 1, 1)),
+        )
+    assert phonon._walk_lacks(plain, None) is not None
+
+    _, _, textured = _calculation("i-atom-soc", False)
+    with pytest.raises(NotImplementedError, match="with a magnetization"):
+        dynamical_matrix(
+            textured, jnp.zeros((1, 1, 1, 1)), jnp.zeros((1, 1, 1)),
+            jnp.zeros((4, 1, 1, 1)),
         )
 
 

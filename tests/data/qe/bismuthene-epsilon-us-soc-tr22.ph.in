@@ -1,0 +1,17 @@
+! The `ph.x` input that generated `reference.out.ph-bismuthene-epsilon-us-soc-tr22`:
+!
+!   pw.x -in bismuthene-epsilon-us-soc.in && ph.x -in bismuthene-epsilon-us-soc-tr22.ph.in
+!
+! with `outdir` and `prefix` matching the `pw.x` run (`pw.x` at conv_thr 1e-13
+! for the reference). The same cell as `reference.out.ph-bismuthene-epsilon-us-soc`
+! without `epsil` and at `tr2_ph = 1e-22` rather than 1e-14: at 1e-14 E_2g is
+! 0.37 cm^-1 from its converged value, and from 1e-18 to 1e-22 B_1g and E_2g
+! move by less than 0.01 cm^-1.
+phonons of spin-orbit bismuthene at a tight stop, the I3 check
+ &inputph
+  tr2_ph = 1.0d-22,
+  prefix = 'c0', outdir = './tmp-c0',
+  fildyn = 'bisoc22.dynG',
+  amass(1) = 208.98,
+ /
+0.0 0.0 0.0

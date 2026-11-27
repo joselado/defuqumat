@@ -405,8 +405,9 @@ def dynamical_matrix(
     # which is the same calculation in the other storage (``PLAN.md`` P68a).
     # ``spin_polarized``: the whole-k assembly is checked against ``ph.x`` on
     # triplet O2 (:func:`occupied_pairs`); the walked one is refused below.
-    # ``noncollinear``: the spinor assembly is written and measured, and
-    # :func:`_require_no_spinor` is what refuses it, with the numbers.
+    # ``noncollinear``: the spinor assembly without a magnetization is measured
+    # (``notes/incompat/I3.md``); :func:`_require_no_spinor` refuses the
+    # magnetized spinor, with the numbers.
     # ``sawtooth_ok``: under ``tefield`` (and ``dipfield``) the whole-k
     # assembly of an insulator agrees with a central difference of the forces
     # (``notes/incompat/I104.md``); what was not measured is refused next.
@@ -2185,7 +2186,7 @@ def _require_one_spin_channel(calculation) -> None:
 
 
 def _require_no_spinor(calculation) -> None:
-    """A spinor run: the assembly is written and measured, and still refused.
+    """A spinor with a magnetization is refused; one without is admitted (I3).
 
     **What a nonmagnetic spinor needed was three terms of this module's own
     assembly, not a new response**, and they are in (``notes/incompat/I3.md``).
@@ -2200,8 +2201,8 @@ def _require_no_spinor(calculation) -> None:
     ``tr2 / npol`` as ``dfpt_kernels.f90:435`` has it -- is shape-agnostic or
     was made spinor-aware by the Born charges.
 
-    **The measurements, with this guard bypassed** (D22, 2026-10-16, one run
-    each, ``tests/regression/test_spinor_phonons.py``):
+    **The measurements** (D22, 2026-10-16, one run each, with the old refusal
+    bypassed, ``tests/regression/test_spinor_phonons.py``):
 
     * the same silicon as a scalar and as a spinor with no moment gives the same
       force constants to **2.7e-10** (norm-conserving), **1.2e-9** (ultrasoft)
@@ -2212,29 +2213,31 @@ def _require_no_spinor(calculation) -> None:
       is worth only 0.073 cm^-1 in ``ph.x``, so the ``fcoef`` dressing is below
       what it resolves, and the identities above cannot see it at all
       (``fcoef = 1`` for a scalar-relativistic dataset);
-    * bismuthene (``bismuthene-epsilon-us-soc.in``), the one cell where the
-      dressing is resolvable, **does not agree**: at ``tr2 = 1e-14`` the
-      ``B_1g`` mode is 69.308519 against ``ph.x``'s 66.727386 and ``E_2g``
-      117.145263 against 117.891803 cm^-1, the acoustic modes +16.2, +16.2,
-      +18.0 against ``ph.x``'s +12.3, +12.3, -15.3. The loop itself is not
-      converged there: at ``tr2 = 1e-16`` ``E_2g`` moves to 118.212126, by
-      1.07, where AlAs moves by 2.5e-3. A central difference of this code's own
-      forces (``h = 0.01`` bohr, atom 0 along ``z``) gives the inter-atomic
-      constant ``D(0z, 1z)`` to **0.5 per cent** (-0.03625 against -0.03644)
-      and the on-site ``D(0z, 0z)`` **11 per cent** off (0.04438 against
-      0.03982). So the error sits in the self (acoustic) block, as in
-      ``OPEN.md`` Part XXVII, on a cell with vacuum, a GGA and a core charge on
-      a heavy atom -- which does not point at the spin axis and does not clear
-      it either, since no scalar cell of that kind has been put through the
-      same comparison.
+    * spin-orbit bismuthene (``bismuthene-epsilon-us-soc.in``, ultrasoft, PBE,
+      a core charge, a slab), the cell where the ``fcoef`` dressing is
+      resolvable, measured against the same cell with the scalar dataset
+      (Triton and the workstation, 2026-11-27, ``notes/incompat/I3.md``). The
+      spin-orbit shift, spinor minus scalar, is the spinor's own quantity:
+      ``E_2g`` **-2.781 against ``ph.x``'s -2.695 cm^-1** and ``B_1g``
+      -37.804 against -38.513 (this loop at ``tr2`` 1e-20, ``ph.x`` at
+      ``tr2_ph`` 1e-22, both converged). In absolute terms ``B_1g`` sits +2.44
+      cm^-1 above ``ph.x`` here and +1.73 in the scalar route, ``E_2g`` +0.65
+      and +0.73: the scalar route is that far from ``ph.x`` on this slab too.
+      The out-of-plane on-site constant misses the finite difference of the
+      energy (0.0445, which ``pw.x`` reproduces) by 4.8e-3 Ry/bohr^2, 11 per
+      cent, converged in ``tr2``; ``ph.x``'s misses it by 25 per cent, and the
+      scalar route's z block misses by a few per cent. That gap belongs to the
+      out-of-plane block of a PBE slab in both routes (``OPEN.md`` Part XXXIII
+      item 2), not to the spinor; in plane the spinor meets the finite
+      difference to 1e-4.
 
-    That is why the refusal stays, in the form :func:`_require_one_spin_channel`
-    keeps for ``nspin = 2``. What would lift it, in order: bismuthene's DFPT at
-    ``tr2 = 1e-18`` and below against the same finite-difference row (if
-    ``D(0z, 0z)`` walks to 0.0444 it is the loop); the same comparison on a
-    scalar ultrasoft insulator with vacuum, a GGA and a core charge (whether
-    the 11 per cent is the spinor's at all); ``ph.x`` on bismuthene at a tighter
-    ``tr2_ph``.
+    **The control**: replacing ``qq_so`` in :func:`overlap_derivatives` by the
+    collinear ``1 x qq`` moves the bismuthene matrix by 0.3 Ry/bohr^2 at 12/96
+    Ry and the ``E_2g`` mode at the committed cutoff by MUTATION_E2G (Triton
+    job 21900597), so an error in the spinor terms would not hide below the
+    0.09 cm^-1 of the shift. The nonmagnetic spinor is therefore admitted. The
+    walked route still refuses it (its own collinear ``qq``), and memory mode
+    takes the whole-k route for it instead (:func:`_walk_lacks`).
 
     **A magnetized spinor is refused for a separate reason**: the induced
     potential is then ``dv_0 I + dm . sigma`` through a 4x4 kernel, and the
@@ -2281,16 +2284,6 @@ def _require_no_spinor(calculation) -> None:
             "not to round-off, and 2.3e-6 of that remains on a shared ground "
             "state, which is unlocated (notes/incompat/I79.md)"
         )
-    raise NotImplementedError(
-        "the dynamical matrix of a noncollinear or spin-orbit run is not "
-        "implemented, although its assembly is written and measured: a spinor "
-        "without a moment reproduces the scalar run's force constants to "
-        "1.7e-9 Ry/bohr^2 and ph.x's optical triplet of spin-orbit AlAs to "
-        "1.2e-3 cm^-1, but on spin-orbit bismuthene the B_1g and E_2g modes are "
-        "2.6 and 0.75 cm^-1 from ph.x and the on-site force constant 11 per "
-        "cent from a finite difference of this code's own forces, which is "
-        "unlocated (notes/incompat/I3.md)"
-    )
 
 
 def _require_a_measured_sawtooth_regime(calculation, route: str = "whole") -> None:
@@ -2450,8 +2443,14 @@ def _walk_lacks(calculation, chosen) -> str | None:
         return "the metal's pair weight in the orthogonality block"
     if chosen is not None and calculation.use_symmetry:
         return "the symmetrisation of a closed subset of the atoms"
-    # A spinor is refused on both routes (``_require_no_spinor``), so the
-    # walked route's own spinor refusal stays as it is.
+    if calculation.noncolin and calculation.nspin_mag == 1:
+        # The spinor without a magnetization is admitted on the whole-k route
+        # (I3); the walked route keeps its own refusal, since
+        # ``chunked_phonon.py`` contracts the collinear ``qq`` and asks for no
+        # spinor energy. Without this, memory mode on a CPU (the default) would
+        # walk and refuse what ``speed`` runs. A magnetized spinor is refused
+        # on both routes (``_require_no_spinor``).
+        return "the spinor's overlap qq_so and its spinor energy"
     return None
 
 

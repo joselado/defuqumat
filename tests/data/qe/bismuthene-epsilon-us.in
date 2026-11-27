@@ -1,0 +1,35 @@
+! `bismuthene-epsilon-us-soc.in` with the scalar-relativistic dataset and no
+! spinor: the scalar half of the spin-orbit shift of the Gamma phonons (I3).
+!
+! The spin-orbit shift, the frequency with spin-orbit coupling minus the one
+! without, is the quantity a spinor phonon owns: on this slab both routes sit
+! the same distance from `ph.x` in absolute terms (the out-of-plane block of a
+! PBE slab, `OPEN.md` Part XXXIII item 2), and the shift cancels that part.
+!
+! Without spin-orbit coupling the flat honeycomb is gapless at K. K is not on
+! the 4x4 mesh, where the gap is 0.55 eV, so `occupations = 'fixed'` is well
+! defined here; this is a control of the code path, not a physical insulator.
+!
+! The references are regenerated with the vendored `pw.x` and `ph.x`
+! (`bismuthene-epsilon-us-tr22.ph.in`), committed as
+! `reference.out.ph-bismuthene-epsilon-us-tr22`. The `pw.x` total is
+! -296.17740216 Ry, which this code reproduces to 1e-9 Ry.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 4, celldm(1) = 10.109950, celldm(3) = 1.978248,
+    nat = 2, ntyp = 1,
+    ecutwfc = 20.0, ecutrho = 160.0,
+ /
+ &electrons
+    conv_thr = 1.0d-12
+    mixing_beta = 0.7
+ /
+ATOMIC_SPECIES
+ Bi 208.98 Bi.pbe-dn-rrkjus_psl.1.0.0.UPF
+ATOMIC_POSITIONS (crystal)
+ Bi 0.333333333333 0.666666666667 0.0
+ Bi 0.666666666667 0.333333333333 0.0
+K_POINTS AUTOMATIC
+ 4 4 1 0 0 0

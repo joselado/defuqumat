@@ -1745,7 +1745,9 @@ def require_a_two_sphere_regime(calculation, q_crystal) -> None:
             "channels of a collinear density); applied_at_q's nonlocal term "
             "would pair the two spheres' projectors through D as a 2x2 matrix "
             "in spin space; and the Gamma phonon of a spinor, which the frozen "
-            "Hessian is taken from, is itself refused. nspin = 2 collinear runs"
+            "Hessian is taken from, is measured only without a magnetization "
+            "and on the whole-k route (notes/incompat/I3.md). nspin = 2 "
+            "collinear runs work"
         )
     if system.nspin == 2 and system.occupations != "fixed":
         raise NotImplementedError(

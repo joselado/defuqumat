@@ -383,18 +383,28 @@ which we compute in the page about stress with `get_elastic_constants()`.
     GGA, because the exchange-correlation kernel is infinite where one spin
     channel is empty, and with the LDA it works.
 
-    The phonons, the Raman tensors, the strain response, the elastic constants
-    and the electrostriction tensors give an error for a noncollinear or
-    spin-orbit run. The Raman tensors, the strain response, the elastic constants
-    and the electrostriction tensors also give an error for `nspin = 2`. The
-    phonons at $\Gamma$ work for `nspin = 2`. The phonons at $\Gamma$ of an ultrasoft
+    The phonons at $\Gamma$ work for a noncollinear or spin-orbit run without a
+    net magnetization, and with a magnetization they give an error. We checked
+    the spin-orbit case on bismuthene against `ph.x`, through the spin-orbit
+    shift, which is the frequency with spin-orbit coupling minus the frequency
+    of the same slab with the scalar dataset. The shift agrees to 0.09 cm$^{-1}$
+    for the $E_{2g}$ mode and to 0.71 cm$^{-1}$ for the $B_{1g}$ mode. The
+    $B_{1g}$ mode itself is 2.4 cm$^{-1}$ above `ph.x`, and in the scalar run it
+    is 1.7 cm$^{-1}$ above, so this offset is not from the spinor. It comes from
+    the out-of-plane block of a PBE slab, and both routes have it. There the
+    on-site force constant of the phonon differs from a finite difference of the
+    energy by about 10 per cent, and in `ph.x` by about 25 per cent. The Raman
+    tensors, the strain response, the elastic constants and the electrostriction
+    tensors give an error for a noncollinear or spin-orbit run, and also for
+    `nspin = 2`. The phonons at $\Gamma$ work for `nspin = 2`. The phonons at $\Gamma$ of an ultrasoft
     or PAW metal work with one spin channel and `nosym`, for the whole cell. They give
     an error with symmetry, for `nspin = 2` and for a subset of the atoms (`atoms=`).
 
     In `memory_mode = 'memory'`, the default, the phonons walk the k-points in
     chunks. A few cases were checked only with every k-point in memory at once:
     `nspin = 2`, an ultrasoft or PAW metal, a subset of the atoms with symmetry,
-    a sawtooth field, and a metal at $\mathbf q = 0$ through `get_phonons_at_q()`.
+    a sawtooth field, a spinor without a magnetization, and a metal at
+    $\mathbf q = 0$ through `get_phonons_at_q()`.
     For these the code holds every k-point for this step. On a CPU this costs what
     `memory_mode = 'speed'` costs. On a GPU, or with a streamed wavefunction store,
     it puts all the wavefunctions on the card, and it gives a warning.
