@@ -1,0 +1,47 @@
+! A compensated magnet with spin-orbit coupling whose sublattices are exchanged
+! by operations that are symmetries only with time reversal: the cell for
+! sym_proj_so's domag branch on an antiferromagnet (I17, the magnetic half; the
+! verification, notes/incompat/I17-mag-ver.md).
+!
+! fcc nickel with the type-II order (NiO's, without the oxygen). The
+! rhombohedral cell doubles fcc along (1,1,1), and the origin is the midpoint of
+! the pair, so the operations that exchange the two atoms are point operations
+! (I, the two S6, the three C2' normal to (1,1,1)) and need no fractional
+! translation, which the supercell rule switches off in this cell. The moments
+! are given per atom by STARTING_MOMENTS, along +(1,1,1) and -(1,1,1), on ONE
+! species: pw.x has no per-atom starting moment, so this input is defuqumat's
+! own and has no pw.x reference. The magnetic group is -3'm' (12 operations):
+! E, 2 C3 and 3 C2' unitary; I, 2 S6 and 3 sigma_d with time reversal, and I and
+! the two S6 exchange the atoms. With the projection quantized along z and the
+! moment along (1,1,1), the D^j of the S6 are dense.
+!
+! The lattice is expanded (celldm(1) = 7.2 against nickel's 6.65) so that the
+! staggered moment survives: the closed grid's projected <J_z> is +-0.294 on
+! the two atoms. Cutoff and grid are small, since the check is the wedge against
+! `ni2-afm-soc-111-nosym.in`, an identity between two runs of one input.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 0, celldm(1) = 7.2, nat = 2, ntyp = 1, ecutwfc = 40.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+CELL_PARAMETERS alat
+ 1.0 0.5 0.5
+ 0.5 1.0 0.5
+ 0.5 0.5 1.0
+ATOMIC_POSITIONS crystal
+ Ni  0.25  0.25  0.25
+ Ni -0.25 -0.25 -0.25
+K_POINTS (automatic)
+ 3 3 3 0 0 0
+STARTING_MOMENTS
+  0.8660254  0.8660254  0.8660254
+ -0.8660254 -0.8660254 -0.8660254
