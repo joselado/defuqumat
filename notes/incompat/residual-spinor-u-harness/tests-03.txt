@@ -1,0 +1,1 @@
+-m 'not slow' -rfEs -q -p no:cacheprovider tests/unit/test_residual_fields.py

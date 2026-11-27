@@ -1,1 +1,0 @@
--m 'not slow' -rfEs -q -p no:cacheprovider tests/unit/test_parallel.py tests/regression/test_lsda.py tests/regression/test_magnetic_constraints.py tests/regression/test_response.py

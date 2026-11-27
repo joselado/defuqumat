@@ -1,1 +1,0 @@
--m 'not slow' -rfEs -q -p no:cacheprovider tests/unit/test_hubbard.py tests/unit/test_meta_hubbard.py tests/unit/test_lmbj.py tests/unit/test_mgga.py tests/unit/test_ldos_mixing.py tests/unit/test_robust_mixing.py
