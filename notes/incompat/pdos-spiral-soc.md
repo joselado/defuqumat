@@ -977,3 +977,21 @@ momenta stay refused, since they would be built on `|l j m_j>`.
 
 **What is not done**: the Elk timing of section 6; V8; a fat-band notebook. The KPM items are
 scheduled.
+
+**Review fixes, 2026-11-27.** A second-model review found no physics defect; its eight findings
+were refusals, test bounds and text, fixed on this branch with the numbers in `PLAN.md` P203's
+paragraph of the same name. In short: the path of a symmetrised spiral (`get_bands`,
+`get_band_projections`, both refused before) is solved under `nosym`
+(`nscf.spiral_path_calculation`), equal to the `nosym` input along `z` to 0.0 and along `local`
+to 5.6e-11 (axes 5.2e-10), refused by name where `nosym` moves the FFT box (zigzag at 15 Ry,
+(30, 30, 30) against (30, 30, 25)); the slow wedge test's window is now the harness's (six
+times the system's `degauss`), where the helix reads 4.08e-9 and 4.40e-9 against 1.37e-8 and
+1.92e-8 in the old window; the fast fat-band tests compare every band with the projections of
+the route's own states, and kill the mutants "up and down exchanged" and "axis replaced by
+`z`"; V6 on the relativistic ultrasoft O2 chain is a slow test; the refusal of section 13 (a)
+is narrowed to a group average or a reduced k-set, so a fixed axis on the band path of a
+symmetric non-spiral magnet runs, and V8 stays refused; `write_pdos` names a non-`z` axis in its
+header and no longer raises on the total file of a noncollinear run without spin-orbit coupling
+(`partialdos_nc`'s `dos pdosup pdosdw`); `project_states('z', axes)` with axes off `+z` is
+refused. New slow tests, not run: `test_spiral_pdos.py::test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid_s`,
+`test_spiral_supercell.py::test_the_relativistic_spiral_pdos_is_the_supercell_s`.
