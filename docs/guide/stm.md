@@ -1,16 +1,93 @@
 # STM images and tunnelling
 
-In this page we compute what a scanning-tunnelling microscope sees. We start with
-the image of a surface at one bias, then we compute the spectrum $\mathrm dI/\mathrm dV$
-at one place, and finally we follow the electron through a two-dimensional
-material into a substrate below it, first in real space and then in momentum
-space. Then we give the tip an orbital, an s, a p or a d orbital of its apex
-atom. At the end we put one impurity on the surface and compute the
-quasiparticle interference it creates.
+What does a scanning-tunnelling microscope see? In this page we first see why
+the current of a tip above a surface is a picture of the states near the Fermi
+level, as on graphite, where the microscope shows only half of the atoms. Then
+we compute the image of a surface at one bias and the spectrum
+$\mathrm dI/\mathrm dV$ at one place, and we follow the electron through a
+two-dimensional material into a substrate below it, first in real space and
+then in momentum space. Then we give the tip an orbital, an s, a p or a d
+orbital of its apex atom. At the end we put one impurity on the surface and
+compute the quasiparticle interference it creates.
+
+| | In short |
+|---|---|
+| **What we compute** | The tunnelling density $\rho_{\rm STM}(\mathbf r)$ at the tip, the spectrum $\mathrm dI/\mathrm dV(\mathbf r, V)$, the transmission $T(\mathbf r; E)$ from the tip to a substrate, its weight $W(\mathbf k)$ in the Brillouin zone, and the change $\delta\rho$ around one impurity |
+| **What measures it** | STM in constant-height or constant-current mode, tunnelling spectroscopy (STS), a conductive tip on a sheet above a metal, momentum-resolved tunnelling, and the Fourier transform of STS maps (QPI) |
+| **Where it appears** | Graphite, the surface state of Cu(111), the charge-density wave of NbSe$_2$, molecules under a CO tip, the surface of Bi$_2$Te$_3$ |
+| **The calls** | `calc.get_stm()`, `calc.get_sts()`, `calc.get_vertical_transport()`, `calc.get_momentum_transport()`, `calc.get_tunnelling_states()`, `calc.get_qpi()` |
+
+## A tail in the vacuum
+
+Let us take the simplest case, one state of a metal at the energy $E$, close to
+a flat surface. Outside the metal the potential is the vacuum level
+$V_{\rm vac}$, which is above $E$, so the state cannot go far. It decays as
+$e^{-\kappa z}$ with the distance $z$ from the surface, with
+$\kappa^2 = V_{\rm vac} - E$ in Rydberg units. For a work function of 4.5 eV
+this gives $\kappa \approx 0.58$ bohr$^{-1}$, meaning that the density
+$|\psi|^2$ falls by a factor of ten every 2 bohr, which is about 1 Å.
+
+We now bring a second metal, the tip, a few ångström above the surface. The
+tails of the two metals overlap, so an electron can tunnel from one to the
+other. A bias $V$ on the sample shifts its levels by $eV$ with respect to the
+tip. Then the electrons of the tip find empty states of the sample in a window
+between $E_F$ and $E_F + eV$, as in the left panel of the sketch, and a current
+flows. Each state of the window gives a current proportional to its density at
+the tip, so the current is a sum of tails.
+
+![Sketch: the energies of a tunnelling junction with the tail of a sample state and the window of the bias, the decay of two states into the vacuum, and the contours of the density of states that the tip follows.](img/stm_sketch_junction.png#only-light)
+![Sketch: the energies of a tunnelling junction with the tail of a sample state and the window of the bias, the decay of two states into the vacuum, and the contours of the density of states that the tip follows.](img/stm_sketch_junction-dark.png#only-dark)
+
+Not all the states decay in the same way. A state that moves along the surface
+with the momentum $\mathbf k_\parallel$ has less energy left for the direction
+$z$, so it decays faster, with
+$\kappa = \sqrt{\kappa_0^2 + k_\parallel^2}$. The middle panel shows this for
+the vacuum of graphene, $\kappa_0 = 0.53$ bohr$^{-1}$. A state at
+$\mathbf k_\parallel = 0$ falls by a factor of ten every 2.2 bohr, and a state
+at the K point every 1.1 bohr. So far from the surface the tip sees mostly the
+states with a small $\mathbf k_\parallel$, and the fine detail of an image,
+which is made of large in-plane wavevectors, fades with the height.
+
+The simplest tip is one s orbital. Its current is then proportional to the
+density of states of the sample at the centre of the tip, at the energies of
+the window. This is the picture of Tersoff and Hamann. In the right panel the
+lines are contours of this density above a row of atoms. A microscope at
+constant height moves the tip on the dashed line and records the current. A
+microscope at constant current moves the tip on one contour, the orange line,
+and records its height.
+
+??? example "Code of this figure (docs/figures/stm_sketch_junction/)"
+
+    ```python title="plot.py"
+    --8<-- "stm_sketch_junction/plot.py"
+    ```
+
+## Where tunnelling images appear
+
+- **Graphite.** The images of graphite show a triangular lattice with one spot
+  per cell, and not the honeycomb of the atoms. Only half of the atoms of the
+  top layer appear. We compute this below.
+- **The surface state of Cu(111).** The electrons of this surface state
+  scatter on steps and on single atoms, and the microscope sees standing waves
+  with a period of about 15 Å at the Fermi level. Their Fourier transform
+  gives the dispersion of the surface state. This is quasiparticle
+  interference.
+- **NbSe$_2$.** Below about 33 K the microscope sees the charge-density wave
+  as a pattern of three by three cells on top of the atoms, and below about
+  7 K the spectrum shows the superconducting gap.
+- **Molecules under a CO tip.** A tip with a CO molecule at its end tunnels
+  through the p orbitals of the oxygen. The images of molecular orbitals then
+  show the derivative of the orbital, so the nodal planes are bright.
+- **Topological insulators.** On the surface of Bi$_2$Te$_3$ the interference
+  pattern has no signal at the wavevector that joins $\mathbf k$ and
+  $-\mathbf k$, because these two states have opposite spins.
+
+In all of them the image is made by the states near the Fermi level and by
+their tails, and not by the positions of the atoms alone.
 
 ## The STM image
 
-What does a scanning-tunnelling microscope see? In the picture of Tersoff and
+In the picture of Tersoff and
 Hamann the tip is a point with no structure of its own, an s-wave tip, and the
 current it draws at $\mathbf r$ is proportional to the local density of states of
 the sample at the tip:
@@ -38,9 +115,18 @@ with `calc.get_stm()`:
 
 ```python
 from defuqumat import Calculator
+from defuqumat.units import BOHR_TO_ANGSTROM, RY_TO_EV
 
-graphite = Calculator.from_file("docs/figures/stm_graphite/graphite.in",
-                                pseudo_dir="tests/data/pseudo")
+bohr = BOHR_TO_ANGSTROM                        # angstrom
+a_c = 4.6511 * bohr                            # the lattice constant of graphene
+graphite = Calculator.from_keywords(
+    lattice="hexagonal", a=a_c, c=4.3 * a_c,
+    atoms=[("C", (0, 0, 0.325)), ("C", (1 / 3, 2 / 3, 0.325)),
+           ("C", (0, 0, 0.675)), ("C", (2 / 3, 1 / 3, 0.675))],
+    pseudos={"C": "C.pbe-hgh.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=40 * RY_TO_EV, kmesh=(12, 12, 1),
+    smearing=0.02 * RY_TO_EV, smearing_type="marzari-vanderbilt",
+    qe={"electrons": {"conv_thr": 1e-10, "mixing_beta": 0.5}})
 image = graphite.get_stm(height=0.85, shape=(60, 60))
 
 a, b, hollow = image.values[0, 0], image.values[40, 20], image.values[20, 40]
@@ -72,38 +158,39 @@ $24\times24\times1$ mesh gives 0.6450 states/Ry. So this value is not converged.
 The ratio between B and A is the result that does not move: it is 1.62 on the
 finer mesh.
 
-The keywords of `get_stm` are:
+??? note "The keywords of `get_stm`, and what comes back"
 
-- **`height`**: the tip plane, as a crystal coordinate along the third lattice
-  vector. Here 0.85 of $c = 20$ bohr is 3.5 bohr above the top layer.
-- **`plane`**: any other plane, given by three of its corners in crystal
-  coordinates, the origin and the ends of the two edges. Use it for a cut that is
-  not parallel to the surface, as the right panel of the figure below does.
-- **`shape`**: the number of points on the plane. The value at each point is the
-  exact plane-wave sum there, and not an interpolation.
-- **`bias`**: the sample bias in Ry. If you do not give it, the tip sees a smeared
-  delta at the Fermi level. With a bias, it sees all the states between $E_F$ and
-  $E_F + V$, so a negative bias images the filled states and a positive bias the
-  empty states.
-- **`width`**, **`smearing`**: the width of the delta, in Ry, and its shape. If
-  you do not give them, the code uses `degauss` of the run and a Gaussian.
-- **`grid`**, **`nbnd`**: compute the bands again on a denser k-mesh, at fixed
-  density, before building the image. A delta at the Fermi level needs more
-  k-points than the SCF.
-- **`mode`**: `"constant-height"`, or `"constant-current"` with a set-point
-  `current` and a scan range `heights` in bohr. In the second mode
-  `image.heights_bohr` is the height of the tip at each point, which is the
-  topograph a microscope records. With `height`, the tip starts on that plane
-  and moves along the lattice vector of `axis`, so the slab has to be below
-  the plane.
-- **`spin`**, **`polarization`**: a magnetic tip, with its moment along a
-  direction `(nx, ny, nz)`, or `"up"` and `"down"` for a collinear run. The tip
-  then sees $\tfrac12[\rho + P\,\hat{\mathbf n}\cdot\mathbf m]$, so the image of a
-  noncollinear magnet depends on where the tip points.
+    - **`height`**: the tip plane, as a crystal coordinate along the third lattice
+      vector. Here 0.85 of $c = 20$ bohr is 3.5 bohr above the top layer.
+    - **`plane`**: any other plane, given by three of its corners in crystal
+      coordinates, the origin and the ends of the two edges. Use it for a cut that is
+      not parallel to the surface, as the right panel of the figure below does.
+    - **`shape`**: the number of points on the plane. The value at each point is the
+      exact plane-wave sum there, and not an interpolation.
+    - **`bias`**: the sample bias in Ry. If you do not give it, the tip sees a smeared
+      delta at the Fermi level. With a bias, it sees all the states between $E_F$ and
+      $E_F + V$, so a negative bias images the filled states and a positive bias the
+      empty states.
+    - **`width`**, **`smearing`**: the width of the delta, in Ry, and its shape. If
+      you do not give them, the code uses `degauss` of the run and a Gaussian.
+    - **`grid`**, **`nbnd`**: compute the bands again on a denser k-mesh, at fixed
+      density, before building the image. A delta at the Fermi level needs more
+      k-points than the SCF.
+    - **`mode`**: `"constant-height"`, or `"constant-current"` with a set-point
+      `current` and a scan range `heights` in bohr. In the second mode
+      `image.heights_bohr` is the height of the tip at each point, which is the
+      topograph a microscope records. With `height`, the tip starts on that plane
+      and moves along the lattice vector of `axis`, so the slab has to be below
+      the plane.
+    - **`spin`**, **`polarization`**: a magnetic tip, with its moment along a
+      direction `(nx, ny, nz)`, or `"up"` and `"down"` for a collinear run. The tip
+      then sees $\tfrac12[\rho + P\,\hat{\mathbf n}\cdot\mathbf m]$, so the image of a
+      noncollinear magnet depends on where the tip points.
 
-`image.values` is the image on the plane, `image.coordinates` the cartesian
-coordinates of its points in bohr, `image.extent()` the frame for `imshow`, and
-`image.density` the same quantity on the whole FFT grid of the cell.
+    `image.values` is the image on the plane, `image.coordinates` the cartesian
+    coordinates of its points in bohr, `image.extent()` the frame for `imshow`, and
+    `image.density` the same quantity on the whole FFT grid of the cell.
+
 
 Let us now open a window with the bias. With a bias, the values are a number of
 electrons per bohr$^3$, and not a density of states:
@@ -175,7 +262,28 @@ $$
 $$
 
 This is scanning tunnelling spectroscopy (STS). It shows a gap, a band edge or a
-state inside a gap, which an image at one energy cannot show. The wavefunctions do
+state inside a gap, which an image at one energy cannot show.
+
+![Sketch: the current as the area of a window of the density of states of a honeycomb lattice, and the current and its derivative against the bias.](img/stm_sketch_didv.png#only-light)
+![Sketch: the current as the area of a window of the density of states of a honeycomb lattice, and the current and its derivative against the bias.](img/stm_sketch_didv-dark.png#only-dark)
+
+The sketch shows why the derivative is the quantity to measure. In the left
+panel the curve is the density of states at the tip, here the one of a
+honeycomb lattice with the hopping $t$. The current at the bias $V$ is the
+shaded area, between $E_F$ and $E_F + eV$. When the bias grows by a small
+step, the area grows by the value of the curve at the edge of the window. So
+$\mathrm dI/\mathrm dV$ is the density of states itself, as in the right
+panel. It has the two peaks at $\pm t$, where the bands have a saddle point,
+and it goes to zero at the Dirac point, while $I(V)$ only changes its slope
+there. We will see the same two peaks in the spectrum of graphite below.
+
+??? example "Code of this figure (docs/figures/stm_sketch_didv/)"
+
+    ```python title="plot.py"
+    --8<-- "stm_sketch_didv/plot.py"
+    ```
+
+The wavefunctions do
 not depend on the energy, so the code samples them at the tip once, and each
 energy after that costs almost nothing. We compute it with `calc.get_sts()`:
 
@@ -204,22 +312,23 @@ contrast as in the image. Here the code computes the bands again on the full
 $24\times24\times1$ mesh, 576 k-points, so $D(E_F)$ is 0.6450 states/Ry per
 cell, against 2.4834 on the k-mesh of the SCF.
 
-The keywords of `get_sts` are:
+??? note "The keywords of `get_sts`, and what comes back"
 
-- **`energies`**: the energies of the tip, in Ry. There is no default, since the
-  energy axis is the measurement.
-- **`tip`**: the tip positions in crystal coordinates, one row each. One point
-  gives a spectrum and a row of points a line cut. With **`height`** instead, the
-  code gives a map at every energy.
-- **`grid`**, **`nbnd`**: the k-mesh and the bands. A spectrum needs the full
-  k-mesh, without symmetry, and `grid` builds it.
-- **`width`**, **`smearing`**, **`spin`**, **`polarization`**: as for
-  `get_stm`.
+    - **`energies`**: the energies of the tip, in Ry. There is no default, since the
+      energy axis is the measurement.
+    - **`tip`**: the tip positions in crystal coordinates, one row each. One point
+      gives a spectrum and a row of points a line cut. With **`height`** instead, the
+      code gives a map at every energy.
+    - **`grid`**, **`nbnd`**: the k-mesh and the bands. A spectrum needs the full
+      k-mesh, without symmetry, and `grid` builds it.
+    - **`width`**, **`smearing`**, **`spin`**, **`polarization`**: as for
+      `get_stm`.
 
-`sts.values` has the shape (energies, tips), `sts.bias_axis` is the bias in Ry
-measured from the Fermi level, `sts.integral` is $D(E)$ per cell at each energy,
-and `sts.current` is $I(V)$, the integral of the spectrum from $V = 0$, negative
-for the filled states as in an experiment.
+    `sts.values` has the shape (energies, tips), `sts.bias_axis` is the bias in Ry
+    measured from the Fermi level, `sts.integral` is $D(E)$ per cell at each energy,
+    and `sts.current` is $I(V)$, the integral of the spectrum from $V = 0$, negative
+    for the filled states as in an experiment.
+
 
 ![dI/dV of graphite above the two kinds of surface atom.](img/stm_spectrum.png#only-light)
 ![dI/dV of graphite above the two kinds of surface atom.](img/stm_spectrum-dark.png#only-dark)
@@ -275,8 +384,12 @@ microscope measures it. We compute it with `calc.get_vertical_transport()`, here
 for one sheet of graphene:
 
 ```python
-graphene = Calculator.from_file("docs/figures/stm_transport/graphene.in",
-                                pseudo_dir="tests/data/pseudo")
+graphene = Calculator.from_keywords(
+    lattice="hexagonal", a=a_c, c=4.3 * a_c,
+    atoms=[("C", (0, 0, 0.5)), ("C", (1 / 3, 2 / 3, 0.5))],
+    pseudos={"C": "C.pbe-hgh.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=40 * RY_TO_EV, kmesh=(12, 12, 1), smearing=0.02 * RY_TO_EV, nbands=12,
+    qe={"electrons": {"conv_thr": 1e-10, "mixing_beta": 0.5}})
 flow = graphene.get_vertical_transport(exit_height=0.38, height=0.62, shape=(30, 30),
                                        broadening=0.02, grid=(6, 6, 1), nbnd=20)
 stm = graphene.get_stm(height=0.62, shape=(30, 30), width=0.02,
@@ -323,29 +436,30 @@ states at the tip would suggest. The k-mesh of these maps is $6\times6\times1$
 with a broadening of 0.02 Ry, which is coarse for a delta at the Fermi level, so
 the numbers show the mechanism and are not converged values.
 
-The keywords of `get_vertical_transport` are:
+??? note "The keywords of `get_vertical_transport`, and what comes back"
 
-- **`exit_height`**: the substrate plane, as a crystal coordinate along the
-  stacking axis, in the vacuum below the material.
-- **`height`**: the tip plane, in the vacuum above it. The atoms must be between
-  the two planes.
-- **`shape`**, **`tip`**: the points of the map, or explicit tip positions.
-- **`broadening`**: the width $\eta$ of the window of energies, in Ry. If you do
-  not give it, it is $10^{-3}$ Ry, which is too narrow for most k-meshes.
-- **`energies`**: several tip energies at once, which cost little more than one.
-- **`grid`**, **`nbnd`**: the full k-mesh, with one point along the stacking
-  axis.
-- **`spin`**, **`polarization`**: a magnetic **substrate**. Note that this is the
-  opposite of `get_stm`, where `spin` is the tip.
-- **`tip_spin`**, **`tip_polarization`**: a magnetic tip. With both electrodes
-  magnetic the map depends on the angle between the two moments, which is a
-  tunnelling magnetoresistance image.
+    - **`exit_height`**: the substrate plane, as a crystal coordinate along the
+      stacking axis, in the vacuum below the material.
+    - **`height`**: the tip plane, in the vacuum above it. The atoms must be between
+      the two planes.
+    - **`shape`**, **`tip`**: the points of the map, or explicit tip positions.
+    - **`broadening`**: the width $\eta$ of the window of energies, in Ry. If you do
+      not give it, it is $10^{-3}$ Ry, which is too narrow for most k-meshes.
+    - **`energies`**: several tip energies at once, which cost little more than one.
+    - **`grid`**, **`nbnd`**: the full k-mesh, with one point along the stacking
+      axis.
+    - **`spin`**, **`polarization`**: a magnetic **substrate**. Note that this is the
+      opposite of `get_stm`, where `spin` is the tip.
+    - **`tip_spin`**, **`tip_polarization`**: a magnetic tip. With both electrodes
+      magnetic the map depends on the angle between the two moments, which is a
+      tunnelling magnetoresistance image.
 
-`flow.image` is the map, `flow.incoherent` the same map with every band
-tunnelling alone, `flow.interference` the difference of the two, and
-`flow.notes["channels"]` the number of open channels to the substrate. The map is
-in arbitrary units, because the couplings of the tip and of the substrate are
-unknown constants, so what has a meaning is its shape and its contrast.
+    `flow.image` is the map, `flow.incoherent` the same map with every band
+    tunnelling alone, `flow.interference` the difference of the two, and
+    `flow.notes["channels"]` the number of open channels to the substrate. The map is
+    in arbitrary units, because the couplings of the tip and of the substrate are
+    unknown constants, so what has a meaning is its shape and its contrast.
+
 
 ![Bilayer graphene: the STM image at the tip and the map of the current that reaches the substrate.](img/stm_transport.png#only-light)
 ![Bilayer graphene: the STM image at the tip and the map of the current that reaches the substrate.](img/stm_transport-dark.png#only-dark)
@@ -394,8 +508,16 @@ experiment sees. We compute it with `calc.get_momentum_transport()`, here for a
 square sheet of hydrogen:
 
 ```python
-sheet = Calculator.from_file("docs/figures/stm_momentum/h-sheet.in",
-                             pseudo_dir="tests/data/pseudo")
+def hydrogen_sheet():
+    """A square sheet of hydrogen atoms, 5 bohr apart, with 15 bohr between sheets."""
+    return Calculator.from_keywords(
+        lattice="tetragonal", a=5.0 * bohr, c=15.0 * bohr,
+        atoms=[("H", (0, 0, 0.5))], pseudos={"H": "H.pz-vbc.UPF"},
+        pseudo_dir="tests/data/pseudo",
+        ecut=15 * RY_TO_EV, kmesh=(4, 4, 1), smearing=0.05 * RY_TO_EV, nbands=8,
+        qe={"system": {"nosym": True}, "electrons": {"conv_thr": 1e-10}})
+
+sheet = hydrogen_sheet()
 run = sheet.get_momentum_transport(exit_height=0.3, height=0.7, grid=(32, 32, 1),
                                    broadening=0.03)
 
@@ -416,16 +538,19 @@ than their share of the Fermi surface. The reason is their larger
 $|\mathbf k_\parallel|$, which makes them decay faster into the vacuum on both
 sides of the sheet.
 
-`get_momentum_transport` takes the same `exit_height`, `broadening`, `grid`,
-`spin` and `polarization` as `get_vertical_transport`, and `height` can be a list
-of heights, which costs one band calculation for all of them. Four columns come
-back, one value per k-point of the full grid: `run.weight` is $W(\mathbf k)$,
-`run.tersoff_hamann` is the same with a structureless substrate, the local
-density of states on the tip plane, `run.bare` is the Fermi surface itself,
-$\sum_n \tilde\delta(E - \varepsilon_{n\mathbf k})$, and `run.incoherent` is
-every band tunnelling alone. `run.as_grid("weight")` puts a column on the
-Monkhorst-Pack grid for a picture of the zone, and `run.shares(mask)` gives the
-share of each column in a region of the zone.
+??? note "What `get_momentum_transport` takes, and what comes back"
+
+    `get_momentum_transport` takes the same `exit_height`, `broadening`, `grid`,
+    `spin` and `polarization` as `get_vertical_transport`, and `height` can be a list
+    of heights, which costs one band calculation for all of them. Four columns come
+    back, one value per k-point of the full grid: `run.weight` is $W(\mathbf k)$,
+    `run.tersoff_hamann` is the same with a structureless substrate, the local
+    density of states on the tip plane, `run.bare` is the Fermi surface itself,
+    $\sum_n \tilde\delta(E - \varepsilon_{n\mathbf k})$, and `run.incoherent` is
+    every band tunnelling alone. `run.as_grid("weight")` puts a column on the
+    Monkhorst-Pack grid for a picture of the zone, and `run.shares(mask)` gives the
+    share of each column in a region of the zone.
+
 
 ![The Fermi surface of a square hydrogen sheet, and the part of it the tunnelling current comes from.](img/stm_momentum.png#only-light)
 ![The Fermi surface of a square hydrogen sheet, and the part of it the tunnelling current comes from.](img/stm_momentum-dark.png#only-dark)
@@ -459,12 +584,7 @@ and give them to each call as `states`. Here we scan the tip height of the
 vertical transmission on the square hydrogen sheet:
 
 ```python
-from defuqumat import Calculator
-
-sheet = Calculator.from_keywords(
-    lattice="tetragonal", a=2.6459, c=7.9377, atoms=[("H", (0, 0, 0.5))],
-    pseudos={"H": "H.pz-vbc.UPF"}, pseudo_dir="tests/data/pseudo",
-    ecut=204.0, smearing=0.68, kmesh=(4, 4, 1), nbands=8, qe={"system": {"nosym": True}})
+sheet = hydrogen_sheet()
 sheet.get_scf()
 states = sheet.get_tunnelling_states(grid=(8, 8, 1))
 for height in (0.80, 0.85, 0.90):
@@ -475,7 +595,7 @@ for height in (0.80, 0.85, 0.90):
 
 ```
 height 0.80  largest T 2.679e-07
-height 0.85  largest T 6.560e-08
+height 0.85  largest T 6.559e-08
 height 0.90  largest T 2.647e-08
 ```
 
@@ -518,6 +638,23 @@ $\pi$ states of a CO tip do. In plane waves the derivative is just
 $i(\mathbf k + \mathbf G)$, so a channel is one more factor on the coefficients, and
 the map stays a sum of Gram forms, so it is never negative.
 
+![Sketch: an s tip and a p tip above a node of a sample state, and the current of each tip against its position.](img/stm_sketch_tip.png#only-light)
+![Sketch: an s tip and a p tip above a node of a sample state, and the current of each tip against its position.](img/stm_sketch_tip-dark.png#only-dark)
+
+The sketch shows the rule in the simplest case, a sample state
+$\psi(x) = \sin(kx)$ at the height of the tip. An s tip above a node sees as
+much of the positive side as of the negative side, so the two cancel and the
+current is zero. A $p_x$ tip has two lobes of opposite sign. Above the node
+each lobe is over the side of its own sign, so the two sides add. So the
+$p_x$ tip measures the slope of the state, and its current is largest where
+the current of the s tip is zero, as in the right panel.
+
+??? example "Code of this figure (docs/figures/stm_sketch_tip/)"
+
+    ```python title="plot.py"
+    --8<-- "stm_sketch_tip/plot.py"
+    ```
+
 We give the tip with `tip_orbital`, here for graphene above an atom and above the
 center of a hexagon, the hollow:
 
@@ -548,10 +685,10 @@ print(f"kappa {notes['kappa'][0]:.4f} 1/bohr, at the matching plane: vacuum cond
 ```
 
 ```
-s                  atom 8.081e-05   hollow / atom 8.917e-17
-pz                 atom 2.759e-04   hollow / atom 6.875e-17
+s                  atom 8.081e-05   hollow / atom 9.787e-17
+pz                 atom 2.759e-04   hollow / atom 7.848e-17
 pxy                atom 1.082e-04   hollow / atom 1.952e+00
-{'s': 1, 'pz': -1} atom 6.554e-04   hollow / atom 7.401e-17
+{'s': 1, 'pz': -1} atom 6.554e-04   hollow / atom 8.343e-17
 CO                 atom 4.501e-04   hollow / atom 1.952e+00
 kappa 0.5269 1/bohr, at the matching plane: vacuum condition 1.20, basis residue 0.82
 ```
@@ -568,23 +705,24 @@ direction $z$ of the tip always points from the material to the tip, so $s - p_z
 is the lobe pointing down. The preset `"CO"` is the same pair, with the weight of
 the real 2p orbital of oxygen.
 
-The keywords are:
+??? note "The keywords of a tip orbital"
 
-- **`tip_orbital`**: `"s"` (the point tip, the default), `"pz"`, `"px"`, `"py"`, the
-  d orbitals `"dxy"`, `"dyz"`, `"dz2"`, `"dxz"`, `"dx2-y2"`, and `"pxy"`, which is the
-  two channels $p_x$ and $p_y$, as a CO tip has them. A dict such as
-  `{"s": 1, "pz": -1}` is one channel with the weights $C_b$, which may be complex.
-  A list such as `[{"s": 1, "pz": -1}, "px", "py"]` is several channels. The
-  presets `"CO"`, `"W"`, `"Pb"`, `"Pt"` and `"Cu"` are the orbital family that
-  carries the current at the Fermi level for each apex, with the weight of the
-  real orbital of that atom.
-- **`match_height`**: the plane from which each state is continued into the
-  vacuum, between the material and the tip. We explain it below.
-- **`tip_kappa`**: $\kappa$ in 1/bohr, if you want to give it. If you do not give
-  it, the code takes it from the plateau of the potential in the vacuum. If you
-  give it, `match_height` continues the states through a flat vacuum.
-- **`tip_frame`**: the axes of a tilted tip, as three rows $x$, $y$, $z$.
-- **`tip_channels`**: also return the map of each channel, in `flow.tip_channels`.
+    - **`tip_orbital`**: `"s"` (the point tip, the default), `"pz"`, `"px"`, `"py"`, the
+      d orbitals `"dxy"`, `"dyz"`, `"dz2"`, `"dxz"`, `"dx2-y2"`, and `"pxy"`, which is the
+      two channels $p_x$ and $p_y$, as a CO tip has them. A dict such as
+      `{"s": 1, "pz": -1}` is one channel with the weights $C_b$, which may be complex.
+      A list such as `[{"s": 1, "pz": -1}, "px", "py"]` is several channels. The
+      presets `"CO"`, `"W"`, `"Pb"`, `"Pt"` and `"Cu"` are the orbital family that
+      carries the current at the Fermi level for each apex, with the weight of the
+      real orbital of that atom.
+    - **`match_height`**: the plane from which each state is continued into the
+      vacuum, between the material and the tip. We explain it below.
+    - **`tip_kappa`**: $\kappa$ in 1/bohr, if you want to give it. If you do not give
+      it, the code takes it from the plateau of the potential in the vacuum. If you
+      give it, `match_height` continues the states through a flat vacuum.
+    - **`tip_frame`**: the axes of a tilted tip, as three rows $x$, $y$, $z$.
+    - **`tip_channels`**: also return the map of each channel, in `flow.tip_channels`.
+
 
 `get_momentum_transport` takes the same `tip_orbital`, `match_height`, `tip_kappa`
 and `tip_frame`. Then the tip plane weights each state by its orbital. For example
@@ -677,6 +815,27 @@ measures the band structure of a surface. We follow the T-matrix method of the
 review by Rhodes, Kohsaka, Hanaguri, de Almeida Marques and Wahl,
 [arXiv:2607.22487](https://arxiv.org/abs/2607.22487).
 
+
+![Sketch: the states of a square lattice at one energy with two scattering vectors, the change of the density of states around one impurity, and its Fourier transform.](img/stm_sketch_qpi.png#only-light)
+![Sketch: the states of a square lattice at one energy with two scattering vectors, the change of the density of states around one impurity, and its Fourier transform.](img/stm_sketch_qpi-dark.png#only-dark)
+
+The sketch shows this on the simplest model, a square lattice with
+first-neighbour hopping and a potential on one site. The left panel is the
+line of the states at one energy. The impurity takes an electron from
+$\mathbf k$ to $\mathbf k'$ on this line, and $\mathbf q_1$ and $\mathbf q_2$
+are two of these vectors, which join opposite points. The middle panel is the
+change of the density of states around the impurity, a set of ripples. The
+right panel is its Fourier transform. The signal is on a closed line, and
+$\mathbf q_1$ and $\mathbf q_2$ end on it. Each point of this line joins two
+opposite points of the left panel, so the line is the left one made twice as
+large. This is what is called the $2k_F$ contour.
+
+??? example "Code of this figure (docs/figures/stm_sketch_qpi/)"
+
+    ```python title="plot.py"
+    --8<-- "stm_sketch_qpi/plot.py"
+    ```
+
 The impurity is a Gaussian $\phi$ of width $\sigma$ at $\mathbf r_{\rm imp}$, with
 the potential $V_{\rm imp} = V|\phi\rangle\langle\phi|$. Here $V$ is in Ry, and it is
 the energy shift of a state that lies inside $\phi$. For this potential the whole
@@ -715,8 +874,7 @@ hydrogen of the previous section, with the impurity on an atom and the energy at
 the Fermi level:
 
 ```python
-sheet = Calculator.from_file("docs/figures/stm_qpi/h-sheet.in",
-                             pseudo_dir="tests/data/pseudo")
+sheet = hydrogen_sheet()
 fermi = sheet.get_scf().fermi_energy
 qpi = sheet.get_qpi(0.5, 0.7, impurity=0, sigma=1.0, energies=[fermi],
                     readers=("ldos", "landauer"), exit_height=0.3,
@@ -759,44 +917,45 @@ eta = 0.05  T-matrix 0.0472-0.1145j Ry  wraparound 0.0007
 At $\eta = 0.03$ Ry this is the T-matrix of the call above. A larger $\eta$
 makes $G_0$ decay faster, so the wraparound drops.
 
-The keywords of `get_qpi` are:
+??? note "The keywords of `get_qpi`, and what comes back"
 
-- **`potential`**: $V$ in Ry. A negative value attracts the electrons.
-- **`height`**: the tip plane, a crystal coordinate along `axis`, in the vacuum.
-- **`impurity`**: an atom index, for an impurity on that atom, or a position in
-  crystal coordinates. If you do not give it, it is atom 0.
-- **`sigma`**: the width of the Gaussian in bohr. It is the size of the impurity,
-  and a small impurity scatters to large $q$.
-- **`energies`**: the energies $\omega$ in Ry. If you do not give them, it is the
-  Fermi level.
-- **`readers`**: `"ldos"`, `"landauer"` or both. For `"landauer"` you also give
-  **`exit_height`**, the exit plane on the other side of the slab.
-- **`shape`**: tip points per surface cell. The Fourier transform then shows
-  `shape` Brillouin zones along each direction.
-- **`broadening`**: $\eta$ in Ry. It must be larger than the level spacing of the
-  k-mesh on the constant-energy contour.
-- **`exchange`**: for an `nspin = 2` run, a magnetic impurity, with $V + J$ for
-  spin up and $V - J$ for spin down.
-- **`born`**: the first Born approximation, $T = V$.
-- **`bands`**: the band window the Green's function and the impurity live in.
-  If you do not give it, every computed band is used.
-- **`exit_method`**: the exit leg of `"landauer"`, `"spectral"` (on shell, the
-  default) or `"resolvent"`. Only the first one converges with the number of
-  bands, see the Limits note.
-- **`grid`**, **`nbnd`**: the full k-mesh and the number of bands of the band
-  calculation. The k-mesh is the supercell, so it decides the size of the map.
-- **`states`**: the bands of the full k-mesh from `calc.get_qpi_bands(grid=...,
-  nbnd=...)`. The band calculation is the expensive step, and with `states` many
-  impurities, energies and broadenings use one band calculation.
+    - **`potential`**: $V$ in Ry. A negative value attracts the electrons.
+    - **`height`**: the tip plane, a crystal coordinate along `axis`, in the vacuum.
+    - **`impurity`**: an atom index, for an impurity on that atom, or a position in
+      crystal coordinates. If you do not give it, it is atom 0.
+    - **`sigma`**: the width of the Gaussian in bohr. It is the size of the impurity,
+      and a small impurity scatters to large $q$.
+    - **`energies`**: the energies $\omega$ in Ry. If you do not give them, it is the
+      Fermi level.
+    - **`readers`**: `"ldos"`, `"landauer"` or both. For `"landauer"` you also give
+      **`exit_height`**, the exit plane on the other side of the slab.
+    - **`shape`**: tip points per surface cell. The Fourier transform then shows
+      `shape` Brillouin zones along each direction.
+    - **`broadening`**: $\eta$ in Ry. It must be larger than the level spacing of the
+      k-mesh on the constant-energy contour.
+    - **`exchange`**: for an `nspin = 2` run, a magnetic impurity, with $V + J$ for
+      spin up and $V - J$ for spin down.
+    - **`born`**: the first Born approximation, $T = V$.
+    - **`bands`**: the band window the Green's function and the impurity live in.
+      If you do not give it, every computed band is used.
+    - **`exit_method`**: the exit leg of `"landauer"`, `"spectral"` (on shell, the
+      default) or `"resolvent"`. Only the first one converges with the number of
+      bands, see the Limits note.
+    - **`grid`**, **`nbnd`**: the full k-mesh and the number of bands of the band
+      calculation. The k-mesh is the supercell, so it decides the size of the map.
+    - **`states`**: the bands of the full k-mesh from `calc.get_qpi_bands(grid=...,
+      nbnd=...)`. The band calculation is the expensive step, and with `states` many
+      impurities, energies and broadenings use one band calculation.
 
-`qpi.maps[reader]` is the change in real space, with the impurity cell in the
-middle, and `qpi.transforms[reader]` is its Fourier transform, with $q = 0$ in
-the middle. `qpi.qpi[reader]` is the modulus, and `qpi.backgrounds[reader]` is
-the clean surface in one cell. Two numbers tell you whether the k-mesh is enough.
-`qpi.wraparound` is how much of $|G_0(\mathbf r,\phi)|$ is left at the edge of the
-supercell, and if it is not small, the waves of the next impurity are in the map.
-`qpi.contour_points` is the number of k-points the exit leg of `"landauer"` sees
-on the constant-energy contour.
+    `qpi.maps[reader]` is the change in real space, with the impurity cell in the
+    middle, and `qpi.transforms[reader]` is its Fourier transform, with $q = 0$ in
+    the middle. `qpi.qpi[reader]` is the modulus, and `qpi.backgrounds[reader]` is
+    the clean surface in one cell. Two numbers tell you whether the k-mesh is enough.
+    `qpi.wraparound` is how much of $|G_0(\mathbf r,\phi)|$ is left at the edge of the
+    supercell, and if it is not small, the waves of the next impurity are in the map.
+    `qpi.contour_points` is the number of k-points the exit leg of `"landauer"` sees
+    on the constant-energy contour.
+
 
 ![A square sheet of hydrogen with one impurity on an atom: the QPI pattern of the local density of states at the tip, and of the transmission from the tip to the exit plane.](img/stm_qpi.png#only-light)
 ![A square sheet of hydrogen with one impurity on an atom: the QPI pattern of the local density of states at the tip, and of the transmission from the tip to the exit plane.](img/stm_qpi-dark.png#only-dark)
@@ -831,166 +990,191 @@ so its size moves by a few per cent with the mesh and its sign does not.
     --8<-- "stm_qpi/plot.py"
     ```
 
+## A real material: NbSe$_2$
+
+The hydrogen sheet is the simplest cell that shows the momentum filter and the
+interference. NbSe$_2$ is the real material for both. One layer of it has a
+Fermi surface with a pocket at the centre of the zone and pockets at the
+corners. The corner pockets have the larger $|\mathbf k_\parallel|$, so their
+tails decay faster. For a pocket at K and one at $\Gamma$ the two decay
+constants obey $\kappa_K^2 - \kappa_\Gamma^2 = |K|^2$, with
+$|K| = 4\pi/(3a) = 1.2172$ Å$^{-1}$. So the tunnelling picture of this metal
+and its density of states are two different pictures.
+
+The calculation is set up in
+[`calculations/nbse2-fermi-surface/`](https://github.com/joselado/defuqumat/tree/master/calculations/nbse2-fermi-surface).
+It is one layer with norm-conserving PBE datasets, a cutoff of 60 Ry and a
+$12\times12\times1$ k-mesh, and its ground state takes about twelve minutes.
+The quasiparticle interference of one layer and of two layers is set up in
+[`calculations/nbse2-qpi/`](https://github.com/joselado/defuqumat/tree/master/calculations/nbse2-qpi),
+with scripts for a cluster. The repository has the ground state of the first
+one and no tunnelling maps, so we do not show a figure here.
+
+## What this picture of tunnelling leaves out
+
+The current of this page comes from the states of the sample alone, to first
+order in the coupling to the tip. So the tip does not change the sample. This
+holds a few ångström away, and it fails close to contact, where the tip pulls
+on the atoms and bends the bands of a semiconductor. The states and their
+energies are the Kohn-Sham ones. A gap in a spectrum is then the gap of the
+functional, which is too small with LDA or PBE, and the peaks are where the
+bands of the functional put them. The potential of LDA and PBE in the vacuum
+has no image tail, so the decay far from the surface is not exact. The
+tunnelling is elastic, with no phonon and no spin flip, and the temperature is
+only the width of the delta function. And the impurity is a Gaussian
+potential, and not a real atom with its own states and with the relaxation
+around it.
+
 !!! note "Limits"
-    The STM image of a spin spiral works for the charge, which is periodic in
-    the cell. A spin-resolved image of a spiral gives an error, because the
-    moment turns from cell to cell, and so does a denser `grid`. A run with a
-    fixed total magnetization (`tot_magnetization`) gives an error, because it
-    has one Fermi level per spin and a tip sees one energy. A run in an applied
-    magnetic field works. The image and the spectrum use the states and the
-    Fermi level of the run in the field, which is what a microscope sees in a
-    field. `image.field_scale` says that the run had a field. The field acts on
-    the spin only, so the image shows the Zeeman splitting and no orbital
-    effect of the field. A run with a constrained moment
-    (`constrained_magnetization`) still gives an error, because it has not been
-    checked. A spin spiral in a field also gives an error. The charge image of
-    a spiral works without a field, but with a field it has not been checked.
-    A magnetic tip gives an error on a run with no magnetization, and a
-    tip direction across the axis of a collinear run also gives an error,
-    because such a run has no transverse magnetization, which is not the same as
-    a zero one.
+    These are the limits that you meet first. The tables after this note have
+    the complete list and the numbers of our checks.
 
-    A constant-current scan without `heights` gives an error. The scan has to
-    end in the vacuum, before the next copy of the slab, and the code does not
-    know where the vacuum is. Even half a period is too long for the graphite
-    cell above with the tip at 3.5 bohr, so there is no default. For a tip that
-    starts near the surface, the middle of the vacuum is a good upper end. A
-    scan as long as the period of the cell along the normal, or longer, also
-    gives an error, because there the tip is back on the copy of the plane it
-    started from. A point where the tip never reaches the set-point comes back
-    as `nan`, with a warning that says how many points. At zero bias the image of an insulator is
-    zero, because the delta sits in the gap, and the code warns about it, so for
-    an insulator you give a `bias`. All four calculations of this page work with
-    `K_POINTS gamma`. They agree with an explicit $k = 0$ to 1e-7, which is what
-    two SCFs at `conv_thr = 1e-15` agree to.
+    - **The tip is in the vacuum.** A tip or a plane inside the augmentation
+      sphere of an ultrasoft or PAW atom gives an error.
+    - **One Fermi level.** A run with a fixed total magnetization
+      (`tot_magnetization`) gives an error for the image, the spectrum and the
+      vertical transport.
+    - **A constant-current scan needs `heights`.** The code does not know where
+      the vacuum ends.
+    - **The transport, the momentum weights and QPI need the full k-mesh**, with
+      one point along the normal. You pass `grid`, which builds it.
+    - **No absolute scale.** The transport maps and the momentum weights are in
+      arbitrary units.
+    - **A tip orbital needs `match_height`** to be accurate away from the
+      material, and it gives an error on a spin spiral.
+    - **QPI is for norm-conserving datasets without spinors**, and
+      `qpi.wraparound` and `qpi.contour_points` say whether the k-mesh is
+      enough.
 
-    The tunnelling spectrum gives the same errors as the image, and two more,
-    because here $\psi(\mathbf r)$ is sampled and squared at the tip. On a
-    symmetry-reduced k-mesh the spectrum at each tip point is averaged over the
-    images of the point under the symmetry operations, so it is the same as on
-    the full mesh. This also works for a spinor run with a moment. There some
-    operations reverse the moment and come with time reversal, so they are
-    taken as well, and the three magnetization channels are turned back as an
-    axial vector before the average. We checked this on fcc nickel, where the
-    charge and the magnetization agree with the full mesh to $10^{-6}$ of their
-    size. A collinear `nspin = 2` run also works, each channel being averaged as
-    the charge is. A spinor without a moment also works with norm-conserving
-    pseudopotentials. Here only the charge is averaged, as for `nspin = 1`. We
-    checked this on bcc Nb and on trigonal Se, where the charge agrees with the
-    full mesh to $10^{-9}$ and $3 \times 10^{-8}$ of its size. A reduced k-mesh still gives an error for
-    a spinor without a moment with ultrasoft or PAW pseudopotentials, which has
-    not been checked, and for a shifted mesh, which the group does not map onto
-    itself. There you pass `grid`, which builds the full mesh, or run with
-    `nosym`. A tip inside the augmentation
-    sphere of an ultrasoft or PAW atom gives an error, because there the
-    pseudo-wavefunction is not the true one. So the tip has to be farther from
-    every atom than the augmentation radius, and in practice this means in the
-    vacuum above a surface. On a dense bulk crystal with these datasets every
-    tip position gives an error, because the layers are closer together than
-    that radius (2.4 bohr for SiC), and this is the expected answer,
-    since a tip belongs above a surface. An ultracell already needs `nosym`, so
-    the error for a symmetry-reduced k-mesh never applies to it. The
-    augmentation-sphere error does apply, to its image, its spectrum and its
-    transmission, and we check it on the atoms of the unit cell, which are the
-    same in every copy. A `bias` together with `energies` gives an error,
-    since `sts.current` is already that window, and the constant-current mode
-    gives an error, since a tip that moves while the bias is swept is a
-    different experiment. `sts.current` gives an error if the step of the
-    energy axis is larger than `width`, because the integral would then be wrong
-    by orders of magnitude, not by a few per cent. For a run with no Fermi level,
-    the zero of bias is the middle of the gap, with a warning, and if the run
-    has no gap either, `sts.current` gives an error.
+??? note "All the limits of the tunnelling calculations, as tables"
 
-    The vertical transport gives an error for a k-mesh with more than one point
-    along the stacking axis, because the momentum along the normal is not
-    conserved and two such points interfere with a phase that depends on where
-    the substrate plane is. A symmetry-reduced k-mesh gives an error, because a
-    mirror through the slab exchanges the tip and the substrate, and `grid`
-    builds the full mesh. The substrate plane is always a lattice plane, set by
-    `exit_height`, while the tip plane may be tilted. A tip plane, a substrate
-    plane or a matching plane (`match_height`) inside an augmentation sphere of
-    an ultrasoft or PAW atom gives an error, and in the vacuum these datasets
-    need nothing extra. A magnetic tip or a
-    magnetic substrate gives an error on a run with no magnetization, and a
-    direction across the axis of a collinear run gives an error for both. A spin
-    spiral gives an error, because the spectrum samples each state on one
-    plane-wave list, and so does a fixed `tot_magnetization`, as for the image.
-    An applied field also gives an error here. The image takes a field, but the
-    transmission in a field has not been checked. A `bias` window whose energy step is larger than
-    `broadening` gives an error, since the current would be wrong by orders of
-    magnitude, and the error says which `nenergies` is enough. If the atoms are
-    not between the two planes, the code warns. The tip is an s-wave tip unless
-    you give `tip_orbital`, the substrate is infinite and flat, and the map has
-    no absolute scale, because the couplings of the tip and of the substrate are
-    unknown constants.
+    Each row is one combination, what the code does with it, and why or what to
+    do.
 
-    A tip orbital uses the derivative rule of Chen, which is exact only where the
-    potential is flat, and `flow.notes["tip"]` says how far that is from true.
-    Without `match_height` the derivative is taken on the raw plane-wave tail.
-    Far from the material that tail has an error, and the derivative makes it
-    larger. On graphene at 40 Ry the map of a $p_z$ tip is wrong above about 4
-    bohr. With `match_height` the states are continued from a plane through the
-    planar average of the potential. Then the error is the lateral change of the
-    potential between that plane and the tip, which the average leaves out. On
-    graphene it is 2 to 7% in a lateral ratio 0.5 to 1 bohr above the plane. If
-    you give `tip_kappa`, the continuation takes the vacuum as flat, also on a
-    cell with a vacuum plateau, and on graphene this makes the s map 0.78 of the
-    raw map 1 bohr above the plane.
-    A complex channel such as `{"px": 1, "py": 1j}`
-    gives an error on a symmetry-reduced k-mesh, because the completion drops
-    the operations with time reversal, which would turn it into its conjugate.
-    Real channels work there and are turned with each operation. `match_height`
-    gives an error on a symmetry-reduced k-mesh, and you pass `grid`. A tip
-    orbital gives an error on a spin spiral, and when the tip points are on both
-    sides of the material, because then the direction of $z$ is not defined. A
-    run with an electric field (`tefield` or `lelfield`) has no single vacuum
-    level, so there you give `tip_kappa`. The preset `"Pb"` is the three p
-    orbitals with one weight, which is a Pb apex whose $p_{1/2}$ and $p_{3/2}$
-    states carry the same weight per state. With different weights the tip
-    states of a Pb apex are not one orbital times one spin, and the code has no
-    such tip. For the same reason `from_upf` gives an error for a fully
-    relativistic file, where two orbitals share one label, such as the
-    $j = 1/2$ and $j = 3/2$ 6P orbitals of Bi. The weights are those
-    of Chen's table, which are not normalized in the same way for the five d
-    orbitals, so equal weights on the five are not a round tip, while on the
-    three p orbitals they are. The STS spectrum, the QPI map, the STM image and
-    the ultracell transport keep the s tip. The STM image of a tip orbital is the
-    map with `exit_region="volume"`.
+    **The STM image, `get_stm`**
 
-    The momentum-resolved transport gives the same errors as the vertical
-    transport for the k-mesh, the two planes and the substrate, and the code warns if both planes are on the same side of the
-    slab. It has no magnetic tip (`tip_spin`), because a magnetic plane tip
-    mixes the two spinor components in a way the integral over the plane does
-    not reduce, so for a magnetic tip you use the map of
-    `get_vertical_transport`. The tip plane is always parallel to the layers,
-    given by `height`. The weights have no absolute scale, so `run.shares()`
-    gives shares of a total.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The image of a spin spiral, for the charge | Works | The charge is periodic in the cell. |
+    | A spin-resolved image of a spiral | Error | The moment turns from cell to cell. |
+    | A denser `grid` on a spiral | Error | |
+    | A run with a fixed total magnetization (`tot_magnetization`) | Error | It has one Fermi level per spin and a tip sees one energy. |
+    | A run in an applied magnetic field | Works | The image and the spectrum use the states and the Fermi level of the run in the field, which is what a microscope sees in a field. `image.field_scale` says that the run had a field. The field acts on the spin only, so the image shows the Zeeman splitting and no orbital effect of the field. |
+    | A run with a constrained moment (`constrained_magnetization`) | Error | It has not been checked. |
+    | A spin spiral in a field | Error | The charge image of a spiral works without a field, but with a field it has not been checked. |
+    | A magnetic tip on a run with no magnetization | Error | |
+    | A tip direction across the axis of a collinear run | Error | Such a run has no transverse magnetization, which is not the same as a zero one. |
+    | A constant-current scan without `heights` | Error | The scan has to end in the vacuum, before the next copy of the slab, and the code does not know where the vacuum is. Even half a period is too long for the graphite cell above with the tip at 3.5 bohr, so there is no default. For a tip that starts near the surface, the middle of the vacuum is a good upper end. |
+    | A scan as long as the period of the cell along the normal, or longer | Error | There the tip is back on the copy of the plane it started from. |
+    | A point where the tip never reaches the set-point | `nan` | It comes with a warning that says how many points. |
+    | The image of an insulator at zero bias | Zero, with a warning | The delta sits in the gap, so for an insulator you give a `bias`. |
+    | `K_POINTS gamma` | Works | All four calculations of this page work with it. |
 
-    QPI needs three things at the same time, and they are one condition on the
-    k-mesh. The broadening $\eta$ must be much smaller than the distance in
-    energy to the edge of the band, or the constant-energy contour is a disk. The
-    supercell, $N a$, must be larger than about $2\pi v/\eta$, or the exit leg of
-    `"landauer"` sees the contour on a few k-points, and the map takes the shape
-    of the k-mesh. It must also be larger than about $9 v/\eta$, or the waves of
-    the next impurity are in the map. We measured the second one on graphene,
-    $18\times18$: the deviation from the threefold symmetry of $|\delta T(q)|$ was
-    0.35 at $\eta = 0.03$ Ry and 5e-3 at $\eta = 0.08$ Ry. Graphene at 1.1 eV
-    from the Dirac point with $\eta = 0.06$ Ry gives no QPI pattern at all,
-    because the contour is smeared out and 96% of $|\delta\rho|^2$ is within 4 bohr
-    of the impurity. `qpi.wraparound` and `qpi.contour_points` are the numbers to
-    check. The Green's function and the impurity live in the computed bands, as in
-    a Wannier model, so $T$ depends on `nbnd`. For graphene it moves from 1.90
-    to 1.70 Ry between 12 and 20 bands. For the hydrogen sheet the QPI pattern
-    changes by 1e-3 between 32 and 128 bands with the on-shell exit leg. With the
-    literal $1/(\omega - \varepsilon + i\eta)$ on the exit leg
-    (`exit_method="resolvent"`) it changes by 4e-2 between 32 and 64 bands and
-    does not converge, as in the vertical transport. A spinor run, a spin spiral and an
-    ultrasoft or PAW dataset give an error, the last one because the overlap
-    $\langle\psi|\phi\rangle$ uses the pseudo-wavefunction, which is not the true
-    one inside the augmentation sphere. A symmetry-reduced k-mesh and a k-mesh
-    with more than one point along the normal give an error, and `grid` builds
-    the full mesh. The impurity is one Gaussian, and a tip and an exit plane in
-    the vacuum are needed, as for the vertical transport.
+    **The tunnelling spectrum, `get_sts`**
+
+    The spectrum gives the same errors as the image, and the ones of this
+    table, because here $\psi(\mathbf r)$ is sampled and squared at the tip.
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A symmetry-reduced k-mesh | Works | The spectrum at each tip point is averaged over the images of the point under the symmetry operations, so it is the same as on the full mesh. |
+    | A symmetry-reduced k-mesh for a spinor run with a moment | Works | Some operations reverse the moment and come with time reversal, so they are taken as well, and the three magnetization channels are turned back as an axial vector before the average. |
+    | A symmetry-reduced k-mesh for a collinear `nspin = 2` run | Works | Each channel is averaged as the charge is. |
+    | A symmetry-reduced k-mesh for a spinor without a moment, with norm-conserving pseudopotentials | Works | Only the charge is averaged, as for `nspin = 1`. |
+    | A symmetry-reduced k-mesh for a spinor without a moment, with ultrasoft or PAW pseudopotentials | Error | It has not been checked. You pass `grid`, which builds the full mesh, or run with `nosym`. |
+    | A symmetry-reduced, shifted k-mesh | Error | The group does not map the mesh onto itself. You pass `grid`, or run with `nosym`. |
+    | A tip inside the augmentation sphere of an ultrasoft or PAW atom | Error | There the pseudo-wavefunction is not the true one. So the tip has to be farther from every atom than the augmentation radius, and in practice this means in the vacuum above a surface. |
+    | Any tip position in a dense bulk crystal with these datasets | Error | The layers are closer together than that radius (2.4 bohr for SiC), and this is the expected answer, since a tip belongs above a surface. |
+    | An ultracell | Works | An ultracell already needs `nosym`, so the error for a symmetry-reduced k-mesh never applies to it. The augmentation-sphere error does apply, to its image, its spectrum and its transmission, and we check it on the atoms of the unit cell, which are the same in every copy. |
+    | A `bias` together with `energies` | Error | `sts.current` is already that window. |
+    | The constant-current mode | Error | A tip that moves while the bias is swept is a different experiment. |
+    | `sts.current` when the step of the energy axis is larger than `width` | Error | The integral would then be wrong by orders of magnitude, not by a few per cent. |
+    | A run with no Fermi level | Works, with a warning | The zero of bias is the middle of the gap. If the run has no gap either, `sts.current` gives an error. |
+
+    **The vertical transport, `get_vertical_transport`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A k-mesh with more than one point along the stacking axis | Error | The momentum along the normal is not conserved, and two such points interfere with a phase that depends on where the substrate plane is. |
+    | A symmetry-reduced k-mesh | Error | A mirror through the slab exchanges the tip and the substrate. `grid` builds the full mesh. |
+    | A tilted substrate plane | Not possible | The substrate plane is always a lattice plane, set by `exit_height`, while the tip plane may be tilted. |
+    | A tip plane, a substrate plane or a matching plane (`match_height`) inside an augmentation sphere of an ultrasoft or PAW atom | Error | In the vacuum these datasets need nothing extra. |
+    | A magnetic tip or a magnetic substrate on a run with no magnetization | Error | |
+    | A direction across the axis of a collinear run, for the tip or for the substrate | Error | |
+    | A spin spiral | Error | The spectrum samples each state on one plane-wave list. |
+    | A fixed `tot_magnetization` | Error | As for the image. |
+    | An applied magnetic field | Error | The image takes a field, but the transmission in a field has not been checked. |
+    | A `bias` window whose energy step is larger than `broadening` | Error | The current would be wrong by orders of magnitude, and the error says which `nenergies` is enough. |
+    | Atoms that are not between the two planes | Warning | |
+    | The tip, the substrate and the scale | Fixed by the model | The tip is an s-wave tip unless you give `tip_orbital`, the substrate is infinite and flat, and the map has no absolute scale, because the couplings of the tip and of the substrate are unknown constants. |
+
+    **A tip orbital**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A tip orbital | Works | It uses the derivative rule of Chen, which is exact only where the potential is flat, and `flow.notes["tip"]` says how far that is from true. |
+    | A tip orbital without `match_height` | Works near the material | The derivative is taken on the raw plane-wave tail. Far from the material that tail has an error, and the derivative makes it larger. |
+    | A tip orbital with `match_height` | Works | The states are continued from a plane through the planar average of the potential. Then the error is the lateral change of the potential between that plane and the tip, which the average leaves out. |
+    | `tip_kappa` | Works | The continuation takes the vacuum as flat, also on a cell with a vacuum plateau. |
+    | A complex channel such as `{"px": 1, "py": 1j}` on a symmetry-reduced k-mesh | Error | The completion drops the operations with time reversal, which would turn it into its conjugate. Real channels work there and are turned with each operation. |
+    | `match_height` on a symmetry-reduced k-mesh | Error | You pass `grid`. |
+    | A tip orbital on a spin spiral | Error | |
+    | Tip points on both sides of the material | Error | The direction of $z$ is then not defined. |
+    | A run with an electric field (`tefield` or `lelfield`) | Needs `tip_kappa` | Such a run has no single vacuum level. |
+    | The preset `"Pb"` | Works | It is the three p orbitals with one weight, which is a Pb apex whose $p_{1/2}$ and $p_{3/2}$ states carry the same weight per state. With different weights the tip states of a Pb apex are not one orbital times one spin, and the code has no such tip. |
+    | `from_upf` with a fully relativistic file | Error | There two orbitals share one label, such as the $j = 1/2$ and $j = 3/2$ 6P orbitals of Bi. |
+    | Equal weights on the five d orbitals | Not a round tip | The weights are those of Chen's table, which are not normalized in the same way for the five d orbitals, so equal weights on the five are not a round tip, while on the three p orbitals they are. |
+    | A tip orbital in the STS spectrum, the QPI map, the STM image or the ultracell transport | Not available | These keep the s tip. The STM image of a tip orbital is the map with `exit_region="volume"`. |
+
+    **The momentum-resolved transport, `get_momentum_transport`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The k-mesh, the two planes and the substrate | As for the vertical transport | It gives the same errors. |
+    | Both planes on the same side of the slab | Warning | |
+    | A magnetic tip (`tip_spin`) | Not available | A magnetic plane tip mixes the two spinor components in a way the integral over the plane does not reduce, so for a magnetic tip you use the map of `get_vertical_transport`. |
+    | A tilted tip plane | Not possible | The tip plane is always parallel to the layers, given by `height`. |
+    | The scale of the weights | No absolute scale | `run.shares()` gives shares of a total. |
+
+    **Quasiparticle interference, `get_qpi`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The broadening $\eta$ | Must be much smaller than the distance in energy to the edge of the band | Otherwise the constant-energy contour is a disk. |
+    | The supercell, $N a$ | Must be larger than about $2\pi v/\eta$ | Otherwise the exit leg of `"landauer"` sees the contour on a few k-points, and the map takes the shape of the k-mesh. |
+    | The supercell, $N a$ | Must also be larger than about $9 v/\eta$ | Otherwise the waves of the next impurity are in the map. These three are one condition on the k-mesh, and `qpi.wraparound` and `qpi.contour_points` are the numbers to check. |
+    | The number of bands, `nbnd` | Changes $T$ | The Green's function and the impurity live in the computed bands, as in a Wannier model. |
+    | `exit_method="resolvent"`, the literal $1/(\omega - \varepsilon + i\eta)$ on the exit leg | Does not converge with the number of bands | As in the vertical transport. Use the on-shell exit leg. |
+    | A spinor run, a spin spiral | Error | |
+    | An ultrasoft or PAW dataset | Error | The overlap $\langle\psi\vert\phi\rangle$ uses the pseudo-wavefunction, which is not the true one inside the augmentation sphere. |
+    | A symmetry-reduced k-mesh, or a k-mesh with more than one point along the normal | Error | `grid` builds the full mesh. |
+    | The impurity and the planes | Fixed by the model | The impurity is one Gaussian, and a tip and an exit plane in the vacuum are needed, as for the vertical transport. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | The four calculations of this page with `K_POINTS gamma` | An explicit $k = 0$ | 1e-7, which is what two SCFs at `conv_thr = 1e-15` agree to. |
+    | The spectrum on a symmetry-reduced k-mesh, on fcc nickel, a spinor run with a moment | The full mesh | The charge and the magnetization agree to $10^{-6}$ of their size. |
+    | The spectrum on a symmetry-reduced k-mesh, on bcc Nb and on trigonal Se, spinors without a moment | The full mesh | The charge agrees to $10^{-9}$ and $3 \times 10^{-8}$ of its size. |
+    | The map of a $p_z$ tip on graphene at 40 Ry, on the raw plane-wave tail | | It is wrong above about 4 bohr. |
+    | The continuation with `match_height` on graphene | The raw map | The error is 2 to 7% in a lateral ratio 0.5 to 1 bohr above the plane. |
+    | The continuation with `tip_kappa` on graphene | The raw map | The s map is 0.78 of the raw map 1 bohr above the plane. |
+    | QPI on graphene, $18\times18$: the deviation from the threefold symmetry of $\lvert\delta T(q)\rvert$ | Zero | 0.35 at $\eta = 0.03$ Ry and 5e-3 at $\eta = 0.08$ Ry. This measures the condition on $2\pi v/\eta$. |
+    | QPI on graphene at 1.1 eV from the Dirac point with $\eta = 0.06$ Ry | | No QPI pattern at all, because the contour is smeared out and 96% of $\lvert\delta\rho\rvert^2$ is within 4 bohr of the impurity. |
+    | $T$ of graphene against `nbnd` | | It moves from 1.90 to 1.70 Ry between 12 and 20 bands. |
+    | The QPI pattern of the hydrogen sheet against the number of bands, with the on-shell exit leg | | It changes by 1e-3 between 32 and 128 bands. |
+    | The same with `exit_method="resolvent"` | | It changes by 4e-2 between 32 and 64 bands and does not converge. |
+
+## Things to try
+
+- **Lift the tip.** Change `height=0.85` to `height=0.90` in the first snippet,
+  which moves the tip 1 bohr up. By how much does the current above B fall,
+  and does the ratio B/A change? Compare with the factor of 10 every 1.16
+  bohr of the figure.
+- **A wider impurity.** Change `sigma=1.0` to `sigma=2.0` in `get_qpi`. A wide
+  impurity scatters less to large $q$. How does $|T|$ change, and which copies
+  of the $2k_F$ contour in the Fourier transform lose weight?
 
 The notebooks for this page are
 [40, STM images](https://github.com/joselado/defuqumat/blob/master/notebooks/40_stm_images.ipynb),

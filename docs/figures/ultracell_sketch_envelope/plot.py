@@ -82,7 +82,7 @@ def bands(ax):
     upper = lambda q: 4.2 + 0.8 * np.cos(2 * np.pi * q)
     ax.plot(k, lower(k), color=style.ink())
     ax.plot(k, upper(k), color=style.ink())
-    folded = K0 + np.arange(-N // 2 + 1, N // 2 + 1) / N
+    folded = K0 + np.arange(-N // 2, N // 2) / N
     for band in (lower, upper):
         ax.plot(folded, band(folded), "o", color=style.color(1), ms=5, zorder=4)
     for left, right in zip(folded[:-1], folded[1:]):

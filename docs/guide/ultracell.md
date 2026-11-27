@@ -3,8 +3,8 @@
 How do we compute a crystal whose magnetization or charge changes slowly, over
 many unit cells? In this page we compute such a crystal, for example a spin
 density wave like the one of chromium, which neutron diffraction sees as
-satellites and a spin-polarized scanning-tunnelling microscope sees in real
-space. We first apply a potential over eight cells of silicon and see the
+magnetic satellites. A spin-polarized scanning-tunnelling microscope can see
+such a wave in real space. We first apply a potential over eight cells of silicon and see the
 electrons screen it. Then we compute the energy of the modulation, a spin
 density wave, and what a scanning-tunnelling microscope sees above it. We end
 with what tunnels through a modulated sheet and with a magnetic texture that
