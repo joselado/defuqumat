@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+[spinor/walk] scf converged=True E=-16.7413954863 nk=8 streams=True
+[spinor/walk] raman: OK max = 1.906518427438e+01 in 63.0 s
+[spinor/walk] es: OK max = 5.172688937097e+01 in 71.0 s
+[spinor/walk] piezo: OK max = 2.254953193622e-02 in 21.7 s
