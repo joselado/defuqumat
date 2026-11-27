@@ -33,13 +33,20 @@ that all of it reads this way. The full rule, with a before and after, is
 
 ## Which model runs an agent
 
-Every agent and every workflow agent passes its model explicitly, and it is never Sonnet
-(the user's lock of 2026-11-13). **Opus is the default and Fable is the exception** (the
-user, 2026-11-27: "fable only for challenging tasks for which you think opus wouldnot be
-enough"). Executing a written plan, rewriting the guide, running a harness and keeping the
-record go to Opus. Fable is for what Opus would not be enough for: a hard derivation, a sign
-or convention question, the review of a phase-sized plan, a debugging dead end. Choose it
-only with a reason you could state.
+Every agent and every workflow agent passes its model explicitly, since a default model in a
+settings file wins silently when it is left out (how a workflow ran on Sonnet on 2026-11-13).
+Three tiers, set by the user on 2026-11-27:
+
+- **Sonnet** for mechanical and read-only work, chosen explicitly: searching the repository or
+  the QE and Elk sources, reading and summarizing a web page, tailing logs and `sacct`/`seff`,
+  mechanical document checks (links, table shapes, lost code spans), image checks. Never for
+  development.
+- **Opus**, the default for development: code, tests and their bounds, executing a written
+  plan, the guide pages (they state physics), harness runs, the record.
+- **Fable** only where Opus would not be enough ("fable only for challenging tasks for which
+  you think opus wouldnot be enough"): a hard derivation, a sign or convention question, the
+  review of a phase-sized plan, a debugging dead end. Choose it only with a reason you could
+  state.
 
 ## What this project is
 
