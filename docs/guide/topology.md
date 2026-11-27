@@ -176,7 +176,7 @@ print(f"sum of the map {omega.chern_number:.2e}")
 (24, 24)
 max |Omega|    1.3605
 truncation     0.0199
-sum of the map 2.82e-06
+sum of the map 2.81e-06
 ```
 
 The map has one value at each of the $24\times24$ points of the plane, and its
@@ -442,10 +442,10 @@ print(f"Chern number   {alas.get_chern(shape=(24, 24)):.2e}")
 ```
 
 ```
-Chern number   -2.55e-17
+Chern number   -4.12e-17
 ```
 
-On the same $24\times24$ mesh, the lattice construction gives $-2.6\times10^{-17}$,
+On the same $24\times24$ mesh, the lattice construction gives $-4.1\times10^{-17}$,
 which is zero to the last digit, against $2.8\times10^{-6}$ for the sum of the
 Kubo map. The two numbers come from the same states, and only the way of
 summing differs. AlAs is not magnetic, so $C = 0$ by time reversal. A nonzero
@@ -754,7 +754,7 @@ $\mathbb Z_2$ invariants of time reversal are.
 
     | What we checked | Against | Agreement |
     |---|---|---|
-    | The Chern number of AlAs on a $24\times24$ mesh, from the lattice construction | The exact value, zero by time reversal | $-2.6\times10^{-17}$. The sum of the Kubo map on the same mesh gives $2.8\times10^{-6}$. |
+    | The Chern number of AlAs on a $24\times24$ mesh, from the lattice construction | The exact value, zero by time reversal | $-4.1\times10^{-17}$. The sum of the Kubo map on the same mesh gives $2.8\times10^{-6}$. |
     | The curvature of AlAs at $\Gamma$ | Zero, by time reversal | 0.0099 bohr$^2$, 0.7% of the largest value of the map. |
     | The curvature of silicon | Zero at every point, by inversion and time reversal | Below $6\times10^{-8}$ bohr$^2$. |
     | The localization tensor of silicon from the sum over empty bands | The overlap route, extrapolated in $1/N^2$ from the meshes 12 and 16 | 2.583 against 2.577 bohr$^2$, which is 0.2%. |

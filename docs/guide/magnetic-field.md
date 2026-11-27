@@ -1,14 +1,100 @@
 # Landau levels in a magnetic field
 
-In this page we compute what a uniform orbital magnetic field does to the electrons
-of a crystal. The field bends their orbits into circles, and the energies become
-Landau levels. In a crystal the levels also feel the lattice, which gives the
-Hofstadter bands and their Chern numbers. Scanning tunnelling spectroscopy,
-cyclotron resonance and the quantum Hall effect measure these levels. We take
-graphene as the main example, and diamond for the magnetizability.
+What does a uniform magnetic field do to the electrons of a crystal? The field
+bends their orbits into circles, and the energies become Landau levels. In this
+page we first see where the levels come from and where they are measured, in
+graphene by scanning tunnelling spectroscopy and in a two-dimensional electron
+gas by cyclotron resonance and the quantum Hall effect. Then we compute the
+levels of graphene at 10 T, the Hofstadter bands that appear when the levels
+also feel the lattice, their Chern numbers, and the magnetizability of diamond.
 
 The field acts on the orbital motion only. The Zeeman term of the spin is not in
 these results, so each level holds one electron per spin.
+
+| | In short |
+|---|---|
+| **What we compute** | The Landau levels $E_n$ of a crystal in a field along $\mathbf a_3$, the Hofstadter bands at a flux $p/q$ per cell with their Chern numbers, and the orbital magnetizability $\chi$ |
+| **What measures it** | Scanning tunnelling spectroscopy and cyclotron resonance give the levels. The quantum Hall effect gives the Chern numbers. Quantum oscillations give the orbits on a Fermi surface. A susceptibility measurement gives $\chi$. |
+| **Where it appears** | Graphene and bilayer graphene, the two-dimensional electron gas of GaAs heterostructures, moiré superlattices such as graphene on hexagonal boron nitride, diamond and graphite for the diamagnetism |
+| **The calls** | `calc.get_landau_levels(B)`, `calc.get_magnetic_bands(flux=(p, q))`, `calc.get_magnetizability()` |
+
+## Why does a field give levels?
+
+Let us take the simplest case, a free electron in a plane, with a field $B$
+normal to the plane. The Lorentz force is normal to the velocity, so the
+electron moves on a circle. It goes around the circle with the cyclotron
+frequency $\omega_c = eB/m$, which does not depend on its energy. A motion with
+one frequency is a harmonic oscillator, so the energies are
+
+$$
+E_n = \big(n + \tfrac12\big)\,\hbar\omega_c , \qquad n = 0, 1, 2, \dots
+$$
+
+meaning that the continuous kinetic energy of the plane becomes a ladder of
+equally spaced levels. These are the Landau levels. The orbit of the level $n$
+encloses $n + \tfrac12$ flux quanta $\Phi_0 = h/e$. So the natural length is
+the magnetic length $\ell_B = \sqrt{\hbar/eB}$, the radius of the orbit of the
+lowest level, and each level holds one state for each flux quantum through
+the sample.
+
+In a crystal the band replaces the free electron. Near the edge of a parabolic
+band the mass becomes the effective mass, and the ladder is the same. Near the
+Dirac cone of graphene the velocity is constant, so the frequency depends on
+the energy, and the levels go as $\mathrm{sgn}(n)\sqrt{|n|B}$, with one level
+at the Dirac energy for any field. The difference between the two ladders is
+the Berry phase $\pi$ of the Dirac cone, the phase of
+[the first section of the page on topology](topology.md).
+
+![Sketch: the magnetic cell of a hexagonal lattice with a cyclotron orbit of the radius of the magnetic length, and the Landau levels of a Dirac cone and of a parabolic band against the field.](img/magnetic-field_sketch_cell.png#only-light)
+![Sketch: the magnetic cell of a hexagonal lattice with a cyclotron orbit of the radius of the magnetic length, and the Landau levels of a Dirac cone and of a parabolic band against the field.](img/magnetic-field_sketch_cell-dark.png#only-dark)
+
+The left panel is a hexagonal lattice at a flux of $1/8$ of a flux quantum per
+cell. The field points toward the reader, and the electron goes around the
+circle counter-clockwise. The circle has the radius $\ell_B$, and its area is
+$q/2p$ cells, here 4, which is half a flux quantum. So at a small flux the
+orbit covers many cells, and the electron feels the lattice only through its
+band. The black frame and the green arrows are the magnetic cell and the
+vector potential, which we come to in the section on the magnetic cell. The
+middle panel is the ladder of a Dirac cone against the field. The levels open
+as $\sqrt{B}$, they are not equally spaced, and the level $n = 0$ does not
+move. The right panel is the ladder of a parabolic band, with levels that are
+linear in $B$ and equally spaced.
+
+??? example "Code of this figure (docs/figures/magnetic-field_sketch_cell/)"
+
+    ```python title="plot.py"
+    --8<-- "magnetic-field_sketch_cell/plot.py"
+    ```
+
+## Where Landau levels appear
+
+- **The two-dimensional electron gas.** In a GaAs heterostructure the
+  electrons have a parabolic band with an effective mass of about 0.067
+  electron masses. Cyclotron resonance sees the absorption at $\omega_c$, and
+  transport sees the plateaus of the Hall conductance, one $e^2/h$ for each
+  filled level and each spin.
+- **Graphene.** Scanning tunnelling spectroscopy sees peaks at energies that go
+  as $\sqrt{|n|B}$, with one peak at the Dirac energy. With a velocity of
+  about $10^6$ m/s the first level at 10 T is about 115 meV from the Dirac
+  energy, which is why the quantum Hall effect of graphene is seen even at room
+  temperature. The level at zero gives the half-integer sequence of plateaus.
+- **Bilayer graphene.** Here the bands touch as two parabolas, and the levels
+  go as $\sqrt{n(n-1)}\,B$, so two levels sit at zero energy.
+- **Moiré superlattices.** For graphene on hexagonal boron nitride the moiré
+  cell is about 14 nm, so one flux quantum per cell needs about 25 T and not
+  the 78912 T of the graphene cell. In such samples transport sees the
+  Hofstadter spectrum.
+- **Diamagnetic insulators.** An insulator has no Landau levels at the Fermi
+  energy, but its filled bands still answer to the field. The susceptibility of
+  diamond is about $-5.9\times10^{-6}$ cm³/mol per carbon atom. Graphite and
+  bismuth are much stronger diamagnets.
+
+In a metal the levels cross the Fermi energy one after the other as the field
+grows, so the magnetization and the resistance oscillate in $1/B$. The period
+gives the area of an orbit on the Fermi surface, and this is how the Fermi
+surfaces of the metals were measured. The oscillations are not computed here.
+We compute the levels themselves, the bands at a large flux, and the second
+derivative of the energy of an insulator.
 
 ## The magnetic cell
 
@@ -20,7 +106,8 @@ whole number of flux quanta $\Phi_0 = h/e$.
 
 So, at a flux $p/q$ flux quanta per cell, with $p$ and $q$ coprime, the magnetic
 cell is $q$ chemical cells. The code puts them along $\mathbf a_1$, and the field is
-along $\mathbf a_3$. The states are magnetic Bloch states, labelled by a momentum in a
+along $\mathbf a_3$. This is the black frame of the sketch, for $q = 8$. The states
+are magnetic Bloch states, labelled by a momentum in a
 zone $q$ times smaller. We use the Landau gauge
 
 $$
@@ -28,7 +115,9 @@ $$
 $$
 
 which is $(e/\hbar)\mathbf A$ written with the reciprocal vectors $\mathbf b_i$ of the
-cell ($\mathbf a_i \cdot \mathbf b_j = \delta_{ij}$).
+cell ($\mathbf a_i \cdot \mathbf b_j = \delta_{ij}$). These are the green arrows of the
+sketch: the vector potential is along $\mathbf b_2$, and it grows from one cell to the
+next along $\mathbf a_1$.
 
 The flux per cell is large for normal fields, because the cell is small. One flux
 quantum through the graphene cell ($a = 2.46$ Å) is 78912 T, so 10 T is
@@ -138,6 +227,41 @@ $10^{-12}$ eV with this model.
     --8<-- "landau_graphene/plot.py"
     ```
 
+### The phase of a hop, and a ribbon
+
+Let us now look at what the Peierls substitution does to one hop, and at what a wall
+does to an orbit. The simplest model for this is the first-neighbour honeycomb model.
+
+![Sketch: the Peierls phases of the six hops around one hexagon, the levels of a honeycomb ribbon in a field against the momentum along the ribbon, and the position of the states at the Dirac energy.](img/magnetic-field_sketch_peierls.png#only-light)
+![Sketch: the Peierls phases of the six hops around one hexagon, the levels of a honeycomb ribbon in a field against the momentum along the ribbon, and the position of the states at the Dirac energy.](img/magnetic-field_sketch_peierls-dark.png#only-dark)
+
+In the left panel each arrow is one hop around a hexagon, with its phase in units of
+$2\pi p/q$, in the Landau gauge of this page. The six phases are different, and
+another gauge would give other numbers. Their sum is $-1$, meaning that an electron
+that goes around one cell counter-clockwise picks up $e^{-i2\pi p/q}$. This is the
+plaquette that the snippet above prints, and it is the only thing that the field
+fixes.
+
+The middle panel shows the levels of a ribbon of this model, 40 cells wide along
+$\mathbf a_1$ and periodic along $\mathbf a_2$, at a flux of $1/150$ per cell. The
+momentum along the ribbon is $\kappa_2$, in units of $\mathbf b_2$. Where the levels
+are flat they are the Landau levels, on the dashed lines
+$\mathrm{sgn}(n)\sqrt{|n|}\,E_1$ of the Dirac formula. Where they bend, the orbit
+touches a wall, and these states are drawn in orange. The right panel shows why. In
+the Landau gauge the momentum $\kappa_2$ places the orbit. The state at $E_D$ of the
+valley at $K_2$ sits at $q(K_2 - \kappa_2)/p$ cells from the first cell, which is the
+dashed line, and the other valley does the same from $K_2'$. So when $\kappa_2$ moves,
+the orbit moves across the ribbon, and at the end it meets a wall. In this model a
+wall also holds a state at $E_D$ of its own for $\kappa_2$ between the two valleys,
+the edge state of a zigzag edge.
+
+??? example "Code of this figure (docs/figures/magnetic-field_sketch_peierls/)"
+
+    ```python title="plot.py"
+    --8<-- "magnetic-field_sketch_peierls/plot.py"
+    ```
+
+We now do the same with the Wannier model of graphene.
 The magnetic cell is a torus by default: periodic, with the magnetic translations.
 A ribbon is the other choice, `geometry="ribbon"`, open along $\mathbf a_1$. Its width is
 `width` cells, and ten magnetic lengths if you do not give it. On a ribbon the momentum
@@ -195,7 +319,8 @@ mesh, while at a single k-point the two spectra differ by 1.4 eV.
 We now use the exact route. As a check, we switch off every potential and solve free
 electrons in the graphene box at $p/q = 1/10$, which is 7891 T. The levels must be
 $(2n+1)B_{ph} + (2\pi m/c)^2$ in Rydberg units, with $B_{ph} = 2\pi\, (p/q) / A$ the
-field in units of the cell area $A$. These are the Landau levels times the standing
+field in units of the cell area $A$. These are the Landau levels of the first section
+times the standing
 waves along the box of height $c$. We compute them with `calc.get_magnetic_bands()`:
 
 ```python
@@ -215,7 +340,8 @@ $3\times10^{-12}$ Ry of the formula and flat in k to $3\times10^{-12}$ Ry. At
 $p/q = 2/5$ each level holds two states, $p$ in general.
 
 Each Landau level is a band with a Chern number, and `chern=True` gives the Chern
-number of every isolated group of bands, from the overlaps on the closed mesh. On the
+number of every isolated group of bands, from the overlaps on the closed mesh, as in
+[the section on the Chern number of the page on topology](topology.md). On the
 free problem at $1/10$ each of the three lowest $m = 0$ levels has $C = +1$. With the
 whole Hamiltonian of graphene at one flux quantum per cell ($p/q = 1/1$, 78912 T,
 $12\times12$ mesh, 8 bands), the lowest four bands carry $+1$, $0$, $-3$ and $+6$, and
@@ -241,12 +367,34 @@ same named k-points moved by up to 0.291 Ry (4 eV), while the set of all levels 
 mesh moved by $10^{-12}$ Ry and the band energy by $2\times10^{-14}$ Ry. So compare
 the sorted levels over a closed mesh, a density of states, or a total energy, and never
 $\varepsilon_n(\mathbf k)$ at one $\mathbf k$. The $\kappa$ of `get_landau_levels` is
-there to sample the magnetic zone, not to name a point of it.
+there to sample the magnetic zone, not to name a point of it. The ribbon of the sketch
+shows the reason: a change of $\kappa_2$ moves the orbit, and a move of the origin does
+the same.
 
 ## The magnetizability of diamond
 
 How much does a field lower or raise the energy of an insulator? To second order the
-change is $-\frac{1}{2}\chi B^2$, with $\chi$ the orbital magnetizability. We follow Lu
+change is $-\frac{1}{2}\chi B^2$, with $\chi$ the orbital magnetizability. In diamond,
+as in most insulators without magnetic ions, the filled bands answer to the field with
+a current that opposes it, so $\chi$ is negative and the energy goes up. This is
+diamagnetism.
+
+![Sketch: the energy of a diamagnet and of a paramagnet against the field, with the three runs at minus one, zero and plus one flux quantum.](img/magnetic-field_sketch_chi.png#only-light)
+![Sketch: the energy of a diamagnet and of a paramagnet against the field, with the three runs at minus one, zero and plus one flux quantum.](img/magnetic-field_sketch_chi-dark.png#only-dark)
+
+The sketch shows the two signs. For a diamagnet the energy is a parabola that opens
+upward, and for a paramagnet it opens downward. The three points are the three runs
+that give the curvature of the parabola. The smallest field that fits in the cell is
+one flux quantum through it, so this is the step $\Delta B$. The points at
+$-\Delta B$ and at $+\Delta B$ must be at the same height, by time reversal.
+
+??? example "Code of this figure (docs/figures/magnetic-field_sketch_chi/)"
+
+    ```python title="plot.py"
+    --8<-- "magnetic-field_sketch_chi/plot.py"
+    ```
+
+We follow Lu
 et al.: three self-consistent runs at $-1$, $0$ and $+1$ flux quantum through the
 supercell, on the same magnetic box, and
 
@@ -309,39 +457,104 @@ so where the difference comes from is still open. At 10 T the expansion paramete
 Peierls, (orbital size$/\ell_B)^2$, is about $10^{-4}$, so this comparison does not
 measure the error of Peierls at laboratory fields.
 
+## What these levels leave out
+
+The levels of this page are those of one electron in the potential of the crystal.
+Three things are outside them. The first one is the spin. The Zeeman term splits each
+level by $g\mu_B B$, about 1.2 meV at 10 T for $g = 2$, and it is not in. The second
+one is the interaction between the electrons inside a level that is partly filled. It
+gives the fractional quantum Hall states and the splitting of the zero level of
+graphene at high fields, and no band calculation has them. The third one is disorder
+and temperature. They broaden the levels, and the Hall plateaus exist because disorder
+localizes most of the states of each level. Also the exchange-correlation potential is
+that of the density alone. A functional of the current is not in, and we did not
+measure what it would change.
+
 !!! note "Limits"
-    - The field is along $\mathbf a_3$ only. Put the direction you want along the third
-      lattice vector.
-    - The Zeeman term is not in: `zeeman=True` gives an error, on every route. Each
-      level holds one electron per spin.
-    - An option of one route given to the other gives an error, for example
-      `geometry` on the ultracell route or `nbnd` on the Peierls route. With `wannier=`
-      given, an option that `run_landau_levels` does not take gives an error too.
-    - A left-handed cell, with $(\mathbf a_1 \times \mathbf a_2) \cdot \mathbf a_3 < 0$,
-      gives an error. The field is along $\mathbf a_1 \times \mathbf a_2$, so you write
-      the cell right-handed, for example with $\mathbf a_1$ and $\mathbf a_2$ swapped.
-    - A spinor run (spin-orbit coupling, noncollinear magnetism), `nspin = 2`,
-      ultrasoft and PAW datasets, DFT+U, a spin spiral, a meta-GGA and `K_POINTS gamma`
-      give an error, in all three routes.
-    - The current-density functional is not in: the exchange-correlation potential
-      is that of the density alone. Forces and stress in the field are not computed.
-    - Peierls substitution keeps only the bands of the Wannier model, and its phase is
-      exact only for orbitals much smaller than $\ell_B$. The intra-cell term it drops
-      is not measured at laboratory fields (see "How the routes compare").
-    - The magnetic ultracell (`route="ultracell"`) gives an error on every case we ran,
-      because its basis is not localized for entangled bands. It takes only `flux`,
-      $q \le 100$, and needs `nbnd`, or `trials=` and `N=` for the projected basis.
-    - The plane-wave route grows with $q$. The memory of one k-point is estimated
-      before the run, and a run above the limit gives an error. Measured on one core
-      for graphene at 50 Ry: the SCF at $q = 6$ in 525 to 644 s and 1.9 to 2.2 GB (two
-      runs at different loads), at $q = 10$ in 1631 s and 2.9 GB. At $q = 30$
-      the estimate is 10 GB.
-    - The plane-wave box is a parallelepiped with its own Nyquist frequency, so it is
-      a slightly larger basis than the sphere of the same cutoff, and it splits the
-      $\Gamma$ doublet of graphene by $2\times10^{-3}$ Ry at 50 Ry. Compare energies on
-      the same box, as `get_magnetizability` does.
-    - Time reversal, $H(-B, -\mathbf k) = H(B, \mathbf k)^*$, is exact on the grid only
-      for a box with an odd number of points on every axis.
-    - The occupations are smearing or fixed. Tetrahedra give an error. With fixed
-      occupations the gap is checked over the whole mesh.
-    - A Peierls model from a Wannier set of one spin channel gives an error.
+    These are the limits that you meet first. The tables after this note have the
+    complete list and the numbers of our checks.
+
+    - **The field is along $\mathbf a_3$ only.** Put the direction you want along the
+      third lattice vector.
+    - **No Zeeman term.** `zeeman=True` gives an error, on every route. Each level
+      holds one electron per spin.
+    - **A scalar, norm-conserving, unpolarized run only.** A spinor run (spin-orbit
+      coupling, noncollinear magnetism), `nspin = 2`, ultrasoft and PAW datasets,
+      DFT+U, a spin spiral, a meta-GGA and `K_POINTS gamma` give an error, in all
+      three routes.
+    - **Peierls keeps only the bands of the Wannier model**, and its phase is exact
+      only for orbitals much smaller than $\ell_B$.
+    - **The plane-wave route grows with $q$**, so it is for very high fields. A run
+      above the memory limit gives an error.
+    - **The magnetic ultracell gives an error** on every case we ran.
+
+??? note "All the limits of a calculation in a field, as tables"
+
+    Each row is one combination, what the code does with it, and why or what to do.
+
+    **Every route**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A field that is not along $\mathbf a_3$ | Not in the code | The field is along $\mathbf a_3$ only. Put the direction you want along the third lattice vector. |
+    | The Zeeman term, `zeeman=True` | Error, on every route | Each level holds one electron per spin. |
+    | An option of one route given to the other, for example `geometry` on the ultracell route or `nbnd` on the Peierls route | Error | |
+    | With `wannier=` given, an option that `run_landau_levels` does not take | Error | |
+    | A left-handed cell, with $(\mathbf a_1 \times \mathbf a_2) \cdot \mathbf a_3 < 0$ | Error | The field is along $\mathbf a_1 \times \mathbf a_2$, so you write the cell right-handed, for example with $\mathbf a_1$ and $\mathbf a_2$ swapped. |
+    | A spinor run (spin-orbit coupling, noncollinear magnetism), `nspin = 2`, ultrasoft and PAW datasets, DFT+U, a spin spiral, a meta-GGA and `K_POINTS gamma` | Error, in all three routes | |
+    | The current-density functional | Not in the code | The exchange-correlation potential is that of the density alone. |
+    | Forces and stress in the field | Not computed | |
+    | Tetrahedra | Error | The occupations are smearing or fixed. With fixed occupations the gap is checked over the whole mesh. |
+
+    **Peierls substitution on Wannier functions**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | Bands outside the Wannier model | Not in the result | Peierls substitution keeps only the bands of the Wannier model. |
+    | Orbitals that are not much smaller than $\ell_B$ | Works, with an error that is not measured | The phase is exact only for orbitals much smaller than $\ell_B$. The intra-cell term it drops is not measured at laboratory fields (see "How the routes compare"). |
+    | A Peierls model from a Wannier set of one spin channel | Error | |
+
+    **Plane waves in the magnetic cell**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A large $q$ | Error above the memory limit | The plane-wave route grows with $q$. The memory of one k-point is estimated before the run, and a run above the limit gives an error. Measured on one core for graphene at 50 Ry: the SCF at $q = 6$ in 525 to 644 s and 1.9 to 2.2 GB (two runs at different loads), at $q = 10$ in 1631 s and 2.9 GB. At $q = 30$ the estimate is 10 GB. |
+    | Energies compared with a run on the plane-wave sphere | Do not compare | The plane-wave box is a parallelepiped with its own Nyquist frequency, so it is a slightly larger basis than the sphere of the same cutoff, and it splits the $\Gamma$ doublet of graphene by $2\times10^{-3}$ Ry at 50 Ry. Compare energies on the same box, as `get_magnetizability` does. |
+    | A box with an even number of points on an axis | Works | Time reversal, $H(-B, -\mathbf k) = H(B, \mathbf k)^*$, is exact on the grid only for a box with an odd number of points on every axis. |
+
+    **The magnetic ultracell**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `route="ultracell"` | Error on every case we ran | Its basis is not localized for entangled bands. |
+    | Its options | It takes only `flux`, $q \le 100$ | It needs `nbnd`, or `trials=` and `N=` for the projected basis. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | The first Landau level of graphene at 10 T, Peierls on the $p_z$ model | The Dirac formula at the velocity of the same model | Within 0.15 per cent. |
+    | The Hermiticity of the Peierls matrix | Zero | $3.9\times10^{-16}$ Ry, which is round-off. |
+    | The two valleys of a level, with the $p_z$ model | Each other | Degenerate to $10^{-12}$ eV. |
+    | The butterfly under $p/q \to (q-p)/q$, on a $6\times6$ mesh | Itself | $10^{-14}$ eV for the whole spectrum. At a single k-point the two spectra differ by 1.4 eV. |
+    | Free electrons at $p/q = 1/10$ on a $4\times4$ magnetic mesh with 12 bands | $(2n+1)B_{ph} + (2\pi m/c)^2$ | Every level within $3\times10^{-12}$ Ry, and flat in k to $3\times10^{-12}$ Ry. |
+    | The Chern numbers of the lowest four bands of graphene at $p/q = 1/1$ | Lu et al. | $+1$, $0$, $-3$ and $+6$, and $+3$ for the third and fourth together, which is their pattern. The same on a $24\times24$ mesh. |
+    | The density from the reduced set of k-points | The full mesh | $1.4\times10^{-12}$. |
+    | All the atoms of graphene moved by $\mathbf a_1/2$ at one flux quantum per cell | The same crystal before the move | The set of all levels over the mesh moves by $10^{-12}$ Ry and the band energy by $2\times10^{-14}$ Ry. The energies at the same named k-points move by up to 0.291 Ry. |
+    | The magnetizability of diamond, PBE | Lu et al., LDA | $-11.401$ against $-11.16\times10^{-6}$ cm³/mol per C₂, about 2 per cent. |
+    | $E(+) - E(-)$ of diamond at `conv_thr = 1e-8` | Zero, by time reversal | $1.631\times10^{-7}$ Ry, against $E(+) - E(0) = 6.2\times10^{-2}$ Ry. |
+    | $E(+) - E(-)$ of two-atom silicon at 12 Ry and `conv_thr = 1e-10` | Zero, by time reversal | $2.1\times10^{-5}$ Ry on the default $8\times8\times8$ box and $1.6\times10^{-12}$ Ry on a $9\times9\times9$ box. |
+    | The zero modes of the plane-wave route at 7900 to 13000 T | Peierls on the Wannier models | 0.20 to 0.22 eV lower, 8 per cent of $E_1$. Where this comes from is open. |
+
+## Things to try
+
+- **Halve the field.** Change `B=10.0` to `B=5.0` in `get_landau_levels`. The levels
+  of a Dirac cone go as $\sqrt{B}$. Does $E_1$ fall by $\sqrt 2$, and does the ratio
+  to the Dirac formula come closer to one?
+- **Double the flux of the free problem.** Change `flux=(1, 10)` to `flux=(1, 5)` in
+  `get_magnetic_bands`. Which of the printed levels, in units of $B_{ph}$, stay
+  where they are, and which ones move? What does this say about the motion along
+  the field?
+
+The notebook for this page is
+[63, Landau levels of graphene in a magnetic field](https://github.com/joselado/defuqumat/blob/master/notebooks/63_landau_levels.ipynb).
