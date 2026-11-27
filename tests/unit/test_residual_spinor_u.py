@@ -242,24 +242,41 @@ def _fixed_point(residual, calculation, mixed):
 @pytest.mark.parametrize("text", [NICKEL_SPIRAL_U, IRON_PAIR_U],
                          ids=["nickel-spiral", "iron-pair"])
 def test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u(text, _clear_compiled):
-    """``F(x*) = x*`` at the loop's converged state, and not with the real part.
+    """The residual's ``F`` and the loop's at the same point, and the control.
 
-    Measured in ``notes/incompat/residual-spinor-u.md``; the control, the old
-    real-part packing, read 2.3e-4 on the nickel spiral.
+    The loop's converged state is its last *output*, ``x* = F(x_in)``, so
+    ``accuracy_of(F(x*) - x*)`` is the loop's *next* accuracy and not its last:
+    2.51e-8 on the nickel spiral, where the loop stopped at 8.9e-10. So the
+    identity is one iteration of the loop itself from ``x*`` (every band at
+    ``ethr = 1e-13``), whose accuracy is the same quantity computed with the
+    loop's own code and packing: 2.5138374e-8 against the residual's
+    2.5138776e-8, 1.6e-5 apart (``notes/incompat/residual-spinor-u.md``). The
+    control, the old real-part packing, read 2.49e-4 there.
     """
     import dataclasses
+    import warnings
 
     system, pseudos, mixed = _mixed(text)
     assert mixed.converged
-    assert np.max(np.abs(np.asarray(mixed.ns).imag)) > 1e-3
+    assert np.max(np.abs(np.asarray(mixed.ns).imag)) > 1e-2
     calculation = Calculation(system, pseudos)
     residual = make_residual(calculation, system.nbnd, 1e-13)
     assert residual.ns_complex
-    assert _fixed_point(residual, calculation, mixed) < 10.0 * CONV_THR
+    fixed = _fixed_point(residual, calculation, mixed)
+    with warnings.catch_warnings():
+        # One iteration only, so the loop warns that it did not converge.
+        warnings.simplefilter("ignore")
+        one = run_scf(system, pseudos, calculation=Calculation(system, pseudos),
+                      conv_thr=1e-30, mixing_beta=0.3, max_iterations=1,
+                      diago_thr_init=1e-13, diago_full_acc=True,
+                      starting_density=mixed.density, starting_becsum=mixed.becsum,
+                      starting_ns=mixed.ns)
+    loop = float(one.history[0]["accuracy"])
+    assert fixed == pytest.approx(loop, rel=1e-3)
     old = dataclasses.replace(residual, ns_complex=False,
                               size=residual.size - int(np.prod(residual.ns_shape)))
     with pytest.warns(np.exceptions.ComplexWarning):
-        assert _fixed_point(old, calculation, mixed) > 1e3 * CONV_THR
+        assert _fixed_point(old, calculation, mixed) > 1e3 * loop
 
 
 @pytest.mark.regression

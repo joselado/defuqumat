@@ -259,11 +259,13 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     sphere does not fit.
 
     The Newton solver, `scf_solver='newton-krylov'`, works on a spiral and finds
-    the same state as mixing. It gives an error for a spiral with a Hubbard $U$,
-    because it keeps only the real part of the occupation matrix. It also gives
-    an error for a spiral with a meta-GGA and for a spiral under a magnetic field
-    or a constrained moment, because we have not checked these cases. Its
-    `"jvp": "sternheimer"` Jacobian gives an error on a spiral.
+    the same state as mixing. It also works on a norm-conserving spiral with a
+    Hubbard $U$, because it keeps the real and the imaginary part of the complex
+    occupation matrix, as the mixing loop does. It gives an error for a spiral
+    with a Hubbard $U$ on an ultrasoft or PAW dataset, for a spiral with a
+    meta-GGA and for a spiral under a magnetic field or a constrained moment,
+    because we have not checked these cases. Its `"jvp": "sternheimer"` Jacobian
+    gives an error on a spiral.
 
     A spiral with a meta-GGA works on a norm-conserving dataset with
     `noncollinear_gga = 'kubler'`, and each spinor component gives its kinetic
