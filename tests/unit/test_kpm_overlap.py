@@ -20,12 +20,14 @@ import pytest
 
 import defuqumat  # noqa: F401
 from defuqumat import Calculator
-from defuqumat.kpm.overlap import apply_power, overlap_powers, raised_vectors, symmetrized
+from defuqumat.kpm.overlap import (
+    apply_power, half_inverse_vectors, overlap_powers, symmetrized,
+)
 from defuqumat.workflows.nscf import fixed_density_hamiltonians
 
 pytestmark = pytest.mark.unit
 
-SETUP_KERNELS = ("_overlap_setup", "_fold", "_raised")
+SETUP_KERNELS = ("_overlap_setup", "_fold", "_half_inverse_block")
 DATASETS = {"ultrasoft": "Si.pz-n-rrkjus_psl.0.1.UPF", "paw": "Si.pz-n-kjpaw_psl.0.1.UPF"}
 
 
@@ -82,18 +84,26 @@ def test_the_folded_apply_is_the_unfolded_one(kind):
 
 
 @pytest.mark.parametrize("kind", ["ultrasoft", "paw"])
-def test_raised_vectors_reuse_the_stored_factor(kind):
-    """``S^(1/2) v`` from the wrapped ``U`` and ``(1 + W)^-1 - 1`` against a fresh QR at ``p = 1/2``."""
+def test_the_start_vectors_take_the_stored_half_inverse(kind):
+    """``S^(-1/2) v`` from the wrapped ``U`` and ``W`` against a fresh QR at ``p = -1/2``, whole axis and one k at a time.
+
+    The PDOS starts from ``S^(-1/2) chi`` (P204); until then this was ``S^(1/2) v``
+    (the deleted ``raised_vectors``), the wrong power, which the moments of
+    ``test_kpm_augmented.py`` against the dense projections catch.
+    """
     _, _, hamiltonians = _silicon(kind)
     wrapped = symmetrized(hamiltonians)[0]
     mask = np.asarray(wrapped.mask)
     vectors = jnp.stack([_random_block(mask[ik], 3, 10 + ik) for ik in range(mask.shape[0])])
-    raised = np.asarray(raised_vectors(wrapped, vectors))
-    basis, shifted = overlap_powers(hamiltonians[0], 0.5)
+    lowered = np.asarray(half_inverse_vectors(wrapped, vectors))
+    chunked = np.asarray(half_inverse_vectors(wrapped, vectors, k_batch=1))
+    np.testing.assert_allclose(chunked, lowered, rtol=0, atol=1e-13 * np.abs(lowered).max())
+    basis, shifted = overlap_powers(hamiltonians[0], -0.5)
     for ik in range(mask.shape[0]):
         reference = np.asarray(apply_power(basis[ik], shifted[ik], vectors[ik], mask[ik]))
-        np.testing.assert_allclose(raised[ik], reference, rtol=0,
+        np.testing.assert_allclose(lowered[ik], reference, rtol=0,
                                    atol=1e-12 * np.abs(reference).max())
+        assert np.abs(lowered[ik] - np.asarray(vectors[ik])).max() > 1e-3 * np.abs(reference).max()
 
 
 @contextlib.contextmanager
@@ -119,7 +129,7 @@ def _setup_compiles():
 
 
 def test_a_second_setup_compiles_nothing():
-    """The QR, the fold and the raise are module-level jits: a new potential reuses them.
+    """The QR, the fold and the start's ``S^(-1/2)`` are module-level jits: a new potential reuses them.
 
     The first call is counted too, so that a logger that saw nothing cannot pass.
     """
@@ -129,12 +139,12 @@ def test_a_second_setup_compiles_nothing():
     mask = np.asarray(hamiltonians[0].mask)
     vectors = jnp.stack([_random_block(mask[ik], 3, ik) for ik in range(mask.shape[0])])
     with _setup_compiles() as first:
-        raised_vectors(symmetrized(hamiltonians)[0], vectors)
+        half_inverse_vectors(symmetrized(hamiltonians)[0], vectors)
     assert set(first) == set(SETUP_KERNELS), first
     shifted = tuple(eqx.tree_at(lambda h: h.potential, h, h.potential + 0.01)
                     for h in hamiltonians)
     with _setup_compiles() as second:
-        raised_vectors(symmetrized(shifted)[0], vectors + 1.0)
+        half_inverse_vectors(symmetrized(shifted)[0], vectors + 1.0)
     assert not second, second
 
 

@@ -4,15 +4,20 @@ These are traces of rank ``r``, ``sum_k w_k sum_a <v_a(k)|delta(E - H_k)|v_a(k)>
 with one recursion per start vector and no random vectors, so they carry no
 statistical error; what remains is the kernel's broadening.
 
-* **The projected DOS.** The start vectors are the atomic orbitals of
+* **The projected DOS.** The start vectors come from the atomic orbitals of
   ``projwfc``, Loewdin-orthonormalised (:func:`~defuqumat.projwfc.projections.atomic_orbitals`),
   so ``<phi_a|delta(E - H)|phi_a> = sum_n |<phi_a|psi_n>|^2 delta(E - e_n)`` is
   exactly what ``run_pdos`` integrates, with every state of the basis in it, the
   empty ones up to the cutoff included. On an ultrasoft or PAW run the states
-  solve ``H x = e S x`` and the trace is ``sum_n |<phi_a|S|x_n>|^2 T_n(e_n')``: it
-  runs on ``S^(-1/2) H S^(-1/2)`` with ``S^(1/2) phi_a`` as start vectors
-  (:func:`~defuqumat.kpm.overlap.raised_vectors`), since
-  ``<phi|S|x> = <S^(1/2) phi|S^(1/2) x>``. A single orbital's trace is not
+  solve ``H x = e S x``, ``atomic_orbitals`` returns ``chi = S phi`` (QE's
+  ``wfcU``) and ``projwfc``'s weight is ``|<chi|x_n>|^2 = |<phi|S|x_n>|^2``. The
+  trace runs on ``S^(-1/2) H S^(-1/2)``, whose eigenvectors are ``S^(1/2) x``,
+  with ``S^(-1/2) chi = S^(1/2) phi`` as start vectors
+  (:func:`~defuqumat.kpm.overlap.half_inverse_vectors`), since
+  ``<chi|x> = <S^(-1/2) chi|S^(1/2) x>``; ``mu_0`` of a Loewdin orbital is then
+  ``<phi|S|phi> = 1`` at every k-point. (Until P204 the start was
+  ``S^(1/2) chi = S^(3/2) phi``, the weight ``|<chi|S|x>|^2``, 6 to 10 per cent
+  low on silicon.) A single orbital's trace is not
   invariant under the point group (the orbitals of a shell rotate into each
   other, and atoms into their images), so on a symmetry-reduced wedge the trace
   runs on the whole Monkhorst-Pack grid of the run instead.
@@ -215,10 +220,11 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
     if not channels:
         raise ValueError("none of the pseudopotentials carries an atomic orbital to project on")
     orbitals = jnp.swapaxes(atomic_orbitals(calculation, projectors), 1, 2)  # (nk, r, ndim)
-    # an augmented run's projection <phi|S|x> is <S^(1/2) phi|x^> on S^(-1/2) H S^(-1/2)
-    from defuqumat.kpm.overlap import raised_vectors
+    # the orbitals are chi = S phi, and an augmented run's projection <chi|x> is
+    # <S^(-1/2) chi|x^> with x^ = S^(1/2) x the eigenvector of S^(-1/2) H S^(-1/2)
+    from defuqumat.kpm.overlap import half_inverse_vectors
 
-    orbitals = raised_vectors(hamiltonians[0], orbitals, k_batch=batch)
+    orbitals = half_inverse_vectors(hamiltonians[0], orbitals, k_batch=batch)
     weights = np.asarray(calculation.system.kpoints.weights)
     moments = _given_moments(hamiltonians, orbitals, centre, half, n_moments, weights, batch)
     energies = np.arange(emin, emax + 0.5 * delta_e, delta_e)
