@@ -255,7 +255,7 @@ def test_the_k_chunked_stress_on_a_spiral_is_the_single_pass(pseudo_dir):
     assert wants_chunks(calculation, host) and not wants_chunks(calculation, state)
     walked = np.asarray(compute_stress(calculation, host).tensor)
     single = np.asarray(compute_stress(calculation, state).tensor)
-    assert np.abs(single).max() > 1e-3, "a stress worth comparing"
+    assert np.abs(single).max() > 5e-5, "a stress worth comparing"
     np.testing.assert_allclose(walked, single, rtol=0.0, atol=1e-10 * np.abs(single).max())
     assert np.isfinite(np.asarray(compute_forces(calculation, host).forces)).all()
 

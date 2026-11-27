@@ -199,7 +199,7 @@ def test_only_the_force_and_stress_walk_a_spiral():
 _SPIRAL_DOORS = {
     "real-time": ("defuqumat.realtime.propagate", "require_a_realtime_regime", {}),
     "Sternheimer": ("defuqumat.response.sternheimer", "require_a_sternheimer_regime",
-                    {"metals": True}),
+                    {"metals": True, "noncollinear": True}),
     "conductivity": ("defuqumat.response.conductivity", "require_a_conductivity_regime", {}),
     "quantum metric": ("defuqumat.response.geometry", "_require_a_regime", {}),
     "velocity sums": ("defuqumat.response.photocurrent", "require_a_velocity_sum_regime", {}),
