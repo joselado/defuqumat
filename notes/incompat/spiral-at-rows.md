@@ -154,19 +154,32 @@ guards), `test_the_force_with_lelfield_on_a_streamed_spiral_is_refused_by_name`.
 `tests/unit/test_spinor_refusals.py` the old refusal test is now
 `test_the_k_chunked_stress_on_a_spiral_is_the_single_pass` (one SCF iteration of the
 one-atom hydrogen chain, whose force is zero by translation: the walked stress against
-the single pass to 1e-10 of its largest entry, and the walked force runs). FAST_RESULT
+the single pass to 1e-10 of its largest entry, and the walked force runs). The subset
+tables, the Hamiltonian, `S`, `becsum`, the density, the strained `|k+G|^2` and the
+rebuilt `wfcU` agree **bit for bit** on this CPU (`assert_same`). FAST_RESULT
 
-Slow, written and not run: SLOW_TEST
+Slow, written and not run:
+`tests/regression/test_spiral_walk.py::test_the_walked_force_and_stress_of_an_ultrasoft_spiral_with_u_are_the_single_pass`
+(the ultrasoft + U chain, the walk at chunks of 1, 2 and 3 against the single pass to
+1e-13 and 1e-14, and the `up-for-down` control must miss by more than 1e-3; about two
+and a half minutes);
+`tests/unit/test_parallel.py::test_pooled_spiral_forces_and_stress_reproduce_one_process`
+(two pools on the H + U chain against one process, and the pooled `up-for-down`
+control).
 
 **Trap check** (`.claude/skills/trap-check/traps.md`):
 
 - *A method that could not have returned a surprise.* Chunks of one row cannot see the
   order of the basis rows; the identity is also taken at 2 and 3, and the interleaved
-  control shows that those chunks fail where one-row chunks pass.
+  control shows that those chunks fail where one-row chunks pass. The same holds for
+  `kcrystal-reversed`.
 - *A check whose null result cannot be told from a pass.* Each control breaks the
-  identity by many orders of magnitude (table above).
+  identity by eleven to sixteen orders of magnitude (table above). One planned
+  control, `wfcU-reversed`, was a null, and it was a null by construction: the walk
+  rebuilds `wfcU` on the chunk and never reads the slice. It was replaced by
+  `kpoints-up-for-down`, which breaks the rebuild, and the slice went to a fast test.
 - *A quantity symmetry forces to zero is a residue.* Two-atom cells with the smallest
-  force component printed (1.9e-3 to 2.9e-2) and a nonzero `sigma_xz`; the one-atom
+  force component printed (1.8e-3 to 2.9e-2) and a nonzero `sigma_xz`; the one-atom
   hydrogen chain of the fast test carries only the stress, and says so.
 - *Index order in a transposed pair reads as a sign.* The `swap` control.
 - *`np.asarray` on anything differentiated.* The new host arrays are the row indices,
@@ -174,3 +187,15 @@ Slow, written and not run: SLOW_TEST
 - *A wedge sum completes only for a linear quantity.* Not touched: the walk evaluates
   the global terms at the whole sums (all-reduced under pools) and only pulls their
   gradient back per chunk, as before.
+
+**User guide.** `docs/guide/spirals.md` and `docs/guide/forces.md`, Limits: the forces
+and the stress of a spiral work from a host store and with pools. `docs/guide/electric-field.md`,
+Limits: the `lelfield` force of a spiral from a streamed store gives an error.
+`docs/guide/performance.md` already said that the forces and the stress run with pools
+"also for a spin spiral"; that was not true before this change and is now.
+
+**For the integrator** (files this branch does not edit): `.claude/rules/scope.md`
+names "the `at_rows` walk" among the spiral refusals; `PLAN.md` P193 lists "the
+k-chunked (`at_rows`) force walk on a spiral" as still refused; `notes/INCOMPATIBILITIES.md`
+lists it in the spiral force entry and lists `at_rows` among the internal API that
+refuses a spiral.
