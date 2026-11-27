@@ -266,7 +266,9 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     ones. On `nii-chain-spiral.in` with $U$ = 4 eV, the Newton solver from the
     atomic start finds a state 7.3 mRy lower than the one of mixing, with a
     smaller moment. Started from the state of mixing, it stays there to 7e-9 Ry.
-    So if you run both, compare their energies. It gives an error for a spiral
+    Both states stay when the mixing loop continues from them to
+    `conv_thr = 1e-11`, so both are self-consistent. So if you run both
+    solvers, compare their energies. It gives an error for a spiral
     with a Hubbard $U$ on an ultrasoft or PAW dataset, for a spiral with a
     meta-GGA and for a spiral under a magnetic field or a constrained moment,
     because we have not checked these cases. Its `"jvp": "sternheimer"` Jacobian

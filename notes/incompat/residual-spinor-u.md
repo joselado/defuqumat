@@ -98,7 +98,7 @@ it drops is the `m_y` half of the off-diagonal blocks (not analysed further).
   (857 s), max abs(Im ns) 0.180, so there was no fixed point to test the map at (one loop iteration
   from its last state, `loopone-chain.log`, read 1.553e-4, which says only that the state is not
   converged). The step was stopped by the harness's 900 s limit before the residual's `F` was
-  evaluated. Not pursued further, and not sent to Triton: whether the loop is in a limit cycle or only
+  evaluated. Not pursued further: whether the loop is in a limit cycle or only
   slow was not looked at, and a different norm-conserving cell whose loop converges is the next step.
 
 Two more paths the old blanket guard covered and that were not measured are refused where they are
@@ -162,8 +162,19 @@ moment 0.903 mu_B) and one 7.3 mRy lower (E -351.99294 Ry, 0.793 mu_B, `ns` apar
 from the atomic start with six Kerker warm-up steps finds. Newton started at the loop's solution stays
 there, and the loop accepts Newton's in one iteration. Which one the solver finds is a property of the
 start and of the warm-up, as on bcc iron (`_solve_residual_body`'s docstring), and not of the packing.
-The second solution was not converged tighter than 1e-9 (its state was not saved, and its run is the
-959 s one), so only the loop's single-iteration acceptance stands for it being a root.
+
+**The second solution, on a second machine and to 1e-11** (D22, CPU, 12 GB scope, cores 0-11, the branch at
+460153c3, logs in `residual-spinor-u-harness/d22/`, the reading fixed before the logs were opened: Newton
+near -351.9929 and the loop holding it to 1e-11 means a root). The loop from the atoms took 65 iterations
+there (29 here) to the same state, E = -351.9855993686 Ry, and the residual's `F` at its output read
+1.09e-8 against the control's 2.51e-4. Newton from the atoms converged on its own (`solver.accuracy`
+1.12e-10, 9 outer steps, but **960** evaluations of `F` and 472 JVPs, 2496 s, against 145 and 64 here) to
+the same second solution: dE = -7.343e-3 Ry, d int abs(m) = -0.1049, max abs(d ns) 0.2015, one loop
+iteration after the hand-off. The mixing loop continued from that state to `conv_thr = 1e-11`
+(`mixtightnewton-spiral.log`): 23 iterations to 7.4e-12, **E = -351.9929420931 Ry**, 6.5e-9 Ry from
+Newton's state, max abs(d ns) 9.3e-7, d int abs(m) 5.4e-6. So the second solution is a root of the loop's
+map to 1e-11, as the loop's own is (-351.9855993192 Ry at 6.2e-12 here), 7.343e-3 Ry apart, and Newton
+from the atoms finds it on both machines.
 
 **Traps, read against the diff.** "A check whose null result cannot be told from a pass": the iron pair
 with its moment along x, as committed, has a real `ns` (no `m_y`, no coupling), so the old packing would
@@ -197,9 +208,8 @@ changed in `test_residual_fields.py` (the noncollinear U without a field builds 
 `atomic` penalty it refuses) and `test_residual_spiral.py` (the ultrasoft spiral with a U refuses). The
 fast runs and their counts are at the end of this record.
 
-**Not verified here.** The second solution of the spiral converged beyond 1e-9 (the optional Triton task
-`residual-spinor-u-harness/triton.sbatch` does it: Newton from the atoms with its state kept, then the
-loop continued from it to 1e-11); whether `pw.x` finds either solution; a norm-conserving non-spiral cell,
+**Not verified here.** Whether `pw.x` finds either solution of the spiral, and which is the lower one
+there; why Newton from the atoms took 960 evaluations of `F` on D22 and 145 here; a norm-conserving non-spiral cell,
 an ultrasoft spiral, PAW, spin-orbit coupling switched on, pools and `jvp = 'autodiff'` with a spinor U
 (all refused); the loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state
 (above). Timings are single samples with the first call included, on a workstation shared with other
