@@ -1,0 +1,4 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a340fcceaab1caa78/defuqumat/__init__.py
+[h2+U] scf 5.5 s, E = -1.8829805218, memory_mode = memory, k_batch = 1, nk = 4, hubbard = True, ultrasoft = False, paw = False
+[h2+U] whole route 2.4 s; |F|max = 2.042e-02, min |F_i| = 1.019e-02, |sigma|max = 2.563e-04, |sigma_xz| = 6.507e-05
+[h2+U] walked k_batch = 1: force - whole 1.328e-03, stress - whole 4.879e-18 (3.3 s)

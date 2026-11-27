@@ -15,7 +15,10 @@ same state as a host store, through ``chunked_gradient`` at chunks of 1, 2 and
 ``up-for-down`` (the up rows for both components), ``swap`` (the down rows
 for the up component and the reverse), ``interleaved`` (rows paired as
 ``r0, nk+r0, r1, nk+r1``, which one-row chunks cannot tell from the right
-order), ``wfcU-reversed`` (``wfcU`` taken at the state rows in reverse).
+order), ``wfcU-reversed`` (``wfcU`` taken at the state rows in reverse, a
+null by construction: the walk rebuilds ``wfcU`` on the chunk),
+``kpoints-up-for-down`` (only ``basis_kpoints`` paired wrongly, which is where
+the chunk's rebuilt ``wfcU`` takes its ``k + G``).
 """
 
 import json
@@ -94,9 +97,20 @@ def control(kind):
 
     def at_rows(self, rows):
         if kind == "wfcU-reversed":
+            # A null by construction for the force and the stress: the walk's
+            # at_positions and at_strain rebuild wfcU on the chunk.
             moved = original_at_rows(self, rows)
             if moved.hubbard is not None:
                 moved.wfcU = self.wfcU[np.asarray(rows)[::-1]]
+            return moved
+        if kind == "kpoints-up-for-down":
+            # Only basis_kpoints paired wrongly: the k + G at which the chunk
+            # rebuilds wfcU in at_positions (its projector core, spheres and
+            # |k+G|^2 stay right), so this breaks the Hubbard force alone.
+            moved = original_at_rows(self, rows)
+            rows = np.asarray(rows)
+            moved.basis_kpoints = driver._kpoints_rows(self.basis_kpoints,
+                                                       np.concatenate([rows, rows]))
             return moved
         # Only the call inside ``at_rows`` sees the wrong pairing; the
         # sub-calculation's own ``basis_rows`` (``projectors_at``) is restored.
@@ -154,8 +168,15 @@ def main():
                                          k_batch=batch)[1]) / volume
         df, ds = np.abs(f - whole_f).max(), np.abs(s - whole_s).max()
         out[f"k_batch={batch}"] = (float(df), float(ds))
+        import resource
         print(f"[{name}] walked k_batch = {batch}: force - whole {df:.3e}, "
-              f"stress - whole {ds:.3e} ({time.time() - t0:.1f} s)", flush=True)
+              f"stress - whole {ds:.3e} ({time.time() - t0:.1f} s, peak RSS so far "
+              f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB)",
+              flush=True)
+        # Each chunk size compiles its own passes; the PAW + U cell went past
+        # the 4 GB cap at the third size holding all of them.
+        import jax
+        jax.clear_caches()
     if kind is None:
         # The public doors, at the calculation's own chunk.
         forces = compute_forces(calculation, host)

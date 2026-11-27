@@ -1,0 +1,7 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a340fcceaab1caa78/defuqumat/__init__.py
+[us] scf 9.3 s, E = -62.9755562800, memory_mode = memory, k_batch = 1, nk = 4, hubbard = False, ultrasoft = True, paw = False
+[us] whole route 15.2 s; |F|max = 7.539e-02, min |F_i| = 2.512e-02, |sigma|max = 1.167e-03, |sigma_xz| = 1.569e-04
+[us] walked k_batch = 1: force - whole 8.710e+00, stress - whole 1.344e-02 (14.3 s)
+[us] walked k_batch = 2: force - whole 8.710e+00, stress - whole 1.344e-02 (15.0 s)
+[us] peak RSS 1831 MB
+{"cell": "us", "control": "swap", "whole_force": [[0.0753946873963861, 0.034558771053284844, 0.03017914334298094], [-0.05433273618129276, -0.02511606644870618, -0.02769649699551519]], "whole_stress": [[-0.0011669613432412978, -0.0001724844012388597, -0.00015688994097480487], [-0.0001724844012392274, -0.0006113587673867268, -6.745215149105373e-05], [-0.00015688994097454108, -6.745215149090962e-05, -0.001100540169954813]], "k_batch=1": [8.709902470781737, 0.013436163821243694], "k_batch=2": [8.709902470781739, 0.013436163821243715]}
