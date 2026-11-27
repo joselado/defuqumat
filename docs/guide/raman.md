@@ -1,16 +1,129 @@
 # Raman and infrared spectra
 
-In this page we compute the vibrational spectra of a crystal at $\Gamma$, the
-lines that a Raman spectrometer and an infrared spectrometer record. We start
-with the Raman tensor of each atom, then we project it on the phonon modes to get
-the activity of each line, and finally we add the long-range electric field of a
-polar crystal, which splits its optical mode into a transverse and a longitudinal
-one.
+Which vibrations of a crystal does light see? In this page we first see why a
+mode scatters light only if it changes the polarizability, and why it absorbs
+infrared light only if it carries a dipole, with the molecule CO$_2$ as the
+simplest case. Then we compute the vibrational spectra of AlAs and of silicon at
+$\Gamma$, the lines that a Raman spectrometer and an infrared spectrometer
+record. We start with the Raman tensor of each atom, then we project it on the
+phonon modes to get the activity of each line, and finally we add the long-range
+electric field of a polar crystal, which splits its optical mode into a
+transverse and a longitudinal one.
+
+| | In short |
+|---|---|
+| **What we compute** | The Raman tensor $\partial\varepsilon_{ij}/\partial\tau_{a,k}$ of each atom, the Raman and infrared activity of each mode at $\Gamma$, the frequencies $\omega_{\rm TO}$ and $\omega_{\rm LO}$, and the static dielectric constant $\varepsilon^0$ |
+| **What measures it** | A Raman spectrometer gives the lines of the modes that change the polarizability. Infrared absorption and reflectivity give the modes that carry a dipole, with $\omega_{\rm TO}$ and $\omega_{\rm LO}$. A capacitance gives $\varepsilon^0$. |
+| **Where it appears** | Silicon and diamond (one Raman line), graphene and MoS$_2$ (lines that count the layers), NaCl (infrared only), GaAs and AlAs (both, with an LO-TO splitting) |
+| **The calls** | `calc.get_raman_tensors()`, `calc.get_vibrational_spectrum()`, and its keyword `loto_direction` |
+
+## Why a vibration scatters light
+
+Let us take the simplest case, a molecule in the electric field of a laser,
+$\mathcal E\cos\omega_L t$. The laser frequency is far above the frequencies of
+the vibrations and below the electronic excitations. So the electrons follow the
+field at every instant, and the molecule gets a dipole
+$p = \alpha\,\mathcal E\cos\omega_L t$, where $\alpha$ is its polarizability.
+This dipole radiates at $\omega_L$, which is the elastic scattering of light.
+
+Now the molecule vibrates. Its coordinate is $Q = Q_0\cos\omega t$, and the
+polarizability depends on $Q$:
+
+$$
+\alpha(Q) = \alpha_0 + \frac{\partial\alpha}{\partial Q}\,Q + \dots ,
+\qquad
+p = \alpha_0\,\mathcal E\cos\omega_L t
+  + \tfrac12\,\frac{\partial\alpha}{\partial Q}\,Q_0\,\mathcal E\,
+    \big[\cos(\omega_L - \omega)t + \cos(\omega_L + \omega)t\big] ,
+$$
+
+meaning that the dipole also radiates at $\omega_L - \omega$ and at
+$\omega_L + \omega$. These two weak lines beside the laser line are the Raman
+effect, and their distance from the laser line is the frequency of the
+vibration. Their strength is set by $\partial\alpha/\partial Q$. So a mode
+scatters light only if it changes the polarizability at first order.
+
+![Sketch: the Raman process as two photons and a virtual level, the spectrum with its Stokes and anti-Stokes lines, and the polarizability of an active and of a silent mode.](img/raman_sketch_process.png#only-light)
+![Sketch: the Raman process as two photons and a virtual level, the spectrum with its Stokes and anti-Stokes lines, and the polarizability of an active and of a silent mode.](img/raman_sketch_process-dark.png#only-dark)
+
+The left panel shows the same process with photons. A photon of the laser takes
+the system to a virtual level, which is below the electronic excitations, and a
+second photon leaves. If one phonon is left behind, the photon that leaves has
+$\omega_L - \omega$, and this is the Stokes line. If one phonon is taken away, it
+has $\omega_L + \omega$, the anti-Stokes line. The middle panel is the spectrum.
+The anti-Stokes line needs a phonon that is already there, so it is weaker by
+the factor $e^{-\hbar\omega/k_BT}$. The right panel shows the rule. A mode whose
+$\alpha(Q)$ has a slope at $Q = 0$ makes $\alpha$ oscillate at $\omega$, and it
+gives a line. A mode whose $\alpha(Q)$ is even in $Q$ has no slope. It makes
+$\alpha$ oscillate at $2\omega$ only, and it has no line at $\omega$.
+
+??? example "Code of this figure (docs/figures/raman_sketch_process/)"
+
+    ```python title="plot.py"
+    --8<-- "raman_sketch_process/plot.py"
+    ```
+
+## Three vibrations of one molecule
+
+Infrared light works in another way. Its frequency is the one of the vibration,
+and its field pushes directly on the charges of the atoms. So a mode absorbs
+infrared light only if it carries a dipole. The molecule CO$_2$ shows both
+rules. It is a line, O=C=O, with the carbon atom in the middle, and the middle
+is an inversion centre.
+
+![Sketch: the symmetric stretch, the asymmetric stretch and the bend of CO2, with the dipole and the polarizability of each one.](img/raman_sketch_co2.png#only-light)
+![Sketch: the symmetric stretch, the asymmetric stretch and the bend of CO2, with the dipole and the polarizability of each one.](img/raman_sketch_co2-dark.png#only-dark)
+
+In the symmetric stretch the two oxygen atoms move apart and come back, and the
+carbon atom stays. The molecule looks the same from both ends at every instant,
+so it has no dipole, and infrared light does not see this mode. The molecule is
+more polarizable when it is longer and less when it is shorter, so $\alpha(Q)$
+has a slope and the mode is Raman active. In the asymmetric stretch the carbon
+atom moves against the two oxygen atoms. Now there is a dipole along the line,
+and the mode absorbs infrared light, at about 2350 cm$^{-1}$. The
+displacements $Q$ and $-Q$ are mirror images of each other, so $\alpha(Q)$ is
+even and the mode is Raman silent. The bend is like the asymmetric stretch,
+with a dipole across the line, and it absorbs at about 670 cm$^{-1}$.
+
+??? example "Code of this figure (docs/figures/raman_sketch_co2/)"
+
+    ```python title="plot.py"
+    --8<-- "raman_sketch_co2/plot.py"
+    ```
+
+This is a general rule. In a molecule or a crystal with an inversion centre, a
+mode is even or odd under the inversion. An even mode can be Raman active and
+has no dipole. An odd mode can have a dipole and is Raman silent. Without an
+inversion centre one mode can be seen in both ways.
+
+## Where these lines appear
+
+- **Silicon.** The optical mode at $\Gamma$ is even under the inversion that
+  swaps the two atoms. It gives one Raman line at 520 cm$^{-1}$ and no infrared
+  absorption. Raman spectrometers are calibrated on this line.
+- **Diamond and graphene.** Diamond has the same structure, and its line is at
+  about 1332 cm$^{-1}$. Graphene has a line at about 1580 cm$^{-1}$, the
+  stretching of its bonds. A second line near 2700 cm$^{-1}$ involves two
+  phonons, and its shape changes with the number of layers, which is how one
+  layer is told from two.
+- **Rocksalt crystals.** In NaCl every atom sits on an inversion centre, so the
+  optical mode is odd. It absorbs infrared light strongly, with
+  $\omega_{\rm TO}$ at about 164 cm$^{-1}$ and $\omega_{\rm LO}$ at about
+  264 cm$^{-1}$, and it has no Raman line at first order.
+- **Polar semiconductors.** GaAs and AlAs have no inversion centre, so the same
+  optical mode is seen in both ways. In GaAs Raman scattering finds the
+  transverse mode at about 269 cm$^{-1}$ and the longitudinal one at about
+  292 cm$^{-1}$.
+- **Layered MoS$_2$.** Its two strongest Raman lines are about 25 cm$^{-1}$
+  apart in the bulk. Their distance changes with the number of layers, so it is
+  used to count them.
 
 ## The Raman tensor
 
 What changes in a crystal when an atom moves? The electrons follow the atom, so
-the dielectric tensor changes. The Raman tensor of an atom is this change:
+the dielectric tensor changes. The dielectric tensor is the polarizability of
+the crystal, so this is the slope of the first section. The Raman tensor of an
+atom is this change:
 
 $$
 \frac{\partial \varepsilon_{ij}}{\partial \tau_{a,k}} ,
@@ -26,9 +139,18 @@ zincblende AlAs, and we compute it with `calc.get_raman_tensors()`:
 ```python
 import numpy as np
 from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
 
-alas = Calculator.from_file("docs/figures/raman_spectrum/alas.in",
-                            pseudo_dir="tests/data/pseudo")
+bohr = 0.529177210903          # angstrom
+a = 10.575 * bohr              # the lattice constant of AlAs
+
+alas = Calculator.from_keywords(
+    lattice="fcc", a=a, coordinates="angstrom",
+    atoms=[("Al", (0, 0, 0)), ("As", (0.25 * a, 0.25 * a, 0.25 * a))],
+    pseudos={"Al": "Al.pz-vbc.UPF", "As": "As.pz-bhs.UPF"},
+    masses={"Al": 26.98, "As": 74.92}, pseudo_dir="tests/data/pseudo",
+    ecut=10.0 * RY_TO_EV, kmesh=(4, 4, 4),
+    qe={"electrons": {"conv_thr": 1e-12, "mixing_beta": 0.7}})
 raman = alas.get_raman_tensors()
 print(raman.raman.shape)                  # (atom, direction of the move, i, j)
 print(f"Al moved along x, eps_yz: {raman.raman[0, 0, 1, 2]:+.6f} 1/bohr")
@@ -39,11 +161,18 @@ print(f"sum over the atoms: {raman.sum_rule_relative:.1e} of the largest entry")
 
 ```
 (2, 3, 3, 3)
-Al moved along x, eps_yz: -3.137192 1/bohr
-As moved along x, eps_yz: +3.138084 1/bohr
-Al moved along x, eps_xx: -7.8e-16 1/bohr
+Al moved along x, eps_yz: -3.137194 1/bohr
+As moved along x, eps_yz: +3.138085 1/bohr
+Al moved along x, eps_xx: -1.2e-16 1/bohr
 sum over the atoms: 2.8e-04 of the largest entry
 ```
+
+The keywords are in angstrom and eV, so we convert the 10.575 bohr and the
+cutoff of 10 Ry. With `coordinates="angstrom"` the positions are Cartesian, and
+As is at $(1/4, 1/4, 1/4)\,a$. The sign of a Raman tensor depends on this
+choice, because the mirror image of the cell has As at $(-1/4, 1/4, 1/4)\,a$.
+`masses` gives the mass of each species in amu. If you do not give it, the code
+uses the standard atomic weights.
 
 `raman.raman` has one $3\times3$ tensor for each atom and each direction of the
 move, in inverse bohr, and `raman.epsilon` is the dielectric tensor it was taken
@@ -71,7 +200,8 @@ p^{\nu}_i = \sum_{a,k} Z^{*}_{a,ik}\, z^{\nu}_{a,k} .
 $$
 
 $R^\nu$ is the Raman tensor of the mode, with $\chi = (\varepsilon - 1)/4\pi$,
-and $p^\nu$ is its dipole. For a powder only two invariants of $R^\nu$ survive
+and $p^\nu$ is its dipole. These are $\partial\alpha/\partial Q$ and the dipole
+of the two rules above. For a powder only two invariants of $R^\nu$ survive
 the average over orientations, the trace $\alpha = \mathrm{tr}\,R^\nu/3$ and the
 anisotropy $\beta^2$, and the Raman activity and the depolarization ratio are
 
@@ -94,39 +224,46 @@ print(spectrum.table())
 
 ```
 # mode   [cm-1]    [THz]      IR          Raman   depol.fact
-    1      1.85    0.0554    0.3600         0.0000    0.7500
-    2      1.85    0.0554    0.3600         0.0000    0.7500
-    3      1.85    0.0554    0.3600         0.0000    0.7500
-    4    353.25   10.5902    5.9216       452.3227    0.7500
-    5    353.25   10.5902    5.9216       452.3227    0.7500
-    6    353.25   10.5902    5.9216       452.3227    0.7500
+    1      1.86    0.0557    0.3600         0.0000    0.7500
+    2      1.86    0.0557    0.3600         0.0000    0.7500
+    3      1.86    0.0557    0.3600         0.0000    0.7500
+    4    353.25   10.5902    5.9216       452.3232    0.7500
+    5    353.25   10.5902    5.9216       452.3232    0.7500
+    6    353.25   10.5902    5.9216       452.3232    0.7500
 ```
 
 The infrared activity is in (D/Å)$^2$/amu and the Raman activity in
 Å$^4$/amu. The same numbers are in `spectrum.frequencies`,
 `spectrum.infrared`, `spectrum.raman_activity` and `spectrum.depolarisation`.
-The optical triplet of AlAs at 353.25 cm$^{-1}$ is active in both channels, and
+The optical triplet of AlAs at 353.25 cm$^{-1}$ is active in both channels, as
+we expect in a crystal without an inversion centre, and
 its depolarization ratio is 3/4, because its Raman tensor has no trace. The
 acoustic triplet should be at zero frequency with no activity. It comes out at
-1.85 cm$^{-1}$ with an infrared activity of 0.36, because the acoustic sum rule
+1.86 cm$^{-1}$ with an infrared activity of 0.36, because the acoustic sum rule
 and the charge neutrality of $Z^*$ are not imposed, so these numbers measure how
 far this cell is from converged, in the cutoff and in the k-mesh. Let us now take silicon:
 
 ```python
-silicon = Calculator.from_file("docs/figures/raman_spectrum/si.in",
-                               pseudo_dir="tests/data/pseudo")
+a = 10.20 * bohr               # the lattice constant of silicon
+silicon = Calculator.from_keywords(
+    lattice="fcc", a=a, coordinates="angstrom",
+    atoms=[("Si", (0, 0, 0)), ("Si", (0.25 * a, 0.25 * a, 0.25 * a))],
+    pseudos={"Si": "Si.pz-vbc.UPF"}, masses={"Si": 28.086},
+    pseudo_dir="tests/data/pseudo",
+    ecut=18.0 * RY_TO_EV, kmesh=(4, 4, 4),
+    qe={"electrons": {"conv_thr": 1e-12, "mixing_beta": 0.7}})
 si = silicon.get_vibrational_spectrum()
 print(si.table())
 ```
 
 ```
 # mode   [cm-1]    [THz]      IR          Raman   depol.fact
-    1      4.31    0.1293    2.3509         0.0000    0.5249
-    2      4.31    0.1293    2.3509         0.0000    0.3160
-    3      4.31    0.1293    2.3509         0.0000    0.4466
-    4    519.20   15.5654    0.0000      9750.4875    0.7500
-    5    519.20   15.5654    0.0000      9750.4875    0.7500
-    6    519.20   15.5654    0.0000      9750.4875    0.7500
+    1      4.31    0.1292    2.3509         0.0000    0.6859
+    2      4.31    0.1292    2.3509         0.0000    0.7440
+    3      4.31    0.1292    2.3509         0.0000    0.6341
+    4    519.20   15.5654    0.0000      9750.4879    0.7500
+    5    519.20   15.5654    0.0000      9750.4879    0.7500
+    6    519.20   15.5654    0.0000      9750.4879    0.7500
 ```
 
 The optical triplet of silicon is at 519.20 cm$^{-1}$, against 520 cm$^{-1}$
@@ -135,7 +272,8 @@ cell is far from converged, as we see below, so this agreement is not a measure
 of the accuracy. The line is Raman active and infrared silent. The reason is symmetry: one operation of the
 crystal maps one silicon atom onto the other, so the two atoms have the same
 $Z^*$, and the optical mode moves them against each other, so its dipole is zero.
-This is why silicon has no one-phonon infrared absorption. The acoustic triplet again
+This is why silicon has no one-phonon infrared absorption. It is the symmetric
+stretch of CO$_2$ in a crystal. The acoustic triplet again
 carries the residue of the sum rules, here 4.31 cm$^{-1}$, which is the error of
 the finite basis, as on the page about phonons, and an infrared
 activity of 2.35, because on this cell each silicon atom carries $Z^* = -1.20$
@@ -143,8 +281,8 @@ instead of zero. The $4\times4\times4$ mesh contains $\Gamma$, where the gap is
 smallest, so the dielectric constant of silicon is 23.6 here against 11.7
 measured.
 
-Note the depolarization ratios of the acoustic triplet, 0.5249, 0.3160 and
-0.4466. A degenerate multiplet has no preferred basis, so the code can return
+Note the depolarization ratios of the acoustic triplet, 0.6859, 0.7440 and
+0.6341. A degenerate multiplet has no preferred basis, so the code can return
 any rotation of its three modes, and the number of one mode inside the multiplet
 depends on that rotation. The sum over the multiplet does not, because both
 invariants are quadratic in $R^\nu$. So when you compare two runs or two codes,
@@ -157,18 +295,44 @@ for freq, raman_sum, ir_sum in si.by_manifold():
 
 ```
    4.31 cm^-1   Raman     0.0000   IR 7.1e+00
- 519.20 cm^-1   Raman 29251.4626   IR 4.2e-30
+ 519.20 cm^-1   Raman 29251.4636   IR 1.1e-30
 ```
 
 Each row is one multiplet, with its mean frequency and the activities summed over
 its modes. The infrared activity of the optical triplet of silicon is
-$4\times10^{-30}$, which is zero to round-off.
+$1\times10^{-30}$, which is zero to round-off.
 
 ## LO-TO splitting and the static dielectric constant
 
 We now add the long-range electric field. In AlAs the two atoms carry opposite
-charges, so the optical mode that moves them against each other creates a
-macroscopic electric field across the crystal. This field costs energy, and how
+charges, so the optical mode that moves them against each other gives every cell
+a dipole. For a wave of long wavelength these dipoles are a wave of
+polarization $\mathbf P$, and what it does depends on its direction with respect
+to the wavevector $\mathbf q$.
+
+![Sketch: the polarization of a transverse and of a longitudinal optical mode, with the planes of charge and the field of the longitudinal one, and the reflectivity between the two frequencies.](img/raman_sketch_loto.png#only-light)
+![Sketch: the polarization of a transverse and of a longitudinal optical mode, with the planes of charge and the field of the longitudinal one, and the reflectivity between the two frequencies.](img/raman_sketch_loto-dark.png#only-dark)
+
+In the upper row of the left panel the dipoles are normal to $\mathbf q$. This is
+the transverse mode. No arrow ends on another one, so no charge collects
+anywhere, and there is no field. In the lower row the dipoles are along
+$\mathbf q$. This is the longitudinal mode. Where the arrows meet head to head
+there is a plane of positive charge, and where they part there is a plane of
+negative charge. Between the planes there is an electric field
+$\mathbf E = -4\pi\mathbf P$, which points against the polarization. It pulls
+every ion back to its place, on top of the springs, so the longitudinal mode has
+a higher frequency. The right panel is the reflectivity of a crystal with one
+such mode, with the three numbers that we compute below for AlAs and a damping
+that we chose. Between the two frequencies the dielectric function is negative,
+light cannot enter the crystal, and almost all of it is reflected.
+
+??? example "Code of this figure (docs/figures/raman_sketch_loto/)"
+
+    ```python title="plot.py"
+    --8<-- "raman_sketch_loto/plot.py"
+    ```
+
+This field costs energy, and how
 much depends on the direction $\hat{\mathbf q}$ from which we approach $\Gamma$,
 so the force-constant matrix $C$ gets a non-analytic term of rank one:
 
@@ -199,8 +363,8 @@ print(f"splitting {lo_freq - to_freq:.1f} cm^-1")
 ```
 
 ```
-[  1.8   1.8   1.8 353.3 353.3 391.4]
-[  1.8   1.8   1.8 353.3 353.3 353.3]
+[  1.9   1.9   1.9 353.3 353.3 391.4]
+[  1.9   1.9   1.9 353.3 353.3 353.3]
 splitting 38.1 cm^-1
 ```
 
@@ -221,7 +385,7 @@ print(np.round(raw.frequencies, 1))       # without neutralize
 ```
 
 ```
-[  1.8   1.8  33.9 353.3 353.3 383.6]
+[  1.9   1.9  33.9 353.3 353.3 383.6]
 ```
 
 One acoustic mode is now at 33.9 cm$^{-1}$ and the LO mode is 7.8 cm$^{-1}$
@@ -299,68 +463,105 @@ takes 89 s on one core.
     --8<-- "raman_spectrum/plot.py"
     ```
 
+## What a static Raman tensor leaves out
+
+The Raman tensor of this page is the change of the static dielectric tensor, so
+it is the limit of a laser frequency far below the gap. Three things are
+outside it. The first one is resonance. When the laser is close to an
+electronic transition the intensities change a lot, and they depend on the
+laser. In graphene, which has no gap, the scattering is always of this kind.
+The second one is everything beyond one harmonic phonon. A line with two
+phonons, such as the line of graphene near 2700 cm$^{-1}$, is not in the
+calculation, and the lines have no width. The width in the figure is put in by
+hand. The third one is temperature. An activity is a property of the mode
+alone. A measured intensity also has the number of phonons that are present,
+which is what makes the anti-Stokes line weak, and a factor that grows with
+the frequency of the scattered light. Also the dielectric constant of LDA is too
+large, so the Raman tensor has the same kind of error.
+
 !!! note "Limits"
-    The Raman tensors and the spectra need a ground state with
-    `occupations='fixed'`. A metal has no $\varepsilon^\infty$, so any other
-    occupations give an error, and this holds for a gapped crystal run with a
-    smearing too. `occupations='from_input'` and the tetrahedra give an error
-    as well.
+    These are the limits that you meet first. The two tables after this note
+    have the complete list and the numbers of our checks.
 
-    The Raman tensors give an error for two spin channels (`nspin = 2`), for
-    DFT+U, for spin spirals and for a potential-only meta-GGA. The phonons have
-    their own limits, and the page about phonons gives them.
+    - **Fixed occupations only.** The Raman tensors and the spectra need a
+      ground state with `occupations='fixed'`. A smearing gives an error, also
+      for a crystal with a gap.
+    - **No `nspin = 2`, no DFT+U.** The Raman tensors give an error for two
+      spin channels, for DFT+U, for spin spirals and for a potential-only
+      meta-GGA. A noncollinear or spin-orbit run without a magnetization works.
+    - **PAW needs the whole k-mesh.** With a PAW dataset you run an unshifted
+      mesh with `nosym`.
+    - **No `K_POINTS gamma` and no pools.** You use an explicit
+      $\mathbf k = 0$ mesh, and you run in one process.
+    - **Always `neutralize=True` with `loto_direction`** for a polar crystal.
+    - **Only at $\Gamma$.** The LO-TO splitting is the limit
+      $\mathbf q \to 0$, and the code does not give the phonon dispersion
+      through $\Gamma$.
 
-    The Raman tensors work for a noncollinear or spin-orbit run without a
-    magnetization. Without spin-orbit coupling such a run gives the `nspin = 1`
-    tensors. We checked this on AlAs and on silicon, starting both runs from the
-    same ground state, and the two agree to about 1e-10 with norm-conserving,
-    ultrasoft and PAW datasets. With spin-orbit coupling we compared with a
-    finite difference of the dielectric tensor over displaced atoms. For
-    trigonal Se with a norm-conserving dataset the two agree to about 2e-5, and
-    for AlAs with a fully relativistic ultrasoft dataset to about 4e-6. A
-    spinor with a magnetization gives an error, and so does a fully relativistic
-    PAW dataset, because we have no check for it. A spinor run holds every
-    k-point in memory for this step. `ph.x` gives an error for `lraman` with
-    `noncolin`, so no other code gives these tensors. A ground state converged under a
-    magnetic field or with a constrained moment also gives an error, so you run
-    the ground state again without them. A ground state with a sawtooth electric
-    field (`tefield`, with or without `dipfield`) or with a Berry-phase field
-    (`lelfield`) gives an error for any linear response, so also for the Raman
-    tensors and the spectra.
+??? note "All the limits of the Raman tensors and the spectra, as tables"
 
-    The Raman tensors give an error for `K_POINTS gamma`, because the field
-    enters through a term that is not written for the gamma-only storage. You
-    run the same cell with an explicit $\mathbf k = 0$ mesh,
-    `K_POINTS automatic` with `1 1 1 0 0 0`, which is the same physics.
+    Each row is one combination, what the code does with it, and why or what to
+    do.
 
-    The Raman tensors give an error under k-point pools (`DEFUQUMAT_POOLS`),
-    so you run them in one process.
+    **Occupations and fields**
 
-    With `nosym`, a shifted k-mesh gives an error, because a shifted mesh does
-    not have the symmetry of the crystal. Use an unshifted mesh, as here, or let
-    the code use the symmetry.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A ground state with `occupations='fixed'` | Works | The Raman tensors and the spectra need it. |
+    | Any other occupations, also a gapped crystal run with a smearing | Error | A metal has no $\varepsilon^\infty$. |
+    | `occupations='from_input'` and the tetrahedra | Error | |
+    | A ground state converged under a magnetic field or with a constrained moment | Error | You run the ground state again without them. |
+    | A ground state with a sawtooth electric field (`tefield`, with or without `dipfield`) or with a Berry-phase field (`lelfield`) | Error | It gives an error for any linear response, so also for the Raman tensors and the spectra. |
 
-    With a PAW dataset, the Raman tensors and the spectra give an error on a
-    symmetry-reduced k-mesh. The one-centre terms of PAW are then built from the
-    occupations of the k-points in the reduced mesh, which are not the ones of
-    the whole zone, and the symmetrisation at the end does not repair this. On
-    PAW silicon the Raman tensor has a relative error of 1.8e-5 against the
-    whole mesh. So with PAW you run the whole mesh, an unshifted mesh with
-    `nosym`. Norm-conserving and ultrasoft datasets work on the reduced mesh.
+    **Spin, functionals and DFT+U**
 
-    The second-order susceptibility $\chi^{(2)}$ and the electro-optic tensor
-    give an error. They need one term that the code does not compute, and this
-    term is 42 per cent of the answer.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | Two spin channels (`nspin = 2`) | Error | |
+    | DFT+U, spin spirals, a potential-only meta-GGA | Error | |
+    | A noncollinear or spin-orbit run without a magnetization | Works | Without spin-orbit coupling such a run gives the `nspin = 1` tensors. A spinor run holds every k-point in memory for this step. `ph.x` gives an error for `lraman` with `noncolin`, so no other code gives these tensors. |
+    | A spinor with a magnetization | Error | |
+    | A fully relativistic PAW dataset | Error | We have no check for it. |
+    | The phonons under the spectra | Their own limits | The page about phonons gives them. |
 
-    The LO-TO splitting is built from the Born charges and $\varepsilon^\infty$,
-    so `loto_direction` with `infrared=False` gives an error. A direction with
-    no length also gives an error, because the term needs a direction from
-    which to approach $\Gamma$.
+    **The k-mesh and the way of running**
 
-    The LO-TO splitting is a quantity at $\Gamma$, the limit $\mathbf q \to 0$.
-    A phonon at one $\mathbf q$ away from $\Gamma$ is
-    `calc.get_phonons_at_q()`, but the code has no interpolation over the zone,
-    so it does not give the phonon dispersion through $\Gamma$.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `K_POINTS gamma` | Error | The field enters through a term that is not written for the gamma-only storage. You run the same cell with an explicit $\mathbf k = 0$ mesh, `K_POINTS automatic` with `1 1 1 0 0 0`, which is the same physics. With keywords this is `kmesh=(1, 1, 1)`. |
+    | k-point pools (`DEFUQUMAT_POOLS`) | Error | You run them in one process. |
+    | With `nosym`, a shifted k-mesh | Error | A shifted mesh does not have the symmetry of the crystal. Use an unshifted mesh, as here, or let the code use the symmetry. |
+    | A PAW dataset on a symmetry-reduced k-mesh | Error | The one-centre terms of PAW are then built from the occupations of the k-points in the reduced mesh, which are not the ones of the whole zone, and the symmetrisation at the end does not repair this. So with PAW you run the whole mesh, an unshifted mesh with `nosym`. |
+    | Norm-conserving and ultrasoft datasets on the reduced mesh | Works | |
+
+    **Other quantities**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The second-order susceptibility $\chi^{(2)}$ and the electro-optic tensor | Error | They need one term that the code does not compute, and this term is 42 per cent of the answer. |
+    | `loto_direction` with `infrared=False` | Error | The LO-TO splitting is built from the Born charges and $\varepsilon^\infty$. |
+    | A `loto_direction` with no length | Error | The term needs a direction from which to approach $\Gamma$. |
+    | The phonon dispersion through $\Gamma$ | Not in the code | The LO-TO splitting is a quantity at $\Gamma$, the limit $\mathbf q \to 0$. A phonon at one $\mathbf q$ away from $\Gamma$ is `calc.get_phonons_at_q()`, but the code has no interpolation over the zone. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | The Raman tensors of a spinor run without spin-orbit coupling, on AlAs and on silicon, with norm-conserving, ultrasoft and PAW datasets | The `nspin = 1` tensors, with both runs started from the same ground state | About 1e-10. |
+    | The Raman tensors with spin-orbit coupling, trigonal Se with a norm-conserving dataset | A finite difference of the dielectric tensor over displaced atoms | About 2e-5. |
+    | The Raman tensors with spin-orbit coupling, AlAs with a fully relativistic ultrasoft dataset | The same finite difference | About 4e-6. |
+    | The Raman tensor of PAW silicon on a symmetry-reduced k-mesh | The whole mesh | A relative error of 1.8e-5, which is why the reduced mesh gives an error with PAW. |
+
+## Things to try
+
+- **Turn the field.** Change `loto_direction=(1, 0, 0)` to
+  `loto_direction=(1, 1, 1)` in the AlAs spectrum. Do the LO and TO
+  frequencies change? What does the cubic symmetry say about
+  $\varepsilon^\infty$ and $Z^*$, and so about the non-analytic term?
+- **Ask silicon for an LO-TO splitting.** Call
+  `silicon.get_vibrational_spectrum(loto_direction=(1, 0, 0), neutralize=True)`.
+  Does the optical triplet of silicon split? Then leave `neutralize=True` out,
+  and see which mode moves.
 
 The notebook for this page is
 [26, Raman and infrared spectra](https://github.com/joselado/defuqumat/blob/master/notebooks/26_raman_and_infrared_spectra.ipynb).
