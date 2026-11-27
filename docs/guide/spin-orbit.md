@@ -405,6 +405,13 @@ cobalt.
     | The Raman tensors, the piezoelectric tensor and the electrostriction tensors of a spinor run without a magnetization, with or without spin-orbit coupling | Works | The electrostriction needs a norm-conserving dataset. The Raman and piezoelectric tensors also work with an ultrasoft dataset, and with a PAW dataset without spin-orbit coupling. The pages about [Raman spectra](raman.md) and about [piezoelectricity](piezo.md) give the checks. |
     | `get_forces(method="analytic")` for a spinor run | Error | The default forces and the stress work. |
 
+    **The density of states by KPM**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `get_kpm_dos` and `get_kpm_pdos` of a spinor with an ultrasoft or PAW dataset, with or without spin-orbit coupling | Works | The overlap $S$ couples the two spin components, so the code takes $S^{-1/2}$ of the whole spinor. The [DOS page](dos.md) gives the checks. |
+    | `spin_resolved=True` with an ultrasoft or PAW dataset and spin-orbit coupling | Error | The overlap does not commute with the spin there. Without spin-orbit coupling, and at `soc_scale = 0`, it works. |
+
 ??? note "What we checked, and the numbers"
 
     | What we checked | Against | Agreement |

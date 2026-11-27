@@ -1,0 +1,28 @@
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-e0008cd1/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_off_diagonal_spin_blocks_are_seen[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_symmetrized_refuses_an_augmented_spiral
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_an_overlap_that_is_not_positive_is_named
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_uncoupled_spin_dos_is_the_augmented_one
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_variate_is_unbiased_on_the_spinor_operator
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_overlap_does_not_depend_on_the_k_chunk
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_coupled_spin_dos_is_refused_at_the_door
+PASSED tests/unit/test_kpm_spinor_augmented.py::test_an_augmented_spinor_ldos_is_refused
+PASSED tests/unit/test_kpm_spinor_augmented.py::test_an_augmented_spinor_conductivity_is_refused
+PASSED tests/unit/test_kpm_spinor_augmented.py::test_an_augmented_spinor_unfolding_is_refused
+13 failed, 3 passed, 7 deselected, 1 warning in 19.73s
+      1 E   AssertionError: Regex pattern did not match.
+      2 E   ImportError: cannot import name 'apply_spinor_power' from 'defuqumat.kpm.overlap' (/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/s
+      1 E   ImportError: cannot import name 'spinor_overlap_powers' from 'defuqumat.kpm.overlap' (/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be
+      9 E   NotImplementedError: the KPM trace of a spinor with an ultrasoft or PAW dataset is not implemented: qq_so couples the two spin blocks of S, and the symmetrised form S^(-1/2) H S^(-1/2) has only be
+      1 E   tests.unit.test_kpm_spinor_augmented.test_the_coupled_spin_dos_is_refused_at_the_door.<locals>.ReachedTheSetup
+      2 test_kpm_spinor_augmented.py:201: ImportError: cannot import name 'apply_spinor_power' from 'defuqumat.kpm.overlap' (/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260
+      1 test_kpm_spinor_augmented.py:364: AssertionError: Regex pattern did not match.
+      1 test_kpm_spinor_augmented.py:483: ImportError: cannot import name 'spinor_overlap_powers' from 'defuqumat.kpm.overlap' (/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474
+      1 test_kpm_spinor_augmented.py:509: tests.unit.test_kpm_spinor_augmented.test_the_coupled_spin_dos_is_refused_at_the_door.<locals>.ReachedTheSetup
+      8 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/master-e0008cd1/defuqumat/kpm/overlap.py:268: NotImplementedError: the KPM tr

@@ -200,6 +200,21 @@ def hubbard():
               flush=True)
 
 
+def twice():
+    """V6: the nonmagnetic scalar-relativistic Si2 as a spinor against the collinear run of P171."""
+    _, _, spinor, _, _ = t._cell("si-nc")
+    _, collinear_calculation, collinear, _, _ = t._cell("si-collinear")
+    scalar_wrapped = symmetrized((collinear,))
+    centre, half, _ = spectral_interval(scalar_wrapped)
+    scalar = kpm_moments(scalar_wrapped, np.asarray(collinear_calculation.system.kpoints.weights),
+                         centre, half, t.N_MOMENTS, trace="exact")[0, 0]
+    double = kpm_moments(symmetrized((spinor,)), np.asarray(t._cell("si-nc")[1].system.kpoints.weights),
+                         centre, half, t.N_MOMENTS, trace="exact")[0, 0]
+    print(f"V6 si-nc against si-collinear (the weights halved): "
+          f"{np.abs(double - scalar).max() / scalar[0]:.2e} of mu_0", flush=True)
+
+
 if __name__ == "__main__":
     for part in sys.argv[1:]:
-        {"spin": spin, "variate": variate, "chunk": chunk, "hubbard": hubbard}[part]()
+        {"spin": spin, "variate": variate, "chunk": chunk, "hubbard": hubbard,
+         "twice": twice}[part]()

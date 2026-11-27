@@ -344,6 +344,56 @@ def test_an_unsymmetrised_projection_is_allowed_on_a_nosym_run(_projection):
     assert np.allclose(projections, _projection["projections"])
 
 
+@pytest.mark.slow  # the SCF and a 1000-moment trace, 31 s in probe7 of the P205 harness
+@_cases(US)
+def test_the_kpm_pdos_meets_the_projections(_projection):
+    """``get_kpm_pdos`` of the spinor on the ultrasoft dataset against these projections, one kernel on both sides (P205).
+
+    The KPM trace runs on ``S^(-1/2) H S^(-1/2)`` with the spinor ``S^(-1/2)``
+    of ``qq_so`` and starts from ``S^(-1/2) chi``. The reference is the SCF's
+    projections, ``sum_k w_k sum_n |<chi|psi_n>|^2 T_n(e_n')``, held to
+    ``projwfc.x`` by the tests above, read through the same Jackson factors at
+    N = 1000 (HWHM 0.024 Ry at the Fermi level), below the lowest empty band
+    less five kernel widths, where both hold every state. What separates them
+    is the SCF states' own error: ``notes/incompat/kpm-spinor-us-harness/
+    probe7.log`` read 3.1e-4 of the peak at this file's ``conv_thr = 1e-8`` and
+    1.0e-5 at 1e-10, so the bound, 2e-3, is set by ``conv_thr`` and holds at
+    N = 1000 only (1.4e-4 at N = 500). The start ``S^(1/2) chi`` misses by 2.3
+    of the peak. ``mu_0`` of each orbital is ``sum_k w_k = 1``. The PAW twin is
+    not measured and not here.
+    """
+    from defuqumat.kpm.dos import _evaluate
+    from defuqumat.kpm.kernels import get_kernel
+    from defuqumat.kpm.traces import run_kpm_pdos
+
+    calculation, scf = _projection["calculation"], _projection["scf"]
+    projections = _projection["projections"][0]  # (nk, natw, nbnd)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    n_moments = 1000
+    pdos = run_kpm_pdos(calculation.system, calculation.pseudos, scf.density,
+                        calculation=calculation, becsum=scf.becsum, n_moments=n_moments)
+    np.testing.assert_allclose(pdos.moments[0][:, 0], weights.sum(), rtol=0, atol=1e-10)
+    eigenvalues = np.asarray(scf.eigenvalues).reshape(projections.shape[0], -1)
+    occupations = np.asarray(scf.occupations).reshape(eigenvalues.shape)
+    per_band = np.abs(occupations).max(axis=0)
+    edge = float(eigenvalues[:, np.count_nonzero(per_band > 1e-3 * per_band.max()):].min())
+    centre, half = pdos.centre, pdos.half_width
+    n = np.arange(n_moments)
+    bands = sum(w * projections[ik] @ np.cos(
+        n[None, :] * np.arccos(np.clip((eigenvalues[ik] - centre) / half, -1, 1))[:, None])
+        for ik, w in enumerate(weights))
+    width = float(half * get_kernel("jackson").width_at(
+        n_moments, (float(scf.fermi_energy) - centre) / half))
+    energies = np.arange(pdos.energies[0], edge, 0.002)
+    window = energies <= edge - 5 * width
+    assert window.sum() > 100
+    ours, _ = _evaluate(pdos.moments[0], "jackson", n_moments, centre, half, energies)
+    theirs, _ = _evaluate(bands, "jackson", n_moments, centre, half, energies)
+    peak = ours.sum(axis=0)[window].max()
+    worst = np.abs(ours.sum(axis=0) - theirs.sum(axis=0))[window].max()
+    assert worst < 2e-3 * peak, (worst / peak, edge, width)
+
+
 
 # --------------------------------------------------------------------------
 # The curves, which is the workflow rather than the projection

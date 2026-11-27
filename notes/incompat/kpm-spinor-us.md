@@ -1,6 +1,6 @@
 # The KPM traces of a spinor on an ultrasoft or PAW dataset: inventory and plan (2026-11-27, branch `kpm-spinor-us` from `b6366810`)
 
-**Status: inventory and plan only, not executed; revised 2026-11-27 after the Fable review (section 5). Depends on P204 (branch `kpm-pdos-start`), which fixes the PDOS start vector of section 2.5 for every augmented run.** This is `OPEN.md` Part XXXVI item 2. No code
+**Status (2026-11-28): executed as P205, see the fix log at the end and `PLAN.md` P205.** The plan below is kept as written. **Earlier status: inventory and plan only, not executed; revised 2026-11-27 after the Fable review (section 5). Depends on P204 (branch `kpm-pdos-start`), which fixes the PDOS start vector of section 2.5 for every augmented run.** This is `OPEN.md` Part XXXVI item 2. No code
 under `defuqumat/` or `tests/` was changed. The numbers of section 3 come from four probes in
 `kpm-spinor-us-harness/` (`probe1.py` to `probe4.py`, logs beside them), run on this workstation
 through `tools/local/py1.sh` with `PYTHONPATH` on this worktree (each log prints
@@ -664,3 +664,62 @@ Nothing is left for the user in this plan; P204 is the change a user sees, and i
   the k axis through `map_k`, a refusal that fires is tested (T-R1 to T-R6).
 - The diff is read a second time by a Fable agent (physics code and test bounds).
 - No push, no merge, no ssh without the coordinator.
+
+---
+
+## Fix log, 2026-11-28 (P205, executed on branch `kpm-spinor-us` rebased on master `e0008cd1`)
+
+**Stage 1, `c68ec4dd`.** `kpm/overlap.py`: `spinor_q` (the layout of `Q`), `_spinor_overlap_factors`
+(one QR of the masked table, `M` of side `2 nkb` from `hamiltonian.qq`, its smallest eigenvalue),
+`spinor_overlap_powers`, `_spinor_overlap_setup` (through `map_k`), `apply_spinor_power`,
+`SymmetrizedSpinorHamiltonian` (D4, always unfolded, D2), `half_inverse_vectors` on the spinor
+`S^(-1/2)` (the PDOS start of P204), G1 narrowed to `hamiltonian.spiral` (D6), and `require_a_metric`
+(D7), which the collinear setup calls too (`_overlap_factors(smallest=True)`; the public returns of
+`overlap_power`, `overlap_powers` and `_fold` are unchanged). **Stage 2, `a1b3d1c4`.** `kpm/dos.py`:
+`couples_spin`, the D3 refusal at the door of `run_kpm_dos` (after `_on_the_whole_grid`, so the
+`Calculation` exists, and before `kpm_setup`) and inside `spin_resolved_dos` for a direct call; the
+module docstrings of `dos.py` and `traces.py`. **Stage 3** is the record: `PLAN.md` P205 and a dated
+line under P171, `OPEN.md` Part XXXVI item 2 closed and Part XXXVII item 2 opened (the collinear
+augmented KPM with DFT+U, D5), `notes/INCOMPATIBILITIES.md`, a new KPM bullet in
+`.claude/rules/scope.md` (the plan's section 9 named a KPM bullet that did not exist), the README's KPM
+row, the DOS and spin-orbit pages of the guide.
+
+**Every number of section 3 was measured again through the package** (`probe5.py` on the 2x2x2 grid of
+the plan and on the two shifted k-points of the tests, `probe5-2x2x2.log`, `probe5-2x1x1.log`,
+`probe5-2x1x1-paw.log`; `probe6.py`, `probe6.log`, `probe6-twice.log`; `probe7.py`, `probe7.log`). The
+table is in `PLAN.md` P205. Three readings differ from the plan:
+
+- **The tests run on two shifted k-points (`2 1 1 1 1 1`), not on the 2x2x2 grid.** The exact trace took
+  7 to 10 s a cell there, above the 5 s line of a fast test. The identities hold at any k-point (3.6e-15
+  on `pt-soc` with two k-points), but the off-diagonal control of T5 reads 6.1e-3 there against 1.5e-2
+  on 2x2x2, so its margin over the bound 1e-3 is 6, not 14, and the test says so.
+- **The control of V8 in the plan is not a control.** A correction drawn on another seed's key stays
+  unbiased (z 2.3 against 2.1), since the Ritz block does not depend on the key; only the variance
+  reduction is lost. The biased control is the projection subtracted without its mean added back
+  (z = 191).
+- **V10 falls with `conv_thr` as the plan expected**: 3.1e-4 of the peak at `conv_thr = 1e-8` and
+  1.0e-5 at 1e-10 (N = 1000), so the bound of S2, 2e-3 at N = 1000, is set by the committed `conv_thr`.
+
+**D5 was measured, so DFT+U is not refused**: 8.4e-15 (Ni, scalar US, `nspin_mag = 4`) and 7.9e-15 (Fe,
+fully relativistic, `lda_plus_u_kind = 1`) of `mu_0` against `eigh(matrix_by_application, S)`, the
+Hubbard term worth 2.2e-2 and 1.6e-3 (the first harness run used `matrix`, which already holds the
+Hubbard term, as its control; it read 7.5e-15 and was replaced by the Hamiltonian with `hubbard = None`).
+
+**Questions decided inside the work, each with the safer option.** (1) `spin_resolved_dos` called
+directly on a coupled wrapper refuses as the door does (otherwise it returned the wrong spin trace
+with no error). (2) T3 (V6, the spinor against the collinear run) is slow (9.5 s, two cells built; it
+passed once when it was fast, and the harness reads 3.7e-16); T2 on `si-nc-mag` is the uncoupled
+identity in the gate. (3) T7 calls `spin_resolved_dos` with 20 moments, and the door path of
+`run_kpm_dos(spin_resolved=True)` is covered by T-R4 and by `probe6.log` (40 moments, 3.5e-14).
+
+**Mutants**, all applied to the committed code and each killed by a fast test (`mutants/*.log`): m1
+(T1, T2, T4 on `pt-soc`, T-R6), m2 (T1, T2, T4 on `pt-soc`), m3 (T1, T2, T4, T5, through the D7
+refusal), m3b and m3c (T1, T2, T4 on `pt-soc`), m4 (T2, T4, T5), m5 (T4), m6 (T-R4), m7 (T-R5), m8 the
+metric check removed (T-R6), m9 the check inside `spin_resolved_dos` removed (T-R4), m10 G2 skipped for
+a spinor (T-R1 to T-R3). On master `e0008cd1` 13 of the 16 fast tests fail and T-R1 to T-R3 pass, as
+they assert a refusal master already had (`mutants/master-e0008cd1.log`).
+
+**Not done.** The timing pair against the Davidson route on D22 (no ssh in this session). The
+notebook 60 cell: a platinum spin-orbit PDOS beside `get_pdos` needs a comparison in a metal, where the
+kernel's tail at the Fermi level sets the difference, and that comparison and the re-execution of the
+notebook under the 4 GB cap were not measured; it is listed in P205 as a debt.
