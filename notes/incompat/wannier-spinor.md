@@ -272,8 +272,19 @@ projected functions); `iteration = 0` before the loop. Nothing else moves.
 ## Tests
 
 - Fast, `tests/unit/test_wannier.py`: the guards above, the parser order and components, the
-  identity. `tests/unit/test_wannier_sitesym.py`'s spinor case now meets the spinor reason
-  first ("symmetry for spinor states"), as its `match="spinor"` asks.
+  spinor symmetry obstacle on a nonmagnetic spinor system without a solve, `num_iter = 0`
+  against diamond's "Initial State" (2.3538906553 A^2, 0.15 s), and the identity (about 11 s:
+  the file took 53.7 s with it and 42.6 s without). `tests/unit/test_wannier_sitesym.py`'s
+  spinor case now meets the spinor reason first ("symmetry for spinor states"), as its
+  `match="spinor"` asks.
+- Fast runs of 2026-11-27 (`-m 'not slow' -rfEs`, under the wrapper, one file per process, no
+  skips): `test_wannier.py` 20 + the identity, `test_wannier_sitesym.py` 23,
+  `test_wannier_auto.py` 16, `test_wannier_scdm.py` 8, `test_wannier_projection_units.py` 3,
+  `test_magnetic_peierls.py` 8, `test_magnetic_cross.py` 3, `test_magnetic_facade.py` 7,
+  `test_magnetic_ultracell.py` 31, `test_quantum_metric.py` 5, `test_topology_z2.py` 24,
+  `test_z2_time_reversal.py` 20, `test_photocurrent_machinery.py` 18,
+  `test_notebook_conventions.py` 497, all passed; the four regression files that mention
+  Wannier functions are slow throughout (20 deselected, none run).
 - Slow, written and **not run** (the user's rule): `tests/regression/test_wannier_spinor.py`,
   section 1 and the `[0,0,-1]` axis against the committed `.amn.gz` and `.eig`, `G` at 1.5e-7,
   `Omega_I` at 2e-6, and the swapped spins failing by more than 1e-3. About 2.5 minutes for Se
