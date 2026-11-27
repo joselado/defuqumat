@@ -49,9 +49,14 @@ old packing is 1e4 away. Without a U, on the three other chains of I72 (`fixpoin
 quantity was below the loop's last accuracy; the nickel chain without a U was not run, so whether the
 amplification belongs to the U or to this cell is not settled here.
 
-(The loop's iteration from `x*` reports `total_energy` -351.9825217870 Ry, 3.1e-3 Ry above the converged
-total. That is the unconverged iteration's total, whose Hartree and XC terms are the input potential's
-and which is compared nowhere; not investigated further here.)
+(**Unexplained, an `OPEN.md` candidate for the integrator.** The loop's iteration from `x*` reports
+`total_energy` -351.9825217870 Ry, 3.1e-3 Ry above the converged total, and on the iron pair below
+-110.7828222569 Ry, 7.1e-5 Ry below it. Both runs start from a state whose residual is 2.5e-8 and 9.4e-9
+Ry in dr2, so the input-potential convention of an unconverged iteration's Hartree and XC terms cannot
+account for millirydbergs. Whether it belongs to the first-iteration path with `starting_density` and
+`starting_ns`, to `diago_thr_init`, or to the U was not looked at; nothing in this record reads that
+number, and the runs that continue to convergence from such a start (`mixtight`, `newtonnear`) report
+totals within 4e-8 Ry of the saved state.)
 
 **The non-spiral noncollinear cell: the iron pair of `fe2-canted-nosoc.in` with U Fe-3d 4.0 eV.** It is
 *not* canted here: the file has one species, so `angle2(1) = 45` (changed from 0) turns both starting
