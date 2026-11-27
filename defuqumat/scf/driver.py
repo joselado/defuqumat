@@ -4780,15 +4780,19 @@ class Calculation:
         Sternheimer solve, on one chunk of k-points at a time, without
         rebuilding every k-point's projector core per chunk.
 
-        Refused for a spiral, whose basis list is the doubled ``k +- q/2`` one.
+        **A spin spiral takes two index sets.** Its basis list is the doubled
+        ``k + q/2, k - q/2`` one, up block first, so the state rows ``rows``
+        read the basis rows :meth:`basis_rows` gives, ``rows`` then
+        ``nk + rows``. The k-point list, ``_kcrystal`` and ``wfcU`` (spliced
+        from both spheres into ``nk`` rows of ``2 npwx``) are taken at the
+        state rows; the spheres, ``|k+G|^2``, the FFT and stick indices and
+        the projector core at the basis rows, in the same block order, so the
+        sub-calculation's ``basis_rows`` and every consumer that splits at its
+        own ``nk`` (``state_kinetic``, ``SpinorHamiltonian``, the ``wfcU``
+        splice, ``at_strain``) read the pairs the whole set reads.
         """
-        if self.spiral:
-            raise NotImplementedError(
-                "at_rows on a spin spiral is not implemented: its basis list is "
-                "the doubled k + q/2, k - q/2 one, so a row of the states is two "
-                "rows of every per-k table (see basis_rows)"
-            )
         rows = np.asarray(rows)
+        basis = np.asarray(self.basis_rows(rows))
         moved = copy.copy(self)
         # Every compiled function and cached object that closes over the k-set
         # is dropped, as ``at_kpoints`` drops them.
@@ -4797,27 +4801,33 @@ class Calculation:
             moved.__dict__.pop(name, None)
         moved.system = eqx.tree_at(lambda sys: sys.kpoints, self.system,
                                    _kpoints_rows(self.system.kpoints, rows))
-        moved.basis_kpoints = _kpoints_rows(self.basis_kpoints, rows)
+        moved.basis_kpoints = _kpoints_rows(self.basis_kpoints, basis)
         moved._kcrystal = np.asarray(self._kcrystal)[rows]
-        planewaves = _planewaves_rows(self.basis.planewaves, rows)
+        planewaves = _planewaves_rows(self.basis.planewaves, basis)
         moved.basis = Basis(dense=self.basis.dense, smooth=self.basis.smooth,
                             planewaves=planewaves)
-        moved.kinetic = self.kinetic[rows]
-        moved.fft_index = self.fft_index[rows]
+        moved.kinetic = self.kinetic[basis]
+        moved.fft_index = self.fft_index[basis]
         if self.fft_index_minus is not None:
-            moved.fft_index_minus = self.fft_index_minus[rows]
+            moved.fft_index_minus = self.fft_index_minus[basis]
         if self.kplusg is not None:
-            moved.kplusg = self.kplusg[rows]
+            moved.kplusg = self.kplusg[basis]
         moved.sticks = None if self.sticks is None else eqx.tree_at(
             lambda sticks: (sticks.columns, sticks.index), self.sticks,
-            (self.sticks.columns[rows], self.sticks.index[rows]))
-        moved.projector_core = self.projector_core.rows(rows)
+            (self.sticks.columns[basis], self.sticks.index[basis]))
+        moved.projector_core = self.projector_core.rows(basis)
         moved.projector_rows = None
         moved.projectors = moved.projector_core.at_positions(
             self.system.structure.positions, qq=self.projectors.qq,
             lazy=self.projector_storage == "rebuild",
         )
         if self.hubbard is not None:
+            # State rows: a spiral's ``wfcU`` is already one row per state
+            # (:meth:`_build_hubbard_projectors` splices its two spheres).
+            if self.wfcU.shape[0] != self.system.kpoints.nk:
+                raise AssertionError(
+                    f"wfcU has {self.wfcU.shape[0]} rows for "
+                    f"{self.system.kpoints.nk} k-points; at_rows takes it by state row")
             moved.wfcU = self.wfcU[rows]
         return moved
 
