@@ -482,8 +482,26 @@ what we read is the torque on each site.
     `fsm_update = 'secant'` with `lspinorb = .true.` gives an error, because the
     secant updates each Cartesian component of the field from the same
     component of the moment, and spin-orbit coupling couples the components.
-    `'atomic fsm'` and `'atomic fsm direction'` with `lspinorb = .true.` give an
-    error, because we did not test them. There you use `'total'` or `'atomic'`.
+    `'atomic fsm direction'` also runs with `lspinorb = .true.`, with the
+    default update `fsm_update = 'elk'`. We checked it on two iron atoms in the
+    cubic cell of bcc iron with `celldm(1) = 5.217`, with the same
+    pseudopotential and k-mesh, and with the two directions 45 degrees apart. We
+    applied the final field on each atom as a fixed `LOCAL_MAGNETIC_FIELDS` card,
+    starting from the final density. The first iteration was then already
+    self-consistent (`dr2` = 1e-10), and the total energy agreed to 4e-9 Ry.
+    Spin-orbit coupling changes the field on each atom by 1.7e-5 Ry, and the
+    fields of the same run without the coupling fail this check (`dr2` = 4e-9).
+    The run took about 100 iterations. On the same pair with `celldm(1) = 5.42`,
+    the cell of the example above, the run with spin-orbit coupling did not
+    converge with `mixing_mode = 'adaptive'` and `mixing_beta = 0.05`, with or
+    without a constraint. So with spin-orbit coupling you first check that the
+    free run converges on your cell. `'atomic fsm'` with `lspinorb = .true.` still gives an error. On the same
+    pair with the targets 1.0 and 1.4 Bohr magnetons it did not converge in 700
+    iterations with spin-orbit coupling, while it converged in 308 iterations
+    without it. With `lspinorb = .true.`,
+    `fsm_update = 'secant'` with `'atomic fsm'` or `'atomic fsm direction'`
+    gives an error, because we did not test it, and so does the Newton solver
+    with these two schemes.
     The three field schemes with `reducebf` below 1 also give an
     error. The Newton solver (`scf_solver = 'newton-krylov'`) runs with these
     three schemes, with the limits listed on the ground-state page. On a canted
@@ -491,7 +509,7 @@ what we read is the torque on each site.
     `scf_solver_options={"max_iterations": 80}`. `'atomic fsm'` and `'atomic fsm
     direction'` need `noncolin = .true.` and a `STARTING_MOMENTS` card, and they
     cannot be used together with a `LOCAL_MAGNETIC_FIELDS` card. `'atomic fsm
-    direction'` gives an error for a zero row in the card. With these two
+    direction'` gives an error when every row of the card is zero. With these two
     schemes and `fsm_update = 'elk'`, the default, the code warns unless
     `mixing_mode = 'adaptive'`, because the other mixers run away. `mixing_mode
     = 'adaptive'` with `mixing_beta = 0.05` is what Elk uses.
