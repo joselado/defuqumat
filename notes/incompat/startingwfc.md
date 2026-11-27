@@ -124,4 +124,38 @@ more transient copy of the atomic set (`(nk, natomwfc, npol npwx)` in the cell's
 chunk's rows in a streamed start) before the Rayleigh-Ritz; the previous copy is released at the
 rebinding.
 
-PENDING: tests, guide.
+## Tests
+
+`tests/unit/test_startingwfc.py`, on the eight-k-point `nosym` silicon of `test_streaming.py`
+(eight atomic orbitals):
+
+- the constants and the option sets (`CARRIED_NOISE is ATOMIC_RANDOM_NOISE`, `startingwfc` in
+  `SHARED_OPTIONS` and `SCF_ONLY_OPTIONS`);
+- the refusals: an unknown value is a `ValueError` naming it, from `run_scf` before any work and
+  from `starting_wavefunctions`; `'random'` and `'file'` are `NotImplementedError`, also through
+  `Calculator.get_scf`;
+- the factor applies exactly where `pw.x` applies it: at `nbnd` 4 and 8 the start moves by more
+  than 1e-3, at `nbnd` 10 (two random vectors) and for a given span the two starts are equal
+  bit for bit, so the guard is seen both to fire and not to;
+- `atomic_random_factor` drawn at the own width: the padded draw is the unpadded one in its
+  first columns and one beyond, and `abs(factor - 1) <= 0.05`;
+- a chunked start (`k_chunks` of 3 on 8 k-points) is the whole start at `nbnd = 8`, where the
+  factor applies (checked to differ from `'atomic'` by more than 1e-3): the overlap's singular
+  values are 1 to 1e-10 and its diagonal is 1 to 1e-8 in modulus, so the vectors agree and not
+  only their span;
+- slow, written and not run as a test: the bismuthene lock, both starts, at the numbers of the
+  table above (each run there took 7 to 15 s, but the pair is above the gate's budget of about
+  10 s with the setup of a fresh cell).
+
+The fast tests of the files a change of start could move, run under `py1.sh` with
+`-m 'not slow' -rfEs` on this workstation: `test_startingwfc`, `test_calculator`,
+`test_state_across_boundaries`, `test_starting_wavefunctions` (79 passed); `test_streaming`,
+`test_wfc_store`, `test_projector_storage`, `test_fft_layout`, `regression/test_batching_scf`
+(58 passed); `test_scf_restart`, `test_checkpoint`, `test_qe_density`, `test_parallel`,
+`test_residual_spiral`, `test_residual_solver_refusals` (144 passed);
+`regression/test_magnetic_constraints`, `regression/test_scf_solvers`, `test_magnetic_bloch`,
+`test_ldos_mixing` (67 passed). No failure and no skip, so no committed fast test needed a
+change: every arm-against-arm equality draws the same factor in both arms, and no fast iteration
+count or bound moved. `tools/check_guide.py` passes.
+
+PENDING: guide.
