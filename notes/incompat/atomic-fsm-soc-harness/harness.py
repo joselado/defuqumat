@@ -25,7 +25,7 @@ Usage: harness.py <case> <run> [<run> ...]
         each optionally followed by ':key=value' modifiers: tau=<gain>,
         soc=<soc_scale>, beta=<mixing_beta>, mix=<mixing_mode>,
         it=<max_iterations>, conv=<conv_thr>, a=<celldm(1), bohr> (5.42),
-        deg=<degauss, Ry> (0.05).
+        deg=<degauss, Ry> (0.05), bthr=<becsum_conv_thr> (0: off).
 
 Prints one 'RESULT {json}' line per run. The harness admits the per-atom
 schemes under lspinorb itself (the wrapper below), so it reproduces the
@@ -117,7 +117,7 @@ def case_of(name):
 
 def parse(run):
     head, *mods = run.split(":")
-    opts = dict(a=5.42, deg=0.05, tau=0.02, soc=1.0, beta=0.05, mix="adaptive", it=1000, conv=1e-10)
+    opts = dict(a=5.42, deg=0.05, bthr=0.0, tau=0.02, soc=1.0, beta=0.05, mix="adaptive", it=1000, conv=1e-10)
     for mod in mods:
         key, value = mod.split("=")
         opts[key] = value if key == "mix" else (int(value) if key == "it" else float(value))
@@ -181,6 +181,13 @@ def main():
         applied = None
         seed = {}
         if head.startswith("hold"):
+            needed = (1.0, 0.0) if head == "hold0" else (soc,)
+            unconverged = [s for s in needed if s not in last or not last[s]["converged"]]
+            if unconverged:
+                # A hold of a state that is not self-consistent tests nothing,
+                # and its density need not even integrate to the electron count.
+                print(f"SKIP {run}: no converged fsm leg at soc_scale {unconverged}", flush=True)
+                continue
             applied = held_field(head, case, last, soc)
             source = last[1.0] if head == "hold0" else last[soc]
             seed = dict(starting_from=source["result"])
@@ -192,6 +199,8 @@ def main():
             assert np.array_equal(card, applied), (card, applied)
         pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
         t0 = time.time()
+        if opts["bthr"] > 0.0:
+            seed["becsum_conv_thr"] = opts["bthr"]
         result = run_scf(system, pseudos, conv_thr=opts["conv"], max_iterations=opts["it"],
                          mixing_beta=opts["beta"], mixing_mode=opts["mix"], verbose=True, **seed)
         seconds = time.time() - t0
@@ -199,7 +208,8 @@ def main():
         field = (np.asarray(mf.atomic, dtype=float)
                  if mf is not None and mf.atomic is not None else np.zeros((2, 3)))
         if head == "fsm":
-            last[soc] = dict(result=result, field=field.tolist())
+            last[soc] = dict(result=result, field=field.tolist(),
+                             converged=bool(result.converged))
         moments = np.asarray(mf.sphere_moments(result.density, system.cell)
                              if mf is not None and mf.regions is not None
                              else result.site_moments, dtype=float)
@@ -211,6 +221,7 @@ def main():
         cos = np.clip(np.sum(moments * units, axis=1) / np.linalg.norm(moments, axis=1), -1, 1)
         first = [dict(accuracy=float(h.get("accuracy", float("nan"))),
                       energy=float(h.get("total_energy", float("nan"))),
+                      becsum_accuracy=h.get("becsum_accuracy"),
                       site_moments=h.get("site_moments"),
                       site_residuals=(np.asarray(h["site_residuals"]).tolist()
                                       if "site_residuals" in h else None))
@@ -230,7 +241,11 @@ def main():
                    angle_to_target_deg=np.degrees(np.arccos(cos)).tolist(),
                    moment_error=(moments - targets).tolist(),
                    site_moments=np.asarray(result.site_moments, dtype=float).tolist(),
-                   first=first)
+                   first=first,
+                   last=[dict(accuracy=float(h.get("accuracy", float("nan"))),
+                              energy=repr(float(h.get("total_energy", float("nan")))),
+                              becsum_accuracy=h.get("becsum_accuracy"))
+                         for h in result.history[-3:]])
         print("RESULT " + json.dumps(out), flush=True)
 
 
