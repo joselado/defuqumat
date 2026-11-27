@@ -398,9 +398,9 @@ def test_the_spin_orbit_field_derivative_is_the_electronic_dipole():
     ``E(2h) - E(0)``, the ions' exact linear term removed, is ``-int_0^{2h} el_pol dE``
     by Simpson's rule on 0, ``h = 0.0005`` and ``2h = 0.001``, exact for
     ``chi E + chi3 E^3``. The interval starts at zero because the crystal is not polar
-    (``el_pol(0) = 0`` by its threefold screw), so ``E(E)`` is even and a central
-    difference about zero would be zero whatever the operator. Measured 4.8e-10 Ry on
-    2.4e-4."""
+    (point group 32: the twofold axes perpendicular to c forbid ``P_z``), so ``E(E)``
+    is even and a central difference about zero would be zero whatever the operator.
+    Measured 4.8e-10 Ry on 2.4e-4."""
     zero, _, field = _soc_chain()
     _, half = _soc_run(0.0005, start=zero)
     ion = field.berry_dipoles[1]

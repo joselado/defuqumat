@@ -65,15 +65,15 @@ for n in (4, 8, 12, 16):
         continue
     c = chis(f)
     hi, lo = max(c), min(c)
-    field_term = c[hi] - c[lo]
-    chi0 = c[lo] - field_term / 3.0
-    e_ff = eps(chi0, f["volume"])
+    # The field step is at the el_pol noise here (it changes sign between N), so no
+    # Richardson step in E: chi at the larger field, the difference quoted as a bound.
+    e_ff = eps(c[hi], f["volume"])
     e_st = np.asarray(s["epsilon"])[2, 2]
     rows.append((n, e_ff, e_st))
     print(f"  N = {n:2d}: eps_zz(E={hi}) - eps_zz(E={lo}) = "
-          f"{eps(c[hi], f['volume']) - eps(c[lo], f['volume']):.2e}; "
-          f"finite field (E -> 0) {e_ff:.6f}, Sternheimer {e_st:.6f}, gap {e_st - e_ff:.5f}, "
-          f"gap N^2 {(e_st - e_ff) * n * n:.3f}")
+          f"{eps(c[hi], f['volume']) - eps(c[lo], f['volume']):+.1e}; "
+          f"finite field (E = {hi}) {e_ff:.6f}, Sternheimer {e_st:.6f}, gap {e_st - e_ff:.5f} "
+          f"({(e_st - e_ff) / e_st:.2%}), gap N^2 {(e_st - e_ff) * n * n:.3f}")
 for (n1, a1, b1), (n2, a2, b2) in zip(rows, rows[1:]):
     g1, g2 = b1 - a1, b2 - a2
     print(f"  gap({n1})/gap({n2}) = {g1 / g2:.3f}, local exponent {np.log(g1 / g2) / np.log(n2 / n1):.2f}")
