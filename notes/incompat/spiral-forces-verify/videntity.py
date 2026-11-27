@@ -55,7 +55,7 @@ BETA = float(os.environ.get("VERIFY_BETA", "0.3"))
 DEGAUSS = float(os.environ.get("VERIFY_DEGAUSS", "0.1"))
 SCF = dict(conv_thr=float(os.environ.get("VERIFY_CONV", "1e-10")), mixing_beta=BETA,
            max_iterations=int(os.environ.get("VERIFY_MAXITER", "200")))
-SOLVE = 1.0e-10
+SOLVE = float(os.environ.get("VERIFY_SOLVE", "1e-10"))
 tag = f"{dataset}-{name}-{kind}" + ("" if DEGAUSS == 0.1 else f"-d{DEGAUSS}")
 CACHE = OUT / f"{tag}.npz"
 
@@ -207,6 +207,19 @@ if need_super:
                     for x, y in zip(sup_b, exp) if x is not None)
             print(f"[{tag}] becsum: measured - turned(sense {sense:+d}) = {d:.3e}",
                   flush=True)
+            if sense == -1:
+                # Where the miss sits: per channel (n, m_x, m_y, m_z) and the
+                # (i, j) projector pair carrying the largest entry.
+                for x, y in zip(sup_b, exp):
+                    if x is None:
+                        continue
+                    miss = np.abs(np.asarray(x) - np.asarray(y))
+                    per_channel = miss.reshape(miss.shape[0], -1).max(axis=1)
+                    where = np.unravel_index(int(np.argmax(miss)), miss.shape)
+                    print(f"[{tag}]   per channel {np.array2string(per_channel, precision=2)}; "
+                          f"largest at (channel, atom, i, j) = {where}, of "
+                          f"{np.abs(np.asarray(y)[where[0]]).max():.3e} in that channel",
+                          flush=True)
     if hubbard:
         own_ns = unit.occupation_matrix(state_u.wavefunctions, state_u.weights)
         sup_ns = np.asarray(scalc.occupation_matrix(state_s.wavefunctions, state_s.weights))

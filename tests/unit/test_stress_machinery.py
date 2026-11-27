@@ -336,9 +336,11 @@ def test_the_strained_displaced_table_has_the_derivative_of_its_values(pseudo_di
     memory mode, where the displaced table is the scanned one, and held against
     a central difference of the same charge at two concrete strains. A traced
     ``q`` that reached the host (``|shift|`` read for the knots, the defect the
-    ``shift_extent`` forwarding fixed) raises here, and a shift taken from the
-    unstrained ``spiral_qcart`` gives a tangent with the ``q`` part missing.
-    No SCF.
+    ``shift_extent`` forwarding fixed) raises here, and a table that does not
+    follow the strain at all fails the scale check. It is a consistency check
+    of the tangent against the values, so a wrong but smooth shift (the
+    unstrained ``spiral_qcart``, or ``q @ bg.T``) passes it; the two
+    fresh-cell tests around it are what catch those. No SCF.
     """
     from defuqumat.io.pwin import parse_pw_input
 
