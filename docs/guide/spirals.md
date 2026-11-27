@@ -20,8 +20,8 @@ spiral from its mirror image.
 Let us take the simplest case, a chain of classical spins of unit length. The
 coupling between first neighbours is ferromagnetic, $J_1 > 0$, and the coupling
 between second neighbours is antiferromagnetic, $J_2 < 0$. The first one wants all
-the spins parallel, and the second one wants every second spin reversed. The two
-cannot both be satisfied, which is what is called frustration. The chain can still
+the spins parallel, and the second one wants each spin antiparallel to its second
+neighbours. The two cannot both be satisfied, which is what is called frustration. The chain can still
 satisfy each coupling in part, if each spin turns by the same angle $q$ with
 respect to the previous one. The energy per spin is then:
 
@@ -613,7 +613,7 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | The forces and the stress on a chain with two oxygen atoms per cell at $\mathbf q = \mathbf b_3/4$, ultrasoft or PAW, LDA or PBE, with or without $U = 4$ eV on O-2p | The four-cell supercell, with both cells diagonalised at the same density | The force agrees to about $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$. |
     | Four more cases on a triclinic cell with three oxygen atoms at $\mathbf q = \mathbf b_3/3$: PAW with $U$ and $J$, ultrasoft `ortho-atomic` projectors with $U$ and $J$, the fully relativistic ultrasoft dataset with $U$, and PBE with `noncollinear_gga = 'kubler'` | Its three-cell supercell | The force agrees to about $1\times10^{-8}$ Ry/bohr and the stress to $5\times10^{-10}$ Ry/bohr$^3$. For the fully relativistic dataset with $U$ the force agrees to $4\times10^{-8}$, and to $1.5\times10^{-8}$ when both cells are diagonalised to $10^{-13}$ instead of $10^{-10}$. |
     | A `'kubler'` spiral on the oxygen cell | A supercell whose starting moments are all parallel | The levels of the two differ by $2\times10^{-3}$ Ry at the same density, because the two are different functionals. |
-    | `norm-atomic` Hubbard projectors on a norm-conserving hydrogen chain, the force and the stress along the chain | The slope of two converged energies | They agree. The supercell cannot check this case. |
+    | `norm-atomic` Hubbard projectors on a norm-conserving hydrogen chain, the force and the stress along the chain | The slope of two converged energies | This check replaces the supercell, which cannot check this case. We give no number for it. |
     | One step of a variable-cell relaxation | A new spiral run in a cell scaled by 1.02, with both cutoffs scaled so that the two runs have the same plane waves | The energy, the forces and the stress agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry on the oxygen chain. This is inside the tolerance of the Ewald sum itself. |
     | `calc.with_positions(p)` on the hydrogen chain with $U = 4$ eV | A new calculator at the same positions | The forces are the same to the last digit. With the density of the old SCF as the starting guess, the forces agree to $2\times10^{-6}$ Ry/bohr at `conv_thr = 1e-10`. |
     | The forces and the stress in chunks, on the chains with two atoms per cell, with norm-conserving, ultrasoft and PAW datasets and with DFT+U | One pass over all k-points | Round-off, about $10^{-15}$ Ry/bohr. |
@@ -622,11 +622,10 @@ state and differ on a canted or spiral one, so when you compare such a state wit
 ## Things to try
 
 - **Stretch the hydrogen chain.** Change `c=5.0 * bohr` to `c=6.0 * bohr` in
-  `hydrogen_chain` and run the scan again, with
-  `chain.get_spiral_scan([[0, 0, x] for x in np.linspace(0, 0.5, 11)])`. A longer
-  bond makes the band narrower, so the moment should be more stable. Does the
-  moment now survive below $q \approx 0.1$, and is the curve closer to the cosine
-  of a Heisenberg chain?
+  `hydrogen_chain` and run the scan of the figure again. Its call is in the
+  folded `compute.py` under the figure. A longer bond makes the band narrower, so
+  the moment should be more stable. Does the moment now survive below
+  $q \approx 0.1$, and is the curve closer to the cosine of a Heisenberg chain?
 - **Mirror the iodine atom.** Move the iodine atom of the nickel chain to the
   other side of the chain, from `8.7 * bohr` to `-0.1 * bohr` in $x$, and compute
   $\mathbf V$ again. The triangle of the sketch is now upside down. Which
