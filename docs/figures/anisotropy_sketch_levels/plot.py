@@ -2,10 +2,13 @@
 
 A schematic, with no data.npz. The model is two orbitals of the same spin,
 an occupied d_xy and an empty d_(x2-y2), a gap Delta apart. The coupling
-xi L.S joins them through L_z only, <x2-y2| L_z |xy> = 2i, and the spin
-along the moment gives a factor 1/2. So the 2x2 Hamiltonian is
+xi L.S joins them through L_z only. With L_z = -i d/dphi on the real
+functions sin(2 phi) (xy) and cos(2 phi) (x2-y2), L_z |xy> = -2i |x2-y2>, so
+<x2-y2| L_z |xy> = -2i and <xy| L_z |x2-y2> = +2i. The spin along the moment
+gives a factor 1/2. So the 2x2 Hamiltonian in the basis (xy, x2-y2) is
 [[0, i xi cos(theta)], [-i xi cos(theta), Delta]], with theta the angle of
-the moment from z. The right panel is its lowest eigenvalue.
+the moment from z. The right panel is its lowest eigenvalue, which does not
+depend on the sign of the matrix element.
 """
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
@@ -69,7 +72,7 @@ def angle(ax):
 def draw():
     fig, (a, b, c) = style.figure(3, gridspec_kw={"width_ratios": [1.0, 1.0, 0.95]})
     levels(a, 0.0, r"moment along $z$",
-           r"$\langle d_{x^2-y^2}|\,L_z\,|d_{xy}\rangle = 2i$: the levels repel")
+           r"$\langle d_{x^2-y^2}|\,L_z\,|d_{xy}\rangle = -2i$: the levels repel")
     levels(b, 0.5 * np.pi, r"moment along $x$",
            r"$\langle d_{x^2-y^2}|\,L_x\,|d_{xy}\rangle = 0$: no shift")
     angle(c)

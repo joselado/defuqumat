@@ -83,7 +83,7 @@ gives to the crystal, so it gives $\omega(\mathbf q)$ and the width of the magno
 directly. In a film of a few atomic layers there is too little material for
 neutrons, and spin-polarized electron energy loss spectroscopy is used instead.
 Ferromagnetic resonance measures the mode at $\mathbf q = 0$. Without
-spin-orbit coupling this mode is at zero energy. The magnetic anisotropy pushes
+spin-orbit coupling this mode is at zero energy in zero field. The magnetic anisotropy pushes
 it up, and we compute the anisotropy on the page about
 [magnetic anisotropy](anisotropy.md).
 
@@ -326,8 +326,8 @@ $\mathbf q = 0$ has no anisotropy gap.
 ## Things to try
 
 - **Switch the correction off.** Set `goldstone_correction=False` in the call
-  for nickel. The enhancement at $\mathbf q = 0$ is then about 2% away from 1.
-  Is it above or below 1, what does the code report at $\mathbf q = 0$, and how
+  for nickel. The enhancement at $\mathbf q = 0$ is then slightly above 1, by
+  less than one per cent. What does the code report at $\mathbf q = 0$, and how
   much does the magnon at $(0, 1/4, 1/4)$ move?
 - **Keep one plane wave.** Set `ecut_response=0.0`, which keeps
   $\mathbf G = 0$ alone in the response. The exchange field of nickel is

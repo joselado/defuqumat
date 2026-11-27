@@ -34,7 +34,10 @@ def magnon(iq, delta, scale=1.0):
     """The root of 1 - scale U chi0(q, w) below the continuum, by bisection."""
     u = scale * delta / M
     low, high = 0.0, flips(iq, delta).min() - 1e-9
-    if 1.0 - u * chi0(iq, delta, low) < 0.0:
+    # At q = 0 with the exact kernel u chi0(0, 0) is 1 up to round-off (it
+    # comes out as 1 + 2e-16), so the test takes a tolerance: the root is then
+    # w = 0, the Goldstone mode, and not a missing point.
+    if 1.0 - u * chi0(iq, delta, low) < -1e-12:
         return np.nan
     for _ in range(60):
         mid = 0.5 * (low + high)

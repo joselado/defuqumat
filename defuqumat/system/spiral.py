@@ -1,9 +1,9 @@
 """Spin spirals: the generalized Bloch theorem, and what it does to the k-points.
 
-A flat spin spiral is a magnetization that turns by ``q . R`` from one cell to
-the next,
+A flat spin spiral is a magnetization that turns by ``-q . R`` from one cell to
+the next (up at ``k + q/2``, so ``m_x + i m_y ~ e^{-i q.r}``, scf/density.py),
 
-    m(r + R) = Rot_z(q . R) m(r),
+    m(r + R) = Rot_z(-q . R) m(r),
 
 which is not periodic and would seem to need a supercell -- one commensurate
 with ``q``, which for a general ``q`` does not exist. It does not need one.
