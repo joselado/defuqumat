@@ -1010,15 +1010,16 @@ def _refuse_unmeasured_feedback(calculation, field) -> None:
     scheme = field.constraint
     system = calculation.system
     if scheme in FEEDBACK_ATOMIC and bool(getattr(system, "lspinorb", False)):
-        # The mixing loop's per-atom fixed point under the coupling is measured
-        # (``notes/incompat/atomic-fsm-soc.md``); the residual's field rows are
-        # not, and the canted iron pair they were measured on has none.
+        # Under the coupling only the mixing loop's fixed point of 'atomic fsm
+        # direction' is measured (``notes/incompat/atomic-fsm-soc.md``; 'atomic
+        # fsm' is refused at input); the residual's field rows are not, and the
+        # canted iron pair they were measured on has no coupling.
         raise NotImplementedError(
             f"constrained_magnetization = {scheme!r} with lspinorb = .true. is "
             "not yet checked with a residual solver: the per-atom field rows "
             "were measured on a cell without spin-orbit coupling, and under the "
-            "coupling only the mixing loop's fixed point was measured. Use the "
-            "mixing loop (scf_solver='mixing')"
+            "coupling only the mixing loop's fixed point of 'atomic fsm "
+            "direction' was measured. Use the mixing loop (scf_solver='mixing')"
         )
     occupations = str(getattr(system, "occupations", "smearing"))
     if occupations != "smearing":

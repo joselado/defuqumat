@@ -7,7 +7,13 @@ relativistic ``Fe.rel-pbe-spn-rrkjus_psl.0.2.1`` with ``lspinorb`` at
 history and the trapezoid check of the first two points: the energy difference
 against the mean torque times the step.
 
-Usage: relax_soc.py [soc_scale] [max_steps]
+Usage: relax_soc.py [soc_scale] [max_steps] [start] [step_degrees]
+
+  start: 'xy' (default; atom 0 along x, atom 1 along y, turned about z, the
+         start of notes/fe2s2-requests/relax.py) or 'd45' (the converged
+         45-degree pair of harness.py's case D, rows of 2 mu_B along (30, 20) and
+         (75, 20) degrees, atom 1 turned about the normal of their plane).
+  step_degrees: the first step (default 20).
 """
 import sys
 import time
@@ -25,6 +31,8 @@ warnings.simplefilter("ignore")
 print("defuqumat from", defuqumat.__file__, flush=True)
 soc = float(sys.argv[1]) if len(sys.argv) > 1 else 1.0
 max_steps = int(sys.argv[2]) if len(sys.argv) > 2 else 8
+start = sys.argv[3] if len(sys.argv) > 3 else "xy"
+step_degrees = float(sys.argv[4]) if len(sys.argv) > 4 else 20.0
 from pathlib import Path  # noqa: E402
 
 PSEUDO = Path(defuqumat.__file__).resolve().parents[1] / "tests" / "data" / "pseudo"
@@ -54,18 +62,30 @@ ATOMIC_POSITIONS (alat)
  Fe 0.00 0.00 0.00
  Fe 0.50 0.50 0.50
 STARTING_MOMENTS
-  2.0 0 0
-  0 2.0 0
+{{rows}}
 K_POINTS automatic
  2 2 2 1 1 1
 """
-system = build_system(parse_pw_input(TEXT))
+def unit(theta, phi):
+    t, p = np.radians(theta), np.radians(phi)
+    return np.array([np.sin(t) * np.cos(p), np.sin(t) * np.sin(p), np.cos(t)])
+
+
+if start == "xy":
+    rows, axis = np.array([[2.0, 0.0, 0.0], [0.0, 2.0, 0.0]]), np.array([0.0, 0.0, 1.0])
+else:
+    rows = 2.0 * np.array([unit(30.0, 20.0), unit(75.0, 20.0)])
+    axis = np.cross(rows[0], rows[1])
+    axis /= np.linalg.norm(axis)
+card = "\n".join("  " + " ".join(f"{v:.17e}" for v in row) for row in rows)
+system = build_system(parse_pw_input(TEXT.format(rows=card)))
 pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
 t0 = time.time()
-r = relax_sublattice_angle(system, pseudos, [1], axis=(0, 0, 1), step=np.radians(20),
-                           torque_tol=1e-4, max_steps=max_steps, conv_thr=1e-9,
-                           mixing_mode="adaptive", mixing_beta=0.05, max_iterations=400)
-print(f"soc={soc} converged={r.converged} angle={np.degrees(r.angle):.4f} deg "
+r = relax_sublattice_angle(system, pseudos, [1], axis=tuple(axis),
+                           step=np.radians(step_degrees), torque_tol=1e-4,
+                           max_steps=max_steps, conv_thr=1e-9, mixing_mode="adaptive",
+                           mixing_beta=0.05, max_iterations=400, verbose=True)
+print(f"start={start} soc={soc} converged={r.converged} angle={np.degrees(r.angle):.4f} deg "
       f"torque={r.torque:.2e} E={r.energy:.10f} {time.time() - t0:.0f}s", flush=True)
 for phi, energy, torque in r.history:
     print(f"  phi={np.degrees(phi):9.4f}  E={energy:.10f}  dE/dphi={torque:+.6f}")

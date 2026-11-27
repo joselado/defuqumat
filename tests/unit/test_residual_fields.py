@@ -339,10 +339,11 @@ def test_a_local_field_card_is_refused():
 
 @pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
 def test_a_per_atom_feedback_field_under_spin_orbit_coupling_is_refused(scheme):
-    """The mixing loop's per-atom fixed point under ``lspinorb`` is measured; Newton's is not.
+    """Newton's per-atom field rows are not measured under ``lspinorb``.
 
-    ``notes/incompat/atomic-fsm-soc.md`` admits the two per-atom schemes under
-    spin-orbit coupling in the mixing loop. The residual's field rows were
+    ``notes/incompat/atomic-fsm-soc.md`` admits ``'atomic fsm direction'`` under
+    spin-orbit coupling in the mixing loop (``'atomic fsm'`` stays refused at
+    input). The residual's field rows were
     measured on the canted iron pair without the coupling (I73), so the pair
     with the residual solver stays refused by name.
     """
