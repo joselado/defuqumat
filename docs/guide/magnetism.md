@@ -503,7 +503,12 @@ what we read is the torque on each site.
     with `celldm(1) = 5.217` started at 90 degrees, and its first SCF did not
     converge in 400 iterations. The same 90-degree pair did not converge without
     spin-orbit coupling either, because the moments collapse, so this is a
-    problem of that start and not of the coupling. `'atomic fsm'` with
+    problem of that start and not of the coupling. Started from the pair 45
+    degrees apart, the relaxation ran three steps with spin-orbit coupling. The
+    torques agreed with the run without the coupling to 0.2%. In both runs the
+    energy difference over the first 10 degrees agreed with the torque to 2.8%,
+    so on this cell the torque formula is good to a few percent with or without
+    the coupling. `'atomic fsm'` with
     `lspinorb = .true.` still gives an error, because we could not check it. On
     the same pair with the targets 1.0 and 1.4 Bohr magnetons it did not converge
     in 700 iterations with spin-orbit coupling, while it converged in 308

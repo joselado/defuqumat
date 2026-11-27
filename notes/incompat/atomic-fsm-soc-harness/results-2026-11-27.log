@@ -122,3 +122,21 @@ RESULT {"case": "D90", "run": "fsm:a=5.217:soc=0:it=400:conv=1e-9", "scheme": "a
   iteration   1   ethr was too large; diagonalising again at 7.41e-04
   iteration   1   E =    -501.20413536 Ry   accuracy = 2.43e-01   ethr = 7.41e-04   |drho| = 3.04e-01   m = ( 2.5370,  2.5370, -0.0000) [ 3.9711] mu_B   |m|_site = 1.9199..1.9199   (dr2: charge 1.96e-01 + mag 4.66e-02)   becsum 2.04e+01/3.45e+00 mag (outside dr2)   |tau| = 6.14e-16 Ry/rad
 rc=143
+== relax-d45.log
+start=d45 soc=1.0 converged=False angle=-30.0000 deg torque=1.36e-02 E=-507.7093032433 322s
+  phi=   0.0000  E=-507.6950407666  dE/dphi=+0.046911
+  phi= -10.0000  E=-507.7019529689  dE/dphi=+0.034520
+  phi= -30.0000  E=-507.7093032433  dE/dphi=+0.013642
+trapezoid: dE = -0.00691220 Ry, mean torque x dphi = -0.00710625 Ry
+final moments [[1.0109, 0.3679, 1.8633], [1.2707, 0.4625, 1.3522]] lengths [2.1515, 1.9123]
+final fields [[-0.005159564878935761, -0.0018779205912115018, 0.0031700523385165503], [-0.001454513916245377, -0.000529334983223361, -0.011636830679119078]]
+rc=0
+== relax-d45-soc0.log
+start=d45 soc=0.0 converged=False angle=-30.0000 deg torque=1.37e-02 E=-507.7162413212 234s
+  phi=   0.0000  E=-507.7019555264  dE/dphi=+0.046993
+  phi= -10.0000  E=-507.7088782410  dE/dphi=+0.034571
+  phi= -30.0000  E=-507.7162413212  dE/dphi=+0.013672
+trapezoid: dE = -0.00692271 Ry, mean torque x dphi = -0.00711782 Ry
+final moments [[1.0121, 0.3684, 1.864], [1.2723, 0.4631, 1.3529]] lengths [2.1528, 1.9141]
+final fields [[-0.005166793177821758, -0.0018805570738200772, 0.0031744945345825375], [-0.0014549990055783197, -0.0005295723722967331, -0.011644812716318943]]
+rc=0

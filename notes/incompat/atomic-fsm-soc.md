@@ -127,11 +127,34 @@ reached `dr2` 7.7e-7 at iteration 119 with both moments at 1.64 mu_B, then ran a
 at 159) and ended unconverged after 400 iterations (513 s) at `dr2` 1.6e-3, with the moments
 collapsed to 0.79 and 0.73 mu_B. The SOC leg was then stopped by hand. So the failure at the
 relaxation's first angle is the configuration's (a 90-degree pair at this compressed lattice
-constant, with the adaptive mixer), not the coupling's, and `relax_sublattice_angle` under the
-coupling was not taken past its first angle here. The relaxation of P187 ran on
+constant, with the adaptive mixer), not the coupling's, and from that start `relax_sublattice_angle` under the
+coupling was not taken past its first angle. The relaxation of P187 ran on
 `fe2-canted-nosoc.in` (`celldm(1) = 5.42`, the scalar-relativistic LDA dataset), where with this
 fully relativistic dataset the free SOC run does not converge; a cell on which both the free SOC
 run and a canted 90-degree pair converge was not found in this session.
+
+**From the converged 45-degree pair of case D it runs** (`relax_soc.py 1.0 3 d45 10`,
+`relax-d45.log`; rows of 2 mu_B along the two D directions, atom 1 turned about the normal of
+their plane, first step 10 degrees, three SCFs, `conv_thr = 1e-9` and the default 0.1-degree
+test): each constrained SCF converged (74, 95 and 90 iterations, 322 s in all), with
+
+| phi (deg) | E (Ry) | dE/dphi (Ry/rad) | site lengths (mu_B) |
+|---|---|---|---|
+| 0 | -507.6950407666 | +0.046911 | 2.1431, 2.1432 |
+| -10 | -507.7019529689 | +0.034520 | 2.1471, 2.0529 |
+| -30 | -507.7093032433 | +0.013642 | 2.1515, 1.9123 |
+
+The energy difference of the first two points is -6.9122e-3 Ry, and the mean torque times the step
+is -7.1063e-3 Ry, **2.8 per cent apart**; a quadratic through the three torques gives -7.087e-3
+for the first interval and -8.25e-3 against the measured -7.35e-3 for the second (12 per cent).
+**The same run at `soc_scale = 0`** (`relax-d45-soc0.log`, 234 s) gives torques +0.046993, +0.034571
+and +0.013672 (0.2 per cent from the coupled ones), the same lengths to 2e-3 mu_B (1.9141 at the
+end), and the same mismatch: -6.9227e-3 against -7.1178e-3 Ry, 2.7 per cent. So the coupling does
+not change the relaxation's torque here beyond 0.2 per cent, and the mismatch between the torque
+and the energy differences is not the coupling's. It is larger than P187's 0.4 per cent over 2
+degrees. One candidate, not tested: the turned atom's length falls from 2.143 to 1.912 mu_B along
+the path (the scheme leaves the lengths free, P187). Not followed further: a
+smaller step, or the same path with the lengths held by `'atomic'`.
 
 ## What changed
 
