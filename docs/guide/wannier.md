@@ -722,9 +722,11 @@ SCDM model is fixed only up to this choice of tied points.
     - With spin-orbit coupling the minimisation was slow in both of our tests. After
       400 steps the spread still goes down by $10^{-5}$ Å$^2$ per step on Se and by
       $3 \times 10^{-7}$ Å$^2$ on Pt. On Pt the spread also stays near 22.85 Å$^2$ for
-      60 to 90 steps before it goes down. Where it is after 400 steps then depends on
-      round-off: 17.4119 Å$^2$ with the matrices of `pw2wannier90.x` and 17.4144 Å$^2$
-      with ours, while the starting spreads agree to $3 \times 10^{-8}$ Å$^2$.
+      60 to 90 steps before it goes down. After 400 steps it is at 17.4119 Å$^2$ with
+      the matrices of `pw2wannier90.x` and at 17.4144 Å$^2$ with ours. The two sets of
+      matrices agree to $2 \times 10^{-8}$, and the starting spreads to
+      $3 \times 10^{-8}$ Å$^2$, so very small differences change where the minimisation
+      ends.
     - At `nspin = 2` one channel is computed at a time: pass `spin=0` or `spin=1`,
       as the `spin_component` of `pw2wannier90.x`.
     - Selective localization from the input, random projections and `K_POINTS gamma`

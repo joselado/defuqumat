@@ -41,7 +41,12 @@ parsing were missing. Now:
     `dmatrix.py` ("the band representation of spinors is not implemented"), a
     `NotImplementedError` the fallback (which catches `SiteSymmetryError` only) does not catch.
     Now `symmetry=None` warns and runs free (`symmetry_fallback` names the reason), and
-    `symmetry=True` raises; `tests/unit/test_wannier_sitesym.py` already fired it.
+    `symmetry=True` raises; `tests/unit/test_wannier_sitesym.py` already fired it. One
+    departure from P166 follows: the spinor reason is given before the group is looked at, so a
+    `nosym` spinor run also warns under `symmetry=None` (and raises under `symmetry=True`), where
+    P166's identity group "imposes nothing and says nothing". The conservative reading of the
+    brief ("`symmetry=True` refuses a spinor by name"); one line to change if the integrator wants
+    the quiet `nosym` case back.
 - `magnetic/peierls.py:bonds_from_wannier` refuses a spinor model by name (it refused only an
   `nspin = 2` channel; the Landau facade refuses a spinor calculator, but a spinor
   `WannierFunctions` handed to it directly would have run unmeasured).
@@ -124,11 +129,13 @@ orbital a down part, `compute_amn`'s `sgf_spinor`.
 12.402416708, on ours 12.402416573, our engine 12.402416681 A^2. The initial state of the
 minimisation (the projected functions) agrees per function to 3e-8 A^2 between `wannier90.x` on
 the two sets (`pt.wout` against `ours.wout`, e.g. 1.62476031 against 1.62476029). **The final
-spread at 400 steps is not a check here**: the spread stays on a plateau near 22.85 A^2 (a
-saddle of the symmetric projected start) and leaves it after about 60 steps on
-`pw2wannier90.x`'s matrices and 90 on ours, in a direction set by round-off, and the two runs
+spread at 400 steps is not a check here**: the spread stays on a plateau near 22.85 A^2 and
+leaves it after about 60 steps on `pw2wannier90.x`'s matrices and 90 on ours, and the two runs
 then sit at 17.411892 (symmetric spreads, 12 at 1.0754 and 6 at 0.7512) and 17.414378 A^2
-(`wannier90.x` on ours; our engine 17.414445). Neither has converged (3e-7 A^2 a step).
+(`wannier90.x` on ours; our engine 17.414445). What was measured is that two sets of matrices
+2e-8 apart, with starts 3e-8 A^2 apart, end 2.5e-3 A^2 apart; that the plateau is a saddle of
+the symmetric start and that round-off picks the way off it is a reading, not a measurement.
+Neither run has converged (3e-7 A^2 a step).
 
 **fcc Pt, PAW, `lspinorb`** (`tests/data/wannier/pt-paw-soc`, inputs, `.eig` and `.wout`
 only): the Pt cell above with `Pt.rel-pbe-n-kjpaw_psl.0.1` (`pw.x` -753.34889273 Ry, ours
@@ -150,9 +157,11 @@ against 9.382968261 (`wannier90.x` on ours) and 9.382968343 (our engine). **The 
 not**: with `dis_num_iter = 0` and `num_iter = 0` (the projected start, no iteration)
 `wannier90.x` on the two sets agrees per function to 9e-6 A^2 and in `Omega_I` (9.910521 there)
 to 9e-7, but after the 400 disentanglement steps the six p functions of the start differ by up to
-0.1 A^2 (2.0741 against 2.0867, 2.2123 against 2.1313, ...), while `Omega_I` agrees to 3e-7: the
-subspace moves along a direction in which `Omega_I` is flat, driven by the ground-state difference
-below, and the final spreads at 400 steps are 14.7346 (`wannier90.x` on its files), 15.1227
+0.1 A^2 (2.0741 against 2.0867, 2.2123 against 2.1313, ...), while `Omega_I` agrees to 3e-7 and
+both disentanglements report convergence (`Delta < 1e-10` over 3 iterations, 114 iterations on
+ours). A subspace that moves along a direction in which `Omega_I` is nearly flat, driven by the
+ground-state difference below, would read this way; it was not tested. The final spreads at 400
+steps are 14.7346 (`wannier90.x` on its files), 15.1227
 (`wannier90.x` on ours) and 15.4259 A^2 (our engine). Running `wannier90.x` on our matrices with
 `pw2wannier90.x`'s `.eig` gives our start to 1e-7, so the windows are not the cause.
 
@@ -313,7 +322,8 @@ projected functions); `iteration = 0` before the loop. Nothing else moves.
   `test_magnetic_peierls.py` 8, `test_magnetic_cross.py` 3, `test_magnetic_facade.py` 7,
   `test_magnetic_ultracell.py` 31, `test_quantum_metric.py` 5, `test_topology_z2.py` 24,
   `test_z2_time_reversal.py` 20, `test_photocurrent_machinery.py` 18,
-  `test_notebook_conventions.py` 497, all passed; the four regression files that mention
+  `test_notebook_conventions.py` 497, `test_facade_documentation.py` 6, all passed; the four
+  regression files that mention
   Wannier functions are slow throughout (20 deselected, none run).
 - Slow, written and **not run** (the user's rule): `tests/regression/test_wannier_spinor.py`,
   section 1 and the `[0,0,-1]` axis against the committed `.amn.gz` and `.eig`, `G` at 1.5e-7,
