@@ -1,1 +1,6 @@
 defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/__init__.py
+newton: converged True, solver converged True, solver accuracy 4.324e-11, outer 10, F evals 145, JVPs 64, loop iterations after hand-off 1, wall 945.8 s (first call included)
+against mixing (29 iterations, 123.9 s): dE -7.343e-03 Ry, dr2 apart (0.032147016560008373, 0.020409199347769903, 0.011737817212238467), max|dns| 2.015e-01, ns_ddot(dns) 4.663e-02
+d int|m| -1.049e-01, d M [-1.50320569e-01  9.44943476e-08 -2.19021874e-07], max d site moment 1.096e-01
+newton moments: {'absolute_magnetization': 0.968842424681924, 'magnetization_vector': array([ 7.70603077e-01,  1.50460772e-12, -2.15407984e-07]), 'site_moments': array([[ 7.93059142e-01, -4.23337138e-13, -1.92357676e-07],
+       [-1.35240871e-03,  9.04239258e-13, -8.30516828e-09]])}
