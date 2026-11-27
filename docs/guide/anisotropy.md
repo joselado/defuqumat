@@ -29,7 +29,7 @@ The orbital $d_{xy}$ is occupied, the orbital $d_{x^2-y^2}$ is empty, and the
 crystal field puts a gap $\Delta$ between them. Each of them alone has no
 orbital moment, so to first order the coupling does nothing. To second order it
 mixes the two. The matrix element of $\mathbf L$ between them has a $z$
-component only, $\langle d_{x^2-y^2}|L_z|d_{xy}\rangle = 2i$, and the spin
+component only, $\langle d_{x^2-y^2}|L_z|d_{xy}\rangle = -2i$, and the spin
 along the moment selects the component of $\mathbf L$ along the moment. So when
 the moment is at an angle $\theta$ from $z$, the occupied level goes down by:
 
@@ -121,7 +121,7 @@ hexagonal or layered magnet.
   platinum alternate along $c$. Iron gives the moment and platinum gives a
   spin-orbit coupling that is ten times larger, so the anisotropy is about
   1 meV per formula unit, with $c$ as the easy axis. In Nd$_2$Fe$_{14}$B and
-  SmCo$_5$ the anisotropy comes from the 4f shell of the rare earth, which keeps
+  SmCo$_5$ the anisotropy comes mostly from the 4f shell of the rare earth, which keeps
   its orbital moment.
 - **Films and multilayers.** In Co/Pt multilayers with cobalt layers a few atoms
   thick, the moment points normal to the layers. The interface gives this
@@ -143,7 +143,8 @@ field, which is of the order of $2K/M$ for a moment $M$.
 Let us now compute the anisotropy from first principles. The difference between
 the hard and the easy direction is the magnetocrystalline anisotropy energy. It
 is small, about 1 meV in the cobalt below, on a total energy of about 1000 eV,
-so two separate SCF runs would have to agree in their ninth digit.
+so two separate SCF runs would have to agree to about one part in $10^6$, in
+their seventh digit.
 
 The force theorem avoids this. We converge the magnet once without spin-orbit
 coupling. Then we turn its magnetization to each direction $\hat{\mathbf n}$ and

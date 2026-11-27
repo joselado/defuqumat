@@ -84,8 +84,9 @@ lattice constant $a$. And $K$ gives the magnon a gap at $\mathbf q = 0$.
 We now see how a calculation gives the parameters. We do not compute the
 couplings one by one. We compute the energy of a family of states and we compare
 it with the energy of the model for the same states. The simplest family is the
-flat spiral, where the moment turns by the angle $\mathbf q\cdot\mathbf R$ from
-a cell to the cell at $\mathbf R$, about an axis $\hat{\mathbf n}$. For one
+flat spiral, where the moment turns by the angle $-\mathbf q\cdot\mathbf R$ from
+a cell to the cell at $\mathbf R$, about an axis $\hat{\mathbf n}$, as on the page
+about spin spirals. For one
 magnetic atom per cell the model gives:
 
 $$
@@ -97,7 +98,9 @@ where the sums count $\mathbf R$ and $-\mathbf R$ as one bond. So the part of
 $E(\mathbf q)$ that is even in $\mathbf q$ is a Fourier series whose
 coefficients are the $J$. The part that is odd in $\mathbf q$ gives
 $\mathbf D$, with the signs of the page about spin spirals. The anisotropy does
-not appear, because we average over a turn. It comes from the uniform magnet,
+not appear, because the spirals are computed without spin-orbit coupling. With
+it, the average over a turn would add a constant. So the anisotropy comes from
+the uniform magnet,
 whose energy against the angle $\theta$ of the moment from the axis is
 $K\sin^2\theta$.
 
@@ -108,8 +111,9 @@ The sketch is a chain with $J_2 = -0.15\,J_1$ and $D = 0.25\,J_1$. In the left
 panel each point is one SCF of a spiral, and the curve is the sum of the two
 cosines, so a fit of the points gives $J_1$ and $J_2$. In the middle panel the
 Dzyaloshinskii-Moriya term makes the curve different for $q$ and $-q$. The
-minimum moves away from $q = 0$, to $\tan q \simeq D/J_1$, and this is the pitch
-of a chiral magnet. In the right panel the energy of the uniform magnet rises by
+minimum moves away from $q = 0$, to $q \simeq D/(J_1 + 4J_2)$ for a small $D$.
+In the sketch $D$ is not small, and the minimum is at about 0.5 rad, where the
+formula gives 0.63 rad. This is the pitch of a chiral magnet. In the right panel the energy of the uniform magnet rises by
 $K$ from the easy axis to the hard plane, and its slope at 45 degrees is also
 $K$.
 
@@ -172,7 +176,7 @@ moment from 0.000 to 0.632 mu_B
 ```
 
 The scan is the one of the figure of the page about spin spirals, and its depth
-of $-37.25$ meV is the $-2.73$ mRy of that page. The first shell is the vector
+of $-37.25$ meV is $-2.74$ mRy, the last point of the figure on that page. The first shell is the vector
 $(0, 0, 1)$ in crystal coordinates and the second is $(0, 0, 2)$. The fit gives
 an antiferromagnetic $J_1$ and a smaller ferromagnetic $J_2$, and it misses the
 curve by 1.36 meV at most.
