@@ -30,6 +30,11 @@ PSEUDO = {
     "h": "H.pz-vbc.UPF",
     "fe-us": "Fe.pz-nd-rrkjus.UPF",
     "as-paw": "As.pbe-n-kjpaw_psl.1.0.0.UPF",
+    # The fix round's two (2026-11-27): the fully-relativistic ultrasoft
+    # dataset at ``soc_scale = 0``, and PBE ultrasoft under an explicit
+    # ``noncollinear_gga = 'kubler'``; their &system lines are in ``EXTRA``.
+    "us-rel": "O.rel-pbe-n-rrkjus_psl.1.0.0.UPF",
+    "us-pbe-kubler": "O.pbe-rrkjus.UPF",
 }
 #: element, mass, Hubbard manifold, ecutwfc, ecutrho, bands per atom
 ELEMENT = {
@@ -40,6 +45,13 @@ ELEMENT = {
     "h": ("H", 1.008, "1s", 25.0, 100.0, 4),
     "fe-us": ("Fe", 55.845, "3d", 25.0, 200.0, 18),
     "as-paw": ("As", 74.9216, "4p", 20.0, 100.0, 8),
+    "us-rel": ("O", 16.0, "2p", 25.0, 200.0, 10),
+    "us-pbe-kubler": ("O", 16.0, "2p", 25.0, 200.0, 10),
+}
+#: Lines added to &system after ``noncolin``, on the spiral and its supercell alike.
+EXTRA = {
+    "us-rel": "    lspinorb = .true., soc_scale = 0.0\n",
+    "us-pbe-kubler": "    noncollinear_gga = 'kubler'\n",
 }
 
 
@@ -148,7 +160,7 @@ def _text(dataset, cell, atoms, spiral_q, kmesh, nbnd, hubbard, kind, conv_thr,
     ecutwfc = {ecutwfc}, ecutrho = {ecutrho},
     occupations = 'smearing', smearing = 'gaussian', degauss = {degauss}
     noncolin = .true.
-    nosym = .true.
+{EXTRA.get(dataset, "")}    nosym = .true.
     starting_magnetization(1) = {starting}
     angle1(1) = 90.0
 {spiral}    nbnd = {nbnd}

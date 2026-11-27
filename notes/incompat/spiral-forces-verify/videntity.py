@@ -67,6 +67,15 @@ def build(text):
     return system, pseudos
 
 
+def resolved(calc):
+    """What a ``Calculation`` resolved, which the input text alone does not say (fix round)."""
+    hub = getattr(calc, "hubbard", None)
+    return (f"noncollinear_gga {getattr(calc, 'noncollinear_gga', None)!r}, lspinorb "
+            f"{getattr(calc, 'lspinorb', None)}, soc_scale {float(calc.system.soc_scale)}, "
+            f"paw {calc.is_paw}, hubbard "
+            f"{None if hub is None else (hub.projectors, 'lda_plus_u_kind', hub.kind)}")
+
+
 def frozen(calculation, eigenvalues, states):
     eigenvalues = jnp.asarray(eigenvalues)
     weights, levels = calculation.occupations(eigenvalues)
@@ -138,6 +147,7 @@ if CACHE.exists():
     print(f"[{tag}] SCF state read from {CACHE}", flush=True)
 else:
     calc = Calculation(system, pseudos)
+    print(f"[{tag}] spiral resolved: {resolved(calc)}", flush=True)
     result = run_scf(system, pseudos, calculation=calc, **SCF)
     rho = np.asarray(result.density)
     print(f"[{tag}] spiral SCF converged={result.converged} iters={result.iterations} "
@@ -167,6 +177,7 @@ if "scf" in stages and len(stages) == 1:
 unit, _, eig_u, psi_u = fixed_density_states(system, pseudos, jnp.asarray(rho),
                                              conv_thr=SOLVE, **extra)
 state_u = frozen(unit, eig_u, psi_u)
+print(f"[{tag}] spiral resolved: {resolved(unit)}", flush=True)
 w = np.asarray(state_u.weights)[0]
 wk = np.asarray(system.kpoints.weights)
 print(f"[{tag}] spiral top-band occupation {(w[:, -1] / wk).max():.3e}, "
@@ -188,6 +199,7 @@ if need_super:
     scalc, _, eig_s, psi_s = fixed_density_states(ssys, spse, lab, conv_thr=SOLVE,
                                                   calculation=scalc, **sextra)
     state_s = frozen(scalc, eig_s, psi_s)
+    print(f"[{tag}] supercell resolved: {resolved(scalc)}", flush=True)
     ws = np.asarray(state_s.weights)[0]
     print(f"[{tag}] supercell top-band occupation "
           f"{(ws[:, -1] / np.asarray(ssys.kpoints.weights)).max():.3e}, "
