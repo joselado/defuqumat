@@ -134,7 +134,10 @@ def compare(pwtag: str, ourtag: str) -> None:
         cand = np.flatnonzero(d < 1e-8)
         assert len(cand), kp
         j = int(cand[np.argmin([np.max(np.abs(oe[c, :nb - 4] - ep[:nb - 4])) for c in cand])])
-        exact += int(np.linalg.norm(ok[j] - kp) < 1e-8)
+        same = np.flatnonzero(np.linalg.norm(ok - kp, axis=1) < 1e-8)
+        if len(same):
+            j = int(same[0])
+            exact += 1
         order.append(j)
     print(f"  matched {len(order)} points, {exact} at the same coordinates, "
           f"{len(set(order))} distinct")
@@ -148,6 +151,11 @@ def compare(pwtag: str, ourtag: str) -> None:
     print(f"  eigenvalues (eV): max |d| {np.max(np.abs(diff)):.3e}, median |d| {np.median(np.abs(diff)):.3e}, "
           f"mean d {np.mean(diff):.3e}")
     print(f"  |m| ours {float(o['absm']):.8f} pw.x {p['absm']:.8f}; m ours {o['mvec']} pw.x {p['mvec']}")
+    same = np.array([np.linalg.norm(ok[j] - kp) < 1e-8 for j, kp in zip(order, p["k"])])
+    if same.any():
+        ds = diff[same]
+        print(f"  at the {same.sum()} points with the same coordinates: max |d| {np.max(np.abs(ds)):.3e}, "
+              f"median |d| {np.median(np.abs(ds)):.3e}, mean d {np.mean(ds):.3e}")
     worst = np.unravel_index(np.argmax(np.abs(diff)), diff.shape)
     print(f"  worst at k {p['k'][worst[0]]}, band {worst[1]}: {diff[worst]:.3e} eV")
 
