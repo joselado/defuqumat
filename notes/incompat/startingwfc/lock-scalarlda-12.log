@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 3651191 04:15:53 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb8b2136c5f6e76f notes/incompat/atomic-fsm-soc-harness/harness.py A16-20 free:it=80)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+scalar-lda [12.0, 96.0] nbnd 15 startingwfc atomic+random: E = -258.8171676045 Ry, 20 it, accuracy 6.22e-16, converged True, 15 s, peak 1.01 GB
+scalar-lda [12.0, 96.0] nbnd 15 startingwfc atomic: E = -258.7721803314 Ry, 15 it, accuracy 7.47e-16, converged True, 7 s, peak 1.25 GB

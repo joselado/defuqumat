@@ -1,0 +1,84 @@
+# startingwfc: `pw.x`'s `atomic+random` on the first SCF
+
+**Status: done, measured on this workstation, 2026-11-27, branch `nc/startingwfc`.** The first
+SCF now starts from `pw.x`'s default, `startingwfc = 'atomic+random'`; `'atomic'` gives the old
+start bit for bit. This closes `OPEN.md` Part XXXIII item 1 (the lock measured beside I3).
+
+## What was wrong
+
+`Calculation.starting_wavefunctions` diagonalised the Hamiltonian inside the span of the atomic
+orbitals and added random vectors only when `nbnd` exceeded their number. With the scalar Bi
+dataset (5d, 6s, 6p, so 18 orbitals for two atoms) and the default `nbnd = nocc = 15` there was
+no random vector, and the span keeps the symmetry sectors of the crystal. The Davidson
+corrections are preconditioned residuals of the vectors held, in the same sectors, so a state
+of a sector the span does not reach never enters the occupied manifold, and the SCF converged
+to a state 45 to 47 mRy above the ground state with an accuracy of 1e-15 and no warning.
+
+## What was changed
+
+`wfcinit.f90:324-356`: when `n_starting_wfc == n_starting_atomic_wfc` (the atomic orbitals
+number at least `nbnd`, so there is no random top-up) and `starting_wfc = 'atomic+random'`,
+every coefficient `wfcatom(ig, ipol, ibnd)` is multiplied by
+`1 + 0.05 rr1 exp(2 pi i rr2)`, `rr1` and `rr2` drawn by `randy()` uniform in [0, 1) for each
+`(ibnd, ipol, ig)` with `ig` up to `ngk(ik)`, at each k-point in turn. The amplitude is
+`0.05_DP` at line 356. When there is a top-up, nothing is randomized.
+
+- `defuqumat/scf/driver.py`: `atomic_random_factor(count, npol, width, padded, dtype)` draws
+  the factor once, `(count, npol, width)` from `PRNGKey(ATOMIC_RANDOM_SEED = 1)`, in the real
+  type of the vectors, padded with ones per component to `padded`. **It has no k axis**, where
+  `pw.x` draws again at each k-point from `randy`'s running sequence: the same numbers at every
+  k-point is what keeps a streamed chunk, a k-point pool and a padded basis bit-identical to the
+  whole set, the rule `starting_vectors` already follows for the top-up. `width` is the sphere's
+  own `npwx` (the largest `npw` over the whole set, not the chunk's). It is applied in
+  `Calculation.starting_wavefunctions` when `span is None` and `missing <= 0`, before the cast to
+  the band precision and before `_rotate_all`; under `'atomic'` that branch runs no arithmetic.
+  `ATOMIC_RANDOM_NOISE = 0.05` is shared with `workflows/relax.py` (`CARRIED_NOISE` is now that
+  constant; `_randomized` is unchanged).
+- `run_scf(startingwfc=...)`, default `'atomic+random'`, refused by name before any work when
+  unknown (`ValueError`) or `'random'`/`'file'` (`NotImplementedError`, `pw.x` values not
+  built). It reaches `stream_start` and, under k-point pools, the residual solver's cold starts
+  (`PooledScfResidual.startingwfc`). The serial residual solver starts from random vectors
+  (`psi0 = None` in Davidson) and is untouched. It is **not** read from the input file's
+  `&electrons`: eight committed `lelfield` inputs set `startingwfc = 'random'`.
+- `Calculator`: `startingwfc` is in `SHARED_OPTIONS` and `SCF_ONLY_OPTIONS`, and `run_relax`,
+  `run_vc_relax` and `relax_spiral_q` name it among `SCF_LOOP_OPTIONS`, so a calculator default
+  reaches the SCFs of a relaxation (it was otherwise dropped, the case `SCF_LOOP_OPTIONS` exists
+  for).
+- Bands and NSCF are unchanged: they start from random vectors (`workflows/nscf.py`).
+
+## The lock cell
+
+Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` rewritten by
+`notes/incompat/I3-debug/harness.py` (`input_text`, arms `scalar` and `scalar-lda`): the scalar
+ultrasoft `Bi.pbe-dn-rrkjus_psl.1.0.0.UPF`, `nspin = 1`, fixed occupations, 4x4x1 (4 k-points in
+the wedge, `nsym = 24`), 12/96 Ry, `conv_thr = 1e-14`, `memory_mode = 'speed'`, the default
+`nbnd` (15 bands, 18 atomic orbitals). Script `startingwfc/lock.py`, logs
+`startingwfc/lock-scalar-12.log` and `startingwfc/lock-scalarlda-12.log`.
+
+| functional | `'atomic+random'` (the default now) | `'atomic'` (the old start) | `nbnd = 22` before (the record) |
+|---|---|---|---|
+| PBE | -259.4077281706 Ry, 19 iterations, 6.3e-16 | -259.3604365474 Ry, 16 iterations, 3.2e-15 | -259.4077281706 Ry |
+| PZ | -258.8171676045 Ry, 20 iterations, 6.2e-16 | -258.7721803314 Ry, 15 iterations, 7.5e-16 | -258.8171676045 Ry |
+
+The default reaches the low state of the record to every printed digit, at 0.05, the amplitude
+of `pw.x`, with no fallback, and `'atomic'` reproduces the old high state to every digit, which
+is the guard seen to fire. Each run took 7 to 15 s and at most 1.4 GB here.
+
+## The independent A/B: `pw.x` on the same cell
+
+The vendored `pw.x` 7.5, serial, `OMP_NUM_THREADS = 1`, on the same rewritten input (the
+inputs and outputs are in `startingwfc/pwx/`, the four `bi-*.in`, made from the committed file
+by the same replacements as `input_text` plus `pseudo_dir`, `outdir` and
+`electron_maxstep = 300`), once with `startingwfc = 'atomic'` and once with the default:
+
+| functional | `pw.x` default ("18 randomized atomic wfcs") | `pw.x` `'atomic'` ("18 atomic wfcs") |
+|---|---|---|
+| PBE | -259.40772816 Ry, 21 iterations | -259.36043654 Ry, 19 iterations |
+| PZ | -258.81716760 Ry, 23 iterations | -258.77218032 Ry, 27 iterations |
+
+**`pw.x` locks into the same high state from the plain atomic start**, to the eight decimals it
+prints, in both functionals, and its default reaches the same low state. So the lock is a
+property of the atomic span on this cell and not of this code's Davidson, and the cure is the
+one `pw.x` itself applies. Each run took 14 s.
+
+PENDING: iteration history, silicon, magnetic cell, tests.

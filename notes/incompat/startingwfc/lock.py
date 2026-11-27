@@ -6,9 +6,12 @@ occupations, 4x4x1, ``conv_thr = 1e-14``, ``memory_mode = 'speed'``, at the
 cutoffs asked (12/96 Ry is the cell of the record). Each arm runs the default
 ``nbnd`` (= nocc = 15, below the 18 atomic orbitals) under the values asked.
 
+LOCK_VERBOSE=1 prints the iterations, LOCK_CONV_THR changes conv_thr.
+
 Usage: lock.py ARMS [ECUT] [STARTINGWFC,...] [NBND]
        lock.py scalar,scalar-lda 12,96 atomic+random,atomic
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -34,7 +37,10 @@ for arm in arms:
     for start in starts:
         t0 = time.time()
         extra = {} if nbnd is None else {"nbnd": nbnd}
-        c = H.calculator(text, 1e-14, 300, startingwfc=start, **extra)
+        if os.environ.get("LOCK_VERBOSE"):
+            extra["verbose"] = True
+        conv_thr = float(os.environ.get("LOCK_CONV_THR", "1e-14"))
+        c = H.calculator(text, conv_thr, 300, startingwfc=start, **extra)
         r = c.get_scf()
         e = np.asarray(r.eigenvalues)
         print(f"{arm} {ecut} nbnd {e.shape[-1]} startingwfc {start}: "
