@@ -26,10 +26,15 @@ def nav_pages():
 
 
 def admonitions_to_quotes(text):
-    """Turn a Material admonition into a block quote with a bold title."""
+    """Turn a Material admonition into a block quote with a bold title.
+
+    A folded block (``???`` or ``???+``, pymdownx.details) is treated the same
+    way: the PDF cannot fold, so the folded reference material of a page (the
+    table of its limits, the numbers of its checks) is printed in full.
+    """
     out, lines, i = [], text.split("\n"), 0
     while i < len(lines):
-        m = re.match(r'^!!! \w+(?: "(.*)")?\s*$', lines[i])
+        m = re.match(r'^(?:!!!|\?\?\?\+?) \w+(?: "(.*)")?\s*$', lines[i])
         if not m:
             out.append(lines[i])
             i += 1
