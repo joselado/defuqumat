@@ -13,4 +13,8 @@ done
 for m in zero augmented axis wedge; do
   "$PY" "$H/probe_regimes.py" "$W" "$m" 2>&1 | grep -v Warning > "$H/probe_regimes-$m.log"
 done
+for m in hubbard sign pdos_supercell nii; do
+  "$PY" "$H/probe_extra.py" "$W" "$m" 2>&1 | grep -v Warning > "$H/probe_extra-$m.log"
+done
+"$PY" "$H/probe_fixed.py" "$W" 2>&1 | grep -v Warning > "$H/probe_fixed.log"
 echo ALLDONE

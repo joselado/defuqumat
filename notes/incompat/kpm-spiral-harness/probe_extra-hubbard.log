@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=3s] hubbard term present: True
+[t=11s] DFT+U h2: interval holds dense [-0.7286, 7.5565]: True; exact DOS moments vs dense 2.79e-13 of mu_0 313.00
+[t=12s] DFT+U h2: PDOS moments (4 columns) vs dense 8.83e-15 of 1.000
+[t=12s] DONE
