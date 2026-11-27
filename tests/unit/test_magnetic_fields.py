@@ -768,13 +768,19 @@ def test_the_per_atom_vector_field_still_refuses_spin_orbit_coupling():
         _build(_ATOMIC_FSM_SOC % (".true.", "atomic fsm"))
 
 
-@pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
-def test_the_per_atom_secant_refuses_spin_orbit_coupling(scheme):
-    """The per-atom secant is diagonal in atom and component, and is unmeasured under SOC."""
+@pytest.mark.parametrize(("scheme", "match"), [
+    ("atomic fsm direction", "per-atom secant"),
+    ("atomic fsm", "per-atom vector field has not been measured"),
+])
+def test_the_per_atom_secant_refuses_spin_orbit_coupling(scheme, match):
+    """The per-atom secant is diagonal in atom and component, and is unmeasured under SOC.
+
+    ``'atomic fsm'`` is refused under SOC with either update, by its own message.
+    """
     secant = "\n    fsm_update = 'secant'\n"
     text = _ATOMIC_FSM_SOC.replace("    lspinorb = %s\n", "    lspinorb = %s\n" + secant)
     _build(text % (".false.", scheme))  # without SOC the secant is allowed
-    with pytest.raises(ValueError, match="per-atom secant"):
+    with pytest.raises(ValueError, match=match):
         _build(text % (".true.", scheme))
 
 
@@ -791,7 +797,7 @@ def test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field():
     atomic_secant = _build(
         _ATOMIC_FSM_SOC.replace("    lspinorb = %s\n",
                                 "    lspinorb = %s\n    fsm_update = 'secant'\n")
-        % (".false.", "atomic fsm"))
+        % (".false.", "atomic fsm direction"))
     with pytest.raises(ValueError, match="per-atom secant"):
         atomic_secant.with_spin(4, lspinorb=True)
     atomic = _build(_ATOMIC_FSM_SOC % (".false.", "atomic fsm"))

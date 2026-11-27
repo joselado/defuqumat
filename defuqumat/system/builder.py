@@ -2860,15 +2860,16 @@ def _refuse_feedback_spin_orbit(constraint: str, fsm_update: str) -> None:
       1.5 and 1.8 mu_B it plateaued at 3e-8 and burst again (stopped at 477).
     * The per-atom secant (the non-``'elk'`` branch of ``_atomic_step``) is
       diagonal in atom and component, and was not measured under the
-      coupling: refused for both per-atom schemes.
+      coupling: refused for ``'atomic fsm direction'`` (and ``'atomic fsm'``
+      is refused with either update).
     """
     from defuqumat.scf.fields import FEEDBACK, FEEDBACK_ATOMIC
 
-    if constraint == "atomic fsm" and fsm_update == "elk":
+    if constraint == "atomic fsm":
         raise ValueError(
             "constrained_magnetization = 'atomic fsm' with lspinorb = .true. is "
-            "refused: the per-atom vector field has not been measured to a "
-            "fixed point under spin-orbit coupling (on two Fe atoms held at 1.0 "
+            "refused, with either fsm_update: the per-atom vector field has not "
+            "been measured to a fixed point under spin-orbit coupling (on two Fe atoms held at 1.0 "
             "and 1.4 mu_B it did not converge in 700 iterations with the "
             "coupling and converged in 308 without it, and at 1.5 and 1.8 mu_B "
             "it had not converged after 477; notes/incompat/atomic-fsm-soc.md). "
