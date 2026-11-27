@@ -302,12 +302,12 @@ projected functions); `iteration = 0` before the loop. Nothing else moves.
 
 - Fast, `tests/unit/test_wannier.py`: the guards above, the parser order and components, the
   spinor symmetry obstacle on a nonmagnetic spinor system without a solve, `num_iter = 0`
-  against diamond's "Initial State" (2.3538906553 A^2, 0.15 s), and the identity (about 11 s:
-  the file took 53.7 s with it and 42.6 s without). `tests/unit/test_wannier_sitesym.py`'s
+  against diamond's "Initial State" (2.3538906553 A^2, 0.15 s), and the identity (11.4 s by
+  `--durations`, the file 51.6 s). `tests/unit/test_wannier_sitesym.py`'s
   spinor case now meets the spinor reason first ("symmetry for spinor states"), as its
   `match="spinor"` asks.
 - Fast runs of 2026-11-27 (`-m 'not slow' -rfEs`, under the wrapper, one file per process, no
-  skips): `test_wannier.py` 20 + the identity, `test_wannier_sitesym.py` 23,
+  skips): `test_wannier.py` 21 (the final run), `test_wannier_sitesym.py` 23,
   `test_wannier_auto.py` 16, `test_wannier_scdm.py` 8, `test_wannier_projection_units.py` 3,
   `test_magnetic_peierls.py` 8, `test_magnetic_cross.py` 3, `test_magnetic_facade.py` 7,
   `test_magnetic_ultracell.py` 31, `test_quantum_metric.py` 5, `test_topology_z2.py` 24,

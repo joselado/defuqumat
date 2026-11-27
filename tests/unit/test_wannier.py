@@ -340,7 +340,7 @@ def test_fewer_bands_than_functions_is_refused():
 
 
 def test_a_spinor_run_without_the_coupling_is_the_scalar_run_twice(tmp_path):
-    """About 11 s here (the file took 53.7 s with it and 42.6 s without, 2026-11-27). The
+    """11.4 s here (`--durations`, 2026-11-27). The
     identity of ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
     bond-centred s orbitals, scalar against ``noncolin`` without ``lspinorb``, one density.
 
