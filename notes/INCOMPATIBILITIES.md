@@ -813,6 +813,9 @@ Earlier:
 - Gamma-only storage with a GGA (`basis/gradients.py:90`) or with ultrasoft, PAW, DFT+U, spinors (`pseudo/augmentation.py:1233`): not live; the dense set is never halved and the full sphere is substituted with a warning.
 - `at_kpoints`, `at_kcart`, `at_rows`, `with_texture` on a spiral (`scf/driver.py:4001`, `:4390`, `:4289`, `:4109`): internal API; `run_bands` takes its own spiral route (`workflows/nscf.py:544`), and the consumers are the spiral entries above.
 - The handoff checks in `workflows/nscf.py` and `workflows/topology.py` (`becsum`, `ns`, `tau`, the final field): the facade passes them (`tests/unit/test_calculator.py:325`).
+- 2026-11-27, P203 (`notes/incompat/pdos-spiral-soc.md`): the atomic projections and the PDOS of a spin spiral, with and without symmetry, norm-conserving, ultrasoft, PAW and fully relativistic at `soc_scale = 0` (the j-averaged set): against the supercell 2e-16 per state and 1.1e-10 to 1.8e-10 per curve, the wedge against the whole grid 2e-10 to 4.7e-10, wrong spin rules 0.17 to 0.57. Along the local moment by default (the user). Still refused: `l j m_j` columns, a fixed transverse axis, the KPM traces (scheduled, `OPEN.md` Part XXXVI).
+- Under I24, 2026-11-27, P203: the site angular momenta of an ultrasoft or PAW spiral (4.8e-11 and 6.3e-11 against the supercell), with symmetry (`<S>` permuted as a scalar in the frame turned by `q . tau`, 1.0e-10 to 2.4e-10 against the whole grid) and from a streamed store. Still refused: a fully relativistic ultrasoft or PAW spiral.
+- Under I50, 2026-11-27, P203: the site angular momenta and the projections of a spiral no longer keep `nosym`.
 
 ## Physically undefined, or a refusal by definition
 

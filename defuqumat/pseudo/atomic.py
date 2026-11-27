@@ -205,8 +205,9 @@ def atomic_wavefunctions(
     # same bytes; and a forward-mode derivative (``at_kcart``'s ``jvp``,
     # ``_term_gradients``' ``jacfwd``), whose tangent is carried through the
     # gather element by element. A spin spiral, the other rebuild at a traced
-    # ``k`` that is differentiated in reverse, refuses DFT+U outright
-    # (``Calculation._setup_hubbard``).
+    # ``k`` that is differentiated in reverse, takes DFT+U since I28 and P184
+    # and refuses only a spin off-diagonal ``qq_so``
+    # (``Calculation.require_spin_diagonal_overlap``).
     columns = _species_columns(
         ylm,
         radial,

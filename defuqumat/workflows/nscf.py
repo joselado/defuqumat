@@ -692,9 +692,9 @@ def denser_grid(
     whatever the lattice and the basis allow, which reduces a grid the SCF ran
     unreduced:
 
-    * ``nosym`` means ``nsym = 1`` (``setup.f90``), and a **spin spiral is
-      required to be nosym** -- the spin space group is not written, so the
-      crystal's operations are not the spiral's. Reducing with them folds
+    * ``nosym`` means ``nsym = 1`` (``setup.f90``), and a **spin spiral
+      reduces with its spin space group** (P155), not with the crystal's
+      operations, which are not the spiral's: reducing with them would fold
       k-points the run deliberately kept apart;
     * a **magnetic** noncollinear run has the smaller group
       ``magnetic_symmetries`` returns, the magnetization being an axial vector,

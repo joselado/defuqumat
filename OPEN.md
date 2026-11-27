@@ -10137,3 +10137,35 @@ master, with a threshold shown to reach the runs.
 `raman.md`, AlAs with a Gamma-centred 4x4x4 mesh at 10 Ry gives a sum of -1.26 against charges of 1.92 and
 -3.18 (`spectra.py` prints the same), where the phonon page's AlAs on a shifted mesh at 25 Ry gives
 -0.065. The page is to blame the cutoff and the mesh; that reading is not measured [open 2026-11-27].
+
+# Part XXXVI -- scheduled after P203, the PDOS of a spin spiral, 2026-11-27
+
+The user's answer of 2026-11-27 (question 4 of `notes/incompat/pdos-spiral-soc.md`, section 12):
+"schedule both as the next phases". P203 gives the projected density of states of a spiral and of a
+spinor on an ultrasoft or PAW dataset **by diagonalisation**; the two KPM routes below still give an
+error, each with the missing term by name. Neither is implemented or measured.
+
+**1. The KPM traces of a spin spiral [open 2026-11-27, scheduled, a phase of about two days].**
+`kpm/dos.py:require_a_kpm_regime` refuses `calculation.spiral` before anything is built, for every
+trace (`get_kpm_dos`, `get_kpm_pdos`, `get_kpm_ldos`, the conductivity, the unfolding). What is
+missing: the Chebyshev recursion on a vector of the two spheres, `k + q/2` for the up component and
+`k - q/2` for the down, which is the layout a spiral state already has, so the random vectors are drawn
+on the doubled mask and `H` is the spiral's `SpinorHamiltonian`; the orbitals a projected trace needs
+are already spliced since P203 (`atomic_orbitals`), and the spin axis of the result would be
+`resolve_spin_axis` on the four components, as for `get_pdos`. The check: the KPM PDOS of the oxygen
+chain against `get_pdos` at a broadening where the two meet (P171's 4e-4 at 0.005 Ry is the scale),
+and against the supercell. Test assertion of the order: `tests/unit/test_spiral_projections.py::
+test_what_a_spiral_projection_still_refuses` (the trace refuses before it reaches the orbitals).
+**How to know it worked:** that test is retargeted and the KPM PDOS of a spiral meets `get_pdos`.
+
+**2. The KPM traces of a spinor on an ultrasoft or PAW dataset [open 2026-11-27, scheduled, a phase of
+about two days].** `kpm/overlap.py:260-264` refuses a noncollinear augmented run: "qq_so couples the two
+spin blocks of S, and the symmetrised form S^(-1/2) H S^(-1/2) has only been built and checked for a
+collinear run" (P171). `get_kpm_ldos` stops for every augmented dataset at `kpm/dos.py:247`, which is a
+separate refusal (the start vectors) and not part of this item. What is missing: the spinor overlap's
+`S^{-1/2}` with `qq_so`'s off-diagonal spin blocks (the per-k Löwdin form of P171 on a `2 npwx`
+vector), and its check against the dense generalized eigenproblem of a small spinor cell with and
+without spin-orbit coupling (P171's 1e-9 on the moments). Platinum of
+`tests/regression/test_spinor_pdos.py` is the cell whose `get_pdos` is held to `projwfc.x`.
+**How to know it worked:** the moments of a fully relativistic ultrasoft spinor meet the dense
+eigenproblem to round-off, and `get_kpm_pdos` meets `get_pdos` on platinum.
