@@ -67,3 +67,26 @@ PDF prints the path instead of the code.
 The website shows one image per theme, and the PDF (`docs/build_guide_pdf.py`)
 keeps the light one. Check both with `mkdocs build` and
 `python3 docs/build_guide_pdf.py /tmp/guide.pdf`.
+
+## A schematic
+
+A schematic is a figure with no calculation. Its folder is
+`<page>_sketch_<name>/`, and it has a `plot.py` and no `compute.py` and no
+`data.npz`. When it shows a curve, the curve comes from a model of a few lines of
+numpy inside `plot.py`, so the sketch is exact about what it shows. It uses
+`style.ink()` and `style.color(k)` and ends with `style.main(draw)`, like every
+other figure, so it has both themes. `plot.py all` draws it too. On the page its
+caption starts with "Sketch:", and its collapsed block shows `plot.py` alone:
+
+````markdown
+![Sketch: one sentence that says what is drawn.](img/<id>.png#only-light)
+![Sketch: one sentence that says what is drawn.](img/<id>-dark.png#only-dark)
+
+??? example "Code of this figure (docs/figures/<id>/)"
+
+    ```python title="plot.py"
+    --8<-- "<id>/plot.py"
+    ```
+````
+
+The first two are `spirals_sketch_bloch` and `spirals_sketch_dm`.
