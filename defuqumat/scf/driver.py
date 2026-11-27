@@ -3686,10 +3686,14 @@ class Calculation:
         half of row ``ik`` has been orthogonalised with ``S`` at ``k + q/2``
         alone and the down half of row ``nk + ik`` with ``S`` at ``k - q/2``
         alone. A spin off-diagonal ``qq_so`` would pair the two halves through
-        one sphere, which no spiral state does. No input reaches it today: the
-        reader refuses spin-orbit coupling on a spiral, and a fully relativistic
-        dataset at ``soc_scale = 0`` is norm-conserving or refused by the SCF.
-        Silent on every calculation that is not an augmented spiral.
+        one sphere, which no spiral state does. A fully relativistic ultrasoft
+        spiral at ``soc_scale = 0`` reaches this check and passes it: the spin
+        off-diagonal block of its ``qq_so`` is exactly 0 there
+        (``O.rel-pbe-n-rrkjus_psl``, as P184 found on Co and Ni), so its PDOS
+        runs (P203, V6). The refusal fires on a ``qq_so`` whose spin
+        off-diagonal block is not zero, which the reader does not produce on a
+        spiral today (it refuses the coupling switched on); a test sets one by
+        hand. Silent on every calculation that is not an augmented spiral.
         """
         if not self.spiral or self.qq_so is None:
             return
