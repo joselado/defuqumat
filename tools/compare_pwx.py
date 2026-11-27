@@ -41,7 +41,7 @@ Command line::
     python3 tools/compare_pwx.py compare runs/ni-tight.save --pwx-out runs/ni-tight.out \\
         --ours runs/ni-tight-kubler-ours.npz --ours-conv-thr 1e-13 --bands 22
     python3 tools/compare_pwx.py run-ours ni.in --set noncollinear_gga=kubler --save ni-kubler.npz
-    python3 tools/compare_pwx.py run-pwx ni.in --workdir runs --prefix ni --pwx /l/ladovj1/qe-7.5/bin/pw.x
+    python3 tools/compare_pwx.py run-pwx ni.in --workdir runs --prefix ni --pwx path/to/pw.x
 
 ``--set`` changes the text this code runs and nothing else (``pw.x`` does not know
 ``noncollinear_gga``); ``--both`` changes the text of both codes (an LDA arm,

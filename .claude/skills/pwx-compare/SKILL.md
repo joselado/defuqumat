@@ -42,7 +42,7 @@ python3 tools/compare_pwx.py compare runs/ni.save --pwx-out runs/ni.out \
 python3 tools/compare_pwx.py compare runs/ni.save --pwx-out runs/ni.out --ours ni-kubler.npz
 # pw.x serial on the same text; --both changes the text of both codes (the LDA arm)
 python3 tools/compare_pwx.py run-pwx ni.in --workdir runs --prefix ni-lda --both input_dft=pz \
-    --pwx /l/ladovj1/qe-7.5/bin/pw.x
+    --pwx path/to/pw.x
 python3 tools/compare_pwx.py run-ours ni.in --both input_dft=pz --save ni-lda.npz
 ```
 
