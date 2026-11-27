@@ -75,6 +75,7 @@ energy, the quantity every other one is built on:
 | DFT+U+J on antiferromagnetic FeO, $J = 1$ eV | 4.2e-9 Ry |
 | DFT+U on spinors, BN and iron with spin-orbit coupling | 7.7e-9 and 1.4e-9 Ry |
 | DFT+U on platinum 5d with spin-orbit coupling, PAW and ultrasoft, with and without a moment (with `noncollinear_gga = 'kubler'`) | at most 4.8e-9 Ry |
+| magnetic nickel and cobalt with spin-orbit coupling, norm-conserving and ultrasoft (with `noncollinear_gga = 'kubler'`) | 1.1e-8 and 2.0e-8 Ry |
 | a saw-tooth field, CO in a box and the Ni slab with CO | 4.5e-10 (4e-11 with the dipole correction) and 7e-11 Ry |
 | a finite field in a crystal by the Berry phase, eight-atom silicon | 1.2e-8 Ry |
 
@@ -90,7 +91,19 @@ Ry, and the bands of the cells without spin-orbit coupling agree to between
 The band energies agree to 0.0002 eV. This is limited by `pw.x`, which prints
 four decimals in eV, and which interpolates the local potential from a table
 in $q$ where we integrate it directly, which moves the levels by a few tenths
-of a meV. Let us now take the derivatives of the energy:
+of a meV.
+
+A magnet with spin-orbit coupling needs one more choice to be compared with
+`pw.x`. Here the coupling turns the magnetization a little in space, and
+there the gradient correction of a noncollinear GGA is not unique. Our default
+is `noncollinear_gga = 'grad_m'`, and `pw.x` uses the Kubler form, which is
+`noncollinear_gga = 'kubler'` here. On fcc nickel with the moment along $z$, the
+bands of the two codes then agree to 1.8e-6 eV and the moment to 2e-7 $\mu_B$,
+while with `'grad_m'` the bands differ by 3.9e-4 eV. On hcp cobalt the
+difference is 1.4e-5 eV with `'kubler'` and 1.4e-2 eV with `'grad_m'`. So the
+two forms are two functionals, and the difference between them is physics of
+the functional, not an error of either code. Let us now take the derivatives of
+the energy:
 
 | derivative | agreement |
 |---|---|
