@@ -77,7 +77,7 @@ def test_selenium_is_pw2wannier90s(selenium):
 def test_the_minus_z_axis_is_spin_z_neg():
     """``[0,0,-1]`` puts spin up in the lower component, ``pw2wannier90``'s ``spin_z_neg``."""
     sites = [s + "[0,0,-1]" for s in SE_SITES]
-    w = _wannier("se-soc", "se", sites, 18, SE_EXCLUDE, engine_options=dict(num_iter=0))
+    w = _wannier("se-soc", "se", sites, 18, SE_EXCLUDE, engine_options=dict(num_iter=0))  # the projected functions
     a_ref = files.read_amn(DATA / "se-soc" / "se_mz.amn.gz", 18, 64, 18)
     assert np.max(np.abs(_gram(w.amn) - _gram(a_ref))) < 1.5e-7
     assert np.max(np.abs(_gram(_swapped(w.amn)) - _gram(a_ref))) > 1e-3

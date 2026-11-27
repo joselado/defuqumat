@@ -344,6 +344,7 @@ def wann_main(
     cdq_prev = np.zeros((num_wann, num_wann, num_kpts), dtype=complex)
     ncg = 0
     converged = False
+    iteration = 0  # num_iter = 0 (Wannier90's projected functions) skips the loop
 
     for iteration in range(1, num_iter + 1):
         if guiding_centres and iteration > num_no_guide_iter and iteration % num_guide_cycles == 0:

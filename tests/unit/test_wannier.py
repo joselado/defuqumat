@@ -314,3 +314,42 @@ def test_fewer_bands_than_functions_is_refused():
     with pytest.raises(ValueError, match="fewer than num_wann"):
         run_wannier(calc.system, calc.pseudos, None, num_wann=8, num_bands=4,
                     projections=["Si:sp3"])
+
+
+def test_a_spinor_run_without_the_coupling_is_the_scalar_run_twice(tmp_path):
+    """The identity of ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
+    bond-centred s orbitals, scalar against ``noncolin`` without ``lspinorb``, one density.
+
+    Each spinor function is a scalar one times up or down: the same spread, the scalar
+    ``H(R)`` in each spin block and zero between them. Measured on 4x4x4 at a solve
+    threshold of 1e-13: spreads 6e-10 A^2, blocks 3.9e-9 eV, the spin-flip block 3.8e-10 eV
+    (``max |H|`` 1.24 eV). Blind to the u/d convention, which ``pw2wannier90.x`` checks
+    (the slow ``tests/regression/test_wannier_spinor.py``). The spinor run's default
+    ``symmetry=None`` warns and runs free, since the site symmetry has no double group.
+    """
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import run_wannier
+
+    text = _si_text("").replace("Si 0.00 0.00 0.00\nSi 0.25 0.25 0.25",
+                                "Si -0.125 -0.125 -0.125\nSi  0.125  0.125  0.125")
+    assert "0.125" in text
+    scalar = Calculator.from_text(text, pseudo_dir=PSEUDO)
+    density = scalar.get_scf().density
+    spinor = Calculator.from_text(text.replace("ecutwfc=12.0", "ecutwfc=12.0, noncolin=.true."),
+                                  pseudo_dir=PSEUDO)
+    assert spinor.system.npol == 2
+    options = dict(projections=DIAMOND_PROJECTIONS, divisions=(3, 3, 3), conv_thr=1e-12,
+                   engine_options=dict(num_iter=40))
+    w1 = run_wannier(scalar.system, scalar.pseudos, density, num_wann=4, symmetry=False,
+                     **options)
+    with pytest.warns(UserWarning, match="spinor"):
+        w2 = run_wannier(spinor.system, spinor.pseudos, density, num_wann=8, **options)
+    assert w2.spinors and not w1.spinors
+    assert w2.nsym == 1 and "double group" in w2.symmetry_fallback
+    for spin in (0, 1):
+        assert np.max(np.abs(w2.spreads[spin::2] - w1.spreads)) < 1e-7
+        assert np.max(np.abs(w2.hoppings[:, spin::2, spin::2] - w1.hoppings)) < 1e-6
+    assert np.max(np.abs(w2.hoppings[:, 0::2, 1::2])) < 1e-7
+    assert abs(w2.omega_total - 2 * w1.omega_total) < 1e-7
+    w2.write_w90(str(tmp_path / "si"), projections=DIAMOND_PROJECTIONS)
+    assert "spinors = .true." in (tmp_path / "si.win").read_text().split("\n")
