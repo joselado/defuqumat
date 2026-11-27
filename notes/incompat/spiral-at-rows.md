@@ -156,7 +156,7 @@ guards), `test_the_force_with_lelfield_on_a_streamed_spiral_is_refused_by_name`.
 one-atom hydrogen chain, whose force is zero by translation: the walked stress against
 the single pass to 1e-10 of its largest entry, and the walked force runs). The subset
 tables, the Hamiltonian, `S`, `becsum`, the density, the strained `|k+G|^2` and the
-rebuilt `wfcU` agree **bit for bit** on this CPU (`assert_same`). FAST_RESULT
+rebuilt `wfcU` agree **bit for bit** on this CPU (`assert_same`). Run with `-m 'not slow' -rfEs` in six processes (`spiral-at-rows-harness/fast_tests.py`, `fast-tests.log`): `test_row_subset.py` with `test_spinor_refusals.py` 18 passed; `test_stress_machinery.py` with `test_moved_cell_routes.py` 23; `test_parallel.py` 13; `test_chunked_gradient.py`, `test_fft_layout.py`, `test_stream_chunk_views.py` 16; `test_magnetic_fields.py`, `test_response_route.py` 49; `test_walked_third_order.py`, `test_berryfield.py` 31. No failure, no skip.
 
 Slow, written and not run:
 `tests/regression/test_spiral_walk.py::test_the_walked_force_and_stress_of_an_ultrasoft_spiral_with_u_are_the_single_pass`
