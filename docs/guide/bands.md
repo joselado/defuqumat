@@ -63,12 +63,12 @@ the slope of a band is the velocity of the electron, as we see below.
 
 - **Silicon and diamond.** Both have an indirect gap. The top of the valence band
   is at $\Gamma$ and the bottom of the conduction band is on the line from
-  $\Gamma$ to X. The gap of silicon is 1.17 eV and the gap of diamond is about
+  $\Gamma$ to X. The gap of silicon is about 1.17 eV and the gap of diamond is about
   5.5 eV. An indirect gap absorbs light only weakly at its edge, because a photon
   carries almost no momentum.
-- **GaAs.** The gap of about 1.5 eV is direct, with both band edges at $\Gamma$,
-  and the conduction mass is light, about 0.07 $m_e$. This is why GaAs emits
-  light and silicon does not.
+- **GaAs.** The gap of about 1.5 eV is direct, with both band edges at $\Gamma$.
+  This is why GaAs emits light and silicon does not. The conduction mass is
+  light, about 0.07 $m_e$.
 - **Aluminium.** The bands are close to the free-electron parabolas, with small
   gaps at the zone boundaries. Quantum oscillations in a magnetic field measure
   the cross sections of its Fermi surface.
@@ -108,8 +108,9 @@ to K and returns to $\Gamma$, and on a plot this is written U|K.
 The right panel shows free electrons on this path, $|\mathbf k + \mathbf G|^2$
 for the reciprocal lattice vectors of fcc. This is the three-dimensional form of
 the dashed lines of the first sketch. The lowest band is the parabola that
-starts at $\Gamma$, and it meets a second parabola at L and at X, where a real
-crystal opens gaps. Eight electrons per cell fill these free bands up to
+starts at $\Gamma$, and it meets a second parabola at L and at X. At L a real
+crystal opens a gap. At X the two stay together in silicon, because the diamond
+structure keeps every level at X twofold, as the bands below show. Eight electrons per cell fill these free bands up to
 $2.44\,(2\pi/a)^2$, which is 12.6 eV for the lattice constant of silicon. We
 compare this with the computed bands below.
 
@@ -222,9 +223,9 @@ valence band width 12.06 eV
 ```
 
 A `-` joins two points and a `|` is a jump, so U|K is a new segment that starts
-at K. `G` and `Gamma` are both $\Gamma$. A string gives 100 points, shared
-between the segments by their length, and `calc.kpath(path, npoints=...)` sets
-another number. The same strings work in `calc.get_nscf`,
+at K. `G` and `Gamma` are both $\Gamma$. A string gives 100 steps, shared
+between the segments by their length, and the last corner is added, so the
+snippet prints 101 points. `calc.kpath(path, npoints=...)` sets another number. The same strings work in `calc.get_nscf`,
 `calc.get_band_velocities`, `calc.get_shift_current` and `calc.get_shg`.
 
 The names exist for the named lattices of `Calculator.from_keywords`:
@@ -249,7 +250,7 @@ free-electron parabola of the sketch, and the valence bands are 12.06 eV wide,
 where free electrons give 12.6 eV. So the skeleton of these bands is the one of
 free electrons, and the potential of the atoms opens the gaps. The bottom of the
 conduction band is on the line from $\Gamma$ to X, at about 85% of the way to X,
-so the gap is indirect. Its value is 0.50 eV, while experiment gives 1.17 eV.
+so the gap is indirect. Its value is 0.50 eV, while experiment gives about 1.17 eV.
 This error comes from LDA and not from the code, since semilocal functionals
 underestimate band gaps, and we come back to it in the section about what the
 bands leave out. The degeneracies at $\Gamma$, X and L are exact, because the
@@ -380,7 +381,7 @@ of the way to X, and by symmetry there are six such valleys, one on each of the
 cubic axes. We see that each valley is a long ellipsoid, as in the sketch. Along
 $\Gamma$-X the band is flat, with the longitudinal mass $m_l = 0.952\,m_e$, and
 across it the band is steep, with the transverse mass $m_t = 0.190\,m_e$.
-Cyclotron resonance gives 0.92 and 0.19 $m_e$. The orange parabolas come only
+Cyclotron resonance gives about 0.92 and 0.19 $m_e$. The orange parabolas come only
 from the mass tensor at the minimum, while the blue points are a separate band
 calculation along the two lines. So the two agree near the minimum and move apart
 further out, where the band stops being quadratic: at 0.08 1/bohr across the
@@ -405,7 +406,7 @@ of the part that was removed, 0.034 in units of $1/m_e$ for this band.
 The bands of this page are the levels of the Kohn-Sham electrons, and not the
 energies that it costs to add or to remove an electron. Their shape is close to
 what ARPES sees, and the two masses above are within a few per cent of the
-measured ones. The gap is not: it is 0.50 eV against 1.17 eV, and the page
+measured ones. The gap is not: it is 0.50 eV against about 1.17 eV, and the page
 [What DFT describes, and what it does not](what-dft-describes.md) gives the
 reason. The Tran-Blaha potential, `input_dft = 'tb09'`, gives a gap of 1.13 eV
 for silicon, see [Your own crystal](own-crystal.md). A band here is also a sharp
@@ -463,10 +464,10 @@ temperature is not there.
 
     | What we checked | Against | Agreement |
     |---|---|---|
-    | The masses of the conduction valley of silicon, $m_l = 0.952$ and $m_t = 0.190\,m_e$ | Cyclotron resonance | 0.92 and 0.19 $m_e$. |
+    | The masses of the conduction valley of silicon, $m_l = 0.952$ and $m_t = 0.190\,m_e$ | Cyclotron resonance | About 0.92 and 0.19 $m_e$. |
     | The parabola of the transverse mass | A separate band calculation across the valley | At 0.08 1/bohr the band is 0.036 eV below its parabola. |
     | The two step sizes of the finite difference, for the lowest conduction band | Each other | The part that the combination removed, `mass.truncation`, is 0.034 in units of $1/m_e$. |
-    | The gap of silicon in LDA, 0.50 eV | Experiment | 1.17 eV. The error comes from LDA and not from the code. |
+    | The gap of silicon in LDA, 0.50 eV | Experiment | About 1.17 eV. The error comes from LDA and not from the code. |
     | The width of the valence bands of silicon, 12.06 eV | Free electrons with eight electrons per cell | 12.6 eV. |
 
 ## Things to try

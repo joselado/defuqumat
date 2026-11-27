@@ -46,7 +46,9 @@ $E_{\rm cut}^{3/2}$. The middle panel is the Brillouin zone with a mesh of
 $4\times4$ points, and the same mesh shifted by half a step. Many points are
 related by the symmetry of the square, and only those in the grey wedge have to
 be computed: 6 of the 16 points of the first mesh, and 3 of the 16 of the shifted
-one. This is why a shifted mesh is often the cheaper one.
+one. On the square lattice the shifted mesh is the cheaper one. This is not
+general: on the fcc lattice of diamond the $6\times6\times6$ mesh has 16
+different points, and 28 when it is shifted.
 
 The right panel shows how fast the sum converges, on two chains. The blue curve
 is an insulator with a full band. Its error falls by a constant factor with each
@@ -119,7 +121,7 @@ the energy of the functional, and the code takes the potential as its gradient.
 Two more functionals work the other way around. `input_dft = 'tb09'` (Tran and
 Blaha) and `input_dft = 'bj06'` (Becke and Johnson) are meta-GGA potentials
 with no energy behind them. They are used for band gaps, and for silicon
-`tb09` gives a gap of 1.13 eV, where LDA gives 0.49 eV. The page
+`tb09` gives a gap of 1.13 eV, in a run where LDA gives 0.49 eV. The page
 [What DFT describes, and what it does not](what-dft-describes.md) says which
 functional is good for which class of material.
 
@@ -290,8 +292,9 @@ cutoff than the total energy, because the errors cancel in a difference.
     indirect gap 4.13 eV
     ```
 
-    On this path the minimum is at 73% of the way from $\Gamma$ to X. The
-    smallest gap among the k-points of the $6\times6\times6$ mesh is 4.15 eV.
+    On this path of 100 points, the run of the snippet, the minimum is at 73%
+    of the way from $\Gamma$ to X. In the same run, the smallest gap among the
+    k-points of the $6\times6\times6$ mesh is 4.15 eV.
     Both are LDA gaps, below the measured one of about 5.5 eV.
 
 ??? example "Code of this figure (docs/figures/own-crystal_convergence/)"
@@ -391,8 +394,8 @@ Before we trust the numbers of a new crystal, we check four things.
 
 - The functional that the code reports. It comes from the header of the
   pseudopotential file, unless `input_dft` sets it.
-- The symmetry that the code found. An atom typed one thousandth of a bohr
-  off its site removes symmetry operations, and then the run uses more k-points
+- The symmetry that the code found. An atom typed 0.001 off its site in
+  crystal coordinates, about 0.005 bohr in diamond, removes symmetry operations, and then the run uses more k-points
   and takes longer, but the result is the same.
 - The vacuum, for a slab or a molecule. It must be thick enough that the
   periodic images do not see each other, and this is a convergence test of its
@@ -536,7 +539,7 @@ lattice constant.
     | Diamond with the keywords `a=3.567` and `ecut=476.0` | The input file with 6.74 bohr and 35 Ry | $2\times10^{-5}$ Ry apart, because the keywords are rounded values. |
     | Diamond with the exact values as keywords, `a = 6.74` bohr and 35 Ry converted, and the `conv_thr` of the file | The input file | The same energy to the last digit. |
     | The cutoff of diamond at 35 Ry | The value at 60 Ry | Still $10^{-3}$ Ry above it. |
-    | The gap of silicon with `tb09` | LDA | 1.13 eV, where LDA gives 0.49 eV. |
+    | The gap of silicon with `tb09` | LDA | 1.13 eV, in a run where LDA gives 0.49 eV. |
 
 ## Things to try
 

@@ -36,7 +36,7 @@ line $x_{\rm out} = x_{\rm in}$.
 ![Sketch: the self-consistent loop, the map of a density onto the density it gives, and the iteration with and without mixing.](img/ground-state_sketch_scf.png#only-light)
 ![Sketch: the self-consistent loop, the map of a density onto the density it gives, and the iteration with and without mixing.](img/ground-state_sketch_scf-dark.png#only-dark)
 
-In the middle panel the black curve is $F$, and it crosses the dashed line at
+In the middle panel the solid curve is $F$, and it crosses the dashed line at
 $x = 0.5$ with a slope of $-1.6$. We start at $x = 0.44$, a little below the
 solution, and we use each output as the next input. The orange path shows what
 happens. The first output is 0.595, which is above the solution and further from
@@ -278,8 +278,9 @@ The figure shows the valence density of silicon in the $(1\bar10)$ plane, the
 plane that holds the zigzag chains of bonds, and the circles are the atoms. We
 see that the density has its maxima in the middle of the bonds, between two
 atoms, and not on the atoms, which is the covalent bond of silicon. On the atoms
-the valence density is small, because the pseudopotential is repulsive inside
-the core region, so it pushes the valence states out into the bonds. The page
+the valence density is small, because inside the core region the
+pseudopotential is much weaker than the bare nucleus, so the valence states are
+pushed out into the bonds. The page
 [Your own crystal](own-crystal.md) has a sketch of how a pseudopotential does
 this. The large dark regions are the open channels of the diamond structure.
 
