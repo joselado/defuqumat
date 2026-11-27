@@ -10107,3 +10107,18 @@ On trigonal Se (`se-trigonal-soc.in`, `lspinorb`, `nosym`, `2 2 2`, `conv_thr` 1
 **2. The whole-k Raman tensor of a PAW spinor is large.** `alas-piezo-tiny-paw.in` (two atoms, 10/44 Ry, 8 k-points) as a spinor did not fit a 6 GB slot on D22 (exit 137, `id-alas-paw-walk.log`), where the scalar run walks in 345 s. The spinor takes the whole-k route by rule, since the walked displacement response contracts the collinear `qq` (`response/chunked_phonon.py`). The cure is the spinor branch of that walk (`qq_so`, `spinors=True` in its frozen energies), which would also let the dynamical matrix of a spinor walk (P192's remainder). Not sized here.
 
 **3. Refused, with no committed cell to measure on**: the three third derivatives with a fully relativistic PAW dataset, and the strain response, `C_ijkl` and electrostriction of an ultrasoft or PAW spinor (I11's remainder).
+
+# Part XXXV -- seen while writing the guide page "From DFT to a spin model", 2026-11-27
+
+**1. `workflows/spiral.heisenberg_exchange` has two defects, both written on the page as conditions of use
+[open 2026-11-27].** (a) It subtracts `scan.energies[0]` from every energy, while its model
+`sum_shells J (1 - cos 2 pi q . R)` is zero only at `q = 0`: a scan that does not start at `q = 0` gets
+every `J` off by a constant column. This is audit 2026-11-20c #40, absent from that audit's fix log. The
+cure is the `offset` column that `sublattice_exchange` already fits. (b) Its docstring says the `J` are
+"per pair of unit vectors", and it divides by the square of the **mean** moment over the points of the
+scan with a nonzero moment (`spiral.py`, the `magnitude` line). The mean takes moments of order 1e-5,
+where the spiral lost its moment (the hydrogen chain below `q` about 0.1), at face value, so the reported
+`J` depends on how many collapsed points the scan holds. The guide page prints `m^2 J` and says the scan
+must start at `q = 0`. Fixing either changes the numbers of the guide page and of notebook 12, so the
+fix and the rerun go together. Found by the guide agent of group mag-b, read in the source by the main
+session.
