@@ -14,7 +14,7 @@ do after a `pw.x` run, here in one call.
 | | In short |
 |---|---|
 | **What we compute** | The Wannier functions of a set of bands: their centres, their spreads $\Omega = \Omega_I + \Omega_D + \Omega_{OD}$, the hoppings $H_{mn}(\mathbf R)$, and the bands interpolated at any k-point |
-| **What measures it** | A Wannier function is a choice of phases, so it is not measured itself. ARPES and quantum oscillations measure the bands that the model interpolates. The sum of the centres of the occupied functions is the electronic polarization, whose changes a ferroelectric hysteresis loop measures. $\Omega_I$ is fixed by the optical absorption, through a sum rule. |
+| **What measures it** | A Wannier function is a choice of phases, so it is not measured itself. ARPES and quantum oscillations measure the bands that the model interpolates. The sum of the centres of the occupied functions is the electronic polarization, whose changes a ferroelectric hysteresis loop measures. For the occupied bands of an insulator, $\Omega_I$ is fixed by the optical absorption, through a sum rule. |
 | **Where it appears** | The bonds of covalent semiconductors (Si, diamond), the polarization and Born charges of ferroelectrics (BaTiO$_3$), the $d$-orbital models of transition-metal oxides (SrVO$_3$), the obstruction in topological insulators (Bi$_2$Se$_3$) |
 | **The calls** | `calc.get_wannier(num_wann, projections)`, with `projections="auto"` or `"scdm"` to let the code choose, then `w.bands_ev(k)`, `w.hoppings` and `w.write_w90(prefix)` |
 
@@ -30,8 +30,9 @@ $$
 w_R(x) = \frac{1}{\sqrt N}\sum_k e^{-ikR}\,\psi_k(x) ,
 $$
 
-meaning that $w_R(x) = w_0(x - R)$ is one function, repeated in every cell. This is a
-Wannier function. Its shape depends on the phases $\varphi(k)$. When the phases change
+meaning that $w_R(x) = w_0(x - R)$ is one function, repeated in every cell. Each
+$\psi_k$ is normalized over the $N$ cells of the crystal, so the factor $1/\sqrt N$
+makes $w_R$ normalized too. This is a Wannier function. Its shape depends on the phases $\varphi(k)$. When the phases change
 smoothly with $k$, the states add up near $R$ and cancel far from it, so $w_R$ is
 localized. When the phases are random, nothing cancels and $w_R$ is as spread as the
 states themselves.
@@ -66,7 +67,8 @@ maximally localized Wannier functions. For the four valence bands of diamond and
 silicon they sit at the centres of the four bonds, one electron pair each, which is the
 chemical bond written with bands. The functions themselves depend on the choice, but
 three things do not: the bands, the sum of the centres up to a lattice vector, and the
-part $\Omega_I$ of the spread. These three are what experiments see.
+part $\Omega_I$ of the spread. For the occupied bands of an insulator, these three are
+what experiments see.
 
 ??? example "Code of this figure (docs/figures/wannier_sketch_bloch/)"
 
@@ -81,7 +83,9 @@ part $\Omega_I$ of the spread. These three are what experiments see.
   interpolates, and the gap of the model is the Kohn-Sham gap.
 - **Ferroelectrics.** The electronic polarization is the sum of the centres of the
   occupied functions, times the charge of the electron, per volume. It is defined only
-  up to a quantum, a lattice vector per electron. In BaTiO$_3$ the oxygen $2p$
+  up to a quantum $e\mathbf R/V$, with $\mathbf R$ a lattice vector and $V$ the volume
+  of the cell, because each centre is defined only up to a lattice vector. When each
+  function holds two electrons, the quantum is $2e\mathbf R/V$. In BaTiO$_3$ the oxygen $2p$
   functions hybridize with the titanium $3d$ orbitals, and their centres move when
   titanium moves, so the Born charge of titanium is about 7 and not its nominal 4. A
   hysteresis loop measures the change of the polarization, and the LO-TO splitting in
@@ -205,8 +209,10 @@ k-point with its neighbours.
 
 The same cell through `pw.x`, `pw2wannier90.x` and `wannier90.x` gives
 $\Omega = 2.349146$ Å$^2$ when the cell is given as $a = 6.1$ bohr. The small
-difference to the 2.34917 above comes from the cell: 3.228 Å is $6 \times 10^{-6}$ Å
-away from 6.1 bohr. On the same cell the two pipelines agree to $2 \times 10^{-9}$
+difference to the 2.34917 above comes from the cell: 3.228 Å is
+$1.9 \times 10^{-5}$ Å away from 6.1 bohr, a relative change of $6 \times 10^{-6}$,
+and $\Omega$ goes as $a^2$. This $a = 3.228$ Å is the cell of `example05`, below the
+lattice constant of diamond, about 3.57 Å. On the same cell the two pipelines agree to $2 \times 10^{-9}$
 Å$^2$ (see [How we checked it](#how-we-checked-it) below).
 
 ## Silicon: sp3 orbitals from twelve bands
@@ -279,16 +285,26 @@ w = si.get_wannier(8, ["f=0,0,0:sp3", "f=0.25,0.25,0.25:sp3:z=0,0,1:x=0,1,0"],
                    engine_options=dict(num_iter=200, conv_window=3))
 print(np.round(w.spreads_angstrom2, 4))
 print({k: round(v, 5) for k, v in w.spread_terms_angstrom2().items()})
+# the four bonds of the atom at the origin, and its four centres along them, in Å
+bonds = np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1], [-1, -1, -1]]) / np.sqrt(3)
+print(np.round(w.centres_angstrom[:4] @ bonds.T, 3))
 ```
 
 ```
 [1.8046 1.8046 1.8046 1.8046 1.8046 1.8046 1.8046 1.8046]
 {'omega_i': 11.81348, 'omega_d': 0.10428, 'omega_od': 2.51871, 'omega_total': 14.43648}
+[[ 0.266  0.266  0.266 -0.798]
+ [-0.798  0.266  0.266  0.266]
+ [ 0.266 -0.798  0.266  0.266]
+ [ 0.266  0.266 -0.798  0.266]]
 ```
 
 Now the eight spreads are equal and $\Omega$ is lower by 1.6 Å$^2$. $\Omega_I$ does not
-change, because the subspace is the same. Each centre sits 0.80 Å from its atom, on the
-side away from its bonds. So the minimisation is local, and the trial orbitals decide
+change, because the subspace is the same. Each centre sits 0.80 Å from its atom,
+opposite one of its bonds. In the last output each row is one centre of the atom at
+the origin, which is at $-0.798$ Å along one bond and at $+0.266$ Å, a third of that,
+along the other three. The centres of the second atom are placed in the same way. So
+the minimisation is local, and the trial orbitals decide
 which minimum we reach, in this code as in `wannier90.x`.
 
 The model is `w.hoppings`, the matrix $H_{mn}(\mathbf R)$ in Ry on the lattice
@@ -309,9 +325,9 @@ bands from a 4x4x4 and a 6x6x6 Wannier mesh, along L-Γ-X-W-K-Γ. The horizontal
 is the top of the frozen window. Below it the interpolation follows the valence bands,
 within 0.296 eV on 4x4x4 and 0.061 eV on 6x6x6. Above it the model gives
 four bands that follow the lowest conduction bands where they are not entangled with
-the others. The spread grows with the mesh, from 16.06 to 19.49 Å$^2$. This is
-because the finite-difference spread approaches its limit from below, as $\Omega_I$
-does in [the quantum metric](topology.md#the-quantum-metric).
+the others. The spread grows with the mesh, from 16.06 to 19.49 Å$^2$. The
+finite-difference spread is too small on a coarse mesh, and it is not converged at
+8x8x8.
 
 ??? example "Code of this figure (docs/figures/wannier_silicon/)"
 
@@ -560,9 +576,10 @@ section above, with the same 50 random k-points and the SCF density on 4x4x4, in
 | Al, 8 bands to 4 | 4x4x4 | 463.1 | 377.8 | 413.6 |
 | Al, 8 bands to 4 | 6x6x6 | 149.8 | 176.6 | 168.2 |
 
-On these small meshes the two methods are close, and neither one wins everywhere. Qiao
-and coworkers compare them on 200 materials with denser meshes and find a mean $\eta_2$
-of 4.2 meV for the projectability method against 11.2 meV for SCDM. The SCDM run of
+On these small meshes the two methods are close, and neither one wins everywhere. Qiao,
+Pizzi and Marzari (arXiv:2303.07877) compare them on 200 materials with denser meshes
+and find a mean $\eta_2$ of 4.2 meV for the projectability method against 11.2 meV for
+SCDM. The SCDM run of
 silicon on 6x6x6 stops after 400 steps without converging.
 
 ## Running wannier90.x on our matrices
@@ -641,32 +658,40 @@ symmetric. An operation that exchanges the two atoms turns a lobe along $(1,1,1)
 into one along $(-1,-1,-1)$, which is not in the set of the other atom, as the sketch
 of the section on $sp^3$ orbitals shows. With the turned axes the eight functions are
 equivalent, and we can check that the bands at a k-point and at its 48 images are the
-same:
+same, for `Si:sp3` and for the turned axes:
 
 ```python
 k = np.array([[0.1, 0.2, 0.3]])
-for symmetry in (False, True):
-    w = si.get_wannier(8, ["f=0,0,0:sp3", "f=0.25,0.25,0.25:sp3:z=0,0,1:x=0,1,0"],
-                       num_bands=12, divisions=(4, 4, 4), dis_win=(None, 17.0),
-                       symmetry=symmetry, engine_options=dict(num_iter=200, conv_window=3))
-    print(w.nsym, np.round(w.spreads_angstrom2, 4), round(w.spread_terms_angstrom2()["omega_total"], 5))
-    # the same k turned by every operation of the group: the bands should not change
-    group = si.system.symmetry_group(nosym=False)
-    images = np.array([k[0] @ np.asarray(r).T for r in group.rotations])  # crystal, rows
-    e = np.sort(w.bands_ev(np.vstack([k, images])), axis=1)
-    print(f"  max change of the bands over the {len(images)} images of k: {np.abs(e - e[0]).max():.1e} eV")
+turned = ["f=0,0,0:sp3", "f=0.25,0.25,0.25:sp3:z=0,0,1:x=0,1,0"]
+# the same k turned by every operation of the group: the bands should not change
+group = si.system.symmetry_group(nosym=False)
+images = np.array([k[0] @ np.asarray(r).T for r in group.rotations])  # crystal, rows
+for projections in (["Si:sp3"], turned):
+    for symmetry in (False, True):
+        w = si.get_wannier(8, projections, num_bands=12, divisions=(4, 4, 4),
+                           dis_win=(None, 17.0), symmetry=symmetry,
+                           engine_options=dict(num_iter=200, conv_window=3))
+        print(w.nsym, np.round(w.spreads_angstrom2, 4), round(w.spread_terms_angstrom2()["omega_total"], 5))
+        e = np.sort(w.bands_ev(np.vstack([k, images])), axis=1)
+        print(f"  max change of the bands over the {len(images)} images of k: {np.abs(e - e[0]).max():.1e} eV")
 ```
 
 ```
+1 [1.7158 1.7158 1.7158 1.7158 2.2261 2.2261 2.2261 2.2261] 15.76758
+  max change of the bands over the 48 images of k: 3.8e-07 eV
+48 [1.7243 1.7243 1.7243 1.7243 2.2191 2.2191 2.2191 2.2191] 15.77369
+  max change of the bands over the 48 images of k: 4.5e-13 eV
 1 [1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234] 13.78719
   max change of the bands over the 48 images of k: 7.9e-08 eV
 48 [1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234 1.7234] 13.78719
   max change of the bands over the 48 images of k: 5.8e-13 eV
 ```
 
-Here the free minimum is already symmetric to $8 \times 10^{-8}$ eV, and the
-constraint makes it exact. For `Si:sp3` the same test gives $3 \times 10^{-7}$ eV
-without symmetry and $5 \times 10^{-13}$ eV with it. With a `nosym` run the group is
+The first two runs are the ones of the snippet above. For `Si:sp3` the free minimum
+changes the bands by $3.8 \times 10^{-7}$ eV over the images of $\mathbf k$, and by
+$4.5 \times 10^{-13}$ eV with the symmetry imposed. With the turned axes the free
+minimum is already symmetric to $8 \times 10^{-8}$ eV, and the constraint makes it
+exact. With a `nosym` run the group is
 the identity alone, and the symmetry then changes nothing. `w.write_w90(prefix)` also
 writes `prefix.dmn` and `site_symmetry = .true.`, so `wannier90.x` can run the same
 symmetric minimisation on our files.
@@ -808,7 +833,7 @@ are not mixed with others, as the figure of silicon shows.
     | A species without `PP_PSWFC` orbitals, such as the SG15 files | Error | The automatic set needs the `PP_PSWFC` orbitals on every species. |
     | `"auto"` together with `dis_win`, `dis_froz` or `exclude_bands` | Error | `num_wann` must be the number of orbitals that are kept. |
     | A band that needs an orbital the file does not have (the $d$ component near X in silicon) | Works, with a large error | The automatic set uses only the orbitals of the file. Orbitals of higher $l$ cannot be added yet. |
-    | A semicore shell | Cut or kept | It is found from the labels of the orbitals (`3S` beside `4S`). It is cut only if its bands are the lowest ones at every k-point, with most of their weight on it. Otherwise it is kept, with a warning. |
+    | A semicore shell | Cut or kept | It is found from the labels of the orbitals (`3S` beside `4S`). With `semicore="auto"`, the default, it is cut only if its bands are the lowest ones at every k-point, with most of their weight on it, and if they lie below all the other bands with a gap. This means that the lowest band above them, over all k-points, is higher than their highest band by more than the degeneracy tolerance. If the bands are not the lowest ones, the shell is kept, with a warning. If there is no gap, it is kept, and `w.semicore` says "overlaps the valence". |
     | `wannier90.x` redoing an automatic run from the `.win` file | Not possible | The states kept exactly and the states left out are chosen for each k-point, and the `.win` file has only energy windows. It can redo it when the sets are energy windows, for example with `proj_max=2.0, proj_min=0.0`. |
 
     **The symmetry**
@@ -963,8 +988,11 @@ in the note below.
 - **Start the bonds of diamond from one atom.** In the diamond snippet, replace the
   four $s$ orbitals `bonds` by the four hybrids of one atom,
   `["f=0.125,0.125,0.125:sp3"]`. The four valence bands are isolated, so $\Omega_I$
-  cannot change. Do the four centres still move to the bond centres, with the same
-  spread of 0.5873 Å$^2$, or does the minimisation stop at another minimum?
+  cannot change. One carbon atom is not a whole orbit of the group, because the
+  operations that exchange the two atoms map it onto the other one. So the run gives a
+  warning, runs without the symmetry and has `w.nsym` equal to 1. Do the four centres
+  still move to the bond centres, with the same spread of 0.5873 Å$^2$, or does the
+  minimisation stop at another minimum?
 
 The notebooks for this page are
 [58, Wannier functions of silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/58_wannier_functions.ipynb)
