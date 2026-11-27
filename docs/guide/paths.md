@@ -43,6 +43,9 @@ to orders that turn in space, and then to the spin waves.
    next, and with which wavevector?
 5. [Magnons](magnons.md). What is the energy of a spin wave, and where does it
    meet the continuum of single spin flips?
+6. [From DFT to a spin model](spin-model.md). Which exchange, anisotropy and
+   Dzyaloshinskii-Moriya constants do these calculations give, and when is a
+   spin model not enough?
 
 If your magnet is an oxide with a localized $d$ or $f$ shell, you read
 [DFT+U](dft-plus-u.md) after the first step, because without $U$ the calculation

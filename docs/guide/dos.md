@@ -1,13 +1,97 @@
 # Density of states
 
-In this page we compute the density of states, the number of states per unit
-energy, and then its projection on the atomic orbitals, which tells us which atom
-and which orbital each state comes from. At the end we compute the density of
-states with no band at all, by the kernel polynomial method.
+How many states does a crystal have at each energy, and on which atoms do they
+live? In this page we compute the density of states of silicon and of aluminium,
+the number of states per unit energy that tunnelling spectroscopy and
+photoemission measure. We first count the states of a chain by hand, to see where
+the peaks of a density of states come from. Then we compute it, and its
+projection on the atomic orbitals, which tells us which atom and which orbital
+each state comes from. At the end we compute the density of states with no band at
+all, by the kernel polynomial method.
+
+| | In short |
+|---|---|
+| **What we compute** | The density of states $D(E)$ and its integral $N(E)$, the projections $D_i(E)$ on the atomic orbitals with the Löwdin charges, and by the kernel polynomial method the local density of states and the unfolded spectral function $A(\mathbf k, E)$ |
+| **What measures it** | Tunnelling spectroscopy and photoemission give $D(E)$. The specific heat and the Pauli susceptibility give $D(E_F)$. X-ray absorption gives the orbital character. STM gives the local density of states, and ARPES the spectral function. |
+| **Where it appears** | Semiconductors (Si), simple metals (Al), band magnets (Fe, Co, Ni), graphene, a crystal with a defect |
+| **The calls** | `calc.get_dos()`, `calc.get_pdos()`, `calc.get_kpm_dos()`, `calc.get_kpm_pdos()`, `calc.get_kpm_ldos(points)`, `calc.get_kpm_unfolded(primitive_lattice, kpoints)` |
+
+## Counting the states of a band
+
+Let us take a chain of atoms with one orbital each and a hopping $t$ between
+first neighbours. Its band is $E(k) = -2t\cos ka$. A chain of $N$ atoms has $N$
+allowed values of $k$, equally spaced in the Brillouin zone, and each one is a
+state for each spin. So to find how many states have their energy between $E$ and
+$E + dE$, we count the values of $k$ whose energy is in this window. Where the
+band is steep, a window of energy holds few values of $k$. Where the band is
+flat, it holds many. So the number of states per unit energy is the inverse of
+the slope of the band, and it is largest where the band is flat.
+
+![Sketch: the band of a chain with a mesh of k-points, its density of states from the mesh with two widths against the exact one, and the density of states of free electrons in one, two and three dimensions.](img/dos_sketch_counting.png#only-light)
+![Sketch: the band of a chain with a mesh of k-points, its density of states from the mesh with two widths against the exact one, and the density of states of free electrons in one, two and three dimensions.](img/dos_sketch_counting-dark.png#only-dark)
+
+In the left panel the dots are a mesh of 32 k-points in the zone, of which we
+show the half with $k \ge 0$, and the thin lines carry each level to the energy
+axis. The levels are dense near the bottom and near the top of the band, where
+the band is flat, and they are sparse in the middle. The black curve of the
+middle panel is the exact result, $1/(\pi\sqrt{4t^2 - E^2})$ per site and per
+spin. It diverges at both edges of the band. This is what is called a van Hove
+singularity, and every band has them where its slope is zero.
+
+On a computer we have the levels of a finite mesh, so we replace each level by a
+peak of finite width and add the peaks. The orange curve uses a Gaussian of width
+$0.05\,t$. This is narrower than the distance between the levels, so we see each
+k-point as its own peak, and this is not physics. The green curve uses $0.3\,t$.
+It is smooth, but it rounds the two singularities, and it puts states outside the
+band, where there are none. So the width and the mesh have to be chosen together,
+and this is the reason for the two methods of the next sections. The dashed line
+is the Fermi level. The states below it are occupied, and the shaded area is
+their number $N(E_F)$.
+
+The right panel shows why the dimension matters. For free electrons the density
+of states falls as $E^{-1/2}$ in one dimension, it is a constant in two, and it
+grows as $E^{1/2}$ in three. So a band edge is a divergence in a chain, a step in
+a layer and a square root in a bulk crystal.
+
+??? example "Code of this figure (docs/figures/dos_sketch_counting/)"
+
+    ```python title="plot.py"
+    --8<-- "dos_sketch_counting/plot.py"
+    ```
+
+## Where the density of states is seen
+
+- **Simple metals.** In aluminium the density of states follows the square root
+  of free electrons, as we see below. Its value at the Fermi level gives the
+  electronic specific heat, $\gamma = \pi^2 k_B^2 D(E_F)/3$, and the Pauli
+  susceptibility, $\mu_B^2 D(E_F)$. The measured $\gamma$ is larger than this
+  band value, because the phonons make the electrons heavier
+  ([Phonons](phonons.md)).
+- **Semiconductors.** In silicon the density of states is zero in the gap.
+  Tunnelling spectroscopy sees the gap as an interval of voltage with no
+  current, and photoemission sees the valence band with its $s$ part at the
+  bottom and its $p$ part at the top.
+- **Band magnets.** Iron, cobalt and nickel have a narrow $d$ band with a large
+  density of states at the Fermi level. A metal becomes a ferromagnet when the
+  exchange energy times $D(E_F)$ is larger than one, which is the Stoner
+  criterion ([Collinear and noncollinear magnetism](magnetism.md)).
+- **Graphene.** The two bands touch at a point, and the density of states goes
+  to zero linearly there. Tunnelling spectroscopy sees this as a dip of
+  $dI/dV$ at the Dirac point ([STM images and tunnelling](stm.md)).
+- **A crystal with a defect.** A vacancy in silicon has localized states that
+  live on the atoms around it. A tunnelling spectrum taken on the defect shows
+  them as peaks, and we compute them at the end of this page.
+
+Tunnelling spectroscopy measures $dI/dV$, which follows the density of states of
+the sample at the position of the tip. Photoemission gives the occupied part and
+inverse photoemission the empty part. The specific heat at low temperature and
+the Pauli susceptibility give one number, $D(E_F)$. X-ray absorption starts from
+a core level of one element, so it sees the empty states with the orbital
+character that the selection rules allow on that element.
 
 ## The density of states
 
-We start with the density of states itself, which is
+We now write down what we compute. The density of states is
 
 $$
 D(E) = \sum_n \int_{\rm BZ} \frac{d\mathbf k}{(2\pi)^3}\,
@@ -15,7 +99,8 @@ D(E) = \sum_n \int_{\rm BZ} \frac{d\mathbf k}{(2\pi)^3}\,
   \;\approx\; \sum_{n\mathbf k} w_{\mathbf k}\,\delta(E - \varepsilon_{n\mathbf k}).
 $$
 
-It says how many states the crystal has at energy $E$. This is what tunnelling
+It says how many states the crystal has at energy $E$. This is the count of the
+sketch, with a delta function for each level. This is what tunnelling
 spectroscopy (STS) and photoemission measure, and its value at the Fermi level
 enters the specific heat and the Pauli susceptibility of a metal. Its integral up
 to $E$,
@@ -33,13 +118,47 @@ ways. **Smearing** replaces the delta function by a peak of finite width
 Fermi-Dirac functions. **Tetrahedra** interpolate the bands linearly between the
 k-points and integrate exactly inside each tetrahedron, so they give no
 artificial width. Smearing is the normal choice for a metal inside the SCF,
-because it makes the occupations smooth. Here we take silicon with tetrahedra:
+because it makes the occupations smooth.
+
+![Sketch: the occupation of the states of a metal near the Fermi level with the four smearings, and the broadened delta function of each.](img/dos_sketch_smearing.png#only-light)
+![Sketch: the occupation of the states of a metal near the Fermi level with the four smearings, and the broadened delta function of each.](img/dos_sketch_smearing-dark.png#only-dark)
+
+The left panel shows what a smearing does in the SCF of a metal. Without it the
+occupation is the dashed step, one below the Fermi level and zero above. Then a
+state that crosses the Fermi level between two iterations changes the density by
+a jump, and the sum over the k-mesh converges slowly. Each smearing replaces the
+step by a smooth curve of width `degauss`. The Fermi-Dirac one is the occupation
+at a real temperature, and it has long tails. The Gaussian one is the shortest.
+The Methfessel-Paxton occupation goes up to 1.035 and down to $-0.035$, and the
+Marzari-Vanderbilt one goes up to 1.083 and never below zero. These two are built
+so that the error of the total energy of a metal is small also with a large
+width, and this is why they are the usual choice for a metal. The right panel
+shows the same four functions as the peak that replaces a delta function, which
+is the derivative of the occupation. The peaks of Methfessel-Paxton and of
+Marzari-Vanderbilt go below zero. So a density of states drawn with them can be
+negative beside a sharp peak, and for a plot the Gaussian or the tetrahedra are
+the better choice.
+
+??? example "Code of this figure (docs/figures/dos_sketch_smearing/)"
+
+    ```python title="plot.py"
+    --8<-- "dos_sketch_smearing/plot.py"
+    ```
+
+Here we take silicon with tetrahedra. We compute it with `calc.get_dos()`:
 
 ```python
 from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
 
-calc = Calculator.from_file("docs/figures/bands_silicon/si.in",
-                            pseudo_dir="tests/data/pseudo")
+bohr = 0.529177210903          # angstrom
+
+calc = Calculator.from_keywords(
+    lattice="fcc", a=10.20 * bohr,
+    atoms=[("Si", (0, 0, 0)), ("Si", (0.25, 0.25, 0.25))],
+    pseudos={"Si": "Si.pz-vbc.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=16.0 * RY_TO_EV, kmesh=(6, 6, 6), kshift=(1, 1, 1),
+    qe={"electrons": {"conv_thr": 1e-10}})
 dos = calc.get_dos(grid=(12, 12, 12), nbnd=8, scheme="tetrahedra")
 
 print(f"{dos.states_below(dos.fermi_energy):.4f} states below the top of the valence band")
@@ -49,27 +168,36 @@ print(f"{dos.states_below(dos.fermi_energy):.4f} states below the top of the val
 8.0000 states below the top of the valence band
 ```
 
+This is the silicon of the `pw.x` input file `docs/figures/bands_silicon/si.in`,
+which
+`Calculator.from_file("docs/figures/bands_silicon/si.in", pseudo_dir="tests/data/pseudo")`
+reads, here given with keywords. Its lattice
+constant is 10.20 bohr and its cutoff is 16 Ry.
+
 A density of states is a non-self-consistent run. We keep the density of the SCF
 and compute the bands again on the denser `grid`, so the DOS can use many more
 k-points than the SCF. If you do not give `grid`, the code uses the k-points of
 the SCF, which are rarely enough.
 
-The keywords of `get_dos` are:
+??? note "The keywords of `get_dos`, and what the result holds"
 
-- **`grid`**: the Monkhorst-Pack mesh of the DOS, for example `(12, 12, 12)`.
-  It is reduced with the symmetry of the crystal.
-- **`nbnd`**: the number of bands. Add empty bands to see the conduction band.
-- **`scheme`**: `"tetrahedra"`, `"tetrahedra_opt"`, `"tetrahedra_lin"`,
-  `"gaussian"`, `"m-p"`, `"m-v"` or `"f-d"`. If you do not give it, the code
-  uses the occupation scheme of the SCF.
-- **`degauss`**: the width of the smearing, in Ry.
-- **`emin`, `emax`, `delta_e`**: the energy window and its step, in Ry.
+    The keywords of `get_dos` are:
 
-`dos.energies` is in Ry and `dos.dos` in states per Ry per cell, and
-`dos.energies_ev` and `dos.dos_ev` are the same in eV. The spin degeneracy is
-included. For a spin-polarized run, `dos.dos` has a first axis for the two spin
-channels. `dos.at(E)` gives $D(E)$ and `dos.states_below(E)` gives $N(E)$, both
-interpolated, and `dos.plot()` draws the DOS with the zero at the Fermi level.
+    - **`grid`**: the Monkhorst-Pack mesh of the DOS, for example `(12, 12, 12)`.
+      It is reduced with the symmetry of the crystal.
+    - **`nbnd`**: the number of bands. Add empty bands to see the conduction band.
+    - **`scheme`**: `"tetrahedra"`, `"tetrahedra_opt"`, `"tetrahedra_lin"`,
+      `"gaussian"`, `"m-p"`, `"m-v"` or `"f-d"`. If you do not give it, the code
+      uses the occupation scheme of the SCF.
+    - **`degauss`**: the width of the smearing, in Ry.
+    - **`emin`, `emax`, `delta_e`**: the energy window and its step, in Ry.
+
+    `dos.energies` is in Ry and `dos.dos` in states per Ry per cell, and
+    `dos.energies_ev` and `dos.dos_ev` are the same in eV. The spin degeneracy is
+    included. For a spin-polarized run, `dos.dos` has a first axis for the two
+    spin channels. `dos.at(E)` gives $D(E)$ and `dos.states_below(E)` gives
+    $N(E)$, both interpolated, and `dos.plot()` draws the DOS with the zero at
+    the Fermi level.
 
 ![The density of states of silicon and of aluminium.](img/dos_silicon_aluminium.png#only-light)
 ![The density of states of silicon and of aluminium.](img/dos_silicon_aluminium-dark.png#only-dark)
@@ -86,8 +214,9 @@ to about 6 eV below the Fermi level, the DOS follows $\sqrt{E - E_0}$, the DOS o
 free electrons in three dimensions (dashed). This is why aluminium is the
 standard example of a nearly-free-electron metal. Near the Fermi level, the
 deviations come from the gaps that the lattice potential opens at the zone
-boundary. The integral of the DOS up to the Fermi level is 3.000001, the three
-valence electrons of aluminium.
+boundary. At the Fermi level we read 0.33 states per eV and per atom, where the
+dashed curve gives 0.38. The integral of the DOS up to the Fermi level is
+3.000001, the three valence electrons of aluminium.
 
 ??? example "Code of this figure (docs/figures/dos_silicon_aluminium/)"
 
@@ -128,11 +257,15 @@ $$
 A small spilling means that the atomic orbitals are a good language for the
 bonds of this crystal. The orbital character of the states is what X-ray
 absorption and resonant photoemission see. Here we take silicon with an
-ultrasoft dataset:
+ultrasoft dataset. We compute it with `silicon.get_pdos()`:
 
 ```python
-silicon = Calculator.from_file("docs/figures/dos_pdos/si-us.in",
-                               pseudo_dir="tests/data/pseudo")
+silicon = Calculator.from_keywords(
+    lattice="fcc", a=10.20 * bohr,
+    atoms=[("Si", (0, 0, 0)), ("Si", (0.25, 0.25, 0.25))],
+    pseudos={"Si": "Si.pz-n-rrkjus_psl.0.1.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=20.0 * RY_TO_EV, ecutrho=160.0 * RY_TO_EV, kmesh=(8, 8, 8), nbands=8,
+    qe={"electrons": {"conv_thr": 1e-10}})
 pdos = silicon.get_pdos()
 
 print(pdos.charges.format(("Si",)))
@@ -142,6 +275,7 @@ p1 = pdos.select(atom=0, l="p")     # the first atom only
 
 ```
 Lowdin Charges:
+
      Atom #   1 (Si): total charge =   3.9647
        s =   1.1596
        p =   2.8051, pz=  0.9350, px=  0.9350, py=  0.9350
@@ -150,6 +284,10 @@ Lowdin Charges:
        p =   2.8051, pz=  0.9350, px=  0.9350, py=  0.9350
      Spilling Parameter:   0.0088
 ```
+
+This is the silicon of the file `docs/figures/dos_pdos/si-us.in`, which
+`Calculator.from_file("docs/figures/dos_pdos/si-us.in", pseudo_dir="tests/data/pseudo")`
+reads, with cutoffs of 20 and 160 Ry.
 
 `get_pdos` takes the same `grid`, `nbnd`, `scheme` and `degauss` as `get_dos`.
 `pdos.select(atom=..., l=..., species=..., m=...)` sums the channels that match,
@@ -206,6 +344,27 @@ number. The factors $g_n$ are the Jackson kernel, which turns the cut series of 
 delta function into a positive peak, close to a Gaussian. Its width is the
 broadening, and it sets how many moments we need.
 
+![Sketch: the Chebyshev series of a delta function cut at 40 moments, without and with the Jackson kernel, and the Jackson peak at five energies.](img/dos_sketch_kpm.png#only-light)
+![Sketch: the Chebyshev series of a delta function cut at 40 moments, without and with the Jackson kernel, and the Jackson peak at five energies.](img/dos_sketch_kpm-dark.png#only-dark)
+
+The sketch shows what the kernel does, for one level at $x_0 = 0.3$ and 40
+moments. The orange curve is the series with $g_n = 1$. It has a peak at the
+level, but it oscillates over the whole interval and it goes down to $-2.9$, so
+it cannot be a density of states. The blue curve has the Jackson factors. It is
+positive everywhere, and it follows the dashed Gaussian of standard deviation
+$\sigma = \pi\sqrt{1 - x_0^2}/N = 0.075$. The price is the width: with $N$
+moments we cannot see anything narrower than $\pi/N$ of the half width of the
+spectrum. The right panel shows the same peak at five energies. The peak is
+narrower and higher towards the edges of the interval, with $\sigma = 0.079$ at
+the centre and 0.036 at $x_0 = 0.9$. This is why we give the broadening at a
+reference energy.
+
+??? example "Code of this figure (docs/figures/dos_sketch_kpm/)"
+
+    ```python title="plot.py"
+    --8<-- "dos_sketch_kpm/plot.py"
+    ```
+
 We compute it with `calc.get_kpm_dos()`:
 
 ```python
@@ -233,30 +392,34 @@ Here we switch off `control_variate`, which is on by default and which we see be
 to show the plain random trace. The count is 8, the four valence bands with their
 spin, within its error. With
 an `ecut` of 16 Ry the interval reaches 16 Ry, so we need 1610 moments for a
-broadening of 0.01 Ry. The
-keywords of `get_kpm_dos` are:
+broadening of 0.01 Ry.
 
-- **`broadening`**: the half width at half maximum of the peak, in Ry, at
-  `reference_energy`. It sets the number of moments. The Jackson peak narrows
-  towards the edges of the spectrum, and `kpm.broadening_at(E)` gives it at any
-  energy.
-- **`n_moments`**: the number of moments, if you want to give it instead of
-  `broadening`.
-- **`n_random`**: the number of random vectors per k-point. The error falls as
-  one over its square root.
-- **`seed`**: the seed of the random vectors, kept on the result.
-- **`kernel`**: `"jackson"` (the default), `"lorentz"`, which gives a Lorentzian
-  peak, or `"fejer"`.
-- **`trace`**: `"stochastic"`, or `"exact"`, which uses every plane wave as a
-  start vector. The exact trace has no error, and it is for small cells.
-- **`emin`, `emax`, `delta_e`**: the energy window and its step, in Ry. If you do
-  not give them, the window goes from below the lowest band to 1 Ry above the
-  Fermi level (the top of the valence band for an insulator).
+??? note "The keywords of `get_kpm_dos`, and what the result holds"
 
-`kpm.dos` is in states per Ry per cell and `kpm.dos_error` is its standard error.
-`kpm.count_at(E)` and `kpm.count_error_at(E)` give $N(E)$ and its error. The moments
-stay on the result, so `kpm.reconstructed(n_moments=..., kernel=...)` gives the DOS
-at a coarser broadening, or with another kernel, with no new calculation.
+    The keywords of `get_kpm_dos` are:
+
+    - **`broadening`**: the half width at half maximum of the peak, in Ry, at
+      `reference_energy`. It sets the number of moments. The Jackson peak narrows
+      towards the edges of the spectrum, and `kpm.broadening_at(E)` gives it at
+      any energy.
+    - **`n_moments`**: the number of moments, if you want to give it instead of
+      `broadening`.
+    - **`n_random`**: the number of random vectors per k-point. The error falls
+      as one over its square root.
+    - **`seed`**: the seed of the random vectors, kept on the result.
+    - **`kernel`**: `"jackson"` (the default), `"lorentz"`, which gives a
+      Lorentzian peak, or `"fejer"`.
+    - **`trace`**: `"stochastic"`, or `"exact"`, which uses every plane wave as a
+      start vector. The exact trace has no error, and it is for small cells.
+    - **`emin`, `emax`, `delta_e`**: the energy window and its step, in Ry. If you
+      do not give them, the window goes from below the lowest band to 1 Ry above
+      the Fermi level (the top of the valence band for an insulator).
+
+    `kpm.dos` is in states per Ry per cell and `kpm.dos_error` is its standard
+    error. `kpm.count_at(E)` and `kpm.count_error_at(E)` give $N(E)$ and its
+    error. The moments stay on the result, so
+    `kpm.reconstructed(n_moments=..., kernel=...)` gives the DOS at a coarser
+    broadening, or with another kernel, with no new calculation.
 
 ![The KPM density of states of silicon, near the gap and over the whole basis.](img/dos_kpm.png#only-light)
 ![The KPM density of states of silicon, near the gap and over the whole basis.](img/dos_kpm-dark.png#only-dark)
@@ -409,7 +572,33 @@ broadening of 0.005 Ry the charges agree with the Löwdin charges of `get_pdos`,
 the density with the SCF density, within $4\times10^{-4}$. The difference is the tail
 of the Jackson peak across the gap, and at 0.0025 Ry it falls to $4\times10^{-5}$.
 
-**The unfolded spectral function.** In a supercell, the plane waves
+**The unfolded spectral function.** A defect needs a supercell, and a supercell
+has a small Brillouin zone, so its bands are the bands of the crystal folded
+many times. To compare with ARPES we want them back in the large zone of the
+crystal. Let us first see this on a chain.
+
+![Sketch: the spectral function of a chain seen as a supercell of six sites, perfect and with one defect in each supercell, in the Brillouin zone of the one-site chain.](img/dos_sketch_unfold.png#only-light)
+![Sketch: the spectral function of a chain seen as a supercell of six sites, perfect and with one defect in each supercell, in the Brillouin zone of the one-site chain.](img/dos_sketch_unfold-dark.png#only-dark)
+
+The dotted lines are the bands of a supercell of six sites. These are six copies
+of the cosine band, displaced by the reciprocal lattice vectors of the
+supercell, and the two vertical lines are the small zone of the supercell. The
+bright line is the weight of each state on the plane wave of wavevector $k$ of
+the one-site chain. In the left panel the chain is perfect. The weight is one on
+the original cosine and zero on its five copies, so the unfolding gives back the
+band of the one-site chain. In the right panel one site of each supercell has a
+lower onsite energy, $-1.5\,t$. The weight still follows the cosine, but the band
+is cut where two copies cross, because the defect mixes them. The flat feature at
+$-2.5\,t$ is the state bound to the defect. A flat feature has all the
+wavevectors, which is what a state localized in space looks like.
+
+??? example "Code of this figure (docs/figures/dos_sketch_unfold/)"
+
+    ```python title="plot.py"
+    --8<-- "dos_sketch_unfold/plot.py"
+    ```
+
+In a plane-wave supercell, the plane waves
 $|\mathbf k + \mathbf G_p\rangle$, with $\mathbf G_p$ a reciprocal vector of the
 primitive cell, carry the crystal momentum $\mathbf k$ of the primitive cell. The
 trace over them,
@@ -460,74 +649,111 @@ diagonalize.
     --8<-- "dos_kpm_unfold/plot.py"
     ```
 
+## What a density of states leaves out
+
+The levels that we count are Kohn-Sham levels, so the gap of a density of states
+is too small in the same way as the gap of the bands
+([What DFT describes, and what it does not](what-dft-describes.md)). The width of
+our peaks is a numerical choice, the smearing or the broadening of the kernel. A
+measured peak has a physical width, from the lifetime of the state and from the
+temperature, and neither is here. An experiment also does not weigh all the
+states equally. Photoemission sees each orbital with its own cross section, and
+a tunnelling tip sees the states that reach into the vacuum, which we compute in
+[STM images and tunnelling](stm.md). Also the projections depend on the atomic
+orbitals that we project on, so a Löwdin charge is a way to read a calculation
+and not a measured quantity.
+
 !!! note "Limits"
-    The projected density of states works with `K_POINTS gamma`. It agrees with
-    an explicit $k = 0$ to 4e-12.
+    These are the limits that you meet first. The tables after this note have
+    the complete list and the numbers of our checks.
 
-    The tetrahedron schemes need an automatic k-mesh. If you do not give `grid`
-    and the SCF used an explicit list of k-points, tetrahedra give an error,
-    because a list of points carries no tetrahedra. They also need the k-points
-    that the symmetry of the run keeps of that mesh, as `grid=` builds them. A
-    set of k-points you build yourself and pass as `kpoints=`, or give to
-    `with_kpoints`, gives an error if it is another set. For example, the
-    whole mesh on a run with symmetry gives an error, and for the whole mesh you
-    set `nosym = .true.`. This is the check that `pw.x` makes too.
+    - **Tetrahedra need a mesh.** The tetrahedron schemes need an automatic
+      k-mesh, with the k-points that the symmetry of the run keeps of it. An
+      explicit list of k-points gives an error.
+    - **A noncollinear run has no $m$-resolved charges.** `charges.charges_lm`
+      is `None`, and the charges per atom and per $l$ are still there.
+    - **KPM and the kind of dataset.** The total and the projected KPM density
+      of states work with ultrasoft and PAW datasets. The local DOS, the
+      unfolding and the conductivity by KPM need norm-conserving
+      pseudopotentials.
+    - **KPM and the k-points.** The KPM traces give an error for
+      `K_POINTS gamma` and for a spin spiral. The projected, local and
+      spin-resolved traces run on the whole grid of k-points, so a list of
+      k-points must be a whole grid.
+    - **One random vector has no error bar.** With `n_random=1` the code cannot
+      estimate its own error, and `dos_error` is zero.
 
-    A noncollinear run is symmetrized, with the spin rotated together with the
-    orbitals. A spin-orbit run (`lspinorb`) is symmetrized too when it is not
-    magnetic. This holds also for a crystal with no symmetry but the identity,
-    where time reversal halves the k-mesh. Then each $m_j$ column is averaged
-    with its $-m_j$ partner, as `projwfc.x` does. A magnetic spin-orbit run is
-    symmetrized too, with no average over the $-m_j$ partner. Here some
-    operations are symmetries only together with time reversal, and for them
-    each $m_j$ column takes the row of $-m_j$, as `projwfc.x` does. We checked it
-    on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$,
-    and on hcp cobalt with the moment along $c$, where some of these operations
-    exchange the two atoms. The symmetrized wedge gives the charge of each $m_j$
-    column of the whole k-mesh to 2e-6 electrons, and it agrees with `projwfc.x`
-    on the same wedge at every k-point, with norm-conserving, ultrasoft and PAW
-    datasets. For this comparison we set `noncollinear_gga = 'kubler'`, which is
-    the GGA of `pw.x`. Then the occupied charge of each column at each k-point
-    agrees to between 1.3e-6 and 1.3e-5 electrons. With our default
-    `'grad_m'` the ground state itself is a little different, and the same
-    numbers are 7.6e-5 to 1.9e-3.
+??? note "All the limits of the density of states, as tables"
 
-    A noncollinear run, with or without spin-orbit coupling, has no
-    $m$-resolved charges, and `charges.charges_lm` is `None`. The charges per
-    atom and per $l$, `charges.charges`, are still there.
+    Each row is one case, what the code does with it, and why or what to do.
 
-    A fully relativistic norm-conserving dataset with `lspinorb = .false.` works in
-    the projection, as in `projwfc.x`. Both codes first average the two $j$
-    orbitals of each $l$ into one, so the columns are one shell per $l$, with an up
-    and a down copy in a spinor run. We compared nickel with `projwfc.x`, at
-    `nspin = 2` and with spinors, and the Löwdin charges agree to the printed
-    1e-4. In this case the `filproj` file of `projwfc.x` can show a wrong name for
-    an orbital, for example `3P` for the $3d$ shell, because `pw.x` does not move
-    the names when it averages. The columns themselves are the same in both codes.
+    **Tetrahedra**
 
-    The total and the projected KPM density of states work with ultrasoft and PAW
-    datasets, for `nspin = 1` and `2`, through $S^{-1/2} H S^{-1/2}$. We checked their
-    moments against the dense generalized eigenproblem of silicon with both kinds of
-    dataset, to 1e-9. With a spinor they give an error, because the overlap couples the
-    two spin components and we have not checked that case. The local DOS, the
-    unfolding and the conductivity by KPM need norm-conserving pseudopotentials,
-    because their start vectors or their operator need the overlap $S$ in another way,
-    and the code gives an error. The
-    KPM traces also give an error for `K_POINTS gamma` (the half sphere of plane
-    waves) and for a spin spiral. A wedge of k-points is fine, because the DOS is a scalar trace. The spin DOS is not a scalar: it turns with the crystal as an axial vector. So `spin_resolved=True` runs on the whole grid of k-points, and it costs more on a cell with symmetry. The projected and local DOS and the conductivity by KPM do the same. A list of k-points (`K_POINTS crystal` or `tpiba`, or `kpoints=`) does not say which grid it came from. So for these four traces the list must be a whole grid. This means equal weights on every point of an $n_1 \times n_2 \times n_3$ mesh, shifted or not. Any other list gives an error, because it may be a symmetry-reduced wedge. This also gives an error for a list that is not a wedge, for example a few chosen points. On zincblende SeI with spin-orbit coupling, the wedge written as a list gave a spin DOS of 0.035 states/Ry, where it is zero. If the
-    interval does not hold the whole spectrum, a moment grows above one and the
-    code gives an error that says so, instead of a wrong DOS. The same holds for
-    the projected, local and unfolded DOS by KPM. The local DOS is the smooth
-    pseudo-wavefunction at the point, with no augmentation, which is exact for a
-    norm-conserving pseudopotential outside the core radius. The unfolding needs
-    the cell to be an integer supercell of the primitive lattice you give, and it
-    gives an error otherwise. `spin_resolved=True` needs a noncollinear run.
-    `control_variate=True` needs random vectors (it gives an error with
-    `trace="exact"`), and it needs atomic orbitals in the pseudopotential files.
-    If no file has them (no `PP_CHI`), `control_variate=True` gives an error.
-    The default, `control_variate="auto"`, uses it only then, and without atomic
-    orbitals it warns and uses the plain trace. It does not change `spin_dos`,
-    which keeps the noise of the plain trace.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | Tetrahedra without `grid`, after an SCF on an explicit list of k-points | Error | The tetrahedron schemes need an automatic k-mesh, and a list of points carries no tetrahedra. |
+    | Tetrahedra on a set of k-points that you build yourself and pass as `kpoints=`, or give to `with_kpoints`, when it is another set than the one `grid=` builds | Error | They need the k-points that the symmetry of the run keeps of that mesh. This is the check that `pw.x` makes too. |
+    | Tetrahedra on the whole mesh, on a run with symmetry | Error | For the whole mesh you set `nosym = .true.`. |
+
+    **The projected density of states**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `K_POINTS gamma` | Works | |
+    | A noncollinear run | Symmetrized | The spin is rotated together with the orbitals. |
+    | A spin-orbit run (`lspinorb`) that is not magnetic | Symmetrized | This holds also for a crystal with no symmetry but the identity, where time reversal halves the k-mesh. Then each $m_j$ column is averaged with its $-m_j$ partner, as `projwfc.x` does. |
+    | A magnetic spin-orbit run | Symmetrized, with no average over the $-m_j$ partner | Here some operations are symmetries only together with time reversal, and for them each $m_j$ column takes the row of $-m_j$, as `projwfc.x` does. |
+    | The $m$-resolved charges of a noncollinear run, with or without spin-orbit coupling | `charges.charges_lm` is `None` | The charges per atom and per $l$, `charges.charges`, are still there. |
+    | A fully relativistic norm-conserving dataset with `lspinorb = .false.` | Works, as in `projwfc.x` | Both codes first average the two $j$ orbitals of each $l$ into one, so the columns are one shell per $l$, with an up and a down copy in a spinor run. In this case the `filproj` file of `projwfc.x` can show a wrong name for an orbital, for example `3P` for the $3d$ shell, because `pw.x` does not move the names when it averages. The columns themselves are the same in both codes. |
+    | A comparison of a magnetic spin-orbit run with `projwfc.x` | Set `noncollinear_gga = 'kubler'` | This is the GGA of `pw.x`. With our default `'grad_m'` the ground state itself is a little different. |
+
+    **The density of states by KPM**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The total and the projected KPM density of states with ultrasoft and PAW datasets, for `nspin = 1` and `2` | Works | Through $S^{-1/2} H S^{-1/2}$. |
+    | The same with a spinor | Error | The overlap couples the two spin components and we have not checked that case. |
+    | The local DOS, the unfolding and the conductivity by KPM with an ultrasoft or PAW dataset | Error | They need norm-conserving pseudopotentials, because their start vectors or their operator need the overlap $S$ in another way. |
+    | A KPM trace with `K_POINTS gamma` (the half sphere of plane waves) | Error | |
+    | A KPM trace on a spin spiral | Error | |
+    | The total DOS on a wedge of k-points | Works | The DOS is a scalar trace. |
+    | `spin_resolved=True` on a cell with symmetry | Runs on the whole grid of k-points | The spin DOS is not a scalar: it turns with the crystal as an axial vector. So it costs more on a cell with symmetry. The projected and local DOS and the conductivity by KPM do the same. |
+    | A list of k-points (`K_POINTS crystal` or `tpiba`, or `kpoints=`) for these four traces, when it is not a whole grid | Error | A list does not say which grid it came from, so the list must be a whole grid. This means equal weights on every point of an $n_1 \times n_2 \times n_3$ mesh, shifted or not. Any other list gives an error, because it may be a symmetry-reduced wedge. This also gives an error for a list that is not a wedge, for example a few chosen points. |
+    | An interval that does not hold the whole spectrum | Error | A moment grows above one and the code gives an error that says so, instead of a wrong DOS. The same holds for the projected, local and unfolded DOS by KPM. |
+    | The local DOS | The smooth pseudo-wavefunction at the point, with no augmentation | This is exact for a norm-conserving pseudopotential outside the core radius. |
+    | The unfolding on a cell that is not an integer supercell of the primitive lattice you give | Error | |
+    | `spin_resolved=True` in a run that is not noncollinear | Error | It needs a noncollinear run. |
+    | `control_variate=True` with `trace="exact"` | Error | It needs random vectors. |
+    | `control_variate=True` when no pseudopotential file has atomic orbitals (no `PP_CHI`) | Error | It needs atomic orbitals in the pseudopotential files. |
+    | The default, `control_variate="auto"`, without atomic orbitals | Warns and uses the plain trace | It uses the atomic orbitals only when the files have them. |
+    | `control_variate` and `spin_dos` | `spin_dos` does not change | It keeps the noise of the plain trace. |
+    | `dos_error` with one random vector | Zero | The code cannot estimate its own error there. Ask for at least two vectors to get the error bar. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | The projected density of states with `K_POINTS gamma` | An explicit $k = 0$ | 4e-12. |
+    | The symmetrized wedge of a magnetic spin-orbit run, on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$, and on hcp cobalt with the moment along $c$, where some of these operations exchange the two atoms | The whole k-mesh | The charge of each $m_j$ column agrees to 2e-6 electrons. |
+    | The same runs, with norm-conserving, ultrasoft and PAW datasets and `noncollinear_gga = 'kubler'` | `projwfc.x` on the same wedge at every k-point | The occupied charge of each column at each k-point agrees to between 1.3e-6 and 1.3e-5 electrons. With our default `'grad_m'` the same numbers are 7.6e-5 to 1.9e-3. |
+    | Nickel with a fully relativistic norm-conserving dataset and `lspinorb = .false.`, at `nspin = 2` and with spinors | `projwfc.x` | The Löwdin charges agree to the printed 1e-4. |
+    | The moments of the total and the projected KPM density of states of silicon with an ultrasoft and with a PAW dataset | The dense generalized eigenproblem | 1e-9. |
+    | The charges of `get_kpm_pdos` and the density of `get_kpm_ldos` on a $2\times2\times2$ mesh, where the gap is only 0.033 Ry | The Löwdin charges of `get_pdos` and the SCF density | Within $4\times10^{-4}$ at a broadening of 0.005 Ry, and $4\times10^{-5}$ at 0.0025 Ry. The difference is the tail of the Jackson peak across the gap. |
+    | The unfolded weight of the perfect Si8 cell below the Fermi level, with the exact trace | The four valence bands per spin | 4.000, 3.995 and 4.006 at L, Γ and X. |
+    | The spin DOS of zincblende SeI with spin-orbit coupling, with the wedge written as a list | Zero, by symmetry | The wedge gave 0.035 states/Ry, which is why a list must be a whole grid. |
+    | KPM with the atomic orbitals and one random vector on the 64-atom cell with a PAW dataset | The bands | 48 s with an error of 0.25 per cent, where the bands and the DOS take 71 s. |
+
+## Things to try
+
+- **Put states into the gap.** Call `calc.get_dos(grid=(12, 12, 12), nbnd=8,
+  scheme="gaussian", degauss=0.02)` on the silicon of this page and ask for
+  `dos.at(E)` in the middle of the gap. Then make `degauss` smaller. At which
+  width do you start to see the single k-points of the mesh, as in the first
+  sketch?
+- **Buy accuracy with random vectors.** In the snippet of `get_kpm_dos`, change
+  `n_random=16` to `n_random=64`. The error of the count should fall by a factor
+  of two. Does it? Then remove `control_variate=False` and compare the error
+  again.
 
 The notebooks for this page are
 [06, the density of states](https://github.com/joselado/defuqumat/blob/master/notebooks/06_density_of_states.ipynb),
