@@ -346,11 +346,34 @@ PROJWFC = {
     # the branch (atomic_wfc_nc) the old refusal sat on; unsymmetrised, as
     # the pt-soc cases are.
     "ni-rel-noncolin": "ni-rel-noncolin-nosym",
+    # A magnetic spin-orbit run on its symmetry-reduced wedge, symmetrised by
+    # ``projwfc.x`` itself (``lsym = .true.``): ``sym_proj_so``'s ``domag``
+    # branch, with the ``m_j -> -m_j`` row under the time-reversed operations.
+    # Moment along z (16 operations, 8 time-reversed), along (1,1,1) (12, 6)
+    # and along (1,2,0) (4, 2); the (1,1,1) cell also with the ultrasoft and
+    # the PAW dataset, where ``S`` carries ``qq_so``.
+    "ni-soc-z": "ni-soc-z",
+    "ni-soc-111": "ni-soc-111",
+    "ni-soc-120": "ni-soc-120",
+    "ni-soc-111-us": "ni-soc-111-us",
+    "ni-soc-111-paw": "ni-soc-111-paw",
+    # Two atoms, where some time-reversed operations exchange them (hcp cobalt,
+    # moment along c: 24 operations, 12 time-reversed).
+    "co-hcp-soc-z": "co-hcp-soc-z",
 }
 
-#: Cases whose projection must **not** be symmetrised, because defuqumat refuses a
-#: symmetrised spinor projection (``sym_proj_so`` needs the SU(2) representation
-#: of each operation) and offers ``nosym`` as the way out.
+#: Cases symmetrised by ``projwfc.x`` whose ``filproj`` is wanted as well: the
+#: per-band projections at ten decimals, where the standard output rounds to
+#: three. ``filproj`` is a ``projwave`` argument independent of ``lsym``, so it
+#: is written for a symmetrised run too.
+PROJWFC_FILPROJ = {"ni-soc-z", "ni-soc-111", "ni-soc-120", "ni-soc-111-us",
+                   "ni-soc-111-paw", "co-hcp-soc-z"}
+
+#: Cases whose projection must **not** be symmetrised: their ``pw.x`` run is
+#: ``nosym`` and the comparison is column by column on the whole grid. (The
+#: reason first given here, that defuqumat refused a symmetrised spinor
+#: projection, no longer holds: ``sym_proj_so`` is implemented, nonmagnetic
+#: and magnetic, and ``ni-soc-z``/``ni-soc-111`` above are symmetrised.)
 #:
 #: **``nosym`` in the ``pw.x`` input is not enough and this was measured.**
 #: ``projwfc.x`` re-derives the point group rather than inheriting the one the
@@ -384,8 +407,12 @@ def projwfc_case(source: str) -> Path:
 
 
 def run_projwfc(case: Path, conv_thr: float | None, degauss: float | None = None,
-                lsym: bool = True) -> tuple[str, dict]:
-    """``pw.x`` then ``projwfc.x`` in one directory; stdout and the pdos files."""
+                lsym: bool = True, filproj: bool = False) -> tuple[str, dict]:
+    """``pw.x`` then ``projwfc.x`` in one directory; stdout and the pdos files.
+
+    ``filproj`` asks for the ten-decimal projection file with ``lsym`` on; with
+    ``lsym`` off it is always written.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         _invoke(case, tmp, conv_thr)
         namelist = Path(tmp) / "projwfc.in"
@@ -405,6 +432,7 @@ def run_projwfc(case: Path, conv_thr: float | None, degauss: float | None = None
                "    lsym = .false.\n"
                "    kresolveddos = .true.\n"
                "    filproj = 'proj'\n")
+            + ("    filproj = 'proj'\n" if lsym and filproj else "")
             + "/\n"
         )
         result = subprocess.run(
@@ -452,6 +480,7 @@ def generate_projwfc(wanted: set, force: bool) -> None:
         stdout, files = run_projwfc(
             case, RESTAMPED_CONV_THR, PROJWFC_DEGAUSS.get(stem),
             lsym=stem not in PROJWFC_NOSYM,
+            filproj=stem in PROJWFC_FILPROJ,
         )
         out.write_text(stdout)
         for name, text in files.items():

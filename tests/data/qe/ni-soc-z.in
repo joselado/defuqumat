@@ -1,0 +1,37 @@
+! Magnetic nickel with spin-orbit coupling, moment along z, on the irreducible
+! wedge of the magnetic group: the cell for sym_proj_so's domag branch (I17,
+! the magnetic half).
+!
+! fcc nickel, one atom, the fully relativistic norm-conserving dataset of
+! `ni-soc-nosym.in`, the unshifted 4x4x4 grid. With the moment along z, pw.x 7.5
+! keeps 16 operations, 8 of them symmetries only with time reversal (the
+! two-fold axes in the xy plane, and their products with inversion), and the
+! grid reduces to 13 points. `ni-soc-z-nosym.in` is the same input with `nosym`
+! and `noinv`, the whole grid, which shares nothing with the group average.
+!
+! Every operation of this group is diagonal in m_j once the time-reversed ones
+! take QE's m_j -> -m_j row, so the group average changes no column here; what
+! this cell tells apart is the row (the time-reversed operations treated as
+! unitary swap m_j and -m_j). `ni-soc-111.in` is the cell where the matrices
+! are dense.
+!
+! 60 Ry because the moment needs it: at 40 Ry the same grid converges to
+! 0.16 Bohr mag/cell, at 60 Ry to 0.62.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 60.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3, angle1(1) = 0.0
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.00 0.00 0.00
+K_POINTS (automatic)
+ 4 4 4 0 0 0

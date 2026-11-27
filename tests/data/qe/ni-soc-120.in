@@ -1,0 +1,37 @@
+! Magnetic nickel with spin-orbit coupling, moment along (1,2,0), on the
+! irreducible wedge of the magnetic group: the third cell for sym_proj_so's
+! domag branch (I17, the magnetic half).
+!
+! The same crystal, dataset, cutoff and grid as `ni-soc-z.in`. The group is
+! 2'/m': 4 operations, 2 of them symmetries only with time reversal (the
+! two-fold axis z and the mirror normal to it). It exists because on the other
+! two cells leaving the time-reversed operations out of the average changes no
+! column: the projection is on |j m_j> quantized along z, and there one of the
+! time-reversed operations (a two-fold axis normal to z) sends z to -z, which
+! makes the part of the average they carry zero on every diagonal element.
+! Here the only time-reversed rotation is about z itself, so that average is
+! not zero and dropping it shows.
+!
+! Symmetry keeps the moment in the xy plane but does not fix its direction in
+! that plane, so the in-plane angle is held only by the anisotropy; the wedge
+! and `ni-soc-120-nosym.in` have to end at the same moment before their
+! projections are compared. angle2 = atan(2) in degrees.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1, ecutwfc = 60.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3,
+    angle1(1) = 90.0, angle2(1) = 63.43494882292201
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.00 0.00 0.00
+K_POINTS (automatic)
+ 4 4 4 0 0 0

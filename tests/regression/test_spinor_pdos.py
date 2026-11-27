@@ -312,7 +312,7 @@ def test_a_symmetrised_nonmagnetic_spinor_projection_is_not_refused(
     are in ``tests/regression/test_spinor_projection_symmetry.py`` (the wedge
     against the closed grid and ``projwfc.x``); this only says the guard no
     longer fires, on zero states, so no SCF is run. A magnetic spin-orbit run
-    is still refused (``tests/unit/test_projwfc.py``).
+    is symmetrised too since 2026-11-27 (``notes/incompat/I17-mag.md``).
     """
     calculator = Calculator.from_file(
         qe_testsuite / "pw_spinorbit" / "spinorbit.in", pseudo_dir=pseudo_dir
