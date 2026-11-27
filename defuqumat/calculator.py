@@ -2939,7 +2939,22 @@ class Calculator:
         so freezing there would hand ``sym_rho`` operations whose fractional
         translations the grid cannot represent. That case rebuilds, and the
         seed check then raises honestly, because the grid really did change.
+
+        **A spin spiral rebuilds, always.** Its constructor builds the two
+        wavefunction spheres on the shifted list ``k +- q/2`` itself and refuses
+        any basis handed to it, so the frozen one made
+        ``with_positions(...).get_forces()`` raise before it ran anything. What
+        it rebuilds is the same set: the two spheres, the laboratory sphere
+        ``|G - q| < G_rho`` and the widened box depend on the cell, ``k``, ``q``
+        and the cutoffs, none of which an atom moves. The grid is the one thing
+        that can move, and only with symmetry on (``_fft_factors`` reads the
+        crystal's group): every ultrasoft, PAW and DFT+U spiral runs under
+        ``nosym``, where it cannot, and a norm-conserving spiral with symmetry
+        whose move changes the group's ``fft_factors`` gets a new grid, and its
+        seed is then refused by the grid check, as above.
         """
+        if system.spiral:
+            return None
         basis = self.calculation.basis
         grid = basis.dense.grid
         factors = system.symmetry_group(system.nosym).fft_factors()
