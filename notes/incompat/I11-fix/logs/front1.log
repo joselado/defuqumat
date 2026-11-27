@@ -1,0 +1,4 @@
+[py1] waiting for the python lock (held by: 3640639 03:51:47 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6 notes/incompat/spiral-forces-verify/videntity.py us-pbe-kubler tri none scf)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/__init__.py
+front1 nspin=1 conv_thr=1e-06: C11 209.334883 C12 67.982406 C44 133.942145 GPa in 15.2 s
+front1 nspin=1 conv_thr=1e-10: C11 209.376979 C12 67.975461 C44 133.961474 GPa in 9.1 s

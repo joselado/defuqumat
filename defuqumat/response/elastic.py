@@ -657,9 +657,9 @@ def _require_no_magnetization_density(calculation, density, conv_thr=None) -> No
             "which cannot see a term in the magnetization, and no magnetic "
             "insulator's C_ijkl has been checked against a finite "
             "difference of the stress. A nonmagnetic insulator started with a "
-            "moment keeps 0.08 to 0.28 sqrt(conv_thr) of it, so a residue of the "
-            "SCF passes and a real moment (0.30 to 0.96 on the magnets measured) "
-            "does not"
+            "moment keeps at most about 0.3 sqrt(conv_thr) of it (silicon, the "
+            "cells measured), so a residue of the SCF passes and a real moment "
+            "(0.30 to 0.96 on the magnets measured) does not"
         )
 
 
@@ -671,10 +671,11 @@ def magnetization_tolerance(conv_thr: float | None = None) -> float:
     conv_thr`), and the floor alone when that is not known. **A nonmagnetic
     insulator started with a moment does not lose it to round-off**: silicon at
     ``nspin = 2``, ``tot_magnetization = 0``, starting moment 0.5, keeps a
-    ratio of 0.08 to 0.28 times ``sqrt(conv_thr)`` over eight decades
-    (2.8e-4 at ``conv_thr = 1e-6``, 1.0e-7 at 1e-12, 2.0e-8 at 1e-14;
-    ``notes/incompat/I11-ver/logs/floor.log``, ``floor14.log``), which a
-    fixed 1e-8 refused at every stop. The square root is the density's error
+    ratio of 0.08 to 0.28 times ``sqrt(conv_thr)`` over eight decades on the
+    2x2x2 mesh (2.8e-4 at ``conv_thr = 1e-6``, 1.0e-7 at 1e-12, 2.0e-8 at
+    1e-14; ``notes/incompat/I11-ver/logs/floor.log``, ``floor14.log``) and
+    0.024 on one k-point at 1e-6, which a fixed 1e-8 refused at every stop.
+    Measured on silicon only. The square root is the density's error
     when ``conv_thr`` bounds its square (``rho_ddot`` of the residual). The
     magnets measured read 0.30 (triplet O2), 0.39 (the ``h3`` chain) and 0.96
     (the antiferromagnetic H chain), so they are refused at any ``conv_thr``

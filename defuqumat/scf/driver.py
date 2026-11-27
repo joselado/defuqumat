@@ -2017,11 +2017,12 @@ class SCFResult:
     #: was asked for, recorded so that a consumer reading something at the SCF's
     #: own noise can scale with the state it was handed rather than with an
     #: option of whoever hands it on. The elastic constants at ``nspin = 2`` do:
-    #: a nonmagnetic insulator started with a moment keeps 0.08 to 0.28
-    #: ``sqrt(conv_thr)`` of it (:func:`~defuqumat.response.elastic.
-    #: magnetization_tolerance`). It is the stop and not ``accuracy`` because
-    #: that is what the residue was measured against; ``accuracy`` sits 1.2 to
-    #: 5.5 times below it on the same runs. ``None`` for a state restored from a
+    #: a nonmagnetic insulator started with a moment keeps at most about 0.3
+    #: ``sqrt(conv_thr)`` of it on the silicon cells measured
+    #: (:func:`~defuqumat.response.elastic.magnetization_tolerance`). It is the
+    #: stop and not ``accuracy`` because that is what the residue was measured
+    #: against; ``accuracy`` sits 1.2 to 5.5 times below it on the same runs.
+    #: ``None`` for a state restored from a
     #: checkpoint written before it was recorded.
     conv_thr: float | None = None
     #: The diagonalisation threshold the run ended at. Reported because it is

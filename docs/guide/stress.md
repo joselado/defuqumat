@@ -187,8 +187,9 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     antiferromagnet, whose two spin densities differ while the total moment is
     zero. To find an antiferromagnet, the code compares the two spin densities of
     the SCF. A cell with no magnetization that you start with a moment keeps a
-    small difference. This difference is 0.1 to 0.3 times the square root of
-    `conv_thr` of the SCF. So the code accepts a difference up to the square root
+    small difference. On the silicon cells we tried, this difference is at most
+    0.3 times the square root of `conv_thr` of the SCF. So the code accepts a
+    difference up to the square root
     of `conv_thr`, and at least 1e-8, relative to the largest density. For
     example, at `conv_thr = 1e-6` it accepts up to 1e-3. The magnets we tried
     have 0.3 to 1. If you call `elastic_constants` yourself with `nspin = 2`,

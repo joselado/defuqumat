@@ -386,8 +386,9 @@ def test_the_elastic_constants_of_an_antiferromagnet_are_refused():
 
     **The tolerance is the SCF's noise** (fix round, 2026-11-27):
     ``max(1e-8, sqrt(conv_thr))`` with ``conv_thr`` the stop of the state, since
-    a nonmagnetic insulator started with a moment keeps 0.08 to 0.28
-    ``sqrt(conv_thr)`` of it. Each regime is pinned at 0.99 and 1.01 of its
+    a nonmagnetic insulator started with a moment keeps at most about 0.3
+    ``sqrt(conv_thr)`` of it (silicon, 0.08 to 0.28 on 2x2x2 over eight
+    decades). Each regime is pinned at 0.99 and 1.01 of its
     bound, so a floor of 1e-3 or of 0, or a rule without the square root, fails
     here (``notes/incompat/I11.md``, the mutation table of the fix round).
     """

@@ -142,5 +142,19 @@ def arm_front():
             print(f"front conv_thr={conv:g}: REFUSED ({str(error)[:90]}...)", flush=True)
 
 
+def arm_front1():
+    """The same door at nspin = 1 and the same stops: what the stop alone costs C_ij."""
+    from defuqumat import Calculator
+    for conv in (1e-6, 1e-10):
+        system, pseudos = inputs("si-electrostriction")
+        calc = Calculator(system, pseudos, announce=False)
+        t0 = time.time()
+        calc.get_scf(conv_thr=conv)
+        v = calc.get_elastic_constants().voigt
+        print(f"front1 nspin=1 conv_thr={conv:g}: C11 {v[0, 0]:.6f} C12 {v[0, 1]:.6f} "
+              f"C44 {v[3, 3]:.6f} GPa in {time.time() - t0:.1f} s", flush=True)
+
+
 if __name__ == "__main__":
-    {"floor": arm_floor, "magnets": arm_magnets, "front": arm_front}[sys.argv[1]]()
+    {"floor": arm_floor, "magnets": arm_magnets, "front": arm_front,
+     "front1": arm_front1}[sys.argv[1]]()
