@@ -178,7 +178,7 @@ D22, `mixtight-spiral.log` there), 7.343e-3 Ry apart, and Newton from the atoms 
 
 **The iron pair, second sample on D22** (the branch at f3d5c572, `d22/*-canted.log`). The loop took 31
 iterations (19 here) to 9.24e-10, E = -110.7827511862 Ry. The residual's `F` at its output read 5.8054e-9
-against the loop's own iteration 5.8066e-9, **2.0e-4 relative** (3.8e-5 here; the slow test allows 1e-3),
+against the loop's own iteration 5.8066e-9, **1.1e-12 apart, 2.0e-4 relative** (3.6e-13 and 3.8e-5 here),
 and the control 2.79e-2. Newton from the atoms: converged on its own (2.15e-10, 4 outer steps, 37
 evaluations of `F`, 13 JVPs, 14 s), one loop iteration after the hand-off, dE = **3.0e-9 Ry**, dr2 apart
 9.5e-9, `ns_ddot(d ns)` 1.28e-8 (the slow test allows 1e-7), d int abs(m) 6.2e-6; the total moment differs
@@ -208,7 +208,7 @@ real part with a `ComplexWarning`); `make_residual` sets the pairs from `startin
 (size `4 grid + 2 x 100`) and keeps a collinear `ns` real (`fe-fsm.in` with U); and one test per refusal
 listed above. Slow, written and not run (the session's rule):
 `test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u[nickel-spiral|iron-pair]` (the equality with
-the loop's own iteration at `rel = 1e-3`, measured 1.6e-5 and 3.8e-5, and the control above `1e3` times
+the loop's own iteration to `abs = 1e-10`, measured 4.0e-13, 3.6e-13 and 1.1e-12 on D22, which reads as an absolute floor rather than a fraction of the value, and the control above `1e3` times
 it, measured 1e4 and 3e6) and
 `test_newton_krylov_finds_the_mixer_s_state_with_a_spinor_u[nickel-spiral-from-the-loop|iron-pair-from-atoms]`
 (Newton converged, one loop iteration after the hand-off, the energy at `TOTAL_ENERGY_RY`, `ns_ddot(d ns)`

@@ -367,12 +367,13 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
     ultrasoft noncollinear run. We checked that the map it solves is the map of
     the mixing loop. At the converged state of the mixing loop, one more step of
     the mixing loop and the residual of the Newton solver give the same error.
-    They agree to 1.6e-5 of its value on the nickel-iodine spiral
-    `nii-chain-spiral.in` with $U$ = 4 eV, and to 3.8e-5 on the iron pair of
-    `fe2-canted-nosoc.in` with $U$ = 4 eV and both moments along (1, 1, 0).
-    The old solver kept only the real part, and there it was 1e4 and 3e6 times
-    larger. On the iron pair the Newton solver then finds the state of the
-    mixing loop, with the total energy 5e-10 Ry apart at `conv_thr = 1e-9`. On
+    They agree to 1.1e-12 Ry or better on the nickel-iodine spiral
+    `nii-chain-spiral.in` with $U$ = 4 eV and on the iron pair of
+    `fe2-canted-nosoc.in` with $U$ = 4 eV and both moments along (1, 1, 0),
+    in three runs on two machines. The old solver kept only the real part, and there it was
+    1e4 and 3e6 times larger. On the iron pair the Newton solver then finds the
+    state of the mixing loop, with the total energy 3e-9 Ry apart or better at
+    `conv_thr = 1e-9`. On
     the spiral it finds another self-consistent state from the atomic start,
     7.3 mRy lower, and it stays at the state of the mixing loop when it starts
     there (see the spin spirals page). It still gives an error for a

@@ -263,9 +263,12 @@ def test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u(text, _clear_comp
     identity is one iteration of the loop itself from ``x*`` (every band at
     ``ethr = 1e-13``), whose accuracy is the same quantity computed with the
     loop's own code from the complex ``ns``: 2.5138374e-8 against the
-    residual's 2.5138776e-8 on the spiral (1.6e-5 apart), 9.418323e-9 against
-    9.418679e-9 on the iron pair (3.8e-5), ``notes/incompat/residual-spinor-u.md``.
-    The control, the old real-part packing, read 2.49e-4 and 2.79e-2.
+    residual's 2.5138776e-8 on the spiral (4.0e-13 apart), 9.418323e-9 against
+    9.418679e-9 on the iron pair (3.6e-13), and 5.8066e-9 against 5.8054e-9 on
+    the pair on a second machine (1.1e-12), ``notes/incompat/residual-spinor-u.md``.
+    The difference reads as an absolute floor of the eigensolver, not a
+    fraction of the value, so the bound is absolute, 1e-10, six orders below
+    the control: the old real-part packing read 2.49e-4 and 2.79e-2.
     """
     import dataclasses
     import warnings
@@ -287,7 +290,7 @@ def test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u(text, _clear_comp
                       starting_density=mixed.density, starting_becsum=mixed.becsum,
                       starting_ns=mixed.ns)
     loop = float(one.history[0]["accuracy"])
-    assert fixed == pytest.approx(loop, rel=1e-3)
+    assert fixed == pytest.approx(loop, abs=1e-10)
     old = dataclasses.replace(residual, ns_complex=False,
                               size=residual.size - int(np.prod(residual.ns_shape)))
     with pytest.warns(np.exceptions.ComplexWarning):
