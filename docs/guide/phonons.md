@@ -453,7 +453,8 @@ which we compute in the page about stress with `get_elastic_constants()`.
     with a finite difference of the density to about 1e-4 in each spin channel.
     The elastic constants of a magnet give an error, also for an
     antiferromagnet with `tot_magnetization = 0`, because we have not checked
-    them. A GGA at `nspin = 2`, a spinor with
+    them. A cell with no magnetization that you start with a moment works.
+    A GGA at `nspin = 2`, a spinor with
     a magnetization and an ultrasoft or PAW spinor give an error for both. For a
     metal with a smearing, both work with a norm-conserving dataset and
     `nspin = 1` only, and the highest band must be empty. The page about stress

@@ -185,7 +185,16 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     five-point difference of the energy to 2e-8. A magnet gives an error, because
     we have not checked it. This is a nonzero `tot_magnetization`, and also an
     antiferromagnet, whose two spin densities differ while the total moment is
-    zero. A GGA at `nspin = 2`, a noncollinear magnetization and an ultrasoft or
+    zero. To find an antiferromagnet, the code compares the two spin densities of
+    the SCF. A cell with no magnetization that you start with a moment keeps a
+    small difference. This difference is 0.1 to 0.3 times the square root of
+    `conv_thr` of the SCF. So the code accepts a difference up to the square root
+    of `conv_thr`, and at least 1e-8, relative to the largest density. For
+    example, at `conv_thr = 1e-6` it accepts up to 1e-3. The magnets we tried
+    have 0.3 to 1. If you call `elastic_constants` yourself with `nspin = 2`,
+    you give it the density of the SCF and `ground_state_conv_thr=scf.conv_thr`.
+    Without the density it gives an error, and without `conv_thr` it accepts
+    only 1e-8. A GGA at `nspin = 2`, a noncollinear magnetization and an ultrasoft or
     PAW spinor also give an error.
 
     A metal works if it uses a smearing, a norm-conserving dataset and
