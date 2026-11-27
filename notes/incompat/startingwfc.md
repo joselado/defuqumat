@@ -158,4 +158,37 @@ The fast tests of the files a change of start could move, run under `py1.sh` wit
 change: every arm-against-arm equality draws the same factor in both arms, and no fast iteration
 count or bound moved. `tools/check_guide.py` passes.
 
-PENDING: guide.
+## The guide
+
+`docs/guide/ground-state.md`, "Running the SCF", has one new paragraph on the start and the
+keyword, in the page's simple English. Two printed outputs moved and were rerun under both starts
+(`startingwfc/guide_snippets.py` and `guide_distances.py`, logs beside them); in each the
+`'atomic'` arm reproduces the page's old output to every printed digit, which is the check that the
+script runs the page's cell:
+
+- `performance.md`, `k_batch`: -15.839299916940 becomes -15.839299916939 Ry at both `k_batch`, 7
+  iterations both, so the sentence that the two agree to all twelve digits still holds.
+- `ground-state.md`, `becsum_conv_thr` on PAW silicon at `conv_thr = 1e-6`: 5 iterations at
+  -93.2574343738 becomes -93.2574343532 Ry, `becsum` change 2.7e-3 becomes 2.9e-3, and the distance
+  from the run at 1e-12 7.7e-8 becomes 9.8e-8 Ry; with the option, 11 iterations and
+  -93.2574344511 Ry both, `becsum` change 5.2e-8 becomes 9.1e-8, and the distance 1.8e-13 becomes
+  4.1e-12 Ry.
+
+Not rerun, and able to move where they start from atomic orbitals with no top-up: the printed
+outputs of `index.md` (silicon, 7 iterations, -15.83929992 Ry, the same `si.in`, measured
+unchanged above), `elk-seed.md` (4 iterations), `qe-seed.md`, `ultracell.md`, `anisotropy.md`,
+`magnetism.md`, and the notebooks' exports.
+
+## What else takes the new default
+
+A calculator default of `'atomic'` reaches `get_scf`, the three relaxation drivers and the two
+`**kwargs` workflows (`get_spiral_scan`, `get_relaxed_anisotropy`, through
+`_shared_scf_options`). The modules that call `run_scf` themselves without forwarding it take
+`'atomic+random'` whatever the calculator says: `workflows/anisotropy.py`,
+`workflows/piezo_ladder.py`, `workflows/sublattice.py`, `response/magnetoelectric.py`,
+`hubbard/occupations.py`, `forces/energy.py`, `cli.py`. The pooled residual path is threaded
+(`PooledScfResidual.startingwfc`) and not run here, since it needs `DEFUQUMAT_POOLS`.
+
+`notes/incompat/I3-debug/harness.py` and `smoke/lock_check.py` were brought over unchanged from
+`nc/I3-debug` so that the merge is clean; `lock_check.py` still points at that branch's worktree
+and was not used (`startingwfc/lock.py` replaces it).
