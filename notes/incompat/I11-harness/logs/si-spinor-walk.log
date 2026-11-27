@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 3458881 20:06:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c -m pytest -m not slow -q -rs -p no:cacheprovider --tb=line tests/unit/test_wedge_refusals.py tests/unit/test_conductivity_machinery.py tests/unit/test_shg_machinery.py tests/unit/test_stm_machinery.py tests/unit/test_photocurrent_machinery.py tests/unit/test_quantum_metric.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-15.614354628176 in 5.2 s
+si-spinor-walk: strain response walked=True converged=True iterations=13 in 26.1 s
+si-spinor-walk: elastic walked=True in 7.3 s; C11 = 209.37742939644 GPa

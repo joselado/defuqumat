@@ -167,15 +167,39 @@ cell against each other, and this internal relaxation lowers $C_{44}$.
     `memory_mode='memory'`, the default, the code then holds every k-point for this
     step. On a CPU this costs what `memory_mode='speed'` costs. On a GPU, or with a
     streamed wavefunction store, it puts all the wavefunctions on the card, and it
-    gives a warning. The elastic constants also need `nspin = 1` and the full
-    k-mesh (`nosym`), so a spin-polarized, noncollinear or spin-orbit run
-    and a symmetry-reduced k-set each give an error. The full k-mesh
+    gives a warning. The elastic constants also need the full k-mesh (`nosym`),
+    so a symmetry-reduced k-set gives an error. The full k-mesh
     must also be an unshifted Monkhorst-Pack grid. A shifted grid with `nosym`
     gives an error, because a shifted grid does not have the symmetry of the
     crystal. They are clamped-ion only. The page about piezoelectric and strain responses has the
     other strain responses, which also work for ultrasoft and PAW.
 
-    A metal works if it uses a smearing and a norm-conserving dataset.
+    The elastic constants of an insulator also work with spin. For `nspin = 2` they
+    work with the LDA and no magnetization, on all three kinds of dataset. Silicon
+    with two equal spin channels gives the `nspin = 1` result to about 1e-13 with
+    all three, when we converge the response far beyond the default (`tr2 = 1e-24`,
+    and `tr2 = 1e-28` for PAW). For a noncollinear
+    or spin-orbit run they work with no magnetization and a norm-conserving dataset.
+    Silicon as a spinor without spin-orbit coupling gives the `nspin = 1` result to
+    about 1e-13. With spin-orbit coupling, $C_{1111}$ of trigonal Se agrees with a
+    five-point difference of the energy to 2e-8. A magnet gives an error, because
+    we have not checked it. This is a nonzero `tot_magnetization`, and also an
+    antiferromagnet, whose two spin densities differ while the total moment is
+    zero. To find an antiferromagnet, the code compares the two spin densities of
+    the SCF. A cell with no magnetization that you start with a moment keeps a
+    small difference. On the silicon cells we tried, this difference is at most
+    0.3 times the square root of `conv_thr` of the SCF. So the code accepts a
+    difference up to the square root
+    of `conv_thr`, and at least 1e-8, relative to the largest density. For
+    example, at `conv_thr = 1e-6` it accepts up to 1e-3. The magnets we tried
+    have 0.3 to 1. If you call `elastic_constants` yourself with `nspin = 2`,
+    you give it the density of the SCF and `ground_state_conv_thr=scf.conv_thr`.
+    Without the density it gives an error, and without `conv_thr` it accepts
+    only 1e-8. A GGA at `nspin = 2`, a noncollinear magnetization and an ultrasoft or
+    PAW spinor also give an error.
+
+    A metal works if it uses a smearing, a norm-conserving dataset and
+    `nspin = 1`. A metal with `nspin = 2` or with spinors gives an error.
     Tetrahedra give an error, and so does an ultrasoft or PAW dataset for a
     metal. A metal also needs every k-point in memory at once, and the code
     holds them in the same way. The highest band must

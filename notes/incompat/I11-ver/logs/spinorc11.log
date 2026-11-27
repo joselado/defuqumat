@@ -1,0 +1,90 @@
+[py1] waiting for the python lock (held by: 3595818 01:46:30 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py fe-us fe atomic force,stress)
+defuqumat from <scratch>/strainver/mut17/defuqumat/__init__.py
+  scf: converged=True E=-15.61435462817628 iterations=8 in 2.6 s
+Traceback (most recent call last):
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/notes/incompat/I11-ver/harness.py", line 463, in <module>
+    {"floor": arm_floor, "afm": arm_afm, "h3": arm_h3, "o2": arm_o2,
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    ...<2 lines>...
+     "h3sym": arm_h3sym, "spinorc11": arm_spinorc11,
+     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     "se": lambda: arm_se(*sys.argv[2:])}[what]()
+     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/notes/incompat/I11-ver/harness.py", line 400, in arm_spinorc11
+    response, psi, eigenvalues = respond(calculation, result)
+                                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/notes/incompat/I11-ver/harness.py", line 88, in respond
+    response = strain_response(calculation, psi, eigenvalues,
+                               jnp.asarray(result.density), result.becsum,
+                               **{**IDENTITY, **extra})
+  File "<scratch>/strainver/mut17/defuqumat/response/strain.py", line 409, in strain_response
+    _frozen_density_response(calculation, solver, weights, ort)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/strainver/mut17/defuqumat/response/strain.py", line 615, in _frozen_density_response
+    rho_m, bec_m = compiled_jvp(mixed, (zero, psi), (tangent, zero_states))[1]
+                   ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/strainver/mut17/defuqumat/eager.py", line 314, in compiled_jvp
+    return compiled(lambda p, t: jax.jvp(fun, p, t), tuple(primals), tuple(tangents))
+  File "<scratch>/strainver/mut17/defuqumat/eager.py", line 109, in compiled
+    traced = _trace(fn, args)
+  File "<scratch>/strainver/mut17/defuqumat/eager.py", line 237, in _trace
+    return jax.make_jaxpr(fn, return_shape=True)(*args)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "<scratch>/strainver/mut17/defuqumat/eager.py", line 314, in <lambda>
+    return compiled(lambda p, t: jax.jvp(fun, p, t), tuple(primals), tuple(tangents))
+                                 ~~~~~~~^^^^^^^^^^^
+  File "<scratch>/strainver/mut17/defuqumat/response/strain.py", line 596, in mixed
+    rho = _smooth_density(moved, states, solver.weights)
+  File "<scratch>/strainver/mut17/defuqumat/response/strain.py", line 255, in _smooth_density
+    return sum_band(
+        states, moved.fft_index, smooth.grid, weights,
+        moved.system.cell, moved.k_batch,
+    )
+  File "<scratch>/strainver/mut17/defuqumat/scf/density.py", line 153, in sum_band
+    return jax.vmap(channel)(psi, weights)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "<scratch>/strainver/mut17/defuqumat/scf/density.py", line 151, in channel
+    return sum_k(one_k, (states, fft_index, occupations), batch=batch)
+  File "<scratch>/strainver/mut17/defuqumat/batching.py", line 739, in sum_k
+    template = jax.eval_shape(fn, jax.tree_util.tree_map(lambda a: a[0], xs))
+  File "<scratch>/strainver/mut17/defuqumat/scf/density.py", line 148, in one_k
+    return band_density(state, index, grid, occupation, cell,
+                        band_batch=band_batch)
+  File "<scratch>/strainver/mut17/defuqumat/scf/density.py", line 91, in band_density
+    return sum_bands(one_band, (psi, weights), batch=band_batch) / cell.volume
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/strainver/mut17/defuqumat/batching.py", line 1052, in sum_bands
+    return sum_k(fn, xs, batch=_resolve_band_batch(batch))
+  File "<scratch>/strainver/mut17/defuqumat/batching.py", line 739, in sum_k
+    template = jax.eval_shape(fn, jax.tree_util.tree_map(lambda a: a[0], xs))
+  File "<scratch>/strainver/mut17/defuqumat/scf/density.py", line 77, in one_band
+    field = g_to_r(state, fft_index, grid)
+  File "<scratch>/strainver/mut17/defuqumat/basis/fft.py", line 61, in g_to_r
+    box = scatter_to_box(coefficients, fft_index, grid)
+  File "<scratch>/strainver/mut17/defuqumat/basis/fft.py", line 48, in scatter_to_box
+    flat = flat.at[..., fft_index].add(coefficients)
+  File "/u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_methods.py", line 1253, in add
+    return scatter._scatter_update(
+           ~~~~~~~~~~~~~~~~~~~~~~~^
+        self.array, self.index, values, lax_slicing.scatter_add,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        indices_are_sorted=indices_are_sorted, unique_indices=unique_indices,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        mode=mode, out_sharding=out_sharding,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        normalize_indices=wrap_negative_indices)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/ops/scatter.py", line 90, in _scatter_update
+    return internal_scatter(x, y, dynamic_idx)
+  File "/u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/ops/scatter.py", line 124, in _scatter_impl
+    y = jnp.broadcast_to(y, tuple(indexer.slice_shape),
+                         out_sharding=indexer.slice_sharding)
+  File "/u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/lax_numpy.py", line 3121, in broadcast_to
+    return util._broadcast_to(array, shape, sharding=out_sharding)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/util.py", line 282, in _broadcast_to
+    return lax.broadcast_to(arr, shape, sharding)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Incompatible types for broadcasting: input type=complex128[380] and requested type=complex128[190]
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.

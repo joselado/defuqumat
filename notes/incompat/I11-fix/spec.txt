@@ -1,0 +1,10 @@
+none|defuqumat/response/elastic.py||
+M7-tol-1e-3|defuqumat/response/elastic.py|MAGNETIZATION_TOLERANCE = 1e-8|MAGNETIZATION_TOLERANCE = 1e-3
+M8-tol-0|defuqumat/response/elastic.py|MAGNETIZATION_TOLERANCE = 1e-8|MAGNETIZATION_TOLERANCE = 0.0
+M13-multipliers-off|defuqumat/response/elastic.py|            multipliers=lambdas,|            multipliers=None,
+M14-occblock-whole|defuqumat/response/strain.py|)[1], solver.projector_mask)|)[1], jnp.ones_like(solver.projector_mask))
+M16-occblock-fn|defuqumat/response/strain.py|    return jnp.where(pair, overlap, jnp.zeros_like(overlap))|    return overlap
+M20-density-none-skips|defuqumat/response/elastic.py|    if calculation.nspin != 2:|    if calculation.nspin != 2 or density is None:
+M21-no-sqrt|defuqumat/response/elastic.py|    return max(MAGNETIZATION_TOLERANCE, math.sqrt(float(conv_thr)))|    return max(MAGNETIZATION_TOLERANCE, float(conv_thr))
+M22-stop-not-forwarded|defuqumat/calculator.py|"ground_state_conv_thr": getattr(result, "conv_thr", None),|"ground_state_conv_thr": None,
+M23-stop-not-recorded|defuqumat/scf/driver.py|        conv_thr=float(conv_thr),|        conv_thr=None,

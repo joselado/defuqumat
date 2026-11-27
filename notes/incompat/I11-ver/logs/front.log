@@ -1,0 +1,6 @@
+[py1] waiting for the python lock (held by: 3549979 23:36:51 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 <scratch>/I17mag/compare.py <scratch>/I17mag/npz ni-soc-120 ni-soc-120-nosym)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+[defuqumat] the elastic constants: no ground state cached, running the SCF first (conv_thr = 1e-12). Call get_scf() to do this explicitly.
+front spinor: C11 209.37764336 C12 67.97549250 C44 133.96192926 GPa in 19.5 s
+[defuqumat] the elastic constants: no ground state cached, running the SCF first (conv_thr = 1e-12). Call get_scf() to do this explicitly.
+front nspin=1: C11 209.37764338; spinor against nspin=1 3.27e-08

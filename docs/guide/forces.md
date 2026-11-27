@@ -203,9 +203,11 @@ some binding in it.
     DFT+U. What we compute for a spiral instead is the derivative of the energy
     with respect to its wavevector, on the page about spin spirals.
 
-    A noncollinear or spin-orbit run has forces, a stress and a relaxation, but
-    the elastic constants and the electrostriction give an error, because they
-    take a third derivative and none has been checked with spinors.
+    A noncollinear or spin-orbit run has forces, a stress and a relaxation. It
+    also has the elastic constants if the dataset is norm-conserving and the run
+    has no magnetization, and the page about stress gives the check. The
+    electrostriction gives an error, because it takes a third derivative that
+    has not been checked with spinors.
 
     A potential-only meta-GGA (`tb09`, `bj06`) has no energy functional, so it
     has no forces and no relaxation.

@@ -1,0 +1,71 @@
+23:08:44 none: rc=1 1 failed, 123 passed, 69 deselected, 6 warnings in 62.84s (0:01:02)
+    E   jax.errors.TracerArrayConversionError: The numpy.ndarray conversion method __array__() was called on traced array with shape int64[]
+    <scratch>/strainver/mutree/defuqumat/response/strain.py:514: jax.errors.TracerArrayConversionError: The numpy.ndarray conversion method __array__() was called on traced array with shape int64[]
+    FAILED tests/unit/test_strain_occupied_block.py::test_the_overlap_derivatives_mask_the_deficient_channel
+23:20:15 M0-gga: rc=1 1 failed, 123 passed, 69 deselected, 6 warnings in 56.80s
+    FAILED tests/regression/test_strain_spin.py::test_a_gradient_corrected_functional_at_nspin_two_is_refused
+23:24:06 M1-ncmag: rc=1 1 failed, 123 passed, 69 deselected, 6 warnings in 54.48s
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+    FAILED tests/regression/test_strain_spin.py::test_a_noncollinear_magnetization_is_refused
+23:31:15 M2-usspinor: rc=1 1 failed, 123 passed, 69 deselected, 6 warnings in 56.54s
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+    FAILED tests/regression/test_strain_spin.py::test_an_augmented_spinor_is_refused
+23:42:49 M3-metal-strain: rc=1 3 failed, 121 passed, 69 deselected, 6 warnings in 56.67s
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+23:47:05 M4-metal-elastic: rc=1 2 failed, 122 passed, 69 deselected, 6 warnings in 55.65s
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+00:04:37 M5-magnet: rc=1 1 failed, 123 passed, 69 deselected, 6 warnings in 56.34s
+    E   AttributeError: 'NoneType' object has no attribute 'dpsi'
+    <scratch>/strainver/mutree/defuqumat/response/elastic.py:464: AttributeError: 'NoneType' object has no attribute 'dpsi'
+    FAILED tests/regression/test_strain_spin.py::test_the_elastic_constants_of_a_magnet_are_refused
+00:14:42 M6-afm-density: rc=1 1 failed, 123 passed, 69 deselected, 6 warnings in 54.72s
+    FAILED tests/regression/test_strain_spin.py::test_the_elastic_constants_of_an_antiferromagnet_are_refused
+00:29:36 M7-tol-1e-3: rc=0 124 passed, 69 deselected, 6 warnings in 55.75s
+00:43:27 M8-tol-0: rc=0 124 passed, 69 deselected, 6 warnings in 56.06s
+01:03:59 M9-spinpol-off: rc=1 2 failed, 122 passed, 69 deselected, 6 warnings in 57.32s
+    E   NotImplementedError: this response quantity is not implemented for nspin = 2. The Sternheimer *solve* is -- it takes one occupied-band count per spin channel (occupied_counts) and chi_0 is validated against a finite difference of the density in both regimes -- but the assembly on top of it in this module has never been run with a spin axis, so it is refused rather than reported
+    E   AssertionError: Regex pattern did not match.
+    <scratch>/strainver/mutree/tests/regression/test_strain_spin.py:394: AssertionError: Regex pattern did not match.
+    E   NotImplementedError: this response quantity is not implemented for nspin = 2. The Sternheimer *solve* is -- it takes one occupied-band count per spin channel (occupied_counts) and chi_0 is validated against a finite difference of the density in both regimes -- but the assembly on top of it in this module has never been run with a spin axis, so it is refused rather than reported
+01:08:18 M10-noncol-off: rc=1 1 failed, 123 passed, 70 deselected, 6 warnings in 57.09s
+    E   NotImplementedError: this response quantity is not implemented for a noncollinear or spin-orbit calculation. **The solve is** (P81): the operator, the projector and the preconditioner never had a spin axis to begin with -- a spinor is one vector of length 2 npwx and the SpinorHamiltonian applies to it -- and what was missing was the density the solve feeds, which is now spinor_sum_band, and the perturbation, which is dv_0 I + dm . sigma rather than one potential per channel. What is *not* validated is this caller's assembly on top of it
+    E   AssertionError: Regex pattern did not match.
+    <scratch>/strainver/mutree/tests/regression/test_strain_spin.py:433: AssertionError: Regex pattern did not match.
+    FAILED tests/regression/test_strain_spin.py::test_a_metal_with_a_spin_axis_is_refused[spinor]
+01:10:32 M11-metals-off: rc=1 7 failed, 117 passed, 70 deselected, 6 warnings in 59.99s
+    E   NotImplementedError: occupations='smearing': this response is refused for a metal. The Sternheimer solve itself handles one (orthogonalize's smearing branch is implemented), but the quantity being asked for is not defined there -- a metal has no epsilon_infinity and no Born effective charge, which is why pw.x refuses epsil for one too
+    E   AssertionError: Regex pattern did not match.
+    <scratch>/strainver/mutree/tests/regression/test_strain_spin.py:433: AssertionError: Regex pattern did not match.
+    E   NotImplementedError: occupations='smearing': this response is refused for a metal. The Sternheimer solve itself handles one (orthogonalize's smearing branch is implemented), but the quantity being asked for is not defined there -- a metal has no epsilon_infinity and no Born effective charge, which is why pw.x refuses epsil for one too
+01:11:37 M12-spinors-off: rc=0 124 passed, 70 deselected, 6 warnings in 59.03s
+01:13:43 M13-multipliers-off: rc=0 124 passed, 70 deselected, 6 warnings in 55.18s
+01:17:38 M14-occblock-whole: rc=1 1 failed, 123 passed, 70 deselected, 6 warnings in 55.49s
+    E   assert (not np.True_)
+    <scratch>/strainver/mutree/tests/unit/test_strain_occupied_block.py:71: assert (not np.True_)
+    FAILED tests/unit/test_strain_occupied_block.py::test_the_overlap_derivatives_mask_the_deficient_channel
+01:20:14 M15-occblock-walk: rc=0 124 passed, 70 deselected, 6 warnings in 56.87s
+01:23:05 M16-occblock-fn: rc=1 2 failed, 122 passed, 70 deselected, 6 warnings in 57.26s
+    E   assert (not np.True_)
+    <scratch>/strainver/mutree/tests/unit/test_strain_occupied_block.py:43: assert (not np.True_)
+    E   assert (not np.True_)
+    <scratch>/strainver/mutree/tests/unit/test_strain_occupied_block.py:71: assert (not np.True_)
+01:25:06 M17-spinor-density: rc=0 124 passed, 70 deselected, 6 warnings in 57.55s
+01:27:31 M18-metal-call: rc=1 5 failed, 119 passed, 70 deselected, 6 warnings in 57.23s
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+    E   ValueError: None is not a valid value for jnp.array
+    /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/jax/_src/numpy/array_constructors.py:285: ValueError: None is not a valid value for jnp.array
+01:29:48 M19-es-guard: rc=1 2 failed, 122 passed, 70 deselected, 6 warnings in 56.04s
+    E   AttributeError: 'NoneType' object has no attribute 'wavefunctions'
+    <scratch>/strainver/mutree/defuqumat/response/electrostriction.py:1055: AttributeError: 'NoneType' object has no attribute 'wavefunctions'
+    E   AttributeError: 'NoneType' object has no attribute 'wavefunctions'
+    <scratch>/strainver/mutree/defuqumat/response/electrostriction.py:1055: AttributeError: 'NoneType' object has no attribute 'wavefunctions'
+01:29:48 done

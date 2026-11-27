@@ -1,0 +1,2 @@
+none|defuqumat/response/elastic.py||
+M10-noncol-off|defuqumat/response/strain.py|spin_polarized=True, noncollinear=True)|spin_polarized=True, noncollinear=False)

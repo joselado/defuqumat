@@ -1,0 +1,29 @@
+........................................................................ [ 60%]
+................................................                         [100%]
+=============================== warnings summary ===============================
+tests/regression/test_strain_spin.py::test_a_gradient_corrected_functional_at_nspin_two_is_refused
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PBE but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/regression/test_lsda_response.py::test_a_potential_only_functional_is_refused_by_name
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_calculator.py::test_an_unconverged_ground_state_is_refused_rather_than_used
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/calculator.py:940: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-14. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_local_tf_is_adopted_from_the_namelist_and_runs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/calculator.py:940: RuntimeWarning: mixing_mode = 'local-TF' screens the residual as a metal would, and with occupations = 'fixed' this run has no states at the Fermi level to screen with: on an hBN monolayer it measured 15 to 24 iterations against plain anderson's 11, growing with the vacuum. 'anderson' is the mode for an insulator
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_run
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/calculator.py:940: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_scf_inside_a_relaxation
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/workflows/relax.py:547: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    result = run_scf(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+120 passed, 69 deselected, 6 warnings in 51.85s

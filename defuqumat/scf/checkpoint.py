@@ -118,6 +118,11 @@ _SCALARS = (
     # iteration number, and a resume that re-enters at 1 without it takes the
     # reset and converges on a different schedule than the one it left.
     "homo", "lumo", "accuracy", "ethr", "nspin", "magnetization",
+    # The stop the state was converged to, a report like ``accuracy``: a
+    # consumer scales a tolerance with it (the elastic constants at
+    # ``nspin = 2``). A mid-run state writes ``None``, and a resumed run records
+    # its own when it ends.
+    "conv_thr",
     # The gap across a fixed filling's cut, one float per channel and NaN where
     # a channel has no band above its cut; a report beside ``homo`` and ``lumo``,
     # carried the same way (JSON writes a NaN and reads it back).

@@ -1,0 +1,22 @@
+[py1] waiting for the python lock (held by: 3548223 23:24:17 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 <scratch>/I17mag/run_cell.py ni-soc-120-nosym <scratch>/I17mag/npz)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+  scf: converged=True E=-63.36308378110641 iterations=10 in 6.4 s
+  channel 0: 7 occupied, smallest gap at the cut 0.4381 Ry
+  channel 1: 5 occupied, smallest gap at the cut 0.5168 Ry
+o2: max|n_up - n_down|/max n = 3.001e-01; elastic guard REFUSES (the elastic constants of a magnet (nspin = 2, tot_magnetization = 2) a...)
+  response: converged=True passes=16 last |ddv|^2=9.338e-25 in 141.2 s
+o2 drho (0, 0) spin 0: 3.067e-05 (|fd| max 7.616e-01)
+o2 drho (0, 0) spin 1: 1.107e-04 (|fd| max 3.987e-01)
+o2 drho (1, 2) spin 0: 2.622e-05 (|fd| max 3.974e-01)
+o2 drho (1, 2) spin 1: 7.426e-05 (|fd| max 2.160e-01)
+o2 drho (0, 1) spin 0: 1.325e-05 (|fd| max 3.581e-01)
+o2 drho (0, 1) spin 1: 4.484e-05 (|fd| max 1.928e-01)
+  scf: converged=True E=-63.36308378110641 iterations=10 in 3.0 s
+  channel 0: 5 occupied, smallest gap at the cut 0.5168 Ry
+  channel 1: 7 occupied, smallest gap at the cut 0.4381 Ry
+o2 swapped: ground density, channels swapped: 2.041e-14
+  response: converged=True passes=16 last |ddv|^2=9.338e-25 in 142.5 s
+o2 swapped drho (0, 2), channels swapped back: 3.813e-14
+o2 swapped drho (0, 0), channels swapped back: 4.147e-14
+o2 swapped drho (2, 2), channels swapped back: 6.277e-14
+o2 swapped deig (channel 1 vs 0 of the original, majority): 1.461e-14

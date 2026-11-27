@@ -1,0 +1,13 @@
+[py1] waiting for the python lock (held by: 3492035 21:40:14 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 -m pytest -m not slow -q -rs -p no:warnings tests/unit/test_spinor_refusals.py tests/unit/test_stress_machinery.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-63.363083781106 in 10.8 s
+o2 mask=on: response converged=True in 161.0 s
+o2 mask=off: response converged=True in 145.0 s
+o2 (0, 2) mask=on spin 0: 6.618e-05
+o2 (0, 2) mask=on spin 1: 8.754e-05
+o2 (0, 2) mask=off spin 0: 5.639e-03
+o2 (0, 2) mask=off spin 1: 1.072e-01
+o2 (2, 2) mask=on spin 0: 4.373e-05
+o2 (2, 2) mask=on spin 1: 2.908e-05
+o2 (2, 2) mask=off spin 0: 4.372e-05
+o2 (2, 2) mask=off spin 1: 2.909e-05

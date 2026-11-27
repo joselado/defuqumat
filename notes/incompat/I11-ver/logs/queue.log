@@ -1,0 +1,24 @@
+23:04:23 floor: rc=0
+23:07:05 spinrot: rc=0
+23:10:38 wedge: rc=0
+23:21:16 afm: rc=0
+23:24:17 h3: rc=1
+23:36:51 o2: rc=0
+23:44:00 front: rc=0
+23:55:47 I11_TR2=1e-28 se tight: rc=0
+23:55:47 VER_ROOT=<scratch>/strainver/old853 DEFUQUMAT_CACHE_DIR=<scratch>/strainver/cache-old se old: rc=1
+23:55:47 queue done
+00:08:07 h3: rc=0
+00:23:09 pawhist: rc=0
+00:23:09 queue done
+00:39:17 VER_CONV=1e-14 se conv14: rc=0
+00:39:17 queue done
+00:56:59 se old: rc=0
+00:56:59 queue done
+01:05:44 h3step: rc=0
+01:05:44 queue done
+01:43:51 floor14: rc=0
+01:46:30 h3sym: rc=0
+01:46:30 queue done
+01:50:26 spinorc11: rc=1
+01:50:26 queue done

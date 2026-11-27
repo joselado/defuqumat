@@ -1,0 +1,15 @@
+[py1] waiting for the python lock (held by: 3593356 01:38:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/relax.py)
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+.................................................................        [100%]
+=============================== warnings summary ===============================
+tests/regression/test_strain_spin.py::test_a_gradient_corrected_functional_at_nspin_two_is_refused
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PBE but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/regression/test_lsda_response.py::test_a_potential_only_functional_is_refused_by_name
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+65 passed, 19 deselected, 2 warnings in 41.56s
+rc=0

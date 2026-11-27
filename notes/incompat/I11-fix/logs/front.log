@@ -1,0 +1,6 @@
+[py1] waiting for the python lock (held by: 3614195 02:41:47 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/fdnorm_seeded.py norm-atomic force)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/__init__.py
+front conv_thr=1e-06: ratio 2.831e-04, recorded stop 1e-06
+front conv_thr=1e-06: ADMITTED, C11 209.469983 C12 67.974407 C44 134.007119 GPa in 23.2 s
+front conv_thr=1e-10: ratio 7.736e-07, recorded stop 1e-10
+front conv_thr=1e-10: ADMITTED, C11 209.379008 C12 67.975260 C44 133.962600 GPa in 15.4 s

@@ -1,0 +1,14 @@
+[py1] waiting for the python lock (held by: 3609747 02:28:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u notes/incompat/I3-debug/harness.py spinor-scalar dfpt /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/smoke-spinorscalar-12-t14.json --ecut 12,96 --tr2 1e-14 --nbnd 40)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/__init__.py
+  scf: converged=True accuracy=2.611e-13 iterations=8 in 3.2 s
+floor si start=0.0 conv_thr=1e-12: ratio 0.000e+00, ratio/sqrt(conv_thr) 0.000, accuracy 2.611e-13, ratio/sqrt(accuracy) 0.000 -> guard passes (stop 1e-12)
+  scf: converged=True accuracy=6.396e-07 iterations=4 in 0.2 s
+floor si start=0.5 conv_thr=1e-06: ratio 2.831e-04, ratio/sqrt(conv_thr) 0.283, accuracy 6.396e-07, ratio/sqrt(accuracy) 0.354 -> guard passes (stop 1e-06)
+  scf: converged=True accuracy=8.537e-09 iterations=6 in 0.3 s
+floor si start=0.5 conv_thr=1e-08: ratio 1.564e-05, ratio/sqrt(conv_thr) 0.156, accuracy 8.537e-09, ratio/sqrt(accuracy) 0.169 -> guard passes (stop 1e-08)
+  scf: converged=True accuracy=8.677e-11 iterations=8 in 0.4 s
+floor si start=0.5 conv_thr=1e-10: ratio 7.736e-07, ratio/sqrt(conv_thr) 0.077, accuracy 8.677e-11, ratio/sqrt(accuracy) 0.083 -> guard passes (stop 1e-10)
+  scf: converged=True accuracy=2.055e-13 iterations=9 in 0.4 s
+floor si start=0.5 conv_thr=1e-12: ratio 1.000e-07, ratio/sqrt(conv_thr) 0.100, accuracy 2.055e-13, ratio/sqrt(accuracy) 0.221 -> guard passes (stop 1e-12)
+  scf: converged=True accuracy=1.803e-15 iterations=11 in 0.5 s
+floor si start=0.5 conv_thr=1e-14: ratio 1.978e-08, ratio/sqrt(conv_thr) 0.198, accuracy 1.803e-15, ratio/sqrt(accuracy) 0.466 -> guard passes (stop 1e-14)

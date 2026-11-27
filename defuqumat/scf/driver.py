@@ -2014,6 +2014,18 @@ class SCFResult:
     cut_gap: tuple | None = None
     #: QE's estimated scf accuracy at the last iteration, in Ry.
     accuracy: float | None = None
+    #: The ``conv_thr`` this run stopped at, in Ry: the bound on ``accuracy`` it
+    #: was asked for, recorded so that a consumer reading something at the SCF's
+    #: own noise can scale with the state it was handed rather than with an
+    #: option of whoever hands it on. The elastic constants at ``nspin = 2`` do:
+    #: a nonmagnetic insulator started with a moment keeps at most about 0.3
+    #: ``sqrt(conv_thr)`` of it on the silicon cells measured
+    #: (:func:`~defuqumat.response.elastic.magnetization_tolerance`). It is the
+    #: stop and not ``accuracy`` because that is what the residue was measured
+    #: against; ``accuracy`` sits 1.2 to 5.5 times below it on the same runs.
+    #: ``None`` for a state restored from a
+    #: checkpoint written before it was recorded.
+    conv_thr: float | None = None
     #: The diagonalisation threshold the run ended at. Reported because it is
     #: **loop state**: ``next_ethr`` is indexed on the iteration number, resets
     #: to ``ETHR_INIT`` at iteration 2 and only ever decreases, so a restart that
@@ -11104,6 +11116,7 @@ def run_scf(
         + potential.v_scf,
         potential_change=potential_change,
         accuracy=accuracy,
+        conv_thr=float(conv_thr),
         nspin=nspin,
         nspin_mag=calculation.nspin_mag,
         ns=ns_state,
