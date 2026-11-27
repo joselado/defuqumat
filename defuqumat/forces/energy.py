@@ -492,8 +492,11 @@ def reject_spinor_spiral(calculation) -> None:
 
     What is still refused is ``norm-atomic`` on an ultrasoft or PAW dataset
     (see :data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`), a fully-relativistic PAW
-    dataset (unchecked: only the ultrasoft one is), and the k-chunked walk of a
-    streamed or pooled store refuses a spiral in ``at_rows``. A moving cell
+    dataset (unchecked: only the ultrasoft one is). The k-chunked walk of a
+    streamed or pooled store runs on a spiral, ``at_rows`` pairing each state
+    row with its two basis rows, and equals the single pass to round-off
+    (``notes/incompat/spiral-at-rows.md``); with ``lelfield`` it refuses on a
+    streamed store. A moving cell
     (``at_cell``, a variable-cell step) is the fresh spiral calculation at the
     new cell term for term, the Ewald sum's truncation aside
     (``notes/incompat/spiral-forces.md``).

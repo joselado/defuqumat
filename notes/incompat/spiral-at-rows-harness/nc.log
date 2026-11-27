@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a340fcceaab1caa78/defuqumat/__init__.py
+[nc] scf 18.3 s, E = -58.9510450438, memory_mode = memory, k_batch = 1, nk = 4, hubbard = False, ultrasoft = False, paw = False
+[nc] whole route 13.9 s; |F|max = 1.241e-01, min |F_i| = 2.908e-02, |sigma|max = 7.648e-03, |sigma_xz| = 5.542e-05
+[nc] walked k_batch = 1: force - whole 4.552e-15, stress - whole 9.888e-17 (22.8 s)
+[nc] walked k_batch = 2: force - whole 2.415e-15, stress - whole 1.830e-16 (6.0 s)
+[nc] walked k_batch = 3: force - whole 1.027e-15, stress - whole 1.830e-16 (7.0 s)
+[nc] compute_forces/compute_stress, host against device: 2.165e-15, 9.888e-17
+[nc] peak RSS 1588 MB
+{"cell": "nc", "control": null, "whole_force": [[0.06360181142938659, 0.02908196926064477, 0.06086101983895231], [-0.12407074003048546, -0.05629599803420171, -0.06716562659497363]], "whole_stress": [[-0.007648478916495064, -2.9409081871029957e-05, -5.541739280988004e-05], [-2.9409081870963895e-05, -0.007440025377029241, -6.072750050888674e-05], [-5.541739281004656e-05, -6.072750050882602e-05, -0.007560850643279447]], "k_batch=1": [4.551914400963142e-15, 9.8879238130678e-17], "k_batch=2": [2.4147350785597155e-15, 1.8301332671555315e-16], "k_batch=3": [1.0269562977782698e-15, 1.8301332671555315e-16], "doors": [2.1649348980190553e-15, 9.8879238130678e-17]}

@@ -229,14 +229,18 @@ def test_a_fully_relativistic_paw_spiral_is_refused_on_a_real_calculation(pseudo
         frozen_energy(calculation, system.structure.positions, None, spinors=True)
 
 
-def test_the_k_chunked_force_on_a_spiral_is_refused_by_name(pseudo_dir):
-    """A host store sends the force down the k-chunked walk, which refuses a spiral.
+def test_the_k_chunked_stress_on_a_spiral_is_the_single_pass(pseudo_dir):
+    """A host store sends the force down the k-chunked walk, which a spiral now takes.
 
     What a streamed SCF on a card or a k-point pool hands back. The walk slices
-    the per-k tables with ``at_rows``, which is not written for the doubled
-    ``k +- q/2`` list; the refusal must come out of ``compute_forces`` and
-    ``compute_stress`` themselves, not only out of ``at_rows`` called by hand
-    (``tests/unit/test_row_subset.py``).
+    the per-k tables with ``at_rows``, which pairs each state row of a spiral
+    with its two basis rows (``k + q/2``, ``k - q/2``); this used to be refused
+    by name. On the one-atom hydrogen chain the force is zero by translation,
+    so the number here is the stress, the walked route against the single pass
+    on the device store of the same state; the force goes through the walk to
+    show it runs. The cells with every force component away from zero, the
+    augmented and Hubbard ones and the wrong pairings that must fail are
+    ``notes/incompat/spiral-at-rows.md``.
     """
     import numpy as np
 
@@ -248,11 +252,12 @@ def test_the_k_chunked_force_on_a_spiral_is_refused_by_name(pseudo_dir):
     state = state_from_result(result)
     host = FrozenState(wavefunctions=np.asarray(state.wavefunctions), weights=state.weights,
                        eigenvalues=state.eigenvalues, entropy=state.entropy)
-    assert wants_chunks(calculation, host)
-    with pytest.raises(NotImplementedError, match="at_rows on a spin spiral"):
-        compute_forces(calculation, host)
-    with pytest.raises(NotImplementedError, match="at_rows on a spin spiral"):
-        compute_stress(calculation, host)
+    assert wants_chunks(calculation, host) and not wants_chunks(calculation, state)
+    walked = np.asarray(compute_stress(calculation, host).tensor)
+    single = np.asarray(compute_stress(calculation, state).tensor)
+    assert np.abs(single).max() > 5e-5, "a stress worth comparing"
+    np.testing.assert_allclose(walked, single, rtol=0.0, atol=1e-10 * np.abs(single).max())
+    assert np.isfinite(np.asarray(compute_forces(calculation, host).forces)).all()
 
 
 #: The four regimes the guard admitted with no measured row until the fix round

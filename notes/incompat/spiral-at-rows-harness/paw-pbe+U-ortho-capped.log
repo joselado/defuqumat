@@ -1,0 +1,5 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a340fcceaab1caa78/defuqumat/__init__.py
+[paw-pbe+U-ortho] scf 23.8 s, E = -82.4434775473, memory_mode = memory, k_batch = 1, nk = 4, hubbard = True, ultrasoft = True, paw = True
+[paw-pbe+U-ortho] whole route 31.9 s; |F|max = 7.704e-03, min |F_i| = 1.791e-03, |sigma|max = 6.503e-04, |sigma_xz| = 4.632e-05
+[paw-pbe+U-ortho] walked k_batch = 1: force - whole 2.349e-15, stress - whole 9.780e-17 (21.8 s)
+[paw-pbe+U-ortho] walked k_batch = 2: force - whole 2.207e-15, stress - whole 2.159e-16 (22.7 s)

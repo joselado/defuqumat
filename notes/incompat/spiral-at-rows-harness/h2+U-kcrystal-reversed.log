@@ -1,0 +1,7 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a340fcceaab1caa78/defuqumat/__init__.py
+[h2+U] scf 5.2 s, E = -1.8829805218, memory_mode = memory, k_batch = 1, nk = 4, hubbard = True, ultrasoft = False, paw = False
+[h2+U] whole route 2.4 s; |F|max = 2.042e-02, min |F_i| = 1.019e-02, |sigma|max = 2.563e-04, |sigma_xz| = 6.507e-05
+[h2+U] walked k_batch = 1: force - whole 6.592e-17, stress - whole 4.879e-18 (3.4 s, peak RSS so far 1008 MB)
+[h2+U] walked k_batch = 2: force - whole 1.353e-16, stress - whole 8.901e-04 (4.4 s, peak RSS so far 1008 MB)
+[h2+U] peak RSS 1008 MB
+{"cell": "h2+U", "control": "kcrystal-reversed", "whole_force": [[-0.020417773586505428, -0.010193544215012201, -0.013822997874568192], [0.020418594324772207, 0.010196897436731495, 0.013819226031588392]], "whole_stress": [[2.7811950790964378e-05, 4.30701938209147e-05, 6.50688482425301e-05], [4.30701938209194e-05, -0.0002562500848493885, 2.8461877792981007e-05], [6.506884824253553e-05, 2.8461877792977727e-05, 0.00010558327976617086]], "k_batch=1": [6.591949208711867e-17, 4.87890977618477e-18], "k_batch=2": [1.3530843112619095e-16, 0.0008900672423086739]}
