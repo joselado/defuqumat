@@ -51,7 +51,15 @@ def test_check_guide_names_each_kind_of_failure(tmp_path):
         "Code `a;b` and math $a;b$ are fine; this is not.\n\n"
         "Nor is this — here.\n\n"
         "--8<-- \"nowhere/compute.py\"\n\n"
-        "![x](img/a.png#only-light)\n")
+        "![x](img/a.png#only-light)\n\n"
+        "| | In short |\n|---|---|\n| fine | `a|b` and a \\| bar |\n"
+        "| broken | $|m|$ |\n\n"
+        "    | indented | table |\n    |---|---|\n    | one |\n")
+    sketch = tmp_path / "docs" / "figures" / "p_sketch_s"
+    sketch.mkdir(parents=True)
+    (sketch / "compute.py").write_text("")
+    (guide / "img" / "p_sketch_s.png").write_bytes(b"")
+    (tmp_path / "docs" / "figures" / "p_sketch_t").mkdir()
     (guide / "orphan.md").write_text("# Orphan\n")
     (tmp_path / "mkdocs.yml").write_text(
         "markdown_extensions:\n  - pymdownx.snippets:\n"
@@ -71,3 +79,12 @@ def test_check_guide_names_each_kind_of_failure(tmp_path):
     assert "a semicolon in prose: Code  and math  are fine; this is" in text
     assert "an em-dash in prose: Nor is this" in text
     assert len(failures["prose"]) == 2
+    tables = [m for m in failures["files"] if "a table row" in m]
+    assert len(tables) == 2, tables
+    assert "of 4 cells under a header of 2" in tables[0]
+    assert "of 1 cells under a header of 2" in tables[1]
+    assert "p_sketch_s: no plot.py" in text
+    assert "p_sketch_s: has a compute.py, and a sketch takes none" in text
+    assert "docs/guide/img/p_sketch_s-dark.png does not exist" in text
+    assert "docs/guide/img/p_sketch_s.png does not exist" not in text
+    assert "docs/guide/img/p_sketch_t.png does not exist" in text
