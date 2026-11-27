@@ -1,0 +1,17 @@
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+...................                                                      [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+tests/unit/test_kpm_conductivity.py::test_the_dense_elements_are_the_band_sums
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/scf/driver.py:7174: UserWarning: 1 of 3 k-points failed on the Cholesky route ([0]): either the factor of the subspace overlap was not finite, or it was and the Ritz vectors it gave were not S-orthonormal, which is the overlap at the round-off floor giving a spurious root. They are being re-solved with canonical orthogonalisation. A singular overlap here is usually a solve that stalled rather than a bad Hamiltonian -- check the step counts, and loosen ethr (conv_thr) before trusting the result
+    self.eigensolver(
+
+tests/unit/test_kpm_conductivity.py::test_the_dense_elements_are_the_band_sums
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/workflows/conductivity.py:206: RuntimeWarning: the band set is cut inside a degenerate multiplet: band_cut_gap = 4.45e-10 Ry, below the degeneracy tolerance 1e-05 Ry, the splitting under which two bands are one level. Which members of the multiplet fall below the cut is arbitrary, since any rotation inside it is an equally good set of eigenvectors, so the optical conductivity sigma_ab carries a part that is not a property of the crystal: on the smeared oxygen atom (o-atom-fixed-lsda.in with a smearing), cut at nbnd = 9 and 8 through a multiplet (band_cut_gap 6e-14 and 3.5e-14 Ry), a random rotation inside each multiplet moves sigma by 5e-4 and 1e-4 of its peak, and at nbnd = 10 (band_cut_gap 7.4e-2 Ry) by nothing. Choose an nbnd at which band_cut_gap is a real gap
+    return optical_conductivity(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 3 warnings in 214.11s (0:03:34)

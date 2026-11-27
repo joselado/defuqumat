@@ -10177,3 +10177,14 @@ without spin-orbit coupling (P171's 1e-9 on the moments). Platinum of
 `tests/regression/test_spinor_pdos.py` is the cell whose `get_pdos` is held to `projwfc.x`.
 **How to know it worked:** the moments of a fully relativistic ultrasoft spinor meet the dense
 eigenproblem to round-off, and `get_kpm_pdos` meets `get_pdos` on platinum.
+*Added 2026-11-27 (P204):* the projected trace of such a spinor starts from `S^(-1/2) chi`, `chi` the
+columns of `atomic_orbitals` (`S phi` already), not from `S^(1/2) chi` as P171 did, and its reference is
+`atomic_projections` on every dense state, never `<chi|S|x>` (Part XXXVII item 1).
+
+# Part XXXVII -- seen while planning the KPM traces of an augmented spinor, 2026-11-27
+
+## 1. The KPM projected DOS of every ultrasoft or PAW run is 6 to 10 per cent low **[closed 2026-11-27 in P204: the start was `S^(1/2) chi` and is `S^(-1/2) chi`]**
+
+**What was measured.** On P171's Si2 cell (12/48 Ry, 2x2x2), ultrasoft and PAW, `get_kpm_pdos` gave `mu_0` per orbital 1.798 (s) and 1.849 (p) where a Löwdin orbital holds exactly one state per k-point (2 in all), its moments missed the dense projections of `atomic_projections` by 1.27e-1, and its charges below the gap summed to 7.378 against the Löwdin 7.926 (`notes/incompat/kpm-pdos-start-harness/a_si.log`, a planner's probe and an independent Fable script). `projectors="atomic"` had the same defect (9.2e-2). Norm-conserving runs were right.
+
+**Fix log, 2026-11-27 (P204, branch `kpm-pdos-start`).** `atomic_orbitals` returns `chi = S phi` (QE's `wfcU`), and the start was `S^(1/2) chi = S^(3/2) phi`, whose projection is `<chi|S|x>`, one `S` too many. P171's test used the same object as its reference. The start is now `S^(-1/2) chi` (`kpm/overlap.py:half_inverse_vectors`; `raised_vectors` deleted): `mu_0` is 2 to 1e-14, the moments meet the dense weights to 1.5e-14 for the three projector sets, and the charges at mid-gap meet the Löwdin charges to 5.4e-5 at 0.0025 Ry. The control variate never used the deleted function, and its output is bit for bit the same on master and the branch. The numbers, the mutants and the tests are in `PLAN.md` P204.
