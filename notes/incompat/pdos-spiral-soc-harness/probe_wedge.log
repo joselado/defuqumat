@@ -1,0 +1,41 @@
+probe_wedge.py, worktree agent-affdfc5f69980062b at 17797cf3, 2026-11-27, through py1.sh
+One fixed-density diagonalisation at the starting density (conv_thr 1e-10) on the wedge
+and on the whole grid (nosym). Columns: largest difference from the whole grid of the
+k-summed, occupation-weighted n, s_z and turned-frame cross block x = conj(c_up) c_dn e^{+i q.tau},
+per scalar orbital. Rules: scalar = the plan's (amplitudes times exp(-i sigma pi q.tau), then
+D^l x identity with the atom image, then bilinears); none = raw wedge sum, no completion;
+lab = guard (i); minus = guard (ii); rotate = guard (iii), D^l x conj(U); identity = D^l
+replaced by 1 with the atom image kept.
+
+## run 1: ZIGZAG of tests/unit/test_spiral_symmetry.py, planar (angle1 = 90), H 1s, 25 Ry, 3x3x4
+wedge solved 16 k in 20.1 s, whole grid 36 k in 31.4 s; nsym 4; q.tau = 0 and 45 degrees
+whole grid: n = 0.998153, s_z = 4.7e-10, |x| = 0.282498 (both atoms)
+scalar  : max |dn| 2.121e-10   max |ds_z| 4.704e-10   max |dx| 2.212e-10
+none    : max |dn| 2.002e-10   max |ds_z| 1.949e-10   max |dx| 1.045e-10
+lab     : max |dn| 2.121e-10   max |ds_z| 4.704e-10   max |dx| 1.081e-01
+minus   : max |dn| 2.121e-10   max |ds_z| 4.704e-10   max |dx| 1.998e-01
+rotate  : max |dn| 2.121e-10   max |ds_z| 4.684e-10   max |dx| 2.825e-01
+identity: max |dn| 2.121e-10   max |ds_z| 4.704e-10   max |dx| 2.212e-10
+whole grid, sum of up minus sum of down weights per column: -4.7e-10, 2.3e-10
+
+## run 2: the same cell, conical (angle1 = 60)
+wedge solved 16 k in 15.3 s, whole grid 36 k in 29.5 s; nsym 4
+whole grid: n = 0.998146, s_z = 0.279127, |x| = 0.244801 (both atoms)
+scalar  : max |dn| 1.733e-10   max |ds_z| 2.009e-10   max |dx| 1.841e-11
+none    : max |dn| 1.338e-10   max |ds_z| 4.289e-11   max |dx| 2.642e-06
+lab     : max |dn| 1.733e-10   max |ds_z| 2.009e-10   max |dx| 9.368e-02
+minus   : max |dn| 1.733e-10   max |ds_z| 2.009e-10   max |dx| 1.731e-01
+rotate  : max |dn| 1.733e-10   max |ds_z| 2.791e-01   max |dx| 2.448e-01
+identity: max |dn| 1.733e-10   max |ds_z| 2.009e-10   max |dx| 1.841e-11
+whole grid, sum of up minus sum of down weights per column: 0.279127, 0.279127
+
+## run 3: fcc of h-fcc-spiral-scan.in at spiral_q(3) = 0.125 with symmetry, Si.pz-vbc (3s 3p)
+## in place of H, 12 Ry, nbnd 12, degauss 0.05, conical (angle1 = 60), 4x4x4
+wedge solved 20 k in 8.5 s, whole grid 64 k in 7.1 s; nsym 6 (C3v); q.tau = 0
+whole grid: n = 1.203761 (s), 0.872737 (each p); s_z = 0.164913, 0.088547; |x| = 0.139276, 0.067022
+scalar  : max |dn| 1.525e-11   max |ds_z| 1.584e-11   max |dx| 9.251e-12
+none    : max |dn| 2.946e-01   max |ds_z| 2.892e-02   max |dx| 2.604e-02
+lab     : max |dn| 1.525e-11   max |ds_z| 1.584e-11   max |dx| 9.251e-12   (idle: f = 0, tau = 0)
+minus   : max |dn| 1.525e-11   max |ds_z| 1.584e-11   max |dx| 9.251e-12   (idle)
+rotate  : max |dn| 1.525e-11   max |ds_z| 1.649e-01   max |dx| 1.393e-01
+identity: max |dn| 2.946e-01   max |ds_z| 2.892e-02   max |dx| 2.604e-02

@@ -6,14 +6,20 @@ branch was cut to the inventory and the plan (the coordinator's message of 2026-
 "execution of the plan can be done by opus"). An agent that has only this file can carry
 the plan out. `PLAN.md` P203 is reserved for it.
 
-One thing is measured here, and only one: the projection of a spiral state against the
-projection of the same state in its supercell, without an SCF, on three datasets
-(section 3, harness `pdos-spiral-soc-harness/probe_embed.py`, log beside it). Every other
-number in this file is tagged **expected** and has to be measured by the executor.
+Two things are measured here, both without an SCF (section 3, harness
+`pdos-spiral-soc-harness/`, logs beside the scripts): the projection of a spiral state
+against the projection of the same state in its supercell, on three datasets
+(`probe_embed.py`), and the wedge rule of the spin space group against the whole grid, on
+three cells with five wrong rules (`probe_wedge.py`, the reviewer's). Every other number
+in this file is tagged **expected** and has to be measured by the executor.
 
-Sections: 1 inventory, 2 the physics, 3 what the probe measured, 4 decisions, 5 the
+The plan was reviewed by a Fable agent before any code (section 10). The review found the
+physics right and the first validation table weak: sections 5 to 7 are the corrected
+ones.
+
+Sections: 1 inventory, 2 the physics, 3 what the probes measured, 4 decisions, 5 the
 implementation by stage, 6 validation, 7 tests, 8 record entries, 9 guide text for the
-coordinator, 10 the review, 11 rules for the executor.
+coordinator, 10 the review, 11 rules for the executor, 12 questions for the user.
 
 ---
 
@@ -33,7 +39,7 @@ The line numbers of the wide sweep were spot-checked at nine places and held.
 | S5 | `angular_momentum.py:338-351` | site angular momenta of a spiral with symmetry | `<S>` permuted as a scalar in the turning frame, `<L>` as an axial vector | stage 4 |
 | S6 | `angular_momentum.py:493-498` | site angular momenta of a spiral from a streamed store | the block walk through `at_rows` | stage 4 |
 | S7 | `scf/driver.py:567-630` `_require_a_spiral_wedge` | a spiral with symmetry on an ultrasoft or PAW dataset, with DFT+U, with `lspinorb`, or on an explicit k-list, at construction | not a projection refusal. It bounds S2: **the symmetrised projection of a spiral is norm-conserving only, without U, on an automatic grid** | stays |
-| S8 | `scf/driver.py:4561` `at_kpoints` | a new k-list on a spiral's calculation | `workflows/nscf.py:606` already returns `None` for a spiral, so `run_pdos(grid=...)` builds a new `Calculation`. *Read, not run* | check in stage 1 |
+| S8 | `scf/driver.py:4561` `at_kpoints` | a new k-list on a spiral's calculation | `workflows/nscf.py:606` already returns `None` for a spiral, so `run_pdos(grid=...)` builds a new `Calculation`. *Read, not run* | a test, V10 |
 | S9 | `kpm/dos.py:235` | every KPM trace of a spiral (`get_kpm_dos`, `get_kpm_pdos`, `get_kpm_ldos`, the conductivity) | a KPM limit, not a projection one: the Chebyshev recursion is not written for two spheres | stays, section 4 D10 |
 | S10 | `workflows/wannier.py:371`, `workflows/anisotropy.py:453`, `workflows/stm.py:962`, `workflows/qpi.py:148`, `workflows/transport.py:407` | Wannier functions, the force theorem, spin-resolved STM, STS, QPI and tip orbitals of a spiral | none of them is an atomic projection | stays |
 
@@ -53,7 +59,7 @@ that order (section 7).
 | O3 | the output files of a spin-orbit PDOS | run, with another name than `projwfc.x`: `io/output.py:115-118` writes `..._wfc#2(p)`, and `partialdos_nc` writes `..._wfc#2(p_j1.5)` (`PP/src/partialdos.f90:455-467`) | a gap, not an error | stage 5 |
 | O4 | `ProjectedDOS.select` | runs, with no `j` or `m_j` filter. `m=` matches the 0-based `m_j` index (`channels.py:274`) | a gap | stage 5 |
 | O5 | the k-resolved projections | `atomic_projections` returns `(nspin, nk, nproj, nbnd)` and runs on a band path (the Kramers average is skipped there, `projections.py:554`) | **there is no fat-band door**: no `get_*`, no workflow function, no guide section (grep for "fat band", "projected band" and "k-resolved" finds nothing) | section 4 D11 |
-| O6 | KPM PDOS and LDOS | norm-conserving: run on the whole grid. Ultrasoft or PAW spinor: `kpm/overlap.py:260-264` ("qq_so couples the two spin blocks of S ... only built and checked for a collinear run"); `get_kpm_ldos` stops for any augmented dataset at `kpm/dos.py:247` | unmeasured. It is the symmetrised overlap `S^{-1/2} H S^{-1/2}` of P171 for a spinor | stays, section 4 D10 |
+| O6 | every KPM trace of a spinor (the DOS, the PDOS, the LDOS) | norm-conserving: run on the whole grid. Ultrasoft or PAW spinor: `kpm/overlap.py:260-264` ("qq_so couples the two spin blocks of S ... only built and checked for a collinear run"); `get_kpm_ldos` stops for any augmented dataset at `kpm/dos.py:247` | the KPM machine's refusal, as S9, not the projection's: the symmetrised overlap `S^{-1/2} H S^{-1/2}` of P171 is not built for a spinor. Unmeasured | stays, section 4 D10 |
 | O7 | site angular momenta | run: norm-conserving per component, fully relativistic ultrasoft and PAW on the spin-angle functions. A relativistic augmented dataset without `lspinorb` stops at `angular_momentum.py:360` (the scalar `S` on a `qq_so` metric) | measured reason in the code | none |
 | O8 | the projected force theorem (`workflows/anisotropy.py`) | runs on the whole grid. A wedge stops at `:1191`, a turned moment with symmetry at `:610`, a Hubbard U at `:430`, PAW without `becsum` at `:415` | audit 2026-11-20c #26: plain weights on a magnetic wedge | stays |
 | O9 | Wannier automatic projections on spinors | `workflows/wannier.py:376-382`, backstops `wannier/pao.py:200`, `wannier/scdm.py:220` ("built and checked for scalar states only") | unmeasured | stays, section 4 D10 |
@@ -139,9 +145,13 @@ things follow.
 - **On a planar spiral that curve has up equal to down.** Time reversal followed by a spin
   rotation of `pi` about `z` keeps a texture with `m_z = 0`, keeps `q`, sends `k` to `-k`
   and exchanges the two components. So after the k sum on a mesh closed under `k -> -k` the
-  up and down curves along `z` are equal at every energy. The default of both codes says
-  nothing about the exchange splitting of a planar spiral. The curve that does is the one
-  along the moment of each site.
+  up and down curves along `z` are equal at every energy. Measured at the starting density
+  of the zigzag chain: the k-summed up minus down weight is 4.7e-10 planar and 0.279 at
+  `angle1 = 60` (section 3). This needs `m_z = 0` everywhere (every `angle1 = 90`, no
+  field along `z`) and a k sum closed under `k -> -k` with equal weights. An automatic
+  grid is closed. The wedge is not, the completed wedge is. An explicit list or a band
+  path is not. The default of both codes says nothing about the exchange splitting of a
+  planar spiral. The curve that does is the one along the moment of each site.
 
 ### 2.3 The wedge of the spin space group
 
@@ -171,12 +181,24 @@ a quantity linear in a covariant per-k object": the covariant object is the matr
 before it, so the existing code rotates amplitudes and so does this plan).
 
 The cross-block rule is derived from the measured translation rule of section 3 and
-`S q = q`. It is **not measured**. Validation V4 measures it against `nosym`, with three
-guards that must miss.
+`S q = q`. The reviewer derived it again and **measured it** at the starting density, on
+the wedge against the whole grid (section 3): 2e-10, with the wrong rules missing.
+
+Two things rest on the derivation alone, since no cell run so far has them. One is the
+`m` mixing of `D^l` together with a nonzero `q.tau` or `q.f`: the zigzag chain has the
+phase and no `m` mixing, the fcc cell has the mixing and no phase. The other is the
+forward image against the inverse one: `build_projection_symmetry` contracts the harmonic
+factor on its first index, which is the inverse operation, and every operation of the
+two cells is its own inverse or acts on one atom. The derivation holds for every group
+element, so no phase comes back. Cell (d) of V4 is there to measure both.
+
+The position in the phase is the position the structure factor of the orbital uses, **as
+stored**. `atom_mapping` folds positions modulo one. The phase must not: a folded `tau`
+puts `e^{i q.R}` on `x`.
 
 ---
 
-## 3. What the probe measured
+## 3. What the probes measured
 
 `pdos-spiral-soc-harness/probe_embed.py`, three runs on this workstation, no SCF. Five
 random states per k-point on the two spheres of a spiral at `q = b3/4`, 1 x 1 x 4 k. Each
@@ -195,10 +217,44 @@ The halves that the splice drops (the down half of an up column, and the reverse
 below 1.4e-16 on all three, so nothing is lost. Both atoms of these chains are off the
 origin, so the structure factor of each sphere is in play.
 
-What this settles: the splice, the Löwdin orthonormalisation on each sphere, `S` on each
-sphere for ultrasoft and PAW, the normalisation `1/N` per atom of the supercell, and the
-sense in which the cross block turns. What it does not settle: anything with symmetry,
-`norm-atomic` (decision D4), a fully relativistic dataset, and every SCF-level number.
+What this settles: the splice, the Löwdin orthonormalisation on each sphere, that the
+`S` of the spiral is consistent with the supercell's, the normalisation `1/N` per atom of
+the supercell, and the sense in which the cross block turns. It does **not** show that
+`S` is applied: both sides call `atomic_orbitals`, and `S` absent on both would pass. So
+the test F1 has two arms on the spiral side only, `S = 1` and the rows of the other
+sphere, and both must miss. What it does not settle either: `atomic` and `norm-atomic`
+(only `ortho-atomic` was run), a fully relativistic dataset, and every SCF-level number.
+
+**The wedge of the spin space group**, `pdos-spiral-soc-harness/probe_wedge.py` (the
+reviewer's, three runs here). One diagonalisation at the starting density
+(`conv_thr = 1e-10`) on the wedge and one on the whole grid (`nosym`). The wedge is
+completed by hand with the rule of section 2.3 and with wrong rules. The numbers are the
+largest difference from the whole grid of the k-summed, occupation-weighted `n`, `s_z`
+and turned cross block `x`, per orbital.
+
+| rule | zigzag planar (H 1s, 16 of 36 k) | zigzag conical, `angle1 = 60` | fcc with `Si.pz-vbc` (3s 3p), conical, 20 of 64 k |
+|---|---|---|---|
+| the rule of section 2.3 | `n` 2.1e-10, `s_z` 4.7e-10, `x` 2.2e-10 | 1.7e-10, 2.0e-10, 1.8e-11 | 1.5e-11, 1.6e-11, 9.3e-12 |
+| (o) no completion at all | 2.0e-10, 1.9e-10, 1.0e-10 | 1.3e-10, 4.3e-11, **2.6e-6** | **2.9e-1**, 2.9e-2, 2.6e-2 |
+| (i) no turned frame | `x` **1.08e-1** | `x` **9.4e-2** | idle (`f = 0`, `tau = 0`) |
+| (ii) the phase with the other sign | `x` **2.00e-1** | `x` **1.73e-1** | idle |
+| (iii) the axial table `D^l x conj(U)` | `x` **2.825e-1**, `s_z` 4.7e-10 | `x` **2.448e-1**, `s_z` **2.79e-1** | `s_z` **1.65e-1**, `x` **1.39e-1** |
+| (iv) `D^l` replaced by 1 | as the rule | as the rule | **2.9e-1**, 2.9e-2, 2.6e-2 |
+| sizes on the whole grid | `n` 0.998, `x` 0.2825, `s_z` 0 | `n` 0.998, `x` 0.2448, `s_z` 0.279 | `n` 0.87 per p, `x` 0.067, `s_z` 0.089 |
+
+Solve times with compilation: the zigzag chain 20 s and 31 s, the fcc cell 8.5 s and
+7.1 s. Three things to read off it.
+
+- **On the zigzag chain the raw wedge sum is already right** for `n` and `s_z` (2e-10),
+  and for `x` to 2.6e-6. Hidden antiunitary operations (time reversal times the screw)
+  close the wedge. So a check of the diagonal blocks there passes with no table at all.
+- **On a planar spiral the axial table is not seen on the diagonal blocks.** On the
+  conical one it misses the whole `s_z`.
+- **The `m` mixing is tested only on the fcc cell with a p shell**, where no completion
+  and `D^l = 1` both miss by 0.29 of 0.87. With hydrogen on that cell the raw wedge is
+  exact (one 1s at the origin), and on the zigzag chain with oxygen `D^l` would be
+  diagonal with entries +-1 (the operations are `C2z`, `m_x`, `m_y`) and drop out of
+  every bilinear.
 
 ---
 
@@ -215,9 +271,12 @@ section 2.1, and it is measured (section 3).
 `projwfc.x` prints for the supercell and what Elk prints by default (section 2.2), and the
 existing `partialdos_nc` layout unchanged. `spin_axis = "local"` resolves each site along
 its own moment, in the frame turned by `q.tau`. It is the one that shows the exchange
-splitting of a planar spiral. A fixed laboratory vector is **refused for a spiral** with
-the reason of section 2.1 (not the same in every cell; Elk's `sqaxis` on a spiral prints
-the first cell only). For an ordinary noncollinear run without spin-orbit coupling,
+splitting of a planar spiral. A fixed laboratory vector with a transverse part is
+**refused for a spiral** with the reason of section 2.1 (not the same in every cell;
+Elk's `sqaxis` on a spiral prints the first cell only). A vector along `+z` or `-z` is
+accepted, since it is the same in every cell. Whether `"z"` stays the default for a
+spiral is the user's choice (section 12, question 1); the plan keeps `"z"` until they
+answer. For an ordinary noncollinear run without spin-orbit coupling,
 `"local"` and a vector both run (stage 3b), because the supercell side of the validation
 needs them and a 120 degree antiferromagnet asks the same question. For `|l j m_j>`
 columns any axis but `"z"` is a `ValueError`: a spin-angle function has no spin axis.
@@ -225,9 +284,13 @@ columns any axis but `"z"` is a `ValueError`: a spin-angle function has no spin 
 The local axis of an atom is the direction of its Löwdin moment from the same projection,
 `M_a = sum_{k,n} wg sum_{p in a} (s_x, s_y, s_z)`. An atom with `|M_a|` below
 `LOCAL_AXIS_FLOOR = 1e-3` electrons keeps `z`, and the result says which atoms did
-(`ProjectedDOS.spin_axes`, with a warning that names them). The executor measures `|M_a|`
-of the iodine of the NiI chain and of every atom of the validation cells, and moves the
-floor only with that number written beside it.
+(`ProjectedDOS.spin_axes`, with a warning that names them). The floor is absolute, and
+every test asserts that no atom lies within a decade of it. Signed Methfessel-Paxton or
+Marzari-Vanderbilt weights only enter the direction. On a wedge the symmetrised moments of
+equivalent atoms are equal, so they get the same axis. The reduced weights `(n +- a.s)/2`
+are non-negative after the group average: each image has `|s| = n`, so `|a.s| <= n` for
+any unit `a`. The executor measures `|M_a|` of the iodine of the NiI chain and writes it
+in the record.
 
 **D4. Ultrasoft and PAW.** The projections take `S`, built on each sphere by
 `_spinor_overlap` on the doubled list, and the splice is exact when `qq_so` is diagonal in
@@ -254,10 +317,25 @@ the `j`-resolved weight is not a property of the spiral: a spin rotation about `
 `alpha` keeps `m_j` and mixes `j = l + 1/2` with `j = l - 1/2`, since
 `|<l j m_j| e^{-i alpha S_z} |l j m_j>|^2 = 1 - 4 a^2 b^2 sin^2(alpha/2)` with `a^2`, `b^2`
 the two Clebsch-Gordan weights (5/9 for `p_{3/2}, m_j = 1/2` at a quarter turn). So the
-`j`-resolved PDOS of the supercell differs from one cell to the next. The executor
-measures that difference on the four nickel atoms of `nii-chain-4cell.in` (V6) and writes
-it into the error text and the record. Asking for `|l j m_j>` columns on a spiral is
-refused with that number. A fully relativistic **ultrasoft** dataset at `soc_scale = 0`
+`m_j`-resolved weight of one state differs from one cell to the next. The `m_j`-summed
+`j` curve may not: with `P_j = (l + 1 + L.sigma)/(2l + 1)` for `j = l + 1/2`, it depends
+on the spin direction only through `Tr(L_i rho_i)`, which the symmetry of section 2.2
+sets to zero on a planar spiral after the k sum (the reviewer's derivation, not run). The
+executor measures both spreads on the four nickel atoms of `nii-chain-4cell.in` (V6), per
+`m_j` column and per `j` shell, and writes the one above the floor into the error text.
+If both are at the floor, the error text gives the one-state formula as its reason and no
+k-summed number. Asking for `|l j m_j>` columns on a spiral is refused either way.
+
+The set is the one `_spinor_channels` builds, and it is not always the set of
+`average_pp`. `_spinor_channels` pairs a `j = l + 1/2` orbital with the first
+`j = l - 1/2` of that `l` in the file, as `PW/src/gen_at_dj.f90:149-154` does;
+`average_pp` pairs neighbours. On the two dojo files of the NiI chain they agree (`Ni`:
+s, p3/2, p1/2, d5/2, d3/2, s; `I`: s, p3/2, p1/2). On `Fe.rel-pbe-spn-rrkjus_psl.0.2.1.UPF`,
+with 3P and 4P, the 4P(3/2) is averaged with the 3P(1/2). P203 does not change it (`wfcU`
+uses it). It is recorded, and the guide does not say "the average of the two j of each
+shell" for such a file.
+
+A fully relativistic **ultrasoft** dataset at `soc_scale = 0`
 goes through `require_spin_diagonal_overlap`: the executor measures `max |qq_so[0,1]|`
 there. If it is zero the run projects; if not, it is refused with the measured value. A
 fully relativistic PAW spiral is whatever the SCF admits; the plan adds nothing for it.
@@ -283,16 +361,21 @@ Gaussian, the tetrahedra and the Löwdin charges then see what they see today.
 - k-point pools (O11): a pool holds its own rows only. The same for every regime.
 - `use_spinflip` (O15): collinear, measured (P185).
 - The projected force theorem on a wedge (O8): audit 2026-11-20c #26.
-- **Two items have no measured reason and are not in this plan**: the KPM PDOS of a spinor
-  on an ultrasoft or PAW dataset (O6) and the Wannier automatic projections of spinors
-  (O9). Each is a phase of its own (a spinor `S^{-1/2}`, spinor trial functions). They are
-  listed in the report for the user to schedule.
+- **Two items have no measured reason and are not in this plan**: every KPM trace of a
+  spinor on an ultrasoft or PAW dataset (O6) and the Wannier automatic projections of
+  spinors (O9). Each is a phase of its own (a spinor `S^{-1/2}`, spinor trial functions).
+  O6 and S9 are the KPM machine's refusals, not the projection's, and O9 is not a PDOS
+  (the reviewer's reading). The record and the guide rows say that `get_kpm_pdos` gives an
+  error for a spiral and for a spinor on an augmented dataset, with the missing term by
+  name. **The report of P203 says "the PDOS by diagonalisation", not "fully compatible",
+  until the user schedules the KPM items** (section 12, question 4).
 
 **D11. No fat-band door in P203.** The k-resolved array exists
 (`atomic_projections`), and after stage 1 it runs for a spiral on a band path under
-`nosym`. A door `get_band_projections` is a new feature with its five deliverables (a
-guide section, a notebook, a README row, a timing). It is left as a question for the user,
-with the note that it is then a thin addition.
+`nosym` (one assertion in the fast test F7: random states on a path). A door
+`get_band_projections` is a new feature with its five deliverables (a guide section, a
+notebook, a README row, a timing). It is left as a question for the user (section 12,
+question 3), with the note that it is then a thin addition.
 
 ---
 
@@ -309,16 +392,19 @@ its text, and record it.
 `defuqumat/scf/driver.py`
 - New method `Calculation.require_spin_diagonal_overlap(self, what: str) -> None`: the
   body of the check at `:3606-3620`, with `what` in the message. `_setup_hubbard` calls it
-  with `"DFT+U"`. No behaviour change there (the test
-  `tests/unit/test_spiral_hubbard_augmented.py` must stay green).
+  with `"DFT+U"`. No behaviour change there (`tests/unit/test_spiral_hubbard_augmented.py`
+  must stay green, and the message keeps its words). The condition cannot be reached by an
+  input today, so its test sets a spin off-diagonal `qq_so` by hand, as P184 did.
 
 `defuqumat/projwfc/channels.py`
 - New function `averaged_spinor_channels(pseudos, structure)`: the up/down labels of the
-  j-averaged set, by the **same walk** as `hubbard/projectors.py:_spinor_channels`: one
-  shell per `l` at the position of its `j = l + 1/2` orbital (the `j = l - 1/2` partner is
-  skipped), `wfc` the 1-based file index of that orbital, every `m` up then every `m`
-  down, `s_z = +-0.5`, `j = None`. For a dataset with no `j` it must return exactly
-  `_spinor_projection_channels(..., lspinorb=False)`. Assert both in a test.
+  j-averaged set. **It is built from the list that
+  `hubbard/projectors.py:_spinor_channels` returns** (each entry's first start is mapped
+  to its orbital), so there is one walk and the labels cannot leave the columns. Every
+  `m` up then every `m` down, `s_z = +-0.5`, `j = None`. The `wfc` of a label is the index
+  of the shell in the j-averaged dataset (1, 2, 3, 4 for the dojo nickel), which is what
+  the same file gives without `lspinorb` (the reviewer's decision). For a dataset with no
+  `j` it returns exactly `_spinor_projection_channels(..., lspinorb=False)`.
 
 `defuqumat/projwfc/projections.py`
 - `calculation_channels(calculation)`: for a spiral with `lspinorb`, return
@@ -327,20 +413,22 @@ its text, and record it.
   build with `spinor_basis="updown"` whatever `lspinorb` says, and return
   `jnp.concatenate([orbitals[:nk, :npwx], orbitals[nk:, npwx:]], axis=1)` with
   `nk = calc.system.kpoints.nk` and `npwx = calc.basis.planewaves.npwx`. Shape
-  `(nk, 2 npwx, natomwfc)`, the shape of a state. Stays in `jnp`, no dtype literal.
-  Assert that the column count equals `len(calculation_channels(calc))`.
+  `(nk, 2 npwx, natomwfc)`, the shape of a state. It stays in `jnp`, with no dtype
+  literal. Assert that the column count equals `len(calculation_channels(calc))`.
 - `atomic_projections`: remove the refusal at `:512-529` for `not use_symmetry` (keep it
   for a spiral with symmetry until stage 2). Remove `and not calculation.spiral` at
-  `:586`. The `kramers` flag gets `and not calculation.spiral`. Nothing else: `one_kpoint`
-  is unchanged, and `map_k` walks it as before.
-- Module docstring: one paragraph on the spiral (section 2.1) and the memory line
-  (unchanged: the spliced set is `nk x 2 npwx x natomwfc`, where the doubled build is
-  `2 nk x 2 npwx x natomwfc` transient; in memory mode one block at a time).
+  `:586`, and **double `per_k` for a spiral** at `:587`: the build of a block is
+  `2 nk_block x 2 npwx x natomwfc` complex before the splice, twice the spliced set the
+  block size counts. The `kramers` flag gets `and not calculation.spiral`. Nothing else:
+  `one_kpoint` is unchanged, and `map_k` walks it as before.
+- Module docstring: one paragraph on the spiral (section 2.1), and the memory. The
+  transient peak of a spiral's build is `2 nk_block x 2 npwx x natomwfc` complex plus the
+  orthonormalisation's copies, twice that of a plain noncollinear PDOS at the same block.
+  The spliced set held while a block is projected is `nk_block x 2 npwx x natomwfc`.
 
 `defuqumat/workflows/pdos.py`: nothing. `split_spin_columns` already takes up/down labels.
 
-Acceptance (fast, section 7): F1 for the three datasets, F2, F3.
-Also run once by hand and record: `get_pdos(grid=(1, 1, 8))` on `h-chain-spiral.in` (S8).
+Acceptance (fast, section 7): F1, F2, F3, F6, F8, F9.
 
 ### Stage 2. The wedge, diagonal blocks
 
@@ -353,10 +441,15 @@ Also run once by hand and record: `get_pdos(grid=(1, 1, 8))` on `h-chain-spiral.
   with `spin_rule="scalar"` from `calculation.symmetries` (the spin space group). Remove
   the rest of the refusal at `:512-529`.
 
-Acceptance: F4 (diagonal part). The tetrahedra of a projected DOS on the spiral wedge go
-through `_projection_tetrahedra` with `system.grid_symmetry()`; check that
-`get_pdos(scheme="tetrahedra_opt")` on the zigzag wedge equals the `nosym` run to the
-tolerance the plain DOS of that pair has (P155), and record it.
+Acceptance. **The diagonal blocks on the planar zigzag chain are not an acceptance
+check**: they pass with no table (section 3). The checks are F4a (fast, construction
+only: the `"scalar"` table equals the collinear table of the scalar channels on each spin
+half and has no entry between the halves) and the harness form of V4: `"scalar"` against
+`"rotate"` on the conical zigzag chain (`s_z`), and the table against no table on the fcc
+cell with a p shell (the `m`-resolved `n`). For the tetrahedra,
+`project_states(scheme="tetrahedra_opt")` on the fixed-density states of the wedge and of
+the whole grid at one density (not `get_pdos` on two SCFs), in the energy window of
+section 6.
 
 ### Stage 3. The spin components and the local axis
 
@@ -366,12 +459,14 @@ tolerance the plain DOS of that pair has (P155), and record it.
   result (bit-level on the existing tests).
 - `atomic_projections(..., components: str = "weights")`. `"weights"` is today's return.
   `"spin"` returns `(4, nk, nproj, nbnd)` real, `(n, s_x, s_y, s_z)` per spatial orbital,
-  `nproj = natomwfc / 2`. It needs up/down labels (`ValueError` otherwise). Per k-point:
+  `nproj = natomwfc / 2`: the size of today's array. It needs up/down labels
+  (`ValueError` otherwise). Per k-point:
   1. `proj0 = phase[:, None] * proj0` for a spiral, `phase[c] = exp(-i sigma_c pi q.tau_a)`
      with `sigma_c = +-1` for an up or down column, `q` and `tau` in crystal coordinates,
-     built once on the host in `cell.precision.complex`. The sign is the one that makes
-     `conj(c_up) c_dn` gain `e^{+2 pi i q.tau}` (section 2.1). F1 pins it against the
-     supercell, with the other sign as its guard.
+     built once on the host in `cell.precision.complex`. **`tau_a` is the stored position,
+     not folded into the cell.** This sign makes `conj(c_up) c_dn` gain `e^{+2 pi i q.tau}`
+     (section 2.1). It is measured: the reviewer's probe, and F1 pins it against the
+     supercell with the other sign as its guard.
   2. `work = symmetry.images(proj0)`, or `proj0[None]` without symmetry.
   3. `u, d = work[:, up], work[:, dn]`; `cross = conj(u) * d`; for an operation with
      `t_rev` (an ordinary magnetic group, stage 3b) `cross` is conjugated;
@@ -383,25 +478,30 @@ tolerance the plain DOS of that pair has (P155), and record it.
 `defuqumat/workflows/pdos.py`
 - New function `resolve_spin_axis(components, channels, occupations, nat, spin_axis,
   spiral)` returning `(labels, weights (2, nk, nproj, nbnd), axes (nat, 3), kept_z)`.
-  `"z"`: `(n +- s_z)/2`. `"local"`: decision D3. A `(3,)` or `(nat, 3)` array: normalised,
-  refused for a spiral. Host-side numpy; nothing here is differentiated.
+  `"z"`: `(n +- s_z)/2`. `"local"`: decision D3. A `(3,)` or `(nat, 3)` array: normalised;
+  for a spiral only a vector along `+z` or `-z`. Host-side numpy; nothing here is
+  differentiated.
 - `project_states(..., spin_axis="z")`: `"z"` is today's path (D8). Otherwise
   `atomic_projections(components="spin")`, `resolve_spin_axis`, then `compute_pdos` with
   the two channels and `total_eigenvalues=eigenvalues`, exactly as the split path calls it.
 - `run_pdos(..., spin_axis="z")` forwards it. `Calculator.get_pdos` forwards by name
-  through `_defaults_for` (check that `spin_axis` is not swallowed; it is not a
-  `SHARED_OPTIONS` entry, it is `run_pdos`'s own parameter).
+  through `_defaults_for` (`spin_axis` is `run_pdos`'s own parameter, not a
+  `SHARED_OPTIONS` entry; `get_pdos` gains no code).
 - `ProjectedDOS` gains `spin_axis: str = "z"` and `spin_axes: np.ndarray | None = None`.
-  For a spiral the docstring says the transverse components are in the frame turned by
-  `q.tau` at the atom.
+  For a spiral `spin_axes` is in the frame turned by `q.tau` at the atom, which is the
+  frame of the input's `angle1`, `angle2`, and the docstring says so (section 12,
+  question 2, asks the user whether the laboratory frame of the home cell is wanted
+  instead or beside it).
 
 **Stage 3b, the same for an ordinary noncollinear run without spin-orbit coupling.**
 Under `nosym` it is the same code with no phase. With symmetry the table is today's
-`"rotate"` one and the `t_rev` conjugation of step 3 applies. Acceptance: V8. If V8 does
-not pass, `spin_axis != "z"` with symmetry on a run that is not a spiral is refused with
-the measured miss, and the `nosym` route stays.
+`"rotate"` one and the `t_rev` conjugation of step 3 applies. The conjugation is read off
+`spin_rotations` (it puts the conjugation on the matrix) and is **not run**. Acceptance:
+V8. If V8 does not pass, `spin_axis != "z"` with symmetry on a run that is not a spiral is
+refused with the measured miss, and the `nosym` route stays.
 
-Acceptance: F1 (cross block), F4 (all four components and the three guards), F5.
+Acceptance: F1 (cross block), F5, F8, F10, and the harness form of V4 with its five wrong
+rules.
 
 ### Stage 4. The site angular momenta of a spiral
 
@@ -417,10 +517,12 @@ Acceptance: F1 (cross block), F4 (all four components and the three guards), F5.
 - `:338-351` (symmetry): lift. In `_symmetrise_axial` add a spiral branch: `<L>` as today
   (an axial vector under the spatial operation, `symmetrize_atom_cartesian_tensor(...,
   axial=True)`); `<S>` turned to the frame of each atom (a rotation about `z` by
-  `+q.tau_a`, the sense of section 2.1), averaged over the atoms each operation maps onto
-  one another with no rotation and no sign, and turned back. The charge as today.
+  `+q.tau_a`, the stored position, the sense of section 2.1), averaged over the atoms each
+  operation maps onto one another with no rotation and no sign, and turned back. The
+  result stays the laboratory spin of the home cell, as the `nosym` route and I24 return
+  it. The charge as today.
 
-Acceptance: V7 and the angular-momentum half of F4.
+Acceptance: V7 with its arm, the `<S>` arms of V4, and F10.
 
 ### Stage 5. The spin-orbit gaps
 
@@ -440,36 +542,65 @@ Acceptance: V7 and the angular-momentum half of F4.
 
 ## 6. Validation
 
-Every tolerance below is **expected**. The executor replaces each with the measured
-number, and a tolerance in a test is set from the measurement, not from this table.
-Curves are compared as curves or as sums over degenerate blocks, never band by band:
-states at `+k` and `-k` fold onto one supercell point and are degenerate (rule D4). The
-exception is the embedding check, where the states are the same states on both sides.
+Every tolerance below is **expected**, unless it says measured. The executor replaces
+each with the measured number, and a tolerance in a test is set from the measurement, not
+from this table.
+
+**Rule D4 and the energy window.** Curves are compared as curves or as sums over
+degenerate blocks, never band by band: states at `+k` and `-k` fold onto one supercell
+point and are degenerate. The exceptions are the embedding checks, where the states are
+the same states on both sides. A spiral holds `nbnd` states at each k and the supercell
+`N nbnd` at the folded point, and these are not the same set near the top; a multiplet
+cut by `nbnd` is not invariant either. So **curves are compared on a window that ends
+below the lowest top band of every run in the comparison, `min_k e(nbnd, k)`, minus six
+Gaussian widths**. For tetrahedra the window ends below the lowest top band at any
+corner. Sums with the occupations need the top band to carry no weight; assert it.
+
+**One density.** A wedge against the whole grid, and a spiral against its supercell, are
+compared at one density with both k-sets diagonalised at it, never as two SCFs (the
+header of `ZIGZAG` records that the wedge and the whole grid differ in `|m|` by 3.0e-6 at
+`conv_thr = 1e-13`, a soft mode).
 
 | # | identity | cells | how | expected |
 |---|---|---|---|---|
-| V1 | a spiral state projects as its supercell embedding, band by band: `N \|c_sc\|^2 = \|c\|^2` for both spins and every cell; the turned cross block `x` equals the supercell's `conj(c_up) c_dn e^{2 pi i q.(tau + R)}` | the two-atom chains at `q = b3/4`: `h2-chain-*`, `o2-chain-*-us`, the same with `O.pz-kjpaw.UPF` | random states, no SCF (the probe, through the public `atomic_projections`) | 1e-15 measured on the amplitudes; guards miss by 3.1e-3 of 4.6e-3 (H) and 6.9e-3 of 4.5e-3 (O) |
-| V2 | `q = 0` is the plain noncollinear run | `h2-chain-spiral.in` and `o2-chain-spiral-us.in` with `spiral_q(3) = 0.0`, against the same file without the three `spiral_q` values | the same random states on both (at `q = 0` the two spheres are the plain one, in the same order; assert it); all three `kind` | round-off, 1e-13 |
-| V3 | the block walk and a host store give the whole build | `o2-chain-spiral-us.in` | `memory_mode="memory"`, `k_batch = 1`, the states as a numpy store, blocks forced to 1, 2 and 3 k-points (3 pads the last block) by setting `PROJECTOR_BLOCK_BYTES` | 1e-14 |
-| V4 | the wedge of the spin space group gives the `nosym` result: `(n, s_x, s_y, s_z)` per orbital summed with the occupations, the PDOS along `"z"` and `"local"`, the Löwdin charges, `<L>` and `<S>` | (a) the zigzag hydrogen chain of `tests/unit/test_spiral_symmetry.py` (`ZIGZAG`: screw and glide with `q.f = pi/4`, the second atom leaves the home cell under the screw), 16 of 36 k; (b) the same cell with `O.pbe-hgh.UPF` and `nbnd = 16`, for `l = 1` times a nonsymmorphic operation; (c) fcc hydrogen (`FCC`, `C3v`, 20 of 64 k) | one diagonalisation at the starting density (`Calculation.starting_density`, `fixed_density_states(conv_thr=1e-10)`), on the wedge and on the whole grid. The starting density has the moments by construction, so no cell has to keep a moment through an SCF. Then once at SCF level on (a), on D22 | the eigensolver's floor, about 1e-8 in the weights |
-| V4g | the guards of V4 must miss, each by a stated factor | (a) and (b) | three wrong rules, switched by a private argument as `_time_reversed` is today: (i) no turning-frame phase on the cross block; (ii) the phase with the other sign; (iii) the axial table `D^l x conj(U)` of an ordinary noncollinear run | (i), (ii): the transverse components and the `"local"` curves miss by a few per cent to tens of per cent (two of four operations carry a relative `pi/4`); (iii) the transverse moment collapses under the `C2` about `z`. The diagonal blocks must **not** tell (i) from (ii): state that, it is why the guard is on the cross block |
-| V5 | the PDOS of a spiral is the PDOS of its supercell: per site and per `l`, the total, the up and down curves along `z`, and the `"local"` curves (the supercell with `spin_axis="local"`, stage 3b under `nosym`) | `h2-chain-*`, then `o2-chain-*-us`, then PAW (`O.pz-kjpaw.UPF`, with the spiral's `becsum` turned onto each cell as `notes/incompat/spiral-forces-harness/identity.py` does) | the recipe of `tests/regression/test_spiral_supercell.py`: the spiral's SCF, both cells diagonalised once at one density (`unfold_spiral_density`, `fixed_density_states(conv_thr=1e-10)`), `project_states` on both with a Gaussian of 0.01 Ry. Per atom of the supercell the curve equals the spiral's; the total is `N` times it | 1e-7 relative, the eigensolver's floor |
-| V5p | on a planar spiral the up and down curves along `z` are equal, and the `"local"` curves are not | the spirals of V5 | from the same runs. Integrated to the Fermi level, majority minus minority of an atom is its Löwdin moment | equal to the SCF's own symmetry breaking, about 1e-8; the local splitting is of the order of the moment (0.16 on the hydrogen chain with U, unmeasured without) |
-| V6 | a fully relativistic dataset at `soc_scale = 0`: the up/down PDOS of the spiral is the supercell's in the same j-averaged basis; and the `j`-resolved PDOS of the supercell differs from cell to cell | `nii-chain-spiral.in` / `nii-chain-4cell.in` (the supercell at `soc_scale = 0`) | as V5; the supercell side builds the up/down set by hand with `build_atomic_projectors(..., noncolin=True, spinor_basis="updown")`, since a plain `lspinorb` run projects on `\|l j m_j>`. Then `run_pdos` on the supercell as it is, and the spread of each `j` curve over the four nickel atoms | identity 1e-7; the spread is the measured reason of D6, expected of the order of the exchange splitting of the nickel `d` weight, not small |
-| V7 | the site angular momenta of an ultrasoft and a PAW spiral are the supercell's, turned onto each cell | `o2-chain-*-us`, PAW | the runs of V5, `angular_momenta` on both. `<S>` of the atom in cell `j` is the spiral's turned by `-q.R_j` about `z` | 1e-7 |
-| V8 | stage 3b with symmetry: the four components on the magnetic wedge give the `nosym` result | fcc nickel without spin-orbit coupling, the moment along `(1,1,1)` (the cell of the measured `conj(U)` comment at `projections.py:281`), which has operations with `t_rev` | one diagonalisation at the starting density on the wedge and the whole grid | floor; the guard without the `t_rev` conjugation must miss in `s_x`, `s_y` |
+| V1 | a spiral state projects as its supercell embedding, band by band: `N \|c_sc\|^2 = \|c\|^2` for both spins and every cell; the turned cross block `x` equals the supercell's `conj(c_up) c_dn e^{2 pi i q.(tau + R)}`. Arms on the spiral side that must miss: the other sense of the turn, no turn, `S = 1` (ultrasoft and PAW), the rows of the other sphere | the two-atom chains at `q = b3/4`: `h2-chain-*`, `o2-chain-*-us`, the same with `O.pz-kjpaw.UPF`; `ortho-atomic` and `atomic` | random states, no SCF (the probe, through the public `atomic_projections`). Random spinors are conical, so both diagonal blocks and the cross block are exercised | measured 1e-16 on `ortho-atomic`; the two turn arms miss by 3.1e-3 of 4.6e-3 (H) and 6.9e-3 of 4.5e-3 (O), measured; the `S = 1` and other-sphere arms are to be measured |
+| V2 | `q = 0` is the plain noncollinear run | `h2-chain-spiral.in` and `o2-chain-spiral-us.in` with `spiral_q(3) = 0.0`, against the same file without the three `spiral_q` values | the same random states on both (at `q = 0` the two spheres are the plain one, in the same order; assert it); all three `kind`. Weak: it cannot see a mix-up of rows. It is the one check `norm-atomic` gets | round-off, 1e-13 |
+| V3 | the block walk and a host store give the whole build | `o2-chain-spiral-us.in` | `memory_mode="memory"`, `k_batch = 1`, the states as a numpy store, blocks of 1, 2 and 3 k-points (3 pads the last block with a repeat of its first row) by setting `PROJECTOR_BLOCK_BYTES`. **Assert the number of blocks walked**, or one whole block passes in silence | 1e-14 |
+| V4 | the wedge of the spin space group gives the whole-grid result: `(n, s_x, s_y, s_z)` per orbital summed with the occupations, the PDOS along `"z"` and `"local"`, the Löwdin charges, `<S>` | (a) the zigzag hydrogen chain of `tests/unit/test_spiral_symmetry.py` (`ZIGZAG`), planar; (a2) the same with `angle1(1) = 60.0`; (c) fcc of `h-fcc-spiral-scan.in` at `spiral_q(3) = 0.125` with symmetry, `Si.pz-vbc.UPF` (3s, 3p) in place of H, 12 Ry, `nbnd = 12`, `degauss = 0.05`, `angle1(1) = 60.0`, 4 x 4 x 4, where `C3` mixes the three p; (d) a helix, below | one diagonalisation at the starting density (`Calculation.starting_density`, `fixed_density_states(conv_thr=1e-10)`), on the wedge and on the whole grid. The starting density has the moments by construction and is invariant under the group (an existing fast test asserts 1e-12). Then once at SCF level on (a): the wedge run's density, both k-sets diagonalised at it | measured by the review probe by hand: 2e-10 on (a) and (a2), 1.5e-11 on (c). Through the new code: the same |
+| V4g | the wrong rules of V4 must miss, each by its measured factor | (a), (a2), (c) | five wrong rules, switched by a private argument as `_time_reversed` is today | measured (section 3): (o) no completion misses the `m`-resolved `n` of (c) by 2.9e-1 of 0.87 and is not seen on (a) or (a2) beyond 2.6e-6 in `x`; (i) 0.383 of `\|x\|` on (a) (1.08e-1 of 2.825e-1; 9.4e-2 on (a2)); (ii) 0.707 of `\|x\|` (2.00e-1; 1.73e-1); (iii) the whole `\|x\|` on (a), and the whole `s_z` on (a2) (2.79e-1) and on (c) (1.65e-1); on planar (a) it is not seen on the diagonal blocks; (iv) `D^l` replaced by 1: 2.9e-1 on (c) |
+| V5 | the PDOS of a spiral is the PDOS of its supercell: per site and per `l`, the total, the up and down curves along `z`, and the `"local"` curves (the supercell with `spin_axis="local"`, stage 3b under `nosym`) | `h2-chain-*`, then `o2-chain-*-us`, then PAW (`O.pz-kjpaw.UPF`, with the spiral's `becsum` turned onto each cell as `notes/incompat/spiral-forces-harness/identity.py` does) | the recipe of `tests/regression/test_spiral_supercell.py`: the spiral's SCF, both cells diagonalised once at one density (`unfold_spiral_density`, `fixed_density_states(conv_thr=1e-10)`), `project_states` on both with a Gaussian of 0.01 Ry, in the window. Per atom of the supercell the curve equals the spiral's; the total is `N` times it (assert it: a spinor's weights sum to one) | 1e-7 relative, the eigensolver's floor |
+| V5p | on a planar spiral the up and down curves along `z` are equal, and the `"local"` curves are not | the spirals of V5 | from the same runs. "Majority minus minority, integrated, is the Löwdin moment" holds by the definition of the axis: a consistency check, not evidence. Every committed spiral input is planar, so at SCF level an exchange of up and down is invisible; V1 and (a2), (c) of V4 cover it | equal to about 1e-8 |
+| V6 | a fully relativistic dataset at `soc_scale = 0`: the up/down PDOS of the spiral is the supercell's in the same j-averaged basis; and how much the `j`-resolved PDOS of the supercell differs from cell to cell | `nii-chain-spiral.in` / `nii-chain-4cell.in` (the supercell at `soc_scale = 0`) | as V5, in the window. The supercell side builds the up/down set by hand with the run's own j-resolved datasets, `build_atomic_projectors(..., calc._spinor_overlap, noncolin=True, spinor_basis="updown")`, since a plain `lspinorb` run projects on `\|l j m_j>`. Then `run_pdos` on the supercell as it is, and the spread over the four nickel atoms per `m_j` column and per `j` shell | identity 1e-7. The spreads are **not known**: the `j` shell sum is expected at the floor on this planar spiral and the `m_j` columns above it; both are measured and recorded (D6) |
+| V7 | the site angular momenta of an ultrasoft and a PAW spiral are the supercell's, turned onto each cell | `o2-chain-*-us`, PAW | the runs of V5, `angular_momenta` on both. `<S>` of the atom in cell `j` is the spiral's turned by `-q.R_j` about `z` (I24 measured 2.1e-10 on the norm-conserving NiI chain, the opposite turn missing by 0.69). Arm that must miss: the orbitals and `S` of the other sphere (rows exchanged). `<L>` is a forced zero on these planar chains: recorded, not counted | 1e-7 |
+| V8 | stage 3b with symmetry: the four components on the magnetic wedge give the whole-grid result | fcc nickel without spin-orbit coupling, the moment along `(1,1,1)` (the cell of the measured `conj(U)` comment at `projections.py:281`), which has operations with `t_rev` | one diagonalisation at one density on the wedge and the whole grid | floor; the arm without the `t_rev` conjugation must miss in `s_x`, `s_y`. Not run by anyone yet |
+| V9 | the stored position: an atom moved by one lattice vector along `q` leaves `components="spin"` unchanged | `h2-chain-spiral.in`, one atom from `z` to `z - 1` (crystal) | random states, no SCF | round-off; the folded position misses by `\|1 - e^{i q.R}\| = 1.41` of `\|x\|` at `q = b3/4` |
+| V10 | `run_pdos(grid=G)` on a spiral builds the doubled basis on the new grid | `h-chain-spiral.in`, `G = (1, 1, 8)` | at a frozen density, against a system built with `K_POINTS G` and diagonalised at the same density | floor |
+| V11 | two modules, one moment: under `nosym`, on a dataset without `j`, the Löwdin moment of `components="spin"` turned by `-q.tau_a` equals `2 <S>` of `angular_momenta` | `h2-chain-spiral.in`, `o2-chain-spiral-us.in` | random states and weights. Two orbital builds, and it pins the frame | round-off |
 
-Where they run. V1, V2, V3 and the starting-density form of V4 on (a) are the fast test,
-here, through `py1.sh`. Everything with an SCF, the oxygen and NiI cells of V4 to V7, and
-V8 go to D22 as harness scripts under `notes/incompat/pdos-spiral-soc-harness/`, through
-`slot.sh` (the `remote-runs` skill and `notes/incompat/workflow/d22-recipe-t3.md`). The
-NiI supercell does not fit the 4 GB cap of this workstation.
+**Cell (d) of V4, to be built by the executor.** It is the one cell with `m` mixing, a
+nonzero `q.f` and an operation that is not its own inverse, the two things section 2.3
+leaves to the derivation. Three silicon atoms (`Si.pz-vbc.UPF`, 12 Ry) on a `3_1` helix
+in a hexagonal cell (`ibrav = 4`), at `(x, 0, 0)`, `(0, x, 1/3)`, `(-x, -x, 2/3)` in
+crystal coordinates with `x` about 0.2, `q = (0, 0, 1/4)`, `angle1 = 60`, the same
+`angle2` on the three atoms, a 3 x 3 x 4 grid. Its group for the spiral should be the
+three screws. Before using it, measure three things and write them in its header: the
+number of operations kept, the wedge count against the whole grid, and what the
+no-completion arm (o) reads. If (o) is at the floor there, hidden operations close the
+wedge and the cell proves nothing; then say so in the record and keep the derivation as
+the stated basis. Nothing about this cell is measured.
+
+Where they run. V1, V2, V3, V9, V10 (if it fits) and V11 are fast, here, through
+`py1.sh`. V4 is a harness on D22 (20 s and 31 s for the zigzag pair here, with
+compilation), and V5 to V8 and the NiI cell go to D22 as harness scripts under
+`notes/incompat/pdos-spiral-soc-harness/`, through `slot.sh` (the `remote-runs` skill and
+`notes/incompat/workflow/d22-recipe-t3.md`). The NiI supercell does not fit the 4 GB cap
+of this workstation.
 
 The timing deliverable. `pw.x` has no spiral. Elk has the spiral PDOS (`dos.f90`,
-`spinsprl`), so the pair is Elk's `task 10` on `tests/data/qe/h-chain-spiral-elk.in`'s
-Elk input against `get_pdos` on the same chain, single core, by the `reference-timing`
-skill, in `PERFORMANCE.md`. The numbers of the two codes are not compared: an APW
-muffin-tin weight is not a Löwdin weight.
+`spinsprl`), so the pair is Elk's `task 10` on the chain of
+`tests/data/qe/h-chain-spiral-elk.in` against `get_pdos` on the same chain, single core,
+by the `reference-timing` skill, in `PERFORMANCE.md`. The numbers of the two codes are
+not compared: an APW muffin-tin weight is not a Löwdin weight.
 
 ---
 
@@ -477,26 +608,38 @@ muffin-tin weight is not a Löwdin weight.
 
 **Fast, `tests/unit/test_spiral_projections.py`** (new, `pytestmark = pytest.mark.unit`,
 `jax.clear_caches()` in an autouse fixture, calculations behind `lru_cache(maxsize=2)`).
-Budget: under a minute for the file; the probe took a few seconds per pair after the
-import. If the oxygen pairs push it over, they move to the slow file and the hydrogen
-pair stays.
+The rule of `lift-a-refusal` section 5 puts an identity above about five seconds in the
+slow set, so each of these is timed, and the oxygen parameters are marked slow if they do
+not fit. The hydrogen pair stays fast.
 
 - F1 `test_a_spiral_state_projects_as_its_supercell_embedding[h2 | o2-us | o2-paw]`
-  x `kind in ("ortho-atomic", "atomic")`: V1, with the two guards asserted to miss by
-  more than 10 per cent of the largest weight.
+  x `kind in ("ortho-atomic", "atomic")`: V1, with its four arms asserted to miss.
 - F2 `test_a_zero_spiral_projects_as_the_plain_noncollinear_run`: V2.
-- F3 `test_blocks_and_a_host_store_give_the_whole_build`: V3.
-- F4 `test_the_wedge_of_the_spin_space_group_completes_the_projection`: V4 on (a) at the
-  starting density, with V4g. `test_..._angular_momenta`: the same states through
-  `angular_momenta`. If one diagonalisation of 36 k-points does not fit the budget, a
-  2 x 2 x 4 grid is used, with its wedge count asserted.
+- F3 `test_blocks_and_a_host_store_give_the_whole_build`: V3, with the block count.
+- F4a `test_the_scalar_table_is_the_collinear_table_on_each_spin_half`: construction
+  only. The `"scalar"` table equals the collinear table of the scalar channels on each
+  spin half and has no entry between the halves. This kills the mutant `"scalar"`
+  replaced by `"rotate"` without a diagonalisation.
 - F5 `test_the_z_axis_of_the_components_is_the_split`: D8.
 - F6 `test_the_labels_of_a_relativistic_spiral_follow_the_orbitals`: `averaged_spinor_channels`
   against the columns of `atomic_orbitals` on `nii-chain-spiral.in` (construction only,
-  no states), and against `_spinor_projection_channels` on a dataset with no `j`.
-- F7 `test_a_spiral_asks_for_j_columns_or_a_fixed_axis_and_is_refused`: the two
-  refusals of D3 and D6, and that a KPM trace still refuses a spiral before it reaches
-  `atomic_orbitals` (S9).
+  no states); on a dataset with no `j` against `_spinor_projection_channels`; and on the
+  two dojo files against `_spinor_projection_channels` on the `average_pp` datasets with
+  `lspinorb = False`.
+- F7 `test_what_a_spiral_projection_still_refuses`: `|l j m_j>` columns, a fixed axis
+  with a transverse part (and that `+z` and `-z` pass), a spin off-diagonal `qq_so` set by
+  hand, a KPM trace refused before it reaches `atomic_orbitals` (S9), and one positive
+  assertion that random states on a band path under `nosym` project (D11).
+- F8 `test_a_lattice_vector_along_q_does_not_move_the_components`: V9.
+- F9 `test_a_denser_grid_builds_both_spheres`: V10, if one fixed-density diagonalisation
+  of the hydrogen chain fits; slow otherwise.
+- F10 `test_the_moment_of_the_components_is_twice_the_site_spin`: V11.
+
+**The wedge is slow.** V4 on (a) took 20 s and 31 s here with compilation, and (c) 8.5 s
+and 7.1 s. It goes to the slow file unless a cheaper cell is measured under the bound of
+the `test-runs` skill. A cheaper cell keeps an odd division along `x` or `y`: on
+2 x 2 x n every point is its own image under `C2z`, `m_x` and `m_y`, the wedge is the
+whole grid, and the test is a null. Assert `nk_wedge < nk_full`.
 
 **Tests that pin today's refusals and must change** (all fast):
 - `tests/unit/test_spiral_symmetry.py:254-290`,
@@ -504,14 +647,16 @@ pair stays.
   pin S5, S2 and S1. They become positive calls (or the test is renamed and keeps only
   the `lspinorb` refusal at 288).
 - `tests/unit/test_sibling_refusals.py:537`: pins "ultrasoft or PAW spin spiral" of S4.
+  It keeps the fully relativistic case.
 - `tests/unit/test_spiral_hubbard_augmented.py` and any test matching "DFT\+U on an
   ultrasoft or PAW spin spiral needs an overlap": the message keeps these words.
 - `tests/unit/test_calculator.py`'s facade test (no computation in a `get_*`): `get_pdos`
   gains no code.
 
 **Slow, written and marked, never run by the executor; listed for the user:**
-- `tests/regression/test_spiral_pdos.py` (new, `[regression, slow]`): V5 on the three
-  chains, V5p, V7, V4 at SCF level on the zigzag chain, V4 (b) and (c).
+- `tests/regression/test_spiral_pdos.py` (new, `[regression, slow]`): V4 with V4g on (a),
+  (a2), (c) and, if it proves something, (d); V4 at SCF level on (a); V5 on the three
+  chains; V5p; V7.
 - `tests/regression/test_spiral_supercell.py`: one more test for V6 on the NiI pair,
   beside the angular momenta test at line 212.
 - `tests/regression/test_noncollinear_pdos.py`: V8.
@@ -525,23 +670,26 @@ computation on D22, and the test's tolerance is that number with its margin stat
 
 ## 8. Record entries
 
-- **`PLAN.md` P203**, in section 3 after P202, in the form of P195 to P201: the header
-  with the branch, the files and the tests; the measured table of section 3; V1 to V8
-  with the measured numbers; the guards with their misses; what stays refused (D10); the
-  correction to P69 (section 1.3) appended to P69 with the date.
+- **`PLAN.md` P203**, in section 3 after P202, in the form of P193 or P198: the header
+  with the date, the branch, the files and the tests; why; what was missing; the two
+  measured tables of section 3; V1 to V11 with the measured numbers and a control column;
+  "Still refused, by name" (D10, and whatever a stage left); the tests, fast and slow for
+  the user; the timing; which of the five deliverables are not done. Append the dated
+  correction to P69 (section 1.3).
 - **`.claude/rules/scope.md`**, the spiral bullet. Replace "Also refused for a spiral:
   the structure factors (...), and every atomic projection, with and without symmetry, so
   the PDOS (...)" by: the structure factors stay; "the atomic projections of a spiral run
   since P203: each spinor component on the orbitals of its own sphere, `S` on that sphere
   for an ultrasoft or PAW dataset (exact because `S` is diagonal in spin), the up/down
   PDOS along the rotation axis as `projwfc.x` prints for the supercell, and along the
-  moment of each site with `spin_axis = 'local'`, in the frame turned by `q.tau`. The
-  wedge completes with `D^l` alone on the diagonal blocks and with no phase on the cross
-  block in that frame. A fully relativistic dataset is projected on the j-averaged
-  up/down set; `|l j m_j>` columns and a fixed laboratory axis are refused, since neither
-  is the same in every cell." And in the first list of that bullet say "with symmetry"
-  for DFT+U, `lspinorb`, the explicit k-list (section 1.3), and drop the site angular
-  momenta from it if stage 4 landed.
+  moment of each site with `spin_axis = 'local'`, in the frame turned by `q.tau` at the
+  stored position of the atom. The wedge completes with `D^l` alone on the diagonal
+  blocks and with no phase on the cross block in that frame. A fully relativistic
+  dataset is projected on the j-averaged up/down set of `wfcU`; `|l j m_j>` columns and a
+  fixed transverse laboratory axis are refused, since neither is the same in every
+  cell." And in the first list of that bullet say "with symmetry" for DFT+U, `lspinorb`
+  and the explicit k-list (section 1.3), and drop the site angular momenta from it if
+  stage 4 landed. Check with `grep -n P203 .claude/rules/scope.md`.
 - **`notes/INCOMPATIBILITIES.md`**: no `### I<n>` entry names the spiral PDOS (grep). Add
   dated lines to "Closed since the notes were written": under I24 (the site angular
   momenta of a spiral: ultrasoft, PAW, symmetry and a streamed store, stage 4), under I50
@@ -552,9 +700,10 @@ computation on D22, and the test's tolerance is that number with its margin stat
 - **`notes/AUDIT-2026-11-20c.md` #18**: append to its fix log "the refusal the guide was
   corrected to describe is lifted by P203", with the commit.
 - **`README.md`**: the PDOS bullet (line 192) gains one sentence on spirals and
-  `spin_axis`, and the spiral bullet (line 419) one clause. Check the feature table's row
-  for the projected DOS: the `Elk` tick for a spiral PDOS is `dos.f90`'s `spinsprl`
-  branch (`reference-source` agent, or the path in section 2.2); `QE` has no spiral.
+  `spin_axis`, and the spiral bullet (line 419) one clause. The feature table's row for
+  the projected DOS (line 815): the `Elk` tick for a spiral PDOS is `dos.f90`'s
+  `spinsprl` branch (`reference-source` agent, or the path in section 2.2); `QE` has no
+  spiral.
 - **Notebook**: extend `notebooks/12_spin_spirals.ipynb` with one cell and one figure,
   the PDOS of the hydrogen chain along `z` (up equal to down) and along the local moment
   (split), with the `.md` export. Under ten minutes.
@@ -570,7 +719,9 @@ computation on D22, and the test's tolerance is that number with its margin stat
 ## 9. Guide text for the coordinator to apply
 
 Written for the state after stages 1 to 5. If a stage did not land, its sentence is not
-applied. The numbers in brackets are filled from the record.
+applied. The numbers in brackets are filled from the record. `spirals.md` has the shape
+of 2026-11-27 (a visible Limits note, the folded tables, the folded numbers); `dos.md`
+and `spin-orbit.md` are older pages with one Limits note.
 
 **`docs/guide/spirals.md`, the first Limits note.** Replace the bullet "**No projected
 density of states.** ..." by:
@@ -591,9 +742,10 @@ density of states | Error, also with `nosym` | ..." by these rows:
 
 > | The projected density of states, `get_pdos()` | Works | Each spinor component is projected on the atomic orbitals of its own sphere, $\mathbf k + \mathbf q/2$ or $\mathbf k - \mathbf q/2$. On an ultrasoft or PAW dataset the overlap $S$ is also taken on that sphere. The result is the projected density of states of the supercell, for the atom of every cell. |
 > | The spin axis of the projected density of states | $z$ by default, or `spin_axis="local"` | The default gives the up and down curves along the rotation axis $z$. This is what `projwfc.x` prints for the supercell, and what Elk prints by default. On a planar spiral the two curves are equal. With `spin_axis="local"` each atom is resolved along its own moment, in the frame that turns with $\mathbf q$. An atom with a moment below 1e-3 keeps $z$. |
-> | A fixed spin axis that is not $z$ | Error | The weight along a fixed transverse axis is not the same in every cell, because the moment turns from one cell to the next. |
+> | A fixed spin axis with a part across $z$ | Error | The weight along a fixed transverse axis is not the same in every cell, because the moment turns from one cell to the next. |
 > | The projected density of states with symmetry | Works | It is for a norm-conserving dataset without DFT+U, because the other cases need `nosym` for the SCF. It gives the same result as `nosym`. |
-> | The projected density of states with a fully relativistic dataset at `soc_scale = 0` | Works, resolved by spin | The orbitals are the average of the two $j$ of each shell, and the curves are resolved by $l$, $m$ and spin. The $j$-resolved weight is not the same in every cell of a spiral [number], so asking for it gives an error. |
+> | The projected density of states with a fully relativistic dataset at `soc_scale = 0` | Works, resolved by spin | Each shell has one radial function, the average of its $j = l + 1/2$ and $j = l - 1/2$ functions that DFT+U also uses. The curves are resolved by $l$, $m$ and spin. The weight of one state on an $|l\,j\,m_j\rangle$ orbital is not the same in every cell of a spiral, so asking for it gives an error. |
+> | The projected density of states by KPM, `get_kpm_pdos()` | Error | The KPM traces are not written for the two spheres of a spiral. |
 > | The site angular momenta, `get_angular_momenta()` | Works | Also with an ultrasoft or PAW dataset, with symmetry and with the states in host memory. A fully relativistic ultrasoft or PAW dataset gives an error. |
 
 **`docs/guide/spirals.md`, "What we checked, and the numbers".** Add:
@@ -601,9 +753,10 @@ density of states | Error, also with `nosym` | ..." by these rows:
 > The projected density of states of a spiral is the one of its supercell. We checked
 > it on the hydrogen chain and on the oxygen chain with ultrasoft and PAW datasets, at
 > $\mathbf q = \mathbf b_3/4$ against the cell with four periods. A state of the spiral
-> written in the supercell has the same weight on every orbital to [1e-15]. The curves of
-> the two runs agree to [number]. With symmetry the curves agree with `nosym` to
-> [number].
+> written in the supercell has the same weight on every orbital to 1e-16. The curves of
+> the two runs agree to [number]. With symmetry the weights agree with the whole k-mesh
+> to 2e-10 on a zigzag hydrogen chain and to 1.5e-11 on an fcc cell with a $p$ shell. A
+> wrong rule for the spin misses there by 38 to 100 per cent of the transverse weight.
 
 **`docs/guide/dos.md`, after the sentence "For a spin-orbit run, the channels are
 resolved by $j$ and $m_j$ instead of $m$."** (line 160). Add:
@@ -640,32 +793,117 @@ An ultrasoft or PAW spiral gives an error." by:
 
 ## 10. The review
 
-*To be filled after the fable review of this plan.*
+The plan at `17797cf3` was reviewed by a Fable agent on 2026-11-27, with the plan file
+and the decisive sources by path, before any code. It ran three probes
+(`pdos-spiral-soc-harness/probe_wedge.py`, section 3).
+
+**What it confirmed.** By derivation and by its runs: the splice; that `|c_up|^2` and
+`|c_dn|^2` are the same in every cell; the sense `e^{-i q.R}` of the cross block; that
+`x_a` is the same in every cell; the wedge rule of section 2.3, sign and factor of the
+stage 3 phase included (2e-10, and 1.5e-11 with a p shell); that the inverse-image
+convention of `build_projection_symmetry` puts no phase back (derived, not told apart by
+a run); the spiral branch of `_symmetrise_axial`; that the starting density is a valid
+route for the wedge identity; that `(n +- a.s)/2` stays non-negative after the group
+average; that `at_rows` gives a block what `atomic_orbitals` needs; that `norm-atomic` is
+rightly left out of the supercell identity and `atomic` rightly in; the formula of D6 and
+its 5/9; the column order of the two dojo files; what `partialdos_nc` and Elk's `dos.f90`
+print.
+
+**What it changed.**
+
+1. *The validation of the wedge.* On the cells the first draft named, the acceptance
+   check of stage 2 passed with no symmetry table at all (measured: the raw wedge sum on
+   the zigzag chain is right to 2e-10). The oxygen form of the zigzag chain tests no `m`
+   mixing, and the hydrogen fcc cell is exact with no table. V4 now runs on the planar
+   and the conical zigzag chain and on an fcc cell with a p shell, with five wrong rules
+   and their measured misses, and stage 2's acceptance is F4a and the harness, not the
+   diagonal blocks of the planar chain.
+2. *The forecast of V6.* "The `j`-resolved PDOS differs from cell to cell, not small" was
+   unsupported: the `m_j`-summed `j` curve depends on the spin direction only through
+   `Tr(L_i rho_i)`, which vanishes on a planar spiral after the k sum. D6 and V6 now ask
+   for both spreads and promise neither.
+3. *An energy window* for every curve comparison, since `nbnd` states of the spiral and
+   `N nbnd` of the supercell are not the same set near the top.
+4. *The fast test of the wedge was a null or too slow.* The fallback grid 2 x 2 x 4 has
+   no reduction, and the full one costs 20 s and 31 s. The wedge moved to the slow file,
+   and F4a was added.
+5. *The stored position* in the turning phase, with test F8 (V9).
+6. *One density* for the SCF-level wedge check and for the tetrahedra, not two SCFs.
+7. *The angular momenta checks were residues.* `<L>` is a forced zero on every cell of V4
+   and V7. The `<S>` checks got arms that must miss.
+8. *An overclaim of section 3.* The embedding does not show that `S` is applied. F1 got
+   the `S = 1` and other-sphere arms.
+9. *The labels* are built from `_spinor_channels`'s own list, not by a second walk; the
+   `wfc` numbering was decided; the pairing of `_spinor_channels` against `average_pp` on
+   a file with two p shells was recorded.
+10. *Memory*: `per_k` doubled for a spiral's block.
+11. *Tests in place of sentences*: the grid (V10), the band path (F7), the block count
+    (V3). A new two-module identity (V11).
+12. *The conditions* of the planar up-equals-down statement (section 2.2).
+
+**What it decided** (open conventions, the project's rule since 2026-10-10): the `wfc` of
+an averaged label; the floor of the local axis stays 1e-3, absolute; a vector along `+-z`
+is accepted on a spiral; the refusal of `|l j m_j>` columns on a spiral stays; O6, S9 and
+O9 stay out of P203, named as the KPM machine's and Wannier's.
+
+**What nobody verified.** The spreads of V6 on the NiI supercell. The `t_rev` conjugation
+of V8. Cell (d). The `S = 1` and other-sphere arms of F1. `atomic` in the embedding.
+Whether `qq_so` of a fully relativistic ultrasoft dataset is diagonal in spin at
+`soc_scale = 0`. Every SCF-level number.
 
 ---
 
 ## 11. Rules for the executor
 
-- This is a lift of refusals, so the `lift-a-refusal` skill is the procedure. Its steps 1
-  and 2 are this file. Steps 3 to 8 are yours. Two of them are easy to skip: each new test
-  must fail with the change reverted (check in a worktree of `b33b91b1`), and the wiring
-  is mutated (the splice taken from the wrong rows, the up and down halves exchanged, the
-  `"scalar"` table replaced by `"rotate"`, the phase dropped) with each mutant shown to
-  die in a fast test. Physics code and test bounds written by Opus are read a second time
-  by Fable before the record is written.
+- This is a lift of refusals, so the `lift-a-refusal` skill is the procedure (it is in
+  the main checkout and in the Skill tool, not in a worktree at `b33b91b1`). Its steps 1
+  and 2 are this file. Steps 3 to 8 are yours. Two of them are easy to skip: each new
+  test must fail with the change reverted (check in a worktree of `b33b91b1`), and the
+  wiring is mutated (the splice taken from the wrong rows, the up and down halves
+  exchanged, the `"scalar"` table replaced by `"rotate"`, the phase dropped, the position
+  folded) with each mutant shown to die in a fast test. Physics code and test bounds
+  written by Opus are read a second time by Fable before the record is written.
 - Read `CLAUDE.md`, `.claude/rules/scope.md`, `.claude/skills/trap-check/traps.md` first.
   Run the `trap-check` skill on the diff of each stage. The traps that bind here:
   "a wedge sum completes only for a quantity linear in a covariant per-k object" (rotate
   amplitudes, then square), "a caller-built k-set is a `for_spin` boundary" (a spinor's
   weights sum to one; the supercell's single point and the spiral's four must give
-  `N` times the total DOS, assert it), rule D4 (never compare the spiral and the
-  supercell band by band outside the embedding check), "a check whose null result cannot
-  be told from a pass" (every guard of V1, V4g and V8 is asserted to miss), "a confirming
-  number counts only if the alternative would have read differently" (the up and down
-  curves along `z` of a planar spiral are equal under any cross-block rule, so they
-  confirm nothing about it), `np.asarray` on a differentiated path (the orbital build is
-  on the DFT+U force path; the splice stays in `jnp`), no dtype literal.
+  `N` times the total DOS, assert it), rule D4 (the window of section 6), "a check whose
+  null result cannot be told from a pass" and "a method that could not have returned a
+  surprise proves nothing" (the planar zigzag chain's diagonal blocks, a 2 x 2 x n grid,
+  `<L>` on these cells), "a confirming number counts only if the alternative would have
+  read differently" (the up and down curves along `z` of a planar spiral are equal under
+  any cross-block rule), `np.asarray` on a differentiated path (the orbital build is on
+  the DFT+U force path; the splice stays in `jnp`), no dtype literal.
 - This workstation: one Python at a time through `py1.sh`, 4 GB, `PYTHONPATH=<worktree>`
   for any script, print `defuqumat.__file__` once. SCF harnesses go to D22.
 - Slow tests are written and marked and never run. No push, no merge.
 - Methods on Opus or Fable, the model passed explicitly to every agent.
+
+---
+
+## 12. Questions for the user
+
+One at a time, each a pick list. The plan runs with the first option of each until the
+user answers.
+
+1. **The default spin axis of the PDOS of a spiral.**
+   - `"z"`: what `projwfc.x` gives for the supercell and Elk by default; on a planar
+     spiral the two curves are equal.
+   - `"local"` for a spiral: shows the exchange splitting at once; differs from both
+     codes.
+   - `"z"`, and the result says when the two curves are equal by symmetry.
+2. **The frame of `ProjectedDOS.spin_axes` for a spiral.**
+   - The frame turned by `q.tau`: the same in every cell, and the frame of the input's
+     `angle1`, `angle2`.
+   - The laboratory frame of the home cell: what `get_angular_momenta` returns today.
+   - Both, as two fields.
+3. **A fat-band door, `get_band_projections`.**
+   - Not now: `atomic_projections` stays the way in.
+   - A phase of its own, later, with its five deliverables.
+   - In P203, as a thin addition.
+4. **The KPM PDOS of a spiral and of a spinor on an ultrasoft or PAW dataset.**
+   - Leave both refused, with the guide rows; P203 then reports "the PDOS by
+     diagonalisation".
+   - Schedule the spinor overlap `S^{-1/2}` only.
+   - Schedule both as the next phases.
