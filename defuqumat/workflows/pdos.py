@@ -75,6 +75,10 @@ __all__ = [
     "lowdin_charges",
     "partial_energy_grid",
     "split_spin_columns",
+    "resolve_spin_axis",
+    "default_spin_axis",
+    "site_moments",
+    "LOCAL_AXIS_FLOOR",
     "project_states",
     "run_pdos",
 ]
@@ -262,6 +266,20 @@ class ProjectedDOS:
     fermi_energy: float | None = None  # Ry
     charges: LowdinCharges | None = None
     projectors: str = "ortho-atomic"
+    #: The axis the two spin channels of a noncollinear run without spin-orbit
+    #: coupling are resolved along: ``"z"``, ``"local"`` (each atom along its
+    #: own moment) or ``"vector"`` (an axis given by the caller). ``None`` for
+    #: every other regime.
+    spin_axis: str | None = None
+    #: ``(nat, 3)`` unit vectors: the axis of each atom, in the laboratory frame
+    #: of the home cell. On a spin spiral the moment of the atom in the cell at
+    #: ``R`` is this one turned about ``z`` by ``-2 pi q . R`` (``q`` and ``R``
+    #: crystal), the frame :meth:`~defuqumat.calculator.Calculator.
+    #: get_angular_momenta` returns. ``None`` where :attr:`spin_axis` is.
+    spin_axes: np.ndarray | None = None
+    #: The atoms ``"local"`` left along ``z``, their Löwdin moment being below
+    #: :data:`LOCAL_AXIS_FLOOR`.
+    kept_z: tuple[int, ...] = ()
 
     @property
     def energies_ev(self) -> np.ndarray:
@@ -290,12 +308,16 @@ class ProjectedDOS:
         species: str | None = None,
         m: int | None = None,
         wfc: int | None = None,
+        j: float | None = None,
+        mj: float | None = None,
     ) -> np.ndarray:
         """The channels matching every constraint given, summed.
 
         ``(nE,)``, or ``(2, nE)`` for a polarized run. ``l`` accepts either the
         number or its letter, so ``select(species="Si", l="p")`` reads the way
-        the question is asked.
+        the question is asked. ``j`` and ``mj`` pick the columns of a spin-orbit
+        run (``select(l="p", j=1.5, mj=0.5)``), compared to 1e-6; ``m`` there is
+        the 0-based index of the column inside its ``j`` shell.
         """
         if isinstance(l, str):
             l = L_LABELS.index(l.lower())
@@ -307,6 +329,8 @@ class ProjectedDOS:
             and (species is None or channel.species == species)
             and (m is None or channel.m == m)
             and (wfc is None or channel.wfc == wfc)
+            and (j is None or (channel.j is not None and abs(channel.j - j) < 1e-6))
+            and (mj is None or (channel.mj is not None and abs(channel.mj - mj) < 1e-6))
         ]
         chosen = self.pdos_by_spin[:, picked].sum(axis=1)
         return chosen if self.nspin == 2 else chosen[0]
@@ -462,6 +486,153 @@ def split_spin_columns(channels, projections, eigenvalues, occupations):
 
 
 # --------------------------------------------------------------------------
+# The spin axis of a noncollinear run without spin-orbit coupling (P203)
+# --------------------------------------------------------------------------
+
+#: The Löwdin moment, in electrons, below which ``spin_axis = "local"`` keeps an
+#: atom along ``z``: its direction is then not defined by the run. Absolute, so
+#: that it does not move with the size of the cell.
+LOCAL_AXIS_FLOOR = 1.0e-3
+
+
+def default_spin_axis(calculation) -> str | None:
+    """The spin axis a PDOS takes when none is asked: ``"local"`` on a spiral.
+
+    The user's choice of 2026-11-27 (P203): a spin spiral is resolved along the
+    moment of each atom by default, which shows its exchange splitting. On a
+    planar spiral the up and down curves along the rotation axis ``z``, which
+    ``projwfc.x`` prints for the supercell and Elk by default, are equal, so
+    this default differs from both codes on purpose. Every other noncollinear
+    run without spin-orbit coupling keeps ``"z"``, its validated default; a
+    collinear or a spin-orbit run has no spin axis (``None``).
+    """
+    system = calculation.system
+    if not system.noncolin:
+        return None
+    if getattr(calculation, "spiral", None):
+        return "local"
+    if getattr(system, "lspinorb", False):
+        return None
+    return "z"
+
+
+def site_moments(components, occupations, channels, nat) -> np.ndarray:
+    """``(nat, 3)``: the Löwdin spin moment of each atom, ``sum wg (s_x, s_y, s_z)``.
+
+    ``components`` is :func:`~defuqumat.projwfc.projections.atomic_projections`'
+    ``components="spin"`` array, ``channels`` its ``nproj`` labels and
+    ``occupations`` the ``(nk, nbnd)`` ``wg``. On a spiral this is in the frame
+    turned by ``q . tau`` at each atom. ``s`` here is ``sigma``, not
+    ``sigma / 2``: the moment in electrons, twice the ``<S>`` of
+    :func:`~defuqumat.projwfc.angular_momentum.angular_momenta`.
+    """
+    occupations = np.asarray(occupations)
+    if occupations.ndim == 3:
+        occupations = occupations[0]
+    weight = np.einsum("xkpb,kb->xp", np.asarray(components)[1:4],
+                       occupations[:, : np.shape(components)[-1]])
+    moments = np.zeros((nat, 3))
+    for column, channel in enumerate(channels):
+        moments[channel.atom] += weight[:, column]
+    return moments
+
+
+def resolve_spin_axis(components, channels, occupations, nat, spin_axis,
+                      spiral: bool = False, axes=None):
+    """The two non-negative channels along an axis per atom, from ``(n, s)``.
+
+    ``components`` is ``(4, nk, nproj, nbnd)`` (``n, s_x, s_y, s_z``) and
+    ``channels`` the ``nproj`` up labels. Returns ``(weights, axes, kept_z)``:
+    ``weights[0] = (n + a.s)/2`` and ``weights[1] = (n - a.s)/2``, with ``a``
+    the unit axis of the orbital's atom, ``(2, nk, nproj, nbnd)``. Both are
+    non-negative, because ``|s| = n`` for each state and ``|s| <= n`` for any
+    group average of states, so a DOS scheme and the Löwdin charges see what
+    they see for an up/down split.
+
+    ``spin_axis`` is ``"z"``, ``"local"`` or an array, ``(3,)`` or
+    ``(nat, 3)``. ``"local"`` takes the direction of each atom's Löwdin moment
+    (:func:`site_moments`) and keeps ``z`` for an atom below
+    :data:`LOCAL_AXIS_FLOOR`, whose index is returned in ``kept_z``. Signed
+    smearing weights enter the direction only. ``axes``, when given, is used
+    as it is (a band path has no occupations to find a moment with). On a
+    spiral everything here is in the frame turned by ``q . tau``, where a
+    fixed laboratory axis with a part across ``z`` is not the same in every
+    cell, so only ``+z`` and ``-z`` are accepted. Host-side numpy: nothing
+    here is differentiated.
+    """
+    components = np.asarray(components)
+    kept = ()
+    if axes is not None:
+        axes = np.asarray(axes, dtype=float)
+    elif isinstance(spin_axis, str) and spin_axis == "z":
+        axes = np.tile([0.0, 0.0, 1.0], (nat, 1))
+    elif isinstance(spin_axis, str) and spin_axis == "local":
+        moments = site_moments(components, occupations, channels, nat)
+        size = np.linalg.norm(moments, axis=1)
+        kept = tuple(int(a) for a in np.flatnonzero(size < LOCAL_AXIS_FLOOR))
+        axes = np.tile([0.0, 0.0, 1.0], (nat, 1))
+        big = size >= LOCAL_AXIS_FLOOR
+        axes[big] = moments[big] / size[big, None]
+    elif isinstance(spin_axis, str):
+        raise ValueError(
+            f"unknown spin_axis {spin_axis!r}; expected 'z', 'local' or an axis")
+    else:
+        axes = np.asarray(spin_axis, dtype=float)
+        if axes.shape == (3,):
+            axes = np.tile(axes, (nat, 1))
+        if axes.shape != (nat, 3):
+            raise ValueError(
+                f"spin_axis has shape {axes.shape}; expected (3,) or ({nat}, 3)")
+        norm = np.linalg.norm(axes, axis=1)
+        if np.any(norm < 1e-12):
+            raise ValueError("a spin axis of zero length")
+        axes = axes / norm[:, None]
+        if spiral and np.any(np.linalg.norm(axes[:, :2], axis=1) > 1e-10):
+            raise ValueError(
+                "a fixed spin axis with a part across z is refused for a spin "
+                "spiral: the moment turns about z from one cell to the next, so "
+                "the weight along a fixed transverse axis is not the same in "
+                "every cell. Use spin_axis='local' (each atom along its own "
+                "moment) or 'z'")
+    atom = np.array([c.atom for c in channels])
+    along = np.einsum("pi,ikpb->kpb", axes[atom], components[1:4])
+    weights = np.stack([0.5 * (components[0] + along),
+                        0.5 * (components[0] - along)])
+    return weights, axes, kept
+
+
+def turned_to_laboratory(axes, calculation) -> np.ndarray:
+    """A spiral's per-atom vectors, from the frame turned by ``q . tau`` to the laboratory.
+
+    The laboratory frame of the home cell: each atom's vector turned about
+    ``z`` by ``-2 pi q . tau``, ``tau`` the stored position in crystal
+    coordinates, since the turned cross block is the laboratory one times
+    ``exp(+2 pi i q . tau)``. The identity on a run that is not a spiral.
+    """
+    axes = np.array(axes, dtype=float)
+    if not getattr(calculation, "spiral", None):
+        return axes
+    system = calculation.system
+    q = np.asarray(system.spiral_q, dtype=float)
+    tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
+    angle = -2.0 * np.pi * (tau @ q)
+    c, s = np.cos(angle), np.sin(angle)
+    x, y = axes[:, 0].copy(), axes[:, 1].copy()
+    axes[:, 0] = c * x - s * y
+    axes[:, 1] = s * x + c * y
+    return axes
+
+
+def laboratory_to_turned(axes, calculation) -> np.ndarray:
+    """The inverse of :func:`turned_to_laboratory`."""
+    axes = np.array(axes, dtype=float)
+    if not getattr(calculation, "spiral", None):
+        return axes
+    turned = turned_to_laboratory(axes * np.array([1.0, -1.0, 1.0]), calculation)
+    return turned * np.array([1.0, -1.0, 1.0])
+
+
+# --------------------------------------------------------------------------
 # The integration
 # --------------------------------------------------------------------------
 
@@ -482,6 +653,9 @@ def compute_pdos(
     nat: int | None = None,
     projectors: str = "ortho-atomic",
     total_eigenvalues=None,
+    spin_axis: str | None = None,
+    spin_axes=None,
+    kept_z: tuple = (),
 ) -> ProjectedDOS:
     """Integrate eigenvalues and projections into a projected density of states.
 
@@ -562,6 +736,9 @@ def compute_pdos(
         fermi_energy=fermi_energy,
         charges=charges,
         projectors=projectors,
+        spin_axis=spin_axis,
+        spin_axes=None if spin_axes is None else np.asarray(spin_axes),
+        kept_z=tuple(kept_z),
     )
 
 
@@ -623,6 +800,8 @@ def project_states(
     projectors: str = "ortho-atomic",
     symmetrize: bool = True,
     chunk: int | None = None,
+    spin_axis=None,
+    axes=None,
 ) -> ProjectedDOS:
     """Project a set of states and integrate them, with nothing re-solved.
 
@@ -630,19 +809,73 @@ def project_states(
     k-points, ``eigenvalues`` and ``occupations`` the matching
     ``(nspin, nk, nbnd)`` -- ``occupations`` being ``wg``, occupations times
     k-point weights.
+
+    ``spin_axis`` resolves the two channels of a noncollinear run without
+    spin-orbit coupling: ``"z"`` (``partialdos_nc``'s up and down), ``"local"``
+    (each atom along its own Löwdin moment), or a ``(3,)`` or ``(nat, 3)``
+    laboratory axis. ``None`` is :func:`default_spin_axis`: ``"local"`` on a
+    spin spiral, ``"z"`` otherwise. ``"z"`` is the split of the up and down
+    columns as it was before P203; the others go through the four spin
+    components (:func:`~defuqumat.projwfc.projections.atomic_projections`'
+    ``components="spin"``) and :func:`resolve_spin_axis`. A spin-orbit run has
+    ``|l j m_j>`` columns, which have no spin axis, so it takes ``None`` or
+    ``"z"`` only. ``axes`` is for a caller that already has the local axes, in
+    the laboratory frame of the home cell (a band path).
     """
+    from dataclasses import replace
+
     system = calculation.system
+    default = default_spin_axis(calculation)
+    if spin_axis is None:
+        spin_axis = default
+    is_z = isinstance(spin_axis, str) and spin_axis == "z"
+    if default is None and not (spin_axis is None or is_z):
+        raise ValueError(
+            "spin_axis other than 'z' needs a noncollinear run without spin-orbit "
+            "coupling: a |l j m_j> column has no spin axis, and a collinear run "
+            "carries its two channels already")
     channels = calculation_channels(calculation)
-    projections = atomic_projections(
-        calculation, wavefunctions, kind=projectors, symmetrize=symmetrize
-    )
-    # ``partialdos_nc``'s ``nspin0 = 2``: a noncollinear run without spin-orbit
-    # coupling reports an up and a down density of states rather than twice as
-    # many columns. Every other regime comes back untouched.
-    bands = eigenvalues
-    channels, projections, bands, occupations = split_spin_columns(
-        channels, projections, eigenvalues, occupations
-    )
+    kept_z = ()
+    if default is None or (is_z and axes is None):
+        projections = atomic_projections(
+            calculation, wavefunctions, kind=projectors, symmetrize=symmetrize
+        )
+        # ``partialdos_nc``'s ``nspin0 = 2``: a noncollinear run without
+        # spin-orbit coupling reports an up and a down density of states
+        # rather than twice as many columns. Every other regime comes back
+        # untouched.
+        bands = eigenvalues
+        channels, projections, bands, occupations = split_spin_columns(
+            channels, projections, eigenvalues, occupations
+        )
+        if default is not None:
+            axes = np.tile([0.0, 0.0, 1.0], (system.structure.nat, 1))
+    else:
+        components = atomic_projections(
+            calculation, wavefunctions, kind=projectors, symmetrize=symmetrize,
+            components="spin",
+        )
+        up = [c for c in channels if c.s_z > 0.0]
+        channels = tuple(replace(c, index=i, s_z=None) for i, c in enumerate(up))
+        bands = jnp.asarray(eigenvalues)
+        bands = bands if bands.ndim == 3 else bands[None]
+        bands = jnp.concatenate([bands, bands], axis=0)
+        filled = np.asarray(occupations)
+        filled = filled if filled.ndim == 3 else filled[None]
+        given = None if axes is None else laboratory_to_turned(axes, calculation)
+        projections, axes, kept_z = resolve_spin_axis(
+            components, channels, filled[0], system.structure.nat, spin_axis,
+            spiral=bool(calculation.spiral), axes=given)
+        occupations = np.concatenate([filled, filled], axis=0)
+        if kept_z:
+            import warnings
+
+            warnings.warn(
+                "spin_axis='local' kept z for atom(s) "
+                + ", ".join(str(a + 1) for a in kept_z)
+                + f", whose Löwdin moment is below {LOCAL_AXIS_FLOOR} electrons",
+                stacklevel=2)
+        axes = turned_to_laboratory(axes, calculation)
 
     scheme, degauss = default_scheme(system, scheme, degauss, delta_e)
     tetrahedra = None
@@ -672,6 +905,10 @@ def project_states(
         nat=system.structure.nat,
         projectors=projectors,
         total_eigenvalues=eigenvalues,
+        spin_axis=(None if default is None else
+                   spin_axis if isinstance(spin_axis, str) else "vector"),
+        spin_axes=axes,
+        kept_z=kept_z,
     )
 
 
@@ -694,6 +931,7 @@ def run_pdos(
     chunk: int | None = None,
     k_batch: int | None | str = "default",
     calculation=None,
+    spin_axis=None,
 ) -> tuple[ProjectedDOS, NSCFResult]:
     """A converged SCF in, ``(ProjectedDOS, NSCFResult)`` out.
 
@@ -708,6 +946,10 @@ def run_pdos(
     ``calculation`` is the SCF's own, used on its own k-set or moved to
     ``kpoints`` rather than a second one built beside it
     (:func:`~defuqumat.workflows.nscf.threaded_calculation`).
+
+    ``spin_axis`` is :func:`project_states`': ``None`` resolves to ``"local"``
+    on a spin spiral and ``"z"`` on every other noncollinear run without
+    spin-orbit coupling.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_pdos")
@@ -777,6 +1019,7 @@ def run_pdos(
         projectors=projectors,
         symmetrize=symmetrize,
         chunk=chunk,
+        spin_axis=spin_axis,
     )
     nspin = calculation.nspin
     states = NSCFResult(

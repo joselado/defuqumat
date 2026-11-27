@@ -552,11 +552,13 @@ def test_two_more_consumers_take_gamma_storage_and_keep_their_siblings(entry):
         )
         gamma = types.SimpleNamespace(gamma_only=True, spiral=None, pseudos=(),
                                       projectors=types.SimpleNamespace(qq=None))
-        # A norm-conserving spiral is projected now (I24), so the refused
-        # sibling is the augmented spiral.
-        sibling = types.SimpleNamespace(gamma_only=True, spiral=object(),
-                                        is_ultrasoft=True)
-        word = "ultrasoft or PAW spin spiral"
+        # A norm-conserving spiral is projected now (I24), and an ultrasoft or
+        # PAW one since P203, so the refused sibling is the augmented spiral on
+        # a fully relativistic dataset.
+        sibling = types.SimpleNamespace(
+            gamma_only=True, spiral=object(), is_ultrasoft=True,
+            pseudos=(types.SimpleNamespace(has_so=True),))
+        word = "fully relativistic ultrasoft or PAW"
     else:
         from defuqumat.tddft.spinchi0 import require_a_transverse_regime as guard
 

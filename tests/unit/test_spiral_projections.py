@@ -1,0 +1,527 @@
+"""The atomic projections of a spin spiral, without an SCF (P203).
+
+A spiral state is ``(U_up e^{i(k+q/2).r}, U_dn e^{i(k-q/2).r})``, so its up
+component is projected on the orbitals of the sphere of ``k + q/2`` and its
+down component on those of ``k - q/2``. Written in the commensurate supercell,
+the same state is an ordinary spinor, and its projection on the orbitals of the
+atom in cell ``R`` is the spiral's: the same ``|c_up|^2`` and ``|c_dn|^2`` in
+every cell (times ``1/N``), and the cross block ``conj(c_up) c_dn`` turned by
+``exp(-i q.R)``. The identities here are taken on random states, embedded in the
+supercell's sphere by their ``k + G`` vectors, so the two sides share no code
+beyond the orbital builder, and each identity has an arm that must miss.
+
+The wedge of the spin space group, the curves and everything that needs a ground
+state are ``tests/regression/test_spiral_pdos.py`` (slow). The plan, the
+inventory and the measured numbers are ``notes/incompat/pdos-spiral-soc.md``.
+"""
+
+import copy
+import functools
+from pathlib import Path
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from defuqumat.io.pwin import parse_pw_input
+from defuqumat.projwfc.projections import (
+    atomic_orbitals, atomic_projections, calculation_channels,
+)
+from defuqumat.pseudo import read_upf
+from defuqumat.scf.driver import Calculation
+from defuqumat.system.builder import build_system
+
+pytestmark = pytest.mark.unit
+
+ROOT = Path(__file__).resolve().parents[1]
+PSEUDO = ROOT / "data" / "pseudo"
+QE = ROOT / "data" / "qe"
+
+#: The pairs of a spiral at ``q = b3/4`` and its four-cell supercell. Both atoms
+#: of each chain are off the origin, so the structure factor of each sphere is
+#: in play; the oxygen pair carries ``S`` (ultrasoft, and PAW by the swap). The
+#: oxygen cutoffs are lowered on both sides, chosen for cost: the embedding is
+#: an identity at any cutoff.
+CHEAP = (("ecutwfc = 25.0, ecutrho = 200.0", "ecutwfc = 15.0, ecutrho = 120.0"),)
+PAIRS = {
+    "h2": ("h2-chain-spiral.in", "h2-chain-4cell.in", ()),
+    "o2-us": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in", CHEAP),
+    "o2-paw": ("o2-chain-spiral-us.in", "o2-chain-4cell-us.in",
+               CHEAP + (("O.pz-rrkjus.UPF", "O.pz-kjpaw.UPF"),)),
+}
+
+
+@pytest.fixture(autouse=True)
+def _clear_compiled():
+    yield
+    jax.clear_caches()
+
+
+def _text(name, swaps=(), edit=None):
+    text = (QE / name).read_text()
+    for old, new in swaps:
+        assert old in text, old
+        text = text.replace(old, new)
+    if edit:
+        text = edit(text)
+    return text
+
+
+def _calculation_from(text, **options):
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    return Calculation(system, pseudos, **options)
+
+
+@functools.lru_cache(maxsize=2)
+def _pair(name):
+    spiral_in, supercell_in, swap = PAIRS[name]
+    return (_calculation_from(_text(spiral_in, swap)),
+            _calculation_from(_text(supercell_in, swap)))
+
+
+def _random_states(calc, nbnd=5, seed=0):
+    """``(nk, nbnd, 2 npwx)`` normalised random spinors on a spiral's two spheres."""
+    nk = calc.system.kpoints.nk
+    mask = np.asarray(calc.basis.planewaves.mask)  # (2 nk, npwx) for a spiral
+    rng = np.random.default_rng(seed)
+    npwx = calc.basis.planewaves.npwx
+    psi = (rng.standard_normal((nk, nbnd, 2 * npwx))
+           + 1j * rng.standard_normal((nk, nbnd, 2 * npwx)))
+    spheres = np.concatenate([mask[:nk], mask[nk:]], axis=1) if calc.spiral \
+        else np.concatenate([mask, mask], axis=1)
+    psi = psi * spheres[:, None, :]
+    return psi / np.linalg.norm(psi, axis=-1, keepdims=True)
+
+
+def _embed(spiral, supercell, psi):
+    """The spiral's states written on the supercell's one k-point, by ``k + G``."""
+    nk = spiral.system.kpoints.nk
+    npwx = spiral.basis.planewaves.npwx
+    kpg = np.asarray(spiral.basis.planewaves.kplusg(
+        spiral.basis.smooth, spiral.basis_kpoints, spiral.system.cell))
+    kpg_sc = np.asarray(supercell.basis.planewaves.kplusg(
+        supercell.basis.smooth, supercell.basis_kpoints, supercell.system.cell))
+    mask = np.asarray(spiral.basis.planewaves.mask)
+    mask_sc = np.asarray(supercell.basis.planewaves.mask)
+    assert kpg_sc.shape[0] == 1, "one supercell k-point expected"
+    npwx_sc = supercell.basis.planewaves.npwx
+    key = lambda v: tuple(np.round(v * 1.0e6).astype(np.int64))
+    where = {key(v): i for i, v in enumerate(kpg_sc[0]) if mask_sc[0, i]}
+    nb = psi.shape[1]
+    out = np.zeros((nk * nb, 2 * npwx_sc), complex)
+    for ik in range(nk):
+        for half, row in ((0, ik), (1, nk + ik)):
+            for ig in np.flatnonzero(mask[row]):
+                out[ik * nb:(ik + 1) * nb, half * npwx_sc + where[key(kpg[row, ig])]] = \
+                    psi[ik, :, half * npwx + ig]
+    np.testing.assert_allclose(np.linalg.norm(out, axis=-1), 1.0, atol=1e-12)
+    return out
+
+
+def _columns(spiral, supercell):
+    """For each supercell atom ``R nat + a``: the (spiral, supercell) up and down columns."""
+    nat = spiral.system.structure.nat
+    ch = calculation_channels(spiral)
+    ch_sc = calculation_channels(supercell)
+    pairs = []
+    for c in ch:
+        for a_sc in range(supercell.system.structure.nat):
+            cell, a = divmod(a_sc, nat)
+            if a != c.atom:
+                continue
+            match = next(d for d in ch_sc if d.atom == a_sc and d.s_z == c.s_z
+                         and (d.wfc, d.l, d.m) == (c.wfc, c.l, c.m))
+            pairs.append((cell, c, match))
+    return pairs
+
+
+def _spliced_by_hand(calc, kind, exchange=False, no_s=False):
+    """The spiral's orbitals built and spliced here, with the two wrong arms."""
+    from defuqumat.hubbard.projectors import build_atomic_projectors
+
+    nk = calc.system.kpoints.nk
+    npwx = calc.basis.planewaves.npwx
+    overlap = (lambda psi, ik: psi) if no_s else calc._spinor_overlap
+    built = np.asarray(build_atomic_projectors(
+        calc.pseudos, calc.system.structure, calc.system.cell, calc.basis.smooth,
+        calc.basis.planewaves, calc.basis_kpoints, overlap, kind=kind,
+        noncolin=True, spinor_basis="updown"))
+    up, down = (built[nk:], built[:nk]) if exchange else (built[:nk], built[nk:])
+    return np.concatenate([up[:, :npwx], down[:, npwx:]], axis=1)
+
+
+@pytest.mark.parametrize("kind", ["ortho-atomic", "atomic"])
+@pytest.mark.parametrize("name", [
+    "h2", "o2-us", pytest.param("o2-paw", marks=pytest.mark.slow)])
+def test_a_spiral_state_projects_as_its_supercell_embedding(name, kind):
+    """``N |c_sc|^2 = |c|^2`` on both spins and every cell, through the public route.
+
+    Random spinors are conical, so both diagonal blocks are exercised. Two arms on
+    the spiral side must miss: the orbitals of the other sphere for each component
+    (the rows of the splice exchanged), and ``S = 1`` on the augmented datasets,
+    since the embedding cannot tell ``S`` absent on both sides from ``S`` applied.
+    """
+    spiral, supercell = _pair(name)
+    assert spiral.spiral and not supercell.spiral and not spiral.use_symmetry
+    nk = spiral.system.kpoints.nk
+    n = supercell.system.structure.nat // spiral.system.structure.nat
+    psi = _random_states(spiral)
+    psi_sc = _embed(spiral, supercell, psi)
+    weights = atomic_projections(spiral, jnp.asarray(psi)[None], kind=kind)[0]
+    weights_sc = atomic_projections(supercell, jnp.asarray(psi_sc)[None, None],
+                                    kind=kind)[0, 0]  # (ncol_sc, nk nb)
+    nb = psi.shape[1]
+    largest = weights.max()
+    worst = 0.0
+    arms = {"other sphere": _spliced_by_hand(spiral, kind, exchange=True)}
+    if spiral.is_ultrasoft:
+        arms["S = 1"] = _spliced_by_hand(spiral, kind, no_s=True)
+    misses = dict.fromkeys(arms, 0.0)
+    wrong = {arm: np.abs(np.einsum("kgi,kbg->kib", phi.conj(), psi)) ** 2
+             for arm, phi in arms.items()}
+    for cell, c, d in _columns(spiral, supercell):
+        for ik in range(nk):
+            sc = n * weights_sc[d.index, ik * nb:(ik + 1) * nb]
+            worst = max(worst, np.abs(sc - weights[ik, c.index]).max())
+            for arm in arms:
+                misses[arm] = max(misses[arm], np.abs(sc - wrong[arm][ik, c.index]).max())
+    # Measured 1.4e-16 to 2.6e-17 of a largest 4.5e-3 (ortho-atomic).
+    print(f"{name} {kind}: worst {worst:.2e} of {largest:.2e}, arms", misses)
+    assert worst < 1e-13 * max(1.0, largest / 1e-3)
+    for arm, miss in misses.items():
+        assert miss > 1e-2 * largest, (arm, miss, largest)
+    # The orbitals the public route projects on are the splice by hand.
+    np.testing.assert_allclose(np.asarray(atomic_orbitals(spiral, kind)),
+                               _spliced_by_hand(spiral, kind), atol=1e-14)
+
+
+@pytest.mark.parametrize("name, swaps", [
+    ("h2-chain-spiral.in", ()),
+    pytest.param("o2-chain-spiral-us.in", CHEAP, marks=pytest.mark.slow),
+], ids=["h2", "o2-us"])
+def test_a_zero_spiral_projects_as_the_plain_noncollinear_run(name, swaps):
+    """At ``q = 0`` the two spheres are the plain one, so the projections are too.
+
+    Weak by design (a mix-up of rows cannot show on identical spheres), and it is
+    the one check ``norm-atomic`` gets, whose normalisation depends on the cell.
+    """
+    zero = _text(name, swaps).replace("spiral_q(3) = 0.25", "spiral_q(3) = 0.0")
+    plain = _text(name, swaps).replace(
+        "    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "")
+    spiral, ordinary = _calculation_from(zero), _calculation_from(plain)
+    assert spiral.spiral and not ordinary.spiral
+    nk = spiral.system.kpoints.nk
+    np.testing.assert_array_equal(np.asarray(spiral.basis.planewaves.mask)[:nk],
+                                  np.asarray(ordinary.basis.planewaves.mask))
+    psi = jnp.asarray(_random_states(ordinary))[None]
+    for kind in ("ortho-atomic", "atomic", "norm-atomic"):
+        np.testing.assert_allclose(
+            atomic_projections(spiral, psi, kind=kind),
+            atomic_projections(ordinary, psi, kind=kind), atol=1e-13)
+
+
+def test_blocks_and_a_host_store_give_the_whole_build(monkeypatch):
+    """Memory mode builds a spiral's orbitals a block of k-points at a time.
+
+    A host (numpy) store, blocks of one, two and three k-points (three pads its
+    last block with a repeat), against the whole build. The number of blocks is
+    asserted, or one whole block would pass in silence.
+    """
+    import defuqumat.projwfc.projections as projections
+
+    spiral, _ = _pair("h2")
+    psi = _random_states(spiral)[None]
+    whole = atomic_projections(spiral, jnp.asarray(psi))
+    walked = copy.copy(spiral)
+    walked.memory_mode = "memory"
+    walked.k_batch = 1
+    nk = spiral.system.kpoints.nk
+    ncol = len(calculation_channels(spiral))
+    per_k = 2 * spiral.basis.planewaves.npwx * ncol * 16 * 2
+    seen = []
+    original = walked.at_rows
+
+    def counting(rows):
+        seen.append(len(rows))
+        return original(rows)
+
+    walked.at_rows = counting
+    for size, blocks in ((1, 4), (2, 2), (3, 2)):
+        seen.clear()
+        monkeypatch.setattr(projections, "PROJECTOR_BLOCK_BYTES", size * per_k)
+        out = atomic_projections(walked, np.asarray(psi))
+        assert len(seen) == blocks and all(n == size for n in seen), (size, seen)
+        np.testing.assert_allclose(out, whole, atol=1e-14)
+    assert nk == 4
+
+
+def test_the_labels_of_a_relativistic_spiral_follow_the_orbitals():
+    """The j-averaged up/down labels, read off the walk the orbitals are built by.
+
+    On the NiI chain (``soc_scale = 0``) the column count of the orbitals is the
+    label count, and the labels are what the same files give after ``average_pp``
+    in a run without ``lspinorb``. On a dataset with no ``j`` they are the plain
+    noncollinear table.
+    """
+    from defuqumat.projwfc.channels import (
+        _spinor_projection_channels, averaged_spinor_channels,
+    )
+    from defuqumat.pseudo.average import average_pp
+
+    calc = _calculation_from(_text("nii-chain-spiral.in",
+                                   (("ecutwfc = 34.0", "ecutwfc = 12.0"),)))
+    assert calc.spiral and calc.system.lspinorb
+    labels = calculation_channels(calc)
+    assert all(c.j is None and c.s_z is not None for c in labels)
+    orbitals = atomic_orbitals(calc)
+    assert orbitals.shape[-1] == len(labels)
+    scalar = tuple(average_pp(p) for p in calc.pseudos)
+    reference = _spinor_projection_channels(scalar, calc.system.structure, False)
+    assert labels == reference
+    assert [c.wfc for c in labels if c.atom == 0 and c.m == 0 and c.s_z > 0] == [1, 2, 3, 4]
+
+    plain, _ = _pair("o2-us")
+    assert averaged_spinor_channels(plain.pseudos, plain.system.structure) == \
+        _spinor_projection_channels(plain.pseudos, plain.system.structure, False)
+
+
+def test_what_a_spiral_projection_still_refuses(monkeypatch):
+    """A spin off-diagonal ``qq_so`` set by hand, and a KPM trace before the orbitals."""
+    import defuqumat.projwfc.projections as projections
+    from defuqumat.kpm.traces import run_kpm_pdos
+
+    spiral, _ = _pair("o2-us")
+    broken = copy.copy(spiral)
+    qq = np.array(spiral.qq_so)
+    qq[0, 1] = qq[0, 0]
+    broken.qq_so = jnp.asarray(qq)
+    with pytest.raises(NotImplementedError, match="diagonal in spin"):
+        atomic_orbitals(broken)
+    # The KPM traces refuse a spiral before they reach ``atomic_orbitals``, so
+    # the splice cannot reach a trace that was not written for two spheres.
+    calls = []
+    monkeypatch.setattr(projections, "atomic_orbitals",
+                        lambda *a, **k: calls.append(1))
+    h2, _ = _pair("h2")
+    with pytest.raises(NotImplementedError, match="spin spiral"):
+        run_kpm_pdos(h2.system, h2.pseudos, h2.starting_density(), calculation=h2)
+    assert not calls
+
+
+# --------------------------------------------------------------------------
+# The spin components and the axis (stage 3 of the plan)
+# --------------------------------------------------------------------------
+
+
+def _cross(components):
+    """``s_x + i s_y`` of a ``components="spin"`` array: ``2 conj(c_up) c_dn``."""
+    return components[1] + 1j * components[2]
+
+
+@pytest.mark.parametrize("name", ["h2", "o2-us"])
+def test_the_turned_cross_block_is_the_supercell_s(name):
+    """The cross block in the frame turned by ``q . tau`` is the same in every cell.
+
+    Against the supercell's laboratory cross block times ``exp(2 pi i q . tau)``,
+    ``tau`` the supercell atom's position in the spiral's crystal coordinates.
+    The other sense of the turn and no turn must miss.
+    """
+    from defuqumat.projwfc.projections import spin_columns
+
+    spiral, supercell = _pair(name)
+    nk = spiral.system.kpoints.nk
+    n = supercell.system.structure.nat // spiral.system.structure.nat
+    psi = _random_states(spiral)
+    psi_sc = _embed(spiral, supercell, psi)
+    spin = atomic_projections(spiral, jnp.asarray(psi)[None], components="spin")
+    spin_sc = atomic_projections(supercell, jnp.asarray(psi_sc)[None, None],
+                                 components="spin")[:, 0]  # (4, nproj_sc, nk nb)
+    q = np.asarray(spiral.system.spiral_q, float)
+    tau_sc = np.asarray(spiral.system.cell.to_crystal(supercell.system.structure.positions))
+    up_sc, _ = spin_columns(calculation_channels(supercell))
+    up, down = spin_columns(calculation_channels(spiral))
+    nb = psi.shape[1]
+    largest = np.abs(_cross(spin)).max()
+    worst, misses = 0.0, {"other sense": 0.0, "no turn": 0.0}
+    for _cell, c, d in _columns(spiral, supercell):
+        if c.s_z < 0:
+            continue
+        i = int(np.flatnonzero(up == c.index)[0])
+        i_sc = int(np.flatnonzero(up_sc == d.index)[0])
+        turn = np.exp(2j * np.pi * q @ tau_sc[d.atom])
+        for ik in range(nk):
+            lab = n * _cross(spin_sc)[i_sc, ik * nb:(ik + 1) * nb]
+            mine = _cross(spin)[ik, i]
+            worst = max(worst, np.abs(lab * turn - mine).max())
+            misses["other sense"] = max(misses["other sense"],
+                                        np.abs(lab * np.conj(turn) - mine).max())
+            misses["no turn"] = max(misses["no turn"], np.abs(lab - mine).max())
+    print(f"{name}: cross block worst {worst:.2e} of {largest:.2e}, arms", misses)
+    assert worst < 1e-13 * max(1.0, largest / 1e-3)
+    for arm, miss in misses.items():
+        assert miss > 0.1 * largest, (arm, miss, largest)
+    # the diagonal of the components is the weights' (n and s_z)
+    weights = atomic_projections(spiral, jnp.asarray(psi)[None])[0]
+    np.testing.assert_allclose(spin[0], weights[:, up] + weights[:, down], atol=1e-15)
+    np.testing.assert_allclose(spin[3], weights[:, up] - weights[:, down], atol=1e-15)
+
+
+def _random_pdos_inputs(calc, seed=1):
+    psi = _random_states(calc, nbnd=5, seed=seed)
+    nk = calc.system.kpoints.nk
+    rng = np.random.default_rng(seed)
+    eig = np.sort(rng.uniform(-0.5, 0.5, (1, nk, 5)), axis=-1)
+    wk = np.asarray(calc.system.kpoints.weights)
+    wg = 20.0 * rng.uniform(0.0, 1.0, (1, nk, 5)) * wk[None, :, None]
+    return jnp.asarray(psi)[None], jnp.asarray(eig), wg
+
+
+def test_the_z_axis_of_the_components_is_the_split():
+    """``spin_axis = "z"`` through the components is the up/down split, curve for curve.
+
+    The default of every validated noncollinear PDOS goes through the split; the
+    other axes go through the components, and the two meet at ``z``. The default
+    of a spiral is ``"local"`` and of a plain noncollinear run ``"z"``.
+    """
+    from defuqumat.workflows.pdos import project_states
+
+    spiral, supercell = _pair("h2")
+    psi, eig, wg = _random_pdos_inputs(spiral)
+    options = dict(scheme="gaussian", degauss=0.02)
+    split = project_states(spiral, psi, eig, wg, spin_axis="z", **options)
+    through = project_states(spiral, psi, eig, wg, spin_axis=np.array([0.0, 0.0, 2.0]),
+                             **options)
+    assert split.spin_axis == "z" and through.spin_axis == "vector"
+    np.testing.assert_allclose(through.pdos, split.pdos, atol=1e-13)
+    np.testing.assert_allclose(through.charges.charges, split.charges.charges, atol=1e-14)
+    local = project_states(spiral, psi, eig, wg, **options)
+    assert local.spin_axis == "local"
+    assert np.abs(local.pdos - split.pdos).max() > 1e-2 * np.abs(split.pdos).max()
+    psi_sc = _embed(spiral, supercell, np.asarray(psi[0]))
+    nb = psi_sc.shape[0]
+    plain = project_states(supercell, jnp.asarray(psi_sc)[None, None],
+                           jnp.linspace(-0.3, 0.3, nb)[None, None],
+                           np.full((1, 1, nb), 0.1), **options)
+    assert plain.spin_axis == "z"
+
+
+@pytest.mark.parametrize("name", ["h2", "o2-us"])
+def test_the_moment_of_the_components_is_twice_the_site_spin(name):
+    """Two modules, one moment: the Löwdin moment of the components and ``2 <S>``.
+
+    ``angular_momenta`` builds scalar orbitals and splices them itself, so the two
+    share only the radial tables. The components are in the turned frame and
+    ``<S>`` in the laboratory frame of the home cell, so the moment is turned back
+    by ``-2 pi q . tau``; left in the turned frame it misses. And
+    ``ProjectedDOS.spin_axes`` is parallel to ``<S>`` (the user's frame of
+    2026-11-27).
+    """
+    import types
+
+    from defuqumat.projwfc.angular_momentum import angular_momenta
+    from defuqumat.workflows.pdos import project_states, site_moments, turned_to_laboratory
+
+    spiral, _ = _pair(name)
+    psi, eig, wg = _random_pdos_inputs(spiral)
+    spin = atomic_projections(spiral, psi, components="spin")
+    labels = [c for c in calculation_channels(spiral) if c.s_z > 0]
+    nat = spiral.system.structure.nat
+    turned = site_moments(spin, wg[0], labels, nat)
+    lab = turned_to_laboratory(turned, spiral)
+    moments = angular_momenta(spiral, types.SimpleNamespace(wavefunctions=psi,
+                                                            occupations=wg))
+    print(name, "2<S>", 2 * moments.spin, "lab", lab)
+    np.testing.assert_allclose(lab, 2 * moments.spin, atol=1e-13)
+    assert np.abs(turned - 2 * moments.spin).max() > 1e-2 * np.abs(lab).max()
+    pdos = project_states(spiral, psi, eig, wg, scheme="gaussian", degauss=0.02)
+    unit = moments.spin / np.linalg.norm(moments.spin, axis=1, keepdims=True)
+    np.testing.assert_allclose(pdos.spin_axes, unit, atol=1e-12)
+
+
+def test_a_lattice_vector_along_q_does_not_move_the_components():
+    """The turning phase uses the stored position: moving an atom by ``c`` changes nothing.
+
+    The orbitals of each sphere pick up ``exp(i (k +- q/2) . R)``, so the cross
+    block picks up ``exp(-i q . R)``, and the turning phase at the moved position
+    gives it back. A phase taken at the folded position would miss by
+    ``|1 - exp(2 pi i q . R)| = 1.41`` of the cross block at ``q = b3/4``. The
+    laboratory axis of the moved atom is the home one turned by ``-2 pi q . R``.
+    """
+    from defuqumat.workflows.pdos import project_states
+
+    text = _text("h2-chain-spiral.in")
+    c = 9.0 * 0.57777777777778
+    moved = text.replace(" H 3.0000000000 1.0000000000 2.9000000000",
+                         f" H 3.0000000000 1.0000000000 {2.9 - c:.10f}")
+    assert moved != text
+    home, shifted = _calculation_from(text), _calculation_from(moved)
+    psi, eig, wg = _random_pdos_inputs(home)
+    a = atomic_projections(home, psi, components="spin")
+    b = atomic_projections(shifted, psi, components="spin")
+    assert np.abs(_cross(a)).max() > 1e-3
+    np.testing.assert_allclose(b, a, atol=1e-14)
+    axes_home = project_states(home, psi, eig, wg, scheme="gaussian", degauss=0.02).spin_axes
+    axes_moved = project_states(shifted, psi, eig, wg, scheme="gaussian",
+                                degauss=0.02).spin_axes
+    turn = 2.0 * np.pi * 0.25  # -2 pi q . R with R = -c
+    rotation = np.array([[np.cos(turn), -np.sin(turn), 0.0],
+                         [np.sin(turn), np.cos(turn), 0.0], [0.0, 0.0, 1.0]])
+    np.testing.assert_allclose(axes_moved[0], axes_home[0], atol=1e-12)
+    np.testing.assert_allclose(axes_moved[1], rotation @ axes_home[1], atol=1e-12)
+
+
+def test_a_fixed_transverse_axis_is_refused_for_a_spiral():
+    """A laboratory axis across ``z`` is not the same in every cell; ``+-z`` are."""
+    from defuqumat.workflows.pdos import project_states
+
+    spiral, _ = _pair("h2")
+    psi, eig, wg = _random_pdos_inputs(spiral)
+    options = dict(scheme="gaussian", degauss=0.02)
+    with pytest.raises(ValueError, match="part across z"):
+        project_states(spiral, psi, eig, wg, spin_axis=[1.0, 0.0, 0.0], **options)
+    for axis in ([0.0, 0.0, 1.0], [0.0, 0.0, -1.0]):
+        project_states(spiral, psi, eig, wg, spin_axis=axis, **options)
+    with pytest.raises(ValueError, match="unknown spin_axis"):
+        project_states(spiral, psi, eig, wg, spin_axis="x", **options)
+
+
+def test_the_scalar_table_is_the_collinear_table_on_each_spin_half():
+    """The spin space group's table, by construction: ``D^l`` on each half, nothing across.
+
+    On the fcc spiral with a silicon ``p`` shell, where ``C3`` mixes the three
+    ``p``. This kills the mutant that builds the ``"rotate"`` table for a spiral,
+    without a diagonalisation.
+    """
+    from defuqumat.projwfc.channels import projection_channels
+    from defuqumat.projwfc.projections import build_projection_symmetry, spin_columns
+
+    text = (_text("h-fcc-spiral-scan.in")
+            .replace("nosym = .true., noinv = .true.", "noinv = .true.")
+            .replace("spiral_q(3) = 0.0", "spiral_q(3) = 0.125")
+            .replace("angle1(1) = 90.0", "angle1(1) = 60.0")
+            .replace(" H  1.008  H.pz-vbc.UPF", " Si 28.086 Si.pz-vbc.UPF")
+            .replace("\n H ", "\n Si "))
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    group = system.symmetry_group()
+    assert group.nsym == 6
+    spinor = projection_channels(pseudos, system.structure, True, False)
+    scalar = projection_channels(pseudos, system.structure, False, False)
+    table = build_projection_symmetry(spinor, system.cell, system.structure, group,
+                                      spin_rule="scalar")
+    reference = build_projection_symmetry(scalar, system.cell, system.structure, group)
+    rotate = build_projection_symmetry(spinor, system.cell, system.structure, group)
+    up, down = spin_columns(spinor)
+    rng = np.random.default_rng(3)
+    amplitudes = (rng.standard_normal((len(spinor), 4))
+                  + 1j * rng.standard_normal((len(spinor), 4)))
+    images = np.asarray(table.images(jnp.asarray(amplitudes)))
+    for half in (up, down):
+        expected = np.asarray(reference.images(jnp.asarray(amplitudes[half])))
+        np.testing.assert_allclose(images[:, half], expected, atol=1e-14)
+    only_up = amplitudes.copy()
+    only_up[down] = 0.0
+    assert np.abs(np.asarray(table.images(jnp.asarray(only_up)))[:, down]).max() == 0.0
+    assert np.abs(np.asarray(rotate.images(jnp.asarray(amplitudes))) - images).max() > 1e-2

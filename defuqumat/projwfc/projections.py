@@ -55,7 +55,9 @@ from defuqumat.batching import k_chunks, map_k
 from defuqumat.eager import compiled
 from defuqumat.hubbard.projectors import build_atomic_projectors
 from defuqumat.paw.symmetry import harmonic_rotations
-from defuqumat.projwfc.channels import AtomicChannel, projection_channels
+from defuqumat.projwfc.channels import (
+    AtomicChannel, averaged_spinor_channels, projection_channels,
+)
 from defuqumat.scf.streaming import is_host_store
 from defuqumat.scf.whole_sphere import unfold_gamma_states
 from defuqumat.system.kpoints import covers_a_whole_grid, is_reduced
@@ -72,6 +74,7 @@ __all__ = [
     "build_projection_symmetry",
     "atomic_projections",
     "calculation_channels",
+    "spin_columns",
     "PROJECTION_KINDS",
 ]
 
@@ -84,6 +87,11 @@ def calculation_channels(calculation) -> tuple[AtomicChannel, ...]:
     modules: a second copy of the regime test is how they come to disagree.
     """
     system = calculation.system
+    if getattr(calculation, "spiral", None) and getattr(system, "lspinorb", False):
+        # A spiral is projected on the j-averaged up/down set whatever
+        # ``lspinorb`` says (:func:`atomic_orbitals`), so its labels are that
+        # set's, read off the same walk.
+        return averaged_spinor_channels(calculation.pseudos, system.structure)
     return projection_channels(
         calculation.pseudos,
         system.structure,
@@ -121,8 +129,14 @@ class ProjectionSymmetry(eqx.Module):
     #: coefficients instead, as the ``-m_j`` row of each time-reversed operation.
     partner: jnp.ndarray | None = None
 
-    def apply(self, proj0: jnp.ndarray) -> jnp.ndarray:
-        """``(natomwfc, nbnd)`` complex in, ``(natomwfc, nbnd)`` real out."""
+    def images(self, proj0: jnp.ndarray) -> jnp.ndarray:
+        """``(nsym, natomwfc, nbnd)`` complex: the amplitudes under each operation.
+
+        What :meth:`apply` squares and averages, returned, so that a bilinear
+        other than ``|.|^2`` -- the spin components of a spinor column pair
+        (``atomic_projections(components="spin")``) -- is formed from the
+        rotated amplitudes before the average, as the trap on wedge sums asks.
+        """
         # The sum over ``m'`` is walked rather than gathered in one go: the
         # gathered array would be (nsym, natomwfc, mmax, nbnd) complex, and
         # ``mmax`` steps of (nsym, natomwfc, nbnd) is the same arithmetic with
@@ -134,7 +148,11 @@ class ProjectionSymmetry(eqx.Module):
             work = work + (
                 self.coefficients[:, :, j, None] * proj0[self.indices[:, :, j]]
             )
-        out = jnp.sum(jnp.abs(work) ** 2, axis=0) / self.nsym
+        return work
+
+    def apply(self, proj0: jnp.ndarray) -> jnp.ndarray:
+        """``(natomwfc, nbnd)`` complex in, ``(natomwfc, nbnd)`` real out."""
+        out = jnp.sum(jnp.abs(self.images(proj0)) ** 2, axis=0) / self.nsym
         if self.partner is None:
             return out
         return 0.5 * (out + out[self.partner])
@@ -143,7 +161,7 @@ class ProjectionSymmetry(eqx.Module):
 def build_projection_symmetry(
     channels: tuple[AtomicChannel, ...], cell, structure, symmetries,
     domag: bool = False, kramers: bool = False,
-    _time_reversed: str = "flip",
+    _time_reversed: str = "flip", spin_rule: str = "rotate",
 ) -> ProjectionSymmetry | None:
     """The tables :class:`ProjectionSymmetry` contracts through.
 
@@ -215,8 +233,31 @@ def build_projection_symmetry(
     ``D^j`` instead (:func:`_spin_orbit_symmetry`). Measured on fcc nickel
     along z, (1,1,1) and (1,2,0) and on hcp cobalt along c, the wedge against
     the closed grid and against ``projwfc.x`` (``notes/incompat/I17-mag.md``).
+
+    **``spin_rule = "scalar"`` is the spin space group of a spiral** (P203). An
+    operation ``{S|f}`` with ``S q = q`` is a symmetry together with a
+    laboratory spin rotation about ``z`` by ``q . f``, and on the amplitudes of
+    the two spheres that rotation and the Bloch phase of the lattice vector to
+    the image are phases of modulus one on each component. So the spin index
+    is not acted on at all: the coefficient is ``D^l`` on each spin half and
+    zero between the halves, the identity in place of ``conj(U)``. The
+    diagonal blocks ``|c_up|^2``, ``|c_dn|^2`` complete with it as they stand;
+    the cross block completes in the frame turned by ``q . tau`` at each atom,
+    whose phase the caller puts on the amplitudes before the table
+    (:func:`atomic_projections`), so the table itself carries no ``q``. The
+    group of a spiral has no operation with ``t_rev`` and its columns no ``j``;
+    either is refused here.
     """
+    if spin_rule not in ("rotate", "scalar"):
+        raise ValueError(f"unknown spin rule {spin_rule!r}; expected 'rotate' or 'scalar'")
     relativistic = any(channel.j is not None for channel in channels)
+    if spin_rule == "scalar":
+        if relativistic:
+            raise ValueError("the scalar spin rule is for up/down columns, not |l j m_j>")
+        if symmetries is not None and np.any(np.asarray(symmetries.t_rev_array()) != 0):
+            raise ValueError(
+                "the scalar spin rule is a spiral's spin space group, which has no "
+                "operation with time reversal")
     trivial = symmetries is None or symmetries.nsym <= 1
     if not channels or (trivial and not (kramers and relativistic and not domag)):
         return None
@@ -236,7 +277,8 @@ def build_projection_symmetry(
     nsym = symmetries.nsym
     npol = 2 if spinor else 1
     mmax = npol * (2 * lmax + 1)
-    spins = spin_rotations(cell, symmetries) if spinor else None
+    spins = (spin_rotations(cell, symmetries)
+             if spinor and spin_rule == "rotate" else None)
 
     # Where each (atom, wfc, l) shell starts among the columns, so that the
     # image shell can be found by its key rather than by ``sym_proj_k``'s linear
@@ -278,7 +320,12 @@ def build_projection_symmetry(
                 # not derived and hoped for: on nickel with its moment along a
                 # three-fold axis the other three arrangements are wrong by
                 # 2.1e-2 to 3.9e-2 electrons where this one is 1.1e-5.
-                weight = 1.0 if spins is None else np.conj(spins[s, sigma1, sigma])
+                if spins is not None:
+                    weight = np.conj(spins[s, sigma1, sigma])
+                else:
+                    # A scalar channel, or the spin space group of a spiral,
+                    # where the spin index is not acted on.
+                    weight = 1.0 if sigma1 == sigma else 0.0
                 for m1 in range(width):
                     column = m1 + width * sigma1
                     indices[s, channel.index, column] = image + column
@@ -406,11 +453,31 @@ def atomic_orbitals(calc, kind: str = "ortho-atomic") -> jnp.ndarray:
     overlap ``S`` of the run. What :func:`atomic_projections` projects on, kept
     as a function so that a consumer which wants the orbitals themselves (the
     kernel polynomial PDOS, :mod:`defuqumat.kpm.traces`) uses the same ones.
+
+    **A spin spiral's set is spliced from its two spheres** (P203). The orbitals
+    are built on the doubled list, row ``ik`` at ``k + q/2`` and row ``nk + ik``
+    at ``k - q/2``, each a whole up/down spinor set, and the up half of row
+    ``ik`` is laid beside the down half of row ``nk + ik``: the up component of
+    a spiral state lives on the first sphere and the down one on the second.
+    It is :meth:`~defuqumat.scf.driver.Calculation._build_hubbard_projectors`'
+    splice for ``wfcU``, so the result has the shape of a state, ``(nk, 2 npwx,
+    natomwfc)``. The Löwdin overlap of an up/down set is block diagonal in
+    spin, so each half is orthonormalised on its own sphere, with ``S`` there
+    on an ultrasoft or PAW dataset; that needs ``S`` diagonal in spin, checked
+    by :meth:`~defuqumat.scf.driver.Calculation.require_spin_diagonal_overlap`.
+    A fully relativistic dataset (``soc_scale = 0``) is built on the
+    j-averaged up/down set, never on ``|l j m_j>``, whose columns mix the two
+    components that sit on two spheres. The build holds ``2 nk`` rows before the
+    splice, twice the spliced set.
     """
     system = calc.system
     noncolin = bool(system.noncolin)
     lspinorb = bool(getattr(system, "lspinorb", False))
-    return build_atomic_projectors(
+    spiral = bool(getattr(calc, "spiral", None))
+    if spiral:
+        calc.require_spin_diagonal_overlap("a projection on atomic orbitals")
+        lspinorb = False  # the j-averaged up/down set, whatever the run says
+    orbitals = build_atomic_projectors(
         calc.pseudos,
         system.structure,
         system.cell,
@@ -434,7 +501,16 @@ def atomic_orbitals(calc, kind: str = "ortho-atomic") -> jnp.ndarray:
         # SCF and DFT+U start from the j-averaged up/down set. Without
         # spin-orbit coupling the two coincide -- there is no j to average.
         spinor_basis="jmj" if lspinorb else "updown",
-    )  # (nk, npol npwx, natomwfc)
+    )  # (nk, npol npwx, natomwfc); (2 nk, 2 npwx, natomwfc) for a spiral
+    if not spiral:
+        return orbitals
+    nk = calc.system.kpoints.nk
+    npwx = calc.basis.planewaves.npwx
+    if orbitals.shape[0] != 2 * nk:
+        raise AssertionError(
+            f"a spiral's orbitals have {orbitals.shape[0]} rows for {nk} "
+            "k-points; the doubled list has 2 nk")
+    return jnp.concatenate([orbitals[:nk, :npwx], orbitals[nk:, npwx:]], axis=1)
 
 
 def atomic_projections(
@@ -442,8 +518,27 @@ def atomic_projections(
     wavefunctions: jnp.ndarray,
     kind: str = "ortho-atomic",
     symmetrize: bool = True,
+    components: str = "weights",
 ) -> np.ndarray:
     """``(nspin, nk, natomwfc, nbnd)``: ``|<phi|S|psi>|^2``, symmetrised.
+
+    ``components = "spin"`` returns ``(4, nk, nproj, nbnd)`` real instead, the
+    four components ``(n, s_x, s_y, s_z)`` of each spatial orbital of a
+    noncollinear run without spin-orbit coupling, ``nproj = natomwfc / 2``,
+    the columns in the order of the up labels (:func:`spin_columns`). With
+    ``c_up``, ``c_dn`` the amplitudes on the up and down column of the orbital,
+    ``n = |c_up|^2 + |c_dn|^2``, ``s_z = |c_up|^2 - |c_dn|^2`` and
+    ``s_x + i s_y = 2 conj(c_up) c_dn``, so a pure spinor has ``|s| = n``.
+    **On a spin spiral the transverse pair is the one in the frame turned by**
+    ``q . tau`` **at the atom**, ``tau`` its stored position: the cross block of
+    the home cell times ``exp(+2 pi i q . tau)`` (``q``, ``tau`` crystal), which
+    is the same in every cell of the spiral, where the laboratory cross block
+    turns by ``exp(-2 pi i q . R)`` from the home cell to the cell at ``R``. It
+    is the per-orbital form of the ``m'_+ = m_+ exp(i q . r)`` the SCF holds.
+    The phase goes on the amplitudes, ``exp(-i sigma pi q . tau)`` on a column
+    of spin ``sigma = +-1``, before the group average, so the wedge of the
+    spin space group completes with the scalar table
+    (:func:`build_projection_symmetry`'s ``spin_rule = "scalar"``).
 
     ``wavefunctions`` is ``(nspin, nk, nbnd, npwx)`` -- an
     :class:`~defuqumat.scf.driver.SCFResult`'s or an NSCF run's, on the k-points
@@ -509,24 +604,9 @@ def atomic_projections(
             "the flipped images. Run with use_spinflip = .false., which loses "
             "only k-points"
         )
-    if calculation.spiral:
-        # Refused whatever ``symmetrize`` says. The orbitals are built on
-        # ``basis_kpoints``, which for a spiral is the doubled list (k + q/2,
-        # then k - q/2), so they have 2 nk rows against nk rows of states, and
-        # each spinor component would have to be projected on the orbitals of
-        # its own sphere, as ``angular_momentum.py`` splices them. The earlier
-        # refusal fired only with symmetry on and sent the user to nosym,
-        # which is the input that reached the mismatch (audit 2026-11-15,
-        # ``hubbard-projwfc`` F2). The symmetrised form is a second missing
-        # piece: the group average turns a spinor with the spatial rotation,
-        # where a spin-space operation turns it about the spiral axis by q . f.
-        raise NotImplementedError(
-            "the atomic projections of a spin spiral are not implemented: the "
-            "two spinor components live on the spheres of k + q/2 and k - q/2, "
-            "and the projection on the orbitals of each sphere is not written. "
-            "The site moments of a spiral are get_angular_momenta under nosym; "
-            "a PDOS needs the commensurate supercell"
-        )
+    if components not in ("weights", "spin"):
+        raise ValueError(
+            f"unknown components {components!r}; expected 'weights' or 'spin'")
     channels = calculation_channels(calculation)
     if not channels:
         raise ValueError(
@@ -534,6 +614,23 @@ def atomic_projections(
             "on -- projwave refuses the same way ('Cannot project on zero "
             "atomic wavefunctions')"
         )
+    spiral = bool(calculation.spiral)
+    grouped = bool(symmetrize and calculation.use_symmetry)
+    if components == "spin":
+        up, down = spin_columns(channels)
+        if not spiral and (calculation.use_symmetry or is_reduced(system.kpoints)):
+            # Stage 3b of P203 with symmetry: the operations of an ordinary
+            # magnetic group that need time reversal act on the cross block
+            # through ``spin_rotations``' ``i sigma_y U*``, and the
+            # conjugation that goes with them on a bilinear is not checked.
+            raise NotImplementedError(
+                "the spin components of the projections of a noncollinear run "
+                "that is not a spin spiral are implemented on the whole k-mesh "
+                "only (nosym = .true.): the completion of the transverse spin "
+                "of a wedge under a magnetic group with time-reversed operations "
+                "is not checked. The PDOS along z (spin_axis='z') runs on the "
+                "wedge"
+            )
 
     def build(calc):
         return atomic_orbitals(calc, kind)
@@ -551,7 +648,7 @@ def atomic_projections(
     kset = system.kpoints
     kramers = bool(
         symmetrize and lspinorb and not domag and not calculation.use_symmetry
-        and not system.noinv and kset.path_length is None
+        and not calculation.spiral and not system.noinv and kset.path_length is None
         and (is_reduced(kset) or (
             kset.grid is None and not covers_a_whole_grid(kset, system.cell)))
     )
@@ -559,15 +656,44 @@ def atomic_projections(
         build_projection_symmetry(
             channels, system.cell, system.structure, calculation.symmetries,
             domag=domag,
-        ) if symmetrize and calculation.use_symmetry
+            # The spin space group of a spiral (P155): the spin index is not
+            # acted on, see :func:`build_projection_symmetry`.
+            spin_rule="scalar" if spiral else "rotate",
+        ) if grouped
         else build_projection_symmetry(
             channels, system.cell, system.structure, None, kramers=True,
         ) if kramers else None
     )
+    phase = None
+    if components == "spin" and spiral:
+        # ``exp(-i sigma pi q . tau)`` per column, ``tau`` the stored position
+        # and not folded into the cell: a folded one puts ``exp(i q . R)`` on
+        # the turned cross block. Built once on the host.
+        q = np.asarray(system.spiral_q, dtype=float)
+        tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
+        sigma = np.array([1.0 if c.s_z > 0.0 else -1.0 for c in channels])
+        atoms = np.array([c.atom for c in channels])
+        phase = jnp.asarray(np.exp(-1j * np.pi * sigma * (tau[atoms] @ q)),
+                            dtype=system.cell.precision.complex)
+    if components == "spin":
+        up_index, down_index = jnp.asarray(up), jnp.asarray(down)
 
     def one_kpoint(state):
         phi, psi = state
         proj0 = jnp.einsum("gi,bg->ib", jnp.conj(phi), psi)
+        if components == "spin":
+            if phase is not None:
+                proj0 = phase[:, None] * proj0
+            work = proj0[None] if symmetry is None else symmetry.images(proj0)
+            u, d = work[:, up_index], work[:, down_index]
+            cross = 2.0 * jnp.conj(u) * d
+            n_up, n_down = jnp.abs(u) ** 2, jnp.abs(d) ** 2
+            return jnp.stack([
+                jnp.mean(n_up + n_down, axis=0),
+                jnp.mean(jnp.real(cross), axis=0),
+                jnp.mean(jnp.imag(cross), axis=0),
+                jnp.mean(n_up - n_down, axis=0),
+            ])
         if symmetry is None:
             return jnp.abs(proj0) ** 2
         return symmetry.apply(proj0)
@@ -583,8 +709,13 @@ def atomic_projections(
     wavefunctions = (wavefunctions if is_host_store(wavefunctions)
                      else jnp.asarray(wavefunctions))
     nspin, nk = wavefunctions.shape[:2]
-    if calculation.memory_mode == "memory" and not calculation.spiral:
+    if calculation.memory_mode == "memory":
         per_k = int(np.prod(wavefunctions.shape[3:])) * max(1, len(channels)) * 16
+        if calculation.spiral:
+            # The build of a spiral's block holds ``2 nk_block`` rows of
+            # ``2 npwx`` before the splice (:func:`atomic_orbitals`), twice
+            # the spliced set this size counts.
+            per_k *= 2
         batch = max(1, calculation.k_batch or 1)
         block = batch * max(1, PROJECTOR_BLOCK_BYTES // max(1, per_k * batch))
         blocks = k_chunks(nk, block)
@@ -612,4 +743,31 @@ def atomic_projections(
                 out = np.empty((nspin, nk) + chunk.shape[1:], chunk.dtype)
             out[spin, rows[:live]] = chunk[:live]
         del projectors
+    if components == "spin":
+        # (1, nk, 4, nproj, nbnd) -> (4, nk, nproj, nbnd)
+        return np.moveaxis(out[0], 1, 0)
     return out
+
+
+def spin_columns(channels) -> tuple[np.ndarray, np.ndarray]:
+    """The up and the down column of each spatial orbital, in the up labels' order.
+
+    ``fill_nlmchi``'s noncollinear branch, and the averaged set of a spiral
+    (:func:`~defuqumat.projwfc.channels.averaged_spinor_channels`), emit every
+    ``m`` of a shell up and then every ``m`` down; the order is checked, as
+    :func:`~defuqumat.workflows.pdos.split_spin_columns` checks it, rather than
+    assumed. A table without up/down labels (collinear, or ``|l j m_j>``) has
+    no spin components and is refused.
+    """
+    if not channels or not all(c.s_z is not None for c in channels):
+        raise ValueError(
+            "spin components need the up/down columns of a noncollinear run "
+            "without spin-orbit coupling; a |l j m_j> column has no spin axis")
+    up = [c for c in channels if c.s_z > 0.0]
+    down = [c for c in channels if c.s_z < 0.0]
+    if len(up) != len(down) or any(
+            (a.atom, a.wfc, a.l, a.m) != (b.atom, b.wfc, b.l, b.m)
+            for a, b in zip(up, down)):
+        raise ValueError("the up and down columns are not in the same order")
+    return (np.array([c.index for c in up], dtype=int),
+            np.array([c.index for c in down], dtype=int))
