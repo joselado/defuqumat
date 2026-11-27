@@ -201,9 +201,13 @@ some binding in it.
     and without DFT+U, the force agrees to about 2e-8 Ry/bohr and the stress to about 1e-9
     Ry/bohr^3. They give an error on an ultrasoft or PAW spiral with
     `norm-atomic` Hubbard projectors, which depend on the choice of cell, so
-    the supercell cannot check them. They also give an error when the states
-    are kept in host memory (the default on a GPU in memory mode) and with
-    k-point pools. `get_relax(variable_cell=True)` runs on a spiral and keeps
+    the supercell cannot check them. They also work when the states are kept
+    in host memory (the default on a GPU in memory mode) and with k-point
+    pools. Then the code walks over the k-points in chunks, and each k-point
+    of a spiral brings the plane waves of both of its spheres. This walk gives
+    the force and the stress of one pass over all k-points to round-off. With
+    `lelfield`, a spiral with its states in host memory gives an error.
+    `get_relax(variable_cell=True)` runs on a spiral and keeps
     `spiral_q` fixed in units of the reciprocal lattice vectors. On the ultrasoft
     oxygen chain with only the chain period free it converged in 16 steps, with
     the period 43 per cent shorter. The final SCF in the new cell then reads a
