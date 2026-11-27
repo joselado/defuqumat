@@ -491,7 +491,10 @@ what we read is the torque on each site.
     self-consistent (`dr2` = 1e-10), and the total energy agreed to 4e-9 Ry.
     Spin-orbit coupling changes the field on each atom by 1.7e-5 Ry, and the
     fields of the same run without the coupling fail this check (`dr2` = 4e-9).
-    The run took about 100 iterations. With `celldm(1) = 5.42`, the lattice
+    The run took about 100 iterations. On this cell the torque of spin-orbit
+    coupling on the moments was small, 3e-8 Ry per radian. In the runs with
+    `'atomic fsm'` below it was near 1e-4 Ry per radian, and there we did not
+    test `'atomic fsm direction'`. With `celldm(1) = 5.42`, the lattice
     constant of the example above, the same pair with spin-orbit coupling did
     not converge with `mixing_mode = 'adaptive'` and `mixing_beta = 0.05`, with
     or without a constraint. So with spin-orbit coupling you first check that the

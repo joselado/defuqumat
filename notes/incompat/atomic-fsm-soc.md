@@ -63,6 +63,15 @@ the cubic cell.
   coupling.
 - **`soc_scale = 0` identity**: first `dr2` 6.0e-10 (the leg ended at 4.9e-11).
 
+**What this covers, and what it does not.** The direction scheme was measured where the coupling's
+torque on the moments is small: the orientation torque of the SOC leg ended at 3.1e-8 Ry/rad, and
+the coupling's share of each field is 1.7e-5 Ry of 0.0219 Ry. The two vector legs below failed
+where that torque was near 1e-4 Ry/rad (1.2e-4 and 8.4e-5), and the direction scheme was not
+measured in that regime. The energy agreement, 3.8e-9 Ry, is short of I111's 2.2e-10 Ry and of
+the 1e-10 Ry asked for: at `dr2` 1e-10 the printed total of either run still moves by about 2e-6
+Ry from one iteration to the next, because `becsum` (residual 8.5e-5) is outside `dr2`. A rerun
+of the D leg and its hold with `becsum_conv_thr` (P187) was not made.
+
 
 ## `'atomic fsm'`
 
