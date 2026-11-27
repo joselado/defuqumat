@@ -624,7 +624,8 @@ def spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch, dens
     name, since the SCF's density does not live on it.
 
     Returns ``None`` where this does not apply: no ``kpoints``, a run that is
-    not a spiral or is already ``nosym``, or an automatic grid (which the
+    not a spiral or is already ``nosym``, a spiral whose spin space group is
+    the identity (nothing is refused there), or an automatic grid (which the
     wedge check reads as it is). ``calculation`` is the SCF's, if given, and
     its two boxes are the reference; otherwise the density's shape is.
     """
@@ -632,6 +633,14 @@ def spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch, dens
 
     if (kpoints is None or kpoints.grid is not None or not system.spiral
             or system.nosym):
+        return None
+    # Only where the spin space group is in use, which is where the wedge check
+    # refuses the list: a spiral whose group is the identity is built on the
+    # path as it is, with the crystal's box, and ``nosym`` would move a box
+    # that the fractional translations of the crystal's own group sized.
+    in_use = (calculation.use_symmetry if calculation is not None
+              else system.symmetry_group().nsym > 1)
+    if not in_use:
         return None
     path = dataclasses.replace(system, nosym=True)
     path = eqx.tree_at(lambda s: s.kpoints, path,

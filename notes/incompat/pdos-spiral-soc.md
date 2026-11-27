@@ -984,7 +984,7 @@ paragraph of the same name. In short: the path of a symmetrised spiral (`get_ban
 `get_band_projections`, both refused before) is solved under `nosym`
 (`nscf.spiral_path_calculation`), equal to the `nosym` input along `z` to 0.0 and along `local`
 to 5.6e-11 (axes 5.2e-10), refused by name where `nosym` moves the FFT box (zigzag at 15 Ry,
-(30, 30, 30) against (30, 30, 25)); the slow wedge test's window is now the harness's (six
+(30, 30, 30) against (30, 30, 25)), and acting only where the spin space group is in use; the slow wedge test's window is now the harness's (six
 times the system's `degauss`), where the helix reads 4.08e-9 and 4.40e-9 against 1.37e-8 and
 1.92e-8 in the old window; the fast fat-band tests compare every band with the projections of
 the route's own states, and kill the mutants "up and down exchanged" and "axis replaced by

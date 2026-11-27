@@ -889,6 +889,18 @@ def test_a_path_whose_box_moves_under_nosym_is_refused():
     with pytest.raises(NotImplementedError, match="nosym gives this cell the FFT boxes"):
         run_band_projections(wedge.system, wedge.pseudos, ground, path, spin_axis="z",
                              calculation=wedge)
+    # A q that only the identity keeps: the spin space group is not in use, the
+    # path is built as it always was, on the crystal's box, and nothing refuses.
+    from defuqumat.workflows.nscf import spiral_path_calculation
+
+    with pytest.warns(RuntimeWarning, match="odd along x, y"):  # one q, no scan
+        generic = _calculation_from(_zigzag_text(ecutwfc="15.0").replace(
+            "spiral_q(1) = 0.0, spiral_q(2) = 0.0", "spiral_q(1) = 0.13, spiral_q(2) = 0.07"))
+    assert not generic.use_symmetry and tuple(generic.basis.dense.grid) == (30, 30, 30)
+    assert spiral_path_calculation(generic, generic.system, generic.pseudos, path,
+                                   "default", density) is None
+    assert spiral_path_calculation(None, generic.system, generic.pseudos, path,
+                                   "default", density) is None
 
 
 def test_the_band_projections_of_a_symmetric_magnet_are_its_states_projections(
