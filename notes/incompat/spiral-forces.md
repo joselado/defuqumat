@@ -253,7 +253,7 @@ findings.
 
 **1. `Calculator.with_positions(p).get_forces()` on a spiral raised**
 (`ValueError: a spin spiral builds its own plane-wave basis on the shifted
-k-points; pass basis = None`, `spiral-forces-verify/relax.log`): `_frozen_basis`
+k-points; pass basis = None`, `spiral-forces-verify/relax.log` and the traceback in `relax-with-positions-error.log`, which is the old code's answer to the fast test below): `_frozen_basis`
 handed the derived calculator the parent's basis, and the spiral's constructor
 refuses any. It now returns `None` for a spiral, so the child builds its own.
 What it builds is the parent's set, measured with no SCF (`withpos.py`,
@@ -318,7 +318,7 @@ fully-relativistic row is the iron precedent (`spiral-forces-verify/fe-us-atomic
 `VERIFY_SOLVE = 1e-13` (`rel-u-force-solve1e-13.log`), so the gap was the
 eigensolver; the implementer's fully-relativistic row without U read 5.4e-8 at
 the 1e-10 solve. The PBE `'kubler'` SCF did not converge at `mixing_beta = 0.1`
-(the kink of `|m|` at the nodes, the guide's own account of `'kubler'`); the
+(inferred, not measured: the kink of `|m|` at the nodes, the guide's own account of `'kubler'`); the
 identity is at one input and does not need it, as for the implementer's
 unconverged PBE rows.
 
@@ -385,8 +385,8 @@ tests of `test_stress_machinery.py`, `test_spinor_refusals.py` and
 beside it does, on the one-oxygen ultrasoft spiral in memory mode moved to the
 cell scaled by 1.02 (both cutoffs scaled): none in the moved table's `charge()`
 and `integrals()`, some in the strain derivative's table at the moved cell, the
-two equal to 1e-13 (charge) and 1e-12 (integrals) relative, and the moved
-table's charge equal to a fresh calculation's at the scaled cell to 1e-10
+two equal within the bounds 1e-13 (charge) and 1e-12 (integrals) relative, and the moved
+table's charge equal to a fresh calculation's at the scaled cell within 1e-10
 relative, compared by box index. Both mutations fail it at its first assertion
 (18 executions in the moved table's `charge()` and `integrals()`); the second,
 that the strain derivative stays scanned, was not mutated on its own.
