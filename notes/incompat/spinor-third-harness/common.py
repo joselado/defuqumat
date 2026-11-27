@@ -94,7 +94,9 @@ def as_spinor(result_one, result_spinor, rotation=None):
     two regimes share one ground state to the last bit, and a difference
     between their responses is the response's, not the SCF's trajectory.
     ``rotation = (a, b)`` turns every spinor by the SU(2) matrix
-    ``[[a, b], [-b*, a*]]``, so that no state is pure up or pure down.
+    ``[[a, b], [-b*, a*]]``, so that no state is pure up or pure down;
+    ``rotation = "random"`` turns each Kramers pair at each k-point by its own
+    random U(2), which no single spin frame undoes.
 
     ``result_spinor`` is any result of the spinor calculation; it gives the
     dataclass and the fields that are not states.
@@ -104,12 +106,23 @@ def as_spinor(result_one, result_spinor, rotation=None):
         psi = psi[None]
     _, nk, nbnd, npwx = psi.shape
     spinors = np.zeros((1, nk, 2 * nbnd, 2 * npwx), dtype=psi.dtype)
-    a, b = (1.0, 0.0) if rotation is None else rotation
-    # (psi, 0) -> (a psi, -b* psi); (0, psi) -> (b psi, a* psi)
-    spinors[0, :, 0::2, :npwx] = a * psi[0]
-    spinors[0, :, 0::2, npwx:] = -np.conj(b) * psi[0]
-    spinors[0, :, 1::2, :npwx] = b * psi[0]
-    spinors[0, :, 1::2, npwx:] = np.conj(a) * psi[0]
+    if isinstance(rotation, str) and rotation == "random":
+        # One random U(2) per Kramers pair and k-point (rule D4: a band of a
+        # degenerate pair is defined up to this), fixed seed.
+        rng = np.random.default_rng(20261127)
+        raw = (rng.normal(size=(nk, nbnd, 2, 2))
+               + 1j * rng.normal(size=(nk, nbnd, 2, 2)))
+        turn, _ = np.linalg.qr(raw)
+    else:
+        a, b = (1.0, 0.0) if rotation is None else rotation
+        # (psi, 0) -> (a psi, -b* psi); (0, psi) -> (b psi, a* psi)
+        turn = np.broadcast_to(
+            np.array([[a, b], [-np.conj(b), np.conj(a)]]), (nk, nbnd, 2, 2))
+    # Band ``j`` of the pair is ``(turn[0, j] psi, turn[1, j] psi)``.
+    spinors[0, :, 0::2, :npwx] = turn[:, :, 0, 0, None] * psi[0]
+    spinors[0, :, 0::2, npwx:] = turn[:, :, 1, 0, None] * psi[0]
+    spinors[0, :, 1::2, :npwx] = turn[:, :, 0, 1, None] * psi[0]
+    spinors[0, :, 1::2, npwx:] = turn[:, :, 1, 1, None] * psi[0]
     eigenvalues = np.repeat(np.asarray(result_one.eigenvalues).reshape(nk, nbnd),
                             2, axis=-1)
     occupations = np.repeat(

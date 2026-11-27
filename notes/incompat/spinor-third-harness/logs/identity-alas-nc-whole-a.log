@@ -1,0 +1,23 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.63e-07
+[one/whole] piezo: max = 2.254952175923e-02 in 15 s
+[spinor-embedded/whole] piezo: max = 2.254952175783e-02 in 24 s
+    piezo spinor-embedded/whole against one/whole: 6.202e-11
+[spinor-turned/whole] piezo: max = 2.254952175783e-02 in 14 s
+    piezo spinor-turned/whole against one/whole: 6.202e-11
+[spinor-halved/whole] piezo: max = 1.338233226614e-02 in 12 s
+    CONTROL piezo spinor with halved occupations against one/whole: 4.065e-01
+[one/whole] piezoz: max = 2.254952175923e-02 in 13 s
+[spinor-embedded/whole] piezoz: max = 2.254952175783e-02 in 23 s
+    piezoz spinor-embedded/whole against one/whole: 6.202e-11
+[spinor-turned/whole] piezoz: max = 2.254952175783e-02 in 22 s
+    piezoz spinor-turned/whole against one/whole: 6.202e-11
+[spinor-halved/whole] piezoz: max = 1.338233226614e-02 in 18 s
+    CONTROL piezoz spinor with halved occupations against one/whole: 4.065e-01
+[one/whole] raman: max = 1.906515721258e+01 in 43 s
+[spinor-embedded/whole] raman: max = 1.906515721393e+01 in 71 s
+    raman spinor-embedded/whole against one/whole: 7.044e-11
+[spinor-turned/whole] raman: max = 1.906515721393e+01 in 65 s
+    raman spinor-turned/whole against one/whole: 7.044e-11
+[spinor-halved/whole] raman: max = 1.079280726960e+01 in 57 s
+    CONTROL raman spinor with halved occupations against one/whole: 4.548e-01

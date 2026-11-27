@@ -148,6 +148,7 @@ from defuqumat.response.efield import (
 )
 from defuqumat.response.electrostriction import (
     refined_states,
+    require_a_measured_spinor_third_derivative,
     require_converged_responses,
 )
 from defuqumat.response.sternheimer import require_a_sternheimer_regime
@@ -665,6 +666,10 @@ class _Regime:
     functional: object
     nspin: int
     noncolin: bool
+    #: ``System.nspin_mag``: 4 for a spinor that carries a magnetization, which
+    #: the tensor refuses (:func:`~defuqumat.response.electrostriction.
+    #: require_a_measured_spinor_third_derivative`), and 1 for one that does not.
+    nspin_mag: int
     spiral: bool
     gamma_only: bool
     two_fermi_energies: bool
@@ -690,6 +695,7 @@ class _Regime:
             functional=functional_of(system, pseudos),
             nspin=int(system.nspin),
             noncolin=noncolin,
+            nspin_mag=int(system.nspin_mag),
             spiral=bool(system.spiral),
             gamma_only=gamma_storage_is_consumable(system, pseudos),
             two_fermi_energies=system.two_fermi_energies,
@@ -749,10 +755,14 @@ def require_a_piezoelectric_tensor(calculation, drift=None,
             "which functional runs, are read off them"
         )
     require_a_symmetrisable_response(calculation)
-    # Bare, not ``metals=True``/``spin_polarized=True``: the *solve* runs for a
+    # Not ``metals=True``/``spin_polarized=True``: the *solve* runs for a
     # metal and for two spin channels, and this assembly on top of it has been
-    # run with neither.
-    require_a_sternheimer_regime(calculation)
+    # run with neither. ``noncollinear``: a spinor without a magnetization is
+    # measured (``PLAN.md`` P202), and the guard after this one names what is
+    # not.
+    require_a_sternheimer_regime(calculation, noncollinear=True)
+    require_a_measured_spinor_third_derivative(
+        calculation, "the piezoelectric tensor")
     require_a_differentiable_cell(calculation)
     require_a_measured_dataset(calculation, drift,
                                allow_a_coarse_mesh=allow_a_coarse_mesh)
@@ -791,6 +801,12 @@ def _frozen_energy_of(calculation, psi, eigenvalues, weights, density, becsum):
                 wavefunctions=states, weights=weights, eigenvalues=eigenvalues
             ),
             density=density_of, becsum=becsum_of,
+            # Asked for exactly when the run is a spinor, as
+            # :func:`~defuqumat.forces.energy.reject_spinors` requires of every
+            # consumer: the tangent is the field's first-order spinor state,
+            # which the dielectric response measures (P83, P98), and the
+            # builders are the Born charges' spinor ones (``PLAN.md`` P202).
+            spinors=bool(calculation.noncolin),
         )
 
     return energy
@@ -838,6 +854,7 @@ def _shifted_frozen_energy_of(calculation, psi, eigenvalues, weights, density,
                 density_of(inner, inner_states, occupations, parts) + shift
             ),
             becsum=shifted_becsum, multipliers=multipliers,
+            spinors=bool(calculation.noncolin),
         )
 
     return energy, density_of, becsum_of
