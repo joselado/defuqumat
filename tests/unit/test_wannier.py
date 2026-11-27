@@ -339,11 +339,9 @@ def test_fewer_bands_than_functions_is_refused():
                     projections=["Si:sp3"])
 
 
-@pytest.mark.slow
 def test_a_spinor_run_without_the_coupling_is_the_scalar_run_twice(tmp_path):
-    """Slow (two fixed-density solves and their compilation, about 35 s; it passed once in the
-    fast run of 2026-11-27 before being marked). The identity of
-    ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
+    """About 11 s here (the file took 53.7 s with it and 42.6 s without, 2026-11-27). The
+    identity of ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
     bond-centred s orbitals, scalar against ``noncolin`` without ``lspinorb``, one density.
 
     Each spinor function is a scalar one times up or down: the same spread, the scalar
