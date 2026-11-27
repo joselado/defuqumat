@@ -45,7 +45,7 @@ ROUTES = {"whole": {"memory_mode": "speed"},
           "walk": {"memory_mode": "memory", "k_batch": 1}}
 
 
-def inputs(case, kmesh=None, swap=None, **overrides):
+def inputs(case, kmesh=None, swap=None, wedge=False, **overrides):
     """``(system, pseudos)`` of a committed case with keywords overridden.
 
     ``kmesh`` replaces the automatic grid by an unshifted ``n n n``; ``swap``
@@ -61,7 +61,9 @@ def inputs(case, kmesh=None, swap=None, **overrides):
     with tempfile.NamedTemporaryFile("w", suffix=".in", delete=False) as handle:
         handle.write(text)
     parsed = read_pw_input(handle.name)
-    parsed.namelists["system"].update({"nosym": True, "noinv": True})
+    # ``wedge``: the crystal's group on, so the k-set is its irreducible wedge.
+    parsed.namelists["system"].update(
+        {"nosym": not wedge, "noinv": not wedge})
     parsed.namelists["system"].update(overrides)
     system = build_system(parsed)
     pseudos = tuple(read_upf(PSEUDO / s.pseudo_file)

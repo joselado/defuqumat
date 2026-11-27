@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.63e-07
+[one/whole] esel: max = 1.024246545485e+03 in 64 s
+[spinor-embedded/whole] esel: max = 1.024246545482e+03 in 78 s
+    esel spinor-embedded/whole against one/whole: 3.830e-10
+[spinor-turned/whole] esel: max = 1.024246545482e+03 in 53 s
+    esel spinor-turned/whole against one/whole: 3.830e-10
+[spinor-halved/whole] esel: max = 2.040235929119e+03 in 44 s
+    CONTROL esel spinor with halved occupations against one/whole: 2.926e+00
+[one/whole] piezo: max = 2.254952175923e-02 in 14 s

@@ -4,7 +4,8 @@ One arm per call, each saved to ``<out>/<cell>-<arm>.npz``, so an arm fits one
 slot and the comparison is a separate call. ``<cell>`` is ``se``
 (``se-trigonal-soc.in``, norm-conserving, ``lspinorb``) or ``alas``
 (``alas-epsilon-us-soc.in``'s fully relativistic ultrasoft pair on an unshifted
-``2 2 2`` with ``nosym``, at ``ecutwfc = 16``, ``ecutrho = 96``).
+``2 2 2`` with ``nosym``, at ``ecutwfc = 20``, ``ecutrho = 160``); ``sewedge``
+and ``alaswedge`` are the same cells with the point group on.
 
     soc.py <cell> ground             the unmoved cell: SCF, eps, and the refined
                                      states, the field's b and the density saved
@@ -18,6 +19,17 @@ slot and the comparison is a separate call. ``<cell>`` is ``se``
                                      strain_tangent(a, b), same sphere.
     soc.py <cell> disp atom cart h   eps at the atom displaced by +h and -h (bohr).
     soc.py <cell> compare            every difference against its analytic number.
+
+``S3_MUTATE`` breaks one spinor term for the ``base`` arm, as a control, and
+tags the output ``-mut-<name>``:
+
+    becsum     the ``becsum`` inside the second-order energy built at
+               ``soc_scale = 0`` (``fcoef`` dropped: the j-averaged occupations),
+               which the identity without spin-orbit coupling cannot see;
+    sandwich   ``piezo.constraint_strain_term`` with ``1 x qq`` for ``qq_so``
+               (I3's mutation in the strain coordinate). The walked
+               differentiated route has its own copy of the sandwich
+               (``born.constraint_sandwich_at``), so it does not move.
 
 Environment: ``S3_OUT`` (output directory), ``S3_QUANTITIES`` (a comma list out
 of raman, es, piezo, piezoz, piezos, born; default all that the cell runs),
@@ -47,8 +59,75 @@ warnings.simplefilter("ignore")
 
 CELLS = {
     "se": dict(case="se-trigonal-soc"),
-    "alas": dict(case="alas-epsilon-us-soc", kmesh=2, ecutwfc=16.0, ecutrho=96.0),
+    # The same cell with its point group on: the symmetry-reduced k-set, whose
+    # tensors the rank-3 and rank-4 averages complete.
+    "sewedge": dict(case="se-trigonal-soc", wedge=True),
+    "alas": dict(case="alas-epsilon-us-soc", kmesh=2, ecutwfc=20.0, ecutrho=160.0),
+    "alaswedge": dict(case="alas-epsilon-us-soc", kmesh=2, ecutwfc=20.0,
+                      ecutrho=160.0, wedge=True),
 }
+
+
+MUTATE = os.environ.get("S3_MUTATE", "")
+
+
+def mutate():
+    if MUTATE == "becsum":
+        from defuqumat.pseudo.spinorbit import becsum_transform
+        from defuqumat.scf.density import spinor_becsum
+
+        strain_module = __import__("importlib").import_module(
+            "defuqumat.response.strain")
+
+        def averaged(moved, states, weights):
+            if not moved.is_ultrasoft:
+                return ()
+            blocks = spinor_becsum(
+                states[0], moved.projectors, weights[0], moved.species_channels,
+                moved.k_batch, spiral=moved.spiral)
+            return tuple(
+                None if block is None else becsum_transform(
+                    jnp.asarray(moved.spin_orbit[t].fcoef).astype(block.dtype),
+                    block, moved.nspin_mag, soc_scale=0.0)
+                for t, block in enumerate(blocks))
+
+        strain_module.mixed_becsum = averaged
+        es.mixed_becsum = averaged
+    elif MUTATE == "sandwich":
+        from defuqumat.batching import map_k
+        from defuqumat.eager import compiled_jvp
+
+        def scalar_sandwich(calculation, solver, weights, commutator):
+            occupied, nocc, batch = solver.psi, solver.nocc, calculation.k_batch
+
+            def sandwich(strain_):
+                moved = calculation.at_strain(strain_)
+                vkb = moved.projectors.vkb
+                npwx = vkb.shape[1]
+                qq = jnp.asarray(moved.projectors.qq).astype(vkb.dtype)
+
+                def one_k(ik):
+                    shape = occupied[0][ik].shape[:-1] + (2, npwx)
+                    left = jnp.einsum("gc,nag->nac", vkb[ik].conj(),
+                                      occupied[0][ik].reshape(shape))
+                    right = jnp.einsum("gc,nag->nac", vkb[ik].conj(),
+                                       commutator[0][ik].reshape(shape))
+                    return jnp.einsum("nai,ij,naj->n", left.conj(), qq, right)
+
+                values = map_k(one_k, jnp.arange(occupied.shape[1]), batch=batch)
+                return jnp.sum(weights[0][:, :nocc] * values)
+
+            out = np.zeros((3, 3), dtype=complex)
+            for a in range(3):
+                for b in range(a, 3):
+                    _, derivative = compiled_jvp(
+                        sandwich, (jnp.zeros((3, 3)),), (strain_tangent(a, b),))
+                    out[a, b] = out[b, a] = complex(derivative)
+            return out
+
+        pz.constraint_strain_term = scalar_sandwich
+    elif MUTATE:
+        raise SystemExit(f"unknown S3_MUTATE {MUTATE!r}")
 
 
 def system_of(cell, soc=True):
@@ -89,7 +168,9 @@ def ground(cell):
 def base(cell, soc=True):
     wanted = os.environ.get("S3_QUANTITIES", "raman,es,piezo,piezoz,piezos,born")
     tag = (f"{cell}-base" + ("" if soc else "-soc0")
+           + (f"-mut-{MUTATE}" if MUTATE else "")
            + "-" + wanted.replace(",", "+"))
+    mutate()
     system, pseudos = system_of(cell, soc)
     started = time.time()
     seed = OUT / f"{cell}-ground.npz"
@@ -213,10 +294,22 @@ def richardson(values):
 
 
 def compare(cell):
-    reference, control = {}, {}
+    reference, control, mutants = {}, {}, {}
     for path in sorted(OUT.glob(f"{cell}-base-*.npz")):
+        if "-mut-" in path.name:
+            name = path.name.split("-mut-")[1].split("-")[0]
+            mutants.setdefault(name, {}).update(dict(np.load(path)))
+            continue
         target = control if "-soc0-" in path.name else reference
         target.update(dict(np.load(path)))
+    for name, mutant in mutants.items():
+        for key in sorted(set(mutant) & set(reference)):
+            if key not in ("volume", "epsilon"):
+                print(f"MUTANT {name}: {key} moves by "
+                      f"{relative(mutant[key], reference[key]):.3e}")
+        if "piezo" in mutant and "piezoz" in mutant:
+            print(f"MUTANT {name}: piezo against piezoz "
+                  f"{relative(mutant['piezo'], mutant['piezoz']):.3e}")
     volume = float(np.load(OUT / f"{cell}-ground.npz")["volume"])
     groups = {}
     for path in sorted(OUT.glob(f"{cell}-strain-*.npz")) + sorted(
@@ -266,6 +359,13 @@ def compare(cell):
         off = total - np.einsum("a,ij->aij", trace, np.eye(3))
         print(f"born: Z* + (the stress route's electronic half), trace/3 {trace}, "
               f"largest departure from Z_valence * 1: {np.abs(off).max():.3e}")
+    wedge = {}
+    for path in sorted(OUT.glob(f"{cell}wedge-base-*.npz")):
+        wedge.update(dict(np.load(path)))
+    for name in sorted(set(wedge) & set(reference)):
+        if name != "volume":
+            print(f"{name}: the wedge against the closed grid "
+                  f"{relative(wedge[name], reference[name]):.3e}")
     if "epsilon" in reference and "epsilon" in control:
         print("epsilon: soc_scale=0 differs by "
               f"{relative(control['epsilon'], reference['epsilon']):.3e}")
