@@ -1,4 +1,4 @@
-# Residual (Newton-Krylov) solver x spinor DFT+U: the complex `ns` carried as pairs (draft, numbers pending)
+# Residual (Newton-Krylov) solver x spinor DFT+U: the complex `ns` carried as pairs; lifted for a norm-conserving spiral and an ultrasoft non-spiral run, the rest refused by name (2026-11-27)
 
 **The defect** (`notes/incompat/I72.md`, "Under a Hubbard U"). A spinor `ns` is complex, `(4, nslot,
 ldmx, ldmx)`, all four spin blocks stored (`new_ns_nc`'s layout, the two off-diagonal blocks each other's
@@ -40,8 +40,7 @@ hand-built check (2.3e-8, ns part 2.0e-9). **The 2.5e-8 is not a defect of the m
 loop's own level" either.** `run_scf` returns, at convergence, the *output* of its last iteration
 (`rho = rho_out`, `ns_state = ns_out`, `driver.py` after `if converged:`), so `x* = F(x_in)` and
 `F(x*) - x*` is the loop's *next* residual, about `dF` times the last one. The charge part carries the
-amplification (2.26e-8 against a last total of 8.9e-10), which is the long-wavelength charge response of
-this metallic chain. The identity that tests the map is therefore not a bound but an equality: one
+amplification (2.26e-8 against a last total of 8.9e-10; why the charge, not analysed). The identity that tests the map is therefore not a bound but an equality: one
 iteration of the mixing loop itself from `x*` (`starting_density`, `starting_ns` the saved state,
 `diago_thr_init = 1e-13`, `diago_full_acc = True`, `max_iterations = 1`) computes the same number with the
 loop's own code, from the complex `ns` as the loop holds it. It reads **2.5138374e-8** against the
@@ -176,3 +175,27 @@ packing fix does not reach, so each keeps a refusal of its own. No differentiate
 `np.asarray` (`pack` is host-side as before; `unpack` and `flatten`, which `F` calls, are `jnp`); no dtype
 is hardcoded (`np.result_type(ns.dtype, np.complex64)` is a promotion floor that keeps float32 at
 complex64, and `lax.complex` takes the precision of `x`); no k loop is touched.
+
+**Tests.** `tests/unit/test_residual_spinor_u.py`, fast: the packing round trip (a complex spinor-shaped
+`ns` with `tau` after it: `pack`, `unpack` and `flatten` agree bit for bit, the packed block is
+`driver._pack_ns`'s vector, a real `ns` is promoted, and the control, `ns_complex = False`, gives back the
+real part with a `ComplexWarning`); `make_residual` sets the pairs from `starting_ns` on the nickel spiral
+(size `4 grid + 2 x 100`) and keeps a collinear `ns` real (`fe-fsm.in` with U); and one test per refusal
+listed above. Slow, written and not run (the session's rule):
+`test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u[nickel-spiral|iron-pair]` (the equality with
+the loop's own iteration at `rel = 1e-3`, measured 1.6e-5 and 3.8e-5, and the control above `1e3` times
+it, measured 1e4 and 3e6) and
+`test_newton_krylov_finds_the_mixer_s_state_with_a_spinor_u[nickel-spiral-from-the-loop|iron-pair-from-atoms]`
+(Newton converged, one loop iteration after the hand-off, the energy at `TOTAL_ENERGY_RY`, `ns_ddot(d ns)`
+below 100 `conv_thr` as I72 bounds its dr2, the moment within 1e-3; measured above). The fast tests
+changed in `test_residual_fields.py` (the noncollinear U without a field builds a residual, with the
+`atomic` penalty it refuses) and `test_residual_spiral.py` (the ultrasoft spiral with a U refuses). The
+fast runs and their counts are at the end of this record.
+
+**Not verified here.** The second solution of the spiral converged beyond 1e-9 (the optional Triton task
+`residual-spinor-u-harness/triton.sbatch` does it: Newton from the atoms with its state kept, then the
+loop continued from it to 1e-11); whether `pw.x` finds either solution; a norm-conserving non-spiral cell,
+an ultrasoft spiral, PAW, spin-orbit coupling switched on, pools and `jvp = 'autodiff'` with a spinor U
+(all refused); the loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state
+(above). Timings are single samples with the first call included, on a workstation shared with other
+agents' runs, so no timing claim is made.
