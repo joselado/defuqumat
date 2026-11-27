@@ -51,6 +51,8 @@ def cell_text(cell: str) -> str:
             text = text.replace("lspinorb = .true.", "lspinorb = .false.")
         elif p == "x":
             text = text.replace("angle1(1) = 0.0", "angle1(1) = 90.0, angle2(1) = 0.0")
+        elif p == "tight":
+            text = re.sub(r"conv_thr = [0-9.eEdD+-]+", "conv_thr = 1.0d-13", text)
         elif p == "nosym":
             text = text.replace("degauss = 0.02,", "degauss = 0.02, nosym = .true., noinv = .true.,")
             text = text.replace(" 6 6 6 0 0 0", " 4 4 4 0 0 0")
