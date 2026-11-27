@@ -1,0 +1,8 @@
+phonons of scalar bismuthene, the I3 control
+ &inputph
+  tr2_ph = 1.0d-14,
+  prefix = 'bis', outdir = './tmp',
+  fildyn = 'bis.dynG',
+  amass(1) = 208.98,
+ /
+0.0 0.0 0.0

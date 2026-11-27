@@ -1,0 +1,8 @@
+phonons of spin-orbit bismuthene at a tight stop, the I3 check
+ &inputph
+  tr2_ph = 1.0d-18,
+  prefix = 'c0', outdir = './tmp-c0',
+  fildyn = 'bisoc18.dynG',
+  amass(1) = 208.98,
+ /
+0.0 0.0 0.0

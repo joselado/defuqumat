@@ -9982,3 +9982,37 @@ iteration count by a little, and a cheaper detector, for instance a warning when
 
 **How to know it worked:** the 12/96 Ry cell above converges to -259.4077 Ry (PBE) and
 -258.8172 Ry (PZ) at the default `nbnd`, and a fast test pins the first of them.
+
+## 2. On a PBE slab the out-of-plane block of the `Gamma` phonon misses the finite difference, and `ph.x`, by several 1e-3 Ry/bohr^2, in the scalar route as in the spinor one **[open 2026-11-27, measured on one cell, Part XXVIII item 2 made concrete]**
+
+**What was measured.** Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` (ultrasoft,
+PBE, core charge, 20 bohr of cell along z, 20/160 Ry, 4x4x1, fixed occupations), with its
+fully-relativistic file and with the scalar `Bi.pbe-dn-rrkjus_psl.1.0.0.UPF`. The full tables
+are in `notes/incompat/I3.md`, sections of 2026-11-27, and the runs in
+`notes/incompat/I3-debug/`. Force constants in Ry/bohr^2, this code's loop at `tr2` 1e-20
+(converged: it moves by 1e-6 from 1e-18), `ph.x` at `tr2_ph` 1e-18:
+
+| | D(0z,0z) here | D(0z,0z) `ph.x` | energy curvature, h = 0.01 and 0.005 | D(0z,1z) here | D(0z,1z) `ph.x` |
+|---|---|---|---|---|---|
+| spin-orbit | 0.039731 | 0.033493 | 0.044537, 0.044594 | -0.036510 | -0.037474 |
+| scalar | 0.098593 | 0.091203 | 0.094131, 0.096669 | -0.083282 | -0.084857 |
+
+`pw.x` gives this code's displaced energies to 1e-8 Ry and its forces to 0.2 per cent, so the
+finite difference is not this code's alone. In plane the spin-orbit DFPT meets the force
+difference to 1e-4 Ry/bohr^2. In frequencies this code sits above `ph.x` by 2.4 (spin-orbit) and
+1.7 (scalar) cm^-1 in B_1g and by 0.65 and 0.73 cm^-1 in E_2g.
+
+**What is not known.** Which of the three is right in the out-of-plane block, and why two
+DFPT codes and a finite difference that agree on the energy disagree there. The scalar energy
+curvature itself moves by 2.7 per cent between the two steps. The gap is on-site in the
+spin-orbit arm and equal in the acoustic and optical channels, which is the shape of an
+atom-against-grid term; in the scalar arm the inter-atomic constant is off too.
+
+**What to do.** `notes/incompat/I3-debug/triton2.sbatch` is prepared and not submitted: the
+sheet moved to crystal z = 1/2 (halfway between two of the 81 dense planes, the grid term's
+phase flipped), `ecutrho` 320, and the scalar file run as a spinor on this cell. Then the same
+comparison on an LDA dataset with vacuum and without a core charge, to separate the gradient
+correction from the core charge.
+
+**How to know it worked:** the out-of-plane D(0z,0z) of this code meets the energy curvature
+to the in-plane block's 1e-4, or the term that separates them is named and measured.
