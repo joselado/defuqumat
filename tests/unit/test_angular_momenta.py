@@ -92,7 +92,10 @@ def test_an_l_beyond_the_table_is_refused():
 def silicon(pseudo_dir):
     text = _SILICON.format(extra=", nosym = .true.")
     calculator = Calculator.from_text(text, pseudo_dir, announce=False)
-    return calculator, calculator.get_scf()
+    # The pure atomic start keeps every state real, so <L> is zero exactly;
+    # the default atomic+random start reaches it only to the SCF's stop
+    # (1.0e-7 on this cell, Triton gate 21911086), which is not what is tested.
+    return calculator, calculator.get_scf(startingwfc="atomic")
 
 
 def test_the_orbital_moment_is_quenched_without_spin_orbit(silicon):

@@ -260,8 +260,11 @@ def test_unfolding_a_pristine_supercell_is_the_primitive_block():
     from defuqumat.workflows.nscf import fixed_density_hamiltonians
 
     primitive, _, _ = _silicon()
+    # The pure atomic start keeps the supercell's states periodic in the
+    # primitive cell; the default atomic+random start couples the subset to the
+    # rest at the SCF's stop (7.4e-7, Triton gate 21911086).
     supercell = Calculator.from_keywords(pseudo_dir=PSEUDO, announce=False, conv_thr=1e-10,
-                                         **SILICON8)
+                                         startingwfc="atomic", **SILICON8)
     scf = supercell.get_scf()
     prim_at = np.asarray(primitive.system.cell.at)
     kp = np.array([[0.5, 0.0, 0.5], [0.1, 0.2, 0.3]])

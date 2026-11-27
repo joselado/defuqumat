@@ -55,8 +55,11 @@ def _silicon(noncolin: bool = False):
     keywords = dict(SILICON)
     if noncolin:
         keywords["qe"] = {"system": {"noncolin": True}}
+    # The pure atomic start: the spinor-against-scalar identity and the pristine
+    # supercell hold exactly from it, and to the SCF's stop only from the
+    # default atomic+random start (5e-6 and 7e-7, Triton gate 21911086).
     calc = Calculator.from_keywords(pseudo_dir=pseudo, announce=False, conv_thr=1e-10,
-                                    **keywords)
+                                    startingwfc="atomic", **keywords)
     result = calc.get_scf()
     hamiltonians = fixed_density_hamiltonians(calc.calculation, result.density)
     return calc, result, hamiltonians
