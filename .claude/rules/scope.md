@@ -130,8 +130,10 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   Born charges, phonons at `Gamma`, and the strain response on top. **The perturbations are
   gradients of code that already exists** rather than expressions derived a second time —
   `dv_of_drho` is one `jvp` of `v_of_rho`, `dvqpsi_us` one `jvp` through `at_positions`,
-  `int3` one `jvp` of `newd`, `PAW_dpotential` one `jvp` of `onecenter`. Still refused:
-  noncollinear magnetism, DFT+U, spin spirals, a potential-only meta-GGA, **a ground
+  `int3` one `jvp` of `newd`, `PAW_dpotential` one `jvp` of `onecenter`. A spinor
+  without a magnetization runs the dielectric response, the Born charges, the strain
+  response and, since P192 (I3), the `Gamma` dynamical matrix on the whole-k route. Still
+  refused: noncollinear magnetism (a magnetized spinor), DFT+U, spin spirals, a potential-only meta-GGA, **a ground
   state converged under a magnetic field or a constrained moment** (the stack rebuilds
   its potential from the *input* field, which `reducebf` and the fixed-spin-moment
   scheme both make wrong), and — for

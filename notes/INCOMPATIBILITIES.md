@@ -32,6 +32,7 @@ Energies and eigenvalues first, then derivatives.
 - Check: derivative: Gamma frequencies in `tests/data/qe/reference.out.ph-alas-epsilon-us-soc` (8 `freq` lines, 376.714126 cm^-1 triplet) and `reference.out.ph-bismuthene-epsilon-us-soc`; beside it T2, silicon as `noncolin` without SOC equals `nspin = 1`.
 - QE/Elk: QE y (`dfpt_kernels.f90:212`, `nsolv = 1` without `domag`).
 - Partial, 2026-10-16 (P154): written and measured, refusal kept; the discrepancy is in `notes/incompat/I3.md`.
+- Done for the nonmagnetic spinor, 2026-11-27 (P192, branch `nc-compat`): the bismuthene gap is the slab's dense grid, shared by the scalar route and `ph.x` (converged in `tr2` to 1e-20, moves with a half-plane shift of the sheet, 7e-4 at `ecutrho` 320); the spin-orbit shift agrees with `ph.x` to 0.09 (E_2g) and 0.71 cm^-1 (B_1g) on one grid; the `qq_so` mutation moves E_2g by 56 cm^-1 at the committed cutoff (Triton 21900597). `_require_no_spinor` now refuses only `nspin_mag = 4` (I79), and memory mode takes the whole-k route for the nonmagnetic spinor; the walked route keeps its refusal. Gaps found on the way are `OPEN.md` Part XXXIII.
 
 ### I5. Linear response with DFT+U at Gamma (dynamical matrix, dielectric tensor, Born charges)
 
