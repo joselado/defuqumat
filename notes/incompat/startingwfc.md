@@ -191,7 +191,8 @@ The fast tests of the files a change of start could move, run under `py1.sh` wit
 signature and documentation files `test_facade_documentation`, `test_empty_band_threshold`,
 `test_degeneracy_tolerance`, `test_mixing` and the fast parts of `regression/test_relax`,
 `test_vc_relax` and `test_spiral_relaxation`, which import the three drivers with their new
-parameter (64 passed, beside the first bitwise version of the chunk test above). No failure
+parameter (64 passed, beside the first bitwise version of the chunk test above). The final
+`test_startingwfc.py` alone: 9 passed, 2 deselected, in 18.7 s, the slowest test 4.2 s. No failure
 and no skip in a committed file, so no committed fast test needed a change: every
 arm-against-arm equality draws the same factor in both arms, and no fast iteration count or bound
 moved. `tools/check_guide.py` passes.
