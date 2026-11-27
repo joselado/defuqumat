@@ -1,0 +1,12 @@
+{"num_wann": 18,
+ "projections": ["Pt:s;p;d"],
+ "num_bands": 24,
+ "exclude_bands": [25, 26, 27, 28, 29, 30],
+ "dis_win": [null, 60.0],
+ "dis_froz": [null, 19.0],
+ "divisions": [4, 4, 4],
+ "engine_options": {"num_iter": 400, "conv_tol": 1e-10, "conv_window": 3, "dis_num_iter": 400, "dis_conv_tol": 1e-10},
+ "write_w90": "ours",
+ "atoms": [["Pt", [0.0, 0.0, 0.0]]],
+ "w90_extra": {"dis_win_max": 60.0, "dis_froz_max": 19.0, "dis_num_iter": 400, "dis_conv_tol": "1.0e-10", "num_iter": 400, "conv_tol": "1.0e-10", "conv_window": 3}
+}

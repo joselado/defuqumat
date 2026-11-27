@@ -166,6 +166,10 @@ def bonds_from_wannier(w, cutoff: float = 0.0) -> Bonds:
     if getattr(w, "spin", None) is not None:
         raise NotImplementedError("Landau levels of one spin channel of an nspin = 2 run "
                                   "are refused: no orbital-field route carries spin")
+    if getattr(w, "spinors", False):
+        raise NotImplementedError("Landau levels of spinor Wannier functions are refused: "
+                                  "no orbital-field route carries spin, and the Peierls "
+                                  "phases on spinor hoppings were not measured")
     return Bonds.from_blocks(w.rvectors, w.hoppings, w.centres, w.lattice,
                              degeneracy=w.degeneracy, ws_shifts=w.ws_shifts, cutoff=cutoff)
 

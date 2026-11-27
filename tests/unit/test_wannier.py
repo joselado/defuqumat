@@ -63,6 +63,15 @@ def test_the_kpoint_order_is_wannier90s():
     assert np.allclose(uniform_mesh((4, 4, 4)), kpt, atol=1e-12)
 
 
+def test_no_iteration_gives_wannier90s_initial_state():
+    """``num_iter = 0`` is Wannier90's projected functions (``wann_main`` failed on it with an
+    unbound loop variable until 2026-11-27): diamond's "Initial State", 2.3538906553 A^2."""
+    r = _engine_on_reference(DATA / "diamond", "diamond", 4, 4, EngineOptions(num_iter=0))
+    assert r.iterations == 0
+    assert abs(r.terms.om_tot - 2.3538906553) < 1.0e-7
+    assert np.max(np.abs(r.spreads - 0.58847266)) < 2.0e-8
+
+
 def test_the_engine_on_pw2wannier90s_matrices_is_wannier90s_isolated():
     """Diamond, four bond-centred s orbitals: the four valence bands, no window."""
     r = _engine_on_reference(DATA / "diamond", "diamond", 4, 4,
@@ -228,13 +237,86 @@ K_POINTS {{automatic}}
 """
 
 
-def test_a_spinor_calculation_is_refused():
+def test_a_spin_spiral_is_refused():
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import run_wannier
+
+    calc = Calculator.from_text(_si_text(
+        ", noncolin=.true., nosym=.true., starting_magnetization(1)=0.5, angle1(1)=90.0, "
+        "spiral_q(1)=0.0, spiral_q(2)=0.0, spiral_q(3)=0.25"), pseudo_dir=PSEUDO)
+    assert calc.system.spiral
+    with pytest.raises(NotImplementedError, match="spin spiral"):
+        run_wannier(calc.system, calc.pseudos, None, num_wann=16, projections=["Si:sp3"])
+
+
+def test_the_site_symmetry_of_a_spinor_run_falls_back_by_name():
+    """A nonmagnetic spinor run has an ordinary group, so without the spinor reason the
+    default ``symmetry=None`` took the symmetric route and stopped in ``dmatrix.py`` with an
+    error its fallback does not catch."""
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import _symmetry_obstacle
+
+    calc = Calculator.from_text(_si_text(", noncolin=.true."), pseudo_dir=PSEUDO)
+    assert not calc.system.symmetry_group(nosym=calc.system.nosym).magnetic
+    assert "double group" in _symmetry_obstacle(calc.system, ["Si:sp3"], False, None, None)
+    scalar = Calculator.from_text(_si_text(""), pseudo_dir=PSEUDO)
+    assert _symmetry_obstacle(scalar.system, ["Si:sp3"], False, None, None) is None
+
+
+@pytest.mark.parametrize("projections", ["auto", "scdm"])
+def test_automatic_projections_of_spinors_are_refused(projections):
     from defuqumat import Calculator
     from defuqumat.workflows.wannier import run_wannier
 
     calc = Calculator.from_text(_si_text(", noncolin=.true."), pseudo_dir=PSEUDO)
-    with pytest.raises(NotImplementedError, match="spinor"):
-        run_wannier(calc.system, calc.pseudos, None, num_wann=8, projections=["Si:sp3"])
+    with pytest.raises(NotImplementedError, match="on spinor states"):
+        run_wannier(calc.system, calc.pseudos, None, projections=projections)
+
+
+def test_a_spin_axis_other_than_z_is_refused_before_the_solve():
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import run_wannier
+
+    calc = Calculator.from_text(_si_text(", noncolin=.true."), pseudo_dir=PSEUDO)
+    with pytest.raises(NotImplementedError, match="quantisation axis"):
+        run_wannier(calc.system, calc.pseudos, None, num_wann=8,
+                    projections=["Si:sp3(u)[1,0,0]"])
+    # The guard fires: a scalar run reading a spin bracket is an error of its own.
+    scalar = Calculator.from_text(_si_text(""), pseudo_dir=PSEUDO)
+    with pytest.raises(ValueError, match="spinors=False"):
+        run_wannier(scalar.system, scalar.pseudos, None, num_wann=8,
+                    projections=["Si:sp3(u)"])
+
+
+def test_spinor_projections_are_wannier90s_order_and_pw2wannier90s_components():
+    """``spinors = .true.``: site, then (l, mr), then spin up before down (``param_get_projections``);
+    ``[0,0,-1]`` puts spin up in the lower component (``spin_z_neg``, ``ipol = (3 + s)/2``)."""
+    from defuqumat.wannier.matrices import check_spin_axes, spinor_component
+    from defuqumat.wannier.projections import parse_projections
+
+    atoms = np.array([[0.0, 0.0, 0.0], [0.25, 0.25, 0.25]]).T
+    recip = np.eye(3)
+    p = parse_projections(["Si:s;pz"], ["Si", "Si"], atoms, recip, spinors=True)
+    assert [(q.l, q.m, q.spin) for q in p[:4]] == [(0, 1, 1), (0, 1, -1), (1, 1, 1), (1, 1, -1)]
+    assert np.allclose(p[4].site_frac, 0.25)
+    assert [spinor_component(q) for q in p[:2]] == [0, 1]
+    down = parse_projections(["Si:s[0,0,-1]"], ["Si", "Si"], atoms, recip, spinors=True)
+    assert [spinor_component(q) for q in down[:2]] == [1, 0]
+    check_spin_axes(down)  # -z is admitted
+    one = parse_projections(["Si:s(d)"], ["Si", "Si"], atoms, recip, spinors=True)
+    assert [q.spin for q in one] == [-1, -1]
+    with pytest.raises(NotImplementedError, match="quantisation axis"):
+        check_spin_axes(parse_projections(["Si:s[0,1,1]"], ["Si", "Si"], atoms, recip,
+                                          spinors=True))
+
+
+def test_spinor_wannier_functions_have_no_peierls_route():
+    from types import SimpleNamespace
+
+    from defuqumat.magnetic.peierls import bonds_from_wannier
+
+    with pytest.raises(NotImplementedError, match="spinor Wannier functions"):
+        bonds_from_wannier(SimpleNamespace(spin=None, spinors=True))
 
 
 def test_a_collinear_magnet_needs_its_channel():
@@ -255,3 +337,43 @@ def test_fewer_bands_than_functions_is_refused():
     with pytest.raises(ValueError, match="fewer than num_wann"):
         run_wannier(calc.system, calc.pseudos, None, num_wann=8, num_bands=4,
                     projections=["Si:sp3"])
+
+
+def test_a_spinor_run_without_the_coupling_is_the_scalar_run_twice(tmp_path):
+    """11.4 s here (`--durations`, 2026-11-27). The
+    identity of ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
+    bond-centred s orbitals, scalar against ``noncolin`` without ``lspinorb``, one density.
+
+    Each spinor function is a scalar one times up or down: the same spread, the scalar
+    ``H(R)`` in each spin block and zero between them. Measured on 4x4x4 at a solve
+    threshold of 1e-13: spreads 6e-10 A^2, blocks 3.9e-9 eV, the spin-flip block 3.8e-10 eV
+    (``max |H|`` 1.24 eV). Blind to the u/d convention, which ``pw2wannier90.x`` checks
+    (the slow ``tests/regression/test_wannier_spinor.py``). The spinor run's default
+    ``symmetry=None`` warns and runs free, since the site symmetry has no double group.
+    """
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import run_wannier
+
+    text = _si_text("").replace("Si 0.00 0.00 0.00\nSi 0.25 0.25 0.25",
+                                "Si -0.125 -0.125 -0.125\nSi  0.125  0.125  0.125")
+    assert "0.125" in text
+    scalar = Calculator.from_text(text, pseudo_dir=PSEUDO)
+    density = scalar.get_scf().density
+    spinor = Calculator.from_text(text.replace("ecutwfc=12.0", "ecutwfc=12.0, noncolin=.true."),
+                                  pseudo_dir=PSEUDO)
+    assert spinor.system.npol == 2
+    options = dict(projections=DIAMOND_PROJECTIONS, divisions=(3, 3, 3), conv_thr=1e-12,
+                   engine_options=dict(num_iter=40))
+    w1 = run_wannier(scalar.system, scalar.pseudos, density, num_wann=4, symmetry=False,
+                     **options)
+    with pytest.warns(UserWarning, match="spinor"):
+        w2 = run_wannier(spinor.system, spinor.pseudos, density, num_wann=8, **options)
+    assert w2.spinors and not w1.spinors
+    assert w2.nsym == 1 and "double group" in w2.symmetry_fallback
+    for spin in (0, 1):
+        assert np.max(np.abs(w2.spreads[spin::2] - w1.spreads)) < 1e-7
+        assert np.max(np.abs(w2.hoppings[:, spin::2, spin::2] - w1.hoppings)) < 1e-6
+    assert np.max(np.abs(w2.hoppings[:, 0::2, 1::2])) < 1e-7
+    assert abs(w2.omega_total - 2 * w1.omega_total) < 1e-7
+    w2.write_w90(str(tmp_path / "si"), projections=DIAMOND_PROJECTIONS)
+    assert "spinors = .true." in (tmp_path / "si.win").read_text().split("\n")
