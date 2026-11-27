@@ -99,8 +99,10 @@ there the gradient correction of a noncollinear GGA is not unique. Our default
 is `noncollinear_gga = 'grad_m'`, and `pw.x` uses the Kubler form, which is
 `noncollinear_gga = 'kubler'` here. On fcc nickel with the moment along $z$, the
 bands of the two codes then agree to 1.8e-6 eV and the moment to 2e-7 $\mu_B$,
-while with `'grad_m'` the bands differ by 3.9e-4 eV. On hcp cobalt the
-difference is 1.4e-5 eV with `'kubler'` and 1.4e-2 eV with `'grad_m'`. So the
+while with `'grad_m'` the bands differ by 3.9e-4 eV. On hcp cobalt, at
+`conv_thr = 1e-10`, the difference is 1.7e-4 eV with `'kubler'` and 1.4e-2 eV
+with `'grad_m'`. On this cell the Kubler form does not converge below about
+1e-10 Ry, in `pw.x` as in our code, while `'grad_m'` converges. So the
 two forms are two functionals, and the difference between them is physics of
 the functional, not an error of either code. Let us now take the derivatives of
 the energy:

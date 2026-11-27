@@ -12,9 +12,10 @@ meets pw.x to 1.8e-6 eV at the k-points the two wedges share and the moment to
 
 The reference is pw.x 7.5 at ``conv_thr = 1e-13``, read from its XML at full
 precision (``reference.ni-soc-z-kubler.json``). The wedges of the two codes hold
-different members of some stars, folded by different G vectors, so the
-comparison is made at the points whose coordinates agree (19 of 30); a star
-member elsewhere has the same eigenvalues and would add nothing.
+different members of some stars, related by a point operation, so the
+comparison is made at the points whose coordinates agree (19 of 30); the other
+11, mapped onto this code's wedge, agree to 1.7e-6 eV as well and would add
+nothing.
 
 The ``'grad_m'`` arm is the control, in the slow set: it shows that the bound
 below would have failed for the other functional (3.9e-4 eV, 3.5e-5 mu_B).

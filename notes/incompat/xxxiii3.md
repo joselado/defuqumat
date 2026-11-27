@@ -11,9 +11,11 @@ All runs on D22-0161, one core each through `review/guide/slot.sh`, `pw.x` 7.5 s
 `notes/incompat/xxxiii3-harness/harness.py`; runs and logs `/l/ladovj1/review/xxxiii3/`. `pw.x`'s
 eigenvalues are read from its XML (full precision), so the comparison is not limited by the four printed
 decimals. Each code reduces the grid with its own magnetic group; 19 of the 30 nickel points carry the
-same coordinates in both wedges (the other 11 are the same stars folded by other G vectors, which an
-eigenvalue match by `|k|` cannot pair), all 6 of the cobalt points. Statistics are over the shared points
-and the lowest 22 bands.
+same coordinates in both wedges, all 6 of the cobalt points. The other 11 nickel points are other members
+of the same stars: none is a k+G copy, and each maps onto a point of this code's wedge under a cubic
+point operation (with k -> -k for most), where the eigenvalues agree to 1.7e-6 eV or better under
+`'kubler'` at 1e-13 (`xxxiii3-harness/fold.py`, on the saved states, no SCF). So all 30 points
+agree. Statistics are over the shared points and the lowest 22 bands.
 
 **fcc Ni**, `tests/data/wannier/ni-soc/ni.scf` (`Ni.rel-pbe-nc-dojo`, 45 Ry, mv 0.02, 6x6x6, the moment
 along z):
@@ -57,7 +59,7 @@ magnetic group is involved: the LDA arm, which has no gradient term, agrees as `
 estimated accuracy stalls between 7e-11 and 5e-10 Ry from iteration 14 on and stops at 100; this code
 stalls the same way and stops at 200, while `'grad_m'` reaches 1e-13 in 19 iterations. The committed
 `conv_thr = 1e-10` of `co-hcp-soc-z.in` sits on that floor, which is why `'kubler'` took 30 iterations
-there against `pw.x`'s 17 (each code meets 1e-10 when its own bounce happens to dip below it). The
+there against `pw.x`'s 17 (a reading, not measured: each code meets 1e-10 when its own bounce dips below it). The
 reported total of the unconverged run is 1.4e-5 Ry from `pw.x`'s unconverged one, a first-order
 quantity in an unconverged state (`OPEN.md` Part XXXIII item 4); its eigenvalues are 1.4e-5 eV apart. A
 floor at a non-differentiable point of `|m|`, where `m` changes sign or vanishes, would read this way;
