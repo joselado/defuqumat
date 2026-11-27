@@ -356,6 +356,55 @@ def test_a_derived_calculator_does_not_serve_its_parents_ground_state(silicon):
     assert silicon.scf_result is parent, "and the parent is left alone"
 
 
+def test_a_moved_spiral_has_the_forces_of_a_fresh_calculator(pseudo_dir):
+    """``with_positions`` on a spin spiral rebuilds its basis and gives a fresh run's forces.
+
+    A spiral builds its two spheres on ``k +- q/2`` itself and refuses a basis
+    handed to it, so the frozen basis ``with_positions`` passed made
+    ``with_positions(p).get_forces()`` raise (*"a spin spiral builds its own
+    plane-wave basis ... pass basis = None"*). The rebuilt sets are the
+    parent's, since an atom moves neither the cell, ``k``, ``q`` nor a cutoff
+    (measured on the ultrasoft oxygen chain with U, every set identical:
+    ``notes/incompat/spiral-forces-fix/withpos.py``). The two-hydrogen chain
+    with U = 4 eV, which keeps its transverse moment where the chain without
+    U does not, at lowered cutoffs, one atom moved: unseeded, the derived
+    calculator runs the fresh calculator's SCF and its forces agree to
+    round-off; seeded by a converged parent, they agree at the level of the
+    SCF stop (1.7e-6 at 25 Ry and ``conv_thr = 1e-10``). The forces are away
+    from zero, which a one-atom chain's are not.
+    """
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    text = (root / "tests" / "data" / "qe" / "h2-chain-spiral.in").read_text()
+    text = text.replace("ecutwfc = 25.0, ecutrho = 100.0,", "ecutwfc = 10.0, ecutrho = 40.0,").replace("nbnd = 8", "nbnd = 6")
+    assert "ecutwfc = 10.0" in text and "nbnd = 6" in text
+    text += "HUBBARD {atomic}\nU H-1s 4.0\n"
+    parent = Calculator.from_text(text, pseudo_dir, announce=False)
+    positions = np.asarray(parent.system.structure.positions).copy()
+    positions[1] += np.array([0.05, -0.03, 0.04])
+    start, end = text.index("ATOMIC_POSITIONS bohr"), text.index("K_POINTS")
+    fresh = Calculator.from_text(
+        text[:start] + "ATOMIC_POSITIONS bohr\n"
+        + "".join(f" H {float(x)!r} {float(y)!r} {float(z)!r}\n" for x, y, z in positions)
+        + text[end:],
+        pseudo_dir, announce=False)
+    expected = np.asarray(fresh.get_forces().forces)
+    assert np.abs(expected).max() > 1e-3
+    assert np.abs(np.asarray(fresh.get_scf().density)[1:3]).max() > 1e-2, "still a spiral"
+
+    unseeded = parent.with_positions(positions)
+    assert unseeded.calculation.spiral
+    np.testing.assert_allclose(np.asarray(unseeded.get_forces().forces), expected,
+                               rtol=0, atol=1e-10)
+
+    parent.get_scf()
+    seeded = parent.with_positions(positions)
+    assert seeded.starting_state is parent.scf_result
+    np.testing.assert_allclose(np.asarray(seeded.get_forces().forces), expected,
+                               rtol=0, atol=2e-5)
+
+
 def test_a_derived_calculator_shares_the_pseudos_and_the_options(pseudo_dir):
     calc = Calculator.from_text(SILICON, pseudo_dir, announce=False, nbnd=6)
     derived = calc.with_cell(np.asarray(calc.system.cell.at) * 1.01)

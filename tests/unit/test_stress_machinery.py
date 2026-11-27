@@ -253,23 +253,215 @@ def test_analytic_total_is_refused_by_name(pseudo_dir):
         compute_stress(calculation, state, method="analytic")
 
 
-def test_an_augmented_spiral_is_refused(pseudo_dir):
-    """The displaced table ``Q_ij(G - q)`` is not rebuilt at the strained ``G - q``.
+def _scaled_spiral(scale: float) -> str:
+    """``o-chain-spiral-us.in`` with ``alat`` times ``scale`` and both cutoffs over ``scale^2``.
 
-    A norm-conserving spiral strains (``q`` held in lattice coordinates, as
-    ``k`` is), and is checked against its supercell in
-    ``tests/regression/test_spiral_supercell.py``; the ultrasoft one is refused,
-    both at the gate and inside ``at_strain``.
+    The atoms are in crystal coordinates and ``spiral_q`` in lattice ones, so
+    this is the isotropic strain ``scale - 1`` of the cell, and every sphere --
+    the two wavefunction spheres, the resident one and the laboratory one
+    ``|G - q| < G_rho`` -- keeps the same Miller indices, since every ``|G|``
+    and ``G_cut`` scale alike.
     """
-    from defuqumat.stress.energy import require_a_differentiable_cell
+    text = (CASES / "o-chain-spiral-us.in").read_text()
+    for old, value in (("celldm(1) = 12.0", f"celldm(1) = {12.0 * scale!r}"),
+                       ("ecutwfc = 25.0", f"ecutwfc = {25.0 / scale ** 2!r}"),
+                       ("ecutrho = 200.0", f"ecutrho = {200.0 / scale ** 2!r}")):
+        assert old in text
+        text = text.replace(old, value)
+    return text
 
-    system = build_system(read_pw_input(CASES / "o-chain-spiral-us.in"))
+
+def test_an_augmented_spiral_strains_its_displaced_table(pseudo_dir):
+    """Under a strain the displaced table ``Q_ij(G - q)`` follows ``G - q``.
+
+    The transverse augmentation charge of an ultrasoft spiral is the transform
+    of ``Q_ij(G - q) e^{-i (G - q).tau}`` on the laboratory sphere, and a strain
+    moves both ``G`` and ``q`` (held in lattice coordinates). Three things,
+    with no SCF: at zero strain ``at_strain`` gives the constructor's charge;
+    at an isotropic strain of one per cent it gives the charge of a fresh
+    calculation built at the strained cell (:func:`_scaled_spiral`), which
+    shares no code with the strain path beyond the table's assembly; and the
+    unstrained table -- what ``copy.copy`` carried before the rebuild -- misses
+    that charge by four orders more than the identity allows. The force and the
+    stress on a two-atom chain against its supercell are in
+    ``notes/incompat/spiral-forces.md``.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    def calculation_of(text):
+        system = build_system(parse_pw_input(text))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                        for s in system.structure.species)
+        return Calculation(system, pseudos)
+
+    calculation = calculation_of(_scaled_spiral(1.0))
+    assert calculation.cross_augmentation is not None
+    nh = int(calculation.projectors.qq.shape[-1])
+    rng = np.random.default_rng(7)
+    pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+
+    def transverse(calc):
+        return np.asarray(calc.cross_augmentation.charge(becsum))
+
+    reference = transverse(calculation)
+    same = transverse(calculation.at_strain(jnp.zeros((3, 3))))
+    np.testing.assert_allclose(same, reference, rtol=0, atol=1e-12 * np.abs(reference).max())
+
+    eps = 0.01
+    fresh = calculation_of(_scaled_spiral(1.0 + eps))
+    assert fresh.basis.dense.grid == calculation.basis.dense.grid
+    # The same G-vectors, in an order that may differ where two have the same
+    # ``|G - q|`` to round-off: compared in the order of their box index.
+    mine = np.asarray(calculation.spiral_dense.fft_index)
+    theirs = np.asarray(fresh.spiral_dense.fft_index)
+    np.testing.assert_array_equal(np.sort(mine), np.sort(theirs))
+    expected = transverse(fresh)[np.argsort(theirs)]
+    strained = transverse(calculation.at_strain(eps * jnp.eye(3)))[np.argsort(mine)]
+    reference = reference[np.argsort(mine)]
+    scale = np.abs(expected).max()
+    assert np.abs(strained - expected).max() < 1e-10 * scale
+    # The table the strain used to carry unchanged, which a stress would have
+    # differentiated at zero in silence.
+    assert np.abs(reference - expected).max() > 1e-6 * scale
+
+
+def test_the_strained_displaced_table_has_the_derivative_of_its_values(pseudo_dir):
+    """A traced strain through ``at_strain`` gives the tangent of the concrete ones.
+
+    The stress is a reverse pass through :meth:`~defuqumat.scf.driver.Calculation.at_strain`
+    with the strain traced, which the test above never does: it calls the
+    method with a concrete strain. Here the transverse augmentation charge of
+    the ultrasoft spiral is pushed forward along a shear plus a stretch, in
+    memory mode, where the displaced table is the scanned one, and held against
+    a central difference of the same charge at two concrete strains. A traced
+    ``q`` that reached the host (``|shift|`` read for the knots, the defect the
+    ``shift_extent`` forwarding fixed) raises here, and a table that does not
+    follow the strain at all fails the scale check. It is a consistency check
+    of the tangent against the values, so a wrong but smooth shift (the
+    unstrained ``spiral_qcart``, or ``q @ bg.T``) passes it; the two
+    fresh-cell tests around it are what catch those. No SCF.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    system = build_system(parse_pw_input(_scaled_spiral(1.0)))
     pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
-    calculation = Calculation(system, pseudos)
-    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral"):
-        require_a_differentiable_cell(calculation)
-    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral"):
-        calculation.at_strain(jnp.zeros((3, 3)))
+    calculation = Calculation(system, pseudos, memory_mode="memory")
+    assert calculation.cross_augmentation is not None
+    nh = int(calculation.projectors.qq.shape[-1])
+    rng = np.random.default_rng(11)
+    pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    direction = jnp.asarray([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
+
+    def charge(t):
+        return calculation.at_strain(t * direction).cross_augmentation.charge(becsum)
+
+    _, tangent = jax.jvp(charge, (jnp.asarray(0.0),), (jnp.asarray(1.0),))
+    h = 1.0e-4
+    difference = (np.asarray(charge(jnp.asarray(h))) - np.asarray(charge(jnp.asarray(-h)))) / (2 * h)
+    scale = np.abs(difference).max()
+    assert scale > 1e-3
+    assert np.abs(np.asarray(tangent) - difference).max() < 1e-6 * scale
+
+
+def test_a_sheared_spiral_strains_its_displaced_table_as_a_fresh_cell(pseudo_dir):
+    """A shear, not only a stretch: the strained table is a fresh calculation's.
+
+    The isotropic test above cannot see the order of ``q @ bg``: on the
+    orthorhombic chain with ``q`` along ``b3`` the reciprocal cell stays
+    diagonal under an isotropic strain, and ``q @ bg.T`` gives the same shift
+    (measured: that transposition passed every fast test). Here the two-oxygen
+    chain is strained by a shear plus a stretch and held against a calculation
+    built from scratch at the strained cell (``ibrav = 0``, the atoms carried in
+    crystal coordinates), compared on the G-vectors the two laboratory spheres
+    share, since the transverse charge at one ``G`` depends on that ``G``, on
+    ``q`` and on the atoms alone. No SCF.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    text = (CASES / "o2-chain-spiral-us.in").read_text()
+
+    def calculation_of(source):
+        system = build_system(parse_pw_input(source))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                        for s in system.structure.species)
+        return Calculation(system, pseudos)
+
+    calculation = calculation_of(text)
+    strain = 0.01 * np.array([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
+    deformation = np.eye(3) + strain
+    at = np.asarray(calculation.system.cell.at) @ deformation.T
+    positions = np.asarray(calculation.system.structure.positions) @ deformation.T
+    header = "ibrav = 6, celldm(1) = 9.0, celldm(3) = 0.57777777777778,"
+    assert header in text
+    sheared = text.replace(header, "ibrav = 0,")
+    start = sheared.index("ATOMIC_POSITIONS bohr")
+    end = sheared.index("K_POINTS")
+    sheared = (sheared[:start]
+               + "CELL_PARAMETERS bohr\n"
+               + "".join(f" {x:.15f} {y:.15f} {z:.15f}\n" for x, y, z in at)
+               + "ATOMIC_POSITIONS bohr\n"
+               + "".join(f" O {x:.15f} {y:.15f} {z:.15f}\n" for x, y, z in positions)
+               + sheared[end:])
+    fresh = calculation_of(sheared)
+    assert fresh.basis.dense.grid == calculation.basis.dense.grid
+
+    # ``qq`` is over every projector of the cell, two atoms of one species.
+    nh = int(calculation.projectors.qq.shape[-1]) // 2
+    rng = np.random.default_rng(5)
+    pair = rng.normal(size=(2, nh, nh)) + 1j * rng.normal(size=(2, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    mine = np.asarray(calculation.spiral_dense.fft_index)
+    theirs = np.asarray(fresh.spiral_dense.fft_index)
+    common, in_mine, in_theirs = np.intersect1d(mine, theirs, return_indices=True)
+    assert len(common) > 0.99 * len(mine)
+    strained = np.asarray(calculation.at_strain(jnp.asarray(strain))
+                          .cross_augmentation.charge(becsum))[in_mine]
+    expected = np.asarray(fresh.cross_augmentation.charge(becsum))[in_theirs]
+    unstrained = np.asarray(calculation.cross_augmentation.charge(becsum))[in_mine]
+    scale = np.abs(expected).max()
+    assert np.abs(strained - expected).max() < 1e-10 * scale
+    assert np.abs(unstrained - expected).max() > 1e-6 * scale
+
+
+def test_a_moved_spiral_cell_keeps_both_spheres(pseudo_dir):
+    """``at_cell`` on a spiral: the shifted list, ``q`` and ``|k +- q/2 + G|^2`` at the new cell.
+
+    Against a fresh calculation built at the scaled cell with both cutoffs
+    scaled (:func:`_scaled_spiral`), which has the same spheres. ``at_cell``
+    used to put the unshifted list on ``basis_kpoints``, from which the next
+    ``at_positions`` builds ``wfcU``: half the rows, at ``k`` for both
+    components. The whole moved calculation against the fresh one -- energy,
+    force, stress and the SCF from scratch, with DFT+U -- is
+    ``notes/incompat/spiral-forces-harness/atcell.py``.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+
+    def calculation_of(text):
+        system = build_system(parse_pw_input(text))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file)
+                        for s in system.structure.species)
+        return Calculation(system, pseudos)
+
+    calculation = calculation_of(_scaled_spiral(1.0))
+    scale = 1.02
+    fresh = calculation_of(_scaled_spiral(scale))
+    moved = calculation.at_cell(jnp.asarray(fresh.system.cell.at))
+
+    def in_bohr(calc, kpoints):
+        return np.asarray(kpoints.coords) * float(calc.system.cell.tpiba)
+
+    assert moved.basis_kpoints.nk == 2 * moved.system.kpoints.nk
+    np.testing.assert_allclose(in_bohr(moved, moved.basis_kpoints),
+                               in_bohr(fresh, fresh.basis_kpoints), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(moved.spiral_qcart, fresh.spiral_qcart, rtol=0, atol=1e-13)
+    mask = np.asarray(calculation.basis.planewaves.mask)
+    for row in range(mask.shape[0]):
+        np.testing.assert_allclose(
+            np.sort(np.asarray(moved.kinetic)[row][mask[row]]),
+            np.sort(np.asarray(fresh.kinetic)[row][np.asarray(fresh.basis.planewaves.mask)[row]]),
+            rtol=1e-12, atol=1e-12)
 
 
 def test_a_norm_conserving_spiral_strains_both_spheres(pseudo_dir):

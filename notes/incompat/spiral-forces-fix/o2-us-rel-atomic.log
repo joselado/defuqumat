@@ -1,0 +1,27 @@
+[py1] waiting for the python lock (held by: 3685074 05:49:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80 notes/incompat/lelfield-soc-harness/dq.py fields /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/lsoc/dq-fields4-e3.json 4 0.00025 2)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/__init__.py
+[us-rel-atomic] spiral SCF converged=True iters=66 E=-62.915713738383 t=65s
+[us-rel-atomic] max |m_transverse| = 4.432e-01, max |m_z| = 2.516e-12
+[us-rel-atomic] ns shape (4, 2, 3, 3) max|ud| 4.108e-01 E_U 2.445378e-01
+[us-rel-atomic] spiral top-band occupation 1.728e-32, t=75s
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/notes/incompat/spiral-forces-harness/identity.py:175: UserWarning: this gradient-corrected noncollinear run takes the sign of the magnetization along a fixed axis (np.float64(1.0), np.float64(0.0), np.float64(0.0)) (every starting moment is parallel, pw.x's lsign), and the density it is handed turns through perpendicular to that axis at 1224 grid points where the moment is over 0.1 of its largest: the resolved spin density jumps there, so the gradient correction is not the one this texture has. Start the moments along the texture (angle1/angle2 per species, or a STARTING_MOMENTS card) and the run takes |m| instead
+  scalc, _, eig_s, psi_s = fixed_density_states(ssys, spse, lab, conv_thr=SOLVE,
+[us-rel-atomic] noncollinear_gga: spiral 'grad_m', supercell 'grad_m'; memory_mode 'memory'; displaced table AugmentationCharge
+[us-rel-atomic] supercell top-band occupation 1.296e-36, t=111s
+[us-rel-atomic] lowest 20 levels: max|supercell - folded spiral| = 2.687e-14 Ry
+[us-rel-atomic] becsum: measured - turned(sense -1) = 4.026e-08 (transverse scale 4.637e+00)
+[us-rel-atomic] becsum: measured - turned(sense +1) = 9.275e+00 (transverse scale 4.637e+00)
+[us-rel-atomic] ns: measured - turned(sense -1) = 1.157e-10
+[us-rel-atomic] ns: measured - turned(sense +1) = 8.215e-01
+[us-rel-atomic] spiral force
+[[-0.01253309 -0.00033139  0.00963201]
+ [ 0.01253309  0.00033139 -0.00963201]]
+[us-rel-atomic] force: max|supercell - spiral| = 2.572e-08 on max|spiral| = 1.253e-02
+t=146s
+[us-rel-atomic] spiral stress
+[[-1.19714355e-02 -3.61006134e-04  1.83003385e-04]
+ [-3.61006134e-04 -1.09705059e-02  6.69877528e-05]
+ [ 1.83003385e-04  6.69877528e-05 -1.22595233e-02]]
+[us-rel-atomic] stress: max|supercell - spiral| = 9.399e-10 on max|spiral| = 1.226e-02
+t=239s
+[us-rel-atomic] done t=239s

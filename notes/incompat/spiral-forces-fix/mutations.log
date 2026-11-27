@@ -1,0 +1,7 @@
+=== M9-atcell-scanned-cross 03:31:36
+M9-atcell-scanned-cross, the fast tests before the fix round: rc=0 28 passed, 3 deselected in 94.47s (0:01:34)
+M9-atcell-scanned-cross, the new route test: rc=1 1 failed in 12.61s
+=== M10-strain-stored-cross 03:35:22
+M10-strain-stored-cross, the fast tests before the fix round: rc=0 28 passed, 3 deselected in 95.51s (0:01:35)
+M10-strain-stored-cross, the new route test: rc=1 1 failed in 12.57s
+=== done 03:39:38

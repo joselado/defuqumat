@@ -1,0 +1,47 @@
+=== qcart 00:03:49
+--- qcart finished 00:13:41
+=== tri-us-u 00:13:41
+--- tri-us-u finished 00:42:24
+=== tri-paw 00:42:24
+--- tri-paw finished 01:07:15
+=== si-scf 01:07:15
+--- si-scf finished 01:09:25
+=== tri-paw-ctl 01:10:39
+--- tri-paw-ctl finished 01:12:42
+=== scan-fe-as 01:12:42
+--- scan-fe-as finished 01:18:41
+=== fd-stress 01:18:41
+--- fd-stress finished 01:20:58
+=== fd-control 01:20:58
+--- fd-control finished 01:23:30
+=== fd2-stress 01:23:44
+--- fd2-stress finished 01:25:56
+=== fd2-control 01:25:56
+--- fd2-control finished 01:27:58
+=== fd2-force 01:27:58
+--- fd2-force finished 01:30:39
+=== fe-scf 01:30:39
+--- fe-scf finished 01:34:27
+=== as-scf 01:34:27
+--- as-scf finished 01:37:03
+=== relax 01:37:03
+--- relax finished 01:39:22
+=== relax 01:39:35
+--- relax finished 01:43:43
+=== fe-us-u 01:44:27
+--- fe-us-u finished 01:52:09
+=== fd3-stress 01:52:09
+--- fd3-stress finished 02:09:53
+=== fd3-control 02:09:53
+--- fd3-control finished 02:12:48
+=== fd3-force 02:12:48
+=== fd3s-stress 02:14:43
+--- fd3s-stress finished 02:17:54
+=== fe36 02:17:54
+--- fe36 finished 02:28:21
+=== relax 02:28:21
+--- relax finished 02:38:10
+=== fd3s-atomic-stress 02:38:10
+--- fd3s-atomic-stress finished 02:41:15
+=== fd3s-force 02:41:15
+--- fd3s-force finished 02:46:22

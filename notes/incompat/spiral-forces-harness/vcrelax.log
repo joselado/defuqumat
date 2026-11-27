@@ -1,0 +1,18 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+step 0: c = 5.200000 bohr, E = -31.4945646952 Ry, cell error = 32.3377 kbar
+step 1: c = 5.171422 bohr, E = -31.4954611145 Ry, cell error = 31.7685 kbar
+step 2: c = 5.140074 bohr, E = -31.4964272958 Ry, cell error = 31.2118 kbar
+step 3: c = 5.093193 bohr, E = -31.4978408248 Ry, cell error = 30.4995 kbar
+step 4: c = 5.023194 bohr, E = -31.4998998092 Ry, cell error = 29.7078 kbar
+step 5: c = 4.918919 bohr, E = -31.5028966025 Ry, cell error = 29.1564 kbar
+step 6: c = 4.764138 bohr, E = -31.5073382860 Ry, cell error = 29.8180 kbar
+step 7: c = 4.535649 bohr, E = -31.5144364097 Ry, cell error = 34.5329 kbar
+step 8: c = 4.201236 bohr, E = -31.5283504493 Ry, cell error = 53.8473 kbar
+step 9: c = 3.718462 bohr, E = -31.5699735021 Ry, cell error = 129.0561 kbar
+step 10: c = 3.075685 bohr, E = -31.6468562805 Ry, cell error = 58.1273 kbar
+step 11: c = 2.548919 bohr, E = -31.5653788632 Ry, cell error = 513.9664 kbar
+step 12: c = 3.004852 bohr, E = -31.6497197749 Ry, cell error = 23.1010 kbar
+step 13: c = 2.958135 bohr, E = -31.6501489151 Ry, cell error = 4.9284 kbar
+step 14: c = 2.966349 bohr, E = -31.6501673982 Ry, cell error = 0.3082 kbar
+step 15: c = 2.965865 bohr, E = -31.6501674723 Ry, cell error = 0.0033 kbar
+converged = True, steps = 16, c = 2.965865 bohr (from 5.200000), spiral_q = (0.0, 0.0, 0.25), final sigma_zz = -27.4387 kbar, max |sigma| = 36.8502 kbar, pulay_error = 1.086e-02 Ry, t = 582s

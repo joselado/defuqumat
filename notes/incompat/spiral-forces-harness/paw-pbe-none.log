@@ -1,0 +1,24 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[paw-pbe-none] spiral SCF converged=True iters=38 E=-82.636557607641 t=105s
+[paw-pbe-none] max |m_transverse| = 2.155e-01, max |m_z| = 4.972e-06
+[paw-pbe-none] frozen functional - SCF total = 0.000e+00 Ry
+[paw-pbe-none] spiral top-band occupation 3.164e-41, t=115s
+[paw-pbe-none] supercell top-band occupation 1.264e-43, t=157s
+[paw-pbe-none] lowest 20 levels: max|supercell - folded spiral| = 3.064e-14 Ry
+[paw-pbe-none] becsum: measured - turned(sense -1) = 4.911e-08 (transverse scale 4.801e-01)
+[paw-pbe-none] becsum: measured - turned(sense +1) = 9.601e-01 (transverse scale 4.801e-01)
+[paw-pbe-none] spiral force
+[[ 0.06805038  0.02855714  0.03045619]
+ [-0.06805038 -0.02855714 -0.03045619]]
+[paw-pbe-none] force: max|supercell - spiral| = 1.666e-08 on max|spiral| = 6.805e-02
+t=227s
+[paw-pbe-none] spiral stress
+[[-1.15737288e-03 -1.47889462e-04 -1.62693204e-04]
+ [-1.47889462e-04 -6.99083225e-04 -6.89822212e-05]
+ [-1.62693204e-04 -6.89822212e-05 -1.02432558e-03]]
+[paw-pbe-none] stress: max|supercell - spiral| = 9.815e-10 on max|spiral| = 1.157e-03
+t=344s
+[paw-pbe-none] control cross table frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[paw-pbe-none] control cross table frozen force: max|supercell - spiral| = 4.157e-03 on max|spiral| = 6.389e-02
+[paw-pbe-none] control cross table frozen stress: max|supercell - spiral| = 1.640e-04 on max|spiral| = 1.018e-03
+[paw-pbe-none] done t=419s

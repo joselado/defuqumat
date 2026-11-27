@@ -1,0 +1,34 @@
+[py1] waiting for the python lock (held by: 3551526 23:41:46 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/strainver/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/unit/test_zz_where.py tests/unit/test_strain_occupied_block.py tests/regression/test_strain_spin.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py tests/unit/test_elastic_augmented.py tests/unit/test_facade_documentation.py tests/regression/test_spinor_response.py tests/unit/test_calculator.py tests/regression/test_streamed_strain.py tests/regression/test_electrostriction.py tests/regression/test_elastic_one_trace.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/notes/incompat/spiral-forces-verify/videntity.py:64: RuntimeWarning: this spin spiral's k-grid is (1, 1, 3) and is odd along z, where spiral_q = (0.0, 0.0, 0.3333333333333333) is nonzero. E(q + G) = E(q) is an exact identity and it needs a k-set invariant under a shift by G/2, which a Monkhorst-Pack grid has only when that dimension is even: measured on a hydrogen chain, the identity holds to 2e-9 Ry on 1x1x4 and fails by 2e-3 Ry on 1x1x3. A single q is still well defined; an E(q) scan on this grid is not comparable across the zone boundary, and a Heisenberg fit to it can be entirely the sampling
+  system = build_system(parse_pw_input(text))
+[us-tri-none] spiral_q (0.0, 0.0, 0.3333333333333333), q_cart (2pi/alat) [-0.04435282  0.0378007   0.39917542]
+[us-tri-none] SCF state read from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/verify-out/us-tri-none.npz
+[us-tri-none] max |m_transverse| = 2.832e-01, max |m_z| = 3.481e-05
+[us-tri-none] spiral top-band occupation 4.339e-43, t=11s
+[us-tri-none] supercell top-band occupation 9.002e-44, t=39s
+[us-tri-none] lowest 24 levels: max|supercell - folded spiral| = 1.044e-14 Ry
+[us-tri-none] becsum: measured - turned(sense -1) = 8.708e-09
+[us-tri-none] becsum: measured - turned(sense +1) = 9.309e-01
+[us-tri-none] spiral force
+[[ 0.03406412  0.05185806  0.00089935]
+ [-0.06713023  0.00908428 -0.01859098]
+ [ 0.03306611 -0.06094235  0.01769163]]
+[us-tri-none] force: max|supercell - spiral| = 4.792e-09 on max|spiral| = 6.713e-02
+t=46s
+[us-tri-none] spiral stress
+[[-8.41860739e-04  5.95737339e-05 -7.13005543e-05]
+ [ 5.95737339e-05 -7.90513307e-04 -9.93897701e-07]
+ [-7.13005543e-05 -9.93897701e-07 -1.00864503e-03]]
+[us-tri-none] supercell stress
+[[-8.41861172e-04  5.95737155e-05 -7.13005644e-05]
+ [ 5.95737155e-05 -7.90513756e-04 -9.93914709e-07]
+ [-7.13005644e-05 -9.93914709e-07 -1.00864549e-03]]
+[us-tri-none] stress: max|supercell - spiral| = 4.536e-10 on max|spiral| = 1.009e-03
+t=103s
+[us-tri-none] dE/dq (lattice) [-0.00026118  0.00027981  0.00326868], (2pi/alat) [-5.92616805e-06  3.80208722e-04  2.69286523e-03], E -94.561597238493
+[us-tri-none] (1/V) q_a dE/dq_b (Ry/bohr^3)
+[[ 4.38882418e-10 -2.81576429e-08 -1.99429242e-07]
+ [-3.74047516e-10  2.39979911e-08  1.69968104e-07]
+ [-3.94994176e-09  2.53418786e-07  1.79486318e-06]]
+[us-tri-none] done t=120s

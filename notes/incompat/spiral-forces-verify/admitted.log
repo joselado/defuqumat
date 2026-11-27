@@ -1,0 +1,10 @@
+[py1] waiting for the python lock (held by: 3621198 03:06:40 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58 notes/incompat/I11-fix/profile_tests.py us 1e-10)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/__init__.py
+fully-relativistic US + U atomic: reject_spinor_spiral passes
+fully-relativistic US + U atomic: require_a_differentiable_cell passes
+PAW + U and J atomic: reject_spinor_spiral passes
+PAW + U and J atomic: require_a_differentiable_cell passes
+US + U and J ortho-atomic: reject_spinor_spiral passes
+US + U and J ortho-atomic: require_a_differentiable_cell passes
+PBE US, noncollinear_gga = 'kubler': reject_spinor_spiral passes
+PBE US, noncollinear_gga = 'kubler': require_a_differentiable_cell passes

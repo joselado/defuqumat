@@ -1,0 +1,11 @@
+--- a/defuqumat/pseudo/augmentation.py	2026-11-26 22:18:31.328311305 +0200
++++ b/defuqumat/pseudo/augmentation.py	2026-11-26 22:18:31.336311240 +0200
+@@ -1290,7 +1290,7 @@
+         # strain) has no modulus to read on the host.
+         return _build_tabulated_augmentation(
+             pseudos, structure, cell, gvectors, ap, lmax, nl, nh_max, cell_factor,
+-            shift=shift, exact=True, shift_extent=shift_extent,
++            shift=shift, exact=True,
+         )
+ 
+     gcart = gvectors.cartesian(cell)

@@ -1,0 +1,4 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+atomic: converged True True; per cell, without Ewald, doubled - unit = 1.638e-12 Ry, E_U doubled - unit = -4.424e-09
+ortho-atomic: converged True True; per cell, without Ewald, doubled - unit = 4.854e-13 Ry, E_U doubled - unit = 1.460e-07
+norm-atomic: converged True True; per cell, without Ewald, doubled - unit = 3.976e-04 Ry, E_U doubled - unit = -2.442e-03

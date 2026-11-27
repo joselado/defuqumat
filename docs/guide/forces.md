@@ -192,16 +192,31 @@ some binding in it.
     variable `DEFUQUMAT_AUG_MAX_BYTES` moves the 2 GiB limit. The default method
     works on such a cell and gives the same force.
 
-    `get_forces()` works for a norm-conserving spin spiral, where each spinor
-    component meets the projectors of its own sphere. We checked it against the
-    four-cell supercell of the NiI chain, to 1e-8 Ry/bohr. It gives an error for
-    an ultrasoft or PAW spiral and for a spiral with DFT+U, which have no check.
-    `get_relax()` on a spiral has not been run. `get_stress()` works for a
-    norm-conserving spiral. A strain keeps `spiral_q` fixed in units of the
-    reciprocal lattice vectors, as it keeps the k-points, which is the strain of
-    the supercell. It gives an error for an ultrasoft or PAW spiral and with
-    DFT+U. What we compute for a spiral instead is the derivative of the energy
-    with respect to its wavevector, on the page about spin spirals.
+    `get_forces()` and `get_stress()` work for a spin spiral, where each spinor
+    component meets the projectors of its own sphere. A strain keeps `spiral_q`
+    fixed in units of the reciprocal lattice vectors, as it keeps the k-points,
+    which is the strain of the supercell. We checked both against the four-cell
+    supercell. On the NiI chain (norm-conserving) the force agrees to 1e-8
+    Ry/bohr. On a chain with two oxygen atoms per cell, ultrasoft or PAW, with
+    and without DFT+U, the force agrees to about 2e-8 Ry/bohr and the stress to about 1e-9
+    Ry/bohr^3. They give an error on an ultrasoft or PAW spiral with
+    `norm-atomic` Hubbard projectors, which depend on the choice of cell, so
+    the supercell cannot check them. They also give an error when the states
+    are kept in host memory (the default on a GPU in memory mode) and with
+    k-point pools. `get_relax(variable_cell=True)` runs on a spiral and keeps
+    `spiral_q` fixed in units of the reciprocal lattice vectors. On the ultrasoft
+    oxygen chain with only the chain period free it converged in 16 steps, with
+    the period 43 per cent shorter. The final SCF in the new cell then reads a
+    stress of -27 kbar along the chain, because at 25 Ry the plane waves of the
+    starting cell are far from those of the new one. As for any crystal, you
+    then relax again from the new cell. A
+    relaxation of the positions alone runs on a spiral. On the chain with two
+    oxygen atoms it converged in 18 steps, but the atoms bonded and the moment
+    went to zero, so we have no relaxed spiral to show.
+    `calc.with_positions(p).get_forces()` works on a spiral, and it gives the
+    forces of a new calculator at those positions. The
+    derivative of the energy with respect to
+    the wavevector of a spiral is on the page about spin spirals.
 
     A noncollinear or spin-orbit run has forces, a stress and a relaxation. It
     also has the elastic constants if the dataset is norm-conserving and the run

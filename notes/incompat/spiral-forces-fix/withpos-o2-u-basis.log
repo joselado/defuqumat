@@ -1,0 +1,12 @@
+[py1] waiting for the python lock (held by: 3626280 03:14:36 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u notes/incompat/I3-debug/harness.py soc dfpt /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/smoke-soc-12-mutated.json --ecut 12,96 --tr2 1e-14 --mutate overlap-qq)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/__init__.py
+[o2-u] dense grid: parent (3,), child (3,), identical True
+[o2-u] smooth grid: parent (3,), child (3,), identical True
+[o2-u] dense Miller set: parent (20071, 3), child (20071, 3), identical True
+[o2-u] smooth Miller set: parent (7161, 3), child (7161, 3), identical True
+[o2-u] sphere rows (k + q/2, k - q/2) Miller: parent (8, 904, 3), child (8, 904, 3), identical True
+[o2-u] sphere masks: parent (8, 904), child (8, 904), identical True
+[o2-u] shifted k-list (2pi/alat): parent (8, 3), child (8, 3), identical True
+[o2-u] laboratory sphere fft_index: parent (20163,), child (20163,), identical True
+[o2-u] basis rows 8 (k-points 4), npwx 904, ngm 20071, all identical True
+[o2-u] done t=7s

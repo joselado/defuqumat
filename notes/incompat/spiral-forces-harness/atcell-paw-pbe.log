@@ -1,0 +1,11 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[paw-pbe-none] same spheres at scale 1.02
+[paw-pbe-none] positions moved - fresh = 0.000e+00
+[paw-pbe-none] fresh SCF converged=True E=-82.610410687719
+[paw-pbe-none] frozen energy: moved - fresh = -4.192e-08 Ry (fresh - SCF 4.263e-14)
+[paw-pbe-none]   term ewald: moved - fresh = -4.192e-08 Ry
+[paw-pbe-none] force: moved - fresh = 9.612e-09 on 5.497e-02
+[paw-pbe-none] stress: moved - fresh = 1.216e-09 on 1.222e-03
+[paw-pbe-none] one Ewald sum: energy 0.000e+00, force 4.163e-16, stress 1.657e-16
+[paw-pbe-none] fixed-density levels: moved - fresh = 7.994e-15 Ry
+[paw-pbe-none] SCF from scratch on the moved calculation: converged=True E - fresh E = 0.000e+00 Ry

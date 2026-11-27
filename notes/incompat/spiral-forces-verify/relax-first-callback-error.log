@@ -1,0 +1,14 @@
+[py1] waiting for the python lock (held by: 3592729 01:37:03 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 -m pytest -m not slow -rs -q -p no:cacheprovider --durations=6 tests/unit/test_projwfc.py tests/regression/test_spinor_pdos.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/__init__.py
+Traceback (most recent call last):
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/notes/incompat/spiral-forces-verify/relax.py", line 34, in <module>
+    result = calc.get_relax(on_step=on_step)
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/calculator.py", line 1318, in get_relax
+    self._relax = run(self.system, self.pseudos,
+                  ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      calculation=self.calculation, **merged)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/defuqumat/workflows/relax.py", line 603, in run_relax
+    on_step(steps[-1], result, forces)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: on_step() takes 1 positional argument but 3 were given

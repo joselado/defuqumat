@@ -1,0 +1,25 @@
+=== M1-no-strained-table 22:20:31
+M1-no-strained-table rc=1
+2 failed, 22 passed, 2 deselected in 72.17s (0:01:12)
+=== M2-unstrained-q-shift 22:29:53
+M2-unstrained-q-shift rc=1
+1 failed, 23 passed, 2 deselected in 85.86s (0:01:25)
+=== M3-no-shift-extent 22:43:32
+M3-no-shift-extent rc=1
+1 failed, 23 passed, 2 deselected in 80.51s (0:01:20)
+=== M4-atcell-unshifted-list 22:46:41
+M4-atcell-unshifted-list rc=1
+1 failed, 23 passed, 2 deselected in 84.34s (0:01:24)
+=== M5-atcell-stale-qcart 22:49:32
+M5-atcell-stale-qcart rc=1
+1 failed, 23 passed, 2 deselected in 81.66s (0:01:21)
+=== M6-no-fr-paw-guard 22:51:28
+M6-no-fr-paw-guard rc=1
+2 failed, 22 passed, 2 deselected in 80.73s (0:01:20)
+=== M7-no-norm-atomic-guard 22:53:46
+M7-no-norm-atomic-guard rc=1
+2 failed, 22 passed, 2 deselected in 71.13s (0:01:11)
+=== M8-transposed-bg-shift 22:55:04
+M8-transposed-bg-shift rc=0
+24 passed, 2 deselected in 81.28s (0:01:21)
+=== done 22:56:32

@@ -184,3 +184,78 @@ def test_a_moved_cell_builds_its_hubbard_projectors_at_its_own_k_points():
         np.asarray(moved._kcart), rtol=0, atol=1e-12)
     rebuilt = moved.at_positions(moved.system.structure.positions)
     assert np.abs(np.asarray(rebuilt.wfcU) - np.asarray(moved.wfcU)).max() < 1e-12
+
+
+def _scaled_spiral_calculation(pseudo_dir, scale: float, **options):
+    """``o-chain-spiral-us.in`` with ``alat`` times ``scale`` and both cutoffs over ``scale^2``.
+
+    Every sphere -- the two wavefunction spheres, the resident one and the
+    laboratory one ``|G - q| < G_rho`` -- keeps its Miller indices, so a fresh
+    calculation at the scaled cell is what ``at_cell`` to that cell must give.
+    """
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    text = (root / "tests" / "data" / "qe" / "o-chain-spiral-us.in").read_text()
+    for old, value in (("celldm(1) = 12.0", f"celldm(1) = {12.0 * scale!r}"),
+                       ("ecutwfc = 25.0", f"ecutwfc = {25.0 / scale ** 2!r}"),
+                       ("ecutrho = 200.0", f"ecutrho = {200.0 / scale ** 2!r}")):
+        assert old in text
+        text = text.replace(old, value)
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return driver.Calculation(system, pseudos, **options)
+
+
+def test_a_moved_spiral_cell_stores_its_displaced_table(pseudo_dir, radial_evaluations):
+    """``at_cell`` builds a spiral's displaced table ``Q_ij(G - q)`` as the constructor does.
+
+    The same rule as the resident table above, for the transverse pair of an
+    ultrasoft spiral (``at_strain``'s ``scanned = ... and not _moving``): in
+    memory mode the moved cell's displaced table is stored, so its ``charge()``
+    and ``integrals()`` evaluate no radial transform in the SCF iterations,
+    while the strain derivative's table at the moved cell is the scanned one
+    and does (the guard can fire). Both equal the table of a fresh calculation
+    at the scaled cell, compared by box index. Dropping ``and not _moving``
+    gives the same numbers to round-off, so only the count sees it: measured,
+    that mutation passed every other fast test (``notes/incompat/spiral-forces.md``,
+    fix round). No SCF.
+    """
+    base = _scaled_spiral_calculation(pseudo_dir, 1.0, memory_mode="memory")
+    assert base.memory_mode == "memory" and base.cross_augmentation is not None
+    fresh = _scaled_spiral_calculation(pseudo_dir, 1.02, memory_mode="memory")
+    moved = base.at_cell(jnp.asarray(fresh.system.cell.at))
+
+    nh = int(base.projectors.qq.shape[-1])
+    rng = np.random.default_rng(3)
+    pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+    becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+    ngm = base.spiral_dense.ngm
+    potential = jnp.asarray(rng.normal(size=ngm) + 1j * rng.normal(size=ngm))
+
+    def exercise(table):
+        return np.asarray(table.charge(becsum)), [np.asarray(x) for x in table.integrals(potential)]
+
+    start = radial_evaluations()
+    rho, integrals = exercise(moved.cross_augmentation)
+    assert radial_evaluations() == start, (
+        "charge() and integrals() of a moved spiral's displaced table evaluated "
+        "the radial transforms")
+
+    strained = moved.at_strain(jnp.zeros((3, 3)))
+    start = radial_evaluations()
+    rho_exact, integrals_exact = exercise(strained.cross_augmentation)
+    assert radial_evaluations() > start, (
+        "memory mode's strain derivative must keep the scanned displaced table")
+    scale = float(np.abs(rho).max())
+    assert np.abs(rho - rho_exact).max() < 1e-13 * scale
+    for got, want in zip(integrals, integrals_exact):
+        assert np.abs(got - want).max() < 1e-12 * float(np.abs(want).max())
+
+    mine = np.asarray(moved.spiral_dense.fft_index)
+    theirs = np.asarray(fresh.spiral_dense.fft_index)
+    np.testing.assert_array_equal(np.sort(mine), np.sort(theirs))
+    expected = np.asarray(fresh.cross_augmentation.charge(becsum))[np.argsort(theirs)]
+    assert np.abs(rho[np.argsort(mine)] - expected).max() < 1e-10 * scale
