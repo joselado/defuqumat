@@ -7,7 +7,9 @@ Usage: harness.py <case> <run> [<run> ...]
         'D'          -- 'atomic fsm direction', atom 0 at (theta, phi) = (30, 20)
                 degrees, atom 1 at (75, 20); the pair is canted and the plane
                 of the targets is not a mirror plane of the cubic cell;
-        'Dpar'       -- 'atomic fsm direction', both atoms at (30, 20), parallel.
+        'Dpar'       -- 'atomic fsm direction', both atoms at (30, 20), parallel;
+        'D90'        -- 'atomic fsm direction', atom 0 along x and atom 1 along y
+                (relax_soc.py's first angle).
   run:  'free'     -- no constraint (STARTING_MOMENTS seeds the density);
         'fsm'      -- the case's scheme, fsm_update = 'elk', FSM_TOLERANCE 1e-5
                       and FSM_ANGLE_TOLERANCE 1e-3 degrees;
@@ -108,6 +110,10 @@ def case_of(name):
         return "atomic fsm", targets, targets
     if name == "D":
         targets = np.array([unit(30.0, 20.0), unit(75.0, 20.0)])
+    elif name == "D90":
+        # relax_soc.py's start: atom 0 along x, atom 1 along y, rows of 2 mu_B.
+        targets = np.array([[2.0, 0.0, 0.0], [0.0, 2.0, 0.0]])
+        return "atomic fsm direction", targets, targets
     elif name == "Dpar":
         targets = np.array([unit(30.0, 20.0), unit(30.0, 20.0)])
     else:

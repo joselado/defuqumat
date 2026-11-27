@@ -491,10 +491,10 @@ what we read is the torque on each site.
     self-consistent (`dr2` = 1e-10), and the total energy agreed to 4e-9 Ry.
     Spin-orbit coupling changes the field on each atom by 1.7e-5 Ry, and the
     fields of the same run without the coupling fail this check (`dr2` = 4e-9).
-    The run took about 100 iterations. On the same pair with `celldm(1) = 5.42`,
-    the cell of the example above, the run with spin-orbit coupling did not
-    converge with `mixing_mode = 'adaptive'` and `mixing_beta = 0.05`, with or
-    without a constraint. So with spin-orbit coupling you first check that the
+    The run took about 100 iterations. With `celldm(1) = 5.42`, the lattice
+    constant of the example above, the same pair with spin-orbit coupling did
+    not converge with `mixing_mode = 'adaptive'` and `mixing_beta = 0.05`, with
+    or without a constraint. So with spin-orbit coupling you first check that the
     free run converges on your cell. `'atomic fsm'` with `lspinorb = .true.`
     still gives an error, because we could not check it. On the same pair with
     the targets 1.0 and 1.4 Bohr magnetons it did not converge in 700 iterations
