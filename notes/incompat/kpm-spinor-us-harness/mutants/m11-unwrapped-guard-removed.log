@@ -1,0 +1,17 @@
+mutant m11-unwrapped-guard-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 120a99b7..14294528 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -242,7 +242,7 @@ def require_the_symmetrized_operator(hamiltonians) -> None:
+     unwrapped one gives ``Tr T_n(H)`` of the wrong spectrum, 2.2e-2 of ``mu_0`` on
+     magnetic Si2 (P205's review).
+     """
+-    if any(getattr(h, "has_overlap", False) for h in hamiltonians):
++    if False and any(getattr(h, "has_overlap", False) for h in hamiltonians):  # mutant m11
+         raise ValueError(UNWRAPPED_OVERLAP)
+ 
+ 
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_an_unwrapped_augmented_spinor_is_refused_below_the_facade
+1 failed, 17 passed, 7 deselected, 1 warning in 64.71s (0:01:04)

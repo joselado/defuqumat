@@ -723,3 +723,14 @@ they assert a refusal master already had (`mutants/master-e0008cd1.log`).
 notebook 60 cell: a platinum spin-orbit PDOS beside `get_pdos` needs a comparison in a metal, where the
 kernel's tail at the Fermi level sets the difference, and that comparison and the re-execution of the
 notebook under the 4 GB cap were not measured; it is listed in P205 as a debt.
+
+**After the Fable read (2026-11-28, `d3b16498`).** The second read found no wrong number on the facade.
+It found that the two shifted k-points of the first test mesh were `k` and `-k` with full spheres (so no
+mask in the gate), that `sigma_z` was zero against zero in T7, and four direct callers that returned a
+wrong number with no error (`kpm_moments` and `spin_resolved_dos` on an unwrapped augmented
+Hamiltonian, `spinor_overlap_powers` on a spiral or a non-positive `M`, the collinear `overlap_powers`
+on a spinor). All are fixed, the tests run on `3 1 1 0 0 0` with padding asserted, the silicon moment
+is at `angle1 = 45`, and `pt-soc0` has its own identity. The numbers on the new cells are
+`probe5-3x1x1.log` and `probe6-3x1x1.log`; the addendum of `PLAN.md` P205 has them. Mutant m11 (the new
+guard removed) dies in the new test; m12 and m13 (the masks of `apply_spinor_power` and of the table
+removed) are equivalent, since the projector table is already zero on the padding.

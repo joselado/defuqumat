@@ -1,0 +1,16 @@
+mutant m13-table-not-masked: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index b95e589f..66376756 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -130,7 +130,7 @@ def _require_collinear(hamiltonian):
+ 
+ 
+ def _masked_table(hamiltonian, ik):
+-    return jnp.where(hamiltonian.mask[ik][:, None], hamiltonian.projectors.at_k(ik), 0.0)
++    return hamiltonian.projectors.at_k(ik)  # mutant m13: the table not masked
+ 
+ 
+ @functools.partial(jax.jit, static_argnames=("exponent", "k_batch"))
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+18 passed, 7 deselected, 1 warning in 68.00s (0:01:08)
