@@ -379,6 +379,63 @@ def test_a_time_reversed_operation_takes_the_m_j_partners_row(pseudo_dir):
             channels, system.cell, system.structure, symmetries)
 
 
+def test_a_time_reversed_operation_gathers_from_the_image_atom(pseudo_dir):
+    """``sym_proj_so``'s ``nb = irt(isym, na)`` under ``t_rev = 1``, on two atoms.
+
+    Time reversal moves no atom, so an operation that is a symmetry only with
+    it gathers from the image of the spatial operation, the same ``irt`` as a
+    unitary one. The check needs no ground state: put amplitudes on atom A
+    only and symmetrise. Each ``D^j`` is unitary and the ``-m_j`` row is a
+    permutation of the rows, so the weight a shell of atom B receives is
+    ``||p_A||^2`` times the fraction of operations that send B to A, and A
+    keeps the rest.
+
+    On hcp cobalt with its moment along c (24 operations, 12 time-reversed, 6
+    of those 12 and 6 of the unitary ones exchange the atoms) that fraction is
+    1/2. Gathering from the column's own atom under the time-reversed
+    operations gives 1/4, which the one-atom nickel test above cannot see.
+    """
+    from pathlib import Path
+
+    import jax.numpy as jnp
+
+    from defuqumat import Calculator
+    from defuqumat.projwfc.projections import build_projection_symmetry
+    from defuqumat.system.symmetry import atom_mapping
+
+    case = Path(__file__).resolve().parents[1] / "data" / "qe" / "co-hcp-soc-z.in"
+    calculator = Calculator.from_file(case, pseudo_dir=pseudo_dir)
+    system = calculator.system
+    symmetries = system.symmetry_group()
+    t_rev = symmetries.t_rev_array() == 1
+    swaps = atom_mapping(system.cell, system.structure, symmetries)[:, 1] == 0
+    # Not a null: time-reversed operations do exchange the atoms here, and
+    # gathering from the own atom under them would change the fraction.
+    assert symmetries.nsym == 24 and t_rev.sum() == 12
+    assert (swaps & t_rev).sum() == 6 and (swaps & ~t_rev).sum() == 6
+
+    channels = projection_channels(calculator.pseudos, system.structure, True, True)
+    tables = build_projection_symmetry(
+        channels, system.cell, system.structure, symmetries, domag=True)
+    rng = np.random.default_rng(7)
+    proj0 = rng.normal(size=(len(channels), 3)) + 1j * rng.normal(size=(len(channels), 3))
+    on_b = np.array([channel.atom == 1 for channel in channels])
+    proj0[on_b] = 0.0
+    out = np.asarray(tables.apply(jnp.asarray(proj0)))
+
+    fraction = swaps.sum() / symmetries.nsym
+    for channel in channels:
+        if channel.atom != 0 or channel.m != 0:
+            continue
+        shell = (channel.wfc, channel.l, channel.j)
+        in_a = [c.index for c in channels if c.atom == 0 and (c.wfc, c.l, c.j) == shell]
+        in_b = [c.index for c in channels if c.atom == 1 and (c.wfc, c.l, c.j) == shell]
+        norm = (np.abs(proj0[in_a]) ** 2).sum(axis=0)
+        np.testing.assert_allclose(out[in_b].sum(axis=0), fraction * norm, rtol=1e-10)
+        np.testing.assert_allclose(out[in_a].sum(axis=0), (1 - fraction) * norm,
+                                   rtol=1e-10)
+
+
 def test_a_noncollinear_projection_without_spin_orbit_is_no_longer_refused():
     """``partialdos_nc``'s ``nspin0 = 2`` layout is implemented (``OPEN.md`` E3).
 
