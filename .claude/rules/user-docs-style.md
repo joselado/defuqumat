@@ -153,3 +153,9 @@ nice"). Every page that is rewritten takes this shape, in this order:
 `compute.py`), light and dark, with their code folded under the figure. The user asked for
 more of them after the pilot: give every section whose mechanism can be drawn its own sketch,
 so in practice two to four per page, each read aloud in the text after it.
+
+The procedure for rewriting a page is the `guide-page` skill, with the agents
+`guide-page-writer` (Opus) and `guide-physics-checker` (Fable). `tools/guide_facts_diff.py
+docs/guide/<page>.md --old <ref>` lists every code span, link, number, formula and admonition
+title of the old page that the new one lost, and `tools/check_guide.py` checks the sketch
+folders and the cell count of every table row.
