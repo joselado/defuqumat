@@ -43,6 +43,14 @@ NICKEL_SPIRAL_U = (GENERATED / "nii-chain-spiral.in").read_text() + (
 IRON_PAIR_U = (GENERATED / "fe2-canted-nosoc.in").read_text().replace(
     "angle2(1) = 0.0", "angle2(1) = 45.0") + "HUBBARD {atomic}\nU Fe-3d 4.0\n"
 
+#: The same nickel chain without the spiral, the moment along (1, 1, 0): its
+#: mixing loop did not converge (2.1e-4 after 200 iterations), so the
+#: norm-conserving run without a spiral stays refused.
+NICKEL_CHAIN_U = (GENERATED / "nii-chain-spiral.in").read_text().replace(
+    "    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "").replace(
+    "angle1(1) = 90.0,", "angle1(1) = 90.0, angle2(1) = 45.0,") + (
+    "HUBBARD {atomic}\nU Ni-3d 4.0\n")
+
 CONV_THR = 1e-9
 
 
@@ -150,23 +158,28 @@ def test_a_collinear_hubbard_run_keeps_a_real_ns(pseudo_dir):
 @pytest.mark.parametrize("case, match", [
     ("paw", "PAW dataset"),
     ("spin-orbit", "spin-orbit coupling switched on"),
+    ("norm-conserving", "norm-conserving dataset without a spin spiral"),
 ])
 def test_an_unmeasured_spinor_hubbard_regime_is_refused(case, match):
     """Each regime no measured cell carries refuses by name, before any array.
 
     ``paw`` is the oxygen spiral on its PAW dataset, ``spin-orbit`` the BN layer
     of ``bn-ldau-noncol.in``, a fully-relativistic dataset with the coupling
-    on. The pair with a field or a constraint is
-    ``test_residual_fields.py``'s, and the ultrasoft spiral
-    ``test_residual_spiral.py``'s.
+    on, ``norm-conserving`` the nickel chain without its spiral. The pair with
+    a field or a constraint is ``test_residual_fields.py``'s, and the
+    ultrasoft spiral ``test_residual_spiral.py``'s.
     """
     if case == "paw":
         text = (GENERATED / "o-chain-spiral-paw.in").read_text() + (
             "HUBBARD {atomic}\nU O-2p 4.0\n")
-    else:
+    elif case == "spin-orbit":
         text = (GENERATED / "bn-ldau-noncol.in").read_text()
+    else:
+        text = NICKEL_CHAIN_U
     calculation = _calculation(text)
     assert calculation.noncolin and calculation.is_hubbard
+    if case == "norm-conserving":
+        assert not calculation.spiral and not calculation.is_ultrasoft
     with pytest.raises(NotImplementedError, match=match):
         make_residual(calculation, 40, 1e-10)
 
@@ -249,9 +262,10 @@ def test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u(text, _clear_comp
     2.51e-8 on the nickel spiral, where the loop stopped at 8.9e-10. So the
     identity is one iteration of the loop itself from ``x*`` (every band at
     ``ethr = 1e-13``), whose accuracy is the same quantity computed with the
-    loop's own code and packing: 2.5138374e-8 against the residual's
-    2.5138776e-8, 1.6e-5 apart (``notes/incompat/residual-spinor-u.md``). The
-    control, the old real-part packing, read 2.49e-4 there.
+    loop's own code from the complex ``ns``: 2.5138374e-8 against the
+    residual's 2.5138776e-8 on the spiral (1.6e-5 apart), 9.418323e-9 against
+    9.418679e-9 on the iron pair (3.8e-5), ``notes/incompat/residual-spinor-u.md``.
+    The control, the old real-part packing, read 2.49e-4 and 2.79e-2.
     """
     import dataclasses
     import warnings

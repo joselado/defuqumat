@@ -1169,6 +1169,17 @@ def _refuse_unmeasured_spinor_hubbard(calculation, field) -> None:
             "checked with a residual solver: the measured spiral is "
             "norm-conserving. Use the mixing loop (scf_solver='mixing')"
         )
+    if not calculation.spiral and not calculation.is_ultrasoft:
+        # The norm-conserving cell tried without a spiral (the nickel chain of
+        # the measured spiral at q = 0, the moment along (1, 1, 0)) did not
+        # converge in the mixing loop: 2.1e-4 after 200 iterations, so there
+        # was no fixed point to check the map at.
+        raise NotImplementedError(
+            "a noncollinear run with a Hubbard U on a norm-conserving dataset "
+            "without a spin spiral is not yet checked with a residual solver: "
+            "the measured cells are a norm-conserving spiral and an ultrasoft "
+            "run without one. Use the mixing loop (scf_solver='mixing')"
+        )
 
 
 def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidual:
