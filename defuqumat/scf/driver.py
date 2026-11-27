@@ -1749,6 +1749,25 @@ def _iteration_scalars(eigenvalues, weights, rho_in, rho_out, v_scf, volume):
     return jnp.stack([eband, deband, residual])
 
 
+@jax.jit
+def _harris_correction(rho_in, rho_out, v_scf, volume):
+    """``-int (rho_in - rho_out) v_in``: ``deband`` at the input minus ``deband``.
+
+    The grid part of what an unconverged iteration adds to its total (the note
+    in :func:`run_scf`, where the energy terms are assembled). With it,
+    ``eband + deband`` becomes ``eband - int rho_in v_in``, ``pw.x``'s
+    ``eband + deband_hwf`` (``electrons.f90``, ``deband_hwf = delta_e()`` taken
+    *before* ``sum_band``), and the total its ``hwf_energy``.
+
+    **Its own kernel, and written on the difference.** Fused into
+    :func:`_iteration_scalars` it could reassociate ``eband`` or ``deband`` by
+    an ulp, and those are the converged total's; and the difference of the two
+    integrals, each of the size of ``int rho v``, would carry their round-off
+    where this carries the residual's.
+    """
+    return -volume / rho_out[0].size * jnp.sum((rho_in - rho_out) * v_scf)
+
+
 def gamma_storage_is_consumable(system: System, pseudos) -> bool:
     """Whether this run can actually *use* the half-sphere storage.
 
@@ -2046,6 +2065,23 @@ class SCFResult:
 
     converged: bool
     iterations: int
+    #: Ry. Of a converged run, every term at the output density, as ``pw.x``
+    #: prints it. Of a run that **stopped without converging**, the
+    #: Harris-Weinert-Foulkes functional of the last iteration's *input*
+    #: density, ``pw.x``'s "Harris-Foulkes estimate": the Hartree,
+    #: exchange-correlation, one-centre and Hubbard terms are the input's, and
+    #: ``energy_terms['harris_correction']`` is the first-order term
+    #: ``-int (rho_in - rho_out) v_in`` (with its ``becsum`` and ``ns``
+    #: analogues) that makes their sum second order in ``rho_out - rho_in``.
+    #: The key is absent from a converged result. ``history[i]['total_energy']``
+    #: is the same number per iteration, with ``history[i]['harris_correction']``
+    #: beside it. Two exceptions, both first order: under a magnetic field the
+    #: total leaves the field's energy out, so it is ``total_energy +
+    #: field_energy`` of one history entry that is second order (measured; a
+    #: penalty constraint should be the same with ``constraint_energy`` added,
+    #: not measured); and on the robust mode's bottom rung, which mixes the
+    #: Hamiltonian, no term is added and ``history[i]['merit']`` is the energy
+    #: to read (``PLAN.md`` P200).
     total_energy: float
     energy_terms: dict
     #: ``(nk, nbnd)`` for an unpolarized run and ``(2, nk, nbnd)`` for LSDA, in
@@ -8497,6 +8533,11 @@ def _robust_merit(calculation, total, terms, rho_out, becsum_out, ns_out,
     and a penalty constraint's energies are added, since the functional the
     supervisor searches on is the one the field is part of.
 
+    ``total`` is the sum of ``terms`` **without** ``harris_correction``, the
+    first-order term an unconverged iteration's reported total carries since
+    P200: with every term at the output there is nothing for it to correct, and
+    the merit is the number it was before that term existed, bit for bit.
+
     Returns ``(I, H_out)``, the second the Hamiltonian of the output,
     ``(v_scf, ddd_paw, v_ns)``, which the bottom rung mixes towards.
     """
@@ -9910,6 +9951,13 @@ def run_scf(
         eth = 0.0
         if calculation.is_hubbard:
             eth, v_ns, hubbard_terms = calculation.hubbard_terms(ns_state)
+        # What the unconverged total's correction pairs (the note where the
+        # energy terms are assembled): the occupation matrix ``eth`` and ``v_ns``
+        # were built from, held here because iteration 1's ``ns_adj`` replaces
+        # ``ns_state`` before the total is formed; and whether the Hamiltonian
+        # is the input's own, which it is not on the robust mode's bottom rung.
+        ns_in = ns_state if calculation.is_hubbard else None
+        hamiltonian_is_inputs = hamiltonian_in is None
         if hamiltonian_in is not None:
             # The robust mode's bottom rung mixes the Hamiltonian itself, so the
             # one this iteration diagonalises is the mixed one, whatever the
@@ -10156,9 +10204,27 @@ def run_scf(
             #
             # ``descf`` is QE's first-order correction for that mismatch, and it
             # is identically zero at convergence, which is the only iteration
-            # whose terms are compared. Evaluating all of them at the input
-            # density instead leaves each one ~1e-5 Ry away from QE's while the
-            # total -- being variational -- still agrees to 1e-9.
+            # whose terms are compared with ``pw.x``'s.
+            #
+            # **An iteration that does not converge evaluates the Hartree,
+            # exchange-correlation, one-centre and Hubbard energies at the
+            # input**, since the mixed density's potential belongs to the next
+            # iteration here, and its total takes the first-order term that
+            # goes with that choice: ``-int (rho_in - rho_out) v_in`` with its
+            # ``becsum`` and ``ns`` analogues, ``delta_escf``'s form at the
+            # input (:func:`_harris_correction`, ``terms['harris_correction']``).
+            # ``eband + deband`` plus it is ``eband - int rho_in v_in``, so the
+            # total is the Harris-Weinert-Foulkes functional of the input
+            # density, ``pw.x``'s ``hwf_energy`` and its "Harris-Foulkes
+            # estimate" line, second order in ``rho_out - rho_in``. It is *not*
+            # ``pw.x``'s "total energy" line of the same iteration, which
+            # expands around the *mixed* density (``v_of_rho(rhoin)`` and then
+            # ``delta_escf``); the two differ at second order. Without the term
+            # the total is first order, its Hartree part bounded by
+            # ``2 sqrt(dr2 E_H)``: 1.7e-3 Ry at ``dr2`` = 7e-9 on a nickel chain,
+            # 2.3e-3 Ry at 4.8e-6 on two-atom silicon (``PLAN.md`` P200,
+            # ``OPEN.md`` Part XXXIII item 4).
+            # The converged branch takes no such term and is unchanged.
             #
             # Dispatched here, inside the attempt, so that its three numbers
             # come back in the one fetch below; an attempt that is redone throws
@@ -10186,6 +10252,24 @@ def run_scf(
             # ``ddd_paw``), so it is dispatched here with the others.
             paw_deband = (_paw_deband(ddd_paw, calculation.augmentation, becsum_out)
                           if calculation.is_paw else None)
+            # The unconverged total's first-order term (the note above), its grid
+            # part and its one-centre part, ``-sum ddd_paw (becsum_in -
+            # becsum_out)``; the ``ns`` part is formed with ``deband``'s below.
+            # Dispatched for every attempt and read only by one that does not
+            # converge. **Not on the robust mode's bottom rung**: the Hamiltonian
+            # diagonalised there is the mixed one and ``rho`` the last kept
+            # output, so ``v_scf`` is not the derivative of the energies the
+            # total holds and the term would correct nothing; that rung's total
+            # stays as it was, with the merit ``E_KS[P_out]`` beside it.
+            harris_grid = harris_paw = None
+            if hamiltonian_is_inputs:
+                harris_grid = _harris_correction(
+                    rho, rho_out, potential.v_scf, calculation.system.cell.volume)
+                if calculation.is_paw:
+                    harris_paw = _paw_deband(
+                        ddd_paw, calculation.augmentation,
+                        tuple(None if out is None else here - out
+                              for here, out in zip(becsum_state, becsum_out)))
             # **One fetch for the iteration's scalars** (``OPEN.md`` Part XXIII
             # item 21). They were read one ``float()`` or ``np.asarray`` at a
             # time, ten blocking reads on the simplest path (eleven when the
@@ -10199,11 +10283,13 @@ def run_scf(
             # is what the total reports unless the run converges, and the
             # converged branch reads its rebuilt ones again.
             (steps, unsettled, accuracy_terms, iteration_terms,
-             (ehart, etxc, epaw_value, paw_deband), tau_residual) = jax.device_get((
+             (ehart, etxc, epaw_value, paw_deband), tau_residual,
+             (harris_grid, harris_paw)) = jax.device_get((
                  steps, unsettled, accuracy_terms, iteration_terms,
                  (potential.ehart, potential.etxc,
                   epaw if calculation.is_paw else None, paw_deband),
                  tau_residual,
+                 (harris_grid, harris_paw),
              ))
             accuracy, charge_accuracy, magnetic_accuracy = (
                 float(term) for term in accuracy_terms
@@ -10474,6 +10560,20 @@ def run_scf(
             overlap = float(jnp.real(jnp.sum(ns_out * v_ns)))
             deband -= 2.0 * overlap if calculation.nspin == 1 else overlap
 
+        # The first-order term of a total that did not converge (the note where
+        # the iteration's scalars are dispatched): the grid part, the one-centre
+        # part and ``delta_escf``'s ``- SUM((rhoin%ns - rho%ns) * v%ns)``, with
+        # ``deband``'s trace and its doubling at one spin channel. ``ns_in`` is
+        # the matrix ``eth`` and ``v_ns`` were built from.
+        harris = None
+        if not converged and harris_grid is not None:
+            harris = float(harris_grid)
+            if harris_paw is not None:
+                harris -= float(harris_paw)
+            if calculation.is_hubbard:
+                moved = float(jnp.real(jnp.sum((ns_in - ns_out) * v_ns)))
+                harris -= 2.0 * moved if calculation.nspin == 1 else moved
+
         terms = {
             "one-electron": eband + deband,
             "hartree": float(ehart),
@@ -10509,6 +10609,14 @@ def run_scf(
         if "smearing" in levels:
             terms["smearing"] = levels["smearing"]
         total = sum(terms.values())
+        # ``E_KS``'s pieces as the robust mode's merit reads them: the sum
+        # without the term below, so that the merit, and every decision taken
+        # on it, is the one it was, bit for bit.
+        uncorrected_total = total
+        if harris is not None:
+            # Last, so that ``sum(terms.values())`` is still the total exactly.
+            terms["harris_correction"] = harris
+            total = total + harris
 
         change = None if previous_energy is None else abs(total - previous_energy)
         magnetization = moment = None
@@ -10589,6 +10697,11 @@ def run_scf(
                 # the iteration budget rather than on the constraint looks
                 # identical to one that diverged unless the trajectory is there.
                 entry["constraint_residual"] = np.asarray(cell_residual)
+        if harris is not None:
+            # What the total of this iteration holds beyond its terms at the
+            # input; ``total_energy`` minus it is the first-order number the
+            # loop reported before P200.
+            entry["harris_correction"] = harris
         if calculation.is_hubbard:
             entry["hubbard_energy"] = float(eth)
             # ``write_ns``'s headline number, per correlated atom: the trace of
@@ -10700,7 +10813,7 @@ def run_scf(
         elif damping is not None:
             # The bottom rung: the Hamiltonian is what is mixed, the density
             # state is the output (``accuracy`` is then the change in the output).
-            merit, h_out = _robust_merit(calculation, total, terms, rho_out,
+            merit, h_out = _robust_merit(calculation, uncorrected_total, terms, rho_out,
                                          becsum_out,
                                          ns_out if calculation.is_hubbard else None,
                                          field_scale, field)
@@ -10747,7 +10860,8 @@ def run_scf(
             # cut the step back, on the merit and the residual. The inner mixer
             # is called only on a kept input, so its history never holds a
             # rejected one.
-            merit, _ = _robust_merit(calculation, total, terms, rho_out, becsum_out,
+            merit, _ = _robust_merit(calculation, uncorrected_total, terms, rho_out,
+                                     becsum_out,
                                      ns_out if calculation.is_hubbard else None,
                                      field_scale, field)
             state = (rho, tuple(becsum_state),

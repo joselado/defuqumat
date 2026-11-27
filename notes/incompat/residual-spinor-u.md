@@ -49,14 +49,17 @@ old packing is 1e4 away. Without a U, on the three other chains of I72 (`fixpoin
 quantity was below the loop's last accuracy; the nickel chain without a U was not run, so whether the
 amplification belongs to the U or to this cell is not settled here.
 
-(**Unexplained, an `OPEN.md` candidate for the integrator.** The loop's iteration from `x*` reports
-`total_energy` -351.9825217870 Ry, 3.1e-3 Ry above the converged total, and on the iron pair below
--110.7828222569 Ry, 7.1e-5 Ry below it. Both runs start from a state whose residual is 2.5e-8 and 9.4e-9
-Ry in dr2, so the input-potential convention of an unconverged iteration's Hartree and XC terms cannot
-account for millirydbergs. Whether it belongs to the first-iteration path with `starting_density` and
-`starting_ns`, to `diago_thr_init`, or to the U was not looked at; nothing in this record reads that
-number, and the runs that continue to convergence from such a start (`mixtight`, `newtonnear`) report
-totals within 4e-8 Ry of the saved state.)
+(**Explained on 2026-11-27, `PLAN.md` P200, `OPEN.md` Part XXXIII item 4.** The loop's iteration from
+`x*` reported `total_energy` -351.9825217870 Ry, 3.1e-3 Ry above the converged total, and on the iron
+pair below -110.7828222569 Ry, 7.1e-5 Ry below it. This paragraph used to say that the input-potential
+convention of an unconverged iteration's Hartree and XC terms could not account for millirydbergs at a
+residual of 2.5e-8. It does: the old total held `eband + deband` at the output and the Hartree and XC
+energies at the input, which is first order in the residual, its Hartree part bounded by `2 sqrt(dr2 E_H)`,
+4.7e-3 Ry here with `E_H` = 224.5 Ry. Neither `starting_density`, `diago_thr_init` nor the U is involved. On a
+second saved state of the same cell the difference was 1.697e-3 Ry, of which Hartree 1.800e-3, XC
+-1.03e-4 and Hubbard -3e-7; with the first-order term the loop adds since P200 the same iteration reads
+8.1e-10 Ry from the saved state's energy. The numbers of this record that were read from such an
+iteration are residuals and not totals, so none of them moves.)
 
 **The non-spiral noncollinear cell: the iron pair of `fe2-canted-nosoc.in` with U Fe-3d 4.0 eV.** It is
 *not* canted here: the file has one species, so `angle2(1) = 45` (changed from 0) turns both starting
@@ -223,8 +226,8 @@ fast runs and their counts are at the end of this record.
 **Not verified here.** Whether `pw.x` finds either solution of the spiral, and which is the lower one
 there; why Newton from the atoms took 960 evaluations of `F` on D22 and 145 here; a norm-conserving non-spiral cell,
 an ultrasoft spiral, PAW, spin-orbit coupling switched on, pools and `jvp = 'autodiff'` with a spinor U
-(all refused); the loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state
-(above). Timings are single samples with the first call included, on a workstation shared with other
+(all refused). The loop's 3.1e-3 Ry total of an unconverged iteration from a converged spiral state was
+in this list and is explained since (above, `PLAN.md` P200). Timings are single samples with the first call included, on a workstation shared with other
 agents' runs, so no timing claim is made.
 
 **Fast runs** (`-m 'not slow' -rfEs`, under py1.sh, one file per process, at the branch rebased on
