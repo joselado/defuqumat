@@ -19,3 +19,12 @@
 === us-orthoj ctl-wfcu,ctl-aug beta 0.3 04:19:50
 --- us-orthoj ctl-wfcu,ctl-aug rc=0 04:30:20
 === pbe-kubler force beta 0.1 04:30:20
+--- pbe-kubler force rc=0 04:38:47
+=== pbe-kubler stress beta 0.1 04:38:47
+=== pbe-kubler-tex force beta 0.1 texture 1 04:41:09
+--- pbe-kubler stress rc=0 04:48:04
+=== pbe-kubler ctl-aug beta 0.1 04:48:04
+--- pbe-kubler-tex force rc=0 04:50:52
+=== pbe-kubler-tex stress beta 0.1 texture 1 04:50:52
+--- pbe-kubler ctl-aug rc=0 05:10:40
+=== rel-u force beta 0.3 05:10:40

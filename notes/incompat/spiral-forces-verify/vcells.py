@@ -191,12 +191,29 @@ def spiral(dataset, name, hubbard=False, kind="atomic", conv_thr=1e-10, beta=0.3
 
 
 def supercell(dataset, name, hubbard=False, kind="atomic", degauss=0.1, nbnd=None,
-              ecutwfc=None, ecutrho=None, c=None):
-    """``M`` cells along ``a3``, atoms cell-major: index ``n j + a``."""
+              ecutwfc=None, ecutrho=None, c=None, texture=False):
+    """``M`` cells along ``a3``, atoms cell-major: index ``n j + a``.
+
+    ``texture`` (fix round, 2026-11-27) adds a ``STARTING_MOMENTS`` card with
+    the moments of cell ``j`` turned by ``-2 pi j / M`` in the xy plane. A
+    fixed-density solve reads no starting moment except for one decision:
+    whether they are all parallel, in which case a gradient-corrected run
+    takes the sign of ``m`` along that axis (``compute_ux``, ``pw.x``'s
+    ``lsign``) where the spiral itself always takes ``|m|``. Under
+    ``noncollinear_gga = 'kubler'`` the two are different functionals of the
+    same density.
+    """
     cell, atoms, cells = geometry(name, c)
     big = cell.copy()
     big[2] = cells * cell[2]
     every = np.concatenate([atoms + j * cell[2] for j in range(cells)])
     nbnd = cells * ELEMENT[dataset][5] * len(atoms) if nbnd is None else nbnd
-    return _text(dataset, big, every, None, "1 1 1 0 0 1", nbnd, hubbard, kind,
+    text = _text(dataset, big, every, None, "1 1 1 0 0 1", nbnd, hubbard, kind,
                  1e-10, 0.3, degauss, ecutwfc, ecutrho)
+    if texture:
+        rows = []
+        for j in range(cells):
+            angle = -2.0 * np.pi * j / cells
+            rows += [f"  {0.6 * np.cos(angle):.10f} {0.6 * np.sin(angle):.10f} 0.0\n"] * len(atoms)
+        text += "STARTING_MOMENTS\n" + "".join(rows)
+    return text

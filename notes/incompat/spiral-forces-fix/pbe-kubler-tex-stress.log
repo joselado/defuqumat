@@ -1,0 +1,1 @@
+[py1] waiting for the python lock (held by: 3664667 04:50:52 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb8b2136c5f6e76f -u notes/incompat/atomic-fsm-soc-harness/harness.py A10-14 fsm:a=5.217:soc=0:it=700 fsm:a=5.217:it=700 hold:a=5.217:it=30 hold0:a=5.217:it=1 holdpar:a=5.217:it=1 holdswap:a=5.217:it=1 hold:a=5.217:soc=0:it=1)

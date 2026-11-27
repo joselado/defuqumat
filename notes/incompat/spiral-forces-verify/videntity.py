@@ -58,6 +58,12 @@ SCF = dict(conv_thr=float(os.environ.get("VERIFY_CONV", "1e-10")), mixing_beta=B
 SOLVE = float(os.environ.get("VERIFY_SOLVE", "1e-10"))
 tag = f"{dataset}-{name}-{kind}" + ("" if DEGAUSS == 0.1 else f"-d{DEGAUSS}")
 CACHE = OUT / f"{tag}.npz"
+#: Fix round: ``VERIFY_TEXTURE=1`` starts the supercell's moments along the
+#: turned texture (``vcells.supercell(texture=True)``), so a gradient-corrected
+#: supercell takes ``|m|`` as the spiral does rather than the sign of ``m``
+#: along a fixed axis. Its supercell numbers are saved apart.
+TEXTURE = os.environ.get("VERIFY_TEXTURE") == "1"
+SUPER_TAG = tag + ("-texture" if TEXTURE else "")
 
 
 def build(text):
@@ -73,7 +79,8 @@ def resolved(calc):
     return (f"noncollinear_gga {getattr(calc, 'noncollinear_gga', None)!r}, lspinorb "
             f"{getattr(calc, 'lspinorb', None)}, soc_scale {float(calc.system.soc_scale)}, "
             f"paw {calc.is_paw}, hubbard "
-            f"{None if hub is None else (hub.projectors, 'lda_plus_u_kind', hub.kind)}")
+            f"{None if hub is None else (hub.projectors, 'lda_plus_u_kind', hub.kind)}, "
+            f"sign axis (lsign) {getattr(calc, 'quantization_axis', None)}")
 
 
 def frozen(calculation, eigenvalues, states):
@@ -186,7 +193,7 @@ print(f"[{tag}] spiral top-band occupation {(w[:, -1] / wk).max():.3e}, "
 need_super = any(s in stages for s in ("force", "stress"))
 if need_super:
     ssys, spse = build(vcells.supercell(dataset, name, hubbard=hubbard, kind=kind,
-                                        degauss=DEGAUSS))
+                                        degauss=DEGAUSS, texture=TEXTURE))
     scalc = Calculation(ssys, spse)
     grid_u, grid_s = unit.basis.dense.grid, scalc.basis.dense.grid
     assert grid_s == (grid_u[0], grid_u[1], CELLS * grid_u[2]), (grid_u, grid_s)
@@ -257,7 +264,7 @@ if "stress" in stages:
     report("stress", s_u, s_s)
     results["s_s"] = s_s
     results["s_u"] = s_u
-    np.savez(OUT / f"{tag}-stress.npz", s_u=s_u, s_s=s_s)
+    np.savez(OUT / f"{SUPER_TAG}-stress.npz", s_u=s_u, s_s=s_s)
     print(f"t={time.time() - t0:.0f}s", flush=True)
     jax.clear_caches()
 
@@ -280,7 +287,7 @@ if "stress-alt" in stages:
     # own from an earlier run of this script, and with (1/V) q (x) dE/dq. Run
     # with ``qcart.patch`` applied and ``VERIFY_Q_CARTESIAN=1`` for the
     # q-fixed-in-cartesian convention.
-    saved = np.load(OUT / f"{tag}-stress.npz")
+    saved = np.load(OUT / f"{SUPER_TAG}-stress.npz")
     s_alt = np.asarray(compute_stress(unit, state_u).tensor)
     print(f"[{tag}] VERIFY_Q_CARTESIAN={os.environ.get('VERIFY_Q_CARTESIAN')!r}; "
           f"stress\n{s_alt}", flush=True)
@@ -295,7 +302,7 @@ if "stress-alt" in stages:
                   f"{np.abs(guess).max():.3e}", flush=True)
     jax.clear_caches()
 
-REFERENCE = OUT / f"{tag}-reference.npz"
+REFERENCE = OUT / f"{SUPER_TAG}-reference.npz"
 if results:
     previous = dict(np.load(REFERENCE)) if REFERENCE.exists() else {}
     previous.update({k: v for k, v in results.items() if k in ("f_s", "s_s")})
