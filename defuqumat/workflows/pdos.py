@@ -838,6 +838,15 @@ def project_states(
             "spin_axis other than 'z' needs a noncollinear run without spin-orbit "
             "coupling: a |l j m_j> column has no spin axis, and a collinear run "
             "carries its two channels already")
+    if is_z and axes is not None and not np.allclose(
+            np.asarray(axes, dtype=float), [0.0, 0.0, 1.0], atol=1e-12):
+        # ``axes`` decides the split when given (:func:`resolve_spin_axis`), so
+        # the result would carry the label ``"z"`` on weights along other axes.
+        raise ValueError(
+            "spin_axis='z' with axes that are not +z: the weights would be "
+            "resolved along the given axes and labelled 'z'. Pass "
+            "spin_axis='local' with these axes (or, on a run that is not a "
+            "spiral, the axes themselves as spin_axis)")
     channels = calculation_channels(calculation)
     kept_z = ()
     if default is None or (is_z and axes is None):
@@ -1056,6 +1065,13 @@ class BandProjections:
     integrated and nothing is symmetrised: a point of a path is read as it is.
     ``eigenvalues`` is ``(nk, nbnd)`` in Ry, one set of bands for a spinor run,
     ``(2, nk, nbnd)`` for LSDA.
+
+    **A band's weights are not defined inside a degenerate multiplet** (rule
+    D4): the eigensolver is free to rotate the states of a multiplet into each
+    other, and the per-band ``|<phi|S|psi_n>|^2`` follows that rotation, as
+    ``projwfc.x``'s per-band projections do. The sum over the members of the
+    multiplet is what is invariant; a fat-band plot that colours each band of
+    a degenerate pair separately shows the solver's choice.
     """
 
     kpoints: KPoints

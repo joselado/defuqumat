@@ -438,6 +438,53 @@ def test_the_z_axis_of_the_components_is_the_split():
     assert plain.spin_axis == "z"
 
 
+def test_the_axis_of_a_spiral_pdos_is_named_in_its_files_and_its_label(tmp_path):
+    """The files of a ``'local'`` PDOS say the axis; ``'z'`` with other axes is refused.
+
+    ``write_pdos`` keeps ``projwfc.x``'s columns and adds the axis after the
+    column names of the header line, only where the axis is not ``z``. The
+    total of a spinor run without spin-orbit coupling is ``partialdos_nc``'s
+    ``dos(E) pdosup(E) pdosdw(E)``: one total DOS and two projected channels
+    (``write_pdos`` raised an IndexError on every such run before).
+    """
+    from defuqumat.io.output import write_pdos
+    from defuqumat.workflows.pdos import project_states
+
+    spiral, _ = _pair("h2")
+    psi, eig, wg = _random_pdos_inputs(spiral)
+    options = dict(scheme="gaussian", degauss=0.02)
+    local = project_states(spiral, psi, eig, wg, **options)
+    along_z = project_states(spiral, psi, eig, wg, spin_axis="z", **options)
+    written = {}
+    for name, pdos in (("local", local), ("z", along_z)):
+        paths = write_pdos(tmp_path / name, pdos)
+        written[name] = {path.name.split(".", 1)[1]: path.read_text().splitlines()
+                         for path in paths}
+    assert written["local"].keys() == written["z"].keys()
+    assert written["z"]["pdos_tot"][0] == "# E (eV)  dos(E)   pdosup(E)  pdosdw(E)"
+    assert len(written["z"]["pdos_tot"][1].split()) == 4
+    for key, lines in written["local"].items():
+        plain = written["z"][key]
+        assert "spin axis" not in plain[0] and lines[0].startswith(plain[0])
+        assert [len(line.split()) for line in lines[1:]] == \
+            [len(line.split()) for line in plain[1:]]
+        if key == "pdos_tot":
+            assert lines[0].endswith("spin axis: local, per atom")
+        else:
+            atom = int(key.split("#")[1].split("(")[0]) - 1
+            axis = local.spin_axes[atom]
+            assert f"spin axis: local ({axis[0]:.6f}, {axis[1]:.6f}, {axis[2]:.6f})" \
+                in lines[0]
+    assert np.abs(local.spin_axes[:, :2]).max() > 0.1  # not z, so the note says something
+    with pytest.raises(ValueError, match="spin_axis='z' with axes that are not"):
+        project_states(spiral, psi, eig, wg, spin_axis="z", axes=local.spin_axes,
+                       **options)
+    given = project_states(spiral, psi, eig, wg, spin_axis="z",
+                           axes=np.tile([0.0, 0.0, 1.0], (2, 1)), **options)
+    assert given.spin_axis == "z"
+    np.testing.assert_allclose(given.pdos_by_spin, along_z.pdos_by_spin, atol=1e-13)
+
+
 @pytest.mark.parametrize("name", ["h2", "o2-us"])
 def test_the_moment_of_the_components_is_twice_the_site_spin(name):
     """Two modules, one moment: the Löwdin moment of the components and ``2 <S>``.

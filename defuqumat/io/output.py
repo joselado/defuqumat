@@ -126,6 +126,27 @@ def pdos_file_name(prefix: str, channel) -> str:
     )
 
 
+def _axis_note(pdos, atom=None) -> str:
+    """The spin axis ``up`` and ``dw`` are along, appended to a header line.
+
+    Empty for ``z`` and for a run without an axis, so every file ``projwfc.x``
+    also writes keeps its header byte for byte. Otherwise (the default
+    ``'local'`` of a spin spiral, or a given axis) the columns are not
+    ``projwfc.x``'s up and down along ``z``, and the header says along what:
+    for one atom's shell its axis in the laboratory frame of the home cell, for
+    the total only the kind of axis, since each atom has its own. The note is
+    after the column names, on the comment line, so the columns are unchanged.
+    """
+    kind = getattr(pdos, "spin_axis", None)
+    if kind is None or (isinstance(kind, str) and kind == "z"):
+        return ""
+    if atom is None or getattr(pdos, "spin_axes", None) is None:
+        return f"   spin axis: {kind}, per atom"
+    axis = np.asarray(pdos.spin_axes, dtype=float)[atom]
+    return (f"   spin axis: {kind} ({axis[0]:.6f}, {axis[1]:.6f}, {axis[2]:.6f}),"
+            " laboratory frame")
+
+
 def format_pdos_shell(pdos, shell) -> str:
     """One shell's ``filpdos`` file: ``ldos`` and then one ``pdos`` per ``m``.
 
@@ -144,6 +165,8 @@ def format_pdos_shell(pdos, shell) -> str:
         for _ in channels
     )
 
+    header += _axis_note(pdos, atom)
+
     ldos = np.atleast_2d(pdos.select(atom=atom, wfc=wfc, j=channels[0].j)) / RY_TO_EV
     columns = [ldos[spin] for spin in range(nspin)]
     for channel in channels:
@@ -160,15 +183,24 @@ def format_pdos_shell(pdos, shell) -> str:
 
 
 def format_pdos_total(pdos) -> str:
-    """``<filpdos>.pdos_tot``: the plain DOS and the sum of every channel."""
+    """``<filpdos>.pdos_tot``: the plain DOS and the sum of every channel.
+
+    A noncollinear run without spin-orbit coupling has one total DOS and two
+    projected channels, which ``partialdos_nc`` writes as ``dos(E) pdosup(E)
+    pdosdw(E)`` (``PP/src/partialdos.f90:585-597``); an LSDA run has two of
+    each (``partialdos``, ``:249-251``).
+    """
     nspin = pdos.nspin
-    header = "#" + (
-        " E (eV)  dos(E)    pdos(E)" if nspin == 1
-        else " E (eV)  dosup(E)   dosdw(E)  pdosup(E)  pdosdw(E)"
-    )
     dos = np.atleast_2d(pdos.total.dos) / RY_TO_EV
     summed = np.atleast_2d(pdos.summed) / RY_TO_EV
-    columns = [dos[s] for s in range(nspin)] + [summed[s] for s in range(nspin)]
+    if nspin == 1:
+        header = "# E (eV)  dos(E)    pdos(E)"
+    elif dos.shape[0] == 1:
+        header = "# E (eV)  dos(E)   pdosup(E)  pdosdw(E)"
+    else:
+        header = "# E (eV)  dosup(E)   dosdw(E)  pdosup(E)  pdosdw(E)"
+    header += _axis_note(pdos)
+    columns = [dos[s] for s in range(dos.shape[0])] + [summed[s] for s in range(nspin)]
 
     lines = [header]
     for index, energy in enumerate(pdos.energies_ev):
@@ -183,7 +215,9 @@ def write_pdos(prefix: str | Path, pdos) -> list[Path]:
     """Write ``projwfc.x``'s whole set of ``filpdos`` files; return the paths.
 
     One file per ``(atom, shell)`` plus the ``.pdos_tot`` summary, named exactly
-    as ``partialdos`` names them.
+    as ``partialdos`` names them. Where the two channels are not along ``z``
+    (a spin spiral's default ``'local'``), the header line names the axis after
+    the column names (:func:`_axis_note`).
     """
     prefix = Path(prefix)
     written = []

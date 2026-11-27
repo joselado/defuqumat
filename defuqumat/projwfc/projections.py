@@ -502,6 +502,14 @@ def atomic_orbitals(calc, kind: str = "ortho-atomic") -> jnp.ndarray:
         # spin-orbit coupling the two coincide -- there is no j to average.
         spinor_basis="jmj" if lspinorb else "updown",
     )  # (nk, npol npwx, natomwfc); (2 nk, 2 npwx, natomwfc) for a spiral
+    labels = len(calculation_channels(calc))
+    if orbitals.shape[-1] != labels:
+        # The labels and the orbitals come from two walks over the datasets
+        # (``calculation_channels`` and the builder), which must agree column
+        # for column; a spiral on a fully relativistic dataset is where they
+        # could part, the builder told ``lspinorb = False`` above.
+        raise AssertionError(
+            f"{orbitals.shape[-1]} atomic orbitals for {labels} channel labels")
     if not spiral:
         return orbitals
     nk = calc.system.kpoints.nk

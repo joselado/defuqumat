@@ -745,6 +745,8 @@ and not a measured quantity.
     | The $m$-resolved charges of a spin-orbit run | `charges.charges_lm` is `None` | An $\lvert l\,j\,m_j\rangle$ column has no $m$. The charges per atom and per $l$, `charges.charges`, are still there. A noncollinear run without spin-orbit coupling has `charges_lm`, for each spin. |
     | A spin spiral | Works, along the local moment by default | The [limits of the spiral page](spirals.md) give the rows. |
     | `spin_axis="local"` or a fixed axis on a noncollinear run that is not a spiral | Works with `nosym` | With symmetry it gives an error, because the average of the transverse spin over the operations that need time reversal is not checked. `spin_axis="z"`, the default, works with symmetry. |
+    | A fixed axis in `get_band_projections()` on a noncollinear run with symmetry that is not a spiral | Works | A path has no average over symmetry, so each state is read as it is. `spin_axis="local"` still gives an error, because it takes the axes from the symmetrized ground state. |
+    | The total file of `write_pdos` for a noncollinear run without spin-orbit coupling | The columns of `projwfc.x` | One total DOS and two projected channels, `dos(E) pdosup(E) pdosdw(E)`. |
     | `spin_axis` other than `"z"` on a spin-orbit run | Error | An $\lvert l\,j\,m_j\rangle$ column has no spin axis. |
     | The files of `write_pdos` for a spin-orbit run | The names of `projwfc.x` | One file per $j$ shell, for example `..._wfc#2(p_j1.5)`. |
     | The weights along a band path, `get_band_projections()` | Works | No average over symmetry, because the star of a point is not on the path. |
