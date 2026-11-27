@@ -645,7 +645,7 @@ Landed on 2026-10-16 in P154, integration two (branch `incompat-night`), each wi
 - I13, Chern and Z2 invariants under a potential-only meta-GGA: the fixed-density source against the converged `tb09` eigenvalues, 1.1e-7 Ry (norm-conserving), 8.9e-7 (spinor), 2.5e-6 (PAW), the self-consistency floor of the band path. The polarization and the orbital magnetization keep the refusal (`incompat/I13`).
 - I14, `lelfield` at `nspin = 2`: the Si8 chain at `tot_magnetization = 0` against `nspin = 1`, `E(E) - E(0)` 1.1e-10 Ry, `el_pol` 2.3e-7, forces against `pw.x` at 1e-6 Ry/bohr. A magnet refuses (`incompat/finitefield`).
 - I15, `lelfield` on a nonmagnetic spinor without spin-orbit coupling: against `nspin = 1`, `E(E) - E(0)` 2.1e-14 Ry, `el_pol` 5.2e-11. Spin-orbit coupling and a magnetized spinor refuse (`incompat/finitefield`).
-- I17, symmetrised projected DOS with spin-orbit coupling, nonmagnetic: fcc Pt wedge against the closed grid, column charges 3.7e-7 (ultrasoft) and 5.2e-9 (PAW), against `projwfc.x` 1.7e-6 and 2.2e-6. A magnetic spin-orbit run refuses (`incompat/I17`).
+- I17, symmetrised projected DOS with spin-orbit coupling, nonmagnetic: fcc Pt wedge against the closed grid, column charges 3.7e-7 (ultrasoft) and 5.2e-9 (PAW), against `projwfc.x` 1.7e-6 and 2.2e-6. A magnetic spin-orbit run refused here until P190 (2026-11-27), which lifted it (the block "Landed on 2026-11-27 in P190" below).
 - I18, site angular momenta on a fully relativistic ultrasoft or PAW dataset: on the `|l j m_j>` set, the Loewdin charges of Pt to every digit `projwfc.x` prints (5e-5); on tetragonal Co `|<L>|` 0.117097947 along x and y, as the C4 requires. The two `j` shells' radial functions are treated as one, 1e-3 hbar of spurious `<L>` with the coupling off (`incompat/I18`).
 - I19, nesting function at a constrained `tot_magnetization`: Ni at `tot_magnetization = 2`, the two levels 20.704251 and 14.299028 eV against `pw.x` 7.5's 20.7043 and 14.2991; `D(E_F)` against the wedge DOS 2.2e-16 relative. Tetrahedra with a constrained moment refuse (`incompat/I19-v2`).
 - I20, force on a norm-conserving spin spiral: the NiI chain at `q = b3/4` against its four-cell supercell at one density, 1.17e-8 Ry/bohr on forces of 1.23e-2. Ultrasoft, PAW and DFT+U spirals refuse (`incompat/spiral-fix`).
@@ -770,6 +770,10 @@ Landed on 2026-11-26 in P189, the magnetic wedge (branch `nc-compat`, merge of `
 - I46 rest, STS on a spinor wedge with a moment (the magnetization turned back by `det(R) (-1)^t R^T`, every spatial operation for the tip images) and on an `nspin = 2` wedge: 2.5e-9; the verifier's hcp Ni along `c` (24 operations, a sixfold screw) 2.4e-9 on the charge. A norm-conserving spinor wedge without a moment: bcc Nb 1.1e-9, Se 3.2e-8 (the tip alone 0.93, 0.74).
 
 Still refused: the vertical transmission map on a magnetic wedge, `chi_0` (never reaches one), STS on an ultrasoft or PAW spinor wedge without a moment. Every one of the verifier's twelve wiring mutations now fails a fast test (`tests/unit/test_magnetic_wedge_wiring.py`).
+
+Landed on 2026-11-27 in P190 (branch `nc-compat`, merge of `nc/I17-mag-ver`, which holds `nc/I17-mag`; records `notes/incompat/I17-mag.md` and `I17-mag-ver.md`):
+
+- I17 rest, the symmetrised spin-orbit projection of a magnetic run: `sym_proj_so`'s `domag` branch, the row of `-m_j` of the unitary `D^j` under a time-reversed operation and no Kramers average. Wedge against the closed grid 3.7e-8 to 1.7e-6 electrons on fcc Ni (NC along z, (1,1,1), (1,2,0); PAW along (1,1,1)) and hcp Co (US, time-reversed operations that swap the atoms), where the anti-unitary half taken as unitary costs 6.5e-3 to 0.23; against `projwfc.x` on the same wedge 7.6e-5 to 1.9e-3 (unitary 0.08 to 0.39). The verifier's type-II Ni antiferromagnet, with time-reversed sublattice swaps, 1.2e-5 against 3e-2 to 7.5e-2. Nothing of the item still refuses.
 
 Earlier:
 

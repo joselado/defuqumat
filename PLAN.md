@@ -31967,3 +31967,31 @@ Ultrasoft with U is a clean `delta^2` truncation and extrapolates to 2e-8, so th
 **Timing.** The completion costs the images of the per-k array, which is small against the band solve; the wedge saves the band solves of the points it drops (13 of 64 on fcc Ni with SOC).
 
 **Tests.** Fast: `test_wedge_refusals.py`, `test_magnetic_wedge_wiring.py` (SHG 11.7 s cold), and the re-aimed `test_conductivity_machinery.py`, `test_photocurrent_machinery.py`. Slow, **written and not run, for the user**: `tests/regression/test_wedge_completion.py`, `test_a_magnets_conductivity_on_a_wedge_is_the_whole_grid_with_its_hall_part_s`, `test_a_magnetic_insulators_tensors_on_a_wedge_are_the_whole_grid_s`, `test_a_magnetic_insulators_shift_current_on_a_wedge_is_the_whole_grid_s`, `test_a_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s`, `test_a_collinear_magnets_tunnelling_spectrum_on_a_wedge_is_the_whole_grid_s`, `test_a_spinor_tunnelling_spectrum_without_a_moment_on_a_wedge_is_the_whole_grid_s`.
+
+### P190 -- The symmetrised projected density of states of a magnetic spin-orbit run (I17, magnetic half). DONE 2026-11-27 on branch `nc-compat` (worked on `nc/I17-mag` from `e016e739`, verified on `nc/I17-mag-ver`; `defuqumat/projwfc/projections.py` `atomic_projections` and `_spin_orbit_symmetry`, `build_projection_symmetry` with a time-reversed group; `tools/generate_reference.py` `PROJWFC_FILPROJ`; tests `tests/unit/test_projwfc.py`, fast, and `tests/regression/test_spinor_projection_symmetry.py`, `test_shapes_against_qe.py`, slow; the guide's DOS page; the records `notes/incompat/I17-mag.md` and `I17-mag-ver.md`)
+
+**Why.** Rank 2 of the session's queue. P155 closed the nonmagnetic half of I17 (fcc Pt), and a magnetic spin-orbit run, the case where the `m_j`-resolved PDOS of a heavy-element magnet is what one wants, still had to run `nosym` on the whole grid.
+
+**What is transcribed.** `sym_proj_so`'s `domag` branch (`PP/src/projections_mod.f90:319`). A magnetic run makes no Kramers average. Under an operation with `t_rev = 1` the column takes the row of `-m_j` (`ind = 2jj+2-ind0`) of the **unitary** `D^j(R)`, built from `sr` alone, from the same atom map as the unitary part, with no conjugation and no phase: `T|j m_j> = eta |j, -m_j>` commutes with every rotation and moves no atom, so every phase that is constant across the sum over `m'` (eta, the Bloch and fractional-translation phase, the SU(2) sign) drops out of the modulus. The trap: `spin_rotations` already carries `i sigma_y U*` for a time-reversed operation, and pushing that through the unitary formula loses 4.6 of 17.7 electrons.
+
+**Numbers** (wedge against the closed grid, `nosym` and `noinv`, largest difference of the `|j m_j>` column charges in electrons; `conv_thr` 1e-10, `mv` 0.02 Ry):
+
+| cell | QE's rule | time-reversed as unitary | `i sigma_y U*` in the unitary formula | no symmetrisation | against `projwfc.x` (rule / unitary) |
+|---|---|---|---|---|---|
+| fcc Ni NC dojo 60 Ry, moment z (16 ops, 8 `t_rev`) | 3.7e-8 | 6.8e-2 | 0.44 | null | 5.4e-4 / 0.37 |
+| Ni (1,1,1) (12/6) | 1.2e-6 | 4.0e-2 | 0.44 | 1.6e-2 | 4.9e-4 / 0.15 |
+| Ni (1,2,0) (4/2) | 1.4e-6 | 6.5e-3 | 0.44 | 6.5e-3 | 1.1e-4 / 7.9e-2 |
+| Ni PAW psl 35/280 (1,1,1) | 1.7e-6 | 4.1e-2 | 0.44 | 1.8e-2 | 1.6e-4 / 0.16 |
+| Ni US psl (1,1,1) | (closed grid did not converge in either code) | | | | 7.6e-5 / 0.16 |
+| hcp Co US `Co.rel-pbe-nd-rrkjus` 25/200, 2 atoms, 6 of 12 `t_rev` swap them | 1.6e-6 (own atom gathered: 1.3e-2) | 0.23 | 0.43 | 2.5e-2 | 1.9e-3 / 0.39 |
+| verifier: type-II fcc Ni antiferromagnet along (1,1,1), `-3'm'`, inversion and S6 time-reversed and swapping the sublattices | 1.2e-5 | 6.1e-2 | | 7.5e-2 | (`pw.x` cannot express it) |
+
+The Löwdin charges agree with `projwfc.x` to every printed digit on nickel; along z the symmetrisation changes nothing and the same 5.4e-4 remains, so that floor is the two codes, not the projection. The wedge's floor against the closed grid is about a tenth of the closed grid's own moment drift on the three cells the verifier ran (1.3e-5, 1.5e-5, 1.4e-4 give 1.4e-6, 1.6e-6, 1.2e-5).
+
+**Verification.** The verifier derived the rule before reading it and re-measured the (1,2,0) row with its own numpy contraction (1.40e-6, controls 6.52e-3). Of six mutations against the fast tests, the wrong atom under a time-reversed operation survived; `test_a_time_reversed_operation_gathers_from_the_image_atom` (0.9 s, no SCF, hcp Co, half the weight on the image atom where the mutant gives a quarter) now catches it. A fractional-translation phase is a null by construction, since the code has none and the modulus kills it.
+
+**Two facts for later work.** A magnetic noncollinear wedge here has `pw.x`'s stars and weights but other representatives at 3 of 13 to 13 of 24 points, so a per-k comparison against `pw.x` must go through the star, not the index. The hcp Co cell differs from `pw.x` before any projection, by 8.6e-6 Ry and up to 1.4e-2 eV in the occupied eigenvalues, while each code's wedge and closed grid agree (3.3e-8 Ry here, 1e-8 in `pw.x`): a ground-state difference on that old ultrasoft dataset, cause not located.
+
+**Still refused**: nothing of this item. `build_projection_symmetry` with a time-reversed group and `domag = False` raises for a direct caller (no input reaches it).
+
+**Tests.** Fast: `test_a_time_reversed_operation_takes_the_m_j_partners_row` (0.8 s), `test_a_time_reversed_operation_gathers_from_the_image_atom` (0.9 s), `test_a_symmetrised_magnetic_spin_orbit_projection_is_not_refused` (NC and US/PAW). Slow, **written and not run, for the user**: `tests/regression/test_spinor_projection_symmetry.py::test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid` (5 cells, 1 to 6 min each), `::test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own` (6 wedges, about 1 min each), and `tests/regression/test_shapes_against_qe.py` with six new `reference.out.*` files.
