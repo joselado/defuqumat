@@ -39,18 +39,20 @@ ATOMIC_POSITIONS (alat)
 K_POINTS (automatic)
  2 2 2 0 0 0
 """
-warnings.simplefilter("ignore")
-for start in ("atomic+random", "atomic"):
-    print(f"== startingwfc {start}", flush=True)
-    for k_batch in (1, None):
-        calc = Calculator.from_file(REPO / "docs/figures/bands_silicon/si.in",
-                                    pseudo_dir=PSEUDO, k_batch=k_batch,
-                                    startingwfc=start, announce=False)
-        scf = calc.get_scf()
-        print(f"k_batch={k_batch}: {calc.system.kpoints.nk} k-points, "
-              f"{scf.iterations} iterations, E = {scf.total_energy:.12f} Ry", flush=True)
-    silicon = Calculator.from_text(PAW, PSEUDO, startingwfc=start, announce=False)
-    for options in ({}, {"becsum_conv_thr": 1e-7}):
-        scf = silicon.get_scf(conv_thr=1e-6, **options)
-        print(f"{options}: {scf.iterations} iterations, E = {scf.total_energy:.10f} Ry, "
-              f"becsum change {scf.history[-1]['becsum_accuracy']:.1e}", flush=True)
+if __name__ == "__main__":
+    warnings.simplefilter("ignore")
+    for start in ("atomic+random", "atomic"):
+        print(f"== startingwfc {start}", flush=True)
+        for k_batch in (1, None):
+            calc = Calculator.from_file(REPO / "docs/figures/bands_silicon/si.in",
+                                        pseudo_dir=PSEUDO, k_batch=k_batch,
+                                        startingwfc=start, announce=False)
+            scf = calc.get_scf()
+            print(f"k_batch={k_batch}: {calc.system.kpoints.nk} k-points, "
+                  f"{scf.iterations} iterations, E = {scf.total_energy:.12f} Ry",
+                  flush=True)
+        silicon = Calculator.from_text(PAW, PSEUDO, startingwfc=start, announce=False)
+        for options in ({}, {"becsum_conv_thr": 1e-7}):
+            scf = silicon.get_scf(conv_thr=1e-6, **options)
+            print(f"{options}: {scf.iterations} iterations, E = {scf.total_energy:.10f} Ry, "
+                  f"becsum change {scf.history[-1]['becsum_accuracy']:.1e}", flush=True)
