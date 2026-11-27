@@ -17,10 +17,15 @@ enter, and each with arms that must miss:
 
 The numbers and the harness that measured them are
 ``notes/incompat/pdos-spiral-soc.md`` and ``notes/incompat/pdos-spiral-soc-harness/``.
-The bounds are about ten times the measurement, which is the eigensolver's floor
-at ``conv_thr = 1e-10``. Curves are compared below the lowest top band minus six
-Gaussian widths (rule D4: ``nbnd`` states of the spiral and ``N nbnd`` of the
-supercell are not the same set near the top). The tetrahedra are not compared
+Each bound is stated beside its measurement, at 10 to 55 times it; the
+measurement is the eigensolver's floor at ``conv_thr = 1e-10``. Curves are drawn
+with a Gaussian of 0.01 Ry and compared below the lowest top band minus six
+widths (rule D4: ``nbnd`` states of the spiral and ``N nbnd`` of the supercell
+are not the same set near the top), where the width of the window is the
+system's own ``degauss`` for the wedge (0.05 Ry for the helix and fcc, 0.10 for
+the zigzag chain, the harness's ``window_top``) and 0.01 for the supercell. At
+six times 0.01 on the wedge the helix's curves read 1.4e-8 (``z``) and 1.9e-8
+(``local``) apart, states near the top that the two solves do not share. The tetrahedra are not compared
 per orbital on the wedge: on a mesh whose tetrahedra the group does not map onto
 each other, and within a degenerate multiplet, the linear interpolation of
 star-averaged band weights is not the whole grid's, in a nonmagnetic collinear
@@ -56,13 +61,14 @@ QE = ROOT / "data" / "qe"
 SOLVE = 1.0e-10
 
 #: The wedge against the whole grid, the occupation-weighted (n, s) per orbital
-#: and the Gaussian curves. Measured 1.5e-11 to 4.7e-10 and 1.5e-9 to 4.4e-9.
+#: and the Gaussian curves. Measured 1.5e-11 to 4.7e-10 (bound 11 times) and
+#: 4.6e-10 to 4.4e-9 (11 times), the curves in the harness's window.
 WEDGE_IDENTITY = 5.0e-9
 CURVE_IDENTITY = 5.0e-8
 #: The spiral against its supercell, per orbital and relative to the largest
-#: curve. Measured 1.6e-10 to 1.8e-10 relative.
+#: curve. Measured 1.6e-10 to 1.8e-10 relative (55 times).
 SUPERCELL_IDENTITY = 1.0e-8
-#: <S> turned onto each cell. Measured 4.8e-11.
+#: <S> turned onto each cell. Measured 4.8e-11 (21 times).
 SITE_IDENTITY = 1.0e-9
 
 
@@ -175,7 +181,9 @@ def test_the_wedge_of_the_spin_space_group_is_the_whole_grid(case):
     for rule, size in ARMS[case].items():
         kw = {"symmetrize": False} if rule == "none" else {"_wrong_rule": rule}
         assert np.abs(_summed(cw, pw, ww, **kw) - reference).max() > size, rule
-    top = min(ew[..., -1].min(), ef[..., -1].min()) - 6 * 0.01
+    # the harness's window: six of the system's own widths below the top band
+    width = float(cw.system.degauss) if getattr(cw.system, "degauss", None) else 0.05
+    top = min(ew[..., -1].min(), ef[..., -1].min()) - 6 * width
     emin = min(ew.min(), ef.min()) - 0.1
     for axis in ("z", "local"):
         opts = dict(scheme="gaussian", degauss=0.01, emin=emin, emax=top + 0.05,
