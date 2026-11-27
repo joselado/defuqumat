@@ -189,7 +189,7 @@ print((r[1] - r[0]) / calc.system.cell.alat)    # the bond, in units of a
 
 ```
 step 1   E = -15.78740371 Ry   largest force 0.060397 Ry/bohr
-step 2   E = -15.79256152 Ry   largest force 0.024848 Ry/bohr
+step 2   E = -15.79256151 Ry   largest force 0.024848 Ry/bohr
 step 3   E = -15.79359588 Ry   largest force 0.000369 Ry/bohr
 step 4   E = -15.79359610 Ry   largest force 0.000002 Ry/bohr
 [0.25000073 0.25       0.25      ]
@@ -383,7 +383,7 @@ with a lower energy and a lower symmetry stays hidden.
     |---|---|---|
     | The forces, the stress and a relaxation of a noncollinear or spin-orbit run | Works | |
     | The elastic constants of a noncollinear or spin-orbit run | Works if the dataset is norm-conserving and the run has no magnetization | The page about stress gives the check. |
-    | The electrostriction of a noncollinear or spin-orbit run | Error | It takes a third derivative that has not been checked with spinors. |
+    | The electrostriction of a noncollinear or spin-orbit run | Works if the dataset is norm-conserving and the run has no magnetization | It takes a third derivative, and for spinors we checked it only in this case. The page about strain and polarization couplings gives the checks. |
 
     **Spin spirals**
 
