@@ -40,7 +40,12 @@ st = importlib.import_module("defuqumat.response.sternheimer")
 
 ROOT = Path(defuqumat.__file__).resolve().parents[1]
 CASES, PSEUDO = ROOT / "tests/data/qe", ROOT / "tests/data/pseudo"
-IDENTITY = {"tr2": 1.0e-24, "threshold": 1.0e-12}
+import os  # noqa: E402
+
+#: ``S3_THRESHOLD`` and ``S3_TR2`` move the two stops, for the arms that ask
+#: whether a gap is the linear solver's.
+IDENTITY = {"tr2": float(os.environ.get("S3_TR2", "1e-24")),
+            "threshold": float(os.environ.get("S3_THRESHOLD", "1e-12"))}
 ROUTES = {"whole": {"memory_mode": "speed"},
           "walk": {"memory_mode": "memory", "k_batch": 1}}
 
