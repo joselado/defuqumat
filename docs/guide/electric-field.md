@@ -126,8 +126,9 @@ E_f = \frac{\Omega}{4\pi}\,e^2\Big[-E_{\rm amp}\,D + \tfrac12 D^2\Big],
 \frac{\Omega}{4\pi}\,D = \sum_a Z_a\, s(x_a) - \int n(\mathbf r)\, s(x)\, d\mathbf r .
 $$
 
-Here $s$ is the saw-tooth, and $\Omega D/4\pi$ is the dipole of the cell in
-$e\,$bohr. The $D^2/2$ term is there only with `dipfield`. The potential and the
+Here $s$ is the saw-tooth times $d = 2\pi/|\mathbf b_{\rm edir}|$, the spacing of
+the lattice planes along the field, so $s$ is a length in bohr and
+$\Omega D/4\pi$ is the dipole of the cell in $e\,$bohr. The $D^2/2$ term is there only with `dipfield`. The potential and the
 forces are derivatives of this energy, so a relaxation in a field works. The
 variables are those of `pw.x`. With `Calculator.from_keywords` they go in the
 `qe` dictionary, because they have no keyword of their own. Here we take CO in a
@@ -196,8 +197,8 @@ from the molecule.
 
 Let us now put a field in a crystal. In a crystal there is no vacuum, so the
 saw-tooth has nowhere to fall back, as in the right panel of the sketch above.
-We also cannot add $-e\mathbf E\cdot\mathbf r$ to the Hamiltonian, because
-$\mathbf r$ is not periodic. So we minimize the electric enthalpy instead
+We also cannot add the potential energy of an electron, $+e\mathbf E\cdot\mathbf r$
+with $e > 0$, to the Hamiltonian, because $\mathbf r$ is not periodic. So we minimize the electric enthalpy instead
 (Souza, Iniguez and Vanderbilt, arXiv:cond-mat/0205633):
 
 $$
@@ -254,8 +255,8 @@ eps_inf = 12.08
 of $2\pi$ jumps of the phase, in Ry atomic units. The slope of the electronic
 dipole is the susceptibility, and $\varepsilon_\infty = 1 + 4\pi\chi$. In Ry
 atomic units the dipole and the field each carry a factor $\sqrt2$, and the two
-cancel. The measured $\varepsilon_\infty$ of silicon is 11.7, and LDA gives a
-larger value because its gap is too small. This mesh of $3\times3\times7$ points
+cancel. The measured $\varepsilon_\infty$ of silicon is 11.7, and PBE, like LDA,
+gives a larger value because its gap is too small. This mesh of $3\times3\times7$ points
 is also not converged. The page about phonons computes $\varepsilon_\infty$ from
 linear response, with no field at all.
 
@@ -264,8 +265,8 @@ can tunnel from the valence to the conduction band between neighbouring
 k-points, and the enthalpy has no minimum. The reason is that a crystal in a
 uniform field has no ground state at all. The field tilts both band edges, so an
 electron at the top of the valence band always finds a state of the conduction
-band with the same energy, at the distance $L_t = E_{\rm gap}/(eE)$ against the
-force. A string of $N$ k-points describes a crystal that is periodic over the
+band with the same energy, at the distance $L_t = E_{\rm gap}/(eE)$ along the
+force on the electron, against the field. A string of $N$ k-points describes a crystal that is periodic over the
 length $Na$ along the field, and it cannot hold this tunnelling while
 $Na < L_t$.
 
@@ -300,13 +301,14 @@ zone once along $\mathbf b_i$ (King-Smith and Vanderbilt):
 $$
 \Omega\,\mathbf P = \sum_i \frac{\varphi_i}{2\pi}\,\mathbf a_i,
 \qquad
-\varphi_i = \operatorname{Im}\ln \prod_j \det M(\mathbf k_j, \mathbf k_{j+1})
+\varphi_i = f\,\operatorname{Im}\ln \prod_j \det M(\mathbf k_j, \mathbf k_{j+1})
   + 2\pi\sum_a Z_a\, s_{ai} .
 $$
 
 $M$ is the matrix of overlaps of the occupied states at two neighbouring
-k-points. The first term is the electronic phase, and the second the ionic one,
-with $s_{ai}$ the crystal coordinate of atom $a$. The phase is defined modulo
+k-points. The first term is the electronic phase, with $f = 2$ for a
+spin-degenerate band, and 1 for a spinor or for each channel at `nspin = 2`.
+The second term is the ionic one, with $s_{ai}$ the crystal coordinate of atom $a$. The phase is defined modulo
 $2\pi$, so $\mathbf P$ is defined only modulo a quantum. Moving one electron by
 one lattice vector changes the dipole of the cell by exactly this quantum, and
 the crystal is the same. What is physical is a difference of $\mathbf P$ between
@@ -500,7 +502,7 @@ bands of the string.
     | `nspin = 2` | Works | Each spin channel has its own strings, and the two phases add, as in `pw.x`. The quantum is then 1. This needs `occupations = 'fixed'` with `tot_magnetization`. |
     | `nspin = 2` with `from_input` | Error | |
     | A spin spiral | Error | Its two spinor components live on spheres centred at $\mathbf k \pm \mathbf q/2$. |
-    | A spinor run (`noncolin`) | Works | The quantum is half the scalar one, because a spinor band holds one electron. |
+    | A spinor run (`noncolin`) | Works | The quantum is 1, because a spinor band holds one electron. This is half the scalar quantum only when every valence is even. With an odd valence, as in AlAs, both quanta are 1. |
     | Ultrasoft and PAW datasets | Works | |
 
 ??? note "What we checked, and the numbers"

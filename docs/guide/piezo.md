@@ -75,7 +75,8 @@ this page:
   several hundred pC/N, about a hundred times those of quartz. It is the
   material of ultrasound probes, of actuators and of the scanners that move the
   tip of a scanning tunnelling microscope.
-- **Wurtzite nitrides.** AlN, GaN and ZnO are polar, with one piezoelectric axis.
+- **Wurtzite crystals.** AlN, GaN and ZnO are polar, with one polar axis and
+  three piezoelectric constants, $e_{33}$, $e_{31}$ and $e_{15}$.
   A thin film of AlN is the resonator in the radio filters of a mobile phone.
   In a strained nitride quantum well the piezoelectric field separates the
   electrons from the holes, and the light that the well emits moves to the red.
@@ -105,9 +106,12 @@ $$
 
 The first two forms are the same number, because a mixed second derivative of
 the energy does not depend on the order, meaning that the polarization a strain
-creates is also the stress a field creates. This is what a piezoelectric sensor
-reads as a voltage, and what a piezoelectric actuator uses in reverse. A tensor
-with three Cartesian labels is zero in every crystal with an inversion centre,
+creates is also the stress a field creates. This holds with the stress of
+`pw.x`, $\sigma_{ij} = -(1/\Omega)\,\partial E/\partial\varepsilon_{ij}$, which is
+positive under compression and is the stress the code reports. With the stress
+that is positive under tension, the second form has a minus sign. This is what a
+piezoelectric sensor reads as a voltage, and what a piezoelectric actuator uses
+in reverse. A tensor with three Cartesian labels is zero in every crystal with an inversion centre,
 so silicon has none, and AlAs, the same lattice with two different atoms on the
 two sublattices, has one. We compute it with `calc.get_piezoelectric_tensor()`:
 
@@ -186,11 +190,10 @@ says how precise the field response is.
 
 ## The k-mesh of the piezoelectric tensor
 
-How many k-points does the piezoelectric tensor need? The total energy is
-variational, so its error is second order in the error of the density, but
-$e_{14}$ is a mixed derivative of that energy, which is a sum over the
-Brillouin zone with no such protection, so it needs a denser mesh than the
-ground state does. Nothing inside one calculation can see this, so the way we
+How many k-points does the piezoelectric tensor need? The response to a field
+contains the derivative of the states in $\mathbf k$, which changes faster
+across the zone than the states do, so it needs a denser mesh than the ground
+state does. Nothing inside one calculation can see this, so the way we
 check it is by running the whole calculation again on a ladder of meshes and
 looking at how much the last step moved the tensor. We compute it with
 `calc.get_piezoelectric_kmesh_ladder()`:
@@ -436,8 +439,12 @@ comes from spin-orbit coupling. The two
 components that the threefold axis forces to zero are $7.9\times10^{-8}$ and
 $6.6\times10^{-8}$ with spin-orbit coupling. This is about 40 times smaller than
 the allowed one, but it is larger than the entries without the coupling. We
-have not found where this residue comes from, so you should read the column to
-about 2 per cent and not better. The tensor is in
+have not found where this residue comes from. In an earlier version of the code
+the forbidden components were below $10^{-9}$ and the allowed one was
+$3.18\times10^{-6}$. Both moved with a change we have not found yet, so read the
+column to about 10 per cent until this is fixed. This is
+[`OPEN.md`](https://github.com/joselado/defuqumat/blob/master/OPEN.md), Part
+XXXV, item 2. The tensor is in
 $e/\text{bohr}^2$ per unit of the internal field of the code, so its absolute
 size is not yet a number to compare with experiment. The $2\times2\times2$
 ground-state mesh and the 2 by 2 mesh across the strings are also small, and we
