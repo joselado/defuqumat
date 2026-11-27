@@ -43,3 +43,10 @@ decimals moves the spread by 1e-6 A^2. `pseudo_dir` is `../../pseudo/`, so
   inputs, the `.eig`, the `.amn` of `pw2wannier90.x` and the `.wout` of `wannier90.x` on
   its files (both gzipped). The `.mmn` files are not committed (2.3 and 4.0 MB
   gzipped); the inputs regenerate them in about two minutes each.
+- `pt-paw-soc/`, `ni-soc/` (2026-11-27): inputs, `.eig` and the gzipped `.wout` only.
+  `pt-paw-soc` is `pt-soc` with the PAW `Pt.rel-pbe-n-kjpaw_psl.0.1` (band 25 at least
+  0.181 eV above band 24). `ni-soc` is magnetic fcc nickel with spin-orbit coupling,
+  `Ni.rel-pbe-nc-dojo` (norm-conserving), ecutwfc 45, Marzari-Vanderbilt 0.02, the moment
+  along z (0.62 mu_B in `pw.x`), scf 6x6x6, `Ni:s;p;d` (18) on bands 9 to 34 (the eight
+  semicore bands and 35-36 excluded; band 35 is at least 0.625 eV above band 34), outer
+  window to 80 eV, frozen below 19.4 eV. No Kramers degeneracy there.
