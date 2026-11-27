@@ -87,7 +87,9 @@ def ground(cell):
 
 
 def base(cell, soc=True):
-    tag = f"{cell}-base" + ("" if soc else "-soc0")
+    wanted = os.environ.get("S3_QUANTITIES", "raman,es,piezo,piezoz,piezos,born")
+    tag = (f"{cell}-base" + ("" if soc else "-soc0")
+           + "-" + wanted.replace(",", "+"))
     system, pseudos = system_of(cell, soc)
     started = time.time()
     seed = OUT / f"{cell}-ground.npz"
@@ -97,7 +99,6 @@ def base(cell, soc=True):
                                     **options)
     print(f"{tag}: SCF E = {float(result.total_energy):.12f} Ry in "
           f"{time.time() - started:.0f} s", flush=True)
-    wanted = os.environ.get("S3_QUANTITIES", "raman,es,piezo,piezoz,piezos,born")
     wanted = [q for q in wanted.split(",") if q]
     out = {}
     epsilon, field, eigenvalues, psi = epsilon_of(calculation, result)
@@ -158,6 +159,10 @@ def projector_contraction(reference, psi_moved):
     the unmoved occupied set, whose ``b`` turns with it.
     """
     psi, bare, weights = reference["psi"], reference["bare"], reference["weights"]
+    # ``P_c b``: a few hundred CG steps leave ``<psi|b>`` at 1e-6 of ``|b|``,
+    # and the difference below is first order in it.
+    bare = bare - np.einsum("skmg,askmn->askng", psi,
+                            np.einsum("skmg,askng->askmn", psi.conj(), bare))
     moved = np.asarray(psi_moved)[:, :, :psi.shape[2]]
     left = np.einsum("askng,skmg->askmn", bare.conj(), moved)     # <b_n|psi_m(h)>
     right = np.einsum("skmg,skng->skmn", moved.conj(), psi)       # <psi_m(h)|psi_n>
@@ -208,9 +213,10 @@ def richardson(values):
 
 
 def compare(cell):
-    reference = dict(np.load(OUT / f"{cell}-base.npz"))
-    control = OUT / f"{cell}-base-soc0.npz"
-    control = dict(np.load(control)) if control.exists() else {}
+    reference, control = {}, {}
+    for path in sorted(OUT.glob(f"{cell}-base-*.npz")):
+        target = control if "-soc0-" in path.name else reference
+        target.update(dict(np.load(path)))
     volume = float(np.load(OUT / f"{cell}-ground.npz")["volume"])
     groups = {}
     for path in sorted(OUT.glob(f"{cell}-strain-*.npz")) + sorted(
@@ -253,8 +259,16 @@ def compare(cell):
                   f"{relative(reference[first], reference[second]):.3e} "
                   f"(max {np.abs(reference[first]).max():.6e} e/bohr^2)")
     if "born" in reference and "born_stress_route" in reference:
-        print("born charges: see the arrays (electronic half against Z*):",
-              reference["born"].shape, reference["born_stress_route"].shape)
+        # ``Z* = Z_valence - electronic`` for a norm-conserving dataset, so the
+        # anchor is the two arrays' sum being a multiple of the identity.
+        total = reference["born"] + reference["born_stress_route"]
+        trace = np.trace(total, axis1=1, axis2=2) / 3
+        off = total - np.einsum("a,ij->aij", trace, np.eye(3))
+        print(f"born: Z* + (the stress route's electronic half), trace/3 {trace}, "
+              f"largest departure from Z_valence * 1: {np.abs(off).max():.3e}")
+    if "epsilon" in reference and "epsilon" in control:
+        print("epsilon: soc_scale=0 differs by "
+              f"{relative(control['epsilon'], reference['epsilon']):.3e}")
 
 
 def report(name, ours, other, differences, steps):
