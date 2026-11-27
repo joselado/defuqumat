@@ -68,6 +68,12 @@ CELLS = {
     # the Fe2S2 project's regime: PAW PBE with U in ortho-atomic projectors
     "paw-pbe+U-ortho": _o2("O.pbe-kjpaw.UPF", "HUBBARD {ortho-atomic}\nU O-2p 4.0\n"),
 }
+# The same at 20/120 Ry, for two pools under one 4 GB cap (the identity between
+# one process and two pools does not need the cutoff of the supercell check).
+for _name in ("us+U", "paw-pbe+U-ortho"):
+    CELLS[_name + "-small"] = CELLS[_name].replace(
+        "ecutwfc = 25.0, ecutrho = 200.0", "ecutwfc = 20.0, ecutrho = 120.0")
+    assert CELLS[_name + "-small"] != CELLS[_name]
 
 
 def control(kind):

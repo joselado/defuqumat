@@ -7,12 +7,18 @@ what the whole set would give at those points (``notes/GPU-MEMORY-NEXT.md`` item
 and 6). The standard is bit-identity where the arithmetic is the same
 expression on the same numbers, and round-off where a ``jvp`` over a shorter
 axis regroups a sum.
+
+A spin spiral takes two index sets: a state row ``ik`` reads the basis rows
+``ik`` and ``nk + ik`` (``k + q/2``, ``k - q/2``), and ``wfcU`` is one row per
+state. The tests of that need no SCF; the force and the stress walked over it
+against the single pass are ``notes/incompat/spiral-at-rows.md``.
 """
 
 from __future__ import annotations
 
 import re
 import warnings
+from functools import lru_cache
 
 import jax.numpy as jnp
 import numpy as np
@@ -84,7 +90,9 @@ def test_a_row_subset_is_the_whole_set_at_those_k_points():
                                atol=1e-14)
 
 
+@lru_cache(maxsize=4)
 def _spiral(path, card=""):
+    """A spiral calculation with no SCF; nothing below mutates it."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return Calculator.from_text(open(path).read() + card, PSEUDO,
@@ -183,6 +191,32 @@ def test_only_the_force_and_stress_walk_a_spiral():
     with pytest.raises(NotImplementedError, match="k-chunked walk of a spin spiral"):
         row_leaves(spiral, SPIRAL_ROWS)
     assert len(row_leaves(spiral, SPIRAL_ROWS, spiral=True)) == len(ROW_FIELDS)
+
+
+#: The doors of the consumers of ``at_rows`` and ``row_leaves`` other than the
+#: force and the stress, each with its own refusal of a spiral, which held
+#: before ``at_rows`` refused it too and must still hold now that it does not.
+_SPIRAL_DOORS = {
+    "real-time": ("defuqumat.realtime.propagate", "require_a_realtime_regime", {}),
+    "Sternheimer": ("defuqumat.response.sternheimer", "require_a_sternheimer_regime",
+                    {"metals": True}),
+    "conductivity": ("defuqumat.response.conductivity", "require_a_conductivity_regime", {}),
+    "quantum metric": ("defuqumat.response.geometry", "_require_a_regime", {}),
+    "velocity sums": ("defuqumat.response.photocurrent", "require_a_velocity_sum_regime", {}),
+    "chi_0": ("defuqumat.tddft.chi0", "require_a_sum_over_states_regime", {}),
+    "transverse chi_0": ("defuqumat.tddft.spinchi0", "require_a_transverse_regime", {}),
+}
+
+
+@pytest.mark.parametrize("door", sorted(_SPIRAL_DOORS))
+def test_every_other_consumer_of_a_row_subset_refuses_a_spiral_at_its_door(door):
+    import importlib
+
+    module, name, options = _SPIRAL_DOORS[door]
+    guard = getattr(importlib.import_module(module), name)
+    spiral = _spiral("tests/data/qe/h2-chain-spiral.in")
+    with pytest.raises(NotImplementedError, match="spiral"):
+        guard(spiral, **options)
 
 
 def test_the_force_with_lelfield_on_a_streamed_spiral_is_refused_by_name():
