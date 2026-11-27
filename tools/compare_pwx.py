@@ -783,17 +783,19 @@ def main(argv=None) -> int:
 
     args = parser.parse_args(argv)
 
+    def pseudo_dir_of(path, text):
+        if args.pseudo_dir is not None:
+            return args.pseudo_dir
+        match = re.search(r"pseudo_dir\s*=\s*['\"]([^'\"]+)['\"]", text)
+        # relative to the input file, as pw.x run from its folder reads it
+        return (Path(path).resolve().parent / match.group(1)).resolve() if match else None
+
     def our_state(path):
         text = Path(path).read_text()
         both = _pairs(args.both)
         if both:
             text = set_keywords(text, both)
-        pseudo_dir = args.pseudo_dir
-        if pseudo_dir is None:
-            match = re.search(r"pseudo_dir\s*=\s*['\"]([^'\"]+)['\"]", text)
-            if match:  # relative to the input file, as pw.x run from its folder reads it
-                pseudo_dir = (Path(path).resolve().parent / match.group(1)).resolve()
-        state = run_ours(text, overrides=_pairs(args.set), pseudo_dir=pseudo_dir)
+        state = run_ours(text, overrides=_pairs(args.set), pseudo_dir=pseudo_dir_of(path, text))
         state.source = str(path)
         if args.save:
             save_state(state, args.save)
@@ -806,7 +808,7 @@ def main(argv=None) -> int:
         text = Path(args.input).read_text()
         if args.both:
             text = set_keywords(text, _pairs(args.both))
-        state = run_pwx(text, args.workdir, args.prefix, args.pwx, args.pseudo_dir)
+        state = run_pwx(text, args.workdir, args.prefix, args.pwx, pseudo_dir_of(args.input, text))
         print(f"pw.x {args.prefix}: {scf_floor(state.status).text}, E {state.energy:.10f} Ry")
     else:
         ref = read_pwx(args.pwx, text_output=args.pwx_out)
