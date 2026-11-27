@@ -136,8 +136,19 @@ by 9.7e-6 by itself, which the symmetric wedge cannot be. That reading is a corr
 cells, not a separate measurement. Every wrong rule misses by 2500 to 6000 times the floor, and
 gathering from the own atom is wrong by half of the unitary rule. So the rule holds on a
 compensated magnet whose sublattices are exchanged by time-reversed operations, including dense
-ones, with no new case in the code. Note that 1.23e-5 is above the slow test's `floor < 5e-6`:
-promoted to a slow test, this cell would need its own bound or a tighter `conv_thr`.
+ones, with no new case in the code. Note that 1.23e-5 is above the ferromagnets' `floor < 5e-6`.
+
+**Promoted to a slow test** (the coordinator's choice, 2026-11-27): the inputs are
+`tests/data/qe/ni2-afm-soc-111.in` and `ni2-afm-soc-111-nosym.in` (the same cell as
+`I17-mag-ver/ni2-afm111*.in`), and the test is `tests/regression/test_spinor_projection_symmetry.py::
+test_the_antiferromagnets_wedge_reproduces_the_closed_grid`, written and not run. It asserts the
+group (12, 6 time-reversed, 3 of them swapping), that the cell is live (projected `<J_z>` above
+0.1 in modulus and opposite on the two atoms, closed-grid `max |q(m_j) - q(-m_j)| > 5e-2`), the
+floor below 3e-5, and the unitary rule, the own atom and no symmetrisation above 1e-2. The file
+collects (17 tests); the fast sweeps that parse every committed input
+(`test_collinear_symmetry.py`, `test_symmetry.py::test_the_position_tolerance_has_room_on_every_committed_cell`)
+pass, 7 tests in 9.1 s. `tools/generate_reference.py` skips the two inputs (`STARTING_MOMENTS`
+is in `NOT_PW_X_INPUT`).
 
 ## 6. Cobalt: this code's wedge against its own closed grid
 

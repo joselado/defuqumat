@@ -52,6 +52,10 @@ wedge against the closed grid (norm-conserving nickel, PAW nickel, ultrasoft
 cobalt) and by the wedge against ``projwfc.x``'s own symmetrised wedge
 (``lsym = .true.``), k-point by k-point. The ultrasoft nickel closed grid
 diverges in ``pw.x`` and here alike, so that cell's check is ``projwfc.x``.
+A compensated magnet, type-II nickel with opposite moments on one species
+(a ``STARTING_MOMENTS`` card, which ``pw.x`` cannot read), is checked by the
+wedge against the closed grid alone: there its time-reversed operations
+exchange the two sublattices.
 """
 
 from functools import lru_cache
@@ -371,6 +375,74 @@ def test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid(
     assert floor < 5.0e-6
     for rule in misses:
         assert missed[rule] > by, (rule, missed[rule])
+
+
+def test_the_antiferromagnets_wedge_reproduces_the_closed_grid():
+    """``sym_proj_so``'s ``domag`` branch on a compensated magnet.
+
+    Type-II nickel along +-(1,1,1) (``ni2-afm-soc-111.in``), one species with
+    opposite moments: the group is -3'm', 12 operations, 6 time-reversed, and
+    three of those (the inversion and the two S6) exchange the two atoms, so
+    the time-reversed operations carry a column to the sublattice of the
+    opposite moment and to its ``-m_j`` row at once. The S6 ``D^j`` are dense
+    in the basis quantized along z. The closed grid is ``nosym`` and ``noinv``
+    on the whole unshifted 3x3x3 grid, and it shares nothing with the group
+    average. No ``pw.x`` input can state this cell.
+
+    The cell has to be live first: a staggered moment that collapsed would
+    leave ``q(m_j) = q(-m_j)`` on both atoms and every rule right.
+    """
+    from defuqumat.system.symmetry import atom_mapping
+
+    calc_w, scf_w = _converged("ni2-afm-soc-111.in")
+    calculation = calc_w.calculation
+    symmetries = calculation.symmetries
+    assert calculation.use_symmetry and calc_w.system.domag
+    t_rev = symmetries.t_rev_array() == 1
+    swaps = atom_mapping(calc_w.system.cell, calc_w.system.structure,
+                         symmetries)[:, 0] == 1
+    assert symmetries.nsym == 12 and t_rev.sum() == 6
+    assert (t_rev & swaps).sum() == 3 and (~t_rev & swaps).sum() == 3
+    calc_c, scf_c = _converged("ni2-afm-soc-111-nosym.in")
+    assert scf_w.converged and scf_c.converged
+    # Measured 3.1e-11 Ry.
+    assert abs(scf_w.total_energy - scf_c.total_energy) < 1.0e-7
+
+    reference = _column_charges(calc_c, scf_c, symmetrize=False)
+    channels = calculation_channels(calc_c.calculation)
+    # Live: the projected <J_z>, sum_c m_j q_c over an atom's columns, is
+    # +0.2940 and -0.2940 (measured), and the largest q(m_j) - q(-m_j) 0.121.
+    mj = np.array([c.mj for c in channels])
+    atom = np.array([c.atom for c in channels])
+    jz = [float((mj * reference)[atom == a].sum()) for a in (0, 1)]
+    assert jz[0] > 0.1 and jz[1] < -0.1 and abs(jz[0] + jz[1]) < 1.0e-3, jz
+    shell = {}
+    for c in channels:
+        shell.setdefault((c.atom, c.wfc, c.l, c.j), c.index)
+    partner = np.array([shell[(c.atom, c.wfc, c.l, c.j)] + int(round(2 * c.j)) - c.m
+                        for c in channels])
+    assert np.abs(reference - reference[partner]).max() > 5.0e-2
+
+    with _Rule("flip"):
+        right = _column_charges(calc_w, scf_w, symmetrize=True)
+    wrong = {"raw": _column_charges(calc_w, scf_w, symmetrize=False)}
+    for rule in ("unitary", "irt"):
+        with _Rule(rule):
+            wrong[rule] = _column_charges(calc_w, scf_w, symmetrize=True)
+    floor = np.abs(right - reference).max()
+    missed = {rule: np.abs(q - reference).max() for rule, q in wrong.items()}
+    print(f"\nni2-afm-soc-111: wedge-closed {floor:.3e}; <J_z> {jz[0]:+.4f} "
+          f"{jz[1]:+.4f}; " + ", ".join(f"{rule} {value:.3e}"
+                                        for rule, value in missed.items()))
+    # Measured 2026-11-27 with the verifier's harness (notes/incompat/
+    # I17-mag-ver.md): 1.23e-5 electrons, the unitary rule 6.05e-2, the own
+    # atom under time reversal 3.02e-2, unsymmetrised 7.46e-2. The floor is
+    # wider than the ferromagnets' 5e-6: the closed grid's net moment drifts to
+    # 1.4e-4 (zero by symmetry on the wedge) and its own q_A(m_j) - q_B(-m_j)
+    # is 9.7e-6, so the bound is 3e-5.
+    assert floor < 3.0e-5
+    for rule in ("unitary", "irt", "raw"):
+        assert missed[rule] > 1.0e-2, (rule, missed[rule])
 
 
 def _star_order(calculation, points):
