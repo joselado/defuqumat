@@ -96,3 +96,39 @@ the Kramers average is a null), the closed grid has 2.80e-6 of asymmetry from it
 - **The guide's Limits note** (`docs/guide/dos.md`) says what the record measured (2e-6 electrons
   against the closed grid, `projwfc.x` on the same wedge, three kinds of dataset), in the simple
   register.
+
+## 3. An antiferromagnet whose time-reversed operations swap the sublattices
+
+Built in this code, which states a per-atom moment with a `STARTING_MOMENTS` card (`pw.x` cannot
+put two opposite moments on one species). `I17-mag-ver/ni2-afm111.in`: fcc nickel with the
+type-II order (NiO's without the oxygen), the rhombohedral cell that doubles fcc along (1,1,1),
+expanded to a = 7.2 bohr, the two atoms at `±(1/4,1/4,1/4)` so that the operations that swap
+them are point operations (the supercell rule switches the fractional translations off here),
+moments `±(0.866, 0.866, 0.866)`, `Ni.rel-pbe-nc-dojo`, 40 Ry, unshifted 3x3x3, `mv` 0.02 Ry,
+`conv_thr = 1e-10`; the twin adds `nosym` and `noinv` (27 points). The group was checked
+before any SCF (`group.py`, `group.log`): -3'm', 12 operations, 6 time-reversed, and the
+inversion and the two S6 among them exchange the atoms (`irt = [1, 0]`), with no fractional
+translation. Since the quantization axis is z and the moment is along (1,1,1), the S6 `D^j`
+are dense. Wedge 7 points, SCF 86 s; closed grid 27 points, 255 s.
+
+The test is live: the closed grid's projected `<J_z>` (`sum_c m_j q_c` over an atom's columns)
+is +0.2940 on one atom and -0.2940 on the other, its largest `|q(m_j) - q(-m_j)|` is 0.121, and
+it holds `q_A(m_j) = q_B(-m_j)` to 9.7e-6 by itself, where `q_A(m_j) = q_B(m_j)` misses by
+0.121.
+
+| quantity, column charges in electrons | value |
+|---|---|
+| energy, wedge minus closed grid | 3.1e-11 Ry |
+| net moment, closed grid (wedge: 0 by symmetry) | 1.4e-4 |
+| **the code's tables against the closed grid** | **1.23e-5** |
+| time-reversed operations as unitary | 6.05e-2 |
+| own atom under `t_rev` | 3.02e-2 |
+| Kramers average left on | 6.05e-2 |
+| no symmetrisation | 7.46e-2 |
+| a random phase per (operation, column) on the code's tables | 1.23e-5 (moves the projections by 1.7e-16) |
+
+The floor, 1.23e-5, is the closed grid's own: its net moment drifted to 1.4e-4 and its
+`q_A(m_j) - q_B(-m_j)` is 9.7e-6, both of which the symmetric wedge cannot have. Every wrong
+rule misses by 2500 to 6000 times the floor, and gathering from the own atom is wrong by half of
+the unitary rule. So the rule holds on a compensated magnet whose sublattices are exchanged by
+time-reversed operations, including dense ones, with no new case in the code.

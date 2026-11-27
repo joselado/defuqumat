@@ -1,0 +1,20 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6b784063fa1b10fb/defuqumat/__init__.py
+group: nsym=12, t_rev=6, t_rev rows of irt=[(np.int64(0), np.int64(1)), (np.int64(1), np.int64(0))]
+code tables vs mine: indices equal=True, coefficients max diff=0.0e+00
+a phase per (operation, column) moves the code's projections by 1.7e-16
+wedge, code's rule: max|q(m_j) - q(-m_j)| = 1.21e-01
+public path vs my contraction of the code's tables: 1.5e-15
+energy: wedge -661.2557760706 closed -661.2557760706 diff 3.1e-11 Ry
+moment: wedge [-3.90798505e-17 -2.48689958e-17 -1.42108547e-17] closed [-6.35553365e-05  1.40844182e-04 -7.29139455e-05] diff 1.4e-04
+electrons: wedge 36.000000 closed 36.000000; sum of column charges, closed 35.485304
+scale, closed max|q(m_j) - q(-m_j)| = 1.21e-01
+closed grid: max|q_A(m_j) - q_B(-m_j)| = 9.72e-06, max|q_A(m_j) - q_B(m_j)| = 1.21e-01
+closed grid: projected <J_z> on atom 0 = +0.2940
+closed grid: projected <J_z> on atom 1 = -0.2940
+  code      max|q_wedge - q_closed| = 1.23e-05
+  mine      max|q_wedge - q_closed| = 1.23e-05
+  unitary   max|q_wedge - q_closed| = 6.05e-02
+  own-atom  max|q_wedge - q_closed| = 3.02e-02
+  none      max|q_wedge - q_closed| = 7.46e-02
+  kramers   max|q_wedge - q_closed| = 6.05e-02
+  phase     max|q_wedge - q_closed| = 1.23e-05
