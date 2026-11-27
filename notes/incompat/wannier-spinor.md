@@ -62,9 +62,10 @@ of the bands. The comparison is P162's V1 by invariants, but **element by elemen
 `G(k) = A(k)^H A(k)` and `T(k, b) = A(k)^H M(k, b) A(k + b)`, both invariant under any unitary
 rotation inside the band set at each k, provided that set cuts no degenerate multiplet. The band
 set was chosen from the `.eig` of the nscf for that (the gap table of `gaps.sh`). Beside them the
-singular values of `A(k)` and of `M(k, b)`, which are invariant too but **blind to the spin
-convention** (the control below): for real trial
-orbitals the product of inversion and time reversal maps `g|u>` onto `g|d>` at the same k.
+singular values of `A(k)` and of `M(k, b)`, which are invariant too, but those of `A` are
+**blind to the spin convention** (the control below): putting each trial orbital in the other
+component permutes the columns of `A`, a unitary on the projection side, which leaves the
+singular values unchanged; `G` is permuted, and differs unless it is symmetric under the swap.
 
 **Trigonal Se, norm-conserving, `lspinorb`** (`tests/data/wannier/se-soc`, the record of the
 cell is its README entry): `Se.rel-pbe-nc-sg15`, ecutwfc 20, scf 4x4x4 (`pw.x` -56.68380445 Ry,
@@ -144,7 +145,15 @@ outer window to 80 eV, frozen below 19.4 eV. Time reversal is broken, so no band
 degenerate by symmetry. Eigenvalues **4.4e-4 eV**, `G` **1.3e-6** (max \|G\| 1.81), `T`
 **1.8e-6** (max \|T\| 1.39), singular values of `M` 2.9e-5, `sum sv(M)` 1.4e-6; the swapped
 spins give `G` 7.0e-3 and `T` 6.5e-3. `Omega_I` 9.382967977 (`wannier90.x` on its files)
-against 9.382968343 (our engine).
+against 9.382968261 (`wannier90.x` on ours) and 9.382968343 (our engine). **The functions are
+not**: with `dis_num_iter = 0` and `num_iter = 0` (the projected start, no iteration)
+`wannier90.x` on the two sets agrees per function to 9e-6 A^2 and in `Omega_I` (9.910521 there)
+to 9e-7, but after the 400 disentanglement steps the six p functions of the start differ by up to
+0.1 A^2 (2.0741 against 2.0867, 2.2123 against 2.1313, ...), while `Omega_I` agrees to 3e-7: the
+subspace moves along a direction in which `Omega_I` is flat, driven by the ground-state difference
+below, and the final spreads at 400 steps are 14.7346 (`wannier90.x` on its files), 15.1227
+(`wannier90.x` on ours) and 15.4259 A^2 (our engine). Running `wannier90.x` on our matrices with
+`pw2wannier90.x`'s `.eig` gives our start to 1e-7, so the windows are not the cause.
 
 The Ni numbers are 50 to 500 times those of the nonmagnetic cells, and the reason is the ground
 state, most likely, rather than the matrices: the eigenvalue difference has zero mean (2e-6 eV),

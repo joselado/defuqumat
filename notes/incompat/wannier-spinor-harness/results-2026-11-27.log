@@ -1,0 +1,203 @@
+# se: ours.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+SCF: E = -56.6838044501 Ry, 25.1 s
+wannier: 128.3 s, converged False, iterations 400
+terms (A^2): {'omega_i': '35.384787850', 'omega_d': '0.059895492', 'omega_od': '1.378242659', 'omega_total': '36.822926001'}
+spreads (A^2): [2.18504939 2.18504939 2.08966607 2.08966607 1.86660367 1.86660367
+ 2.10363577 2.10363577 1.95412843 1.95412843 2.07730763 2.07730763
+ 2.10363579 2.10363579 1.9541285  1.9541285  2.07730776 2.07730776]
+wrote data/wannier/se-soc/ours
+total 153.8 s
+
+[exited with code 0]
+
+# se: compare.py
+se-soc: num_bands 18, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            6.235e-07 eV
+  ours                         G: max|d| 2.674e-08 (max|G| 0.766); sv(A): 2.782e-08; T: max|d| 2.544e-08 (max|T| 0.735)
+  singular values of M, max |d|           1.490e-08
+  |M| traces sum_n sv, max |d|            3.824e-08
+  control: up <-> down in A    G: max|d| 1.197e-02 (max|G| 0.766); sv(A): 2.782e-08; T: max|d| 1.229e-02 (max|T| 0.735)
+
+[exited with code 0]
+
+# pt_ours.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+SCF: E = -69.4976332365 Ry, 20.7 s
+wannier: 59.6 s, converged False, iterations 400
+terms (A^2): {'omega_i': '12.402416681', 'omega_d': '0.020663565', 'omega_od': '4.991364717', 'omega_total': '17.414444963'}
+spreads (A^2): [1.07753524 1.01239148 1.07751534 1.06821467 1.07554564 1.01417373
+ 1.07549635 1.01365913 1.07553259 1.06823297 0.7514664  0.75071968
+ 0.75172901 0.75097057 1.07557893 1.01405275 0.75108985 1.01054062]
+wrote data/wannier/pt-soc/ours
+total 81.0 s
+
+# pt_compare.log
+pt-soc: num_bands 24, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            1.647e-06 eV
+  ours                         G: max|d| 2.256e-08 (max|G| 2.026); sv(A): 1.178e-08; T: max|d| 2.223e-08 (max|T| 1.782)
+  singular values of M, max |d|           6.259e-08
+  |M| traces sum_n sv, max |d|            8.376e-08
+  control: up <-> down in A    G: max|d| 2.000e-01 (max|G| 2.026); sv(A): 1.178e-08; T: max|d| 1.833e-01 (max|T| 1.782)
+
+# se_variants.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+mz eig vs base 0.0
+nodown eig vs base 0.0
+
+# pt_variants.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+scalarq eig vs base 0.0
+nodown eig vs base 0.0
+
+# se_cmp_mz.log
+se-soc: num_bands 18, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            6.235e-07 eV
+  ours                         G: max|d| 2.674e-08 (max|G| 0.766); sv(A): 2.782e-08; T: max|d| 2.544e-08 (max|T| 0.735)
+  singular values of M, max |d|           1.490e-08
+  |M| traces sum_n sv, max |d|            3.824e-08
+  control: up <-> down in A    G: max|d| 1.197e-02 (max|G| 0.766); sv(A): 2.782e-08; T: max|d| 1.229e-02 (max|T| 0.735)
+
+# se_cmp_nodown.log
+se-soc: num_bands 18, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            6.235e-07 eV
+  ours                         G: max|d| 7.655e-01 (max|G| 0.766); sv(A): 8.542e-01; T: max|d| 7.350e-01 (max|T| 0.735)
+  singular values of M, max |d|           1.490e-08
+  |M| traces sum_n sv, max |d|            3.824e-08
+  control: up <-> down in A    G: max|d| 7.655e-01 (max|G| 0.766); sv(A): 8.542e-01; T: max|d| 7.350e-01 (max|T| 0.735)
+
+# pt_cmp_scalarq.log
+pt-soc: num_bands 24, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            1.647e-06 eV
+  ours                         G: max|d| 7.031e+00 (max|G| 2.026); sv(A): 1.579e+00; T: max|d| 6.271e+00 (max|T| 1.782)
+  singular values of M, max |d|           6.259e-08
+  |M| traces sum_n sv, max |d|            8.376e-08
+  control: up <-> down in A    G: max|d| 7.031e+00 (max|G| 2.026); sv(A): 1.579e+00; T: max|d| 6.271e+00 (max|T| 1.782)
+
+# pt_cmp_nodown.log
+pt-soc: num_bands 24, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            1.647e-06 eV
+  ours                         G: max|d| 2.026e+00 (max|G| 2.026); sv(A): 1.109e+00; T: max|d| 1.782e+00 (max|T| 1.782)
+  singular values of M, max |d|           6.259e-08
+  |M| traces sum_n sv, max |d|            8.376e-08
+  control: up <-> down in A    G: max|d| 2.026e+00 (max|G| 2.026); sv(A): 1.109e+00; T: max|d| 1.782e+00 (max|T| 1.782)
+
+# si_identity_shared.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+scalar density (1, 16, 16, 16) 3.9 s
+runs done, 22.1 s; spinors flags False True
+scalar terms {'omega_i': '5.7949528873', 'omega_d': '0.0000000000', 'omega_od': '0.5906851144', 'omega_total': '6.3856380017'}
+spinor terms {'omega_i': '11.5899057750', 'omega_d': '0.0000000000', 'omega_od': '1.1813702289', 'omega_total': '12.7712760039'}
+spinor/2 - scalar: {'omega_i': '2.04e-10', 'omega_d': '1.55e-17', 'omega_od': '8.07e-11', 'omega_total': '2.84e-10'}
+spreads scalar [1.5964095 1.5964095 1.5964095 1.5964095]
+spreads spinor [1.5964095 1.5964095 1.5964095 1.5964095 1.5964095 1.5964095 1.5964095
+ 1.5964095]
+max |spread(up) - scalar|, |spread(down) - scalar| (A^2): 5.61e-10 5.96e-10
+max |centre(up) - scalar| (A): 7.17e-10
+hoppings shape (93, 4, 4) (93, 8, 8) max |H| (eV) 1.2437871838057906
+max |H_uu(R) - H(R)|, |H_dd(R) - H(R)| (eV): 3.93e-09 3.90e-09
+max |H_ud(R)|, |H_du(R)| (eV): 3.78e-10 3.78e-10
+max |e_spinor(2n) - e(n)|, (2n+1) (eV): 1.59e-13 1.12e-13
+total 22.1 s
+
+# si_identity_own.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+scalar density (1, 16, 16, 16) 3.9 s
+spinor density (1, 16, 16, 16) max |n_nc - n| 4.163336342344337e-17 E: -15.793596180337 -15.793596180337
+runs done, 23.7 s; spinors flags False True
+scalar terms {'omega_i': '5.7949528873', 'omega_d': '0.0000000000', 'omega_od': '0.5906851144', 'omega_total': '6.3856380017'}
+spinor terms {'omega_i': '11.5899057751', 'omega_d': '0.0000000000', 'omega_od': '1.1813702290', 'omega_total': '12.7712760041'}
+spinor/2 - scalar: {'omega_i': '2.62e-10', 'omega_d': '1.58e-17', 'omega_od': '9.38e-11', 'omega_total': '3.55e-10'}
+spreads scalar [1.5964095 1.5964095 1.5964095 1.5964095]
+spreads spinor [1.5964095 1.5964095 1.5964095 1.5964095 1.5964095 1.5964095 1.5964095
+ 1.5964095]
+max |spread(up) - scalar|, |spread(down) - scalar| (A^2): 5.44e-10 6.57e-10
+max |centre(up) - scalar| (A): 7.49e-10
+hoppings shape (93, 4, 4) (93, 8, 8) max |H| (eV) 1.2437871838057906
+max |H_uu(R) - H(R)|, |H_dd(R) - H(R)| (eV): 3.06e-09 3.04e-09
+max |H_ud(R)|, |H_du(R)| (eV): 3.91e-10 3.91e-10
+max |e_spinor(2n) - e(n)|, (2n+1) (eV): 1.47e-13 1.31e-13
+total 23.7 s
+
+# check3.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+SOC: 238 s, converged False after 400, fallback 'symmetry for spinor states is not implemented: a spinor Wannier function transforms under the double group, with the spin rotated with the orbital and time reversal pairing the two spins, and the site symmetry here carries neither'
+  terms (A^2): omega_i=35.384788, omega_d=0.059897, omega_od=1.378240, omega_total=36.822925
+  spreads (A^2): [2.1851 2.1851 2.0897 2.0897 1.8666 1.8666 2.1036 2.1036 1.9541 1.9541
+ 2.0773 2.0773 2.1036 2.1036 1.9541 1.9541 2.0773 2.0773]
+  on the mesh max |e_W - e| = 3.96e-13 eV; path (61 points): max 0.0473 eV, mean 0.0046 eV; band width 9.269 eV
+  largest Kramers splitting on the path: direct 0.1456 eV, Wannier 0.1458 eV, max |difference| 0.0341 eV
+scalar: 80 s, converged False after 400, fallback None
+  terms (A^2): omega_i=17.678059, omega_d=0.029935, omega_od=0.681840, omega_total=18.389833
+  spreads (A^2): [2.1817 2.0873 1.8651 2.1008 1.9518 2.0753 2.1008 1.9518 2.0753]
+  on the mesh max |e_W - e| = 5.06e-13 eV; path (61 points): max 0.0468 eV, mean 0.0048 eV; band width 9.258 eV
+
+# ptpaw_ours.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+SCF: E = -753.3488927302 Ry, 26.4 s
+wannier: 67.7 s, converged False, iterations 400
+terms (A^2): {'omega_i': '14.636440427', 'omega_d': '0.031503909', 'omega_od': '4.648446481', 'omega_total': '19.316390817'}
+spreads (A^2): [1.23575902 1.23574309 1.23578566 1.23580009 1.23585812 1.23587444
+ 1.23582637 1.23582885 1.23580849 1.23579287 0.74771186 0.74771821
+ 0.74782878 0.74782415 1.2357903  1.23578873 0.74782525 0.74782655]
+wrote data/wannier/pt-paw-soc/ours
+total 95.0 s
+
+# ptpaw_cmp.log
+pt-paw-soc: num_bands 24, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            6.786e-07 eV
+  ours                         G: max|d| 3.456e-09 (max|G| 1.475); sv(A): 3.505e-09; T: max|d| 3.117e-09 (max|T| 1.222)
+  singular values of M, max |d|           1.246e-08
+  |M| traces sum_n sv, max |d|            3.514e-08
+  control: up <-> down in A    G: max|d| 1.372e-01 (max|G| 1.475); sv(A): 3.505e-09; T: max|d| 8.198e-02 (max|T| 1.222)
+
+# ni_ours.log
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a3ff38f5f500f8b16/defuqumat/__init__.py
+SCF: E = -332.7342303869 Ry, 52.9 s
+wannier: 80.9 s, converged False, iterations 400
+terms (A^2): {'omega_i': '9.382968343', 'omega_d': '0.017199491', 'omega_od': '6.025781957', 'omega_total': '15.425949791'}
+spreads (A^2): [1.16771611 1.12183071 1.50308236 1.40660321 1.46133227 1.52182654
+ 1.51620605 1.46494607 0.43078521 0.44361595 0.41492947 0.42345591
+ 0.4148481  0.424001   0.43109189 0.44123853 0.4149609  0.42347954]
+wrote data/wannier/ni-soc/ours
+total 134.5 s
+
+# ni_cmp.log
+ni-soc: num_bands 26, num_wann 18, nk 64, nntot 8
+  eigenvalues, max |ours - ref|            4.438e-04 eV
+  ours                         G: max|d| 1.326e-06 (max|G| 1.811); sv(A): 3.981e-06; T: max|d| 1.753e-06 (max|T| 1.394)
+  singular values of M, max |d|           2.857e-05
+  |M| traces sum_n sv, max |d|            1.358e-06
+  control: up <-> down in A    G: max|d| 6.969e-03 (max|G| 1.811); sv(A): 3.981e-06; T: max|d| 6.470e-03 (max|T| 1.394)
+
+# wannier90.x on pw2wannier90.x's files, se-soc
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/ours.wout:         Spreads (Ang^2)       Omega I      =    35.384787541
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/ours.wout:        ================       Omega D      =     0.059899493
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/ours.wout:                               Omega OD     =     1.378235627
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/ours.wout:    Final Spread (Ang^2)       Omega Total  =    36.822922662
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/se.wout:         Spreads (Ang^2)       Omega I      =    35.384787480
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/se.wout:        ================       Omega D      =     0.059898993
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/se.wout:                               Omega OD     =     1.378236306
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/se-soc/se.wout:    Final Spread (Ang^2)       Omega Total  =    36.822922779
+
+# wannier90.x on pw2wannier90.x's files, pt-soc
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/ours.wout:         Spreads (Ang^2)       Omega I      =    12.402416573
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/ours.wout:        ================       Omega D      =     0.020664271
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/ours.wout:                               Omega OD     =     4.991296748
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/ours.wout:    Final Spread (Ang^2)       Omega Total  =    17.414377591
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/pt.wout:         Spreads (Ang^2)       Omega I      =    12.402416708
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/pt.wout:        ================       Omega D      =     0.020332075
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/pt.wout:                               Omega OD     =     4.989143233
+/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp/data/wannier/pt-soc/pt.wout:    Final Spread (Ang^2)       Omega Total  =    17.411892016
+
+# wannier90.x on pw2wannier90.x's files, pt-paw-soc
+         Spreads (Ang^2)       Omega I      =    14.636440219
+        ================       Omega D      =     0.031504749
+                               Omega OD     =     4.648443783
+    Final Spread (Ang^2)       Omega Total  =    19.316388751
+
+# wannier90.x on pw2wannier90.x's files, ni-soc
+         Spreads (Ang^2)       Omega I      =     9.382967977
+        ================       Omega D      =     0.031276028
+                               Omega OD     =     5.320342445
+    Final Spread (Ang^2)       Omega Total  =    14.734586451
