@@ -103,6 +103,12 @@ def control(kind):
             if moved.hubbard is not None:
                 moved.wfcU = self.wfcU[np.asarray(rows)[::-1]]
             return moved
+        if kind == "kcrystal-reversed":
+            # ``_kcrystal`` at the state rows in reverse: the k-points at_strain
+            # doubles into the chunk's kcart, so this breaks the stress alone.
+            moved = original_at_rows(self, rows)
+            moved._kcrystal = np.asarray(self._kcrystal)[np.asarray(rows)[::-1]]
+            return moved
         if kind == "kpoints-up-for-down":
             # Only basis_kpoints paired wrongly: the k + G at which the chunk
             # rebuilds wfcU in at_positions (its projector core, spheres and

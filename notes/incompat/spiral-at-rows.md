@@ -27,26 +27,41 @@ smallest is in the table) and the shear stress is not zero.
 | ultrasoft `O.pz-rrkjus` | 7.54e-2 | 2.5e-2 | 1.17e-3 | 1.6e-4 | 2.6e-15, 2.9e-15, 4.0e-15 | 1.4e-16, 1.2e-16, 2.2e-16 | 1.7e-15 / 1.4e-16 |
 | ultrasoft + U `atomic` (O-2p, 4 eV) | 9.31e-3 | 1.9e-3 | 7.0e-4 | 3.9e-5 | 3.8e-15, 2.9e-15, 1.6e-15 | 2.1e-16, 1.3e-16, 1.8e-16 | 2.1e-15 / 2.1e-16 |
 | H + U `atomic` (H-1s, 4 eV) | 2.04e-2 | 1.0e-2 | 2.6e-4 | 6.5e-5 | 6.6e-17, 1.4e-16, 1.4e-17 | 4.9e-18, 7.4e-18, 4.4e-18 | 4.9e-17 / 4.9e-18 |
-| PAW PBE + U `ortho-atomic` (the Fe2S2 regime) | PAW_F | PAW_FMIN | PAW_S | PAW_SXZ | PAW_DF | PAW_DS | PAW_DOORS |
+| PAW PBE + U `ortho-atomic` (O-2p, 4 eV; the Fe2S2 regime) | 7.70e-3 | 1.8e-3 | 6.5e-4 | 4.6e-5 | 2.3e-15, 2.2e-15, 2.8e-15 | 9.8e-17, 2.2e-16, 7.3e-16 | 1.3e-15 / 9.8e-17 |
 
 Forces in Ry/bohr, stresses in Ry/bohr^3, maxima over atoms and components. The walk
 equals the single pass to the last two or three digits of double precision on every
 cell, at every chunk size, and through the doors. Peak RSS 1.4 GB (H + U) to 2.4 GB
-(ultrasoft + U) per process.
+(ultrasoft + U) and 3.5 GB (PAW + U) per process. The PAW + U cell went past the 4 GB
+cap of the workstation twice when one process held the compiled passes of all three
+chunk sizes (`paw-pbe+U-ortho-terminated.log`, `-capped.log`: both stop after the second
+size); with `jax.clear_caches()` between sizes it ran.
 
 **The control: a wrong pairing fails by orders of magnitude.** `identity.py <cell>
 <control>` patches `at_rows` one way at a time, the rest of the run unchanged:
 
-| control | what `at_rows` takes | cell | walked - single, force (chunks 1, 2) | stress (chunks 1, 2) |
+| control | what `at_rows` takes wrongly | cell | walked - single, force (chunks 1, 2) | stress (chunks 1, 2) |
 |---|---|---|---|---|
-CONTROL_ROWS
+| `up-for-down` | the `k + q/2` basis rows for both components (spheres, `\|k+G\|^2`, FFT and stick indices, projector core, `basis_kpoints`) | ultrasoft | 4.27, 4.27 | 6.5e-3, 6.5e-3 |
+| `up-for-down` | the same | norm-conserving `O.pbe-hgh` | 4.43, 4.43 | 1.3e-2, 1.3e-2 |
+| `swap` | the `k - q/2` rows for the up component and the reverse | ultrasoft | 8.71, 8.71 | 1.3e-2, 1.3e-2 |
+| `interleaved` | the rows paired as `r0, nk + r0, r1, nk + r1` | ultrasoft | 2.6e-15 (passes), 1.94 | 1.4e-16 (passes), 1.3e-2 |
+| `kpoints-up-for-down` | only `basis_kpoints`, the `k + G` at which the chunk rebuilds `wfcU` | H + U | 1.3e-3, 1.3e-3 | 4.9e-18, 7.4e-18 (not read) |
+| `kpoints-up-for-down` | the same | ultrasoft + U | 8.3e-4, 8.3e-4 | 2.1e-16, 1.3e-16 (not read) |
+| `kcrystal-reversed` | `_kcrystal` at the state rows in reverse, the k-points `at_strain` doubles into the chunk's `kcart` | H + U | KC_F | KC_S |
+| `wfcU-reversed` | `wfcU` at the state rows in reverse | H + U | 6.6e-17, 1.4e-16 (a null) | 4.9e-18, 7.4e-18 (a null) |
 
 `interleaved` is the pairing a one-row chunk cannot tell from the right one (one row
-gives `[r, nk + r]` either way), which is why the identity is also taken at chunks of 2
-and 3. `wfcU-reversed` takes `wfcU` at the state rows in reverse order, the one table
-taken by state row that the force reads (`_kcrystal` is the other: it sizes the strained
-`kcart` in `at_strain`, which the stress reads, and the fast test below holds the
-strained `|k+G|^2` of a subset against the whole set's).
+gives `[r, nk + r]` either way): at one row a chunk it reproduces the identity to the
+last digit, and at two it misses by 1.94. That is why the identity is taken at chunks of
+2 and 3 as well. **`wfcU-reversed` is a null by construction, and it says something
+about the walk rather than about `at_rows`**: inside each pass `at_positions` and
+`at_strain` rebuild `wfcU` on the chunk (`_build_hubbard_projectors`, from the chunk's
+`basis_kpoints` and spheres, split at the chunk's `nk`), so the `wfcU` that `at_rows`
+slices is never read by the force or the stress. The rebuild is what the
+`kpoints-up-for-down` control breaks, the force alone, since `at_strain` builds the
+orbitals at its own `kcart`. The slice itself is held by the fast test
+`test_a_spiral_row_subset_takes_wfcU_by_state_row`.
 
 **Pools.** POOLS_TEXT
 
