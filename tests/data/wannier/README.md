@@ -24,3 +24,22 @@ decimals moves the spread by 1e-6 A^2. `pseudo_dir` is `../../pseudo/`, so
   The `nosym` nscf alone would use 15x15x15. Each holds `pw2wan.in`, `w.win`, the `.wout`
   (gzipped for the long one) and `pw2wan.out`, which prints the selected points. The
   `pseudo_dir` in the nscf inputs is the absolute path of the D22 run.
+- `se-soc/`, `pt-soc/` (2026-11-27, this workstation): spinor references
+  (`noncolin`, `lspinorb`), `spinors = .true.` in the `.win`, so `wannier90.x -pp`
+  writes a `spinor_projections` block and `pw2wannier90.x` builds `A` with the spinor
+  trial orbital. `se-soc` is trigonal selenium with the fully relativistic
+  norm-conserving `Se.rel-pbe-nc-sg15`, ecutwfc 20, scf 4x4x4, `Se:p` (18 spinor
+  functions) on bands 7 to 24, an isolated set (gaps 4.5 eV below and 1.18 eV above,
+  `exclude_bands = 1-6, 25-36`). `se_mz` is the same with the quantisation axis
+  `[0,0,-1]`, which puts spin up in the lower component (only `se_mz.amn.gz`,
+  `write_mmn = .false.`). The `.nnkp` prints the projection centres to five decimals,
+  so `pw2wannier90.x` reads 1/3 as 0.33333; our run takes the `.nnkp` sites,
+  `f=0.22540,0.00000,0.33333:p` and the two others. `pt-soc` is fcc platinum with the
+  ultrasoft `Pt.rel-pz-n-rrkjus`, ecutwfc 30, ecutrho 250, scf 6x6x6, `Pt:s;p;d` (18) on
+  24 bands (`exclude_bands = 25-30`; band 25 is at least 0.187 eV above band 24 at every
+  k, so no Kramers pair or quartet is cut), outer window to 60 eV, frozen below 19 eV.
+  Both on the 4x4x4 mesh with `num_iter = 400`, where neither minimisation has
+  converged (the spread still falls by 1e-5 and 3e-7 A^2 a step). Each holds the
+  inputs, the `.eig`, the `.amn` of `pw2wannier90.x` and the `.wout` of `wannier90.x` on
+  its files (both gzipped). The `.mmn` files are not committed (2.3 and 4.0 MB
+  gzipped); the inputs regenerate them in about two minutes each.

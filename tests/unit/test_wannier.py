@@ -228,13 +228,72 @@ K_POINTS {{automatic}}
 """
 
 
-def test_a_spinor_calculation_is_refused():
+def test_a_spin_spiral_is_refused():
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import run_wannier
+
+    calc = Calculator.from_text(_si_text(
+        ", noncolin=.true., nosym=.true., starting_magnetization(1)=0.5, angle1(1)=90.0, "
+        "spiral_q(1)=0.0, spiral_q(2)=0.0, spiral_q(3)=0.25"), pseudo_dir=PSEUDO)
+    assert calc.system.spiral
+    with pytest.raises(NotImplementedError, match="spin spiral"):
+        run_wannier(calc.system, calc.pseudos, None, num_wann=16, projections=["Si:sp3"])
+
+
+@pytest.mark.parametrize("projections", ["auto", "scdm"])
+def test_automatic_projections_of_spinors_are_refused(projections):
     from defuqumat import Calculator
     from defuqumat.workflows.wannier import run_wannier
 
     calc = Calculator.from_text(_si_text(", noncolin=.true."), pseudo_dir=PSEUDO)
-    with pytest.raises(NotImplementedError, match="spinor"):
-        run_wannier(calc.system, calc.pseudos, None, num_wann=8, projections=["Si:sp3"])
+    with pytest.raises(NotImplementedError, match="on spinor states"):
+        run_wannier(calc.system, calc.pseudos, None, projections=projections)
+
+
+def test_a_spin_axis_other_than_z_is_refused_before_the_solve():
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import run_wannier
+
+    calc = Calculator.from_text(_si_text(", noncolin=.true."), pseudo_dir=PSEUDO)
+    with pytest.raises(NotImplementedError, match="quantisation axis"):
+        run_wannier(calc.system, calc.pseudos, None, num_wann=8,
+                    projections=["Si:sp3(u)[1,0,0]"])
+    # The guard fires: a scalar run reading a spin bracket is an error of its own.
+    scalar = Calculator.from_text(_si_text(""), pseudo_dir=PSEUDO)
+    with pytest.raises(ValueError, match="spinors=False"):
+        run_wannier(scalar.system, scalar.pseudos, None, num_wann=8,
+                    projections=["Si:sp3(u)"])
+
+
+def test_spinor_projections_are_wannier90s_order_and_pw2wannier90s_components():
+    """``spinors = .true.``: site, then (l, mr), then spin up before down (``param_get_projections``);
+    ``[0,0,-1]`` puts spin up in the lower component (``spin_z_neg``, ``ipol = (3 + s)/2``)."""
+    from defuqumat.wannier.matrices import check_spin_axes, spinor_component
+    from defuqumat.wannier.projections import parse_projections
+
+    atoms = np.array([[0.0, 0.0, 0.0], [0.25, 0.25, 0.25]]).T
+    recip = np.eye(3)
+    p = parse_projections(["Si:s;pz"], ["Si", "Si"], atoms, recip, spinors=True)
+    assert [(q.l, q.m, q.spin) for q in p[:4]] == [(0, 1, 1), (0, 1, -1), (1, 1, 1), (1, 1, -1)]
+    assert np.allclose(p[4].site_frac, 0.25)
+    assert [spinor_component(q) for q in p[:2]] == [0, 1]
+    down = parse_projections(["Si:s[0,0,-1]"], ["Si", "Si"], atoms, recip, spinors=True)
+    assert [spinor_component(q) for q in down[:2]] == [1, 0]
+    check_spin_axes(down)  # -z is admitted
+    one = parse_projections(["Si:s(d)"], ["Si", "Si"], atoms, recip, spinors=True)
+    assert [q.spin for q in one] == [-1, -1]
+    with pytest.raises(NotImplementedError, match="quantisation axis"):
+        check_spin_axes(parse_projections(["Si:s[0,1,1]"], ["Si", "Si"], atoms, recip,
+                                          spinors=True))
+
+
+def test_spinor_wannier_functions_have_no_peierls_route():
+    from types import SimpleNamespace
+
+    from defuqumat.magnetic.peierls import bonds_from_wannier
+
+    with pytest.raises(NotImplementedError, match="spinor Wannier functions"):
+        bonds_from_wannier(SimpleNamespace(spin=None, spinors=True))
 
 
 def test_a_collinear_magnet_needs_its_channel():
