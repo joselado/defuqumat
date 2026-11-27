@@ -16,7 +16,13 @@ read-through. Four checks, each printed under its own heading:
 2. **Files.** Every ``--8<--`` include resolves against the snippets
    ``base_path`` of ``mkdocs.yml``, every image exists, and every
    ``#only-light`` image has its ``-dark`` partner on the same page (and the
-   other way round), both on disk.
+   other way round), both on disk. Every schematic folder,
+   ``docs/figures/*_sketch_*``, has a ``plot.py``, no ``compute.py``, and both
+   PNG files in ``docs/guide/img/``. Every row of a table has as many cells as
+   its header, counted the way Python-Markdown splits them (a ``|`` inside
+   ``$...$`` splits a cell; one inside a code span or escaped does not). The
+   built HTML cannot show this fault, since the extension pads or cuts each
+   row to the header's width.
 3. **Nav.** Every page is in the ``nav`` of ``mkdocs.yml`` and every nav entry
    is a page.
 4. **Prose.** No semicolon and no em-dash outside code, math, link targets,
@@ -151,6 +157,80 @@ def strip_prose(prose):
     return out
 
 
+TABLE_DELIMITER = re.compile(r"^[ \t]*\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$")
+
+
+def table_cells(row: str) -> int:
+    """The number of cells Python-Markdown's ``tables`` reads in one row.
+
+    It splits on every ``|`` that is not escaped and not inside a code span,
+    and a ``|`` inside ``$...$`` does split, so ``$|m|$`` in a cell breaks it.
+    The HTML cannot show the fault: the extension pads or cuts every row to the
+    header's width, so a cell is lost without a trace.
+    """
+    row = row.strip()
+    cells, ticks, escaped, n = 1, 0, False, 0
+    body = row[1:] if row.startswith("|") else row
+    if body.endswith("|") and not body.endswith("\\|"):
+        body = body[:-1]
+    i = 0
+    while i < len(body):
+        ch = body[i]
+        if escaped:
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        elif ch == "`":
+            n = len(body[i:]) - len(body[i:].lstrip("`"))
+            if ticks == 0:
+                ticks = n
+            elif n == ticks:
+                ticks = 0
+            i += n
+            continue
+        elif ch == "|" and ticks == 0:
+            cells += 1
+        i += 1
+    return cells
+
+
+def table_faults(prose) -> list[tuple[int, int, int]]:
+    """``(line, cells, header cells)`` for every table row whose width is wrong."""
+    faults = []
+    lines = [(n, line) for n, line in prose]
+    for i in range(len(lines) - 1):
+        n, header = lines[i]
+        if "|" not in header or not TABLE_DELIMITER.match(lines[i + 1][1]):
+            continue
+        if i > 0 and "|" in lines[i - 1][1] and lines[i - 1][1].strip():
+            continue        # not the first line of a table
+        width = table_cells(header)
+        for m, row in lines[i + 2:]:
+            if "|" not in row or not row.strip():
+                break
+            if table_cells(row) != width:
+                faults.append((m, table_cells(row), width))
+    return faults
+
+
+def sketch_faults(root: Path) -> list[str]:
+    """Every schematic folder has ``plot.py``, both PNG files and no ``compute.py``."""
+    faults = []
+    img = root / "docs" / "guide" / "img"
+    for folder in sorted((root / "docs" / "figures").glob("*_sketch_*")):
+        if not folder.is_dir():
+            continue
+        name = folder.name
+        if not (folder / "plot.py").is_file():
+            faults.append(f"{name}: no plot.py")
+        if (folder / "compute.py").exists():
+            faults.append(f"{name}: a sketch has no compute.py")
+        for png in (f"{name}.png", f"{name}-dark.png"):
+            if not (img / png).is_file():
+                faults.append(f"{name}: docs/guide/img/{png} does not exist")
+    return faults
+
+
 def nav_pages(nav) -> list[str]:
     found = []
     if isinstance(nav, str):
@@ -221,11 +301,18 @@ def check(root: Path = ROOT) -> dict[str, list[str]]:
                 failures["prose"].append(
                     f"{name}:{n}: a stderr announcement in an output block: {line[:60]}")
 
+        for n, cells, width in table_faults(prose):
+            failures["files"].append(
+                f"{name}:{n}: a table row of {cells} cells under a header of {width}"
+                " (an unescaped | in math or text?)")
+
         for n, line in strip_prose(prose):
             for ch, what in ((";", "a semicolon"), ("—", "an em-dash")):
                 if ch in line:
                     failures["prose"].append(
                         f"{name}:{n}: {what} in prose: {line.strip()[:80]}")
+
+    failures["files"].extend(sketch_faults(root))
 
     methods = calculator_methods(root)
     if len(methods) < 30:
