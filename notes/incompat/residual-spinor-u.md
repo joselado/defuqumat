@@ -127,6 +127,23 @@ moments by at most 9.0e-6 mu_B. Both states are converged only to `conv_thr = 1e
 and `ns` differences are the two stopping errors, not a different state; the energy is inside the 1e-8 Ry
 asked.
 
+The nickel spiral (`newton-spiral.log`, 959 s on this workstation, which is why it is not rerun here):
+Newton converged on its own, `solver.accuracy` 4.32e-11, in 10 outer steps, 145 evaluations of `F` and
+64 JVPs, and the mixing loop then took **1** iteration after the hand-off. **But it is not the loop's
+state**: E = -351.99294 Ry, dE = **-7.343e-3 Ry** below the loop's, dr2 of the density difference
+3.2e-2 (charge 2.04e-2, magnetic 1.17e-2), max abs(d ns) 0.20, `ns_ddot(d ns)` 4.7e-2, int abs(m) 0.969
+against 1.074 (d = -0.105), the Ni site moment 0.793 against 0.903 mu_B, still along x. Since the loop's
+first iteration from Newton's state was already below `conv_thr`, that state satisfies the loop's own map
+too: it is a self-consistent solution of the loop, 7.3 mRy lower, with another occupation matrix.
+
+**This corrects the premise of the brief, and I72's reading.** I72's verifier ran Newton on this cell with
+the *old* packing and recorded "dE = -7.3e-3 Ry, dr2 3.2e-2 and d int abs(m) = -0.11 from the mixer, the
+fixed point of a different map". The same three numbers come back here with the complex packing, so they
+were never a symptom of the packing: what `run_scf` returned in that run was the end of the mixing loop
+after the hand-off, which iterates with the loop's own map whatever Newton solved. The packing defect is
+measured by the fixed-point identity above (2.5e-4 against 2.5e-8), not by where Newton lands from the
+atomic start. `I72.md` is left as it is; this record is where the correction lives.
+
 **Traps, read against the diff.** "A check whose null result cannot be told from a pass": the iron pair
 with its moment along x, as committed, has a real `ns` (no `m_y`, no coupling), so the old packing would
 have passed on it; the moment was turned to (1, 1, 0) and max abs(Im ns) is 0.21 there, and the control
