@@ -173,8 +173,17 @@ the same second solution: dE = -7.343e-3 Ry, d int abs(m) = -0.1049, max abs(d n
 iteration after the hand-off. The mixing loop continued from that state to `conv_thr = 1e-11`
 (`mixtightnewton-spiral.log`): 23 iterations to 7.4e-12, **E = -351.9929420931 Ry**, 6.5e-9 Ry from
 Newton's state, max abs(d ns) 9.3e-7, d int abs(m) 5.4e-6. So the second solution is a root of the loop's
-map to 1e-11, as the loop's own is (-351.9855993192 Ry at 6.2e-12 here), 7.343e-3 Ry apart, and Newton
-from the atoms finds it on both machines.
+map to 1e-11, as the loop's own is (-351.9855993192 Ry at 6.2e-12 here, -351.9855993223 Ry at 3.9e-12 on
+D22, `mixtight-spiral.log` there), 7.343e-3 Ry apart, and Newton from the atoms finds it on both machines.
+
+**The iron pair, second sample on D22** (the branch at f3d5c572, `d22/*-canted.log`). The loop took 31
+iterations (19 here) to 9.24e-10, E = -110.7827511862 Ry. The residual's `F` at its output read 5.8054e-9
+against the loop's own iteration 5.8066e-9, **2.0e-4 relative** (3.8e-5 here; the slow test allows 1e-3),
+and the control 2.79e-2. Newton from the atoms: converged on its own (2.15e-10, 4 outer steps, 37
+evaluations of `F`, 13 JVPs, 14 s), one loop iteration after the hand-off, dE = **3.0e-9 Ry**, dr2 apart
+9.5e-9, `ns_ddot(d ns)` 1.28e-8 (the slow test allows 1e-7), d int abs(m) 6.2e-6; the total moment differs
+by (7.8e-5, -8.0e-5, -2.8e-4), a turn of about 5e-5 rad of a 6.2 mu_B ferromagnet with no coupling and
+`nosym`, whose direction is a zero mode of both maps and is held only by the stopping threshold.
 
 **Traps, read against the diff.** "A check whose null result cannot be told from a pass": the iron pair
 with its moment along x, as committed, has a real `ns` (no `m_y`, no coupling), so the old packing would
