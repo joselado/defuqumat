@@ -10122,3 +10122,18 @@ where the spiral lost its moment (the hydrogen chain below `q` about 0.1), at fa
 must start at `q = 0`. Fixing either changes the numbers of the guide page and of notebook 12, so the
 fix and the rerun go together. Found by the guide agent of group mag-b, read in the source by the main
 session.
+
+**2. The magnetoelectric column of the trigonal spinor now has components the threefold axis forbids
+[open 2026-11-27].** Rerun by the guide agent of group light (`docs/guide/piezo.md`): `dP_z/dB_z`
+moved from 3.17899747e-06 to 3.42122908e-06, and its two forbidden components from 3.8e-10 and 9.6e-11
+to 7.9e-08 and -6.6e-08, in the file form as in the keyword form on one commit, so the code moved and not
+the input. Without spin-orbit coupling the same column stays at 2.3e-9. A diagnostic under
+`noncollinear_gga = 'kubler'` gave 3.108e-06 with 5.0e-08 and 7.1e-09. Commit `2947d6ee` said a tighter
+`conv_thr` does not change the residue, but the threshold never reached the two runs (they printed the same
+nine figures), so that is not measured. *Next step*: bisect the move between the commit of the old page and
+master, with a threshold shown to reach the runs.
+
+**3. The Born charges of silicon and of the guide's Raman AlAs cell do not sum to zero by much.** On
+`raman.md`, AlAs with a Gamma-centred 4x4x4 mesh at 10 Ry gives a sum of -1.26 against charges of 1.92 and
+-3.18 (`spectra.py` prints the same), where the phonon page's AlAs on a shifted mesh at 25 Ry gives
+-0.065. The page now blames the cutoff and the mesh; that reading is not measured [open 2026-11-27].
