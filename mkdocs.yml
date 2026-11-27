@@ -50,44 +50,50 @@ markdown_extensions:
       base_path: [docs/figures]
       check_paths: true
 
+extra_css:
+  - stylesheets/home.css
+
 extra_javascript:
   - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js
 
 nav:
-  - Home: index.md
-  - Getting started:
+  - Start here:
+      - Home: index.md
       - Your own crystal: own-crystal.md
-  - Ground state:
+      - What DFT describes, and what it does not: what-dft-describes.md
+      - Paths through the guide: paths.md
+  - Electrons in a crystal:
       - Total energy and the density: ground-state.md
       - Band structure: bands.md
       - Density of states: dos.md
-  - Structure:
+      - Wannier functions: wannier.md
+      - DFT+U: dft-plus-u.md
+  - The lattice:
       - Forces and relaxation: forces.md
       - Stress and the cell: stress.md
-      - Electric fields: electric-field.md
+      - Dielectric constant, Born charges and phonons: phonons.md
+      - Raman and infrared: raman.md
   - Magnetism:
       - Collinear and noncollinear magnetism: magnetism.md
       - Spin-orbit coupling: spin-orbit.md
       - Magnetic anisotropy: anisotropy.md
       - Spin spirals: spirals.md
       - Magnons: magnons.md
+  - Topology and strong fields:
+      - Topology: topology.md
       - Landau levels in a magnetic field: magnetic-field.md
-      - DFT+U: dft-plus-u.md
-  - Response and spectra:
-      - Dielectric constant, Born charges and phonons: phonons.md
-      - Raman and infrared: raman.md
+  - Polarization and light:
+      - Electric fields and polarization: electric-field.md
       - Optical spectra: optics.md
       - Nonlinear optics: nonlinear.md
       - Strain and polarization couplings: piezo.md
-  - Topology: topology.md
-  - Wannier functions: wannier.md
   - Microscopy and scattering:
       - STM images and tunnelling: stm.md
       - Diffraction and nesting: scattering.md
-  - Long-range modulations: ultracell.md
-  - More:
+      - Long-range modulations: ultracell.md
+  - Reference:
+      - Accuracy: accuracy.md
+      - Performance and many cores: performance.md
       - Reading and writing an all-electron ground state: elk-seed.md
       - Reading and writing a Quantum ESPRESSO ground state: qe-seed.md
-      - Performance and many cores: performance.md
-      - Accuracy: accuracy.md
