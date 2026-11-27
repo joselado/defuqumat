@@ -87,4 +87,16 @@ the free moment of the cell is 2.008 mu_B):
 - At `celldm(1) = 5.42` the same targets limit-cycled too (`A10-14.log`, `dr2` between 1e-6 and
   5e-4 with a period of about 110 iterations), but there the free SOC run fails as well.
 
-(milder targets: being run)
+**Targets 1.5 and 1.8 mu_B, the same direction** (`A15-18.log`, the one more attempt): `dr2`
+reached 3.0e-8 at iteration 239 and sat there to 289 while the orientation torque grew steadily
+from 1e-7 (iteration 19) to 8.4e-5 Ry/rad (299); then bursts to 2.4e-5 (299) and to 5.2e-4
+(409), with the torque swinging back to 1e-5. Stopped by hand at iteration 477 (`dr2` 3e-6), so the
+`soc_scale = 0` twin of these targets was not run; the 1.0/1.4 pair is the twin evidence that the
+failure is the coupling's.
+
+So `'atomic fsm'` under the coupling **stays refused**. A reading of the two attempts, not
+tested: the transverse field the coupling needs (5e-5 to 7e-5 Ry at the cap of the 1.0/1.4 pair) is
+built by the integrator from a transverse error of order `FSM_TOLERANCE`, so at the gain 0.02 it
+takes hundreds of iterations (the growing torque), and the adaptive mixer's bursts (every 130 to
+150 iterations here) undo it before it is done. Not tried: a larger gain (I111's cell-wide scheme converged faster at
+0.04), another mixer, or a transverse gain of its own.
