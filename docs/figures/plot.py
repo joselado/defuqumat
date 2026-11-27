@@ -4,7 +4,10 @@
     python3 docs/figures/plot.py all
 
 Each plot.py reads data.npz from its own folder and writes
-docs/guide/img/<id>.png and <id>-dark.png. Nothing here imports defuqumat.
+docs/guide/img/<id>.png and <id>-dark.png. A schematic is a folder with a
+plot.py and no compute.py: it draws from a few lines of numpy and reads no
+data.npz. "all" takes every folder whose data.npz is there, and every
+schematic. Nothing here imports defuqumat.
 """
 import argparse
 import os
@@ -23,9 +26,10 @@ if args.theme:
     style.THEMES[:] = [args.theme]
 ids = args.ids
 if ids == ["all"]:
-    ids = sorted(d for d in os.listdir(HERE)
-                 if os.path.isfile(os.path.join(HERE, d, "plot.py"))
-                 and os.path.isfile(os.path.join(HERE, d, "data.npz")))
+    def has(d, name):
+        return os.path.isfile(os.path.join(HERE, d, name))
+    ids = sorted(d for d in os.listdir(HERE) if has(d, "plot.py")
+                 and (has(d, "data.npz") or not has(d, "compute.py")))
 for figid in ids:
     folder = os.path.join(HERE, figid)
     os.chdir(folder)
