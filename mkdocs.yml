@@ -80,6 +80,7 @@ nav:
       - Magnetic anisotropy: anisotropy.md
       - Spin spirals: spirals.md
       - Magnons: magnons.md
+      - From DFT to a spin model: spin-model.md
   - Topology and strong fields:
       - Topology: topology.md
       - Landau levels in a magnetic field: magnetic-field.md
