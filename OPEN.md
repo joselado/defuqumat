@@ -10133,7 +10133,7 @@ the input. Without spin-orbit coupling the same column stays at 2.3e-9. A diagno
 nine figures), so that is not measured. *Next step*: bisect the move between the commit of the old page and
 master, with a threshold shown to reach the runs.
 
-**3. The Born charges of silicon and of the guide's Raman AlAs cell do not sum to zero by much.** On
+**3. The Born charges of the guide's Raman AlAs cell are far from summing to zero.** On
 `raman.md`, AlAs with a Gamma-centred 4x4x4 mesh at 10 Ry gives a sum of -1.26 against charges of 1.92 and
 -3.18 (`spectra.py` prints the same), where the phonon page's AlAs on a shifted mesh at 25 Ry gives
--0.065. The page now blames the cutoff and the mesh; that reading is not measured [open 2026-11-27].
+-0.065. The page is to blame the cutoff and the mesh; that reading is not measured [open 2026-11-27].
