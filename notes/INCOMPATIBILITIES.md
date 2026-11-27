@@ -782,6 +782,10 @@ Landed on 2026-11-27 in P193 (branch `nc-compat`, merge of `nc/spiral-forces-fix
 
 - Force and stress of an ultrasoft or PAW spiral, and of a spiral with DFT+U (`forces/energy.py:469`, `:463`, `driver.py:4232` before): against the M-cell supercell at one density, about 1e-8 Ry/bohr and 1e-9 Ry/bohr^3 on O2 chains (US, PAW), a triclinic O3 cell (US, US + U `ortho-atomic`, PAW, PAW + U and J, US `ortho-atomic` + U and J, fully relativistic US + U, PBE `'kubler'`) and an Fe chain with U; the frozen displaced table or `wfcU` costs 2e-3 to 1.2e-2. The stress keeps `q` fixed in lattice units (the cartesian convention misses by 1.8e-6 on the triclinic cell). `norm-atomic` on a norm-conserving spiral runs. Still refused: `norm-atomic` on an augmented spiral, a fully relativistic PAW spiral, the `at_rows` force walk on a spiral.
 
+Landed on 2026-11-27 in P194 (branch `nc-compat`, merge of `nc/atomic-fsm-soc`; record `notes/incompat/atomic-fsm-soc.md`):
+
+- I111 rest, half: `'atomic fsm direction'` with `fsm_update = 'elk'` under `lspinorb`. Two Fe atoms in the simple cubic cell of bcc Fe, targets 45 degrees apart: the converged per-atom fields held fixed start at `dr2` 1.06e-10 and end 3.8e-9 Ry from the feedback total; the `soc_scale = 0` fields held under the coupling start at 4.1e-9. `relax_sublattice_angle` is reachable with SOC. Still refused: `'atomic fsm'` (did not converge in 700 iterations with the coupling, 308 without), the per-atom secant, and both per-atom schemes under the residual solver with `lspinorb`.
+
 Earlier:
 
 - LSDA kernel at `|zeta| >= 1` for the LDA (HOLES #1): `_fully_polarized`, 5.1e-6 against `ph.x` on O2; the GGA half is the T4 entry on the screening kernel.
