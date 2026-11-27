@@ -1,0 +1,11 @@
+--- a/defuqumat/scf/driver.py	2026-11-26 22:18:31.533309640 +0200
++++ b/defuqumat/scf/driver.py	2026-11-26 22:18:31.549309510 +0200
+@@ -4381,7 +4381,7 @@
+             # its concrete shift sizing the knots exactly as the constructor's
+             # own does.
+             shift = -(jnp.asarray(np.asarray(self.system.spiral_q, dtype=float),
+-                                  dtype=cell.bg.dtype) @ cell.bg)
++                                  dtype=cell.bg.dtype) @ cell.bg.T)
+             strained.cross_augmentation = build_augmentation(
+                 self.pseudos, structure, cell, self.spiral_dense, shift=shift,
+                 scanned=self.memory_mode == "memory" and not _moving,

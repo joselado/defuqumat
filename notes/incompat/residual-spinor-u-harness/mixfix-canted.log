@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/__init__.py
+cell canted: spiral False, nspin_mag 4, nbnd None, grid (25, 25, 25), nk 8
+mixing: converged True, iterations 19, accuracy 9.545e-10, E -110.7827511837 Ry, wall 16.2 s (first call included)
+ns: dtype complex128, shape (4, 2, 5, 5), max|Re| 7.555e-01, max|Im| 2.083e-01
+moments: {'absolute_magnetization': 6.232538713119809, 'magnetization_vector': array([ 4.35931467e+00,  4.35931467e+00, -2.95946195e-13]), 'site_moments': array([[ 2.15020738e+00,  2.15020738e+00, -1.77102451e-13],
+       [ 2.15031285e+00,  2.15031285e+00, -1.23185902e-13]])}
+residual: ns_shape (4, 2, 5, 5), ns_complex True, size 65492
+fixed point, complex packing: {'density': 8.57157894337425e-09, 'charge': 8.309282814951423e-09, 'magnetic': 2.622961284228276e-10, 'ns': 8.471005304633174e-10, 'total': 9.418679473837568e-09} (10.3 s)
+fixed point, real-part packing (control): {'density': 0.025508776949243098, 'charge': 0.00016811273370576362, 'magnetic': 0.025340664215537333, 'ns': 0.002409085923444595, 'total': 0.027917862872687695} (11.3 s, warnings ['ComplexWarning'])

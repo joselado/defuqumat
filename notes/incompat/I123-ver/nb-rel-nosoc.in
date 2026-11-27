@@ -1,0 +1,19 @@
+ &control
+    calculation = 'scf'
+    tstress = .true.
+    pseudo_dir = '/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5/tests/data/pseudo'
+    outdir = '/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver123/tmp-nb'
+ /
+ &system
+    ibrav = 3, celldm(1) = 6.20, nat = 1, ntyp = 1, ecutwfc = 25.0, nbnd = 12,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02
+ /
+ &electrons
+    conv_thr = 1.0d-12
+ /
+ATOMIC_SPECIES
+ Nb 92.906 Nb.rel-pbe-nc-sg15.UPF
+ATOMIC_POSITIONS crystal
+ Nb 0.0 0.0 0.0
+K_POINTS automatic
+ 4 4 4 0 0 0

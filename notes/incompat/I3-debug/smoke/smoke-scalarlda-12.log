@@ -1,0 +1,69 @@
+[py1] waiting for the python lock (held by: 3555056 00:02:17 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py us tri none ctl-aug,ctl-qcart)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm scalar-lda, task both, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-08], h [0.01], dirs ['z']
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+centre SCF: E = -258.772180331411 Ry, 15 iterations, accuracy 7.469868846179066e-16, converged True, 12 s [     19 s, peak 1.10 GB]
+centre raw forces [[ 3.368e-14 -3.605e-14 -2.821e-14]
+ [ 3.368e-14 -3.605e-14 -2.821e-14]] [     22 s, peak 1.17 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 +0.01 z SCF: E = -258.817159718645 Ry, 17 iterations, accuracy 7.708890018481054e-15, converged True, 6 s [     30 s, peak 1.51 GB]
+atom 0 +0.01 z raw forces [[-1.075811e-07  1.653694e-07 -1.822477e-03]
+ [-1.075811e-07  1.653694e-07  1.818089e-03]], net [-2.152e-07  3.307e-07 -4.388e-06], 3 s [     33 s, peak 1.51 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 -0.01 z SCF: E = -258.817159718645 Ry, 17 iterations, accuracy 7.708891053764162e-15, converged True, 5 s [     40 s, peak 1.54 GB]
+atom 0 -0.01 z raw forces [[-1.075810e-07  1.653694e-07  1.822477e-03]
+ [-1.075810e-07  1.653694e-07 -1.818089e-03]], net [-2.152e-07  3.307e-07  4.388e-06], 1 s [     41 s, peak 1.54 GB]
+FD h=0.01 z: D(0z,0z) = 0.18224771  D(0z,1z) = -0.18180886  S = 4.3885e-04  energy curvature D(0z,0z) = -899.58774469  (E+ - E- = 1.137e-13) [     41 s, peak 1.54 GB]
+  iter 1: |ddv_scf|^2 = 1.928e+01
+  iter 2: |ddv_scf|^2 = 2.709e+12
+  iter 3: |ddv_scf|^2 = 6.102e+04
+  iter 4: |ddv_scf|^2 = 1.508e+03
+  iter 5: |ddv_scf|^2 = 3.903e-01
+  iter 6: |ddv_scf|^2 = 3.903e-01
+  iter 7: |ddv_scf|^2 = 3.903e-01
+  iter 8: |ddv_scf|^2 = 3.903e-01
+  iter 9: |ddv_scf|^2 = 5.474e+10
+  iter 10: |ddv_scf|^2 = 2.477e+00
+  iter 11: |ddv_scf|^2 = 2.477e+00
+  iter 12: |ddv_scf|^2 = 3.668e+11
+  iter 13: |ddv_scf|^2 = 3.293e-04
+  iter 14: |ddv_scf|^2 = 3.294e-04
+  iter 15: |ddv_scf|^2 = 3.294e-04
+  iter 16: |ddv_scf|^2 = 3.294e-04
+  iter 17: |ddv_scf|^2 = 4.677e+07
+  iter 18: |ddv_scf|^2 = 2.191e-01
+  iter 19: |ddv_scf|^2 = 2.191e-01
+  iter 20: |ddv_scf|^2 = 3.147e+10
+  iter 21: |ddv_scf|^2 = 2.786e-02
+  iter 22: |ddv_scf|^2 = 2.786e-02
+  iter 23: |ddv_scf|^2 = 2.786e-02
+  iter 24: |ddv_scf|^2 = 3.926e+09
+  iter 25: |ddv_scf|^2 = 9.090e-02
+  iter 26: |ddv_scf|^2 = 9.090e-02
+  iter 27: |ddv_scf|^2 = 9.090e-02
+  iter 28: |ddv_scf|^2 = 1.292e+10
+  iter 29: |ddv_scf|^2 = 8.027e-01
+  iter 30: |ddv_scf|^2 = 8.027e-01
+  iter 31: |ddv_scf|^2 = 1.128e+11
+  iter 32: |ddv_scf|^2 = 3.604e-01
+  iter 33: |ddv_scf|^2 = 3.604e-01
+  iter 34: |ddv_scf|^2 = 3.604e-01
+  iter 35: |ddv_scf|^2 = 5.790e+10
+  iter 36: |ddv_scf|^2 = 2.384e+00
+  iter 37: |ddv_scf|^2 = 2.384e+00
+  iter 38: |ddv_scf|^2 = 3.350e+11
+  iter 39: |ddv_scf|^2 = 3.683e-01
+  iter 40: |ddv_scf|^2 = 3.683e-01
+  iter 41: |ddv_scf|^2 = 3.683e-01
+  iter 42: |ddv_scf|^2 = 5.234e+10
+  iter 43: |ddv_scf|^2 = 2.275e+00
+  iter 44: |ddv_scf|^2 = 2.275e+00
+  iter 45: |ddv_scf|^2 = 2.275e+00
+  iter 46: |ddv_scf|^2 = 3.198e+11
+  iter 47: |ddv_scf|^2 = 1.328e+01
+  iter 48: |ddv_scf|^2 = 1.051e-01
+Terminated

@@ -477,19 +477,29 @@ diagonalize.
     orbitals. A spin-orbit run (`lspinorb`) is symmetrized too when it is not
     magnetic. This holds also for a crystal with no symmetry but the identity,
     where time reversal halves the k-mesh. Then each $m_j$ column is averaged
-    with its $-m_j$ partner, as `projwfc.x` does. A magnetic spin-orbit run
-    with symmetry gives an error. For it you
-    run with `nosym = .true.` and the full k-mesh, which is the same physics, or
-    pass `symmetrize=False`.
+    with its $-m_j$ partner, as `projwfc.x` does. A magnetic spin-orbit run is
+    symmetrized too, with no average over the $-m_j$ partner. Here some
+    operations are symmetries only together with time reversal, and for them
+    each $m_j$ column takes the row of $-m_j$, as `projwfc.x` does. We checked it
+    on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$,
+    and on hcp cobalt with the moment along $c$, where some of these operations
+    exchange the two atoms. The symmetrized wedge gives the charge of each $m_j$
+    column of the whole k-mesh to 2e-6 electrons, and it agrees with `projwfc.x`
+    on the same wedge at every k-point, with norm-conserving, ultrasoft and PAW
+    datasets.
 
     A noncollinear run, with or without spin-orbit coupling, has no
     $m$-resolved charges, and `charges.charges_lm` is `None`. The charges per
     atom and per $l$, `charges.charges`, are still there.
 
-    A fully relativistic dataset with `lspinorb = .false.` gives an error in the
-    projection, because its channels would be resolved by $j$ and still be
-    labelled as up and down. So you run it with `lspinorb = .true.`, which is what a
-    fully relativistic dataset is for.
+    A fully relativistic norm-conserving dataset with `lspinorb = .false.` works in
+    the projection, as in `projwfc.x`. Both codes first average the two $j$
+    orbitals of each $l$ into one, so the columns are one shell per $l$, with an up
+    and a down copy in a spinor run. We compared nickel with `projwfc.x`, at
+    `nspin = 2` and with spinors, and the Löwdin charges agree to the printed
+    1e-4. In this case the `filproj` file of `projwfc.x` can show a wrong name for
+    an orbital, for example `3P` for the $3d$ shell, because `pw.x` does not move
+    the names when it averages. The columns themselves are the same in both codes.
 
     The total and the projected KPM density of states work with ultrasoft and PAW
     datasets, for `nspin = 1` and `2`, through $S^{-1/2} H S^{-1/2}$. We checked their

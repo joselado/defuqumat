@@ -1,0 +1,8 @@
+[py1] waiting for the python lock (held by: 3529416 22:45:14 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec -m pytest -m not slow -rs -q -p no:cacheprovider tests/unit/test_stress_machinery.py tests/unit/test_spinor_refusals.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-15.614354628176 in 3.4 s
+channels si: max|n_up - n_down| / max n = 0.00e+00 (guard at 1e-08), the guard passes
+scf: converged=True E=-22.559480130261 in 3.5 s
+channels us: max|n_up - n_down| / max n = 0.00e+00 (guard at 1e-08), the guard passes
+scf: converged=True E=-89.081044577630 in 3.7 s
+channels paw: max|n_up - n_down| / max n = 0.00e+00 (guard at 1e-08), the guard passes

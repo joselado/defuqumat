@@ -1,0 +1,15 @@
+== M0 no mutation (baseline): ['14 passed, 2 deselected in 26.40s']
+   caught by the existing tests: NONE
+   caught by the new tests:      NONE
+== M4c run_vc_relax drops it from _scf_loop_options: ['1 failed, 13 passed, 2 deselected in 26.46s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_relaxations_hand_startingwfc_to_their_scf']
+== M4d run_vc_relax does not name it: ['1 failed, 13 passed, 2 deselected in 25.94s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_relaxations_hand_startingwfc_to_their_scf']
+== M4e relax_spiral_q drops it from _scf_loop_options: ['1 failed, 13 passed, 2 deselected in 25.49s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_spiral_relaxation_hands_startingwfc_to_its_scf']
+== M4f relax_spiral_q does not name it: ['1 failed, 13 passed, 2 deselected in 25.91s']
+   caught by the existing tests: NONE
+   caught by the new tests:      ['test_the_spiral_relaxation_hands_startingwfc_to_its_scf']

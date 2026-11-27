@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3484170 21:18:18 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py us-rel none energy,force,stress,ctl-aug)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+hcp Ni symmetric: dense grid (24, 24, 32), smooth (24, 24, 32), fft factors (3, 3, 2)
+hcp Ni nosym: dense grid (20, 20, 32), smooth (20, 20, 32), fft factors (1, 1, 1)
+   same grid: False
+fcc Ni symmetric: dense grid (24, 24, 24), smooth (24, 24, 24), fft factors (1, 1, 1)
+fcc Ni nosym: dense grid (24, 24, 24), smooth (24, 24, 24), fft factors (1, 1, 1)
+   same grid: True
+exit 0

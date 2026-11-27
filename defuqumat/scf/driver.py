@@ -91,6 +91,7 @@ from defuqumat.hubbard.occupations import (
 from defuqumat.hubbard.operator import HubbardTerm, block_potential
 from defuqumat.hubbard.projectors import build_hubbard_projectors
 from defuqumat.paw.symmetry import build_becsum_symmetry
+from defuqumat.pseudo.average import datasets_for_run
 from defuqumat.pseudo.augmentation import TabulatedAugmentation, build_augmentation
 from defuqumat.pseudo.potentials import (
     combine_species,
@@ -308,6 +309,69 @@ _ns_ddot_vector = jax.jit(ns_ddot_vector)
 #: superposition of atomic charges and is nowhere near self-consistent, so there
 #: is nothing to be gained by diagonalising against it accurately.
 ETHR_INIT = 1.0e-2
+
+
+#: ``startingwfc`` values :meth:`Calculation.starting_wavefunctions` builds.
+#: ``'atomic+random'`` is ``pw.x``'s default (``read_namelists.f90:2322``) and
+#: this code's since 2026-11-27; ``'atomic'`` is the start without the factor,
+#: which is what every run here was before that date. ``pw.x``'s ``'random'``
+#: and ``'file'`` are not built and are refused by name.
+STARTINGWFC = ("atomic+random", "atomic")
+
+#: ``0.05_DP`` in ``init_wfc``'s ``atomic+random`` (``wfcinit.f90:356``):
+#: each coefficient of an atomic orbital is multiplied by
+#: ``1 + 0.05 rr1 exp(2 pi i rr2)``, ``rr1`` and ``rr2`` uniform in [0, 1).
+#: Shared with the factor a relaxation puts on its carried states
+#: (:data:`~defuqumat.workflows.relax.CARRIED_NOISE`).
+ATOMIC_RANDOM_NOISE = 0.05
+
+#: The key :func:`atomic_random_factor` draws from. Any fixed value: what
+#: matters is that a run draws the same numbers at every k-point and in every
+#: chunk. It is not ``starting_vectors``' ``PRNGKey(0)``, although the two never
+#: draw in the same start (the factor is applied only when there is no random
+#: top-up).
+ATOMIC_RANDOM_SEED = 1
+
+
+def atomic_random_factor(count: int, npol: int, width: int, padded: int, dtype):
+    """``init_wfc``'s ``atomic+random`` factor, ``(count, npol * padded)``.
+
+    ``1 + 0.05 rr1 exp(2 pi i rr2)`` for each of ``count`` vectors, each of
+    their ``npol`` components and each of the ``width`` plane waves of the
+    sphere (``wfcinit.f90:324-356``). **One draw for every k-point**, where
+    ``pw.x`` draws again at each one from ``randy``'s running sequence: the
+    factor then has no k axis, so a streamed chunk, a k-point pool and the
+    whole set multiply their rows by the same numbers, and the factor adds no
+    chunk dependence of its own. It is drawn at the sphere's own ``width`` and
+    padded with ones to ``padded`` per component, for the reason
+    :func:`~defuqumat.solvers.davidson.starting_vectors` draws at it: a padded
+    basis (a spiral scan's common shape) then perturbs its plane waves with
+    the unpadded run's numbers. ``dtype`` is the complex type of the vectors
+    it multiplies; the draw is made in its real type.
+    """
+    first, second = jax.random.split(jax.random.PRNGKey(ATOMIC_RANDOM_SEED))
+    real = jnp.finfo(dtype).dtype
+    size = jax.random.uniform(first, (count, npol, width), dtype=real)
+    angle = (2.0 * jnp.pi) * jax.random.uniform(second, (count, npol, width), dtype=real)
+    factor = 1.0 + ATOMIC_RANDOM_NOISE * size * jax.lax.complex(jnp.cos(angle), jnp.sin(angle))
+    if width != padded:
+        factor = jnp.pad(factor, ((0, 0), (0, 0), (0, padded - width)),
+                         constant_values=1.0)
+    return factor.reshape(count, npol * padded)
+
+
+def require_known_startingwfc(startingwfc: str) -> None:
+    """Refuse a ``startingwfc`` this code does not build, by name."""
+    if startingwfc in STARTINGWFC:
+        return
+    if startingwfc in ("random", "file"):
+        raise NotImplementedError(
+            f"startingwfc = {startingwfc!r} is a pw.x value this code does not "
+            f"build; the first SCF starts from {STARTINGWFC[0]!r} (the default) "
+            f"or {STARTINGWFC[1]!r}. A start from given states is run_scf's "
+            "starting_wavefunctions or starting_from")
+    raise ValueError(
+        f"unknown startingwfc {startingwfc!r}; use one of {list(STARTINGWFC)}")
 
 
 #: Above this relative residual, the density a run is starting from is not
@@ -2013,6 +2077,18 @@ class SCFResult:
     cut_gap: tuple | None = None
     #: QE's estimated scf accuracy at the last iteration, in Ry.
     accuracy: float | None = None
+    #: The ``conv_thr`` this run stopped at, in Ry: the bound on ``accuracy`` it
+    #: was asked for, recorded so that a consumer reading something at the SCF's
+    #: own noise can scale with the state it was handed rather than with an
+    #: option of whoever hands it on. The elastic constants at ``nspin = 2`` do:
+    #: a nonmagnetic insulator started with a moment keeps at most about 0.3
+    #: ``sqrt(conv_thr)`` of it on the silicon cells measured
+    #: (:func:`~defuqumat.response.elastic.magnetization_tolerance`). It is the
+    #: stop and not ``accuracy`` because that is what the residue was measured
+    #: against; ``accuracy`` sits 1.2 to 5.5 times below it on the same runs.
+    #: ``None`` for a state restored from a
+    #: checkpoint written before it was recorded.
+    conv_thr: float | None = None
     #: The diagonalisation threshold the run ended at. Reported because it is
     #: **loop state**: ``next_ethr`` is indexed on the iteration number, resets
     #: to ``ETHR_INIT`` at iteration 2 and only ever decreases, so a restart that
@@ -2562,6 +2638,14 @@ class Calculation:
         band_batch: int | None | str = "default",
         band_precision: str | None = "default",
     ):
+        # ``setup.f90``'s ``average_pp`` step, before anything reads a dataset:
+        # without ``lspinorb`` a fully-relativistic one runs as its ``j``-averaged
+        # scalar-relativistic form, and with it an averaged one handed in is
+        # replaced by the file's. Refused, by name, where ``pw.x`` refuses
+        # (ultrasoft and PAW, and any DFT+U run). See
+        # :mod:`defuqumat.pseudo.average`, which also has the 20 Ry the
+        # unaveraged dataset was wrong by.
+        pseudos = datasets_for_run(system, pseudos)
         #: The precision of the band side -- ``H|psi>``, the Davidson work
         #: arrays, the wavefunction store -- as a :class:`~defuqumat.config.
         #: Precision` (:func:`~defuqumat.config.resolve_band_precision`). The grid
@@ -2685,36 +2769,6 @@ class Calculation:
                 "lspinorb = .true. but no pseudopotential is fully relativistic; "
                 "a spin-orbit run needs a rel- dataset with a PP_SPIN_ORB section"
             )
-        if not self.lspinorb:
-            for pseudo in self.pseudos:
-                if pseudo.has_so:
-                    # ``average_pp``: QE j-averages the projectors back to the
-                    # scalar-relativistic ones. That is a different
-                    # pseudopotential from the one in the file, so it is refused
-                    # rather than done silently.
-                    #
-                    # **The condition is ``not lspinorb`` and not ``noncolin and
-                    # not lspinorb``**, which is what it used to say and what
-                    # ``setup.f90`` does not say: QE calls ``average_pp`` in the
-                    # *else* branch of ``IF (lspinorb)``, so every run without
-                    # spin-orbit coupling gets it -- an ordinary ``nspin = 1``
-                    # one above all, which is the common way to pick a `rel-`
-                    # dataset off a table by accident. Written the narrow way,
-                    # such a run consumed the ``j``-resolved projectors as
-                    # though they were ``l``-resolved, converged, and reported a
-                    # total energy wrong by **20 Ry** on rhombohedral BN with
-                    # ONCVPSP's B and N -- with the Ewald and dispersion terms,
-                    # the two that touch no projector, still agreeing to 4e-9.
-                    raise NotImplementedError(
-                        f"{pseudo.element}: this is a fully-relativistic "
-                        "pseudopotential (has_so, a PP_SPIN_ORB section) and the "
-                        "run has no spin-orbit coupling, so its two j = l +- 1/2 "
-                        "channels would be used as though they were one. QE "
-                        "averages them here (average_pp); that is not "
-                        "implemented, so it is refused rather than done wrong. "
-                        "Use lspinorb = .true., or a scalar-relativistic dataset"
-                    )
-
         self.nelec = sum(self.pseudos[t].z_valence for t in system.structure.types)
         # ``set_nelup_neldw``. Only used when the magnetization is constrained,
         # but computed always because ``default_nbnd`` needs both counts.
@@ -4151,9 +4205,8 @@ class Calculation:
             ),
         )
         # ``basis_kpoints`` is the same list for every calculation that is not a
-        # spiral (and ``at_strain`` refuses a spiral before this line), and
-        # ``at_positions`` rebuilds ``wfcU`` and the atomic start from it with
-        # no ``kcart``. Left at the starting cell's object, a DFT+U vc-relax ran
+        # spiral, and ``at_positions`` rebuilds ``wfcU`` and the atomic start
+        # from it with no ``kcart``. Left at the starting cell's object, a DFT+U vc-relax ran
         # every step's SCF, energy and force on Hubbard projectors at the
         # starting cell's Cartesian k-points while the stress, which passes
         # ``kcart``, used the moved ones: 1.82e-2 on a largest entry of 0.944 at
@@ -4161,6 +4214,20 @@ class Calculation:
         # with the new ``bg`` (``scale_h.f90:47-48``) and rebuilds the projectors
         # after every move (``hinit1.f90:130-134``).
         moved.basis_kpoints = moved.system.kpoints
+        if self.spiral:
+            # **A spiral's basis list is the doubled ``k + q/2``, ``k - q/2``**,
+            # and ``q`` stays in lattice coordinates as ``k`` does, so the
+            # shifted list is rebuilt at the new cell; the unshifted one above
+            # would give ``wfcU`` and the atomic start at ``k`` for both
+            # components on the next ``at_positions``. ``spiral_qcart`` is the
+            # wavevector in 1/bohr at the cell, which a later strain sizes its
+            # tabulated displaced table from. The spheres, the laboratory
+            # spheres and the ``'grad_m'`` selection keep their Miller indices,
+            # as every sphere of a moved cell does.
+            moved.basis_kpoints = spiral_kpoints(moved.system.kpoints,
+                                                 moved.system.spiral_q, cell)
+            moved.spiral_qcart = (np.asarray(spiral_cartesian(moved.system.spiral_q, cell))
+                                  * float(cell.tpiba))
         # The integration spheres are measured in the cell's own metric, so a
         # cell that has *moved* remeasures them -- the same rule
         # :meth:`_moved_magnetic_field` states for the atoms, and ``at_cell``
@@ -4221,23 +4288,12 @@ class Calculation:
         charge, the projector core and the projectors are then built as the
         constructor builds them rather than for a tape.
         """
-        if self.spiral and (_moving or self.cross_augmentation is not None):
-            # A norm-conserving spiral is strained below, its two spheres at
-            # ``k +- q/2`` with ``q`` held in lattice coordinates. What is not:
-            # an augmented one, whose displaced table ``Q_ij(G - q)`` sits on the
-            # laboratory sphere and would have to be rebuilt at the strained
-            # ``G - q``; and a cell that *moves* (``at_cell``, a variable-cell
-            # relaxation), which rebuilds the projector core the constructor's
-            # way on the unshifted list.
-            raise NotImplementedError(
-                "the stress of an ultrasoft or PAW spin spiral, and a moving "
-                "cell under one, are not implemented: the displaced "
-                "augmentation table Q_ij(G - q) lives on the laboratory sphere "
-                "and is not rebuilt at the strained G - q, and at_cell rebuilds "
-                "the projectors on the unshifted k-list. The norm-conserving "
-                "spiral's stress is (q held in lattice coordinates)"
-            )
-
+        # A spiral is strained below, its two spheres at ``k +- q/2`` with ``q``
+        # held in lattice coordinates, and on an augmented dataset its displaced
+        # table is rebuilt at the strained ``G - q``. A cell that *moves*
+        # (``at_cell``) takes the same doubled ``kcart`` for the projector core,
+        # ``|k+G|^2`` and ``wfcU``; ``at_cell`` then puts the shifted list back
+        # on ``basis_kpoints`` and moves ``spiral_qcart``.
         strain = jnp.asarray(strain)
         deformation = jnp.eye(3, dtype=strain.dtype) + strain
 
@@ -4355,6 +4411,36 @@ class Calculation:
             strained.augmentation = build_augmentation(
                 self.pseudos, structure, cell, dense,
                 scanned=self.memory_mode == "memory",
+            )
+        if self.cross_augmentation is not None:
+            # **A spiral's displaced table at the strained ``G - q``.** The
+            # transverse pair's augmentation charge is the transform of
+            # ``Q_ij(G - q) e^{-i (G - q).tau_a}`` on the laboratory sphere
+            # :attr:`spiral_dense`, and under a strain both ``G`` and ``q``
+            # follow the reciprocal cell: the Miller indices of the sphere are
+            # frozen (its membership is a step function, like every sphere
+            # here), and ``q`` is held in lattice coordinates, as the kinetic
+            # table above holds it. So the shift is read off the *strained*
+            # ``bg``, traced -- never :attr:`spiral_qcart`, which is the
+            # unstrained wavevector on the host and would leave the
+            # ``dQ_ij(G - q)/d epsilon`` of ``q`` out of the stress in silence.
+            # Without this line ``copy.copy`` carries the unstrained table, and
+            # the energy at zero strain is the same while its derivative is not.
+            # Scanned or stored by the mode, as the resident table above;
+            # ``shift_extent`` sizes a tabulated table's knots on the host from
+            # the wavevector the constructor built it at (``at_spiral_q``'s
+            # rule), and the scanned route does not read it.
+            # A cell that has *moved* (``_moving``, ``at_cell``) takes the
+            # constructor's route instead, stored or tabulated by size, with
+            # its concrete shift sizing the knots exactly as the constructor's
+            # own does.
+            shift = -(jnp.asarray(np.asarray(self.system.spiral_q, dtype=float),
+                                  dtype=cell.bg.dtype) @ cell.bg)
+            strained.cross_augmentation = build_augmentation(
+                self.pseudos, structure, cell, self.spiral_dense, shift=shift,
+                scanned=self.memory_mode == "memory" and not _moving,
+                shift_extent=None if _moving else float(np.linalg.norm(
+                    np.asarray(self.spiral_qcart, dtype=float))),
             )
 
         # The local potential and the core charge: new radial transforms against
@@ -4757,15 +4843,19 @@ class Calculation:
         Sternheimer solve, on one chunk of k-points at a time, without
         rebuilding every k-point's projector core per chunk.
 
-        Refused for a spiral, whose basis list is the doubled ``k +- q/2`` one.
+        **A spin spiral takes two index sets.** Its basis list is the doubled
+        ``k + q/2, k - q/2`` one, up block first, so the state rows ``rows``
+        read the basis rows :meth:`basis_rows` gives, ``rows`` then
+        ``nk + rows``. The k-point list, ``_kcrystal`` and ``wfcU`` (spliced
+        from both spheres into ``nk`` rows of ``2 npwx``) are taken at the
+        state rows; the spheres, ``|k+G|^2``, the FFT and stick indices and
+        the projector core at the basis rows, in the same block order, so the
+        sub-calculation's ``basis_rows`` and every consumer that splits at its
+        own ``nk`` (``state_kinetic``, ``SpinorHamiltonian``, the ``wfcU``
+        splice, ``at_strain``) read the pairs the whole set reads.
         """
-        if self.spiral:
-            raise NotImplementedError(
-                "at_rows on a spin spiral is not implemented: its basis list is "
-                "the doubled k + q/2, k - q/2 one, so a row of the states is two "
-                "rows of every per-k table (see basis_rows)"
-            )
         rows = np.asarray(rows)
+        basis = np.asarray(self.basis_rows(rows))
         moved = copy.copy(self)
         # Every compiled function and cached object that closes over the k-set
         # is dropped, as ``at_kpoints`` drops them.
@@ -4774,27 +4864,33 @@ class Calculation:
             moved.__dict__.pop(name, None)
         moved.system = eqx.tree_at(lambda sys: sys.kpoints, self.system,
                                    _kpoints_rows(self.system.kpoints, rows))
-        moved.basis_kpoints = _kpoints_rows(self.basis_kpoints, rows)
+        moved.basis_kpoints = _kpoints_rows(self.basis_kpoints, basis)
         moved._kcrystal = np.asarray(self._kcrystal)[rows]
-        planewaves = _planewaves_rows(self.basis.planewaves, rows)
+        planewaves = _planewaves_rows(self.basis.planewaves, basis)
         moved.basis = Basis(dense=self.basis.dense, smooth=self.basis.smooth,
                             planewaves=planewaves)
-        moved.kinetic = self.kinetic[rows]
-        moved.fft_index = self.fft_index[rows]
+        moved.kinetic = self.kinetic[basis]
+        moved.fft_index = self.fft_index[basis]
         if self.fft_index_minus is not None:
-            moved.fft_index_minus = self.fft_index_minus[rows]
+            moved.fft_index_minus = self.fft_index_minus[basis]
         if self.kplusg is not None:
-            moved.kplusg = self.kplusg[rows]
+            moved.kplusg = self.kplusg[basis]
         moved.sticks = None if self.sticks is None else eqx.tree_at(
             lambda sticks: (sticks.columns, sticks.index), self.sticks,
-            (self.sticks.columns[rows], self.sticks.index[rows]))
-        moved.projector_core = self.projector_core.rows(rows)
+            (self.sticks.columns[basis], self.sticks.index[basis]))
+        moved.projector_core = self.projector_core.rows(basis)
         moved.projector_rows = None
         moved.projectors = moved.projector_core.at_positions(
             self.system.structure.positions, qq=self.projectors.qq,
             lazy=self.projector_storage == "rebuild",
         )
         if self.hubbard is not None:
+            # State rows: a spiral's ``wfcU`` is already one row per state
+            # (:meth:`_build_hubbard_projectors` splices its two spheres).
+            if self.wfcU.shape[0] != self.system.kpoints.nk:
+                raise AssertionError(
+                    f"wfcU has {self.wfcU.shape[0]} rows for "
+                    f"{self.system.kpoints.nk} k-points; at_rows takes it by state row")
             moved.wfcU = self.wfcU[rows]
         return moved
 
@@ -6730,7 +6826,8 @@ class Calculation:
         return np.concatenate([np.ones((len(atoms), 1)), weights], axis=1)
 
     def starting_wavefunctions(self, hamiltonians, nbnd: int, span=None,
-                               rows=None) -> jnp.ndarray:
+                               rows=None, startingwfc: str = "atomic+random"
+                               ) -> jnp.ndarray:
         """The first guess at the wavefunctions, from the atomic orbitals.
 
         QE's ``wfcinit``: build the pseudo-atomic orbitals of every atom, then
@@ -6742,6 +6839,23 @@ class Calculation:
         Falls back to random vectors for a pseudopotential with no ``PP_PSWFC``
         section, and tops up with them when a species has fewer orbitals than
         the calculation has bands.
+
+        ``startingwfc`` is ``pw.x``'s variable. Under ``'atomic+random'``, the
+        default here as in ``pw.x``, every coefficient of the atomic orbitals
+        is multiplied by ``1 + 0.05 rr1 exp(2 pi i rr2)``
+        (:func:`atomic_random_factor`) **when there is no random top-up**, that
+        is when the orbitals number at least ``nbnd``, which is exactly
+        ``wfcinit.f90:324-356``. ``'atomic'`` is the start without the factor.
+        The factor is there because the atomic span keeps the symmetry of the
+        crystal and the Davidson corrections keep the symmetry sectors of the
+        vectors they start from: a state of a sector the span does not reach
+        then never enters, and the SCF converges, quietly, to the wrong
+        occupied manifold. Measured on bismuthene at 12/96 Ry (scalar
+        ultrasoft PBE, ``nbnd = nocc = 15`` against 18 atomic orbitals):
+        -259.3604365474 Ry from ``'atomic'``, 47.3 mRy above the
+        -259.4077281706 Ry a random top-up reaches
+        (``notes/incompat/startingwfc.md``). A given ``span`` is never
+        perturbed: it is the caller's set of vectors, not the atomic orbitals.
 
         ``span`` replaces the atomic orbitals with any other set of vectors --
         ``(nk, nvec, npol npwx)`` shared by every channel, or one set per channel
@@ -6756,8 +6870,13 @@ class Calculation:
         their orbitals, their random top-up, their Rayleigh-Ritz -- and
         returns ``(nspin, len(rows), nbnd, ndim)``. Every piece is per k-point
         (the random vectors use one fixed key at every k), so the chunks
-        together are the whole-set start to the last bit.
+        together are the whole-set start. Not to the last bit: a chunk's atomic
+        orbitals differ from the whole set's by 2.0e-16 on eight-k-point
+        silicon, the batch shape being different
+        (``notes/incompat/startingwfc.md``), and the ``atomic+random`` factor,
+        which has no k axis, adds nothing to that.
         """
+        require_known_startingwfc(startingwfc)
         if rows is not None:
             rows = np.asarray(rows)
             basis_rows = self.basis_rows(rows)
@@ -6868,6 +6987,15 @@ class Calculation:
             if per_channel:
                 extra = jnp.broadcast_to(extra[None], atomic.shape[:1] + extra.shape)
             atomic = jnp.concatenate([atomic, extra], axis=-2)
+        elif span is None and startingwfc == "atomic+random":
+            # ``wfcinit``'s randomization, only where there is no top-up
+            # (``n_starting_wfc == n_starting_atomic_wfc``). One factor for every
+            # k-point and both channels, drawn in the cell's precision before
+            # the cast below, so neither the chunking nor ``band_precision``
+            # changes the numbers.
+            own = int(np.asarray(self.basis.planewaves.mask).sum(-1).max())
+            atomic = atomic * atomic_random_factor(
+                atomic.shape[-2], self.npol, own, self.basis.npwx, atomic.dtype)
 
         # Built in the cell's precision and rotated in the bands'.
         atomic = atomic.astype(jnp.dtype(self.projector_core.complex_dtype or atomic.dtype))
@@ -6902,8 +7030,10 @@ class Calculation:
 
         ``lspinorb`` is in the condition to state the precondition rather than
         to change the answer: ``spinor_orbital_blocks`` refuses a relativistic
-        dataset without it, and so does the input check above (QE's
-        ``average_pp``), so the combination cannot reach here either way.
+        dataset without it, and :meth:`__init__` ``j``-averages such a dataset
+        before anything reads it (QE's ``average_pp``, I123), so
+        ``self.pseudos`` has no ``has_so`` left without ``lspinorb`` and the
+        combination cannot reach here either way.
         """
         return (
             self.noncolin
@@ -7353,6 +7483,7 @@ def _solve_residual(
     calculation, system, nbnd, rho, becsum_, ns_, conv_thr,
     scf_solver, options, mixing_beta, verbose, tau_=None, fit_in_rho_ddot=None,
     pools=None, pool_rows=None, pool_layout=None, field=None,
+    startingwfc="atomic+random",
 ):
     """:func:`_solve_residual_body`, and under k-point pools its protocol's ends.
 
@@ -7369,7 +7500,7 @@ def _solve_residual(
             calculation, system, nbnd, rho, becsum_, ns_, conv_thr, scf_solver,
             options, mixing_beta, verbose, tau_, fit_in_rho_ddot,
             pools=pools, pool_rows=pool_rows, pool_layout=pool_layout,
-            holder=holder, field=field,
+            holder=holder, field=field, startingwfc=startingwfc,
         )
     except BaseException:
         residual = holder.get("residual")
@@ -7388,6 +7519,7 @@ def _solve_residual_body(
     calculation, system, nbnd, rho, becsum_, ns_, conv_thr,
     scf_solver, options, mixing_beta, verbose, tau_=None, fit_in_rho_ddot=None,
     *, pools=None, pool_rows=None, pool_layout=None, holder=None, field=None,
+    startingwfc="atomic+random",
 ):
     """Find the fixed point with a residual solver, before the mixing loop runs.
 
@@ -7439,7 +7571,11 @@ def _solve_residual_body(
     if pools is not None and pools.size > 1:
         # Rank 0 solves and the other pools serve its evaluations of ``F``
         # (``PooledScfResidual``); everything below this block is rank 0's.
-        residual = PooledScfResidual.of(residual, pools, pool_rows, pool_layout)
+        # The pools build their cold starts with ``stream_start``, the atomic
+        # start, so they take the run's ``startingwfc``; the serial residual
+        # starts from random vectors and has none to take.
+        residual = PooledScfResidual.of(residual, pools, pool_rows, pool_layout,
+                                        startingwfc=startingwfc)
         if pools.rank != 0:
             result = residual.serve()
             rho_out, becsum_out, ns_out, tau_out = residual.unpack(result.x)
@@ -8533,6 +8669,7 @@ def run_scf(
     pools=None,
     diago_thr_init: float | None = None,
     degeneracy_tol: float | None = None,
+    startingwfc: str = "atomic+random",
 ) -> SCFResult:
     """Run the self-consistent field loop to convergence.
 
@@ -8584,6 +8721,16 @@ def run_scf(
     than a set of wavefunctions -- see
     :meth:`Calculation.starting_wavefunctions`. It replaces the pseudo-atomic
     orbitals, and it is ignored by a residual solver, which starts its own.
+
+    ``startingwfc`` is ``pw.x``'s variable for the start from atomic orbitals:
+    ``'atomic+random'`` (the default, ``pw.x``'s too) multiplies every
+    coefficient of the orbitals by ``1 + 0.05 rr1 exp(2 pi i rr2)`` when they
+    number at least ``nbnd``, and ``'atomic'`` leaves them as they are, which
+    is the start of every run here before 2026-11-27
+    (:meth:`Calculation.starting_wavefunctions` says why the factor is there).
+    It does nothing to a given ``starting_wavefunctions``, a resumed state, or
+    the serial residual solver's start. It is **not** read from an input
+    file's ``&electrons``. ``'random'`` and ``'file'`` are refused by name.
 
     ``diago_thr_init`` is ``pw.x``'s variable of the same name, the eigenvalue
     threshold ``ethr`` of the first iteration, and ``None`` is ``ETHR_INIT``
@@ -8739,6 +8886,7 @@ def run_scf(
     :class:`~defuqumat.parallel.PoolStore`, which no whole-set consumer can read.
     What phase 1 does not cover is refused by name before the loop.
     """
+    require_known_startingwfc(startingwfc)
     pools = current_pools() if pools is None else pools
     pooled = pools.size > 1
     if pooled and pools.rank != 0:
@@ -9560,7 +9708,7 @@ def run_scf(
             scf_solver, dict(scf_solver_options or {}), mixing_beta, verbose,
             starting_tau, fit_in_rho_ddot=fit_in_rho_ddot,
             pools=pools if pooled else None, pool_rows=pool_rows,
-            pool_layout=pool_layout, field=field,
+            pool_layout=pool_layout, field=field, startingwfc=startingwfc,
         )
         if solver_result.field is not None:
             # The driven field Newton solved for beside the density (I73). The
@@ -9791,10 +9939,11 @@ def run_scf(
             if streaming:
                 wavefunctions = stream_start(
                     calculation, hamiltonians, nbnd, span=starting_wavefunctions,
-                    rows=pool_rows if pooled else None)
+                    rows=pool_rows if pooled else None, startingwfc=startingwfc)
             else:
                 wavefunctions = calculation.starting_wavefunctions(
-                    hamiltonians, nbnd, span=starting_wavefunctions
+                    hamiltonians, nbnd, span=starting_wavefunctions,
+                    startingwfc=startingwfc,
                 )
             # ``wavefunctions`` is ``None`` exactly once -- it is set just above
             # the loop and rebound by every diagonalisation -- so the span is
@@ -11123,6 +11272,7 @@ def run_scf(
         + potential.v_scf,
         potential_change=potential_change,
         accuracy=accuracy,
+        conv_thr=float(conv_thr),
         nspin=nspin,
         nspin_mag=calculation.nspin_mag,
         ns=ns_state,

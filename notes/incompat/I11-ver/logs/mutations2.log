@@ -1,0 +1,8 @@
+01:31:58 none: rc=0 124 passed, 70 deselected, 6 warnings in 55.40s
+01:35:34 M7b-tol-1e-3: rc=1 1 failed, 123 passed, 70 deselected, 6 warnings in 57.68s
+    FAILED tests/regression/test_strain_spin.py::test_the_elastic_constants_of_an_antiferromagnet_are_refused
+01:38:43 M8b-tol-0: rc=1 1 failed, 123 passed, 70 deselected, 6 warnings in 55.27s
+    E   NotImplementedError: the elastic constants of a magnet are not measured, and this nspin = 2 ground state carries a magnetization density (max |n_up - n_down| = 1.00e-12 of max n), with tot_magnetization zero or not, as in an antiferromagnet: a cell with two equal channels reproduces nspin = 1 to 1.8e-13, which cannot see a term in the magnetization, and no magnetic insulator's C_ijkl has been checked against a finite difference of the stress
+    <scratch>/strainver/mutree/defuqumat/response/elastic.py:609: NotImplementedError: the elastic constants of a magnet are not measured, and this nspin = 2 ground state carries a magnetization density (max |n_up - n_down| = 1.00e-12 of max n), with tot_magnetization zero or not, as in an antiferromagnet: a cell with two equal channels reproduces nspin = 1 to 1.8e-13, which cannot see a term in the magnetization, and no magnetic insulator's C_ijkl has been checked against a finite difference of the stress
+    FAILED tests/regression/test_strain_spin.py::test_the_elastic_constants_of_an_antiferromagnet_are_refused
+01:38:43 done

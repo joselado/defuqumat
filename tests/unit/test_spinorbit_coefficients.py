@@ -363,7 +363,11 @@ def _bismuth_system(**overrides):
     "spin", [{}, {"nspin": 4}], ids=["nspin=1", "noncolin without lspinorb"]
 )
 def test_a_relativistic_dataset_without_spin_orbit_is_refused(spin):
-    """``average_pp`` is not implemented, so the combination must not run.
+    """An ultrasoft relativistic dataset without ``lspinorb`` must not run.
+
+    ``average_pp`` is implemented for a norm-conserving dataset since I123
+    (``tests/unit/test_average_pp.py``), and ``pw.x`` refuses an ultrasoft or
+    PAW one (``average_pp.f90:33``), which is what this file is.
 
     **The ``nspin = 1`` half of this is the one that matters** and it is the one
     that used to slip through: the refusal was written as ``noncolin and not

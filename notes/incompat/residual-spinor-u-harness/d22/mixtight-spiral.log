@@ -1,0 +1,5 @@
+defuqumat: /l/ladovj1/w-respinu/defuqumat/__init__.py
+mixing continued to 1e-11 from state-spiral: converged True, iterations 38, accuracy 3.892e-12, E -351.9855993223 Ry, wall 53.7 s
+  against the saved loop state: dE 4.636e-08 Ry, dr2 apart (1.399568921228313e-09, 1.6862727402293354e-10, 1.2309416472053796e-09), max|dns| 8.379e-05, ns_ddot(dns) 3.667e-09, d int|m| -1.417e-05, max d site moment 4.243e-05
+  moments: {'absolute_magnetization': 1.0737080616279882, 'magnetization_vector': array([9.20832932e-01, 1.57155819e-04, 5.33377113e-05]), 'site_moments': array([[9.02618281e-01, 1.54007725e-04, 4.78688800e-05],
+       [5.26837557e-04, 8.18984748e-08, 3.35322610e-06]])}

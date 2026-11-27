@@ -1,0 +1,42 @@
+...........................                                              [100%]
+=============================== warnings summary ===============================
+tests/unit/test_lmbj.py: 12 warnings
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for LMBJ but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_lmbj.py::test_in_the_bulk_limit_the_local_form_is_tb09
+tests/unit/test_lmbj.py::test_the_settings_are_refused_where_they_do_not_apply
+tests/unit/test_lmbj.py::test_the_regimes_lifted_for_tb09_with_one_c_refuse_the_local_form
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_lmbj.py::test_in_the_bulk_limit_the_local_form_is_tb09
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/calculator.py:957: RuntimeWarning: TB09 is a potential and not the derivative of an energy: the total energy this run reports is the band term plus the electrostatics plus *correlation only*, and is not the value of any functional the SCF minimised. It is not comparable with a total energy from any other functional, and forces, stress and response are refused for it. The eigenvalues, the band gap and the density are what this functional is for
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_lmbj.py::test_in_the_bulk_limit_the_local_form_is_tb09
+tests/unit/test_lmbj.py::test_a_topological_invariant_is_refused
+tests/unit/test_lmbj.py::test_an_unpolarized_two_channel_run_is_the_one_channel_run
+tests/unit/test_lmbj.py::test_separate_pieces_that_share_a_mean_are_warned_about
+tests/unit/test_lmbj.py::test_a_run_without_paw_never_reads_c_for_the_spheres
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/calculator.py:957: RuntimeWarning: LMBJ is a potential and not the derivative of an energy: the total energy this run reports is the band term plus the electrostatics plus *correlation only*, and is not the value of any functional the SCF minimised. It is not comparable with a total energy from any other functional, and forces, stress and response are refused for it. The eigenvalues, the band gap and the density are what this functional is for
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_lmbj.py::test_the_local_form_cuts_its_potential_at_1e9_and_tb09_at_1e6
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/tests/unit/test_lmbj.py:202: UserWarning: input_dft asks for LMBJ but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    local = resolve_functional(["PZ"], "lmbj")
+
+tests/unit/test_lmbj.py::test_the_local_form_cuts_its_potential_at_1e9_and_tb09_at_1e6
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/tests/unit/test_lmbj.py:203: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    tb09 = resolve_functional(["PZ"], "tb09")
+
+tests/unit/test_lmbj.py::test_each_face_of_a_sheet_is_held_at_its_own_tail[20.0]
+tests/unit/test_lmbj.py::test_each_face_of_a_sheet_is_held_at_its_own_tail[1.5]
+tests/unit/test_lmbj.py::test_a_symmetric_sheet_is_held_at_the_cell_mean
+tests/unit/test_lmbj.py::test_a_polarized_channel_is_held_on_its_own_density
+tests/unit/test_lmbj.py::test_an_unpolarized_pair_of_channels_is_held_as_one_channel
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/tests/unit/test_lmbj.py:322: UserWarning: input_dft asks for LMBJ but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    functional = functional or resolve_functional(["PZ"], "lmbj")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+27 passed, 28 warnings in 33.58s

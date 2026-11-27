@@ -1,0 +1,29 @@
+[py1] waiting for the python lock (held by: 3605808 02:19:39 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py fe-us fe atomic force,stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm spinor-scalar, task both, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-08], h [0.01], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -259.407728170581 Ry, 12 iterations, accuracy 5.995831202825807e-15, converged True, 22 s [     27 s, peak 1.24 GB]
+centre raw forces [[-2.831e-11  3.481e-12  1.178e-11]
+ [-2.831e-11  3.481e-12  1.178e-11]] [     31 s, peak 1.37 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.01 z SCF: E = -259.407719785214 Ry, 13 iterations, accuracy 3.6857055174953e-15, converged True, 12 s [     46 s, peak 1.64 GB]
+atom 0 +0.01 z raw forces [[ 1.336896e-07 -1.153339e-07 -1.676815e-03]
+ [ 1.336896e-07 -1.153339e-07  1.726971e-03]], net [ 2.674e-07 -2.307e-07  5.016e-05], 4 s [     50 s, peak 1.64 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.01 z SCF: E = -259.407719785214 Ry, 13 iterations, accuracy 3.4015153401340655e-15, converged True, 12 s [     65 s, peak 1.70 GB]
+atom 0 -0.01 z raw forces [[ 1.335972e-07 -1.149810e-07  1.676838e-03]
+ [ 1.335972e-07 -1.149810e-07 -1.726985e-03]], net [ 2.672e-07 -2.300e-07 -5.015e-05], 1 s [     66 s, peak 1.70 GB]
+FD h=0.01 z: D(0z,0z) = 0.16768262  D(0z,1z) = -0.17269778  S = -5.0152e-03  energy curvature D(0z,0z) = 0.16770734  (E+ - E- = -5.684e-14) [     66 s, peak 1.70 GB]
+  iter 1: |ddv_scf|^2 = 6.733e-05
+  iter 2: |ddv_scf|^2 = 2.505e-04
+  iter 3: |ddv_scf|^2 = 1.398e-06
+  iter 4: |ddv_scf|^2 = 6.925e-07
+  iter 5: |ddv_scf|^2 = 2.941e-08
+  iter 6: |ddv_scf|^2 = 9.916e-09
+  iter 7: |ddv_scf|^2 = 1.547e-10
+DFPT tr2=1e-08: D(0z,0z) = 0.13379577  D(0z,1z) = -0.04280751  S_z = 9.0988e-02  D(0x,0x) = -0.46945203  D(0x,1x) = 0.48880306  S_x = 1.9351e-02
+   frequencies [-246.1373 -246.1373   34.9775   34.9775   75.8455  105.6663] cm^-1; 7 passes, converged True, asymmetry 1.11e-16, 161 s [    227 s, peak 1.87 GB]
+   history [6.73e-05 2.50e-04 1.40e-06 6.92e-07 2.94e-08 9.92e-09 1.55e-10]
+done [    227 s, peak 1.87 GB]

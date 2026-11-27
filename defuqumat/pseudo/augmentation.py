@@ -1284,9 +1284,13 @@ def build_augmentation(
             shift=shift, shift_extent=shift_extent,
         )
     if scanned:
+        # ``shift_extent`` too: the scanned route evaluates the radial transform
+        # exactly and has no knots to size, but the extent is read before that
+        # branch, and a traced ``shift`` (a spiral's displaced table under a
+        # strain) has no modulus to read on the host.
         return _build_tabulated_augmentation(
             pseudos, structure, cell, gvectors, ap, lmax, nl, nh_max, cell_factor,
-            shift=shift, exact=True,
+            shift=shift, exact=True, shift_extent=shift_extent,
         )
 
     gcart = gvectors.cartesian(cell)

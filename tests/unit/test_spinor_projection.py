@@ -186,11 +186,12 @@ def test_the_two_refusals_agree_on_their_condition():
 
 
 def test_a_relativistic_dataset_without_lspinorb_is_refused():
-    """QE dispatches the orbitals on ``has_so`` and the labels on ``lspinorb``.
+    """The file's ``j``-resolved dataset handed to the projection without ``lspinorb``.
 
-    That combination builds ``j``-resolved columns and labels them as up/down
-    ones -- the counts agree, nothing fails, and every label is wrong. Refused
-    rather than reproduced.
+    A run never does this: ``pw.x`` and ``projwfc.x`` ``j``-average the dataset
+    first (``average_pp``), and so does ``Calculation`` (I123). Handed the raw
+    one, the orbital builder would make ``j``-resolved columns that the labels
+    call up/down ones, so it refuses and names the averaged dataset.
     """
     pseudos, structure = _one_atom("Pt.rel-pz-n-rrkjus.UPF")
     with pytest.raises(NotImplementedError, match="lspinorb"):

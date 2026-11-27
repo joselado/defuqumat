@@ -1,0 +1,5 @@
+=== sts-orbit,sts-turn-unitary: exit 1 in 17 s; 1 failed, 3 passed in 12.84s
+  caught by tests/unit/test_magnetic_wedge_wiring.py::test_the_spectrum_on_a_magnetic_wedge_is_a_field_the_magnetic_group_leaves_invariant (1.8 s setup + call)
+    E   assert False
+=== none: exit 0 in 14 s; 43 passed, 8 deselected in 10.42s
+source after the runs: clean

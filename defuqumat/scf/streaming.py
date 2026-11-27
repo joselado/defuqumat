@@ -181,8 +181,13 @@ def _chunk_weights(weights: np.ndarray, rows, live: int):
     return jnp.asarray(w)
 
 
-def stream_start(calculation, hamiltonians, nbnd: int, span=None, rows=None):
+def stream_start(calculation, hamiltonians, nbnd: int, span=None, rows=None,
+                 startingwfc: str = "atomic+random"):
     """``(nspin, nk, nbnd, ndim)`` starting states, built chunk by chunk into host memory.
+
+    ``startingwfc`` is passed to each chunk's
+    :meth:`~defuqumat.scf.driver.Calculation.starting_wavefunctions`, whose
+    ``atomic+random`` factor is the same at every k-point.
 
     ``rows`` builds a k-point pool's share only, and returns it as a
     :class:`~defuqumat.parallel.PoolStore`; every piece of the start is per k-point
@@ -195,7 +200,7 @@ def stream_start(calculation, hamiltonians, nbnd: int, span=None, rows=None):
     store = None
     for positions, chunk_rows, live in _local_chunks(rows, calculation.k_batch):
         chunk = np.asarray(calculation.starting_wavefunctions(
-            hamiltonians, nbnd, span=span, rows=chunk_rows))
+            hamiltonians, nbnd, span=span, rows=chunk_rows, startingwfc=startingwfc))
         if store is None:
             store = np.empty((chunk.shape[0], len(rows)) + chunk.shape[2:], chunk.dtype)
         store[:, _rows(positions[:live])] = chunk[:, :live]

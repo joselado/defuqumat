@@ -1,0 +1,13 @@
+[py1] waiting for the python lock (held by: 3541211 23:07:05 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -m pytest -m not slow -rs -q -p no:cacheprovider tests/regression/test_spinor_phonons.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+  scf: converged=True E=-15.61435403322022 iterations=8 in 4.5 s
+wedge one: nks=3 nsym=48
+  response: converged=True passes=12 last |ddv|^2=3.918e-25 in 24.3 s
+  scf: converged=True E=-15.61435403322022 iterations=8 in 1.9 s
+wedge two: nks=3 nsym=48
+  response: converged=True passes=12 last |ddv|^2=1.959e-25 in 45.3 s
+  scf: converged=True E=-15.61435403322022 iterations=8 in 4.6 s
+wedge spinor: nks=3 nsym=48
+  response: converged=True passes=12 last |ddv|^2=3.918e-25 in 28.2 s
+wedge two: drho (sum) 3.182e-14, dvscf 3.604e-14, deig 5.380e-15
+wedge spinor: drho 2.234e-14, dvscf 1.225e-14, deig 4.099e-15

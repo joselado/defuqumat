@@ -765,7 +765,7 @@ def test_a_potential_only_functional_is_refused_by_name():
 
 
 def test_the_walked_dynamical_matrix_takes_the_whole_k_route_at_nspin_two():
-    """The strain response refuses ``nspin = 2``; the dynamical matrix takes the whole-k route.
+    """The dynamical matrix takes the whole-k route at ``nspin = 2``.
 
     The whole-k dynamical matrix is measured against ``ph.x`` on triplet O2
     (:func:`test_the_lsda_dynamical_matrix_matches_ph_x`). The route that walks
@@ -776,10 +776,15 @@ def test_the_walked_dynamical_matrix_takes_the_whole_k_route_at_nspin_two():
     a warning where that puts a streamed store on the device whole. A
     ``(nspin, nk, nbnd, ndim)`` numpy array is a streamed store, which is
     enough to ask the question with no SCF at all.
+
+    The strain response's own ``nspin = 2`` refusal is lifted for an LDA
+    insulator (``tests/regression/test_strain_spin.py``), so its spin guard lets
+    this LDA chain through, and what refuses it is that it is a smeared metal at
+    ``nspin = 2``, by name.
     """
     from defuqumat.response.efield import _streams
     from defuqumat.response.phonon import _walk_lacks
-    from defuqumat.response.strain import _require_one_spin_channel as strain_guard
+    from defuqumat.response.strain import require_a_measured_spin_regime, strain_response
 
     calculation = _calculation("h-chain-afm")
     assert calculation.nspin == 2
@@ -788,5 +793,7 @@ def test_the_walked_dynamical_matrix_takes_the_whole_k_route_at_nspin_two():
     with pytest.warns(RuntimeWarning, match="second spin channel"):
         assert not _streams(calculation, store, False,
                             whole_k=_walk_lacks(calculation, None))
-    with pytest.raises(NotImplementedError, match="assembly above it"):
-        strain_guard(calculation)
+    require_a_measured_spin_regime(calculation)
+    nk = calculation.system.kpoints.nk
+    with pytest.raises(NotImplementedError, match="strain response of a metal is measured"):
+        strain_response(calculation, None, np.zeros((2, nk, 12)), None)

@@ -319,11 +319,16 @@ def spinor_orbital_blocks(
     * a scalar dataset without it gives ``atomic_wfc_nc``, an up and a down copy
       of each real harmonic.
 
-    **A relativistic dataset with** ``lspinorb = .false.`` **is refused.** QE
-    dispatches the orbitals on ``has_so`` and the *labels* on ``lspinorb``
-    (``fill_nlmchi``), so that combination builds ``j``-resolved columns and
-    labels them as up/down ones. The counts agree, nothing fails, and every
-    label is wrong; it is not reproduced here.
+    **A relativistic dataset with** ``lspinorb = .false.`` **never reaches this
+    function in a run**: ``pw.x`` and ``projwfc.x`` both ``j``-average it first
+    (``average_pp``, from ``setup.f90`` and from ``read_file_new.f90:304``), so
+    ``has_so`` is false by the time ``atomic_wfc_acc`` dispatches, and the
+    columns are ``atomic_wfc_nc``'s up and down copies of the averaged
+    orbitals. :class:`~defuqumat.scf.driver.Calculation` does the same
+    (:mod:`defuqumat.pseudo.average`), and its ``pseudos`` are what the
+    projection reads. Handed the file's ``j``-resolved dataset without
+    ``lspinorb``, this would build ``j`` columns under up/down labels, so that
+    is refused, and the message names the dataset to pass instead.
     """
     blocks: list[tuple[int, int, np.ndarray]] = []
     start = 0
@@ -333,11 +338,12 @@ def spinor_orbital_blocks(
         has_so = any(getattr(o, "j", None) is not None for o in kept)
         if has_so and not lspinorb:
             raise NotImplementedError(
-                "a fully-relativistic dataset with lspinorb = .false. is not "
-                "implemented for the projection: QE dispatches the orbitals on "
-                "has_so and their labels on lspinorb, so it builds j-resolved "
-                "columns and calls them up/down ones. Run with lspinorb = "
-                ".true., which is what a relativistic dataset is for"
+                "the projection was handed a fully-relativistic dataset as read "
+                "from its file, in a run without lspinorb. Such a run uses the "
+                "j-averaged dataset, as pw.x and projwfc.x do (average_pp): pass "
+                "Calculation.pseudos, or defuqumat.pseudo.average."
+                "datasets_for_run(system, pseudos), rather than the file's "
+                "j-resolved one"
             )
         for orbital in kept:
             l, width = orbital.l, 2 * orbital.l + 1

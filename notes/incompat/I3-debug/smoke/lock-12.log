@@ -1,0 +1,10 @@
+[py1] waiting for the python lock (held by: 3564389 00:23:53 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py us tri ortho-atomic force,stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+soc-lda [12.0, 96.0] nbnd default: E = -258.5720315918 Ry, 17 it
+soc-lda [12.0, 96.0] nbnd 40: E = -258.5720315918 Ry, 12 it, direct gaps [2.239 1.657 0.296 0.791] eV, HOMO-LUMO 0.296 eV
+soc [12.0, 96.0] nbnd default: E = -259.1702537661 Ry, 21 it
+soc [12.0, 96.0] nbnd 40: E = -259.1702537661 Ry, 13 it, direct gaps [2.214 1.653 0.274 0.796] eV, HOMO-LUMO 0.274 eV
+scalar [12.0, 96.0] nbnd default: E = -259.3604365474 Ry, 16 it
+scalar [12.0, 96.0] nbnd 22: E = -259.4077281706 Ry, 13 it, direct gaps [2.199 1.666 0.724 0.697] eV, HOMO-LUMO 0.697 eV

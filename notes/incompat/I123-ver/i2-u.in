@@ -1,0 +1,24 @@
+ &control
+    calculation = 'scf'
+    tprnfor = .true.
+    tstress = .true.
+    pseudo_dir = '/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5/tests/data/pseudo'
+    outdir = '/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver123/tmp-i2'
+ /
+ &system
+    ibrav = 8, celldm(1) = 10.5, celldm(2) = 1.047619047619, celldm(3) = 1.142857142857,
+    nat = 2, ntyp = 1, ecutwfc = 20.0, nbnd = 9
+ /
+ &electrons
+    conv_thr = 1.0d-12
+    diago_full_acc = .true.
+ /
+ATOMIC_SPECIES
+ I 126.904 I.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS bohr
+ I  3.5  4.0  4.5
+ I  6.5  7.0  7.6
+K_POINTS automatic
+ 1 1 1 0 0 0
+HUBBARD {atomic}
+U I-5P 2.0

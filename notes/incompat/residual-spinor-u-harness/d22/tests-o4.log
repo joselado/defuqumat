@@ -1,0 +1,24 @@
+........................................................................ [ 21%]
+........................................................................ [ 42%]
+........................................................................ [ 63%]
+........................................................................ [ 84%]
+...................................................                      [100%]
+=============================== warnings summary ===============================
+tests/unit/test_rho_ddot_fit.py::test_a_flat_checkpoint_resumed_with_the_metric_warns_that_its_history_goes
+  /l/ladovj1/w-respinu2/tests/unit/test_rho_ddot_fit.py:231: RuntimeWarning: the SCF stopped without converging: 4 iterations reached accuracy = 2.583e-05 Ry against conv_thr = 1.000e-14. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    driver.run_scf(calculator.system, calculator.pseudos, mixing_mode="plain",
+
+tests/unit/test_rho_ddot_fit.py::test_the_assembled_metric_is_the_loops_accuracy[si2-tb09.in-tau]
+  /l/ladovj1/w-respinu2/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_seed_symmetry.py::test_run_scf_warns_before_the_first_iteration
+  /l/ladovj1/w-respinu2/tests/unit/test_seed_symmetry.py:155: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.793e-02 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    run_scf(
+
+tests/unit/test_solvers.py::test_a_cholesky_that_returns_nan_is_rescued_outside_the_k_batch
+  /l/ladovj1/w-respinu2/tests/unit/test_solvers.py:343: UserWarning: 1 of 1 k-points failed on the Cholesky route ([0]): either the factor of the subspace overlap was not finite, or it was and the Ritz vectors it gave were not S-orthonormal, which is the overlap at the round-off floor giving a spurious root. They are being re-solved with canonical orthogonalisation. A singular overlap here is usually a solve that stalled rather than a bad Hamiltonian -- check the step counts, and loosen ethr (conv_thr) before trusting the result
+    values, _ = davidson_eigensolver_all(hamiltonian, NBND, None, ethr=1e-13,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+339 passed, 12 deselected, 4 warnings in 195.12s (0:03:15)

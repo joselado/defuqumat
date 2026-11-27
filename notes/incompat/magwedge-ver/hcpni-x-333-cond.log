@@ -1,0 +1,39 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+hcpni-x-333: nsym 8, t_rev 4, wedge nk 8, nspin_mag 4
+   op t_rev=0 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0. 0. 0.]
+   op t_rev=0 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0. 0. 0.]
+SCF 40 s, converged True, iterations 11, E -661.4389977084, m (1.2483752549616396, 0.0, -1.2647804505701515e-19), eF 1.3647941926294347
+cut gaps (nbnd: min_k e_n - e_{n-1}, Ry), best: [(42, '1.40e-01'), (52, '1.79e-02'), (54, '9.82e-03'), (44, '9.05e-03'), (23, '8.08e-03'), (25, '7.99e-03')]
+== conductivity nbnd 42: wedge 25 s, whole 52 s; cut gap 1.403e-01/1.403e-01; dropped pairs 0/0
+  sigma all components 6.872e-09; interband 1.021e-08
+  symmetric 6.872e-09; Hall (own scale) 6.790e-07; max|Hall|/max|sigma| 3.537e-03
+  Re part at w > 0.1 Ry: symmetric 1.102e-08, Hall 3.201e-07 (own scale 1.562e-03)
+  Im part at w > 0.1 Ry: symmetric 8.368e-09, Hall 2.180e-07 (own scale 2.758e-03)
+  whole sigma at w index 30 (Ry 0.3 ):
+ [[ 5.112817e-02+1.277912e-01j -8.625895e-11+8.158562e-11j -3.393277e-11+3.574409e-11j]
+ [ 2.241384e-10-1.090968e-10j  5.123156e-02+1.277140e-01j  4.330148e-04-5.329893e-04j]
+ [ 1.174343e-10-2.639999e-11j -4.330147e-04+5.329893e-04j  8.861862e-02+4.102700e-02j]]
+  wedge sigma at w index 30:
+ [[ 5.112817e-02+0.127791j  5.421011e-20+0.j        0.000000e+00+0.j      ]
+ [ 5.421011e-20+0.j        5.123156e-02+0.127714j  4.330148e-04-0.000533j]
+ [ 0.000000e+00+0.j       -4.330148e-04+0.000533j  8.861862e-02+0.041027j]]
+  hall_conductivity S/cm wedge:
+ [[   0.    +0.j    0.    +0.j    0.    +0.j]
+ [   0.    +0.j    0.    +0.j -138.5294+0.j]
+ [  -0.    +0.j  138.5294+0.j    0.    +0.j]] 
+  whole:
+ [[   0.    +0.j   -0.    +0.j   -0.    +0.j]
+ [   0.    +0.j    0.    +0.j -138.5294+0.j]
+ [   0.    +0.j  138.5294+0.j    0.    +0.j]]
+  plasma diagonal wedge [0.545967 0.544203 0.308761] whole [0.545967 0.544203 0.308761]
+  group 8, anti-unitary 4, with a fractional translation 4
+  control uncompleted             : all 3.321e-01, symmetric 3.256e-01, Hall 1.153e+00
+  control anti-unitary as unitary : all 1.140e-02, symmetric 9.614e-09, Hall 1.000e+00
+  control anti-unitary dropped    : all 2.756e-01, symmetric 2.756e-01, Hall 6.790e-07
+exit 0 in 120 s

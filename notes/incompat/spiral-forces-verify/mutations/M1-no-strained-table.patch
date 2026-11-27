@@ -1,0 +1,11 @@
+--- a/defuqumat/scf/driver.py	2026-11-26 22:18:31.226312133 +0200
++++ b/defuqumat/scf/driver.py	2026-11-26 22:18:31.241312011 +0200
+@@ -4358,7 +4358,7 @@
+                 self.pseudos, structure, cell, dense,
+                 scanned=self.memory_mode == "memory",
+             )
+-        if self.cross_augmentation is not None:
++        if False and self.cross_augmentation is not None:
+             # **A spiral's displaced table at the strained ``G - q``.** The
+             # transverse pair's augmentation charge is the transform of
+             # ``Q_ij(G - q) e^{-i (G - q).tau_a}`` on the laboratory sphere

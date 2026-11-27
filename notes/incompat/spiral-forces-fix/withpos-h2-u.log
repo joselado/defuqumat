@@ -1,0 +1,17 @@
+[py1] waiting for the python lock (held by: 3629507 03:23:25 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6b784063fa1b10fb -m pytest -m not slow -rs -q -p no:cacheprovider tests/unit/test_projwfc.py tests/unit/test_projection_kramers_p1.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/__init__.py
+[h2-u] dense grid: parent (3,), child (3,), identical True
+[h2-u] smooth grid: parent (3,), child (3,), identical True
+[h2-u] dense Miller set: parent (7161, 3), child (7161, 3), identical True
+[h2-u] smooth Miller set: parent (7161, 3), child (7161, 3), identical True
+[h2-u] sphere rows (k + q/2, k - q/2) Miller: parent (8, 904, 3), child (8, 904, 3), identical True
+[h2-u] sphere masks: parent (8, 904), child (8, 904), identical True
+[h2-u] shifted k-list (2pi/alat): parent (8, 3), child (8, 3), identical True
+[h2-u] laboratory sphere fft_index: parent None, child None, identical True
+[h2-u] basis rows 8 (k-points 4), npwx 904, ngm 7161, all identical True
+[h2-u] unseeded: iterations child 17, fresh 17; E child - fresh = 0.000e+00 Ry; max|F child - F fresh| = 0.000e+00 on max|F| 1.976e-02 Ry/bohr; transverse m 1.568e-01; t=14s
+[h2-u] fresh forces
+[[-0.01976378 -0.00973323 -0.01059259]
+ [ 0.01976378  0.00973323  0.01059259]]
+[h2-u] seeded: parent iterations 16; child (seeded) 12, fresh 17; conv_thr ?; E child - fresh = 4.011e-12 Ry; max|F child - F fresh| = 1.691e-06 on max|F| 1.976e-02 Ry/bohr; t=23s
+[h2-u] done t=23s

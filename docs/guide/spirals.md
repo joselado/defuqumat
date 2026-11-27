@@ -259,11 +259,20 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     sphere does not fit.
 
     The Newton solver, `scf_solver='newton-krylov'`, works on a spiral and finds
-    the same state as mixing. It gives an error for a spiral with a Hubbard $U$,
-    because it keeps only the real part of the occupation matrix. It also gives
-    an error for a spiral with a meta-GGA and for a spiral under a magnetic field
-    or a constrained moment, because we have not checked these cases. Its
-    `"jvp": "sternheimer"` Jacobian gives an error on a spiral.
+    the same state as mixing. It also works on a norm-conserving spiral with a
+    Hubbard $U$, because it keeps the real and the imaginary part of the complex
+    occupation matrix, as the mixing loop does. A spiral with a $U$ can have more
+    than one self-consistent state, and then the two solvers can find different
+    ones. On `nii-chain-spiral.in` with $U$ = 4 eV, the Newton solver from the
+    atomic start finds a state 7.3 mRy lower than the one of mixing, with a
+    smaller moment. Started from the state of mixing, it stays there to 7e-9 Ry.
+    Both states stay when the mixing loop continues from them to
+    `conv_thr = 1e-11`, so both are self-consistent. So if you run both
+    solvers, compare their energies. It gives an error for a spiral
+    with a Hubbard $U$ on an ultrasoft or PAW dataset, for a spiral with a
+    meta-GGA and for a spiral under a magnetic field or a constrained moment,
+    because we have not checked these cases. Its `"jvp": "sternheimer"` Jacobian
+    gives an error on a spiral.
 
     A spiral with a meta-GGA works on a norm-conserving dataset with
     `noncollinear_gga = 'kubler'`, and each spinor component gives its kinetic
@@ -275,8 +284,8 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     each component. On the oxygen chain with $U = 4$ eV on O-2p at
     $\mathbf q = \mathbf b_3/4$, the energy agrees with the four-cell
     supercell with the same $U$ to $1\times10^{-11}$ Ry for ultrasoft and to
-    $1.2\times10^{-10}$ Ry for PAW. The forces, the stress and the first-order
-    spin-orbit energy of a spiral with DFT+U give an error. An
+    $1.2\times10^{-10}$ Ry for PAW. The first-order spin-orbit energy of a
+    spiral with DFT+U gives an error. An
     explicit `noncollinear_gga = 'grad_m'` gives an error on a collinear or
     unpolarized run and with a local functional such as LDA, which have nothing
     for it to change. These runs keep `'kubler'` by default. A `nosource` run
@@ -299,6 +308,81 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     On large cells above `DEFUQUMAT_AUG_MAX_BYTES` the augmentation charge is
     kept as a radial table. $dE/d\mathbf q$ works there too. It agrees with the
     stored table to 4e-11 Ry per unit of $\mathbf q$.
+
+    The forces and the stress of a spiral work on norm-conserving, ultrasoft
+    and PAW datasets, and with DFT+U. A strain keeps `spiral_q` fixed in units
+    of the reciprocal lattice vectors, so the spiral is strained as its
+    supercell is. We checked each case against the four-cell supercell at
+    $\mathbf q = \mathbf b_3/4$, with both cells diagonalised at the same
+    density. On a chain with two oxygen atoms per cell, ultrasoft or PAW, LDA
+    or PBE, with or without $U = 4$ eV on O-2p, the force agrees to about
+    $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$.
+    A fully relativistic ultrasoft dataset at `soc_scale = 0` works too, and a
+    fully relativistic PAW dataset gives an error, because we have not checked
+    it. We also checked four more cases on a triclinic cell with three oxygen
+    atoms at $\mathbf q = \mathbf b_3/3$, against its three-cell supercell.
+    These are PAW with $U$ and $J$, ultrasoft `ortho-atomic` projectors with
+    $U$ and $J$, the fully relativistic ultrasoft dataset with $U$, and PBE
+    with `noncollinear_gga = 'kubler'`. The force agrees to about
+    $1\times10^{-8}$ Ry/bohr and the stress to $5\times10^{-10}$ Ry/bohr$^3$.
+    For the fully relativistic dataset with $U$ the force agrees to
+    $4\times10^{-8}$, and to $1.5\times10^{-8}$ when both cells are
+    diagonalised to $10^{-13}$ instead of $10^{-10}$.
+    With `'kubler'` a spiral always uses $|\mathbf m|$. A supercell whose
+    starting moments are all parallel takes the sign of $\mathbf m$ along that
+    direction instead, as `pw.x` does, and for a turning moment this is another
+    functional. On the oxygen cell the levels of the two then differ by
+    $2\times10^{-3}$ Ry at the same density. So, to compare a `'kubler'` spiral
+    with its supercell, start the moments of the supercell along the spiral,
+    with `angle1` and `angle2` per species or with a `STARTING_MOMENTS` card.
+    On an ultrasoft or PAW dataset the augmentation charge between the two
+    spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
+    and it moves with the atoms and with the strain. `norm-atomic` Hubbard
+    projectors depend on the choice of cell, also without a spiral and also in
+    `pw.x`, so a spiral and its supercell are two different calculations and
+    the supercell cannot check them. On a norm-conserving dataset they work. There
+    we checked them against the slope of two converged energies instead, for
+    the force and for the stress along the chain, on a hydrogen chain. On an
+    ultrasoft or PAW dataset the forces and the stress with `norm-atomic`
+    projectors give an error, because there the normalisation of the
+    projectors moves with every atom, and we have not checked it. A
+    variable-cell relaxation of a spiral keeps `spiral_q` fixed in units of the
+    reciprocal lattice vectors, and it keeps the plane waves of the starting
+    cell, as for any crystal. We checked one step of it against a new spiral
+    run in a cell scaled by 1.02, with both cutoffs scaled so that the two
+    runs have the same plane waves. The energy, the forces and the stress
+    agree, apart from the Ewald sum, which differs by $4\times10^{-8}$ Ry on
+    the oxygen chain. This is inside the tolerance of the Ewald sum itself.
+    `calc.with_positions(p)` works on a spiral. The new calculator builds its
+    own plane waves, and they are the same as before the move, because they
+    depend on the cell, the k-points, $\mathbf q$ and the cutoffs only. On the
+    hydrogen chain with $U = 4$ eV its forces are those of a new calculator
+    at the same positions, to the last digit. If the old calculator has a
+    converged SCF, its density is the starting guess, and the forces then
+    agree to $2\times10^{-6}$ Ry/bohr at `conv_thr = 1e-10`.
+    A relaxation of the positions alone, `get_relax()`, runs on a spiral. On
+    the chain with two oxygen atoms it converged in 18 steps, but the two atoms
+    bonded at 2.3 bohr and the moment went to zero. So the run ends as a
+    nonmagnetic molecule, and we have no relaxed spiral to show.
+    All our PAW checks use oxygen: `O.pz-kjpaw.UPF` on two cells and
+    `O.pbe-kjpaw.UPF` on one. A silicon chain and an arsenic chain with PAW
+    datasets did not keep a moment, so they could not check anything.
+
+    The forces and the stress of a spiral also work when the states are kept
+    in host memory, which is the default on a GPU in memory mode, and with
+    k-point pools. Then the code goes through the k-points in chunks, and each
+    k-point uses the plane waves and projectors of both of its spheres,
+    $\mathbf k + \mathbf q/2$ and $\mathbf k - \mathbf q/2$. On the chains with
+    two atoms per cell, the force and the stress in chunks are those of one
+    pass over all k-points to round-off, about $10^{-15}$ Ry/bohr, with
+    norm-conserving, ultrasoft and PAW datasets and with DFT+U. We also checked
+    two k-point pools against one process, on the hydrogen chain and on the
+    ultrasoft oxygen chain, both with DFT+U, and they agree to round-off too.
+    We did not run a PAW spiral with pools. With the states on the device, a
+    spiral still takes one pass over all k-points, as before. A spiral with
+    `lelfield` and its states in host memory gives an error for the force. The
+    other quantities that go through the k-points in chunks, for example the
+    responses, give an error for a spiral at their own entry point.
 
     The first-order spin-orbit energy needs a norm-conserving fully relativistic
     dataset at `soc_scale = 0`. A scalar-relativistic dataset gives an error,

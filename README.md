@@ -398,8 +398,10 @@ how well a Heisenberg model describes the energy surface.
   [11](notebooks/11_noncollinear_magnetism_and_fields.ipynb) and
   [12](notebooks/12_spin_spirals.ipynb).
 - **Spin-orbit coupling**, with two-component spinors and projectors resolved in
-  $j$, from a fully relativistic pseudopotential. `lspinorb`, notebook
-  [08](notebooks/08_spin_orbit_coupling.ipynb).
+  $j$, from a fully relativistic pseudopotential. A fully relativistic
+  norm-conserving file also works in a run without `lspinorb`. Then the code
+  averages the two $j$ channels of each shell, as `pw.x` does. `lspinorb`,
+  notebook [08](notebooks/08_spin_orbit_coupling.ipynb).
 - **The moment on each atom**. This is the charge and the magnetization
   integrated in a sphere around each atom. You get it at convergence, and also
   at each iteration and each ionic step. With it you can tell a compensated

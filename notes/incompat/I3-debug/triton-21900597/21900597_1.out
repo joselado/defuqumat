@@ -1,0 +1,158 @@
+=== node ===
+csl27.int.triton.aalto.fi
+Fri Nov 27 03:23:35 EET 2026
+Model name:                              Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz
+07da4d041286a1acb1095eb5eb2d74d2d068b3c7
+=== scalar both /scratch/work/ladovj1/calculations/incompat/I3-debug/out/21900597-scalar-z05.json --zcrystal 0.5 --tr2 1e-18 --h 0.01,0.005 ===
+Fri Nov 27 03:23:36 EET 2026
+defuqumat from /scratch/work/ladovj1/apps/defuqumat-I3/defuqumat/__init__.py
+arm scalar, task both, ecut None, kmesh None, conv_thr 1e-14, tr2 [1e-18], h [0.01, 0.005], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -296.177418149311 Ry, 11 iterations, accuracy 3.2102659930781332e-15, converged True, 9 s [     17 s, peak 1.51 GB]
+centre raw forces [[ 2.148e-14 -3.167e-14  1.341e-13]
+ [ 2.148e-14 -3.167e-14  1.341e-13]] [     20 s, peak 1.51 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.01 z SCF: E = -296.177413301889 Ry, 13 iterations, accuracy 5.996549670651557e-15, converged True, 5 s [     27 s, peak 2.01 GB]
+atom 0 +0.01 z raw forces [[ 7.981163e-08 -3.410515e-08 -9.595676e-04]
+ [ 7.981163e-08 -3.410515e-08  9.025366e-04]], net [ 1.596e-07 -6.821e-08 -5.703e-05], 2 s [     29 s, peak 2.01 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.01 z SCF: E = -296.177413301889 Ry, 13 iterations, accuracy 5.996549365993877e-15, converged True, 5 s [     35 s, peak 2.08 GB]
+atom 0 -0.01 z raw forces [[ 7.981162e-08 -3.410514e-08  9.595676e-04]
+ [ 7.981162e-08 -3.410514e-08 -9.025366e-04]], net [ 1.596e-07 -6.821e-08  5.703e-05], 1 s [     36 s, peak 2.08 GB]
+FD h=0.01 z: D(0z,0z) = 0.09595676  D(0z,1z) = -0.09025366  S = 5.7031e-03  energy curvature D(0z,0z) = 0.09694844  (E+ - E- = 0.000e+00) [     36 s, peak 2.08 GB]
+atom 0 +0.005 z: frozen basis (with_positions)
+atom 0 +0.005 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.005 z SCF: E = -296.177416922784 Ry, 12 iterations, accuracy 2.2441015085691973e-15, converged True, 4 s [     41 s, peak 2.09 GB]
+atom 0 +0.005 z raw forces [[-5.873690e-09  9.048577e-08 -4.946663e-04]
+ [-5.873690e-09  9.048577e-08  4.524449e-04]], net [-1.175e-08  1.810e-07 -4.222e-05], 1 s [     42 s, peak 2.09 GB]
+atom 0 -0.005 z: frozen basis (with_positions)
+atom 0 -0.005 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.005 z SCF: E = -296.177416922784 Ry, 12 iterations, accuracy 2.2441020010526473e-15, converged True, 4 s [     47 s, peak 2.11 GB]
+atom 0 -0.005 z raw forces [[-5.873687e-09  9.048578e-08  4.946663e-04]
+ [-5.873687e-09  9.048578e-08 -4.524449e-04]], net [-1.175e-08  1.810e-07  4.222e-05], 0 s [     48 s, peak 2.11 GB]
+FD h=0.005 z: D(0z,0z) = 0.09893326  D(0z,1z) = -0.09048898  S = 8.4443e-03  energy curvature D(0z,0z) = 0.09812222  (E+ - E- = 1.705e-13) [     48 s, peak 2.11 GB]
+Richardson z D00: h=0.01 0.09595676, h=0.005 0.09893326 -> 0.09992543
+Richardson z D01: h=0.01 -0.09025366, h=0.005 -0.09048898 -> -0.09056742
+Richardson z D00_energy: h=0.01 0.09694844, h=0.005 0.09812222 -> 0.09851348
+  iter 1: |ddv_scf|^2 = 2.206e-05
+  iter 2: |ddv_scf|^2 = 2.823e-05
+  iter 3: |ddv_scf|^2 = 4.224e-07
+  iter 4: |ddv_scf|^2 = 4.115e-08
+  iter 5: |ddv_scf|^2 = 2.132e-09
+  iter 6: |ddv_scf|^2 = 1.063e-10
+  iter 7: |ddv_scf|^2 = 2.962e-11
+  iter 8: |ddv_scf|^2 = 1.079e-12
+  iter 9: |ddv_scf|^2 = 8.047e-14
+  iter 10: |ddv_scf|^2 = 1.830e-14
+  iter 11: |ddv_scf|^2 = 3.210e-16
+  iter 12: |ddv_scf|^2 = 6.221e-17
+  iter 13: |ddv_scf|^2 = 8.608e-18
+  iter 14: |ddv_scf|^2 = 1.539e-18
+  iter 15: |ddv_scf|^2 = 5.541e-20
+DFPT tr2=1e-18: D(0z,0z) = 0.08275845  D(0z,1z) = -0.09051538  S_z = -7.7569e-03  D(0x,0x) = 0.11092858  D(0x,1x) = -0.11336107  S_x = -2.4325e-03
+   frequencies [-22.1453 -12.4012 -12.4012 104.6655 119.0807 119.0807] cm^-1; 15 passes, converged True, asymmetry 5.55e-17, 131 s [    179 s, peak 2.11 GB]
+   history [2.21e-05 2.82e-05 4.22e-07 4.12e-08 2.13e-09 1.06e-10 2.96e-11 1.08e-12
+ 8.05e-14 1.83e-14 3.21e-16 6.22e-17 8.61e-18 1.54e-18 5.54e-20]
+done [    179 s, peak 2.11 GB]
+exit 0 (scalar both)
+Fri Nov 27 03:27:22 EET 2026
+=== scalar both /scratch/work/ladovj1/calculations/incompat/I3-debug/out/21900597-scalar-320.json --ecut 20,320 --tr2 1e-18 --h 0.01,0.005 ===
+Fri Nov 27 03:27:22 EET 2026
+defuqumat from /scratch/work/ladovj1/apps/defuqumat-I3/defuqumat/__init__.py
+arm scalar, task both, ecut [20.0, 320.0], kmesh None, conv_thr 1e-14, tr2 [1e-18], h [0.01, 0.005], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [60, 60, 120], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -296.173190927129 Ry, 11 iterations, accuracy 3.482787519907483e-15, converged True, 8 s [     15 s, peak 2.97 GB]
+centre raw forces [[ 2.510e-14 -2.359e-14  3.378e-15]
+ [ 2.510e-14 -2.359e-14  3.378e-15]] [     19 s, peak 2.97 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [60, 60, 120], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.01 z SCF: E = -296.173186441996 Ry, 13 iterations, accuracy 2.695373062944915e-15, converged True, 6 s [     29 s, peak 3.95 GB]
+atom 0 +0.01 z raw forces [[-8.548485e-09  6.972869e-09 -8.977793e-04]
+ [-8.548485e-09  6.972869e-09  9.120159e-04]], net [-1.710e-08  1.395e-08  1.424e-05], 2 s [     31 s, peak 3.95 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [60, 60, 120], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.01 z SCF: E = -296.173186441996 Ry, 13 iterations, accuracy 2.7268296755870875e-15, converged True, 6 s [     42 s, peak 4.05 GB]
+atom 0 -0.01 z raw forces [[-8.300129e-09  4.917618e-09  8.977727e-04]
+ [-8.300129e-09  4.917618e-09 -9.120098e-04]], net [-1.660e-08  9.835e-09 -1.424e-05], 1 s [     42 s, peak 4.05 GB]
+FD h=0.01 z: D(0z,0z) = 0.08977760  D(0z,1z) = -0.09120129  S = -1.4237e-03  energy curvature D(0z,0z) = 0.08970267  (E+ - E- = 2.274e-13) [     42 s, peak 4.05 GB]
+atom 0 +0.005 z: frozen basis (with_positions)
+atom 0 +0.005 z: {'nsym': 6, 'nk': 4, 'grid': [60, 60, 120], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.005 z SCF: E = -296.173189810823 Ry, 12 iterations, accuracy 4.163522155196962e-15, converged True, 6 s [     52 s, peak 4.15 GB]
+atom 0 +0.005 z raw forces [[-2.484085e-08 -1.275543e-08 -4.491137e-04]
+ [-2.484085e-08 -1.275543e-08  4.558352e-04]], net [-4.968e-08 -2.551e-08  6.722e-06], 1 s [     53 s, peak 4.15 GB]
+atom 0 -0.005 z: frozen basis (with_positions)
+atom 0 -0.005 z: {'nsym': 6, 'nk': 4, 'grid': [60, 60, 120], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.005 z SCF: E = -296.173189810823 Ry, 12 iterations, accuracy 4.163522336135732e-15, converged True, 6 s [     63 s, peak 4.16 GB]
+atom 0 -0.005 z raw forces [[-2.484085e-08 -1.275543e-08  4.491137e-04]
+ [-2.484085e-08 -1.275543e-08 -4.558352e-04]], net [-4.968e-08 -2.551e-08 -6.722e-06], 1 s [     64 s, peak 4.16 GB]
+FD h=0.005 z: D(0z,0z) = 0.08982274  D(0z,1z) = -0.09116704  S = -1.3443e-03  energy curvature D(0z,0z) = 0.08930454  (E+ - E- = 1.137e-13) [     64 s, peak 4.16 GB]
+Richardson z D00: h=0.01 0.08977760, h=0.005 0.08982274 -> 0.08983778
+Richardson z D01: h=0.01 -0.09120129, h=0.005 -0.09116704 -> -0.09115563
+Richardson z D00_energy: h=0.01 0.08970267, h=0.005 0.08930454 -> 0.08917184
+  iter 1: |ddv_scf|^2 = 6.965e-06
+  iter 2: |ddv_scf|^2 = 1.039e-05
+  iter 3: |ddv_scf|^2 = 3.278e-08
+  iter 4: |ddv_scf|^2 = 7.069e-09
+  iter 5: |ddv_scf|^2 = 4.750e-10
+  iter 6: |ddv_scf|^2 = 3.009e-11
+  iter 7: |ddv_scf|^2 = 9.752e-12
+  iter 8: |ddv_scf|^2 = 5.391e-13
+  iter 9: |ddv_scf|^2 = 6.115e-14
+  iter 10: |ddv_scf|^2 = 3.043e-15
+  iter 11: |ddv_scf|^2 = 5.785e-16
+  iter 12: |ddv_scf|^2 = 6.894e-17
+  iter 13: |ddv_scf|^2 = 1.994e-17
+  iter 14: |ddv_scf|^2 = 7.581e-19
+DFPT tr2=1e-18: D(0z,0z) = 0.09049307  D(0z,1z) = -0.09111563  S_z = -6.2256e-04  D(0x,0x) = 0.12059597  D(0x,1x) = -0.12043091  S_x = 1.6506e-04
+   frequencies [ -6.2738   3.2305   3.2305 107.1532 123.4439 123.4439] cm^-1; 14 passes, converged True, asymmetry 2.78e-17, 139 s [    202 s, peak 4.16 GB]
+   history [6.96e-06 1.04e-05 3.28e-08 7.07e-09 4.75e-10 3.01e-11 9.75e-12 5.39e-13
+ 6.11e-14 3.04e-15 5.79e-16 6.89e-17 1.99e-17 7.58e-19]
+done [    202 s, peak 4.16 GB]
+exit 0 (scalar both)
+Fri Nov 27 03:30:46 EET 2026
+=== spinor-scalar both /scratch/work/ladovj1/calculations/incompat/I3-debug/out/21900597-spinor-scalar.json --tr2 1e-18 --h 0.01 ===
+Fri Nov 27 03:30:46 EET 2026
+defuqumat from /scratch/work/ladovj1/apps/defuqumat-I3/defuqumat/__init__.py
+arm spinor-scalar, task both, ecut None, kmesh None, conv_thr 1e-14, tr2 [1e-18], h [0.01], dirs ['z']
+centre: {'nsym': 24, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+centre SCF: E = -296.177402160556 Ry, 11 iterations, accuracy 3.363225322705124e-15, converged True, 15 s [     18 s, peak 1.41 GB]
+centre raw forces [[ 2.282e-14 -2.362e-14  7.738e-15]
+ [ 2.282e-14 -2.362e-14  7.738e-15]] [     21 s, peak 1.41 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 +0.01 z SCF: E = -296.177397454019 Ry, 13 iterations, accuracy 3.330524260767129e-15, converged True, 15 s [     37 s, peak 1.98 GB]
+atom 0 +0.01 z raw forces [[ 1.147133e-07 -1.351332e-07 -9.332173e-04]
+ [ 1.147133e-07 -1.351332e-07  8.705484e-04]], net [ 2.294e-07 -2.703e-07 -6.267e-05], 2 s [     39 s, peak 1.98 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [45, 45, 81], 'noncolin': True, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PBE'}
+atom 0 -0.01 z SCF: E = -296.177397454018 Ry, 13 iterations, accuracy 3.2067129260354614e-15, converged True, 14 s [     55 s, peak 2.03 GB]
+atom 0 -0.01 z raw forces [[ 1.147249e-07 -1.353038e-07  9.332191e-04]
+ [ 1.147249e-07 -1.353038e-07 -8.705509e-04]], net [ 2.294e-07 -2.706e-07  6.267e-05], 1 s [     56 s, peak 2.03 GB]
+FD h=0.01 z: D(0z,0z) = 0.09332182  D(0z,1z) = -0.08705496  S = 6.2669e-03  energy curvature D(0z,0z) = 0.09413075  (E+ - E- = -2.274e-13) [     56 s, peak 2.03 GB]
+  iter 1: |ddv_scf|^2 = 1.894e-05
+  iter 2: |ddv_scf|^2 = 2.967e-05
+  iter 3: |ddv_scf|^2 = 3.679e-07
+  iter 4: |ddv_scf|^2 = 8.756e-08
+  iter 5: |ddv_scf|^2 = 3.313e-09
+  iter 6: |ddv_scf|^2 = 1.746e-10
+  iter 7: |ddv_scf|^2 = 4.611e-11
+  iter 8: |ddv_scf|^2 = 6.256e-12
+  iter 9: |ddv_scf|^2 = 2.064e-13
+  iter 10: |ddv_scf|^2 = 1.657e-13
+  iter 11: |ddv_scf|^2 = 2.678e-15
+  iter 12: |ddv_scf|^2 = 5.170e-16
+  iter 13: |ddv_scf|^2 = 3.047e-16
+  iter 14: |ddv_scf|^2 = 1.197e-17
+  iter 15: |ddv_scf|^2 = 2.257e-18
+  iter 16: |ddv_scf|^2 = 1.474e-18
+  iter 17: |ddv_scf|^2 = 1.731e-20
+DFPT tr2=1e-18: D(0z,0z) = 0.09859164  D(0z,1z) = -0.08327922  S_z = 1.5312e-02  D(0x,0x) = 0.11374697  D(0x,1x) = -0.11766883  S_x = -3.9219e-03
+   frequencies [-15.7465 -15.7465  31.1142 107.2305 120.9577 120.9577] cm^-1; 17 passes, converged True, asymmetry 1.39e-17, 476 s [    532 s, peak 2.17 GB]
+   history [1.89e-05 2.97e-05 3.68e-07 8.76e-08 3.31e-09 1.75e-10 4.61e-11 6.26e-12
+ 2.06e-13 1.66e-13 2.68e-15 5.17e-16 3.05e-16 1.20e-17 2.26e-18 1.47e-18
+ 1.73e-20]
+done [    532 s, peak 2.17 GB]
+exit 0 (spinor-scalar both)
+Fri Nov 27 03:39:41 EET 2026

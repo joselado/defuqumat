@@ -78,9 +78,10 @@ __all__ = ["chunked_gradient", "walks_chunks", "wants_chunks"]
 def wants_chunks(calculation, state: FrozenState) -> bool:
     """Whether the force and stress should walk the k axis rather than tape it whole.
 
-    Where the state lives in host memory (a streamed store), and in memory
-    mode wherever the chunk is smaller than the k-set, except for a spin
-    spiral on the device. Speed mode, in which every validated number before
+    Where the state lives in host memory (a streamed store or a k-point
+    pool's share, a spin spiral included), and in memory mode wherever the
+    chunk is smaller than the k-set, except for a spin spiral on the device.
+    Speed mode, in which every validated number before
     2026-10-21 was taken on a CPU, keeps the single pass.
     """
     return walks_chunks(calculation, state.wavefunctions)
@@ -112,15 +113,33 @@ def walks_chunks(calculation, wavefunctions) -> bool:
                 "the force with lelfield on an ultrasoft or PAW dataset with a "
                 "streamed store is not implemented: the electrons' half of the "
                 "field's term moves with the atoms there (forces_us_efield)")
+        if getattr(calculation, "spiral", False) and is_host_store(wavefunctions):
+            # The walk of a spiral is measured without the field
+            # (``notes/incompat/spiral-at-rows.md``); the field's electrons on
+            # a spiral's two spheres from a streamed store are not.
+            raise NotImplementedError(
+                "the force with lelfield on a spin spiral with a streamed store "
+                "is not implemented: the k-chunked walk of a spiral is measured "
+                "without the field; with the states on the device the single "
+                "pass takes it")
+        if getattr(calculation.berry_field, "spin_orbit", False) and is_host_store(
+                wavefunctions):
+            raise NotImplementedError(
+                "the force with lelfield and spin-orbit coupling on a streamed store "
+                "is not implemented: the spin-orbit field and its forces are measured "
+                "against pw.x with the whole store in memory only")
         return is_host_store(wavefunctions)
     if is_host_store(wavefunctions) or isinstance(wavefunctions, PoolStore):
-        # A k-point pool's share is walked as the pool's own rows.
+        # A k-point pool's share is walked as the pool's own rows. A spiral
+        # walks too: ``at_rows`` pairs each state row with its basis rows
+        # ``ik`` and ``nk + ik`` (``notes/incompat/spiral-at-rows.md``).
         return True
     if getattr(calculation, "spiral", False):
-        # ``at_rows`` slices the per-k tables by state row, and a spiral's
-        # basis holds two rows per k-point (``basis_rows``), so the walk is
-        # not written for it; on the device the single pass holds what
-        # ``speed`` holds, and the forces were checked there (I20, I21).
+        # **On the device a spiral keeps the single pass**, the route its
+        # forces and stresses were checked on against the supercell (I20, I21,
+        # P193). The walk gives the same numbers to round-off (measured on a
+        # host store, ``notes/incompat/spiral-at-rows.md``); sending a device
+        # store down it in memory mode is a change of default not yet made.
         return False
     batch = calculation.k_batch
     return (calculation.memory_mode == "memory" and batch is not None
@@ -304,11 +323,16 @@ def chunked_gradient(calculation, state: FrozenState, kind: str, x,
     # On the host once for both walks, where each chunk used to fetch its own.
     host_weights = np.asarray(state.weights)
 
+    def rowset(rows):
+        # The force and the stress are the walks measured on a spiral's doubled
+        # basis list (``notes/incompat/spiral-at-rows.md``), so they opt in.
+        return row_leaves(calculation, rows, spiral=True)
+
     becsum_ = rho = ns = None
     for rows, live, positions in chunks:
         psi, weights, eigenvalues = _chunk(state, rows, live, positions,
                                            host_weights)
-        part = passes["sums"](x, big, geometry, row_leaves(calculation, rows), psi,
+        part = passes["sums"](x, big, geometry, rowset(rows), psi,
                               weights, eigenvalues)
         becsum_, rho, ns = (_add(becsum_, part[0]), _add(rho, part[1]),
                             _add(ns, part[2]))
@@ -318,13 +342,13 @@ def chunked_gradient(calculation, state: FrozenState, kind: str, x,
     # The global terms read nothing with a k index; any one chunk's rows stand
     # in, so that the moved calculation's per-k rebuilds are one chunk's.
     e_glob, (g_x, g_b, g_rho, g_ns) = passes["global"](
-        x, big, geometry, row_leaves(calculation, chunks[0][0]), becsum_, rho, ns)
+        x, big, geometry, rowset(chunks[0][0]), becsum_, rho, ns)
     separable = 0.0
     pulled = jnp.zeros_like(g_x)
     for rows, live, positions in chunks:
         psi, weights, eigenvalues = _chunk(state, rows, live, positions,
                                            host_weights)
-        value, slope = passes["pull"](x, big, geometry, row_leaves(calculation, rows),
+        value, slope = passes["pull"](x, big, geometry, rowset(rows),
                                       psi, weights, eigenvalues,
                                       (g_b, g_rho, g_ns))
         separable = separable + value
@@ -457,15 +481,30 @@ ROW_FIELDS = ("system", "basis", "basis_kpoints", "_kcrystal", "kinetic",
               "projector_core", "projectors", "wfcU")
 
 
-def row_leaves(calculation, rows) -> tuple:
+def row_leaves(calculation, rows, *, spiral: bool = False) -> tuple:
     """One chunk's k-indexed attributes, from ``calculation.at_rows(rows)``.
 
     The plane-wave spheres' ``npw`` is host bookkeeping kept as a *static*
     field; nothing in the passes reads it and a per-chunk value would compile
     the passes once per chunk, so it is dropped here.
+
+    **A spin spiral is refused unless the caller passes** ``spiral = True``.
+    ``at_rows`` pairs each state row of a spiral with its two basis rows
+    (``k + q/2``, ``k - q/2``), and the walks measured on that layout are the
+    force's and the stress's (:func:`chunked_gradient`,
+    ``notes/incompat/spiral-at-rows.md``). Every other walk built on this --
+    the responses, the elastic constants, the susceptibilities -- refuses a
+    spiral at its own door, and this keeps a walk that forgot to from running
+    on a layout nobody checked it against.
     """
     import dataclasses
 
+    if getattr(calculation, "spiral", False) and not spiral:
+        raise NotImplementedError(
+            "a k-chunked walk of a spin spiral is implemented for the force and "
+            "the stress only: at_rows pairs each state row with its two basis "
+            "rows (k + q/2, k - q/2), and this walk was not measured on that "
+            "layout")
     sub = calculation.at_rows(rows)
     planewaves = dataclasses.replace(sub.basis.planewaves, npw=())
     sub.basis = eqx.tree_at(lambda basis: basis.planewaves, sub.basis, planewaves)

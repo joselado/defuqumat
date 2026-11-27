@@ -1,0 +1,29 @@
+! `ni-soc-111.in` with the fully relativistic PAW dataset: the magnetic
+! spin-orbit group average (sym_proj_so's domag branch, I17) where the overlap
+! S carries qq_so, so <phi|S|psi> is not the norm-conserving one. Moment along
+! (1,1,1), 12 operations, 6 of them time-reversed. `ni-soc-111-paw-nosym.in` is
+! the closed grid.
+!
+! 35/280 Ry, under the dataset's suggested 75/478: the check is an identity
+! between two runs of the same input, so the cutoff is set by the 4 GB the run
+! has.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 6.65, nat = 1, ntyp = 1,
+    ecutwfc = 35.0, ecutrho = 280.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3,
+    angle1(1) = 54.735610317245346, angle2(1) = 45.0
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-spn-kjpaw_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.00 0.00 0.00
+K_POINTS (automatic)
+ 4 4 4 0 0 0

@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 3473506 20:54:38 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/atcell.py paw-pbe none)
+mutdriver2.out 0 307 s
+scf-pair-hcpni-z.log 0 110 s
+scf-pair-ni-z.log 0 73 s
+exit 0

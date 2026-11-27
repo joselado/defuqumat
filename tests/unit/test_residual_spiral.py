@@ -8,8 +8,10 @@ the residual's map is the loop's map and the check is that both land on the
 same fixed point. That is the slow test below, on a norm-conserving, an
 ultrasoft and a PAW chain; the fast tests pin the packing, the two sibling
 refusals that must keep firing on a spiral (a field, and the Sternheimer
-Jacobian), and the two spiral regimes still refused (a Hubbard U, whose complex
-``ns`` the packing cuts to its real part, and a meta-GGA, not measured).
+Jacobian), and the spiral regimes still refused (a meta-GGA, and a Hubbard U on
+an augmented dataset, neither measured). A Hubbard U on a norm-conserving
+spiral runs since its complex ``ns`` is packed as real and imaginary pairs
+(``notes/incompat/residual-spinor-u.md``, ``test_residual_spinor_u.py``).
 """
 
 from functools import lru_cache
@@ -72,18 +74,16 @@ def test_a_spiral_under_a_field_is_still_refused():
 
 
 @pytest.mark.unit
-def test_a_spiral_with_a_hubbard_u_is_refused():
-    """A spinor ``ns`` is complex and the packed state keeps its real part only.
-
-    Measured before the refusal (``notes/incompat/I72.md``): on this cell the
-    residual's ``F`` at the mixing loop's fixed point is 2.3e-4 away from it.
+def test_a_spiral_with_a_hubbard_u_on_an_ultrasoft_dataset_is_refused():
+    """The measured spiral with a U is norm-conserving (the nickel chain of I72,
+    ``notes/incompat/residual-spinor-u.md``); the ultrasoft one is not measured.
     """
-    text = (GENERATED / "nii-chain-spiral.in").read_text() + "HUBBARD {atomic}\nU Ni-3d 4.0\n"
+    text = SPIRAL_US.read_text() + "HUBBARD {atomic}\nU O-2p 4.0\n"
     system, pseudos = _system(text)
     calculation = Calculation(system, pseudos)
-    assert calculation.spiral and calculation.is_hubbard
-    with pytest.raises(NotImplementedError, match="Hubbard U"):
-        make_residual(calculation, 34, 1e-10)
+    assert calculation.spiral and calculation.is_hubbard and calculation.is_ultrasoft
+    with pytest.raises(NotImplementedError, match="spiral with a Hubbard U on an ultrasoft"):
+        make_residual(calculation, 10, 1e-10)
 
 
 @pytest.mark.unit

@@ -1,0 +1,5 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/__init__.py
+mixing continued to 1e-11: converged True, iterations 22, accuracy 6.154e-12, E -351.9855993192 Ry, wall 102.4 s
+  against the saved loop state: dE 3.663e-08 Ry, dr2 apart (2.0840432979294466e-09, 3.151017492668355e-10, 1.768941548662611e-09), max|dns| 6.563e-05, ns_ddot(dns) 3.163e-09, d int|m| -5.939e-05, max d site moment 8.375e-05
+  moments: {'absolute_magnetization': 1.0737094424588356, 'magnetization_vector': array([ 9.20837285e-01, -3.97835385e-07, -2.37944275e-06]), 'site_moments': array([[ 9.02621031e-01, -3.67816634e-07, -2.00934736e-06],
+       [ 5.27323323e-04,  5.59092335e-09, -1.97428872e-07]])}

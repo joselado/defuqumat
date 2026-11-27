@@ -1,0 +1,14 @@
+[py1] waiting for the python lock (held by: 3543352 23:10:38 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8 -u notes/incompat/I3-debug/harness.py soc both <scratch>/i3/smoke-soc-12.json --ecut 12,96 --tr2 1e-14 --h 0.01)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+  scf: converged=True E=-1.90877015850488 iterations=8 in 8.3 s
+  channel 0: 1 occupied, smallest gap at the cut 0.2457 Ry
+  channel 1: 1 occupied, smallest gap at the cut 0.2457 Ry
+afm: max|n_up - n_down|/max n = 9.628e-01; elastic guard REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  response: converged=True passes=12 last |ddv|^2=1.298e-25 in 42.2 s
+afm drho (2, 2) spin 0: 4.282e-05 (|fd| max 6.491e-02)
+afm drho (2, 2) spin 1: 4.231e-05 (|fd| max 6.491e-02)
+afm drho (0, 2) spin 0: 6.499e-05 (|fd| max 3.973e-02)
+afm drho (0, 2) spin 1: 6.565e-05 (|fd| max 3.973e-02)
+afm drho (0, 0) spin 0: 1.309e-04 (|fd| max 7.995e-02)
+afm drho (0, 0) spin 1: 1.214e-04 (|fd| max 7.995e-02)
+afm: elastic_constants refused: the elastic constants of a magnet are not measured, and this nspin = 2 ground state carries a magnetization density (max

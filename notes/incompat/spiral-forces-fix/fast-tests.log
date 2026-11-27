@@ -1,0 +1,63 @@
+=== tests/unit/test_stress_machinery.py tests/unit/test_moved_cell_routes.py 06:19:59
+[py1] waiting for the python lock (held by: 3700573 06:19:34 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80 notes/incompat/lelfield-soc-harness/dq.py stern /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/lsoc/dq-col-s4.json 4 0 1)
+.......................                                                  [100%]
+============================= slowest 5 durations ==============================
+11.55s call     tests/unit/test_stress_machinery.py::test_the_strained_displaced_table_has_the_derivative_of_its_values
+10.30s call     tests/unit/test_stress_machinery.py::test_an_augmented_spiral_strains_its_displaced_table
+8.92s call     tests/unit/test_moved_cell_routes.py::test_a_moved_spiral_cell_stores_its_displaced_table
+7.68s call     tests/unit/test_stress_machinery.py::test_a_sheared_spiral_strains_its_displaced_table_as_a_fresh_cell
+5.80s call     tests/unit/test_stress_machinery.py::test_a_moved_spiral_cell_keeps_both_spheres
+23 passed in 67.73s (0:01:07)
+--- rc=0 06:23:19
+=== tests/unit/test_spinor_refusals.py 06:23:19
+[py1] waiting for the python lock (held by: 3704940 06:23:19 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb8b2136c5f6e76f -u notes/incompat/atomic-fsm-soc-harness/harness.py D90 fsm:a=5.217:soc=0:it=400:conv=1e-9 fsm:a=5.217:it=400:conv=1e-9 hold:a=5.217:conv=1e-9:it=30 hold0:a=5.217:conv=1e-9:it=1)
+.......                                                                  [100%]
+============================= slowest 5 durations ==============================
+16.96s call     tests/unit/test_spinor_refusals.py::test_the_spiral_force_refuses_only_augmented_norm_atomic_projectors
+14.58s call     tests/unit/test_spinor_refusals.py::test_the_four_regimes_measured_in_the_fix_round_pass_the_guard
+9.98s call     tests/unit/test_spinor_refusals.py::test_a_paw_spiral_with_norm_atomic_projectors_is_refused
+5.31s call     tests/unit/test_spinor_refusals.py::test_a_fully_relativistic_paw_spiral_is_refused_on_a_real_calculation
+3.89s call     tests/unit/test_spinor_refusals.py::test_the_k_chunked_force_on_a_spiral_is_refused_by_name
+7 passed, 2 deselected in 53.96s
+--- rc=0 06:34:43
+=== tests/unit/test_calculator.py 06:34:43
+[py1] waiting for the python lock (held by: 3707330 06:34:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/run_all_startingwfc.py t8,defaults)
+....................................................                     [100%]
+=============================== warnings summary ===============================
+tests/unit/test_calculator.py::test_an_unconverged_ground_state_is_refused_rather_than_used
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/calculator.py:940: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-14. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_local_tf_is_adopted_from_the_namelist_and_runs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/calculator.py:940: RuntimeWarning: mixing_mode = 'local-TF' screens the residual as a metal would, and with occupations = 'fixed' this run has no states at the Fermi level to screen with: on an hBN monolayer it measured 15 to 24 iterations against plain anderson's 11, growing with the vacuum. 'anderson' is the mode for an insulator
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_run
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/calculator.py:940: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_scf_inside_a_relaxation
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/workflows/relax.py:547: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    result = run_scf(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 5 durations ==============================
+15.24s call     tests/unit/test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator
+2.43s call     tests/unit/test_calculator.py::test_the_bound_method_reproduces_the_functional_entry_point
+2.00s call     tests/unit/test_calculator.py::test_stress_is_reused_when_the_scf_already_computed_it
+1.91s call     tests/unit/test_calculator.py::test_bands_carry_the_scfs_own_zero
+1.33s call     tests/unit/test_calculator.py::test_an_implicit_scf_announces_itself
+52 passed, 3 deselected, 4 warnings in 31.02s
+--- rc=0 06:45:32
+=== tests/unit/test_check_guide.py tests/regression/test_spiral_forces_augmented.py tests/unit/test_checkpoint_scope.py::test_a_child_does_not_read_the_checkpoint_of_its_parent tests/unit/test_continuation_machinery.py::test_tau_crosses_untouched_when_the_magnetization_does tests/unit/test_continuation_machinery.py::test_with_positions_freezes_the_fft_grid tests/unit/test_continuation_machinery.py::test_with_positions_rebuilds_where_a_frozen_grid_would_be_unsound tests/unit/test_projector_storage.py::test_the_dial_survives_into_a_derived_calculator tests/unit/test_relax_carries_states.py::test_a_carried_start_does_not_lose_a_state_that_changes_sector 06:45:32
+[py1] waiting for the python lock (held by: 3710977 06:45:32 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e notes/incompat/startingwfc/chunk_bits.py)
+..............                                                           [100%]
+============================= slowest 5 durations ==============================
+4.79s call     tests/unit/test_projector_storage.py::test_the_dial_survives_into_a_derived_calculator
+4.41s call     tests/unit/test_relax_carries_states.py::test_a_carried_start_does_not_lose_a_state_that_changes_sector
+1.43s call     tests/unit/test_checkpoint_scope.py::test_a_child_does_not_read_the_checkpoint_of_its_parent[relaxed]
+0.69s call     tests/unit/test_checkpoint_scope.py::test_a_child_does_not_read_the_checkpoint_of_its_parent[with_cell]
+0.65s call     tests/unit/test_check_guide.py::test_the_guide_passes_check_guide
+14 passed, 15 deselected in 16.17s
+--- rc=0 06:53:20
+=== done 06:53:20

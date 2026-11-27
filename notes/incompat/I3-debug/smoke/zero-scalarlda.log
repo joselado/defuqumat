@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3560304 00:13:04 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py us tri none stress-alt)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+centre: E = -258.8171676045 Ry, 12 it, direct gaps [2.233 1.686 0.731 0.702] eV, homo-lumo 0.702 eV, cut_gap (0.05161815356834937,)
+with_positions, no move: E = -258.8171676045 Ry, 1 it, direct gaps [2.233 1.686 0.731 0.702] eV, homo-lumo 0.702 eV, cut_gap (0.05161815345369647,)
+fresh calculator, no move: E = -258.8171676045 Ry, 12 it, direct gaps [2.233 1.686 0.731 0.702] eV, homo-lumo 0.702 eV, cut_gap (0.05161815356834937,)
+with_positions, +0.01 z: E = -258.8171597186 Ry, 12 it, direct gaps [2.233 1.686 0.731 0.702] eV, homo-lumo 0.702 eV, cut_gap (0.0515967822810694,)
+fresh calculator, +0.01 z: E = -258.8171597186 Ry, 16 it, direct gaps [2.233 1.686 0.731 0.702] eV, homo-lumo 0.702 eV, cut_gap (0.05159678239627391,)

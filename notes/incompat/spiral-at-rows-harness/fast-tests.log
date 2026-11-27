@@ -1,0 +1,34 @@
+=== tests/unit/test_row_subset.py tests/unit/test_spinor_refusals.py (exit 0, 76 s)
+..................                                                       [100%]
+18 passed, 3 deselected in 67.39s (0:01:07)
+
+=== tests/unit/test_stress_machinery.py tests/unit/test_moved_cell_routes.py (exit 0, 74 s)
+.......................                                                  [100%]
+23 passed in 67.15s (0:01:07)
+
+=== tests/unit/test_parallel.py (exit 0, 7 s)
+.............                                                            [100%]
+13 passed, 40 deselected in 4.19s
+
+=== tests/unit/test_chunked_gradient.py tests/unit/test_fft_layout.py tests/unit/test_stream_chunk_views.py (exit 0, 38 s)
+................                                                         [100%]
+16 passed, 1 deselected in 32.35s
+
+=== tests/unit/test_magnetic_fields.py tests/unit/test_response_route.py (exit 0, 11 s)
+.................................................                        [100%]
+49 passed in 7.95s
+
+=== tests/unit/test_walked_third_order.py tests/unit/test_berryfield.py (exit 0, 20 s)
+...............................                                          [100%]
+31 passed in 15.85s
+
+=== --collect-only tests/regression/test_spiral_walk.py tests/unit/test_parallel.py::test_pooled_spiral_forces_and_stress_reproduce_one_process (exit 5, 4 s)
+no tests collected (2 deselected) in 1.79s
+
+=== tests/unit/test_row_subset.py (exit 0, 27 s)
+............                                                             [100%]
+12 passed in 21.89s
+
+=== tests/regression/test_berryfield.py tests/regression/test_streamed_response.py tests/regression/test_streamed_strain.py (exit 5, 4 s)
+24 deselected in 1.89s
+

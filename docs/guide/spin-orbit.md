@@ -159,6 +159,21 @@ occupations. This is the quantity `pw.x` computes with `lorbm`.
     breaks the generalized Bloch theorem that the spiral rests on. At
     `soc_scale = 0` a fully relativistic file is accepted.
 
+    A fully relativistic norm-conserving file also works in a run without
+    `lspinorb`, as in `pw.x`. The code then merges the two $j$ projectors of each
+    $l$ into one projector, with the weights `pw.x` uses (`average_pp`), and
+    averages the atomic orbitals in the same way. So the run uses a
+    scalar-relativistic form of the file. This is not the same as `soc_scale = 0`,
+    which keeps the two projectors and removes only their spin-dependent part. We
+    compared it with `pw.x` on selenium at `nspin = 1`, and on nickel at
+    `nspin = 2` and with spinors. The total energies agree to 2e-8 Ry, the forces
+    to 1e-6 Ry/bohr and the stress to 2e-7 Ry/bohr$^3$. A fully relativistic
+    ultrasoft or PAW file without `lspinorb` gives an error, and so does a DFT+U
+    run with a fully relativistic file and no `lspinorb`. `pw.x` stops on both. A
+    file whose $D$ matrix is not diagonal also gives an error, because `pw.x`
+    averages only its diagonal. The four fully relativistic norm-conserving files
+    in `tests/data/pseudo` have a diagonal one.
+
     For a fully relativistic ultrasoft or PAW dataset, the site angular momenta
     use the $|l\,j\,m_j\rangle$ orbitals of `projwfc.x`. So the charge on each
     atom is the Löwdin charge of `projwfc.x`. In such a file the two $j$ shells
@@ -182,7 +197,11 @@ occupations. This is the quantity `pw.x` computes with `lorbm`.
     sets that derivative to zero, as for a slab. Without `divisions`, k-points
     that do not come from a uniform grid give an error.
 
-    A spinor run has no elastic constants and no electrostriction.
+    A spinor run has the strain response and the elastic constants, with or
+    without spin-orbit coupling, if the dataset is norm-conserving and the run
+    has no magnetization. A spinor with a magnetization, an ultrasoft or PAW
+    spinor and a spinor metal give an error for both. A spinor run has no
+    electrostriction.
     `get_forces(method="analytic")` gives an error for a spinor run, while the
     default forces and the stress work.
 

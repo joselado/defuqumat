@@ -126,8 +126,8 @@ for k_batch in (1, None):
 ```
 
 ```
-k_batch=1: 28 k-points, 7 iterations, E = -15.839299916940 Ry
-k_batch=None: 28 k-points, 7 iterations, E = -15.839299916940 Ry
+k_batch=1: 28 k-points, 7 iterations, E = -15.839299916939 Ry
+k_batch=None: 28 k-points, 7 iterations, E = -15.839299916939 Ry
 ```
 
 Both runs take 7 iterations and give the same total energy to all twelve

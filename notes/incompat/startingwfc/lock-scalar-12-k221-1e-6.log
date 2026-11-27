@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+scalar [12.0, 96.0] nbnd 15 startingwfc atomic+random: E = -259.5216576744 Ry, 15 it, accuracy 4.83e-09, converged True, 19 s, peak 1.19 GB
+scalar [12.0, 96.0] nbnd 15 startingwfc atomic: E = -259.3299054269 Ry, 10 it, accuracy 8.16e-07, converged True, 5 s, peak 1.45 GB
+
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+scalar [12.0, 96.0] nbnd 22 startingwfc atomic+random: E = -259.5216576507 Ry, 8 it, accuracy 8.75e-08, converged True, 15 s, peak 1.11 GB
+scalar [12.0, 96.0] nbnd 22 startingwfc atomic: E = -259.5216576507 Ry, 8 it, accuracy 8.75e-08, converged True, 5 s, peak 1.40 GB

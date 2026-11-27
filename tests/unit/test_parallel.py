@@ -176,13 +176,16 @@ def test_a_pooled_residual_refuses_tetrahedra_before_any_collective(scheme):
     decaying = SimpleNamespace(constraint="none", reducebf=0.9, atomic=None)
     with pytest.raises(NotImplementedError, match="reducebf"):
         make_residual(SimpleNamespace(system=fixed, magnetic_field=decaying), 4, 1e-10)
-    # A plain spiral is admitted on one process since I72; its Hubbard
-    # sibling is the refusal that stays (``tests/unit/test_residual_spiral.py``).
+    # A plain spiral is admitted on one process since I72, and a norm-conserving
+    # one with a Hubbard U since its complex ``ns`` is packed as pairs
+    # (``notes/incompat/residual-spinor-u.md``); the ultrasoft spiral with a U
+    # is a refusal that stays (``tests/unit/test_residual_spiral.py``).
     spiral = SimpleNamespace(kpoints=system.kpoints, occupations="fixed",
                              spiral_q=(0.0, 0.0, 0.1))
-    with pytest.raises(NotImplementedError, match="Hubbard U"):
+    with pytest.raises(NotImplementedError, match="spiral with a Hubbard U on an ultrasoft"):
         make_residual(SimpleNamespace(system=spiral, magnetic_field=None,
-                                      spiral=True, is_hubbard=True), 4, 1e-10)
+                                      spiral=True, noncolin=True, is_hubbard=True,
+                                      is_paw=False, is_ultrasoft=True), 4, 1e-10)
 
 
 
@@ -802,6 +805,73 @@ def test_pools_reproduce_one_on_a_spin_spiral(name, iterations):
     if name.startswith("h-chain"):
         broken = _run_pools(SPIRAL_SCRIPT, 2, path, 1, iterations, timeout=900)
         assert abs(broken[0]["energy"] - serial["energy"]) > 1e-4
+
+
+SPIRAL_FORCE_SCRIPT = textwrap.dedent("""
+    import json, sys, warnings
+    warnings.simplefilter("ignore")
+    import numpy as np
+    import defuqumat
+    from defuqumat.forces import compute_forces
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.parallel import current_pools
+    from defuqumat.pseudo import read_upf
+    from defuqumat.scf import Calculation, run_scf
+    from defuqumat.scf import driver
+    from defuqumat.stress import compute_stress
+    from defuqumat.system import build_system
+    from pathlib import Path
+    text, wrong = sys.argv[1], sys.argv[2] == "1"
+    if wrong:
+        # The pools' at_rows takes the up rows for both spinor components.
+        original_at_rows = driver.Calculation.at_rows
+        original_basis_rows = driver.Calculation.basis_rows
+        def up_for_down(self, rows):
+            rows = np.asarray(rows)
+            return np.concatenate([rows, rows])
+        def at_rows(self, rows):
+            driver.Calculation.basis_rows = up_for_down
+            try:
+                return original_at_rows(self, rows)
+            finally:
+                driver.Calculation.basis_rows = original_basis_rows
+        driver.Calculation.at_rows = at_rows
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(Path("tests/data/pseudo") / s.pseudo_file)
+                    for s in system.structure.species)
+    calculation = Calculation(system, pseudos)
+    result = run_scf(system, pseudos, calculation=calculation, max_iterations=5,
+                     conv_thr=1e-16)
+    print(json.dumps({"rank": current_pools().rank,
+                      "store": type(result.wavefunctions).__name__,
+                      "energy": float(result.total_energy),
+                      "forces": np.asarray(compute_forces(calculation, result).forces).tolist(),
+                      "stress": np.asarray(compute_stress(calculation, result).tensor).tolist()}))
+""")
+
+
+@pytest.mark.slow
+def test_pooled_spiral_forces_and_stress_reproduce_one_process():
+    """Two pools walk a spiral's rows through ``at_rows``; one process takes the single pass.
+
+    The hydrogen chain with two atoms a cell and ``U = 4`` eV (no projectors, so
+    the Hubbard term and the two spheres are what is checked), five SCF
+    iterations on both sides. Measured 2026-11-27
+    (``notes/incompat/spiral-at-rows.md``): 9.9e-17 Ry/bohr on forces of 2.0e-2
+    and 5.9e-18 Ry/bohr^3 on stresses of 2.6e-4; with the up rows taken for both
+    components the pools miss by 4.3e-2 and 7.6e-4.
+    """
+    text = (REPO / "tests" / "data" / "qe" / "h2-chain-spiral.in").read_text()
+    text += "HUBBARD {atomic}\nU H-1s 4.0\n"
+    serial = _run_pools(SPIRAL_FORCE_SCRIPT, 1, text, 0, timeout=900)[0]
+    pooled = _run_pools(SPIRAL_FORCE_SCRIPT, 2, text, 0, timeout=900)
+    assert np.abs(np.asarray(serial["forces"])).min() > 1e-3, "a force worth testing"
+    for result in pooled:
+        assert result["store"] == "PoolStore"
+        assert np.allclose(result["forces"], serial["forces"], rtol=0, atol=1e-13)
+        assert np.allclose(result["stress"], serial["stress"], rtol=0, atol=1e-14)
+    broken = _run_pools(SPIRAL_FORCE_SCRIPT, 2, text, 1, timeout=900)
+    assert np.abs(np.asarray(broken[0]["forces"]) - serial["forces"]).max() > 1e-3
 
 
 CONTINUE_SCRIPT = textwrap.dedent("""

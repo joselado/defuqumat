@@ -1,0 +1,16 @@
+! The `ph.x` input that generated `reference.out.ph-bismuthene-epsilon-us-tr22`:
+!
+!   pw.x -in bismuthene-epsilon-us.in && ph.x -in bismuthene-epsilon-us-tr22.ph.in
+!
+! with `outdir` and `prefix` matching the `pw.x` run (`pw.x` at conv_thr 1e-14
+! for the reference). `tr2_ph = 1e-22`: on this slab `ph.x`'s own 1e-14 stop is
+! not converged (E_2g moves by 0.37 cm^-1 to 1e-18), and from 1e-18 to 1e-22
+! B_1g and E_2g move by less than 0.01 cm^-1.
+phonons of scalar bismuthene, the I3 control
+ &inputph
+  tr2_ph = 1.0d-22,
+  prefix = 'bis', outdir = './tmp',
+  fildyn = 'bis22.dynG',
+  amass(1) = 208.98,
+ /
+0.0 0.0 0.0

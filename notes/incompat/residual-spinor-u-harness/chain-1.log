@@ -1,0 +1,4 @@
+[py1] waiting for the python lock (held by: 3760791 08:26:00 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp chain.py steps4.txt)
+pytest:fast1:-m 'not slow' -rfEs -q -p no:cacheprovider tests/unit/test_residual_spinor_u.py tests/unit/test_residual_spiral.py tests/unit/test_residual_fields.py: exit 0 (65 s)
+mixfix:canted: exit 1 (29 s)
+loopone:canted: exit 0 (14 s)

@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-15.614354628176 in 2.3 s
+si-one-whole: strain response walked=False converged=True iterations=13 in 20.9 s
+si-one-whole: elastic walked=False in 11.9 s; C11 = 209.37742939644 GPa
+
+real	0m39.822s
+user	0m56.314s
+sys	0m1.392s

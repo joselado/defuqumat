@@ -1,0 +1,26 @@
+[py1] waiting for the python lock (held by: 3434130 18:58:09 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5 -m pytest -m not slow -rs -q -p no:warnings tests/unit/test_average_pp.py tests/unit/test_spinor_projection.py tests/unit/test_spinorbit_coefficients.py tests/regression/test_average_pp.py tests/regression/test_spinorbit.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[nc-ortho-atomic] spiral SCF converged=True iters=18 E=-1.874610446132 t=9s
+[nc-ortho-atomic] max |m_transverse| = 1.553e-01, max |m_z| = 1.903e-06
+[nc-ortho-atomic] ns shape (4, 2, 1, 1) max|ud| 4.801e-01 E_U 1.143996e-02
+[nc-ortho-atomic] frozen functional - SCF total = -8.882e-16 Ry
+[nc-ortho-atomic] spiral top-band occupation 4.876e-17, t=11s
+[nc-ortho-atomic] supercell top-band occupation 1.448e-21, t=23s
+[nc-ortho-atomic] lowest 10 levels: max|supercell - folded spiral| = 1.421e-14 Ry
+[nc-ortho-atomic] ns: measured - turned(sense -1) = 4.258e-10
+[nc-ortho-atomic] ns: measured - turned(sense +1) = 9.603e-01
+[nc-ortho-atomic] spiral force
+[[-0.01860235 -0.00947509 -0.01207602]
+ [ 0.01860235  0.00947509  0.01207602]]
+[nc-ortho-atomic] force: max|supercell - spiral| = 6.133e-09 on max|spiral| = 1.860e-02
+t=28s
+[nc-ortho-atomic] spiral stress
+[[ 1.21852855e-04  3.91143556e-05  5.47438797e-05]
+ [ 3.91143556e-05 -1.42857396e-04  2.42383605e-05]
+ [ 5.47438797e-05  2.42383605e-05  5.42185384e-05]]
+[nc-ortho-atomic] stress: max|supercell - spiral| = 5.396e-10 on max|spiral| = 1.429e-04
+t=40s
+[nc-ortho-atomic] control wfcU frozen: energy at the reference geometry moved by 0.000e+00 Ry
+[nc-ortho-atomic] control wfcU frozen force: max|supercell - spiral| = 1.302e-03 on max|spiral| = 1.982e-02
+[nc-ortho-atomic] control wfcU frozen stress: max|supercell - spiral| = 1.573e-05 on max|spiral| = 1.586e-04
+[nc-ortho-atomic] done t=42s

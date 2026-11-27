@@ -100,6 +100,7 @@ def relax_sublattice_angle(system, pseudos, rotated, *, axis=(0.0, 0.0, 1.0),
                            angle=0.0, step=np.radians(10.0), torque_tol=1.0e-4,
                            max_steps=12, conv_thr=1.0e-9, mixing_mode="adaptive",
                            mixing_beta=0.05, max_iterations=200,
+                           startingwfc="atomic+random",
                            **scf_options) -> SublatticeRelaxation:
     """Turn the atoms ``rotated`` about ``axis`` until the energy is stationary.
 
@@ -107,8 +108,11 @@ def relax_sublattice_angle(system, pseudos, rotated, *, axis=(0.0, 0.0, 1.0),
     and a ``STARTING_MOMENTS`` card; the rows of ``rotated`` (atom indices from
     0) are turned by ``angle`` about ``axis`` from where the card puts them,
     every other row stays, and a zero row stays a free atom. ``torque_tol`` is in
-    Ry per radian. ``conv_thr``, the mixer and ``max_iterations`` go to every
-    ``run_scf`` with the rest of ``scf_options``; the defaults are Elk's mixer,
+    Ry per radian. ``conv_thr``, the mixer, ``max_iterations`` and
+    ``startingwfc`` go to every ``run_scf`` with the rest of ``scf_options``
+    (``startingwfc`` is named so that a calculator's default reaches them, and
+    acts on the first SCF only, the others starting from the previous state);
+    the defaults are Elk's mixer,
     ``mixing_mode = 'adaptive'`` with ``mixing_beta = 0.05``, which the per-atom
     field needs (with Anderson it runs away, and ``run_scf`` warns).
 
@@ -150,7 +154,8 @@ def relax_sublattice_angle(system, pseudos, rotated, *, axis=(0.0, 0.0, 1.0),
         result = run_scf(system.with_moments(turned), pseudos,
                          starting_from=state["previous"], conv_thr=conv_thr,
                          mixing_mode=mixing_mode, mixing_beta=mixing_beta,
-                         max_iterations=max_iterations, **scf_options)
+                         max_iterations=max_iterations,
+                         **{"startingwfc": startingwfc, **scf_options})
         if not result.converged:
             raise RuntimeError(
                 f"relax_sublattice_angle: the constrained SCF at phi = "

@@ -1,0 +1,36 @@
+{
+ "arm": "scalar",
+ "task": "gap",
+ "argv": [
+  "notes/incompat/I3-debug/harness.py",
+  "scalar",
+  "gap",
+  "/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/i3/gap-scalar-20.json"
+ ],
+ "ecut": null,
+ "kmesh": null,
+ "conv_thr": 1e-14,
+ "threads": "4",
+ "host": "l26-0350",
+ "dfpt": [],
+ "fd": [],
+ "scf": {
+  "converged": true,
+  "iterations": 11,
+  "accuracy": 7.446001662776474e-15,
+  "total_energy": -296.17740216055586,
+  "seconds": 20.066276788711548,
+  "homo": -0.10584959178795414,
+  "lumo": -0.06551851522169702
+ },
+ "gap": {
+  "nocc": 15,
+  "direct_eV": [
+   3.600021185662994,
+   2.5765312588442284,
+   1.0494657262254643,
+   0.591121535139346
+  ],
+  "indirect_eV": 0.5487322510807109
+ }
+}

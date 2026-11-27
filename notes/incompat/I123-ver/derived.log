@@ -1,0 +1,19 @@
+[py1] waiting for the python lock (held by: 3430366 18:48:22 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py us none energy,force,stress,ctl-aug,tab)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5/defuqumat/__init__.py
+fresh, nspin 1, no lspinorb                nspin 1 lspinorb False nbeta 6 has_so False  E -56.2579875971  (6 s, conv True)  - pw.x 2.86e-09
+derived(no soc -> soc) dataset is the file's: True
+derived from nspin 1, lspinorb             nspin 4 lspinorb True nbeta 10 has_so True  E -56.2629301522  (4 s, conv True)  - pw.x -2.18e-09
+fresh soc dataset nbeta 10 is a separate read: True
+fresh, lspinorb                            nspin 4 lspinorb True nbeta 10 has_so True  E -56.2629301522  (1 s, conv True)  - pw.x -2.18e-09
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5/defuqumat/scf/continuation.py:1047: RuntimeWarning: the converged wavefunctions are not being carried over: a spinor cannot be split back into two collinear channels: its components are not separately normalised, and with spin-orbit coupling they are not separately eigenstates either. The run starts from the pseudo-atomic orbitals instead, which costs a few Davidson steps and changes nothing else.
+  promoted = _promote_rows(psi, pool.nk if pool is not None else None,
+derived soc - fresh soc: 1.07e-13 Ry
+derived(soc -> no soc) dataset is averaged: True ; averaged_from is the fresh soc file's: True
+derived from lspinorb, nspin 1             nspin 1 lspinorb False nbeta 6 has_so False  E -56.2579875971  (0 s, conv True)  - pw.x 2.86e-09
+derived no-soc - fresh no-soc: 2.84e-14 Ry
+derived(nspin 1 -> nspin 4, no lspinorb) dataset is c1's averaged: True
+derived nspin 4 without lspinorb           nspin 4 lspinorb False nbeta 6 has_so False  E -56.2579875971  (9 s, conv True)  - pw.x 2.86e-09
+nspin 4 no-soc - nspin 1: -2.20e-13 Ry
+derived(soc -> nspin 4 no soc) dataset averaged: True ; same object as c1's: True
+derived soc -> nspin 4, no lspinorb        nspin 4 lspinorb False nbeta 6 has_so False  E -56.2579875971  (1 s, conv True)  - pw.x 2.86e-09
+that - nspin 1: -7.11e-14 Ry

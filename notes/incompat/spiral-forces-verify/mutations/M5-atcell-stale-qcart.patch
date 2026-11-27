@@ -1,0 +1,11 @@
+--- a/defuqumat/scf/driver.py	2026-11-26 22:18:31.412310623 +0200
++++ b/defuqumat/scf/driver.py	2026-11-26 22:18:31.424310525 +0200
+@@ -4172,8 +4172,6 @@
+             # as every sphere of a moved cell does.
+             moved.basis_kpoints = spiral_kpoints(moved.system.kpoints,
+                                                  moved.system.spiral_q, cell)
+-            moved.spiral_qcart = (np.asarray(spiral_cartesian(moved.system.spiral_q, cell))
+-                                  * float(cell.tpiba))
+         # The integration spheres are measured in the cell's own metric, so a
+         # cell that has *moved* remeasures them -- the same rule
+         # :meth:`_moved_magnetic_field` states for the atoms, and ``at_cell``

@@ -117,6 +117,8 @@ class ProjectionSymmetry(eqx.Module):
     #: (``m_j -> -m_j`` in the same ``j`` shell), or ``None``. Set on a
     #: nonmagnetic spin-orbit run only, where ``sym_proj_so`` averages the group
     #: and its product with time reversal; see :func:`build_projection_symmetry`.
+    #: A magnetic run has ``None`` here and carries time reversal in the
+    #: coefficients instead, as the ``-m_j`` row of each time-reversed operation.
     partner: jnp.ndarray | None = None
 
     def apply(self, proj0: jnp.ndarray) -> jnp.ndarray:
@@ -141,6 +143,7 @@ class ProjectionSymmetry(eqx.Module):
 def build_projection_symmetry(
     channels: tuple[AtomicChannel, ...], cell, structure, symmetries,
     domag: bool = False, kramers: bool = False,
+    _time_reversed: str = "flip",
 ) -> ProjectionSymmetry | None:
     """The tables :class:`ProjectionSymmetry` contracts through.
 
@@ -206,9 +209,12 @@ def build_projection_symmetry(
     **A nonmagnetic spin-orbit run also averages over time reversal**
     (``domag = False``, ``sym_proj_so``'s second pass): each column is averaged
     with its Kramers partner ``m_j -> -m_j``, which is what
-    :attr:`ProjectionSymmetry.partner` carries. A magnetic spin-orbit run is
-    refused by :func:`atomic_projections` before this is reached, because no
-    wedge against a closed grid has been measured for it.
+    :attr:`ProjectionSymmetry.partner` carries. **A magnetic one does not**
+    (``domag``): time reversal alone is not a symmetry, and an operation that is
+    one only together with it contracts the row of ``-m_j`` of the unitary
+    ``D^j`` instead (:func:`_spin_orbit_symmetry`). Measured on fcc nickel
+    along z, (1,1,1) and (1,2,0) and on hcp cobalt along c, the wedge against
+    the closed grid and against ``projwfc.x`` (``notes/incompat/I17-mag.md``).
     """
     relativistic = any(channel.j is not None for channel in channels)
     trivial = symmetries is None or symmetries.nsym <= 1
@@ -247,7 +253,7 @@ def build_projection_symmetry(
     if relativistic:
         return _spin_orbit_symmetry(
             channels, cell, symmetries, rotations, mapping, spins, first, key,
-            mmax, domag,
+            mmax, domag, time_reversed=_time_reversed,
         )
 
     indices = np.zeros((nsym, len(channels), mmax), dtype=int)
@@ -295,23 +301,61 @@ def build_projection_symmetry(
 
 
 def _spin_orbit_symmetry(channels, cell, symmetries, rotations, mapping, spins,
-                         first, key, mmax, domag) -> ProjectionSymmetry:
+                         first, key, mmax, domag,
+                         time_reversed: str = "flip") -> ProjectionSymmetry:
     """The ``|j m_j>`` branch of :func:`build_projection_symmetry`.
 
     ``coefficients[s, c, j]`` multiplies ``proj0[image + j]`` for output column
     ``c``, as on the other branches: here it is ``conj(M_j) A_s M_j^T`` at
     ``[m_j(c), j]``, with ``A_s`` the noncollinear branch's ``D^l x conj(U)``.
+
+    **An operation that is a symmetry only with time reversal** (``t_rev = 1``,
+    a magnetic run) is ``sym_proj_so``'s other branch: the same ``D^j`` of the
+    spatial operation, ``d_matrix_so``'s, which reads ``sr`` alone and so is
+    unitary for every operation, contracted at the output column of the
+    partner, ``ind = 2 jj + 2 - ind0`` (``m_j -> -m_j``), with no conjugation
+    of the projection and no phase. The reason is ``T |j m_j> = eta |j, -m_j>``
+    and ``T`` commuting with every rotation, so ``(R T)^{-1}`` sends the
+    column to ``eta R^{-1} |j, -m_j>``, and ``|eta| = 1`` drops out of the
+    modulus. The spin matrix is therefore the *unitary* ``U`` of the rotation
+    here, not :func:`~defuqumat.system.symmetry.spin_rotations`'s
+    ``i sigma_y U*``: pushed through ``conj(M_j) A M_j^T``, which conjugates one
+    of the two ``M_j`` factors where an antiunitary operation needs the same
+    conjugation on both, that matrix gives neither QE's operator nor a unitary
+    one. ``time_reversed`` is a switch for the measured controls only
+    (``"flip"`` is QE's rule; ``"unitary"`` treats the operation as unitary,
+    ``"naive"`` puts ``i sigma_y U*`` through the unitary formula, ``"drop"``
+    leaves the operation out of the average), never a user option.
     """
     # The imports are local: ``_spin_angle_matrix`` is the orbital builder's own
     # map, reused so that the columns and their rotation cannot disagree.
     from defuqumat.pseudo.atomic import _spin_angle_matrix
+    from defuqumat.system.symmetry import Symmetries, spin_rotations
 
-    nsym = symmetries.nsym
-    if np.any(np.asarray(symmetries.t_rev_array()) != 0):
-        raise NotImplementedError(
-            "a spin-orbit projection under an operation that is a symmetry only "
-            "with time reversal is not implemented (sym_proj_so's t_rev branch)"
+    t_rev = np.asarray(symmetries.t_rev_array()) == 1
+    if time_reversed not in ("flip", "unitary", "naive", "drop"):
+        raise ValueError(f"unknown time_reversed rule {time_reversed!r}")
+    if np.any(t_rev) and not domag:
+        # A group with time-reversed operations is a magnetic run's
+        # (``magnetic_symmetries`` is built only under ``domag``), and the
+        # Kramers average of the nonmagnetic branch on top of the ``-m_j`` row
+        # would be a silently wrong projection, so a caller that left ``domag``
+        # at its default is stopped here rather than given both.
+        raise ValueError(
+            "the group has operations that need time reversal, which only a "
+            "magnetic run has: pass domag=True"
         )
+    if np.any(t_rev) and time_reversed != "naive":
+        # ``d_matrix_so``'s ``find_u(sr)``: the SU(2) of the spatial operation,
+        # whether or not it needs time reversal to be a symmetry.
+        spins = spin_rotations(cell, Symmetries(
+            rotations=symmetries.rotations,
+            translations=symmetries.translations,
+        ))
+    nsym = symmetries.nsym
+    kept = np.arange(nsym)
+    if time_reversed == "drop":
+        kept = np.flatnonzero(~t_rev)
     indices = np.zeros((nsym, len(channels), mmax), dtype=int)
     coefficients = np.zeros((nsym, len(channels), mmax), dtype=complex)
     partner = np.arange(len(channels))
@@ -340,11 +384,17 @@ def _spin_orbit_symmetry(channels, cell, symmetries, rotations, mapping, spins,
             image = first[key(channel, int(mapping[s, channel.atom]))]
             indices[s, channel.index, :size] = image + np.arange(size)
             indices[s, channel.index, size:] = image
-            coefficients[s, channel.index, :size] = block[s, channel.m]
+            row = channel.m
+            if t_rev[s] and time_reversed == "flip":
+                # ``sym_proj_so``: ``IF (t_rev(isym) == 1) ind = 2*jj + 2 - ind0``.
+                row = size - 1 - channel.m
+            coefficients[s, channel.index, :size] = block[s, row]
+    if len(kept) < nsym:
+        indices, coefficients = indices[kept], coefficients[kept]
     return ProjectionSymmetry(
         indices=jnp.asarray(indices),
         coefficients=jnp.asarray(coefficients, dtype=cell.precision.complex),
-        nsym=nsym,
+        nsym=len(kept),
         partner=None if domag else jnp.asarray(partner),
     )
 
@@ -435,26 +485,14 @@ def atomic_projections(
     noncolin = bool(system.noncolin)
     lspinorb = bool(getattr(system, "lspinorb", False))
     domag = bool(getattr(system, "domag", False))
-    if lspinorb and domag and symmetrize and calculation.use_symmetry and (
-        calculation.symmetries is not None and calculation.symmetries.nsym > 1
-    ):
-        # The columns are ``|j m_j>`` and their group average is
-        # ``sym_proj_so``'s, built here as ``conj(M_j) (D^l x conj(U)) M_j^T``
-        # (:func:`build_projection_symmetry`). It is measured on a nonmagnetic
-        # wedge against the closed grid (``pt-soc.in``, ``pt-soc-paw.in``),
-        # where the group is unitary and the Kramers average is ``sym_proj_so``'s
-        # ``.not. domag`` pass. A magnetic run is the other branch -- no
-        # Kramers average, and operations that are symmetries only with time
-        # reversal, where ``sym_proj_so`` swaps ``m_j -> -m_j`` -- and no wedge
-        # of it has been compared with a closed grid, so it stays refused.
-        raise NotImplementedError(
-            "a symmetrised projection is not implemented for a magnetic "
-            "spin-orbit run: sym_proj_so's domag branch (no Kramers average, "
-            "and the m_j -> -m_j swap under a time-reversed operation) has not "
-            "been checked against a closed grid. Run with nosym = .true. and "
-            "the whole k-grid, which is the same physics, or pass "
-            "symmetrize=False"
-        )
+    # A magnetic spin-orbit run is symmetrised too: ``sym_proj_so``'s ``domag``
+    # branch, no Kramers average and the ``m_j -> -m_j`` row under an operation
+    # that needs time reversal (:func:`_spin_orbit_symmetry`). Measured on fcc
+    # nickel with the moment along z, (1,1,1) and (1,2,0) and on hcp cobalt
+    # along c (time-reversed operations that exchange the two atoms), the wedge
+    # against the closed grid and against ``projwfc.x``'s own symmetrised wedge
+    # (norm-conserving, ultrasoft and PAW), ``notes/incompat/I17-mag.md``. It
+    # was refused here until 2026-11-27.
     flips = getattr(calculation.symmetries, "spin_flip", False)
     if calculation.use_symmetry and flips and system.nspin == 2:
         # Refused whatever ``symmetrize`` says (P185): the wedge weights already

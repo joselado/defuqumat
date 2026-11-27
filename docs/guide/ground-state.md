@@ -73,6 +73,17 @@ You can set it in the `&electrons` namelist or as a keyword,
 `calc.get_scf(conv_thr=1e-10)`. Other keywords of `get_scf` are
 `mixing_beta`, `mixing_mode` and `max_iterations`.
 
+The first states of the SCF come from the atomic orbitals of the
+pseudopotentials. When there are at least as many orbitals as bands, we multiply
+each plane-wave coefficient of the orbitals by $1 + 0.05\, r_1 e^{2\pi i r_2}$,
+with $r_1$ and $r_2$ random numbers between 0 and 1. This is `pw.x`'s default,
+`startingwfc = 'atomic+random'`. Without the factor the start keeps the symmetry
+of the crystal, so a state of another symmetry can never enter the occupied
+bands. We saw this on bismuthene, which converged 47 mRy above its ground state
+and gave no warning. `get_scf(startingwfc='atomic')` turns the factor off. We do
+not read `startingwfc` from the `&electrons` namelist, so you give it as a
+keyword, and `'random'` and `'file'` give an error.
+
 The result is stored in `calc`, so a second call to `get_scf()` with the same
 keywords returns it without running again. A call with other keywords runs the
 SCF again and replaces it.
@@ -190,13 +201,13 @@ for options in ({}, {"becsum_conv_thr": 1e-7}):
 ```
 
 ```
-{}: 5 iterations, E = -93.2574343738 Ry, becsum change 2.7e-03
-{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 5.2e-08
+{}: 5 iterations, E = -93.2574343532 Ry, becsum change 2.9e-03
+{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 9.1e-08
 ```
 
 Without the option the run stops after five iterations with `becsum` still moving,
-and its energy is 7.7e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
-the run takes eleven and lands 1.8e-13 Ry from that run. The number is the norm of
+and its energy is 9.8e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
+the run takes eleven and lands 4.1e-12 Ry from that run. The number is the norm of
 the change of `becsum`, in electrons, so it is not on the scale of `conv_thr`.
 `silicon` is the two-atom cell with `Si.pbe-n-kjpaw_psl.0.1.UPF`, `ecutwfc = 15`,
 `ecutrho = 120` and a 2x2x2 mesh. The option gives an error for a norm-conserving
@@ -340,16 +351,36 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
     over and accepts the moment to 1e-3 Bohr magnetons, so the run reports
     converged while the total energy can be off by 1e-11 to 3e-9 Ry. The code
     warns when this happens. With `fsm_update = 'secant'`, with `fsm` in a
-    noncollinear run, with k-point pools, and together with a Hubbard $U$, a
+    noncollinear run, with `atomic fsm` or `atomic fsm direction` together with
+    `lspinorb = .true.`, with k-point pools, and together with a Hubbard $U$, a
     meta-GGA, tetrahedra or `from_input` occupations, or `K_POINTS gamma`, it
     gives an error. It also gives an error for `reducebf` below 1, because there
     the field goes to zero, so the solver would solve the problem without the
     field. It also gives an error for `total direction`, `atomic texture`, a
     `LOCAL_MAGNETIC_FIELDS` card, a uniform field in a noncollinear run, a
     constrained moment in a collinear run, and `"jvp": "autodiff"` with any
-    field, because these are not checked yet.  The Newton solver gives an error
-    for a Hubbard $U$ in a noncollinear run, with or without a field. There the
-    occupation matrix is complex, and the solver keeps only its real part.
+    field, because these are not checked yet.
+
+    In a noncollinear run the occupation matrix of DFT+U is complex. The Newton
+    solver keeps its real and its imaginary part, as the mixing loop does, so it
+    runs with a Hubbard $U$ on a norm-conserving spin spiral and in an
+    ultrasoft noncollinear run. We checked that the map it solves is the map of
+    the mixing loop. At the converged state of the mixing loop, one more step of
+    the mixing loop and the residual of the Newton solver give the same error.
+    They agree to 1.1e-12 Ry or better on the nickel-iodine spiral
+    `nii-chain-spiral.in` with $U$ = 4 eV and on the iron pair of
+    `fe2-canted-nosoc.in` with $U$ = 4 eV and both moments along (1, 1, 0),
+    in three runs on two machines. The old solver kept only the real part, and there it was
+    1e4 and 3e6 times larger. On the iron pair the Newton solver then finds the
+    state of the mixing loop, with the total energy 3e-9 Ry apart or better at
+    `conv_thr = 1e-9`. On
+    the spiral it finds another self-consistent state from the atomic start,
+    7.3 mRy lower, and it stays at the state of the mixing loop when it starts
+    there (see the spin spirals page). It still gives an error for a
+    noncollinear $U$ with a PAW dataset, with spin-orbit coupling switched on,
+    on an ultrasoft spiral, in a norm-conserving run without a spiral, together
+    with a magnetic field or a constrained moment, with k-point pools, and with
+    `"jvp": "autodiff"`, because we have not checked these cases.
 
 The notebooks for this page are
 [02, silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/02_silicon_scf_and_bands.ipynb)

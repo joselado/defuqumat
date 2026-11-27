@@ -1,0 +1,3 @@
+[py1] waiting for the python lock (held by: 3479410 21:08:41 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde notes/incompat/I11-harness/harness.py se jvp)
+scf-pair2.log 0 70 s
+exit 0

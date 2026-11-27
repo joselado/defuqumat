@@ -82,6 +82,7 @@ from pathlib import Path
 
 import numpy as np
 
+from defuqumat.pseudo.average import datasets_for_run
 from defuqumat.pseudo.upf import Pseudopotential, read_upf
 from defuqumat.scf.driver import (Calculation, SCF_CHECKPOINT, SCFResult,
                                 run_scf)
@@ -146,6 +147,10 @@ SHARED_OPTIONS = frozenset({
     "checkpoint_dir",
     "checkpoint_every",
     "mixing_from",
+    # ``pw.x``'s variable for the first SCF's start from atomic orbitals,
+    # 'atomic+random' (the default) or 'atomic' (``run_scf``). Not read from an
+    # input file's ``&electrons``: it is not in :data:`_ELECTRONS_OPTIONS`.
+    "startingwfc",
     "verbose",
 })
 
@@ -232,6 +237,9 @@ SCF_ONLY_OPTIONS = frozenset({
     "checkpoint_dir",
     "checkpoint_every",
     "mixing_from",
+    # The start of the SCF's own states. A response or a band structure has no
+    # such start to perturb (``nscf.py`` starts from random vectors).
+    "startingwfc",
 })
 
 
@@ -575,7 +583,16 @@ class Calculator:
             )
 
         self.system = system
-        self.pseudos = _resolve_pseudos(system, pseudos, pseudo_dir)
+        #: The datasets this run uses, which are the files' except where
+        #: ``pw.x``'s ``average_pp`` step applies: without ``lspinorb`` a
+        #: fully-relativistic norm-conserving dataset is its ``j``-averaged form
+        #: (:func:`~defuqumat.pseudo.average.datasets_for_run`), so every entry
+        #: point handed ``self.pseudos`` reads the same object the
+        #: ``Calculation`` does. A derived calculator in another spin regime
+        #: gets the files' back from the same function. A pair ``pw.x`` refuses
+        #: is left as read here and refused by the ``Calculation``.
+        self.pseudos = datasets_for_run(
+            system, _resolve_pseudos(system, pseudos, pseudo_dir), refuse=False)
         self.defaults = dict(defaults)
         self.announce = bool(announce)
 
@@ -1612,11 +1629,15 @@ class Calculator:
         result = self._ground_state("the elastic constants")
         response = self.get_strain_response(
             **strain_route(self.calculation, result.wavefunctions))
+        # The stop of the cached state, off the state itself: it may have been
+        # converged by an explicit ``get_scf(conv_thr=...)`` or by a relaxation,
+        # neither of which this calculator's ``conv_thr`` describes.
         return elastic_constants(
             self.calculation, result.wavefunctions, result.eigenvalues,
             result.density, response,
-            **self._defaults_for(elastic_constants, options,
-                                 exclude=SCF_ONLY_OPTIONS),
+            **{"ground_state_conv_thr": getattr(result, "conv_thr", None),
+               **self._defaults_for(elastic_constants, options,
+                                    exclude=SCF_ONLY_OPTIONS)},
         )
 
     def get_piezoelectric_tensor(self, **options):
@@ -1651,10 +1672,13 @@ class Calculator:
         """
         from defuqumat.workflows.piezo_ladder import piezoelectric_kmesh_ladder
 
+        # ``startingwfc`` is the one SCF-only option let through: its spelling
+        # collides with nothing in the response the ``**options`` reach, and the
+        # ladder names it for its rungs' ``run_scf``.
         return piezoelectric_kmesh_ladder(
             self.system, self.pseudos,
             **self._defaults_for(piezoelectric_kmesh_ladder, options,
-                                 exclude=SCF_ONLY_OPTIONS),
+                                 exclude=SCF_ONLY_OPTIONS - {"startingwfc"}),
         )
 
     def get_electrostriction(self, **options):
@@ -1939,10 +1963,12 @@ class Calculator:
         spectrum and a row of them a line cut; ``height`` gives a whole plane
         and a map at every energy.
 
-        Two things a spectrum refuses where an image does not, both because
+        Two things a spectrum treats differently from an image, both because
         ``psi(r)`` is sampled and squared rather than summed into a density: a
-        **symmetry-reduced** k-set, which nothing here symmetrises, and a tip
-        inside an **augmentation sphere**, where the pseudo-wavefunction is not
+        **symmetry-reduced** k-set, whose spectrum is averaged over the images
+        of the tip (and, for a spinor with a moment, its spin channels turned
+        back; ``notes/incompat/I46.md``, ``magwedge.md``), and a tip inside an
+        **augmentation sphere**, refused, where the pseudo-wavefunction is not
         the true one.
         """
         from defuqumat.workflows.stm import run_sts
@@ -2939,7 +2965,22 @@ class Calculator:
         so freezing there would hand ``sym_rho`` operations whose fractional
         translations the grid cannot represent. That case rebuilds, and the
         seed check then raises honestly, because the grid really did change.
+
+        **A spin spiral rebuilds, always.** Its constructor builds the two
+        wavefunction spheres on the shifted list ``k +- q/2`` itself and refuses
+        any basis handed to it, so the frozen one made
+        ``with_positions(...).get_forces()`` raise before it ran anything. What
+        it rebuilds is the same set: the two spheres, the laboratory sphere
+        ``|G - q| < G_rho`` and the widened box depend on the cell, ``k``, ``q``
+        and the cutoffs, none of which an atom moves. The grid is the one thing
+        that can move, and only with symmetry on (``_fft_factors`` reads the
+        crystal's group): every ultrasoft, PAW and DFT+U spiral runs under
+        ``nosym``, where it cannot, and a norm-conserving spiral with symmetry
+        whose move changes the group's ``fft_factors`` gets a new grid, and its
+        seed is then refused by the grid check, as above.
         """
+        if system.spiral:
+            return None
         basis = self.calculation.basis
         grid = basis.dense.grid
         factors = system.symmetry_group(system.nosym).fft_factors()

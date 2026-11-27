@@ -1,0 +1,29 @@
+[py1] waiting for the python lock (held by: 3569212 00:41:32 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/videntity.py us tri ortho-atomic ctl-wfcu)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/__init__.py
+arm scalar-lda, task both, ecut [12.0, 96.0], kmesh None, conv_thr 1e-14, tr2 [1e-08], h [0.01], dirs ['z']
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6745f7d0e72e47a8/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+centre: {'nsym': 24, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+centre SCF: E = -258.817167604488 Ry, 12 iterations, accuracy 5.929587711057604e-16, converged True, 7 s [     13 s, peak 1.02 GB]
+centre raw forces [[-1.208e-10  3.943e-11 -6.738e-11]
+ [-1.208e-10  3.943e-11 -6.738e-11]] [     16 s, peak 1.19 GB]
+atom 0 +0.01 z: frozen basis (with_positions)
+atom 0 +0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 +0.01 z SCF: E = -258.817159718645 Ry, 13 iterations, accuracy 1.2194508420050728e-15, converged True, 4 s [     23 s, peak 1.51 GB]
+atom 0 +0.01 z raw forces [[-7.331306e-08  1.041743e-07 -1.822138e-03]
+ [-7.331306e-08  1.041743e-07  1.818426e-03]], net [-1.466e-07  2.083e-07 -3.712e-06], 3 s [     25 s, peak 1.51 GB]
+atom 0 -0.01 z: frozen basis (with_positions)
+atom 0 -0.01 z: {'nsym': 6, 'nk': 4, 'grid': [32, 32, 64], 'noncolin': False, 'nspin_mag': 1, 'memory_mode': 'speed', 'k_batch': '1', 'functional': 'PZ'}
+atom 0 -0.01 z SCF: E = -258.817159718645 Ry, 13 iterations, accuracy 1.209548594574238e-15, converged True, 4 s [     32 s, peak 1.51 GB]
+atom 0 -0.01 z raw forces [[-7.333321e-08  1.041559e-07  1.822140e-03]
+ [-7.333321e-08  1.041559e-07 -1.818426e-03]], net [-1.467e-07  2.083e-07  3.714e-06], 1 s [     32 s, peak 1.51 GB]
+FD h=0.01 z: D(0z,0z) = 0.18221388  D(0z,1z) = -0.18184259  S = 3.7129e-04  energy curvature D(0z,0z) = 0.15771684  (E+ - E- = 0.000e+00) [     32 s, peak 1.51 GB]
+  iter 1: |ddv_scf|^2 = 5.508e-05
+  iter 2: |ddv_scf|^2 = 1.845e-04
+  iter 3: |ddv_scf|^2 = 1.407e-06
+  iter 4: |ddv_scf|^2 = 1.838e-08
+  iter 5: |ddv_scf|^2 = 3.194e-09
+DFPT tr2=1e-08: D(0z,0z) = -0.59121119  D(0z,1z) = 0.29271465  S_z = -2.9850e-01  D(0x,0x) = -0.64663426  D(0x,1x) = -0.81500419  S_x = -1.4616e+00
+   frequencies [-303.9883 -303.9883 -236.3986 -137.3746  103.1737  103.1737] cm^-1; 5 passes, converged True, asymmetry 2.22e-16, 46 s [     78 s, peak 1.57 GB]
+   history [5.51e-05 1.84e-04 1.41e-06 1.84e-08 3.19e-09]
+done [     78 s, peak 1.57 GB]

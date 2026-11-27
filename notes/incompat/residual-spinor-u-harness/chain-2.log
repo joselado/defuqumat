@@ -1,0 +1,6 @@
+[py1] waiting for the python lock (held by: 3774824 08:33:08 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/nc-int -m pytest -m not slow -q -rfEs -p no:cacheprovider tests/unit/test_angular_momenta.py tests/unit/test_kpm.py tests/unit/test_kpm_traces.py tests/unit/test_startingwfc.py tests/unit/test_gamma_davidson_real.py)
+mixfix:canted: exit 0 (46 s)
+loopone:canted: exit 0 (14 s)
+mixfix:chain: exit timeout (900 s)
+loopone:chain: exit 0 (47 s)
+newton:canted: exit 0 (47 s)

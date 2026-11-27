@@ -102,10 +102,19 @@ while the loop stops at whatever field is left, so the two answers differ by
 that field rather than by ``conv_thr``.
 
 A spin spiral runs (``notes/incompat/I72.md``): its map is the mixing loop's
-own, with no term of its own here, except under a Hubbard U, which is refused:
-a spinor ``ns`` is complex and :meth:`ScfResidual.pack` keeps its real part
-only. A spiral under a meta-GGA is refused too, as not measured, and so is a
-spiral under a field or a constraint, a pair neither I72 nor I73 measured.
+own, with no term of its own here. A spiral under a meta-GGA is refused, as not
+measured, and so is a spiral under a field or a constraint, a pair neither I72
+nor I73 measured.
+
+**A spinor ``ns`` is complex, and goes into the state as real and imaginary
+pairs** (:attr:`ScfResidual.ns_complex`), which is ``driver._pack_ns``'s view and
+so the mixing loop's own packing: all four spin blocks, each entry's real part
+then its imaginary part. Until 2026-11-27 the state kept the real part alone and
+``F`` was not the loop's map (I72: 2.3e-4 of ``accuracy_of(F(x*) - x*)`` at the
+loop's converged state of the nickel spiral with a U), so every noncollinear run
+with a U was refused. What is measured and what still refuses is
+``notes/incompat/residual-spinor-u.md`` and
+:func:`_refuse_unmeasured_spinor_hubbard`.
 
 **Tetrahedron and ``from_input`` occupations are in** (I71). Both were refused
 on the grounds that the first is "built on the host" and the second "is not a
@@ -197,6 +206,26 @@ class ScfResidual:
     #: where the moment of the self-consistent density is the target (I73).
     feedback_field: object = None
     field_shape: tuple | None = None
+    #: Whether ``ns`` is complex, which it is in every spinor run: the four
+    #: spin blocks ``(4, nslot, ldmx, ldmx)`` of ``new_ns_nc``, all four stored,
+    #: the two off-diagonal ones each other's conjugate transpose. The state
+    #: then carries ``2 prod(ns_shape)`` numbers, each entry's real part
+    #: followed by its imaginary part, which is ``driver._pack_ns``'s view and
+    #: so the mixing loop's own packing, block for block and in the same
+    #: order. Until this was carried the state kept the real part alone, and
+    #: ``F`` was not the loop's map: 2.3e-4 of ``accuracy_of(F(x*) - x*)`` at
+    #: the loop's converged state of a nickel spiral with a U, against the
+    #: loop's own 8.9e-10 (``notes/incompat/I72.md``,
+    #: ``notes/incompat/residual-spinor-u.md``).
+    ns_complex: bool = False
+
+    @property
+    def ns_size(self) -> int:
+        """How many real numbers ``ns`` takes in the state: ``0`` without a U."""
+        if self.ns_shape is None:
+            return 0
+        n = int(np.prod(self.ns_shape))
+        return 2 * n if self.ns_complex else n
 
     # ---- packing -------------------------------------------------------
     def pack(self, rho, becsum_, ns=None, tau=None, driven=None) -> np.ndarray:
@@ -211,7 +240,20 @@ class ScfResidual:
         if self.ns_shape is not None:
             if ns is None:
                 raise ValueError("this calculation has a Hubbard U; ns is part of the state")
-            flat.append(np.asarray(ns, dtype=float).ravel())
+            if self.ns_complex:
+                # The loop's own packing (``driver._mix``): ``ns`` viewed as its
+                # own real type, each entry's real and imaginary parts side by
+                # side. A real ``ns`` handed to a spinor run is promoted first,
+                # with a zero imaginary part, rather than viewed as pairs.
+                from defuqumat.scf.driver import _ns_dtypes, _pack_ns
+
+                values = np.asarray(ns)
+                values = values.astype(np.result_type(values.dtype, np.complex64),
+                                       copy=False)
+                dtype, real = _ns_dtypes(values)
+                flat.append(_pack_ns(values, dtype, real))
+            else:
+                flat.append(np.asarray(ns, dtype=float).ravel())
         if self.tau_shape is not None:
             if tau is None:
                 raise ValueError(
@@ -241,8 +283,16 @@ class ScfResidual:
             offset += n
         ns = None
         if self.ns_shape is not None:
-            n = int(np.prod(self.ns_shape))
-            ns = x[offset : offset + n].reshape(self.ns_shape)
+            n = self.ns_size
+            ns = x[offset : offset + n]
+            if self.ns_complex:
+                # :meth:`pack`'s pairs, back into one complex number each, in
+                # the precision of ``x`` (``lax.complex`` takes it from its
+                # arguments) and differentiably, for ``jvp='autodiff'``.
+                pairs = ns.reshape(tuple(self.ns_shape) + (2,))
+                ns = jax.lax.complex(pairs[..., 0], pairs[..., 1])
+            else:
+                ns = ns.reshape(self.ns_shape)
             offset += n
         tau = None
         if self.tau_shape is not None:
@@ -357,7 +407,13 @@ class ScfResidual:
             if part is not None:
                 flat.append(jnp.reshape(jnp.real(part), (-1,)))
         if ns is not None:
-            flat.append(jnp.reshape(jnp.real(ns), (-1,)))
+            if self.ns_complex:
+                # :meth:`pack`'s order: each entry's real part, then its
+                # imaginary part.
+                flat.append(jnp.reshape(
+                    jnp.stack([jnp.real(ns), jnp.imag(ns)], axis=-1), (-1,)))
+            else:
+                flat.append(jnp.reshape(jnp.real(ns), (-1,)))
         if tau is not None:
             flat.append(jnp.reshape(jnp.real(tau), (-1,)))
         if driven is not None:
@@ -570,10 +626,13 @@ class PooledScfResidual(ScfResidual):
     pools: object = None
     rows: object = None
     layout: object = None
+    #: The run's ``startingwfc``, for the cold starts ``stream_start`` builds.
+    startingwfc: str = "atomic+random"
     held: dict = field(default_factory=dict, compare=False)
 
     @classmethod
-    def of(cls, residual: ScfResidual, pools, rows, layout) -> "PooledScfResidual":
+    def of(cls, residual: ScfResidual, pools, rows, layout,
+           startingwfc: str = "atomic+random") -> "PooledScfResidual":
         if residual.field_shape is not None:
             # ``_evaluate`` builds its potential from the calculation's field
             # and flattens no field row, so a feedback state would be dropped
@@ -585,10 +644,21 @@ class PooledScfResidual(ScfResidual):
                 "evaluation of F does not carry it. Run without pools "
                 "(DEFUQUMAT_POOLS unset) or use scf_solver='mixing'"
             )
+        if residual.ns_complex:
+            # ``_evaluate`` flattens the pools' ``ns`` with the same pairs, but
+            # the pooled evaluation of ``F`` with a spinor ``ns`` was not
+            # measured (``notes/incompat/residual-spinor-u.md`` ran one process).
+            raise NotImplementedError(
+                "a residual solver with a Hubbard U in a spinor run under "
+                "k-point pools is not yet checked: the complex occupation "
+                "matrix was measured with one process only. Run without pools "
+                "(DEFUQUMAT_POOLS unset) or use scf_solver='mixing'"
+            )
         return cls(residual.calculation, residual.nbnd, residual.ethr,
                    residual.shapes, residual.size, residual.ns_shape,
-                   residual.tau_shape, pools=pools, rows=np.asarray(rows),
-                   layout=layout)
+                   residual.tau_shape, ns_complex=residual.ns_complex,
+                   pools=pools, rows=np.asarray(rows), layout=layout,
+                   startingwfc=startingwfc)
 
     # ---- the collective evaluation --------------------------------------
     def _evaluate(self, x, warm):
@@ -608,7 +678,8 @@ class PooledScfResidual(ScfResidual):
             _, _, hubbard_terms = calculation.hubbard_terms(ns)
         hamiltonians = calculation.hamiltonian(potential.v_scf, ddd_paw, hubbard_terms)
         if warm is None:
-            store = stream_start(calculation, hamiltonians, self.nbnd, rows=self.rows)
+            store = stream_start(calculation, hamiltonians, self.nbnd, rows=self.rows,
+                                 startingwfc=self.startingwfc)
         else:
             source = self.held[warm]
             store = PoolStore(source.array.copy(), source.rows, source.nk)
@@ -998,15 +1069,30 @@ def _refuse_unmeasured_feedback(calculation, field) -> None:
 
     The two cells the feedback rows were measured on (``fe-fsm.in`` and the
     canted iron pair, ``notes/incompat/I73.md``) both use a smearing, no
-    Hubbard U, a functional with no ``tau``, and the full plane-wave sphere.
+    Hubbard U, a functional with no ``tau``, and the full plane-wave sphere,
+    and neither has spin-orbit coupling, which is refused for the per-atom
+    schemes (``'fsm'`` in a noncollinear run is refused before this).
     Each of the other four joins the state or the occupations in a way the
     field rows were never checked against, so each is refused by name rather
     than let through by :data:`MEASURED_FEEDBACK`, which keys only on the
-    scheme and on ``noncolin``. A noncollinear Hubbard U is refused for every
-    run further down, field or not.
+    scheme and on ``noncolin``. A noncollinear Hubbard U under any field or
+    constraint is refused again further down
+    (:func:`_refuse_unmeasured_spinor_hubbard`).
     """
     scheme = field.constraint
     system = calculation.system
+    if scheme in FEEDBACK_ATOMIC and bool(getattr(system, "lspinorb", False)):
+        # Under the coupling only the mixing loop's fixed point of 'atomic fsm
+        # direction' is measured (``notes/incompat/atomic-fsm-soc.md``; 'atomic
+        # fsm' is refused at input); the residual's field rows are not, and the
+        # canted iron pair they were measured on has no coupling.
+        raise NotImplementedError(
+            f"constrained_magnetization = {scheme!r} with lspinorb = .true. is "
+            "not yet checked with a residual solver: the per-atom field rows "
+            "were measured on a cell without spin-orbit coupling, and under the "
+            "coupling only the mixing loop's fixed point of 'atomic fsm "
+            "direction' was measured. Use the mixing loop (scf_solver='mixing')"
+        )
     occupations = str(getattr(system, "occupations", "smearing"))
     if occupations != "smearing":
         raise NotImplementedError(
@@ -1040,6 +1126,59 @@ def _refuse_unmeasured_feedback(calculation, field) -> None:
             "both measured cells store the full sphere. Use an explicit Gamma "
             "point (K_POINTS automatic 1 1 1 0 0 0), or the mixing loop "
             "(scf_solver='mixing')"
+        )
+
+
+def _refuse_unmeasured_spinor_hubbard(calculation, field) -> None:
+    """Refuse the spinor DFT+U regimes no cell has measured, by name.
+
+    The complex ``ns`` of a spinor run is in the state as real and imaginary
+    pairs (:attr:`ScfResidual.ns_complex`), so ``F`` is the mixing loop's map
+    where it was measured (``notes/incompat/residual-spinor-u.md``). What no
+    measured cell carries stays refused.
+    """
+    system = calculation.system
+    if field is not None:
+        # The noncollinear penalties pass ``make_residual`` without a U (I73);
+        # beside a U they were refused by the old packing guard and were never
+        # measured, so they stay refused.
+        raise NotImplementedError(
+            "a noncollinear run with a Hubbard U under a magnetic field or a "
+            "constraint is not yet checked with a residual solver: Newton with "
+            "a spinor U and Newton under a field were each checked on their "
+            "own, the pair was not. Use the mixing loop (scf_solver='mixing')"
+        )
+    if calculation.is_paw:
+        raise NotImplementedError(
+            "a noncollinear run with a Hubbard U on a PAW dataset is not yet "
+            "checked with a residual solver: the measured cells are "
+            "norm-conserving and ultrasoft. Use the mixing loop "
+            "(scf_solver='mixing')"
+        )
+    if bool(getattr(system, "lspinorb", False)) and float(
+            getattr(system, "soc_scale", 1.0)) != 0.0:
+        raise NotImplementedError(
+            "a Hubbard U with spin-orbit coupling switched on is not yet "
+            "checked with a residual solver: the measured cells have no "
+            "coupling (or a fully-relativistic dataset at soc_scale = 0). Use "
+            "the mixing loop (scf_solver='mixing')"
+        )
+    if calculation.spiral and calculation.is_ultrasoft:
+        raise NotImplementedError(
+            "a spin spiral with a Hubbard U on an ultrasoft dataset is not yet "
+            "checked with a residual solver: the measured spiral is "
+            "norm-conserving. Use the mixing loop (scf_solver='mixing')"
+        )
+    if not calculation.spiral and not calculation.is_ultrasoft:
+        # The norm-conserving cell tried without a spiral (the nickel chain of
+        # the measured spiral at q = 0, the moment along (1, 1, 0)) did not
+        # converge in the mixing loop: 2.1e-4 after 200 iterations, so there
+        # was no fixed point to check the map at.
+        raise NotImplementedError(
+            "a noncollinear run with a Hubbard U on a norm-conserving dataset "
+            "without a spin spiral is not yet checked with a residual solver: "
+            "the measured cells are a norm-conserving spiral and an ultrasoft "
+            "run without one. Use the mixing loop (scf_solver='mixing')"
         )
 
 
@@ -1175,35 +1314,10 @@ def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidua
                 "the mixing loop converged. Use the mixing loop "
                 "(scf_solver='mixing')"
             )
-    if calculation.spiral and calculation.is_hubbard:
-        # Measured (``notes/incompat/I72.md``): on ``nii-chain-spiral.in`` with
-        # U = 4 eV on Ni-3d, ``accuracy_of(F(x*) - x*)`` at the mixing loop's
-        # converged state is 2.3e-4 against the loop's own 8.9e-10, and Newton
-        # lands 7.3e-3 Ry away. A spinor ``ns`` is complex; the mixing loop
-        # carries it as real and imaginary pairs (``driver._pack_ns``), while
-        # :meth:`ScfResidual.pack` and :meth:`ScfResidual.flatten` keep only its
-        # real part, so ``F`` here is not the loop's map.
-        raise NotImplementedError(
-            "a spin spiral with a Hubbard U has no residual form here: the "
-            "occupation matrix of a spinor run is complex and the residual's "
-            "packed state keeps only its real part, so F is not the mixing "
-            "loop's map (notes/incompat/I72.md); use the mixing loop"
-        )
     if bool(getattr(calculation, "noncolin", False)) and bool(
         getattr(calculation, "is_hubbard", False)
     ):
-        # The same packing hole as the spiral's, with no spiral: a spinor ``ns``
-        # is complex (``starting_ns`` is complex128 of shape (4, ...) on the
-        # canted iron pair with U on Fe-3d), the mixing loop carries it as real
-        # and imaginary pairs (``driver._pack_ns``), and :meth:`ScfResidual.pack`
-        # keeps only the real part, so ``F`` would not be the loop's map. No
-        # residual run of a noncollinear Hubbard cell was ever measured.
-        raise NotImplementedError(
-            "a noncollinear run with a Hubbard U has no residual form here: the "
-            "occupation matrix of a spinor run is complex and the residual's "
-            "packed state keeps only its real part, so F is not the mixing "
-            "loop's map; use the mixing loop (scf_solver='mixing')"
-        )
+        _refuse_unmeasured_spinor_hubbard(calculation, field)
     if calculation.spiral and calculation.functional.is_meta:
         # Not measured, so not admitted: ``tau`` joins the packed state, and the
         # one harness run of Newton on the hydrogen chain under ``tb09`` and
@@ -1232,9 +1346,14 @@ def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidua
     shapes = (tuple(np.shape(rho)),) + tuple(
         None if part is None else tuple(np.shape(part)) for part in becsum_
     )
-    ns_shape = (
-        tuple(np.shape(calculation.starting_ns())) if calculation.is_hubbard else None
-    )
+    ns_shape = ns_complex = None
+    if calculation.is_hubbard:
+        # A spinor ``ns`` is complex and goes into the state as real and
+        # imaginary pairs, the mixing loop's packing; a collinear one is real.
+        # Read off the array, as ``driver._ns_dtypes`` reads it.
+        starting_ns = np.asarray(calculation.starting_ns())
+        ns_shape = tuple(starting_ns.shape)
+        ns_complex = bool(np.iscomplexobj(starting_ns))
     tau_shape = None
     if calculation.functional.is_meta:
         # Exactly the density's shape, read off the density rather than rebuilt
@@ -1248,7 +1367,7 @@ def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidua
         int(np.prod(s)) for s in shapes[1:] if s is not None
     )
     if ns_shape is not None:
-        size += int(np.prod(ns_shape))
+        size += (2 if ns_complex else 1) * int(np.prod(ns_shape))
     if tau_shape is not None:
         size += int(np.prod(tau_shape))
     feedback_field = field_shape = None
@@ -1257,4 +1376,4 @@ def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidua
         field_shape = tuple(np.shape(field.driven()))
         size += int(np.prod(field_shape))
     return ScfResidual(calculation, nbnd, ethr, shapes, size, ns_shape, tau_shape,
-                       feedback_field, field_shape)
+                       feedback_field, field_shape, ns_complex=bool(ns_complex))

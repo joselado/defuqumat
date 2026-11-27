@@ -1,0 +1,34 @@
+! hcp cobalt with spin-orbit coupling, the moment along c, on the irreducible
+! wedge of the magnetic group: the cell where operations that need time
+! reversal carry one atom onto the other (I17, the magnetic half).
+!
+! The two atoms are one species with one moment. The two-fold axes in the
+! basal plane reverse a moment along c, so they are symmetries only with time
+! reversal, and some of them exchange the two atoms; the symmetrised
+! projection of a column on one atom is then built from the -m_j column of the
+! other. The nickel cells have one atom, where no time-reversed operation moves
+! an atom. An antiferromagnet is not the cell for this: pw.x needs two species
+! for two opposite moments and never maps an atom onto one of another species.
+!
+! The crystal and the dataset of `co-hcp-anisotropy-soc.in` (25/200 Ry), as an
+! SCF with symmetry on an unshifted 3x3x2 grid.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 4, celldm(1) = 4.74, celldm(3) = 1.62, nat = 2, ntyp = 1,
+    ecutwfc = 25.0, ecutrho = 200.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.5, angle1(1) = 0.0
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Co 58.933 Co.rel-pbe-nd-rrkjus.UPF
+ATOMIC_POSITIONS crystal
+ Co 0.000000 0.000000 0.000000
+ Co 0.333333 0.666667 0.500000
+K_POINTS (automatic)
+ 3 3 2 0 0 0

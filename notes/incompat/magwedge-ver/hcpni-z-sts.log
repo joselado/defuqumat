@@ -1,0 +1,41 @@
+[py1] waiting for the python lock (held by: 3452160 19:46:04 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/identity.py paw-pbe none energy,force,stress,ctl-aug)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+hcpni-z: nsym 24, t_rev 12, wedge nk 6, nspin_mag 4
+   op t_rev=1 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=0 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0. 0. 0.]
+   op t_rev=0 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=0 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0. 0. 0.]
+   op t_rev=1 det=-1 translation [0. 0. 0.]
+   op t_rev=1 det=1 translation [0. 0. 0.]
+   op t_rev=1 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=0 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=0 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0. 0. 0.]
+   op t_rev=1 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=0 det=-1 translation [0. 0. 0.]
+   op t_rev=0 det=1 translation [0. 0. 0.]
+   op t_rev=0 det=-1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=0 det=1 translation [0.3333 0.6667 0.5   ]
+   op t_rev=1 det=1 translation [0. 0. 0.]
+   op t_rev=1 det=-1 translation [0. 0. 0.]
+SCF 47 s, converged True, iterations 19, E -661.3493920249, m (-1.0044591179071398e-20, -3.764749830335151e-20, 0.2553598947021281), eF 1.385468132964666
+cut gaps (nbnd: min_k e_n - e_{n-1}, Ry), best: [(48, '2.07e-02'), (44, '1.35e-02'), (52, '1.14e-02'), (36, '6.68e-03'), (20, '5.94e-03'), (22, '3.02e-03')]
+== STS: whole 30 s, wedge 15 s; raw (4, 3, 864)
+  channel n: wedge vs whole 2.435e-09 of its own max 2.3031e-01
+  channel m_x: wedge vs whole 1.427e-06 of its own max 8.5074e-04
+  channel m_y: wedge vs whole 1.002e-06 of its own max 9.8235e-04
+  channel m_z: wedge vs whole 1.010e-08 of its own max 6.5151e-02
+  group 24, spatial operations 24, anti-unitary 12, with a translation 12
+  control charge, unitary half only: 2.435e-09
+  control not turned back       : m_x 1.000e+00, m_y 1.000e+00, m_z 1.010e-08
+  control turned by R           : m_x 5.473e-01, m_y 4.740e-01, m_z 1.010e-08
+  control no time-reversal sign : m_x 1.000e+00, m_y 1.000e+00, m_z 1.000e+00
+  control no det(R)             : m_x 1.000e+00, m_y 1.000e+00, m_z 1.000e+00
+exit 0

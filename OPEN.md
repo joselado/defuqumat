@@ -9928,3 +9928,140 @@ fits in 5 GB, and bisect on master where it fails here too. The second kind is t
 read, since the missing guard or message is a string to search for.
 
 **How to know it worked:** the 15 files pass at master on the machine where they failed.
+
+# Part XXXIII -- seen beside the I3 debug of the spinor phonon, 2026-11-27
+
+## 1. The first SCF of a symmetric cell at `nbnd = nocc` can converge to a state 45 mRy above the ground state, and says nothing **[closed 2026-11-27 in P196: the first SCF starts from atomic+random, as pw.x; seen beside I3]**
+
+**What was measured.** Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` with the
+scalar dataset `Bi.pbe-dn-rrkjus_psl.1.0.0.UPF`, `nspin = 1`, `occupations = 'fixed'`,
+4x4x1 (4 k-points in the wedge, `nsym = 24`), `conv_thr = 1e-14`, `memory_mode = 'speed'`,
+**at 12/96 Ry** (the input's 20/160 lowered for a smoke run), through the arms `scalar` and
+`scalar-lda` of `notes/incompat/I3-debug/harness.py`. The logs are in
+`notes/incompat/I3-debug/smoke/` (`lock-12.log`, `smoke-scalarlda-12.log`,
+`zero-scalarlda.log`, `smoke-scalarlda-12-nb22.log`).
+
+| functional | `nbnd` = `nocc` = 15 (the default) | `nbnd` 19 or 22 | difference |
+|---|---|---|---|
+| PBE (the dataset's) | -259.3604365474 Ry, 16 iterations | -259.4077281706 Ry (22), 13 iterations | **47.3 mRy** |
+| PZ (`input_dft = 'PZ'`) | -258.7721803314 Ry, 15 iterations | -258.8171676045 Ry (19 and 22), 12 iterations | **45.0 mRy** |
+
+The run at `nbnd = 15` reports `converged = True` with an estimated accuracy of 7.5e-16 Ry and
+prints no warning. The direct gap at the four k-points of the low state is 0.70 to 2.20 eV
+(PBE) and 0.70 to 2.23 eV (PZ), so the cut is not inside a multiplet. Atom 0 moved by 0.01 bohr along z (`nsym = 6`, the same 4
+k-points), seeded with the high state's density, converges at `nbnd = 15` to -258.8171597186
+Ry, which is the low state, so the high state lives at the symmetric geometry. The Gamma
+phonon loop on the PZ high state did not converge: `|ddv_scf|^2` reached 3.4e11 at pass 38
+and was stopped at pass 48.
+
+No lock was found in three other runs: the same scalar PBE cell at its own 20/160 Ry
+(-296.177402160556 Ry at `nbnd` 15 and 19 alike), and the spin-orbit arms (the
+fully-relativistic dataset, `nbnd` 30 against 40) at 12/96 Ry under PBE (-259.1702537661 Ry
+both) and PZ (-258.5720315918 Ry both).
+
+**What is not known.** Everything beyond these two runs. In particular whether a cell at its
+own cutoff locks, how often, and whether the mechanism below is the cause.
+
+**A reading of the code, not measured.** `Calculation.starting_wavefunctions` (`scf/driver.py`)
+diagonalises the Hamiltonian inside the span of the atomic orbitals and adds random vectors
+only when `nbnd` exceeds their number (`missing = nbnd - atomic.shape[-2]`). The scalar Bi file
+has three orbitals, 5d, 6s and 6p, so 18 for two atoms and no random vector at `nbnd = 15`;
+`nbnd` 19 and 22 add 1 and 4. If the lowest 15 states at some k include a symmetry sector that
+the atomic span does not reach, the Davidson corrections, which keep the sectors of the
+vectors they start from, would never generate it. `pw.x`'s default `starting_wfc =
+'atomic+random'` multiplies each atomic coefficient by `1 + 0.05 rr1 exp(2 pi i rr2)`, which
+breaks this. Part XXIII item 11 is the same lock for the states carried between relaxation
+steps, cured there with that factor (`workflows/relax.py`, `_randomized`); the first SCF was
+not changed.
+
+**What to do.** First measure: the same pair on the committed cells at their own cutoffs
+(the default against `nbnd` above the atomic count), to see how common the lock is. Then
+choose between the `atomic+random` factor on the first SCF's atomic span, which moves every
+iteration count by a little, and a cheaper detector, for instance a warning when a run at
+`nbnd = nocc` has no random vector in its start. The default is unchanged until then.
+
+**How to know it worked:** the 12/96 Ry cell above converges to -259.4077 Ry (PBE) and
+-258.8172 Ry (PZ) at the default `nbnd`, and a fast test pins the first of them.
+
+## 2. On a PBE slab the out-of-plane block of the `Gamma` phonon misses the finite difference, and `ph.x`, by several 1e-3 Ry/bohr^2, in the scalar route as in the spinor one **[open 2026-11-27, measured on one cell, Part XXVIII item 2 made concrete; located the same day as the dense grid's, 1e-3 left at `ecutrho` 320]**
+
+**What was measured.** Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` (ultrasoft,
+PBE, core charge, 20 bohr of cell along z, 20/160 Ry, 4x4x1, fixed occupations), with its
+fully-relativistic file and with the scalar `Bi.pbe-dn-rrkjus_psl.1.0.0.UPF`. The full tables
+are in `notes/incompat/I3.md`, sections of 2026-11-27, and the runs in
+`notes/incompat/I3-debug/`. Force constants in Ry/bohr^2, this code's loop at `tr2` 1e-20
+(converged: it moves by 1e-6 from 1e-18), `ph.x` at `tr2_ph` 1e-18:
+
+| | D(0z,0z) here | D(0z,0z) `ph.x` | energy curvature, h = 0.01 and 0.005 | D(0z,1z) here | D(0z,1z) `ph.x` |
+|---|---|---|---|---|---|
+| spin-orbit | 0.039731 | 0.033493 | 0.044537, 0.044594 | -0.036510 | -0.037474 |
+| scalar | 0.098593 | 0.091203 | 0.094131, 0.096669 | -0.083282 | -0.084857 |
+
+`pw.x` gives this code's displaced energies to 1e-8 Ry and its forces to 0.2 per cent, so the
+finite difference is not this code's alone. In plane the spin-orbit DFPT meets the force
+difference to 1e-4 Ry/bohr^2. In frequencies this code sits above `ph.x` by 2.4 (spin-orbit) and
+1.7 (scalar) cm^-1 in B_1g and by 0.65 and 0.73 cm^-1 in E_2g.
+
+**What is not known.** Which of the three is right in the out-of-plane block, and why two
+DFPT codes and a finite difference that agree on the energy disagree there. The scalar energy
+curvature itself moves by 2.7 per cent between the two steps. The gap is on-site in the
+spin-orbit arm and equal in the acoustic and optical channels, which is the shape of an
+atom-against-grid term; in the scalar arm the inter-atomic constant is off too.
+
+**The grid, measured the same day** (Triton job 21900597, `notes/incompat/I3-debug/triton2.sbatch`,
+outputs in `notes/incompat/I3-debug/triton-21900597/`). This code only, `tr2` 1e-18, force FD and
+energy curvature at h = 0.01 and 0.005:
+
+| | DFPT D(0z,0z) | FD D(0z,0z), forces and energy | DFPT D(0z,1z) | FD D(0z,1z) | S_z DFPT |
+|---|---|---|---|---|---|
+| spin-orbit, 160, z = 0 | 0.039732 | 0.04447, 0.04394; 0.04454, 0.04459 | -0.036520 | -0.03633, -0.03410 | 3.2e-3 |
+| spin-orbit, 160, z = 1/2 | 0.047570 | 0.04602, 0.04708; 0.04665, 0.04646 | -0.045897 | -0.04106, -0.04099 | 1.7e-3 |
+| spin-orbit, 320, z = 0 | 0.040096 | 0.03929, 0.03941; 0.03941, 0.03921 | -0.040924 | -0.04089, -0.04088 | -8.3e-4 |
+| scalar, 160, z = 0 | 0.098592 | 0.09332, 0.09364; 0.09413, 0.09667 | -0.083279 | -0.08706, -0.08611 | 1.5e-2 |
+| scalar, 160, z = 1/2 | 0.082758 | 0.09596, 0.09893; 0.09695, 0.09812 | -0.090515 | -0.09025, -0.09049 | -7.8e-3 |
+| scalar, 320, z = 0 | 0.090493 | 0.08978, 0.08982; 0.08970, 0.08930 | -0.091116 | -0.09120, -0.09117 | -6.2e-4 |
+
+- **Moving the sheet by half a dense plane moves the gap.** At z = 1/2 (halfway between two of
+  the 81 dense planes) the spin-orbit gap goes from the on-site constant to the inter-atomic one
+  (4.9e-3), and the scalar on-site gap changes sign and grows to 1.4e-2. The physics does not
+  change under a rigid translation; the grid term does. The centre moves by 1.7e-5 Ry, and the
+  spin-orbit modes by 7.4 (B_1g, 69.43 to 76.87) and -3.9 cm^-1 (E_2g, 118.18 to 114.25).
+- **A finer dense grid shrinks it.** At `ecutrho` 320 the on-site gap is 7e-4 to 1.2e-3 in both
+  arms, D(0z,1z) agrees to 1e-4, and the translation sums fall by 4 to 27 times.
+- **It is not the spinor's.** The scalar file run as a spinor gives the scalar matrix to every
+  printed digit, and the spin-orbit phonon is admitted since (`notes/incompat/I3.md`).
+
+So at the committed `ecutrho` 160, far below the 455 Ry the dataset's header suggests, the
+out-of-plane block of this slab is set by the dense grid to several cm^-1, in this code and, by
+the same reading, in `ph.x`. The spin-orbit shift moves with it too (B_1g -37.80 at z = 0 and
+-27.79 at z = 1/2, E_2g -2.78 and -4.83 cm^-1), so its agreement with `ph.x` (0.09 and 0.71
+cm^-1) is like for like on one grid and not a converged number. The guide's Limits note says to
+use a finer dense grid for a slab.
+
+**What is still open.** Why DFPT and the finite difference, both derivatives of one discrete
+energy, differ by the grid term at all, and the 1e-3 left at 320 Ry; not chased, by the
+coordinator's choice of 2026-11-27.
+
+**What to do.** One cell at a dense grid where the out-of-plane modes stop moving with the sheet's
+position (320 and 480 Ry, z = 0 and 1/2), to see whether the DFPT and finite-difference gap goes
+to zero with the grid or to a floor; then the term, if a floor.
+
+**How to know it worked:** the out-of-plane D(0z,0z) of this code meets the energy curvature
+to the in-plane block's 1e-4 at a converged dense grid, or the term that separates them is named
+and measured.
+
+## 3. A magnetic spin-orbit ground state differs from `pw.x` by 1e-4 to 1e-2 eV in its eigenvalues, on two cells, with each code's own wedge and closed grid agreeing **[open 2026-11-27, seen beside I17 (P190) and the spinor Wannier work (P197), not investigated]**
+
+**What was measured.** Two cells, each run in both codes with the same input:
+- hcp Co, `Co.rel-pbe-nd-rrkjus` (ultrasoft, fully relativistic), 25/200 Ry, 3x3x2, moment along c, `mv` 0.02 Ry, `conv_thr` 1e-10: the occupied eigenvalues differ by a median of 2e-3 to 3e-3 eV and at most 1.4e-2 eV, and the total energies by 8.6e-6 Ry. `pw.x`'s own wedge and closed grid agree to 1e-8 Ry and this code's to 3.3e-8 Ry, so it is not the symmetry (`notes/incompat/I17-mag.md`, `I17-mag-ver.md`).
+- fcc Ni, a fully relativistic norm-conserving dataset at 45 Ry, 4x4x4, `conv_thr` 1e-12: the eigenvalues differ by 4.4e-4 eV, while this code's fixed-density route reproduces its own SCF to 1.1e-5 eV and `pw.x`'s scf and nscf agree to 1e-4 eV, so the gap is between the two SCF ground states (`notes/incompat/wannier-spinor.md`).
+
+The projections, the Wannier matrices and the symmetrisation agree with QE on the same states, so neither item is affected; what differs is the self-consistent magnetic spin-orbit state itself. The nonmagnetic spin-orbit cells (Pt, Se, bismuthene) agree with `pw.x` to 1e-8 Ry or better, so the suspect is the magnetized spinor's SCF: the noncollinear GGA (`lsign`, the `ux` axis), the treatment of `|m|` near zero, or the mixing of the magnetization.
+
+**What would locate it.** The same pair in both codes under `nosym` (about 15 min, tells whether `pw.x`'s symmetrisation of `m` takes part); then the LDA in place of PBE (tells whether it is the noncollinear GGA); then `soc_scale = 0` with the moment kept (tells whether it is the coupling or the magnetism).
+
+## 4. One unconverged mixing iteration from a converged spinor DFT+U state reports a total 3.1e-3 Ry off **[open 2026-11-27, seen beside the residual solver with a spinor U (P199), not explained]**
+
+**What was measured.** On `nii-chain-spiral.in` with U = 4 eV on Ni-3d, converged by the mixing loop to `conv_thr` 1e-9, one more loop iteration started from that state reports a total energy 3.1e-3 Ry away from the converged one; on the canted iron pair with U the same is 7e-5 Ry. The residual of that iteration is 2.5e-8 (spiral) and 9.4e-9 (pair), so the state does not move; what moves is the reported total of an iteration whose input and output are not equal. A Harris-Foulkes-type total would differ from the converged one at second order in the residual, so 3.1e-3 Ry at a residual of 2.5e-8 is far too large for that and points at a term of the reported total that is evaluated on the input `ns` and not the output, or the reverse (`notes/incompat/residual-spinor-u.md`).
+
+**What would locate it.** The same check without U on the spiral (if the 3.1e-3 goes, it is the Hubbard energy's bookkeeping), and the Hubbard energy of the input and of the output `ns` printed beside each other.

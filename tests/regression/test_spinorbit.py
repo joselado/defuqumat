@@ -322,7 +322,11 @@ def test_spin_orbit_without_noncolin_is_refused(qe_testsuite, tmp_path):
 
 
 def test_a_relativistic_dataset_without_lspinorb_is_refused(qe_testsuite, pseudo_dir, tmp_path):
-    """QE would j-average the projectors (``average_pp``); this refuses instead."""
+    """Ultrasoft platinum without ``lspinorb``: refused, as ``average_pp.f90:33`` does.
+
+    A norm-conserving relativistic dataset is ``j``-averaged instead (I123,
+    ``tests/regression/test_average_pp.py``).
+    """
     from defuqumat.scf.driver import Calculation
 
     text = (qe_testsuite / "pw_spinorbit" / "spinorbit.in").read_text()

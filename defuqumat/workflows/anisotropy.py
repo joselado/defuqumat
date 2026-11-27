@@ -840,7 +840,10 @@ def _project_band_energy(calculation, system, eigenvalues, wg, wavefunctions, ef
     from defuqumat.projwfc.channels import projection_channels
     from defuqumat.pseudo.atomic import atomic_wavefunctions
 
-    channels = projection_channels(calculation.pseudos, system.structure)
+    channels = projection_channels(
+        calculation.pseudos, system.structure,
+        lspinorb=bool(getattr(system, "lspinorb", False)),
+    )
     if not channels:
         raise ValueError(
             "none of the pseudopotentials carries an atomic orbital to project "

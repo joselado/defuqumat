@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+[nc-norm-atomic] E = -1.870753944111, force
+[[-0.01998719 -0.01008373 -0.01108913]
+ [ 0.01998719  0.01008373  0.01108913]]
+[nc-norm-atomic] atom 1 axis 0 h=0.01: -dE/dx = 1.998701592e-02, force = 1.998718862e-02, diff = -1.727e-07
+[nc-norm-atomic] atom 1 axis 0 h=0.005: -dE/dx = 1.998714757e-02, force = 1.998718862e-02, diff = -4.105e-08
+[nc-norm-atomic] atom 1 axis 2 h=0.01: -dE/dx = 1.108879851e-02, force = 1.108913383e-02, diff = -3.353e-07
+[nc-norm-atomic] atom 1 axis 2 h=0.005: -dE/dx = 1.108903477e-02, force = 1.108913383e-02, diff = -9.906e-08

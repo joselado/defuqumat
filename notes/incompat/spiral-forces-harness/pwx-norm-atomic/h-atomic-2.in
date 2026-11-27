@@ -1,0 +1,25 @@
+ &control
+    calculation = 'scf', prefix = 'hatomic2', outdir = './tmp',
+    pseudo_dir = '/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/tests/data/pseudo'
+ /
+ &system
+    ibrav = 6, celldm(1) = 9.0, celldm(3) = 1.15555555555556,
+    nat = 4, ntyp = 1, ecutwfc = 25.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
+    nspin = 2, starting_magnetization(1) = 0.6, nosym = .true.
+ /
+ &electrons
+    mixing_beta = 0.3
+    conv_thr = 1e-12
+ /
+ATOMIC_SPECIES
+ H  1.008  H.pz-vbc.UPF
+ATOMIC_POSITIONS bohr
+ H 0.0 0.0 0.7000000000
+ H 3.0 1.0 2.9000000000
+ H 0.0 0.0 5.9000000000
+ H 3.0 1.0 8.1000000000
+ K_POINTS {automatic}
+ 1 1 2 0 0 0
+HUBBARD {atomic}
+U H-1s 4.0

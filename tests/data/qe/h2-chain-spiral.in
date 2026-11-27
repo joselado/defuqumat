@@ -1,0 +1,33 @@
+! Two hydrogen atoms per cell as a spin spiral along the chain: the geometry of
+! o2-chain-spiral-us.in with a norm-conserving dataset that has no projectors,
+! the cheap cell for the Hubbard term of the spiral force and stress alone (add
+! a HUBBARD card with U H-1s). Checked against h2-chain-4cell.in at one density
+! and one ns (notes/incompat/spiral-forces.md). The two atoms are 3.9 bohr apart
+! and each keeps its moment: the transverse magnetization density peaks at 0.16
+! with U = 4 eV.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 6, celldm(1) = 9.0, celldm(3) = 0.57777777777778,
+    nat = 2, ntyp = 1,
+    ecutwfc = 25.0, ecutrho = 100.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
+    noncolin = .true.
+    nosym = .true.
+    starting_magnetization(1) = 0.6
+    angle1(1) = 90.0
+    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25
+    nbnd = 8
+ /
+ &electrons
+    mixing_beta = 0.3
+    conv_thr = 1e-10
+ /
+ATOMIC_SPECIES
+ H  1.008  H.pz-vbc.UPF
+ATOMIC_POSITIONS bohr
+ H 0.0000000000 0.0000000000 0.7000000000
+ H 3.0000000000 1.0000000000 2.9000000000
+K_POINTS {automatic}
+ 1 1 4 0 0 0

@@ -1,0 +1,6 @@
+h-atomic-1.out !    total energy              =      -1.88185274 Ry      Hubbard energy            =      -0.01319464 Ry
+h-atomic-2.out !    total energy              =      -3.76370544 Ry      Hubbard energy            =      -0.02638948 Ry
+h-norm-atomic-1.out !    total energy              =      -1.86712809 Ry      Hubbard energy            =       0.00515003 Ry
+h-norm-atomic-2.out !    total energy              =      -3.73346094 Ry      Hubbard energy            =       0.00541682 Ry
+h-ortho-atomic-1.out !    total energy              =      -1.86751488 Ry      Hubbard energy            =       0.00600822 Ry
+h-ortho-atomic-2.out !    total energy              =      -3.73502973 Ry      Hubbard energy            =       0.01201661 Ry

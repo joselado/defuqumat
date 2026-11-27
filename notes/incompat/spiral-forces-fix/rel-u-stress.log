@@ -1,0 +1,30 @@
+[py1] waiting for the python lock (held by: 3677506 05:20:51 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6 notes/incompat/spiral-forces-harness/identity.py paw atomic+J force,stress)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/__init__.py
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/notes/incompat/spiral-forces-verify/videntity.py:70: RuntimeWarning: this spin spiral's k-grid is (1, 1, 3) and is odd along z, where spiral_q = (0.0, 0.0, 0.3333333333333333) is nonzero. E(q + G) = E(q) is an exact identity and it needs a k-set invariant under a shift by G/2, which a Monkhorst-Pack grid has only when that dimension is even: measured on a hydrogen chain, the identity holds to 2e-9 Ry on 1x1x4 and fails by 2e-3 Ry on 1x1x3. A single q is still well defined; an E(q) scan on this grid is not comparable across the zone boundary, and a Heisenberg fit to it can be entirely the sampling
+  system = build_system(parse_pw_input(text))
+[us-rel-tri-atomic] spiral_q (0.0, 0.0, 0.3333333333333333), q_cart (2pi/alat) [-0.04435282  0.0378007   0.39917542]
+[us-rel-tri-atomic] SCF state read from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/fix-out/us-rel-tri-atomic.npz
+[us-rel-tri-atomic] max |m_transverse| = 4.427e-01, max |m_z| = 3.564e-13
+[us-rel-tri-atomic] spiral resolved: noncollinear_gga 'grad_m', lspinorb True, soc_scale 0.0, paw False, hubbard ('atomic', 'lda_plus_u_kind', 0), sign axis (lsign) None
+[us-rel-tri-atomic] spiral top-band occupation 4.189e-36, t=16s
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/notes/incompat/spiral-forces-verify/videntity.py:206: UserWarning: this gradient-corrected noncollinear run takes the sign of the magnetization along a fixed axis (np.float64(1.0), np.float64(0.0), np.float64(0.0)) (every starting moment is parallel, pw.x's lsign), and the density it is handed turns through perpendicular to that axis at 217 grid points where the moment is over 0.1 of its largest: the resolved spin density jumps there, so the gradient correction is not the one this texture has. Start the moments along the texture (angle1/angle2 per species, or a STARTING_MOMENTS card) and the run takes |m| instead
+  scalc, _, eig_s, psi_s = fixed_density_states(ssys, spse, lab, conv_thr=SOLVE,
+[us-rel-tri-atomic] supercell resolved: noncollinear_gga 'grad_m', lspinorb True, soc_scale 0.0, paw False, hubbard ('atomic', 'lda_plus_u_kind', 0), sign axis (lsign) (1.0, 0.0, 6.123233995736766e-17)
+[us-rel-tri-atomic] supercell top-band occupation 5.970e-37, t=56s
+[us-rel-tri-atomic] lowest 24 levels: max|supercell - folded spiral| = 1.621e-14 Ry
+[us-rel-tri-atomic] becsum: measured - turned(sense -1) = 1.922e-08
+[us-rel-tri-atomic]   per channel [1.92e-08 1.38e-08 1.09e-08 1.55e-08]; largest at (channel, atom, i, j) = (np.int64(0), np.int64(1), np.int64(1), np.int64(12)), of 8.867e+00 in that channel
+[us-rel-tri-atomic] becsum: measured - turned(sense +1) = 7.356e+00
+[us-rel-tri-atomic] ns: measured - turned(sense -1) = 1.018e-10
+[us-rel-tri-atomic] ns: measured - turned(sense +1) = 6.564e-01
+[us-rel-tri-atomic] spiral stress
+[[-1.25114601e-02  5.90263582e-06  5.63656144e-05]
+ [ 5.90263582e-06 -1.24060364e-02 -2.34550410e-05]
+ [ 5.63656144e-05 -2.34550410e-05 -1.32835813e-02]]
+[us-rel-tri-atomic] supercell stress
+[[-1.25114604e-02  5.90263392e-06  5.63655894e-05]
+ [ 5.90263392e-06 -1.24060367e-02 -2.34550483e-05]
+ [ 5.63655894e-05 -2.34550483e-05 -1.32835817e-02]]
+[us-rel-tri-atomic] stress: max|supercell - spiral| = 3.595e-10 on max|spiral| = 1.328e-02
+t=148s
+[us-rel-tri-atomic] done t=150s

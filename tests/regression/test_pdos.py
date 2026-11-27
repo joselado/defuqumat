@@ -64,6 +64,11 @@ CASES = {
     "pw_lsda-lsda": "pw_lsda/lsda.in",
     "pw_metal-metal-tetrahedra": "pw_metal/metal-tetrahedra.in",
     "al-tetrahedra": "al-tetrahedra",
+    # A fully-relativistic dataset without lspinorb (I123): both codes project
+    # on the j-averaged orbitals (average_pp). Measured 2026-11-26: columns
+    # identical, projections inside the listing's 1e-3, Loewdin charges to the
+    # printed 1e-4, pdos_tot 0.19 % and the per-shell files 0.34 % of a peak.
+    "ni-rel-lsda": "ni-rel-lsda",
 }
 
 #: The ten-site cell of P28b is deliberately **not** in this list, and the

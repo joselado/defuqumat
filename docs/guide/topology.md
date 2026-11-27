@@ -532,8 +532,10 @@ $\nu_0$, which here is zero because the layers do not talk to each other.
     The quantum metric gives an error on a metal, because there the
     localization tensor is infinite. The test is on the occupations, so an
     insulator computed with a smearing works. It also gives an error for a
-    spin spiral. A wedge of a magnetic crystal gives an error, and then you
-    pass the whole grid as `kpoints`. If you do not give `nbnd`, the code takes
+    spin spiral. On the wedge of a magnetic crystal the localization tensor is
+    averaged over the magnetic group, and it is the same as on the whole grid.
+    We checked this on AlAs in a magnetic field, to $5 \times 10^{-10}$. If you
+    do not give `nbnd`, the code takes
     three times the number of occupied bands. On a mesh that contains $\Gamma$
     and X the highest band kept is part of a degenerate set at some k-point for
     every `nbnd`, and the code warns about it. The size of this effect is what

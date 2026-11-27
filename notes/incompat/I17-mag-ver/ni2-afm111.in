@@ -1,0 +1,37 @@
+! Verifier's antiferromagnet (I17 magnetic, open question 4): fcc nickel with the
+! type-II order (NiO's, without the oxygen), one species, the moments given per
+! atom by STARTING_MOMENTS along +(1,1,1) and -(1,1,1). The rhombohedral cell
+! doubles fcc along (1,1,1), and the origin is the midpoint of the pair, so the
+! operations that exchange the two atoms are point operations (I, S6, the C2'
+! normal to (1,1,1)) and do not need the fractional translation the supercell
+! rule switches off. The magnetic group should be -3'm' (12): E, 2C3, 3C2'
+! unitary; I, 2S6, 3 sigma_d with time reversal, and I and the two S6 exchange
+! the atoms. The lattice is expanded (a = 7.2 bohr against 6.65) so the moments
+! survive. Cutoff and grid are small: the check is the wedge against its closed
+! grid, an identity between two runs of one input.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 0, celldm(1) = 7.2, nat = 2, ntyp = 1, ecutwfc = 40.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3
+ /
+ &electrons
+    conv_thr = 1.0d-10, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+CELL_PARAMETERS alat
+ 1.0 0.5 0.5
+ 0.5 1.0 0.5
+ 0.5 0.5 1.0
+ATOMIC_POSITIONS crystal
+ Ni  0.25  0.25  0.25
+ Ni -0.25 -0.25 -0.25
+K_POINTS (automatic)
+ 3 3 3 0 0 0
+STARTING_MOMENTS
+  0.8660254  0.8660254  0.8660254
+ -0.8660254 -0.8660254 -0.8660254

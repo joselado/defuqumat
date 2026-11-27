@@ -309,6 +309,9 @@ def test_a_textured_spinor_is_refused_by_name():
     following the moment to nine digits when the moment is turned -- and then
     disagrees with ``ph.x`` by **5.3 per cent** in the component along the
     moment, on a ground state the two codes agree on to the printed digit.
+    (I105 later showed that Gamma-only number unconverged in k, and ``ph.x`` no
+    reference for this regime; against a Berry-phase finite field the route
+    converges to an offset of about -5e-4 along the moment, the test below.)
 
     The three thresholds ``dmxc_nc`` has that a ``jvp`` of ``v_of_rho`` does not
     were each measured on that cell's converged density and each fires at
@@ -334,6 +337,100 @@ def test_a_textured_spinor_is_refused_by_name():
             calculation, jnp.zeros((1, 1, 1, 1)), jnp.zeros((1, 1, 1)),
             jnp.zeros((4, 1, 1, 1)),
         )
+
+
+#: I105: the textured iodine's ``eps_zz`` along the moment by a Berry-phase finite
+#: field, minus the Sternheimer on the same string of k-points. Measured on D22
+#: (one core, ``conv_thr = 1e-12``, ``CONVERGED``), the field at +-3e-5 Ry a.u.:
+#: **-1.690e-2** at ``nppstr = 3`` and **-4.45e-3** at 6, a ratio of 3.80 where
+#: the discretised Berry phase's ``dk^2`` predicts 4; doubling the field moves
+#: the finite field by 7.3e-5 (N = 3) and 2.5e-5 (N = 6), the ``h^2`` term. The
+#: Sternheimer itself moves 2.8e-4 between the two strings (1.300908, 1.300632).
+#: 6e-3 is the N = 6 residual plus a third; the ratio window says the residual
+#: is the Berry discretisation and not an offset.
+TEXTURED_FIELD_RESIDUAL = 6e-3
+TEXTURED_FIELD_RATIO = (3.0, 5.0)
+
+
+def _iodine_on_a_string(n: int, efield: float | None = None):
+    """``i-atom-soc.in`` on one string of ``n`` k-points along z, with ``lelfield`` if asked."""
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.scf import Calculation
+
+    text = (CASES / "i-atom-soc.in").read_text()
+    head, _ = text.split("K_POINTS")
+    if efield is not None:
+        head = head.replace(
+            "calculation = 'scf'",
+            f"calculation = 'scf', lelfield = .true., gdir = 3, nppstr = {n}, "
+            "nberrycyc = 3")
+        head = head.replace("mixing_beta = 0.3", f"mixing_beta = 0.3, efield = {efield!r}")
+        assert "lelfield" in head and "efield =" in head
+    points = "".join(f" 0.0 0.0 {j / n:.15f} 1\n" for j in range(n))
+    system = build_system(parse_pw_input(head + f"K_POINTS crystal\n{n}\n" + points))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    return system, pseudos, Calculation(system, pseudos)
+
+
+@pytest.mark.slow
+def test_a_textured_spinor_s_epsilon_along_the_moment_is_the_finite_field_s(monkeypatch):
+    """I105: ``1 + 4 pi dP/dE`` from two ``lelfield`` runs against the Sternheimer ``eps_zz``.
+
+    The electric enthalpy holds the macroscopic field fixed and lets every
+    ``G != 0`` component of the potential relax, which is exactly the quantity
+    the Sternheimer route differentiates, so on the same k-set the two differ
+    only by the Berry phase's own finite difference along the string, ``O(dk^2)``.
+    The finite field shares the ground state and nothing else: no ``dvpsi_e``,
+    no exchange-correlation kernel, no linear solve.
+
+    **What it does not cover.** Along the moment the residual at N = 9 and 12
+    (-2.32e-3, -1.54e-3) falls more slowly than ``dk^2`` and fits an offset of
+    about -5e-4 that is not located; across the moment (moment along x) the
+    residual falls as -2.74, -0.79, -0.22 at N = 3, 6, 12, too slowly to be a
+    cheap test (``notes/incompat/I105.md``). The refusal stays. Both refusals are
+    bypassed here, the textured response and ``lelfield`` with spin-orbit
+    coupling, whose overlap ``<u_k|u_k+dk>`` on a norm-conserving dataset does
+    not see ``dvan_so``.
+
+    D22, one core: 479 s at N = 3 and 714 s at N = 6.
+    """
+    import defuqumat.scf.driver as driver
+    from defuqumat.response import efield as efield_module
+
+    monkeypatch.setattr(driver, "require_a_berry_field_regime", lambda calculation: None)
+    monkeypatch.setattr(efield_module, "require_a_measured_spinor_response",
+                        lambda calculation: None)
+    step = 3e-5
+    residual = {}
+    for n in (3, 6):
+        system, pseudos, calculation = _iodine_on_a_string(n)
+        assert calculation.nspin_mag == 4 and system.lspinorb
+        plain = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
+                        mixing_beta=0.3, max_iterations=150)
+        assert plain.converged
+        # The moment has to be along the field, or this is the other geometry.
+        moment = np.asarray(plain.magnetization_vector)
+        assert moment[2] > 0.99 and np.abs(moment[:2]).max() < 1e-8
+        response = dielectric_tensor(
+            calculation, plain.wavefunctions, plain.eigenvalues, plain.density,
+            plain.becsum, born_charges=False, **CONVERGED)
+        assert response.converged
+        dipole = {}
+        for sign in (1, -1):
+            s2, p2, c2 = _iodine_on_a_string(n, sign * step)
+            assert c2.berry_field is not None
+            field = run_scf(s2, p2, calculation=c2, conv_thr=1e-12, mixing_beta=0.3,
+                            max_iterations=200, starting_from=plain)
+            assert field.converged
+            el, _, acc = field.berry_dipoles
+            assert acc == 0.0
+            dipole[sign] = el
+        volume = float(system.cell.volume)
+        finite = 1.0 + 4.0 * np.pi * (dipole[1] - dipole[-1]) / (2.0 * step * volume)
+        residual[n] = finite - float(np.asarray(response.epsilon)[2, 2])
+    assert abs(residual[6]) < TEXTURED_FIELD_RESIDUAL
+    low, high = TEXTURED_FIELD_RATIO
+    assert low < residual[3] / residual[6] < high
 
 
 #: What the vendored ``ph.x`` prints for the fully-relativistic ultrasoft AlAs

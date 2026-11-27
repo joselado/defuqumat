@@ -1,0 +1,20 @@
+f3d5c572541b3334b3887cabce27298cc10dc2f8
+=== mixfix canted 10:28:22
+exit 0 10:28:48
+=== loopone canted 10:28:48
+exit 0 10:28:54
+=== newton canted 10:28:54
+exit 0 10:29:10
+=== tests o0 10:29:10
+exit 0 10:30:04
+=== tests o1 10:30:04
+exit 0 10:30:15
+=== tests o2 10:30:15
+exit 0 10:30:19
+=== tests o3 10:30:19
+exit 0 10:31:49
+=== tests o4 10:31:49
+exit 0 10:35:06
+=== tests o5 10:35:06
+exit 0 10:35:40
+done

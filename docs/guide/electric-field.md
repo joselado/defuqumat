@@ -258,7 +258,8 @@ the formal charge 3, so the bond of AlAs is far from ionic.
     checked it against `pw.x` with the field along $y$. Along $z$, `pw.x` 7.5 evaluates
     this augmentation at $|\mathbf q| = 0$, so its polarization there is about 2 per
     cent too small in our silicon test. With an ultrasoft or PAW dataset, `nspin = 2`, a
-    spinor, a spin spiral and a streamed wavefunction store give an error, and so does
+    spinor (with or without spin-orbit coupling), a spin spiral and a streamed
+    wavefunction store give an error, and so does
     the force with `method='analytic'`. It works for
     `nspin = 2` when the two channels hold the same number of electrons
     (`tot_magnetization = 0`). It gives an error for a collinear magnet, because
@@ -267,9 +268,21 @@ the formal charge 3, so the bond of AlAs is far from ionic.
     coupling, with or without a magnetization, and for a spin spiral. For a
     spiral, each spinor component is moved along the string on its own sphere.
     We checked a spiral against its commensurate supercell, and the supercell
-    against `pw.x`. Spin-orbit coupling gives an error. A streamed wavefunction store
-    (`wfc_store = 'stream'`) works for a norm-conserving dataset, and k-point pools
-    give an error. Only `occupations = 'fixed'` is accepted, so smearing or
+    against `pw.x`. It also works with spin-orbit coupling on a norm-conserving
+    dataset, when the crystal has no magnetization. The coupling then changes only
+    the Hamiltonian, and the overlap between two k-points is the same as without
+    it. We checked this against `pw.x` on trigonal selenium with the field along
+    the $c$ axis. Spin-orbit coupling together with a magnetization gives an
+    error, because we have no number to check it against. With spin-orbit
+    coupling, an automatic k-mesh with `efield_cart` and a streamed wavefunction
+    store also give an error. We checked only explicit strings with `efield` and
+    `gdir`, with all the wavefunctions in memory, which is the default on a CPU.
+    On a GPU, give `wfc_store = 'device'`. A streamed wavefunction store
+    (`wfc_store = 'stream'`) works for a norm-conserving dataset without
+    spin-orbit coupling, and k-point pools
+    give an error. For a spin spiral, the force from a streamed store gives an
+    error, because we did not check the force in chunks of k-points with the field
+    on a spiral. Only `occupations = 'fixed'` is accepted, so smearing or
     `from_input` gives an error, even for an insulator, because a Berry phase
     belongs to a gapped set of bands. With an automatic k-mesh, `pw.x` reads the
     field from `efield_cart` and ignores `efield` and `gdir`. This works when

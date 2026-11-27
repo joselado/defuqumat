@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a8749b6200339305c/defuqumat/__init__.py
+hcpni-z nosym/noinv: nk 18
+SCF 107 s, converged True, iterations 24, E -661.3494586605, m (1.2604667364325595e-06, -4.794445621761349e-08, 0.25484938215401975), eF 1.3854746419729378
+E(nosym) - E(symmetric) = -6.664e-05 Ry
+exit 0 in 110 s

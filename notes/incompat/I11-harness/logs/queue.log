@@ -1,0 +1,42 @@
+19:52:47 si spinor whole: lock busy, attempt 1
+19:55:42 si spinor whole: rc=0
+20:03:05 si spinor-halved whole: rc=1
+20:04:13 si two-guard whole: rc=0
+20:05:58 si one walk: rc=0
+20:06:46 si two walk: rc=0
+20:08:42 si spinor walk: rc=0
+20:10:02 us one: rc=0
+20:18:02 us two: lock busy, attempt 1
+20:22:20 us two: rc=0
+20:30:53 paw one: rc=0
+20:38:35 paw two: rc=0
+20:38:35 queue done
+20:41:48 compare: rc=0
+20:45:28 si spinor-halfrho whole: rc=0
+20:48:07 se fd 0: rc=0
+20:48:07 queue done
+20:56:17 se jvp: lock busy, attempt 1
+21:04:17 se jvp: lock busy, attempt 2
+21:17:07 se jvp: rc=0
+21:22:52 se fd -2: rc=0
+21:30:52 se fd -1: lock busy, attempt 1
+21:40:14 se fd -1,1,2: rc=0
+21:46:48 o2: rc=0
+21:47:35 gs paw: rc=0
+21:55:36 se jvp0: rc=0
+21:58:04 us two walk: rc=0
+21:59:32 paw two walk: rc=0
+21:59:35 compare: rc=0
+21:59:35 queue done
+22:00:57 field paw: rc=0
+22:00:57 queue done
+22:02:56 paw one: rc=0
+22:04:56 paw two: rc=0
+22:05:02 compare: rc=0
+22:05:02 queue done
+22:28:02 o2walk: rc=0
+22:41:58 se jvpwalk: rc=0
+22:41:58 queue done
+22:45:14 pytest notes/incompat/I11-harness/logs/fast-tests-2.log: rc=0
+22:47:01 channels: rc=0
+22:47:01 queue done

@@ -1,0 +1,25 @@
+[py1] waiting for the python lock (held by: 3666144 05:11:22 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80 notes/incompat/lelfield-soc-harness/dq.py fields /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/lsoc/dq-fields4.json 4 0.001,0.0005)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a776f22082cecc9f6/defuqumat/__init__.py
+[paw-atomic+J] spiral SCF converged=True iters=31 E=-80.493172798793 t=33s
+[paw-atomic+J] max |m_transverse| = 4.136e-01, max |m_z| = 1.150e-07
+[paw-atomic+J] ns shape (4, 2, 3, 3) max|ud| 3.957e-01 E_U 1.532776e-01
+[paw-atomic+J] spiral top-band occupation 7.584e-38, t=39s
+[paw-atomic+J] noncollinear_gga: spiral 'kubler', supercell 'kubler'; memory_mode 'memory'; displaced table AugmentationCharge
+[paw-atomic+J] supercell top-band occupation 5.386e-41, t=64s
+[paw-atomic+J] lowest 20 levels: max|supercell - folded spiral| = 3.308e-14 Ry
+[paw-atomic+J] becsum: measured - turned(sense -1) = 6.583e-08 (transverse scale 8.973e-01)
+[paw-atomic+J] becsum: measured - turned(sense +1) = 1.795e+00 (transverse scale 8.973e-01)
+[paw-atomic+J] ns: measured - turned(sense -1) = 5.196e-11
+[paw-atomic+J] ns: measured - turned(sense +1) = 7.913e-01
+[paw-atomic+J] spiral force
+[[ 0.01893872  0.01164441  0.00377713]
+ [-0.01893872 -0.01164441 -0.00377713]]
+[paw-atomic+J] force: max|supercell - spiral| = 1.618e-08 on max|spiral| = 1.894e-02
+t=97s
+[paw-atomic+J] spiral stress
+[[-9.02615887e-04 -6.69405153e-05  1.75579244e-06]
+ [-6.69405153e-05 -6.74942532e-04 -8.10114139e-06]
+ [ 1.75579244e-06 -8.10114139e-06 -9.51630173e-04]]
+[paw-atomic+J] stress: max|supercell - spiral| = 9.932e-10 on max|spiral| = 9.516e-04
+t=180s
+[paw-atomic+J] done t=180s

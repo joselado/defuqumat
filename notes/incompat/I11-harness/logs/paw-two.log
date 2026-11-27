@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 3464976 20:30:53 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 -m pytest -m not slow -q -rs -p no:warnings tests/unit/test_spinor_refusals.py tests/unit/test_stress_machinery.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-89.081044577630 in 6.1 s
+paw-two-whole: strain response walked=False converged=True iterations=12 in 94.6 s
+paw-two-whole: elastic walked=False in 40.7 s; C11 = 203.37678872453 GPa

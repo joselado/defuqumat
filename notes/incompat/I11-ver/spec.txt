@@ -1,0 +1,21 @@
+none|defuqumat/response/strain.py||
+M0-gga|defuqumat/response/strain.py|if calculation.nspin == 2 and calculation.functional.is_gradient:|if False:
+M1-ncmag|defuqumat/response/strain.py|        if calculation.nspin_mag != 1:|        if False:
+M2-usspinor|defuqumat/response/strain.py|        if calculation.is_ultrasoft:|        if False:
+M3-metal-strain|defuqumat/response/strain.py|    if calculation.nspin == 2 or calculation.noncolin:|    if False:
+M4-metal-elastic|defuqumat/response/elastic.py|    if (calculation.nspin == 2 or calculation.noncolin) and (|    if False and (
+M5-magnet|defuqumat/response/elastic.py|    if calculation.nspin == 2 and moment is not None and float(moment) != 0.0:|    if False:
+M6-afm-density|defuqumat/response/elastic.py|    if calculation.nspin == 2 and density is not None:|    if False:
+M7-tol-1e-3|defuqumat/response/elastic.py|MAGNETIZATION_TOLERANCE = 1e-8|MAGNETIZATION_TOLERANCE = 1e-3
+M8-tol-0|defuqumat/response/elastic.py|MAGNETIZATION_TOLERANCE = 1e-8|MAGNETIZATION_TOLERANCE = 0.0
+M9-spinpol-off|defuqumat/response/strain.py|spin_polarized=True, noncollinear=True)|spin_polarized=False, noncollinear=True)
+M10-noncol-off|defuqumat/response/strain.py|spin_polarized=True, noncollinear=True)|spin_polarized=True, noncollinear=False)
+M11-metals-off|defuqumat/response/strain.py|require_a_sternheimer_regime(calculation, metals=True,|require_a_sternheimer_regime(calculation, metals=False,
+M12-spinors-off|defuqumat/response/elastic.py|            spinors=bool(calculation.noncolin),|            spinors=False,
+M13-multipliers-off|defuqumat/response/elastic.py|            multipliers=lambdas,|            multipliers=None,
+M14-occblock-whole|defuqumat/response/strain.py|)[1], solver.projector_mask)|)[1], jnp.ones_like(solver.projector_mask))
+M15-occblock-walk|defuqumat/response/chunked_strain.py|arrays["projector_mask"])|jnp.ones_like(arrays["projector_mask"]))
+M16-occblock-fn|defuqumat/response/strain.py|    return jnp.where(pair, overlap, jnp.zeros_like(overlap))|    return overlap
+M17-spinor-density|defuqumat/response/strain.py|    if moved.noncolin:|    if False:
+M18-metal-call|defuqumat/response/strain.py|        _require_a_measured_metal_regime(calculation)|        pass
+M19-es-guard|defuqumat/response/electrostriction.py|    require_a_sternheimer_regime(calculation)|    require_a_sternheimer_regime(calculation, spin_polarized=True, noncollinear=True)

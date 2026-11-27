@@ -337,6 +337,24 @@ def test_a_local_field_card_is_refused():
         make_residual(calculation, 8, 1e-10)
 
 
+@pytest.mark.parametrize("scheme", ["atomic fsm", "atomic fsm direction"])
+def test_a_per_atom_feedback_field_under_spin_orbit_coupling_is_refused(scheme):
+    """Newton's per-atom field rows are not measured under ``lspinorb``.
+
+    ``notes/incompat/atomic-fsm-soc.md`` admits ``'atomic fsm direction'`` under
+    spin-orbit coupling in the mixing loop (``'atomic fsm'`` stays refused at
+    input). The residual's field rows were
+    measured on the canted iron pair without the coupling (I73), so the pair
+    with the residual solver stays refused by name.
+    """
+    field = SimpleNamespace(constraint=scheme, fsm_update="elk", penalty=0.02,
+                            reducebf=1.0, atomic=np.zeros((2, 3)))
+    calculation = SimpleNamespace(system=SimpleNamespace(lspinorb=True),
+                                  magnetic_field=field, noncolin=True)
+    with pytest.raises(NotImplementedError, match="lspinorb = .true. is not yet checked"):
+        make_residual(calculation, 8, 1e-10)
+
+
 _QE = Path(__file__).resolve().parents[1] / "data" / "qe"
 
 #: A Hubbard U on the iron 3d shell, as in the verifier's probes.
@@ -427,16 +445,26 @@ def test_the_unmeasured_terms_pass_without_a_feedback_field(pseudo_dir):
     assert make_residual(_from_text(pseudo_dir, tetra), 16, 1e-10).field_shape is None
 
 
-def test_a_noncollinear_hubbard_u_is_refused_with_or_without_a_field(pseudo_dir):
-    """A spinor ``ns`` is complex and ``ScfResidual.pack`` keeps its real part only.
-
-    So ``F`` is not the mixing loop's map for any noncollinear Hubbard run,
-    with or without a field (the spiral one was refused already, I72).
+def test_a_noncollinear_hubbard_u_runs_without_a_field_and_is_refused_with_one(pseudo_dir):
+    """A spinor ``ns`` is complex and is now in the state as real and imaginary
+    pairs (``notes/incompat/residual-spinor-u.md``), so the pair builds a
+    residual without a field. With a noncollinear penalty, which runs without a
+    U (I73), the pair is not measured and is refused by name: the old packing
+    guard was what refused it before.
     """
     calculation = _from_text(pseudo_dir, _canted() + _IRON_U)
     assert calculation.magnetic_field is None
     assert np.iscomplexobj(np.asarray(calculation.starting_ns()))
-    with pytest.raises(NotImplementedError, match="noncollinear run with a Hubbard U"):
+    residual = make_residual(calculation, 16, 1e-10)
+    assert residual.ns_complex and residual.field_shape is None
+    penalty = _canted().replace(
+        "    nosym = .true.\n",
+        "    nosym = .true.\n    constrained_magnetization = 'atomic'\n"
+        "    lambda = 0.5\n") + _IRON_U
+    calculation = _from_text(pseudo_dir, penalty)
+    assert calculation.magnetic_field is not None
+    with pytest.raises(NotImplementedError,
+                       match="Hubbard U under a magnetic field or a constraint"):
         make_residual(calculation, 16, 1e-10)
 
 

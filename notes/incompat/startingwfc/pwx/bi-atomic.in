@@ -1,0 +1,21 @@
+ &control
+    calculation = 'scf', pseudo_dir = '/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/tests/data/pseudo', outdir = '/tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/pwx-lock/out-atomic'
+ /
+ &system
+    ibrav = 4, celldm(1) = 10.109950, celldm(3) = 1.978248,
+    nat = 2, ntyp = 1,
+    ecutwfc = 12.0, ecutrho = 96.0,
+    
+    
+ /
+ &electrons
+    conv_thr = 1.0d-14, electron_maxstep = 300, startingwfc = 'atomic'
+    mixing_beta = 0.7
+ /
+ATOMIC_SPECIES
+ Bi 208.98 Bi.pbe-dn-rrkjus_psl.1.0.0.UPF
+ATOMIC_POSITIONS (crystal)
+ Bi 0.333333333333 0.666666666667 0.0
+ Bi 0.666666666667 0.333333333333 0.0
+K_POINTS AUTOMATIC
+ 4 4 1 0 0 0

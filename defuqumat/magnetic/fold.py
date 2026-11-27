@@ -267,6 +267,10 @@ def run_magnetic_scf(system, pseudos, scf0=None, *, flux=(1, 1), kmesh=(2, 2), n
     from defuqumat.scf.mixing import get_mixer
     from defuqumat.scf.potential import rho_ddot_vector, scf_accuracy
 
+    from defuqumat.pseudo.average import datasets_for_run
+    # The datasets the Calculation below runs on (``average_pp``), since the
+    # box projectors are built from the same ones.
+    pseudos = datasets_for_run(system, pseudos)
     refuse_regime(system, pseudos, "The route P SCF")
     p, q = (int(x) for x in flux)
     mcell = magnetic_cell(system.cell, p, q)

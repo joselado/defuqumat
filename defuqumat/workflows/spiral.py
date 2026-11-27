@@ -720,6 +720,7 @@ def relax_spiral_q(
     mixing_ndim: int | None = None,
     scf_solver: str | None = None,
     scf_solver_options: dict | None = None,
+    startingwfc: str | None = None,
     **scf_options,
 ) -> SpiralRelaxResult:
     """Move ``q`` downhill until ``dE/dq`` vanishes: the ground-state spiral.
@@ -800,6 +801,7 @@ def relax_spiral_q(
         diago_full_acc=diago_full_acc, mixing_fixed_ns=mixing_fixed_ns,
         mixing_ndim=mixing_ndim,
         scf_solver=scf_solver, scf_solver_options=scf_solver_options,
+        startingwfc=startingwfc,
     )
     free = np.asarray(free, dtype=float).reshape(1, 3)
     starting_threshold = threshold = conv_thr

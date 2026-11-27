@@ -1,0 +1,14 @@
+[py1] waiting for the python lock (held by: 3610934 02:38:20 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a0db0e3b5057dbbc2 -m pytest --collect-only -q -p no:cacheprovider tests/regression/test_spinor_projection_symmetry.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/__init__.py
+  scf: converged=True accuracy=5.039e-08 iterations=7 in 5.6 s
+magnet o2 conv_thr=1e-06: ratio 3.001e-01 -> density branch REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True accuracy=3.276e-13 iterations=10 in 3.8 s
+magnet o2 conv_thr=1e-12: ratio 3.001e-01 -> density branch REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True accuracy=8.646e-08 iterations=5 in 3.7 s
+magnet h3 conv_thr=1e-06: ratio 3.876e-01 -> density branch REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True accuracy=3.759e-13 iterations=9 in 0.9 s
+magnet h3 conv_thr=1e-12: ratio 3.881e-01 -> density branch REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True accuracy=4.010e-07 iterations=4 in 3.8 s
+magnet afm conv_thr=1e-06: ratio 9.616e-01 -> density branch REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)
+  scf: converged=True accuracy=6.430e-13 iterations=8 in 1.8 s
+magnet afm conv_thr=1e-12: ratio 9.628e-01 -> density branch REFUSES (the elastic constants of a magnet are not measured, and this nspin = 2...)

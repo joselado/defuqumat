@@ -1,0 +1,11 @@
+--- a/defuqumat/scf/driver.py
++++ b/defuqumat/scf/driver.py
+@@ -4384,7 +4384,7 @@
+                                   dtype=cell.bg.dtype) @ cell.bg)
+             strained.cross_augmentation = build_augmentation(
+                 self.pseudos, structure, cell, self.spiral_dense, shift=shift,
+-                scanned=self.memory_mode == "memory" and not _moving,
++                scanned=self.memory_mode == "memory",
+                 shift_extent=None if _moving else float(np.linalg.norm(
+                     np.asarray(self.spiral_qcart, dtype=float))),
+             )

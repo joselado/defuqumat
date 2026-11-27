@@ -64,7 +64,13 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   `dE/dq` carries `E_U` through them, audit 2026-11-20b #1), on an ultrasoft or PAW one too
   since P184: `wfcU = O^{-1/2} S phi` with `S` on each component's own sphere, which is
   exact because `S` is diagonal in spin on a spiral (checked at setup), and the chunked
-  `dE/dq` builds that `S` from the chunk's own `vkb` at the traced `q`. Also refused for a spiral: the structure factors (the transverse
+  `dE/dq` builds that `S` from the chunk's own `vkb` at the traced `q`. The force and the
+  stress of an ultrasoft, PAW or DFT+U spiral run since P193, against the supercell at one
+  density; **the stress keeps `q` fixed in lattice units** (a commensurate spiral is a
+  magnetic supercell, which keeps its period under strain), so the strained displaced
+  table is rebuilt at the strained `G` and `q`. Refused there: `norm-atomic` on an
+  augmented spiral, a fully relativistic PAW spiral. The k-chunked walk and pools run them
+  since P195 (`at_rows` takes the state rows and the doubled basis rows). Also refused for a spiral: the structure factors (the transverse
   moment is on the satellites `H -/+ q`, audit 2026-11-20c #8), and every atomic projection,
   with and without symmetry, so the PDOS (`projwfc/projections.py`: the orbitals have `2 nk`
   rows and the states `nk`; the cure is the commensurate supercell, audit 2026-11-20c #18).
@@ -130,14 +136,22 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   Born charges, phonons at `Gamma`, and the strain response on top. **The perturbations are
   gradients of code that already exists** rather than expressions derived a second time —
   `dv_of_drho` is one `jvp` of `v_of_rho`, `dvqpsi_us` one `jvp` through `at_positions`,
-  `int3` one `jvp` of `newd`, `PAW_dpotential` one `jvp` of `onecenter`. Still refused:
-  noncollinear magnetism, DFT+U, spin spirals, a potential-only meta-GGA, **a ground
+  `int3` one `jvp` of `newd`, `PAW_dpotential` one `jvp` of `onecenter`. A spinor
+  without a magnetization runs the dielectric response, the Born charges, the strain
+  response and, since P192 (I3), the `Gamma` dynamical matrix on the whole-k route. Still
+  refused: noncollinear magnetism (a magnetized spinor), DFT+U, spin spirals, a potential-only meta-GGA, **a ground
   state converged under a magnetic field or a constrained moment** (the stack rebuilds
   its potential from the *input* field, which `reducebf` and the fixed-spin-moment
   scheme both make wrong), and — for
   `nspin = 2` — a **GGA** kernel (P70 covered the LDA; `dgcxc_spin` has its own thresholds
   and gates in a different routine) and the *assemblies* above the solve, which is the
-  dynamical matrix, the strain response and the two third derivatives.
+  dynamical matrix and the two third derivatives. The strain response runs at `nspin = 2`
+  for an LDA insulator, a fixed `tot_magnetization` magnet included, and on a nonmagnetic
+  spinor since P191 (I10, I11); the elastic constants run there too except for a magnet
+  (`tot_magnetization` not zero) and an antiferromagnet, and a smeared metal is refused for
+  both. The antiferromagnet guard's tolerance is `max(1e-8, sqrt(conv_thr))` of the state's
+  own stop (`SCFResult.conv_thr`), since a started moment leaves a residue of order
+  `sqrt(conv_thr)`.
 - **Third derivatives** (P26, P35, P36, P43): the Raman tensor, electrostriction, the
   elastic and elasto-optic constants, from one `jvp` of the second-order energy at frozen
   first-order wavefunctions — the 2n+1 theorem, which is P15's and P25's envelope argument

@@ -1,0 +1,28 @@
+........................................................................ [ 24%]
+........................................................................ [ 48%]
+........................................................................ [ 72%]
+........................................................................ [ 96%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+tests/unit/test_calculator.py::test_an_unconverged_ground_state_is_refused_rather_than_used
+  /l/ladovj1/w-respinu2/defuqumat/calculator.py:957: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.105e-01 Ry against conv_thr = 1.000e-14. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_local_tf_is_adopted_from_the_namelist_and_runs
+  /l/ladovj1/w-respinu2/defuqumat/calculator.py:957: RuntimeWarning: mixing_mode = 'local-TF' screens the residual as a metal would, and with occupations = 'fixed' this run has no states at the Fermi level to screen with: on an hBN monolayer it measured 15 to 24 iterations against plain anderson's 11, growing with the vacuum. 'anderson' is the mode for an insulator
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_run
+  /l/ladovj1/w-respinu2/defuqumat/calculator.py:957: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.105e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_scf_inside_a_relaxation
+  /l/ladovj1/w-respinu2/defuqumat/workflows/relax.py:551: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.105e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    result = run_scf(
+
+tests/unit/test_magnetic_conventions.py::test_regimes_are_refused_by_name
+  /l/ladovj1/w-respinu2/defuqumat/magnetic/conventions.py:256: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+    functional = resolve_functional([p.functional for p in pseudos],
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+297 passed, 9 deselected, 5 warnings in 88.19s (0:01:28)

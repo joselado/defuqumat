@@ -62,6 +62,7 @@ closed grid.
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 
@@ -142,6 +143,7 @@ def elastic_constants(
     calculation, wavefunctions, eigenvalues, density, response: StrainResponse,
     allow_unconverged: bool = False,
     shared_primal_bytes: int | None = None,
+    ground_state_conv_thr: float | None = None,
 ) -> ElasticConstants:
     """``C_ijkl`` from one ``jvp`` of the stress per independent strain.
 
@@ -150,7 +152,8 @@ def elastic_constants(
         wavefunctions: ``(nspin, nk, nbnd, npwx)`` -- **all** bands, since the
             energy functional sums over all of them.
         eigenvalues: ``(nspin, nk, nbnd)`` or the squeezed shape.
-        density: the converged density.
+        density: the converged density, required at ``nspin = 2``, where the
+            refusal of an antiferromagnet reads its two channels.
         response: the strain response, whose ``dpsi`` and ``drho`` are the
             tangent's other two components.
         shared_primal_bytes: the gate of :data:`SHARED_PRIMAL_BYTES` for this
@@ -158,6 +161,16 @@ def elastic_constants(
             evaluates the six columns one at a time without compiling the
             shared form. The two forms agree to round-off (1.6e-11 on 26.2 on
             rBN), not to the bit.
+        ground_state_conv_thr: the ``conv_thr`` the SCF that produced
+            ``density`` stopped at, :attr:`~defuqumat.scf.driver.SCFResult.
+            conv_thr`. At ``nspin = 2`` it sets how far the two spin channels
+            may differ before the state is read as a magnet
+            (:func:`magnetization_tolerance`); ``None`` keeps the floor
+            :data:`MAGNETIZATION_TOLERANCE` alone, which refuses a nonmagnetic
+            insulator started with a moment. Named apart from the shared
+            ``conv_thr`` on purpose: it is the stop of the state handed in, not
+            a threshold to run at, and :meth:`~defuqumat.calculator.Calculator.
+            get_elastic_constants` passes the cached state's own.
 
     **The density is rebuilt inside, and this is where a strain parts company
     with a displacement.** :func:`~defuqumat.response.phonon._force_constants`
@@ -205,6 +218,7 @@ def elastic_constants(
     # derivative. :meth:`defuqumat.calculator.Calculator.get_elastic_constants`
     # calls this function directly, so the check has to be here and not only in
     # :mod:`~defuqumat.response.electrostriction`.
+    _require_a_measured_spin_state(calculation, density, ground_state_conv_thr)
     from defuqumat.response.efield import _streams
 
     streamed = _streams(calculation, wavefunctions, False,
@@ -231,6 +245,10 @@ def elastic_constants(
                 "copies of the band block, notes/incompat/I88.md) is not in "
                 "forces/chunked.py's chunked_gradient_tangent. Run with "
                 "memory_mode='speed' or a k_batch that holds the whole mesh")
+        # The walked stress (:func:`~defuqumat.forces.chunked.
+        # chunked_gradient_tangent`) on a spinor and at ``nspin = 2`` matches the
+        # whole-k route to 4.6e-14 and 6.8e-14 relative on silicon (D22,
+        # ``notes/incompat/I11.md``), so it is not refused.
         return _walked_elastic_constants(calculation, wavefunctions, eigenvalues,
                                          np.asarray(weights), response)
     psi = jnp.asarray(wavefunctions)
@@ -268,12 +286,16 @@ def elastic_constants(
             calculation, psi, weights, eigenvalues)
 
     def energy(strain, states, lambdas=None):
+        # ``spinors`` asked for exactly when the run is one: the strain
+        # response under this tangent is spinor-aware, which is the condition
+        # :func:`~defuqumat.forces.energy.reject_spinors` sets for asking.
         return energy_at(
             calculation.at_strain(strain),
             FrozenState(
                 wavefunctions=states, weights=weights, eigenvalues=eigenvalues
             ),
             multipliers=lambdas,
+            spinors=bool(calculation.noncolin),
         )
 
     gradient = jax.grad(energy, argnums=0)
@@ -544,6 +566,131 @@ def require_a_measured_elastic_regime(calculation, streamed: bool = False,
             "difference of the energy (PLAN.md P100). A strain response from "
             "the whole-k route carries both"
         )
+
+
+def _require_a_measured_spin_state(calculation, density=None, conv_thr=None) -> None:
+    """``nspin = 2`` with a magnetization, or a metal with a spin axis: refused.
+
+    **A metal** is measured at ``nspin = 1`` only (``notes/incompat/I88.md``),
+    and the strain response refuses one at ``nspin = 2`` or as a spinor
+    (:func:`~defuqumat.response.strain._require_a_measured_metal_regime`). The
+    refusal is repeated here because :meth:`~defuqumat.calculator.Calculator.
+    get_elastic_constants` reaches this function directly, and the ``wg``/``wk``
+    split (:func:`_split_weights`) has not been run with a spin axis.
+
+    **A magnet** reaches this function with fixed occupations and a nonzero
+    ``tot_magnetization``, or, as an antiferromagnet, with a zero one and a
+    magnetization density, which is read off ``density``
+    (:func:`_require_no_magnetization_density`, against
+    :func:`magnetization_tolerance` of ``conv_thr``, the SCF's own stop). At
+    ``nspin = 2`` the density is required. A cell with no magnetization at ``nspin = 2`` gives
+    the ``nspin = 1`` ``C_ijkl`` to 1.8e-13 (``notes/incompat/I10.md``), and
+    that identity cannot see a term proportional to the magnetization. The
+    response density of a magnet is checked (triplet O2 against a central
+    difference), but O2 is ultrasoft, and no magnetic insulator's ``C_ijkl``
+    has been put against a finite difference of the ``nspin = 2`` stress,
+    which is ``pw.x``-validated. That is the missing check.
+    """
+    if (calculation.nspin == 2 or calculation.noncolin) and (
+            calculation.system.occupations != "fixed"):
+        raise NotImplementedError(
+            "the elastic constants of a metal are measured at nspin = 1 only "
+            "(notes/incompat/I88.md): the wg/wk split of the band block has not "
+            "been run with a second spin channel or a two-component state, so a "
+            "smeared run with "
+            + ("nspin = 2" if calculation.nspin == 2 else "noncolin")
+            + " is refused rather than run"
+        )
+    moment = getattr(calculation.system, "tot_magnetization", None)
+    if calculation.nspin == 2 and moment is not None and float(moment) != 0.0:
+        raise NotImplementedError(
+            f"the elastic constants of a magnet (nspin = 2, tot_magnetization = "
+            f"{float(moment):g}) are not measured: a cell with no magnetization at "
+            "nspin = 2 reproduces nspin = 1 to 1.8e-13, which cannot see a term in "
+            "the magnetization, and no magnetic insulator's C_ijkl has been "
+            "checked against a finite difference of the stress. The strain "
+            "response of a magnet is checked and runs"
+        )
+    _require_no_magnetization_density(calculation, density, conv_thr)
+
+
+def _require_no_magnetization_density(calculation, density, conv_thr=None) -> None:
+    """At ``nspin = 2``, refuse a density whose two channels differ beyond the SCF's noise.
+
+    An antiferromagnet has ``tot_magnetization = 0`` and a magnetization density
+    all the same, and the identity of two equal channels cannot see a term in it
+    either, so the converged density is read, host-side (nothing here is
+    differentiated), against :func:`magnetization_tolerance` of the SCF's own
+    ``conv_thr``. **The density is required at** ``nspin = 2``: without it, or
+    without its two channels, an antiferromagnet would pass unread, which is what
+    ``density=None`` did until the fix round of 2026-11-27
+    (``notes/incompat/I11-ver/``).
+    """
+    if calculation.nspin != 2:
+        return
+    channels = None if density is None else np.asarray(density)
+    if channels is None or channels.ndim < 1 or channels.shape[0] != 2:
+        raise ValueError(
+            "the elastic constants at nspin = 2 need the converged density with "
+            "its two spin channels, shape (2, n1, n2, n3), and got "
+            + ("none" if channels is None else f"an array of shape {channels.shape}")
+            + ": the refusal of an antiferromagnet (tot_magnetization = 0 with a "
+            "magnetization density) reads n_up - n_down off it, and without it a "
+            "magnet would pass unchecked. Pass SCFResult.density"
+        )
+    scale = float(np.max(np.abs(channels[0] + channels[1])))
+    moment = float(np.max(np.abs(channels[0] - channels[1])))
+    tolerance = magnetization_tolerance(conv_thr)
+    if scale > 0.0 and moment > tolerance * scale:
+        bound = (f"sqrt(conv_thr) = {tolerance:.1e} for this state's conv_thr = "
+                 f"{float(conv_thr):g}" if tolerance > MAGNETIZATION_TOLERANCE else
+                 f"the floor {MAGNETIZATION_TOLERANCE:g}"
+                 + ("" if conv_thr is not None else
+                    ", since the SCF's conv_thr was not given "
+                    "(ground_state_conv_thr=SCFResult.conv_thr)"))
+        raise NotImplementedError(
+            f"the elastic constants of a magnet are not measured, and this "
+            f"nspin = 2 ground state carries a magnetization density "
+            f"(max |n_up - n_down| = {moment / scale:.2e} of max n, above {bound}), "
+            "with tot_magnetization zero or not, as in an antiferromagnet: a "
+            "cell with two equal channels reproduces nspin = 1 to 1.8e-13, "
+            "which cannot see a term in the magnetization, and no magnetic "
+            "insulator's C_ijkl has been checked against a finite "
+            "difference of the stress. A nonmagnetic insulator started with a "
+            "moment keeps at most about 0.3 sqrt(conv_thr) of it (silicon, the "
+            "cells measured), so a residue of the SCF passes and a real moment "
+            "(0.30 to 0.96 on the magnets measured) does not"
+        )
+
+
+def magnetization_tolerance(conv_thr: float | None = None) -> float:
+    """The largest ``max|n_up - n_down| / max n`` read as two equal channels.
+
+    ``max(MAGNETIZATION_TOLERANCE, sqrt(conv_thr))``, with ``conv_thr`` the stop
+    of the SCF the density came from (:attr:`~defuqumat.scf.driver.SCFResult.
+    conv_thr`), and the floor alone when that is not known. **A nonmagnetic
+    insulator started with a moment does not lose it to round-off**: silicon at
+    ``nspin = 2``, ``tot_magnetization = 0``, starting moment 0.5, keeps a
+    ratio of 0.08 to 0.28 times ``sqrt(conv_thr)`` over eight decades on the
+    2x2x2 mesh (2.8e-4 at ``conv_thr = 1e-6``, 1.0e-7 at 1e-12, 2.0e-8 at
+    1e-14; ``notes/incompat/I11-ver/logs/floor.log``, ``floor14.log``) and
+    0.024 on one k-point at 1e-6, which a fixed 1e-8 refused at every stop.
+    Measured on silicon only. The square root is the density's error
+    when ``conv_thr`` bounds its square (``rho_ddot`` of the residual). The
+    magnets measured read 0.30 (triplet O2), 0.39 (the ``h3`` chain) and 0.96
+    (the antiferromagnetic H chain), so they are refused at any ``conv_thr``
+    below about 0.09; **there is no cap above that**, since no run here stops
+    that loosely and a response is not converged on such a state anyway.
+    """
+    if conv_thr is None or not float(conv_thr) > 0.0:
+        return MAGNETIZATION_TOLERANCE
+    return max(MAGNETIZATION_TOLERANCE, math.sqrt(float(conv_thr)))
+
+
+#: The floor of :func:`magnetization_tolerance`, and all of it when the SCF's
+#: ``conv_thr`` is not known. The identity cells are equal to round-off, since
+#: nothing breaks the spin symmetry when the starting moment is zero.
+MAGNETIZATION_TOLERANCE = 1e-8
 
 
 def _require_a_closed_grid(calculation) -> None:

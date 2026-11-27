@@ -1,0 +1,9 @@
+defuqumat: /l/ladovj1/w-respinu2/defuqumat/__init__.py
+cell canted: spiral False, nspin_mag 4, nbnd None, grid (25, 25, 25), nk 8
+mixing: converged True, iterations 31, accuracy 9.240e-10, E -110.7827511862 Ry, wall 12.6 s (first call included)
+ns: dtype complex128, shape (4, 2, 5, 5), max|Re| 7.556e-01, max|Im| 2.083e-01
+moments: {'absolute_magnetization': 6.232529916276107, 'magnetization_vector': array([4.35923186e+00, 4.35939055e+00, 2.76259882e-04]), 'site_moments': array([[ 2.15000624e+00,  2.15040011e+00, -5.82319349e-05],
+       [ 2.15042915e+00,  2.15019192e+00,  3.30860209e-04]])}
+residual: ns_shape (4, 2, 5, 5), ns_complex True, size 65492
+fixed point, complex packing: {'density': 4.64377873076624e-09, 'charge': 4.379849637568958e-09, 'magnetic': 2.6392909319728185e-10, 'ns': 1.1616310020337538e-09, 'total': 5.805409732799994e-09} (4.8 s)
+fixed point, real-part packing (control): {'density': 0.02550900174098277, 'charge': 0.00016771194356186356, 'magnetic': 0.025341289797420907, 'ns': 0.0024093189836686636, 'total': 0.027918320724651436} (4.8 s, warnings ['ComplexWarning'])

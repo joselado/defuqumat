@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/defuqumat/__init__.py
+warned: True | tstress = .true. in the input, but the force and the stress of an ultrasoft or PAW spin spiral with 'norm-atomic' Hubbard projectors are not implemented: the supercell cannot check them, since their n
+stress is None: True
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789/notes/incompat/spiral-forces-harness/tstress_regime.py:33: RuntimeWarning: the SCF stopped without converging: 2 iterations reached accuracy = 4.776e-03 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a s
+  run_scf(system, pseudos, conv_thr=1e-6, max_iterations=2, tstress=True)
+explicit tstress raised: the force and the stress of an ultrasoft or PAW spin spiral with 'norm-atomic' Hubbard projectors are not implemented: the supercell cannot check them, since th

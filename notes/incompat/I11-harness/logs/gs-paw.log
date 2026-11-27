@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3494024 21:46:48 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/atcell.py nc ortho-atomic)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-89.081044577630 in 3.3 s
+scf: converged=True E=-89.081044577630 in 4.7 s
+gs paw: E -89.08104457762997 against -89.08104457762998, difference 1.42e-14 Ry
+gs paw: density (sum of channels) 2.22e-15
+gs paw: v_scf[0] 1.13e-15
+gs paw: v_scf[1] 1.13e-15
+gs paw: becsum[0] summed 2.39e-15 shapes (1, 2, 8, 8) (2, 2, 8, 8)

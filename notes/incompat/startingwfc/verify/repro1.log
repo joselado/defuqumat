@@ -1,0 +1,8 @@
+[py1] waiting for the python lock (held by: 3716510 06:58:39 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb8b2136c5f6e76f -u notes/incompat/atomic-fsm-soc-harness/relax_soc.py 0.0 3 d45 10)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a335000157a56bda4/defuqumat/__init__.py
+span atomic: chunks of 1 vs whole 2.001e-16; rows [7,3,0,5] vs whole 2.001e-16; rows [5,0,3,7] vs whole 2.001e-16
+span atomic+random: chunks of 1 vs whole 2.001e-16; rows [7,3,0,5] vs whole 2.001e-16; rows [5,0,3,7] vs whole 2.001e-16
+ratio random/atomic against the factor at every k: 2.539e-16 over 11090 entries; npwx 190, own 190
+rotated atomic: chunks of 1 vs whole 1.280e+00
+rotated atomic+random: chunks of 1 vs whole 9.531e-13
+(The energy rows of this run were dropped: on a CPU every memory mode runs k_batch = 1 with the device store, so its 'speed (whole)' arm was not the whole axis. energies.py and energies1.log, energies2.log are the energy check.)

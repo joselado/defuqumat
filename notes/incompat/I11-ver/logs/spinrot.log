@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 3540849 23:04:23 <scratch>/strainver/mutree -m pytest -m not slow -q -rfEs -p no:cacheprovider --tb=line tests/unit/test_zz_where.py tests/regression/test_strain_spin.py tests/regression/test_lsda_response.py tests/unit/test_sibling_refusals.py tests/unit/test_elastic_augmented.py tests/unit/test_facade_documentation.py tests/regression/test_spinor_response.py tests/unit/test_calculator.py tests/regression/test_streamed_strain.py tests/regression/test_electrostriction.py tests/regression/test_elastic_one_trace.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-abb34a6519e90a5e2/defuqumat/__init__.py
+  scf: converged=True E=-15.61435462817628 iterations=8 in 2.4 s
+spinrot: up weight of the occupied spinors, min 9.371e-09 max 1.000e+00 (0 or 1 means pure up/down)
+  response: converged=True passes=13 last |ddv|^2=3.288e-25 in 36.6 s
+  response: converged=True passes=13 last |ddv|^2=3.288e-25 in 36.6 s
+spinrot: drho 7.145e-14
+spinrot: dvscf 5.469e-14
+spinrot: deig 6.374e-15
+spinrot: C_ijkl 8.190e-14 (C11 209.37742939644 against 209.37742939644 GPa)
+spinrot control: rotated states with the unrotated dpsi: C_ijkl 1.123e+00

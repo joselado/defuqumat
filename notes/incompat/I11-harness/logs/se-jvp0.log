@@ -1,0 +1,6 @@
+[py1] waiting for the python lock (held by: 3495400 21:47:35 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6717e56fe3b24789 notes/incompat/spiral-forces-harness/tstress_regime.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a4d7215f2e70a7bde/defuqumat/__init__.py
+scf: converged=True E=-56.668042367941 in 9.6 s
+se-jvp0: strain response walked=False converged=True iterations=23 in 434.3 s
+se-jvp0: elastic walked=False in 7.1 s; C11 = 96.20751256153 GPa
+se-jvp0: C_1111 C_1212 C_3333 (Ry/bohr^3) = 6.5400537870e-03 2.0648386098e-03 1.0554506424e-02

@@ -1,0 +1,15 @@
+tests/unit/test_collinear_symmetry.py::test_the_filter_changes_nothing_on_the_committed_collinear_inputs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6b784063fa1b10fb/tests/unit/test_collinear_symmetry.py:135: UserWarning: tefield: no symmetry is used with a saw-tooth electric field, as in pw.x (nosym = .true.)
+    system = system_from_file(path)
+
+tests/unit/test_collinear_symmetry.py::test_the_filter_changes_nothing_on_the_committed_collinear_inputs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a6b784063fa1b10fb/tests/unit/test_collinear_symmetry.py:135: UserWarning: symmetry_with_labels = .true. is not implemented: each species label is its own species for the symmetry search, so the group can be smaller than pw.x's and the k-set larger. To keep the operations between two sublattices of one element, give them one species and their moments with a STARTING_MOMENTS card
+    system = system_from_file(path)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 4 durations ==============================
+3.46s call     tests/unit/test_collinear_symmetry.py::test_the_filter_changes_nothing_on_the_committed_collinear_inputs
+0.92s call     tests/unit/test_projwfc.py::test_a_time_reversed_operation_gathers_from_the_image_atom
+0.32s call     tests/unit/test_projwfc.py::test_a_time_reversed_operation_takes_the_m_j_partners_row
+0.18s call     tests/unit/test_collinear_symmetry.py::test_the_sublattice_swap_is_in_the_group_before_the_filter
+8 passed, 1 deselected, 2 warnings in 7.70s

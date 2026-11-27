@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/defuqumat/__init__.py
+stern on se-trigonal-soc-lelfield, nppstr = 4, transverse 1x1
+  ground state -56.37600778206 Ry, 7.4 s
+  epsilon_inf (94.3 s, converged True):
+[[ 1.62294627e+01  2.49478281e-06 -8.72418706e-07]
+ [ 2.48855793e-06  1.62294572e+01 -1.61921066e-06]
+ [-8.66604750e-07 -1.59135437e-06  7.37236093e+00]]
+written /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/lsoc/dq-col-s4.json

@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 3429871 18:47:59 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a34990c37640f24f5 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/ver123/derived_check.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a697cee33975e29ea/defuqumat/__init__.py
+h3-col 2x2x8: wedge nk 15, nspin 2
+SCF 6 s, m 0.2499986951228537, eF -0.15124497024180011
+  channel up: wedge vs whole 3.542e-09 of its own max 1.8745e-03
+  channel down: wedge vs whole 2.767e-09 of its own max 2.4989e-03
+  group 16, spatial operations 8
+  control, the tip alone (uncompleted): up 9.743e-01, down 6.312e-01
+  control, channels swapped: 1.000e+00

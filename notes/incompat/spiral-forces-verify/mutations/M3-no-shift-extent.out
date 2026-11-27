@@ -1,0 +1,107 @@
+[py1] waiting for the python lock (held by: 3526135 22:43:32 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a97cfa8ae53eba6c0 -m pytest -m not slow -rs -q -p no:cacheprovider --durations=5 tests/unit/test_magnetic_wedge_wiring.py tests/unit/test_wedge_refusals.py tests/unit/test_stm_machinery.py)
+..............F.........                                                 [100%]
+=================================== FAILURES ===================================
+______ test_the_strained_displaced_table_has_the_derivative_of_its_values ______
+
+pseudo_dir = PosixPath('/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec/tests/data/pseudo')
+
+    def test_the_strained_displaced_table_has_the_derivative_of_its_values(pseudo_dir):
+        """A traced strain through ``at_strain`` gives the tangent of the concrete ones.
+    
+        The stress is a reverse pass through :meth:`~defuqumat.scf.driver.Calculation.at_strain`
+        with the strain traced, which the test above never does: it calls the
+        method with a concrete strain. Here the transverse augmentation charge of
+        the ultrasoft spiral is pushed forward along a shear plus a stretch, in
+        memory mode, where the displaced table is the scanned one, and held against
+        a central difference of the same charge at two concrete strains. A traced
+        ``q`` that reached the host (``|shift|`` read for the knots, the defect the
+        ``shift_extent`` forwarding fixed) raises here, and a shift taken from the
+        unstrained ``spiral_qcart`` gives a tangent with the ``q`` part missing.
+        No SCF.
+        """
+        from defuqumat.io.pwin import parse_pw_input
+    
+        system = build_system(parse_pw_input(_scaled_spiral(1.0)))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+        calculation = Calculation(system, pseudos, memory_mode="memory")
+        assert calculation.cross_augmentation is not None
+        nh = int(calculation.projectors.qq.shape[-1])
+        rng = np.random.default_rng(11)
+        pair = rng.normal(size=(1, nh, nh)) + 1j * rng.normal(size=(1, nh, nh))
+        becsum = (jnp.asarray(pair + np.swapaxes(pair, -1, -2)),)
+        direction = jnp.asarray([[0.3, 0.2, -0.1], [0.2, -0.4, 0.5], [-0.1, 0.5, 1.0]])
+    
+        def charge(t):
+            return calculation.at_strain(t * direction).cross_augmentation.charge(becsum)
+    
+>       _, tangent = jax.jvp(charge, (jnp.asarray(0.0),), (jnp.asarray(1.0),))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_stress_machinery.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_stress_machinery.py:356: in charge
+    return calculation.at_strain(t * direction).cross_augmentation.charge(becsum)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+defuqumat/scf/driver.py:4385: in at_strain
+    strained.cross_augmentation = build_augmentation(
+defuqumat/pseudo/augmentation.py:1291: in build_augmentation
+    return _build_tabulated_augmentation(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pseudos = (Pseudopotential(O, US, Z=6, 4 projectors (l=[0, 0, 1, 1]), mesh 1269 (msh 1039), SLA  PZ   NOGX NOGC),)
+structure = Structure(
+  positions=f64[1,3],
+  types=(0,),
+  species=(Species(name='O', mass=16.0, pseudo_file='O.pz-rrkjus.UPF'),),
+  if_pos=((1, 1, 1),)
+)
+cell = <[UnexpectedTracerError('Encountered an unexpected tracer. A function transformed by JAX had a side effect, allowing f.../docs.jax.dev/en/latest/errors.html#jax.errors.UnexpectedTracerError') raised in repr()] Cell object at 0x77f73cd53e70>
+gvectors = GVectors(miller=i32[35755,3], grid=(60, 60, 24), ecut=200.0)
+ap = array([[[ 2.82094792e-01,  6.93889390e-18,  1.53956708e-17,
+          9.02056208e-17],
+        [ 4.16333634e-17,  2.82...18,
+          2.18509686e-01],
+        [ 3.81639165e-17,  0.00000000e+00,  2.18509686e-01,
+         -2.77555756e-17]]])
+lmax = 1, nl = 3, nh_max = 8, cell_factor = 2.0
+shift = JVPTracer(primal=[-0.         -0.         -0.30207622], tangent=[-0.03020762  0.15103811  0.30207622])
+exact = True, shift_extent = None
+
+    def _build_tabulated_augmentation(
+        pseudos, structure, cell, gvectors, ap, lmax, nl, nh_max, cell_factor,
+        shift=None, exact: bool = False, shift_extent: float | None = None,
+    ):
+        """:class:`TabulatedAugmentation` -- the branch for a cell too large to store.
+    
+        ``qmax`` is QE's, from ``memory_report.f90:173``: the table reaches
+        ``cell_factor`` times ``sqrt(ecutrho)`` because a strained cell moves its G
+        vectors while the G *set* stays as it was, and an evaluation past the end
+        of the table is NaN rather than a clamp.
+    
+        **A displaced table needs a longer one**, by ``|b|``: the largest modulus
+        asked for is ``max|G + b|``, which the triangle inequality bounds by
+        ``max|G| + |b|`` and nothing smaller. Running past the end is a NaN rather
+        than a clamp, so the margin is taken rather than hoped for.
+    
+        ``shift_extent`` is that ``|b|`` given on the host, for a ``shift`` that
+        is traced and so has no value to read (``dE/dq`` on a spiral, I121). The
+        caller passes the modulus of the wavevector its frozen sphere was built
+        at, which makes the knots the very ones the untraced build at that
+        wavevector uses; a traced ``b`` that strays from it is still inside the
+        table while ``|b - b_0|`` is below ``(cell_factor - 1) G_rho``, and past
+        it the stencil reads NaN rather than a clamp.
+        """
+        volume = cell.volume
+        qmax = float(np.sqrt(gvectors.ecut)) * cell_factor
+        if shift_extent is not None:
+            qmax += float(shift_extent)
+        elif shift is not None:
+>           qmax += float(np.linalg.norm(np.asarray(shift, dtype=float)))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           jax.errors.TracerArrayConversionError: The numpy.ndarray conversion method __array__() was called on traced array with shape float64[3]
+E           See https://docs.jax.dev/en/latest/errors.html#jax.errors.TracerArrayConversionError
+E           --------------------
+E           For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+
+defuqumat/pseudo/augmentation.py:1083: TracerArrayConversionError
+1 failed, 23 passed, 2 deselected in 80.51s (0:01:20)
