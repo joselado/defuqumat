@@ -138,6 +138,36 @@ def mixfix(name: str) -> None:
           f"({time.perf_counter() - start:.1f} s, warnings {names})", flush=True)
 
 
+def loopone(name: str) -> None:
+    """The mixing loop's own ``F`` at the saved state: one iteration from it.
+
+    The saved state is the loop's last *output*, ``x* = F(x_in)``, so
+    ``F(x*) - x*`` is not the loop's last accuracy but the next one. One
+    iteration of the loop from ``x*`` (density, ``becsum`` and ``ns`` together,
+    every band at ``ethr = 1e-13``) evaluates that next accuracy with the loop's
+    own code, which is the number ``accuracy_of(F(x*) - x*)`` of the residual
+    has to equal if the two maps are one.
+    """
+    saved = np.load(OUT / f"state-{name}.npz")
+    system, pseudos = system_of(name)
+    calculation = Calculation(system, pseudos)
+    becsum_ = tuple(
+        saved[f"becsum_{i}"] if present else None
+        for i, present in enumerate(saved["becsum_present"]))
+    start = time.perf_counter()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        one = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-30,
+                      mixing_beta=0.3, max_iterations=1, diago_thr_init=1e-13,
+                      diago_full_acc=True,
+                      starting_density=saved["density"], starting_becsum=becsum_,
+                      starting_ns=saved["ns"])
+    entry = one.history[0]
+    keys = {k: v for k, v in entry.items() if isinstance(v, (float, int))}
+    print(f"loop, one iteration from the saved state: {keys}, result accuracy "
+          f"{one.accuracy:.3e} ({time.perf_counter() - start:.1f} s)", flush=True)
+
+
 def newton(name: str) -> None:
     saved = np.load(OUT / f"state-{name}.npz")
     system, pseudos = system_of(name)
@@ -175,4 +205,4 @@ def newton(name: str) -> None:
 
 if __name__ == "__main__":
     mode, name = sys.argv[1], sys.argv[2]
-    {"mixfix": mixfix, "newton": newton}[mode](name)
+    {"mixfix": mixfix, "loopone": loopone, "newton": newton}[mode](name)
