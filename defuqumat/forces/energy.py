@@ -485,7 +485,15 @@ def reject_spinor_spiral(calculation) -> None:
       dataset kinds, U alone and, on ultrasoft, U with J (``lda_plus_u_kind =
       1``), ``wfcU`` rebuilt by both movers on the two spheres
       (:data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`), and with ``norm-atomic`` on a
-      norm-conserving dataset, against finite differences.
+      norm-conserving dataset, against finite differences;
+    * **the fix round's four** (2026-11-27), on a triclinic three-oxygen cell at
+      ``q = b3/3``, force to 8e-9 to 1.5e-8 Ry/bohr and stress to 4e-10
+      Ry/bohr^3: the fully-relativistic ultrasoft dataset with U, PAW with U and
+      J, ultrasoft ``ortho-atomic`` with U and J, and PBE under an explicit
+      ``noncollinear_gga = 'kubler'``. That last one is checked against a
+      supercell whose starting moments follow the texture: started parallel,
+      the supercell takes ``compute_ux``'s sign axis where a spiral takes
+      ``|m|``, and the two are different functionals of one density.
 
     What is still refused is ``norm-atomic`` on an ultrasoft or PAW dataset
     (see :data:`SPIRAL_FORCE_HUBBARD_PROJECTORS`), a fully-relativistic PAW

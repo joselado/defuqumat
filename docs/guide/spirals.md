@@ -310,7 +310,23 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     $2\times10^{-8}$ Ry/bohr and the stress to $1\times10^{-9}$ Ry/bohr$^3$.
     A fully relativistic ultrasoft dataset at `soc_scale = 0` works too, and a
     fully relativistic PAW dataset gives an error, because we have not checked
-    it. On an ultrasoft or PAW dataset the augmentation charge between the two
+    it. We also checked four more cases on a triclinic cell with three oxygen
+    atoms at $\mathbf q = \mathbf b_3/3$, against its three-cell supercell.
+    These are PAW with $U$ and $J$, ultrasoft `ortho-atomic` projectors with
+    $U$ and $J$, the fully relativistic ultrasoft dataset with $U$, and PBE
+    with `noncollinear_gga = 'kubler'`. The force agrees to about
+    $1\times10^{-8}$ Ry/bohr and the stress to $5\times10^{-10}$ Ry/bohr$^3$.
+    For the fully relativistic dataset with $U$ the force agrees to
+    $4\times10^{-8}$, and to $1.5\times10^{-8}$ when both cells are
+    diagonalised to $10^{-13}$ instead of $10^{-10}$.
+    With `'kubler'` a spiral always uses $|\mathbf m|$. A supercell whose
+    starting moments are all parallel takes the sign of $\mathbf m$ along that
+    direction instead, as `pw.x` does, and for a turning moment this is another
+    functional. On the oxygen cell the levels of the two then differ by
+    $2\times10^{-3}$ Ry at the same density. So, to compare a `'kubler'` spiral
+    with its supercell, start the moments of the supercell along the spiral,
+    with `angle1` and `angle2` per species or with a `STARTING_MOMENTS` card.
+    On an ultrasoft or PAW dataset the augmentation charge between the two
     spinor components is the displaced table $Q_{ij}(\mathbf G - \mathbf q)$,
     and it moves with the atoms and with the strain. `norm-atomic` Hubbard
     projectors depend on the choice of cell, also without a spiral and also in

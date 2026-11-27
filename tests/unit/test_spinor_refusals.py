@@ -253,3 +253,63 @@ def test_the_k_chunked_force_on_a_spiral_is_refused_by_name(pseudo_dir):
         compute_forces(calculation, host)
     with pytest.raises(NotImplementedError, match="at_rows on a spin spiral"):
         compute_stress(calculation, host)
+
+
+#: The four regimes the guard admitted with no measured row until the fix round
+#: (2026-11-27), each as a swap of ``o2-chain-spiral-us.in``: dataset, ``&system``
+#: lines and the HUBBARD card.
+_FIX_ROUND_REGIMES = {
+    "fully-relativistic ultrasoft + U": (
+        ("O.pz-rrkjus.UPF", "O.rel-pbe-n-rrkjus_psl.1.0.0.UPF"),
+        "    lspinorb = .true., soc_scale = 0.0\n", "HUBBARD {atomic}\nU O-2p 4.0\n"),
+    "PAW + U and J": (
+        ("O.pz-rrkjus.UPF", "O.pz-kjpaw.UPF"), "",
+        "HUBBARD {atomic}\nU O-2p 4.0\nJ O-2p 1.0\n"),
+    "ultrasoft ortho-atomic + U and J": (
+        None, "", "HUBBARD {ortho-atomic}\nU O-2p 4.0\nJ O-2p 1.0\n"),
+    "PBE ultrasoft under 'kubler'": (
+        ("O.pz-rrkjus.UPF", "O.pbe-rrkjus.UPF"), "    noncollinear_gga = 'kubler'\n", ""),
+}
+
+
+def test_the_four_regimes_measured_in_the_fix_round_pass_the_guard(pseudo_dir):
+    """Measured against the supercell in the fix round, so both doors must admit them.
+
+    On the triclinic three-oxygen cell at ``q = b3/3`` (``notes/incompat/spiral-forces.md``,
+    fix round, item 2): the force to 8e-9 to 1.5e-8 Ry/bohr and the stress to 4e-10
+    Ry/bohr^3 for the fully-relativistic ultrasoft dataset with U, PAW with U and J,
+    ultrasoft ``ortho-atomic`` with U and J, and PBE ultrasoft under an explicit
+    ``noncollinear_gga = 'kubler'`` (against a supercell started along the
+    texture). Each is built here with no SCF, checked to resolve to the regime
+    that was measured, and handed to the force's guard and the stress's door. A
+    guard narrowed past them fails here; the ultrasoft ``norm-atomic`` twin must
+    still fire, so a guard deleted outright fails too.
+    """
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.stress.energy import require_a_differentiable_cell
+
+    base = (CASES / "o2-chain-spiral-us.in").read_text()
+    built = {}
+    for name, (swap, extra, card) in _FIX_ROUND_REGIMES.items():
+        text = base if swap is None else base.replace(*swap)
+        assert swap is None or swap[1] in text
+        text = text.replace("    noncolin = .true.\n", "    noncolin = .true.\n" + extra, 1)
+        system = build_system(parse_pw_input(text + card))
+        pseudos = tuple(read_upf(pseudo_dir / s.pseudo_file) for s in system.structure.species)
+        calculation = Calculation(system, pseudos)
+        assert calculation.spiral and calculation.is_ultrasoft, name
+        reject_spinor_spiral(calculation)
+        require_a_differentiable_cell(calculation)
+        built[name] = calculation
+    rel = built["fully-relativistic ultrasoft + U"]
+    assert rel.lspinorb and float(rel.system.soc_scale) == 0.0 and rel.hubbard is not None
+    paw = built["PAW + U and J"]
+    assert paw.is_paw and paw.hubbard.kind == 1 and paw.hubbard.projectors == "atomic"
+    ortho = built["ultrasoft ortho-atomic + U and J"]
+    assert ortho.hubbard.kind == 1 and ortho.hubbard.projectors == "ortho-atomic"
+    kubler = built["PBE ultrasoft under 'kubler'"]
+    assert kubler.noncollinear_gga == "kubler" and kubler.functional.is_gradient
+
+    refused = _with_hubbard("o2-chain-spiral-us", "norm-atomic", "O-2p", pseudo_dir)
+    with pytest.raises(NotImplementedError, match="spin spiral with 'norm-atomic'"):
+        reject_spinor_spiral(refused)

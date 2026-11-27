@@ -290,6 +290,77 @@ to 2e-5 Ry/bohr; four SCFs and three forces, 15 s with the compile cache warm
 and 24 s with it empty, against 15 s and 26 s at 12/48 Ry and `nbnd = 8`, so
 the cost is not the cutoff).
 
+**2. The four regimes the guard admitted with no row, measured; all four stay
+admitted.** The verifier's triclinic three-oxygen cell (`vcells.py` `tri`,
+`q = b3/3`, which has a transverse cartesian component, three cells in the
+supercell), `videntity.py` with two additions: `vcells.py` writes the
+`&system` lines a dataset needs on both sides (`EXTRA`), and each log prints
+what both `Calculation`s resolved (`noncollinear_gga`, `lspinorb`, `soc_scale`,
+the Hubbard projectors and `lda_plus_u_kind`, the sign axis). 25/200 Ry,
+`conv_thr = 1e-10` for the SCF and both fixed-density solves, Gaussian 0.1 Ry,
+`U = 4` eV and `J = 1` eV on O-2p; force, stress and each control a process of
+its own (`spiral-forces-fix/fixchain.sh`, `fixchain2.sh`, the logs beside them):
+
+| regime | SCF | transverse m | levels | force: supercell - spiral | largest force | stress: supercell - spiral | largest stress | control, displaced table frozen (F / S) | control, `wfcU` frozen (F / S) |
+|---|---|---|---|---|---|---|---|---|---|
+| PAW + U and J `atomic` (`O.pz-kjpaw.UPF`, `lda_plus_u_kind = 1`) | 49 it. | 0.43 | 1.3e-14 | 8.3e-9 | 2.5e-2 | 4.1e-10 | 1.0e-3 | 9.3e-3 / 4.0e-4 | 2.3e-3 / 5.0e-4 |
+| ultrasoft + U and J `ortho-atomic` (`lda_plus_u_kind = 1`) | 43 it. | 0.44 | 8.9e-15 | 8.6e-9 | 2.2e-2 | 4.6e-10 | 7.6e-4 | 7.7e-3 / 4.2e-4 | 2.4e-3 / 4.5e-4 |
+| fully-relativistic ultrasoft + U `atomic` (`O.rel-pbe-n-rrkjus_psl.1.0.0.UPF`, `soc_scale = 0`, `'grad_m'`) | 129 it. | 0.44 | 1.6e-14 | 4.3e-8; **1.5e-8** at a 1e-13 solve | 3.6e-2 | 3.6e-10 | 1.3e-2 | 7.7e-3 / 2.3e-4 | 2.3e-3 / 8.3e-4 |
+| PBE ultrasoft, explicit `noncollinear_gga = 'kubler'` (`O.pbe-rrkjus.UPF`), supercell started along the texture | not converged (200 it., beta 0.1, 1.0e-3 Ry) | 0.33 | 1.7e-14 | 1.0e-8 | 3.9e-2 | 4.5e-10 | 8.0e-4 | 5.4e-3 / 2.8e-4 | |
+| the same, supercell started with parallel moments | | | **1.9e-3** | 8.3e-3 | | 4.4e-6 | | | |
+
+Forces in Ry/bohr, stresses in Ry/bohr^3, levels in Ry (the lowest 24 of the
+supercell against the folded spiral ones). Every control keeps the energy at the
+reference to the last bit. The `becsum` turn misses by 7e-9 to 4e-8 and the
+`ns` turn by 3e-11 to 1e-10, where the opposite sense misses by 0.66 to 7.4. The
+fully-relativistic row is the iron precedent (`spiral-forces-verify/fe-us-atomic-solve1e-13.log`):
+4.3e-8 at the 1e-10 solve with its `becsum` turn at 1.9e-8, and 1.5e-8 at
+`VERIFY_SOLVE = 1e-13` (`rel-u-force-solve1e-13.log`), so the gap was the
+eigensolver; the implementer's fully-relativistic row without U read 5.4e-8 at
+the 1e-10 solve. The PBE `'kubler'` SCF did not converge at `mixing_beta = 0.1`
+(the kink of `|m|` at the nodes, the guide's own account of `'kubler'`); the
+identity is at one input and does not need it, as for the implementer's
+unconverged PBE rows.
+
+**What the `'kubler'` row found is a convention of the supercell, not of the
+spiral.** A spiral never takes a sign axis (`driver.py`: `quantization_axis` is
+`None` for a spiral), so its `'kubler'` correction is the collinear functional of
+`(n +- |m|)/2`. The supercell with every starting moment parallel takes
+`compute_ux`'s axis (`pw.x`'s `lsign`) and resolves `(n +- s |m|)/2` with `s` the
+sign of `m` along `x`, which jumps where the turned moment crosses the plane
+perpendicular to `x`. For a turning moment these are two functionals of one
+density: the levels differ by 1.9e-3 Ry and the force by 8.3e-3
+(`pbe-kubler-*-parallel-start.log`). **The fixed-density solve's warning for
+exactly this (`workflows/nscf.py:_warn_if_the_sign_axis_cuts_the_texture`) did
+not fire on that supercell**: it looks for a grid point with `|m|` over 0.1 of
+its largest and within 0.1 (as `|m . x|/|m|`) of perpendicular, and this
+density has none, while the fully-relativistic density of the same cell has 217
+and warns under `'grad_m'`, where the axis changes nothing measured. A finding, not changed
+here. Started
+along the texture (`vcells.supercell(texture=True)`, a `STARTING_MOMENTS` card
+with cell `j` turned by `-2 pi j / 3`), the supercell takes `|m|` (sign axis
+`None` in the log) and the identity holds to 1.0e-8 and 4.5e-10. The `'grad_m'`
+row is not changed by the axis on this cell: the fully-relativistic supercell carries it,
+with the same warning, and its levels agree to 1.6e-14. So a comparison of a
+`'kubler'` spiral with a supercell, here or in `pw.x`, needs the supercell's
+moments started along the texture; this is in the guide's Limits.
+
+**The same three regimes with U on the implementer's two-oxygen chain**
+(`spiral-forces-harness/identity.py` with the tree's guards, `o2chain.sh`,
+`o2-*.log`), the cell of the slow test, so that its new cases have a number on
+their own cell: PAW + U and J force 1.6e-8 on 1.9e-2 and stress 9.9e-10 on
+9.5e-4 (levels 3.3e-14, transverse moment 0.41); ultrasoft `ortho-atomic` + U
+and J 1.5e-8 on 1.3e-2 and 1.0e-9 on 6.8e-4 (2.6e-14, 0.40); the
+fully-relativistic dataset with U: see `o2-us-rel-atomic.log`. The PBE
+`'kubler'` case is not in the slow test: its SCF does not converge, and
+`_pair` asserts a converged one.
+
+No regime failed, none could not be built and none lost its moment, so the
+guard is unchanged and no refusal was added. The fast test
+`tests/unit/test_spinor_refusals.py::test_the_four_regimes_measured_in_the_fix_round_pass_the_guard`
+builds each on the two-oxygen chain (no SCF) and holds that both doors admit
+it, beside the ultrasoft `norm-atomic` twin that must still fire.
+
 **3. The displaced-table route on the `at_cell` path, mutated.** The verifier's
 table (`spiral-forces-verify/mutations/`) did not touch `scanned =
 self.memory_mode == "memory" and not _moving` on `at_strain`'s displaced table.
