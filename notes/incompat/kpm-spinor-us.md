@@ -341,21 +341,24 @@ Reading. The corrected start meets the SCF's projections to a few 1e-4 of the pe
 broadenings, and the gap does not fall with N: the KPM side meets the dense eigenpairs to 1e-12, so
 what is left is the SCF states' own error (eigenvalues 1.1e-5 Ry off the dense ones at
 `conv_thr = 1e-8`) and the kernel tail of the states above `nbnd`. The bound for S2 is therefore set
-by the SCF's convergence, and the executor shows it at two `conv_thr` (1e-8 and 1e-10, **expected**
-to fall) before fixing it; 2e-3 of the peak, five times the reading, is the proposal. The shipped
+by the SCF's convergence. It grew from 1.6e-4 to 3.6e-4 when the kernel narrowed by two, which is
+the shape of an eigenvalue error over the width (1.1e-5 Ry over 0.021 Ry), so a bound without N is
+not a bound: the proposal is 2e-3 of the peak **at N = 1000** (HWHM 0.021 Ry at `E_F`), five times
+the reading, and a narrower kernel reads worse until `conv_thr` is tightened. The executor shows the
+gap at two `conv_thr` (1e-8 and 1e-10, **expected** to fall) before fixing the bound. The shipped
 rule misses by 0.70, more than 1e3 times the agreement.
 
 ---
 
 ## 4. What QE and Elk do
 
-Neither has a kernel polynomial trace, with or without spin-orbit coupling. Grep, at
-`b6366810`'s vendored tree: `grep -rli "kernel polynomial\|chebyshev"` over
-`quantum_espresso/qe-7.5-ReleasePack/qe-7.5/**/*.f90` finds nothing, and the word `kpm` appears
-only as a variable name (`CPV/src/exx_vofr.f90:427`, a finite-difference index, and `EPW/src/*`,
-`kpmq`-style k-point indices). The Elk source at
-`/u/40/ladovj1/data/Documents/programs/elkpy/build/elk/src/` (non-empty: the directory lists and
-was read) has no match for `kernel polynomial`, `chebyshev` or `kpm`. So the `QE` and `Elk` ticks of
+Neither has a kernel polynomial trace, with or without spin-orbit coupling. Grep over the whole
+vendored tree `quantum_espresso/qe-7.5-ReleasePack/qe-7.5/`, every file type: `chebyshev` matches 0
+files and `kernel polynomial` 0; the whole word `kpm` matches one file, `CPV/src/exx_vofr.f90:427`,
+where it is a finite-difference index (the `EPW/src/*` hits of a substring grep are k-point names
+such as `kpmq`). The Elk source at `/u/40/ladovj1/data/Documents/programs/elkpy/build/elk/src/` holds
+422 entries, 103 of which match `spinorb` or `spinpol`, so the grep reads real source; none matches
+`kernel polynomial`, `chebyshev` or `kpm`. So the `QE` and `Elk` ticks of
 the README row stay empty, and the check is the identity of section 2.4. The PDOS the KPM is compared
 against in 2.4.3 is `projwfc.x`'s through `test_spinor_pdos.py`.
 
@@ -390,8 +393,8 @@ magnetization, is a phase of its own.
 
 **D4. A separate wrapper class.** `SymmetrizedSpinorHamiltonian(SymmetrizedHamiltonian)` exposes
 `_as_state`, `state_mask`, `state_kinetic`, `ndim`, `npol` and `_rows` by delegation, so `live_mask`,
-`spin_resolved_dos`, `point_vectors` and `primitive_subset` read it as a spinor and `raised_vectors`'
-`isinstance` still holds. A static `npol` field on the one class would make
+`spin_resolved_dos`, `point_vectors` and `primitive_subset` read it as a spinor, and every
+`isinstance(..., SymmetrizedHamiltonian)` check still holds. A static `npol` field on the one class would make
 `hasattr(_as_state)` true for a collinear wrapper too, which is the wrong-regime trap of D-3 in the
 other direction. Recommended: the subclass. Its `basis` is `(nk, npwx, nkb)` (shared by the two
 components) and `shifted` is `(nk, 2 nkb, 2 nkb)`.
@@ -424,9 +427,12 @@ Each stage ends with its gating fast test passing, run as one file under `py1.sh
   (T0a). Both fail on `b6366810` (measured: 1.27e-1, and `mu_0` 1.798 and 1.849 against 2).
 - `tests/unit/test_kpm_augmented.py` and `test_kpm_overlap.py::test_raised_vectors_reuse_the_stored_factor`
   are read for any other assertion on the old start.
+- The guide's executed `get_kpm_pdos` snippet (`docs/guide/dos.md:584-600`) and the figure script
+  `docs/figures/dos_kpm/compute.py` use `Si.pz-vbc.UPF`, norm-conserving, so their committed outputs
+  do not move. No notebook calls `get_kpm_pdos` (`grep -l get_kpm_pdos notebooks/*.ipynb` is empty).
 - The record of the defect (section 9) goes in with this stage, as a correction of P171, and the
   guide's PDOS claim (`docs/guide/dos.md:546-548`, the row at 786) is corrected in the same commit.
-- **Gate**: T0a and T0b on ultrasoft and PAW silicon; the rest of `test_kpm_augmented.py` and
+- **Gate**: T0a, T0b and T0c on ultrasoft and PAW silicon; the rest of `test_kpm_augmented.py` and
   `test_kpm_overlap.py` with `-m 'not slow'`.
 
 ### Stage 1. The spinor `S^(-1/2)`, uncoupled cells, DOS and PDOS
@@ -436,7 +442,7 @@ Each stage ends with its gating fast test passing, run as one file under `py1.sh
   per distinct row of `hamiltonian._rows(ik)`; `_spinor_overlap_setup(hamiltonian, k_batch)` through
   `map_k`, reading `hamiltonian.qq` (never `projectors.qq`); `apply_spinor_power(basis, shifted, psi,
   mask)` on `(..., 2 npwx)` through `_split`-like masking with the pair mask; the subclass of D4 with
-  `half_inverse`, `apply` (unfolded only) and its own `_raised`.
+  `half_inverse` and `apply` (unfolded only); no `S^(1/2)` is needed after stage 0.
 - `symmetrized`: the `_as_state` branch builds the spinor wrapper instead of raising (G1).
 - The PDOS start: `half_inverse` of the spinor wrapper on the spinor `chi` (stage 0's form).
 - Dtypes from the policy (`hamiltonian.dtype`), no literal; no `np.asarray` in the jitted paths.
@@ -480,12 +486,12 @@ Section 9 and section 10. The slow tests (S1, S2) are written and listed for the
 | V3 | exact moments | `si-nc-mag`, `pt-soc0` | `eigh(H, S)` | 8.7e-16, 3.4e-15 | 1e-9 of `mu_0` | `S = 1`: 1.1e-1; for `pt-soc0`, `projectors.qq`: 9.3e-2 |
 | V4 | exact moments | `pt-soc`, `pt-soc-mag`, `pt-paw-soc` | `eigh(H, S)` | 2.0e-15, 2.6e-15, 1.8e-15 | 1e-9 of `mu_0` | off-diagonal blocks zeroed: 1.4e-2, 1.3e-2, 2.4e-2; `S = 1`: 1.0e-1, 7.6e-2, 1.6e-1 |
 | V0 | collinear PDOS, stage 0 | Si2 US and PAW (P171's cell) | `sum_n |<chi|x_n>|^2 T_n` from `eigh(H, S)`, and the sum rule `mu_0(a) = sum_k w_k` | 1.0e-14, 6.2e-15 (`probe4` B); `mu_0` exact by construction, **expected** round-off through the route | 1e-9 of the largest; `mu_0` to 1e-10 | the shipped start `S^(1/2) chi`: 1.27e-1, `mu_0` 1.798 and 1.849 against 2 |
-| V5 | spinor PDOS moments | all five | `sum_n |<chi|x_n>|^2 T_n` from `eigh(H, S)`, and the sum rule | the operator on a given block 4.6e-15 to 1.4e-14 (`probe1`); with the right block on platinum 9.5e-13 at N = 1000, `mu_0` 1.000000 (`probe4` C) | 1e-9 of the largest; `mu_0` to 1e-10 | the shipped start `S^(1/2) chi`: **expected** a miss of 1e-1 order, as on silicon; `chi` unraised 5.9e-2 to 0.46 (`probe1`) |
+| V5 | spinor PDOS moments | all five | `sum_n |<chi|x_n>|^2 T_n` from `eigh(H, S)`, and the sum rule | the operator on a given block 4.6e-15 to 1.4e-14 (`probe1`); with the right block on platinum 9.5e-13 at N = 1000, `mu_0` 1.000000 (`probe4` C) | 1e-9 of the largest; `mu_0` to 1e-10 | the shipped start `S^(1/2) chi`: **expected** a miss of 1e-1 order, as on silicon (measured on platinum through the curve only: 0.70 of the peak, `probe2`) |
 | V6 | twice the collinear moments | nonmagnetic Si2, scalar US, `noncolin` against `nspin = 1` | P171's collinear route at the same density | **expected** round-off | 1e-10 of `mu_0` | none (the collinear route is the reference) |
 | V7 | spin moments, uncoupled | `si-nc-mag` | `sum_n <x_n|sigma_i S|x_n> T_n` from `eigh(H, S)` | per state 9.1e-15 (`sigma_z`, dense only) | 1e-9 | on `pt-soc` the same pair differs by 5.1e-3 per state, the reason for D3 |
 | V8 | the variate unbiased | `si-nc-mag` | the exact trace, 8 seeds at R = 4, N = 40 | **expected** within 4.5 standard errors (P171 addendum) | 4.5 standard errors on every moment | the variate with the correction from another k's key: **expected** a miss of several standard errors |
 | V9 | the chunk | `pt-soc` | `k_batch=1` against `None` | **expected** 0.0 | 1e-12 | none |
-| V10 | platinum PDOS | `pt-soc-nosym.in` as committed | the SCF's projections (`atomic_projections`, held to `projwfc.x`) through the same Jackson kernel, below the lowest empty band less five widths (2.4.3) | 1.6e-4 (N = 500) and 3.6e-4 (N = 1000) of the peak; counts below `E_F` 3.5e-4 apart (`probe4` C) | 2e-3 of the peak, after the reading at two `conv_thr` (section 3.2) | the shipped start: 0.70 of the peak, count 24.77 against 8.93 (`probe2`) |
+| V10 | platinum PDOS | `pt-soc-nosym.in` as committed | the SCF's projections (`atomic_projections`, held to `projwfc.x`) through the same Jackson kernel, below the lowest empty band less five widths (2.4.3) | 1.6e-4 (N = 500) and 3.6e-4 (N = 1000) of the peak; counts below `E_F` 3.5e-4 apart (`probe4` C) | 2e-3 of the peak at N = 1000, after the reading at two `conv_thr` (section 3.2) | the shipped start: 0.70 of the peak, count 24.77 against 8.93 (`probe2`) |
 
 ---
 
@@ -502,6 +508,7 @@ fixture and the cells behind `lru_cache(maxsize=2)`. The cells at the starting d
 |---|---|---|
 | T0a | `test_kpm_augmented.py::test_each_orbital_is_counted_once` (new, collinear, P171's cached Si2 cells) | V0's sum rule, `mu_0(a) = sum_k w_k` to 1e-10, ultrasoft and PAW |
 | T0b | `test_kpm_augmented.py::test_the_projected_moments_are_the_s_projections` (retargeted) | V0, the reference `|<chi|x_n>|^2` |
+| T0c | `test_kpm_augmented.py::test_the_kpm_charges_are_the_lowdin_charges` (new) | P168's charge check, which ran norm-conserving only and so could not see the defect, on the ultrasoft and PAW Si2 cells: `get_kpm_pdos(...).charges_at(mid-gap)` against the Löwdin charges of `get_pdos` (the route held to `projwfc.x`), at P168's two broadenings; **expected** within P168's 4e-4 at 0.005 Ry and 4e-5 at 0.0025 Ry (2x2x2, the tail across a gap of 0.033 Ry), and the shipped code **expected** to miss by about 10 per cent (not measured). T0a and T0b rest on the reading of section 2.5; T0c is the one fast check that does not |
 | T1 | `test_the_spinor_factors_rebuild_the_overlap` | V1 and V2, both cells |
 | T2 | `test_the_exact_trace_is_the_generalised_spectrum` | V3, V4, parametrised over the two cells |
 | T3 | `test_without_spin_orbit_the_trace_is_twice_the_collinear_one` | V6 |
@@ -532,7 +539,7 @@ The slow files to list for the user: the new file (S1) and `tests/regression/tes
 
 The spinor wrapper holds `U`, `(nk, npwx, nkb)` complex, the same table as P171, and `M^(-1/2) - 1`,
 `(nk, 2 nkb, 2 nkb)`, four times P171's. In all `nk (npwx nkb + 4 nkb^2)` complex numbers, against
-the state's `nk npwx 2` per random vector. Platinum at 30 Ry, `nkb = 26`: 8 x (283 x 26 + 2704) x 16 B
+the state's `nk npwx 2` per random vector. Platinum at 30 Ry, `npwx = 286`, `nkb = 26`: 8 x (286 x 26 + 2704) x 16 B
 = 1.3 MB. On a 64-atom PAW cell with 8 channels an atom (`nkb = 512`, P171) the small matrix is
 `4 x 512^2 x 16 B = 16.8 MB` per k-point, against `npwx nkb x 16 B` for `U`. For a spiral (section 11)
 `U` doubles. No deviation from QE's memory choices (QE has no such trace); the unfolded form holds no
@@ -668,7 +675,7 @@ the overlap setup.
 - The new tests fail with the change reverted (check in a worktree of `b6366810`), and each mutant
   dies in a fast test: (m1) `projectors.qq` for `hamiltonian.qq`; (m2) the off-diagonal spin blocks
   dropped; (m3) `Q` laid out without the transpose, `qq_so.reshape(2 nkb, 2 nkb)`; (m4) the wrapper's
-  live mask the component mask; (m5) the PDOS start `S^(1/2) chi` (the shipped rule) or `chi` unraised; (m6) the D3 door check
+  live mask the component mask; (m5) the PDOS start `S^(1/2) chi` (the shipped rule); (m6) the D3 door check
   keyed on `lspinorb` instead of `qq_so` (a `soc_scale = 0` run must pass it).
 - Trap check on the diff (`trap-check` skill): no `np.asarray` in a jitted path, no hardcoded dtype,
   the k axis through `map_k`, a refusal that fires is tested (T-R1 to T-R4).
