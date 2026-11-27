@@ -2856,7 +2856,8 @@ def _refuse_feedback_spin_orbit(constraint: str, fsm_update: str) -> None:
       pair held at 1.0 and 1.4 mu_B along 30 degrees from z it did not converge
       in 700 iterations with the coupling (a plateau at ``dr2`` 5e-8 with
       bursts, then 4.4e-3 at the cap), where it converged in 308 without it, so
-      the failure is the coupling's and no fixed point was there to check.
+      the failure is the coupling's and no fixed point was there to check; at
+      1.5 and 1.8 mu_B it plateaued at 3e-8 and burst again (stopped at 477).
     * The per-atom secant (the non-``'elk'`` branch of ``_atomic_step``) is
       diagonal in atom and component, and was not measured under the
       coupling: refused for both per-atom schemes.
@@ -2869,9 +2870,10 @@ def _refuse_feedback_spin_orbit(constraint: str, fsm_update: str) -> None:
             "refused: the per-atom vector field has not been measured to a "
             "fixed point under spin-orbit coupling (on two Fe atoms held at 1.0 "
             "and 1.4 mu_B it did not converge in 700 iterations with the "
-            "coupling and converged in 308 without it, "
-            "notes/incompat/atomic-fsm-soc.md). 'atomic fsm direction' is "
-            "measured, and so is 'fsm' for the moment of the cell"
+            "coupling and converged in 308 without it, and at 1.5 and 1.8 mu_B "
+            "it had not converged after 477; notes/incompat/atomic-fsm-soc.md). "
+            "'atomic fsm direction' is measured, and so is 'fsm' for the moment "
+            "of the cell; the penalty scheme 'atomic' holds the vector"
         )
     if constraint not in FEEDBACK or fsm_update == "elk":
         return
