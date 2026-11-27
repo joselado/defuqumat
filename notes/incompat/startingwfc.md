@@ -102,4 +102,26 @@ dominated by setup, so the lock test is slow either way
 on the 4x4x1 cell of the record and not run as a test; its two numbers are the ones measured
 above by `lock.py`).
 
-PENDING: silicon, magnetic cell, tests.
+## What the factor costs where nothing locks
+
+`startingwfc/measure4.py`, log `startingwfc/measure4.log`, both starts in one process. Each cell
+has at least as many atomic orbitals as bands, so the factor applies (printed: `natomwfc`
+against `nbnd`); a cell with a top-up would run the same start twice.
+
+| cell | `natomwfc`, `nbnd` | iterations, `'atomic+random'` against `'atomic'` | E difference |
+|---|---|---|---|
+| `test-suite/pw_scf/scf.in` (Si, LDA, 12 Ry, 2 k-points), `conv_thr` 1e-6 | 8, 4 | 5, 5 | -7.6e-10 Ry |
+| the same, `conv_thr` 1e-10 | 8, 4 | 7, 7 | 6.7e-13 Ry |
+| `docs/figures/bands_silicon/si.in` (Si, 16 Ry, 6x6x6), 1e-10 | 8, 4 | 7, 7 | 8.0e-13 Ry |
+| `o2-fixed-lsda.in` at `nbnd = 8` (triplet O2, ultrasoft, `nspin = 2`, fixed, `tot_magnetization = 2`), 1e-10 | 8, 8 | 11, 11 | 1.9e-11 Ry, `abs(m)` 2.037007 against 2.037008 |
+
+The iteration counts do not move on these four, and the energies agree within each run's
+`conv_thr`. The guide's silicon snippet prints -15.83929992 Ry and 7 iterations, unchanged; the
+twelve-digit line of `performance.md` is checked under "The guide" below.
+
+**Memory.** The factor is `(natomwfc, npol npwx)`, independent of `nk`, and the product makes one
+more transient copy of the atomic set (`(nk, natomwfc, npol npwx)` in the cell's precision, a
+chunk's rows in a streamed start) before the Rayleigh-Ritz; the previous copy is released at the
+rebinding.
+
+PENDING: tests, guide.
