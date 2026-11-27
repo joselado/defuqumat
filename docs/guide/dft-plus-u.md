@@ -363,7 +363,7 @@ tb09 + U   gap 2.750 eV
 
 The gap is taken on the $4\times4\times4$ mesh, so it is an upper bound of the
 true one. Each term opens the gap by about 0.7 eV, and together they open it by
-1.36 eV, a little less than the sum. There is no reference in `pw.x` for this
+1.36 eV, a little more than the sum. There is no reference in `pw.x` for this
 run, because its `tb09` is a different potential (see the Limits note of the
 page on [your own crystal](own-crystal.md)). So we checked it on its own, and
 the numbers are in the folded note at the end of this page. As with `tb09`
