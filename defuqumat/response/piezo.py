@@ -956,6 +956,34 @@ def constraint_strain_term(calculation, solver, weights, commutator) -> np.ndarr
     return out
 
 
+def _symmetric_in_the_strain(calculation, tensor):
+    """``e[k, i, j]`` with its strain pair symmetrised, for a spinor.
+
+    **A strain is symmetric, and the differentiated route takes the gradient in
+    all nine components of the deformation.** The antisymmetric three are a
+    rigid rotation of the lattice. Without spin-orbit coupling the energy at
+    frozen plane-wave coefficients does not change under it, as a function of
+    the states, so that part of the mixed derivative is zero and the nine
+    columns are the six. **With spin-orbit coupling it is not**: the spinor
+    components are frozen too, so the lattice turns against the spin frame,
+    the frozen energy changes by the spin torque, and its response to the
+    field is a rank-2 pseudotensor that a chiral class allows. On trigonal Se
+    (class 32, ``lspinorb``) it reads 6.3e-4 of the largest element on
+    ``e[z, x, y] - e[z, y, x]`` and 2.5e-5 on the two other axes, the form
+    ``diag(g, g, g')`` of that class, where the symmetric part meets the
+    transcribed route to 6.9e-14; at ``soc_scale = 0`` and on zincblende AlAs
+    with spin-orbit coupling (not a chiral class) it is zero
+    (``notes/incompat/spinor-third.md``). It is not a strain response, and
+    :func:`to_voigt` reads one ordering of each pair, so it is removed here.
+    The transcribed route differentiates along the six symmetric tangents and
+    never has it. ``nspin = 1`` is left as it was, bit for bit.
+    """
+    if not calculation.noncolin:
+        return tensor
+    tensor = np.asarray(tensor)
+    return 0.5 * (tensor + tensor.transpose(0, 2, 1))
+
+
 def clamped_ion_piezoelectric(
     calculation, psi, eigenvalues, weights, density, becsum, dpsi, nocc,
     solver=None, field_perturbations=None, commutators=None,
@@ -1036,6 +1064,7 @@ def clamped_ion_piezoelectric(
             -_field_column(gradient, zero, psi, dpsi[axis], nocc) / volume
             for axis in range(3)
         ])
+        tensor = _symmetric_in_the_strain(calculation, tensor)
         return calculation.symmetrize_cartesian_tensor(tensor)
 
     if not augmented:
@@ -1118,7 +1147,7 @@ def clamped_ion_piezoelectric(
             constraint_strain_term(calculation, solver, weights, commutators[axis])
         )
         columns.append(-column / volume)
-    tensor = np.stack(columns)
+    tensor = _symmetric_in_the_strain(calculation, np.stack(columns))
     # ``symmatrix3``: a wedge sum is exact for a scalar and not for a rank-3
     # tensor. Everything left in this assembly by the time the average is taken
     # *is* linear in the response, which is why the average is the whole of the
@@ -1181,7 +1210,8 @@ def _polar_norm_conserving(calculation, psi, eigenvalues, weights, density,
             (jnp.zeros_like(zero), states_by_axis[axis], shifts[axis]),
         )
         columns.append(-np.asarray(column) / volume)
-    return calculation.symmetrize_cartesian_tensor(np.stack(columns))
+    return calculation.symmetrize_cartesian_tensor(
+        _symmetric_in_the_strain(calculation, np.stack(columns)))
 
 
 def born_charges_from_stress_route(
@@ -1760,7 +1790,8 @@ def _piezoelectric_from_states(calculation, psi, eigenvalues, density, becsum,
             internals["weights"], density, becsum,
         )
         volume = calculation.system.cell.volume
-        return calculation.symmetrize_cartesian_tensor(-columns / volume), field
+        return calculation.symmetrize_cartesian_tensor(
+            _symmetric_in_the_strain(calculation, -columns / volume)), field
     # The three callables the last Sternheimer solve was driven by, rebuilt at
     # the converged ``dV_scf`` exactly as
     # :func:`~defuqumat.response.efield.dielectric_tensor` rebuilds them for the

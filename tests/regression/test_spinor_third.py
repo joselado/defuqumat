@@ -305,6 +305,27 @@ def test_what_the_sternheimer_guard_refuses_is_still_refused(overrides, message)
         require_a_piezoelectric_tensor(system, pseudos=pseudos)
 
 
+def test_the_differentiated_piezoelectric_tensor_of_a_spinor_is_symmetric_in_the_strain():
+    """The rotation of the lattice against the spin frame is taken out, for a spinor only.
+
+    With spin-orbit coupling the gradient in the antisymmetric part of the
+    deformation is not zero at frozen spinors (6.3e-4 of the largest element on
+    trigonal Se), and :func:`~defuqumat.response.piezo.to_voigt` reads one
+    ordering of each pair. A scalar run is handed back untouched, the same
+    object.
+    """
+    from defuqumat.response.piezo import _symmetric_in_the_strain
+
+    rng = np.random.default_rng(3)
+    tensor = rng.normal(size=(3, 3, 3))
+    scalar = types.SimpleNamespace(noncolin=False)
+    assert _symmetric_in_the_strain(scalar, tensor) is tensor
+    spinor = types.SimpleNamespace(noncolin=True)
+    out = _symmetric_in_the_strain(spinor, tensor)
+    assert np.abs(out - out.transpose(0, 2, 1)).max() == 0.0
+    assert np.abs(out - 0.5 * (tensor + tensor.transpose(0, 2, 1))).max() < 1e-15
+
+
 # -- the two calls, on random states and with no SCF --------------------------
 
 
@@ -586,5 +607,10 @@ def test_the_spin_orbit_strain_derivatives_match_finite_differences(component):
     assert (np.abs(ours_eps - reference_eps).max()
             < SOC_TOLERANCE * np.abs(reference_eps).max())
     assert np.abs(ours_piezo).max() > 1e-4
+    # The transcribed route, which differentiates along symmetric strains only.
+    # Without the symmetrisation of the differentiated one in its strain pair
+    # the two are 6.3e-4 apart here; with it, 6.9e-14.
+    whole = np.asarray(_piezo(calculation, result))
+    assert _relative(whole, _piezo_transcribed(calculation, result)) < 1e-9
     assert (np.abs(ours_piezo - reference_piezo).max()
             < SOC_TOLERANCE * np.abs(ours_piezo).max())
