@@ -126,3 +126,19 @@ iteration after the hand-off; 42 s against the loop's 16 s and 19 iterations. Ag
 moments by at most 9.0e-6 mu_B. Both states are converged only to `conv_thr = 1e-9` in dr2, so the density
 and `ns` differences are the two stopping errors, not a different state; the energy is inside the 1e-8 Ry
 asked.
+
+**Traps, read against the diff.** "A check whose null result cannot be told from a pass": the iron pair
+with its moment along x, as committed, has a real `ns` (no `m_y`, no coupling), so the old packing would
+have passed on it; the moment was turned to (1, 1, 0) and max abs(Im ns) is 0.21 there, and the control
+is measured on both cells. "A method that could not have returned a surprise proves nothing": `run_scf`
+hands the Newton state to the mixing loop, so the final states agree whatever map Newton solved (I72); what
+is asserted is `solver.converged` and one loop iteration after the hand-off, and the map itself is tested
+at a fixed point by the loop's own iteration. "The forecast sentence under a verified table": the brief
+expected `accuracy_of(F(x*) - x*)` "at the loop's own level, about 1e-9"; it is not (2.5e-8 on the
+spiral), for the reason given above, and the bound in the slow test is the equality with the loop, not a
+level. "Inherit a refusal only after checking which machine it belongs to", in reverse: the old blanket
+guard also covered the noncollinear penalties with a U, k-point pools and `jvp = 'autodiff'`, which the
+packing fix does not reach, so each keeps a refusal of its own. No differentiated path gains an
+`np.asarray` (`pack` is host-side as before; `unpack` and `flatten`, which `F` calls, are `jnp`); no dtype
+is hardcoded (`np.result_type(ns.dtype, np.complex64)` is a promotion floor that keeps float32 at
+complex64, and `lax.complex` takes the precision of `x`); no k loop is touched.
