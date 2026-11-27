@@ -183,8 +183,9 @@ The map has one value at each of the $24\times24$ points of the plane, and its
 largest value, 1.3605 in the units of `omega.curvature`, which here differ from
 bohr$^2$ by 0.15%, is of order one, so the curvature of AlAs is not small. The
 Chern number from this map, `omega.chern_number`, which is the mean of the map
-divided by $2\pi$, is $2.8\times10^{-6}$, which is close to zero but not zero. Time reversal makes the exact integral zero, and the small
-rest is there because a sum over a mesh is not an exact integral. We come back
+divided by $2\pi$, is $2.8\times10^{-6}$, which is close to zero but not zero. Time reversal makes the map odd, so on this mesh the
+sum would be exactly zero. The small rest is the value at $\Gamma$, 0.0099 bohr$^2$,
+where time reversal requires zero, so it is the numerical error of the map. We come back
 to this in the section on the Chern number. AlAs runs here at 10 Ry on a $4\times4\times4$
 mesh of the SCF, so the map is a picture of the symmetry and not a converged
 curvature.
@@ -326,7 +327,7 @@ this is $10^{-4}$ of the tensor.
 The sum over k-points converges slowly, because the metric has a sharp peak at
 $\Gamma$. On silicon we get 2.681, 2.593, 2.566 and 2.554 bohr$^2$ on the meshes
 $8^3$, $10^3$, $12^3$ and $16^3$ (at $a = 5.40$ Å), so a $12^3$ mesh is within
-0.5% of the limit.
+0.5% of the $16^3$ value.
 
 There is a second route that needs no empty bands. The overlap between the
 occupied bands at two neighbouring k-points of a mesh is
@@ -447,8 +448,9 @@ Chern number   -4.12e-17
 
 On the same $24\times24$ mesh, the lattice construction gives $-4.1\times10^{-17}$,
 which is zero to the last digit, against $2.8\times10^{-6}$ for the sum of the
-Kubo map. The two numbers come from the same states, and only the way of
-summing differs. AlAs is not magnetic, so $C = 0$ by time reversal. A nonzero
+Kubo map. The two numbers come from the same states. The lattice construction
+gives an integer on any mesh, while the sum of the Kubo map carries the numerical
+error of the map at $\Gamma$. AlAs is not magnetic, so $C = 0$ by time reversal. A nonzero
 Chern number needs broken time reversal, which in a crystal usually means a
 magnetization together with spin-orbit coupling, or a noncoplanar magnetic
 order, so you compute it on a noncollinear magnetic run. If you only want the integer, `get_chern` is the call
@@ -487,10 +489,11 @@ and M. In the left panel the occupied band is even everywhere, so the product
 of the four parities is $+1$ and $\nu = 0$. In the middle panel the gap closes
 at $\Gamma$. In the right panel the two bands have exchanged their order at
 $\Gamma$: the occupied band is odd there and even at X, Y and M, so the product
-is $-1$ and $\nu = 1$. In a real material the relativistic terms do this, above
-all spin-orbit coupling, by pushing a level of one parity through a level of
-the other. This is the case of the HgTe wells and of Bi$_2$Se$_3$, both at
-$\Gamma$.
+is $-1$ and $\nu = 1$. In a real material the relativistic terms do this by
+pushing a level of one parity through a level of the other, both in HgTe and in
+Bi$_2$Se$_3$ at $\Gamma$. In HgTe these are the mass-velocity and Darwin terms as
+well as spin-orbit coupling, and in Bi$_2$Se$_3$ above all spin-orbit coupling. In
+a HgTe well the thickness decides the order, which is inverted above about 6.3 nm.
 
 ??? example "Code of this figure (docs/figures/topology_sketch_inversion/)"
 
@@ -643,7 +646,7 @@ Each of the six planes $k_i = 0$ and $k_i = 1/2$ has a two-dimensional
 $\mathbb Z_2$. The strong index $\nu_0$ is the sum of the two planes of one
 direction, modulo 2, and it is the same for all three directions. The weak
 index $\nu_i$ is the invariant of the plane $k_i = 1/2$. With the parity route,
-$\nu_0$ is the product of the eight $\delta_i$. A strong topological insulator
+$(-1)^{\nu_0}$ is the product of the eight $\delta_i$. A strong topological insulator
 has $\nu_0 = 1$ and a surface Dirac cone on every surface, which ARPES sees. We
 compute it with `calc.get_z2_3d()`, here on the same bilayer, which in the
 code is a crystal of bilayers stacked along $z$ with vacuum between them:
@@ -746,7 +749,7 @@ $\mathbb Z_2$ invariants of time reversal are.
 
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
-    | A metal | Error | There the localization tensor is infinite. The test is on the occupations, so an insulator computed with a smearing works. |
+    | A metal | Error | There the localization tensor is infinite. The default Kubo route tests the occupations, so an insulator computed with a smearing works. The overlap route tests the band energies, and it refuses when the lowest empty band dips below the highest occupied one somewhere on the mesh. |
     | A spin spiral | Error | |
     | The wedge of a magnetic crystal | Works | The localization tensor is averaged over the magnetic group, and it is the same as on the whole grid. |
     | No `nbnd` | Works | The code takes three times the number of occupied bands. |

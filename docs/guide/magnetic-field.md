@@ -76,8 +76,8 @@ linear in $B$ and equally spaced.
 - **Graphene.** Scanning tunnelling spectroscopy sees peaks at energies that go
   as $\sqrt{|n|B}$, with one peak at the Dirac energy. With a velocity of
   about $10^6$ m/s the first level at 10 T is about 115 meV from the Dirac
-  energy, which is why the quantum Hall effect of graphene is seen even at room
-  temperature. The level at zero gives the half-integer sequence of plateaus.
+  energy. The spacing grows as $\sqrt B$, and at about 30 T and above the quantum
+  Hall effect of graphene is seen even at room temperature. The level at zero gives the half-integer sequence of plateaus.
 - **Bilayer graphene.** Here the bands touch as two parabolas, and the levels
   go as $\sqrt{n(n-1)}\,B$, so two levels sit at zero energy.
 - **Moiré superlattices.** For graphene on hexagonal boron nitride the moiré
@@ -266,8 +266,8 @@ We now do the same with the Wannier model of graphene.
 The magnetic cell is a torus by default: periodic, with the magnetic translations.
 A ribbon is the other choice, `geometry="ribbon"`, open along $\mathbf a_1$. Its width is
 `width` cells, and ten magnetic lengths if you do not give it. On a ribbon the momentum
-$\kappa_2$ places the orbit: its centre is about $q(K_2 - \kappa_2)$ cells from the first
-cell, so a ribbon narrower than $q$ cells holds the bulk levels only for $\kappa_2$ near
+$\kappa_2$ places the orbit: its centre is about $q(K_2 - \kappa_2)/p$ cells from the first
+cell, so a ribbon narrower than $q/p$ cells holds the bulk levels only for $\kappa_2$ near
 the $K_2$ of a valley. Here we put the orbit in the middle of a ribbon of 330 cells:
 
 ```python
@@ -465,7 +465,7 @@ Three things are outside them. The first one is the spin. The Zeeman term splits
 level by $g\mu_B B$, about 1.2 meV at 10 T for $g = 2$, and it is not in. The second
 one is the interaction between the electrons inside a level that is partly filled. It
 gives the fractional quantum Hall states and the splitting of the zero level of
-graphene at high fields, and no band calculation has them. The third one is disorder
+graphene at high fields, and the calculations of this page do not have them. The third one is disorder
 and temperature. They broaden the levels, and the Hall plateaus exist because disorder
 localizes most of the states of each level. Also the exchange-correlation potential is
 that of the density alone. A functional of the current is not in, and we did not
