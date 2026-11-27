@@ -54,6 +54,26 @@ amplification belongs to the U or to this cell is not settled here.
 total. That is the unconverged iteration's total, whose Hartree and XC terms are the input potential's
 and which is compared nowhere; not investigated further here.)
 
+**The non-spiral noncollinear cell: the iron pair of `fe2-canted-nosoc.in` with U Fe-3d 4.0 eV.** It is
+*not* canted here: the file has one species, so `angle2(1) = 45` (changed from 0) turns both starting
+moments to (1, 1, 0)/sqrt(2), and the state is a ferromagnet along that axis with no spin-orbit coupling
+and `nosym`. The 45 degrees are there so that `m_y` is not zero: with the moment along x alone the
+off-diagonal spin blocks of `ns` are real and the control would be a null. Ultrasoft
+(`Fe.pz-nd-rrkjus.UPF`), 25/200 Ry, 2x2x2 shifted (8 k-points), grid (25, 25, 25), the default nbnd.
+The loop: 19 iterations to 9.545e-10, E = -110.7827511837 Ry, 16 s. `ns` complex128 (4, 2, 5, 5), max
+abs(Re) 0.756, **max abs(Im) 0.208**; site moments (2.150, 2.150, 0) on both atoms. Logs
+`mixfix-canted.log`, `loopone-canted.log` (two runs of the loop gave the same state to the printed digits).
+
+| packing | total | density (charge, magnetic) | ns |
+|---|---|---|---|
+| complex pairs (this branch) | 9.4187e-9 | 8.5716e-9 (8.3093e-9, 2.623e-10) | 8.471e-10 |
+| real part only (the control) | 2.7918e-2 | 2.5509e-2 (1.681e-4, 2.5341e-2) | 2.409e-3 |
+| the loop's own iteration from `x*` | 9.4183e-9 | (8.3089e-9, 2.6231e-10) | in the total |
+
+The residual and the loop agree to 3.8e-5 relative (9.418679e-9 against 9.418323e-9); the old packing is
+3e6 times larger, here mostly in the magnetization, which is what one expects when the imaginary part
+it drops is the `m_y` half of the off-diagonal blocks (not analysed further).
+
 **What still refuses, each by name and each with a fast test.** `make_residual` calls
 `_refuse_unmeasured_spinor_hubbard` for every noncollinear run with a U, in this order:
 
