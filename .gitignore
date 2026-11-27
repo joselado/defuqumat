@@ -70,3 +70,6 @@ docs/figures/*/RUNNING
 docs/figures/*/compute.log
 docs/figures/COMMIT
 elk_reference/
+
+# workstation-only helpers (the one-Python lock wrapper py1.sh)
+tools/local/
