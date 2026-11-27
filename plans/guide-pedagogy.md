@@ -744,3 +744,25 @@ recommendation.
 - None now. Writing and sketches, with the real figures later.
 - Only the runs that are set up and the small runs on D22 (stage 8, items 1 and 2).
 - The whole list, with the cluster runs proposed one by one.
+
+## 8. What the user decided, 2026-11-27
+
+Asked one at a time in the order of section 7, the same afternoon.
+
+1. Structure: regroup the navigation by phenomenon and keep every file (the recommendation).
+2. Theory per page: one picture and 250 to 450 words before the equation, **plus** the table of four
+   rows at the top and two "things to try" at the end.
+3. Refusals: on each page, a short visible note and the complete list folded as a table (the
+   recommendation).
+4. Check numbers in the Limits notes: folded with the refusals (the recommendation).
+5. Materials: the toy cell first as the simplest case, then one real material where the repository
+   has it (the recommendation).
+6. Schematics: matplotlib sketches in the figure pipeline (the recommendation).
+7. Keywords: **both in the same pass**, as the rule of 2026-10-22 says. Each rewritten page moves
+   its snippets to `Calculator.from_keywords` at the same time, and reruns them.
+8. First sentence: **the physical question first**, and "In this page we ..." comes second. This
+   changes the decision of 2026-10-15 for the guide pages; `.claude/rules/user-docs-style.md`
+   needs that sentence changed when the first page is written.
+9. Pilot: spin spirals (the recommendation).
+10. Computations: none now (the recommendation). Writing and sketches only; real-material figures
+    come later.
