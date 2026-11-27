@@ -214,6 +214,9 @@ def newton(name: str) -> None:
           f"max d site moment {np.max(np.abs(m['site_moments'] - saved['site_moments'])):.3e}",
           flush=True)
     print("newton moments:", m, flush=True)
+    # Kept so that the loop can be continued from it (``mixtightnewton``): on
+    # the spiral this is the second self-consistent solution.
+    _save(result, OUT / f"state-{name}-newton.npz")
 
 
 def compare(result, saved, calculation, system, label, wall):
@@ -236,8 +239,8 @@ def compare(result, saved, calculation, system, label, wall):
     print(f"  moments: {m}", flush=True)
 
 
-def _from_saved(name):
-    saved = np.load(OUT / f"state-{name}.npz")
+def _from_saved(name, suffix=""):
+    saved = np.load(OUT / f"state-{name}{suffix}.npz")
     becsum_ = tuple(
         saved[f"becsum_{i}"] if present else None
         for i, present in enumerate(saved["becsum_present"]))
@@ -279,9 +282,13 @@ def newtonnear(name: str) -> None:
     _save(result, OUT / f"state-{name}-newtonnear.npz")
 
 
-def mixtight(name: str) -> None:
-    """The mixing loop continued from its own saved state at conv_thr = 1e-11."""
-    saved, becsum_ = _from_saved(name)
+def mixtight(name: str, suffix: str = "") -> None:
+    """The mixing loop continued from a saved state at conv_thr = 1e-11.
+
+    ``suffix`` ``""`` is the loop's own state, ``"-newton"`` the state Newton
+    reached from the atoms (mode ``mixtightnewton``).
+    """
+    saved, becsum_ = _from_saved(name, suffix)
     system, pseudos = system_of(name)
     calculation = Calculation(system, pseudos)
     start = time.perf_counter()
@@ -291,11 +298,13 @@ def mixtight(name: str) -> None:
         starting_density=saved["density"], starting_becsum=becsum_,
         starting_ns=saved["ns"])
     wall = time.perf_counter() - start
-    compare(result, saved, calculation, system, "mixing continued to 1e-11", wall)
-    _save(result, OUT / f"state-{name}-mixtight.npz")
+    compare(result, saved, calculation, system,
+            f"mixing continued to 1e-11 from state-{name}{suffix}", wall)
+    _save(result, OUT / f"state-{name}{suffix}-mixtight.npz")
 
 
 if __name__ == "__main__":
     mode, name = sys.argv[1], sys.argv[2]
     {"mixfix": mixfix, "loopone": loopone, "newton": newton,
-     "newtonnear": newtonnear, "mixtight": mixtight}[mode](name)
+     "newtonnear": newtonnear, "mixtight": mixtight,
+     "mixtightnewton": lambda cell: mixtight(cell, "-newton")}[mode](name)

@@ -1,6 +1,6 @@
 """Run several steps in sequence under one py1.sh lock.
 
-Usage: chain.py <step> [<step> ...], a step being ``<mode>:<cell>`` for the
+Usage: rsu_steps.py <step> [<step> ...], a step being ``<mode>:<cell>`` for the
 harness (output to ``<mode>-<cell>.log`` beside this file) or
 ``pytest:<name>:<arg> <arg> ...`` (output to ``pytest-<name>.log``). A step that
 fails does not stop the next one.
