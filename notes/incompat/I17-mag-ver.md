@@ -156,3 +156,39 @@ The same two runs give the two-atom row of the identity, with this verifier's ha
 The group has 24 operations, and the 12 that exchange the atoms all carry the fractional
 translation (1/3, 2/3, 1/2) (`group.log`), 6 of them time-reversed, so this is the cell where a
 fractional-translation phase would have shown if it were needed. It is not needed, as derived.
+
+## 4. Mutations against the fast tests
+
+`I17-mag-ver/mutate.sh` (log `mutations.log`): a one-line `sed` on
+`defuqumat/projwfc/projections.py`, the fast tests of `tests/unit/test_projwfc.py` and
+`tests/unit/test_projection_kramers_p1.py` (24 tests, about 10 s; the unmutated baseline passes
+all 24, no skips), then `git checkout` of the file. Nothing mutated was committed.
+
+| mutation | caught by |
+|---|---|
+| the `-m_j` row taken as `m_j` (time-reversed operations as unitary) | `test_a_time_reversed_operation_takes_the_m_j_partners_row` |
+| the Kramers average left on in a magnetic run | the same (`tables.partner is None`) |
+| the `irt` of a time-reversed operation taken as the identity | **only the new** `test_a_time_reversed_operation_gathers_from_the_image_atom`; it survives the implementer's tests, which are on one atom |
+| the fractional-translation phase dropped or doubled | nothing, and correctly: the code has no such phase to drop, and a phase `exp(4 pi i sum f)` per operation added to the tables passes all 24. A phase per (operation, column) moves the projections by 2e-16 on cobalt and on the antiferromagnet (sections 3 and 6), so it is a null by construction |
+| the new `ValueError` removed | `test_a_time_reversed_operation_takes_the_m_j_partners_row` |
+| `i sigma_y U*` through the unitary formula (the spins not rebuilt) | both tests |
+
+The new test (0.92 s, no SCF) puts amplitudes on atom A of hcp cobalt along c and checks that
+each B shell receives exactly the fraction of operations that send B to A (1/2), A keeping the
+rest; the mutation gives 1/4. It asserts first that 6 time-reversed and 6 unitary operations
+exchange the atoms, so it cannot pass as a null. The fast sweep
+`tests/unit/test_collinear_symmetry.py` (which parses the 11 new inputs) passes, 8 tests in
+7.7 s with the two time-reversal tests (`fast.log`).
+
+## What could not be verified
+
+- `irt(S)` against `irt(S^{-1})`: no one- or two-atom cell can tell them apart (section 1).
+  Inherited from the unitary branch, untouched here.
+- The `projwfc.x` rows (the second table of the record) were not re-measured; the six
+  `reference.*` files were not regenerated. Only wedge-against-closed-grid identities were run.
+- The slow tests were not run (`tests/regression/test_spinor_projection_symmetry.py`, the two
+  magnetic tests, and `tests/regression/test_shapes_against_qe.py` with the six new references).
+- The antiferromagnet has no `pw.x` counterpart (one species, opposite moments), so its check is
+  the identity alone.
+- `notes/incompat/I17.md` (the nonmagnetic half) still says the magnetic run is refused; it is
+  a dated record, and `notes/INCOMPATIBILITIES.md:646` says the same; both are the integrator's.

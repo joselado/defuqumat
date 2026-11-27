@@ -28,7 +28,7 @@ for name in $names; do
   mutate "$name"
   echo "=== $name: $(git -C "$W" diff --stat -- defuqumat/projwfc/projections.py | tail -1)"
   git -C "$W" diff -U0 -- defuqumat/projwfc/projections.py | grep '^[-+] ' | head -4
-  PY1_WAIT=3000 "$PY1" -m pytest -m 'not slow' -rs -q -p no:cacheprovider $TESTS 2>&1 \
+  PY1_WAIT=3000 "$PY1" -m pytest -m 'not slow' -rfs -q -p no:cacheprovider $TESTS 2>&1 \
     | grep -E "passed|failed|FAILED|SKIPPED|error" | tail -12
   git -C "$W" checkout -- defuqumat/projwfc/projections.py
 done
