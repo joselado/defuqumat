@@ -48,7 +48,7 @@ size); with `jax.clear_caches()` between sizes it ran.
 | `interleaved` | the rows paired as `r0, nk + r0, r1, nk + r1` | ultrasoft | 2.6e-15 (passes), 1.94 | 1.4e-16 (passes), 1.3e-2 |
 | `kpoints-up-for-down` | only `basis_kpoints`, the `k + G` at which the chunk rebuilds `wfcU` | H + U | 1.3e-3, 1.3e-3 | 4.9e-18, 7.4e-18 (not read) |
 | `kpoints-up-for-down` | the same | ultrasoft + U | 8.3e-4, 8.3e-4 | 2.1e-16, 1.3e-16 (not read) |
-| `kcrystal-reversed` | `_kcrystal` at the state rows in reverse, the k-points `at_strain` doubles into the chunk's `kcart` | H + U | KC_F | KC_S |
+| `kcrystal-reversed` | `_kcrystal` at the state rows in reverse, the k-points `at_strain` doubles into the chunk's `kcart` | H + U | 6.6e-17, 1.4e-16 (not read) | 4.9e-18 (one row reversed is itself), 8.9e-4 |
 | `wfcU-reversed` | `wfcU` at the state rows in reverse | H + U | 6.6e-17, 1.4e-16 (a null) | 4.9e-18, 7.4e-18 (a null) |
 
 `interleaved` is the pairing a one-row chunk cannot tell from the right one (one row
