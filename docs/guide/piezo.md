@@ -430,15 +430,14 @@ the other two are left at zero. `delta` is the size of the step, `nppstr` the
 number of k-points along each Berry-phase string and `transverse` the k-mesh
 across the strings. We see that a change of the field along $[111]$ creates a
 polarization along $[111]$, $3.4\times10^{-6}$. Without spin-orbit
-coupling the largest entry is $2.3\times10^{-9}$, which is the precision of
-the two self-consistent runs, so the allowed response is about 1500 times above
-the precision of the calculation and it comes from spin-orbit coupling. The two
+coupling the largest entry is $2.3\times10^{-9}$, so the allowed response is
+about 1500 times above what the calculation gives without the coupling, and it
+comes from spin-orbit coupling. The two
 components that the threefold axis forces to zero are $7.9\times10^{-8}$ and
 $6.6\times10^{-8}$ with spin-orbit coupling. This is about 40 times smaller than
-the allowed one, but it is above the precision of the runs, and it does not go
-down when the ground states are converged to `conv_thr = 1e-13`. We have not
-found where this residue comes from, so you should read the column to about 2
-per cent and not better. The tensor is in
+the allowed one, but it is larger than the entries without the coupling. We
+have not found where this residue comes from, so you should read the column to
+about 2 per cent and not better. The tensor is in
 $e/\text{bohr}^2$ per unit of the internal field of the code, so its absolute
 size is not yet a number to compare with experiment. The $2\times2\times2$
 ground-state mesh and the 2 by 2 mesh across the strings are also small, and we
@@ -476,10 +475,13 @@ part from the atoms that move in the field.
       be too coarse, because nothing inside one calculation can see it. You
       converge it with the ladder, and then `kmesh_warning=False` silences the
       warning.
-    - **Insulators without a magnetization.** The tensors need an insulator.
-      They work for `nspin = 1` and for a noncollinear or spin-orbit run without
-      a magnetization, and they give an error for `nspin = 2`, for a spinor
-      with a magnetization and for a metal.
+    - **Insulators without a magnetization.** The piezoelectric,
+      electrostriction and elasto-optic tensors need an insulator. They work for
+      `nspin = 1`. The piezoelectric tensor also works for a noncollinear or
+      spin-orbit run without a magnetization, and the other two do so with a
+      norm-conserving dataset only. `nspin = 2`, a spinor with a magnetization
+      and a metal give an error. The magnetoelectric tensor is the opposite: it
+      needs a noncollinear run with a magnetization.
     - **`elastic=False` on a reduced mesh.** The elastic constants need the full
       k-mesh (`nosym`), so on a symmetry-reduced mesh you pass `elastic=False`,
       and then `M` and `Q` are `None`.
