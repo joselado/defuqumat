@@ -481,10 +481,12 @@ diagonalize.
     symmetrized too, with no average over the $-m_j$ partner. Here some
     operations are symmetries only together with time reversal, and for them
     each $m_j$ column takes the row of $-m_j$, as `projwfc.x` does. We checked it
-    on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$.
-    The symmetrized wedge gives the charge of each $m_j$ column of the whole
-    k-mesh to 2e-6 electrons, and it agrees with `projwfc.x` on the same wedge
-    at every k-point, with norm-conserving, ultrasoft and PAW datasets.
+    on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$,
+    and on hcp cobalt with the moment along $c$, where some of these operations
+    exchange the two atoms. The symmetrized wedge gives the charge of each $m_j$
+    column of the whole k-mesh to 2e-6 electrons, and it agrees with `projwfc.x`
+    on the same wedge at every k-point, with norm-conserving, ultrasoft and PAW
+    datasets.
 
     A noncollinear run, with or without spin-orbit coupling, has no
     $m$-resolved charges, and `charges.charges_lm` is `None`. The charges per

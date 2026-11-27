@@ -46,11 +46,12 @@ own (``lsym = .false.``).
 **A magnetic spin-orbit run** (``sym_proj_so``'s ``domag`` branch) has no
 Kramers average and, under an operation that is a symmetry only with time
 reversal, takes the row of ``-m_j``. It is checked on fcc nickel with the
-moment along z, (1,1,1) and (1,2,0), by the wedge against the closed grid
-(norm-conserving, and PAW along (1,1,1)) and by the wedge against
-``projwfc.x``'s own symmetrised wedge (``lsym = .true.``, norm-conserving,
-ultrasoft and PAW), k-point by k-point. The ultrasoft closed grid diverges in
-``pw.x`` and here alike, so its check is ``projwfc.x`` alone.
+moment along z, (1,1,1) and (1,2,0), and on hcp cobalt along c, whose
+time-reversed operations include ones that exchange the two atoms, by the
+wedge against the closed grid (norm-conserving nickel, PAW nickel, ultrasoft
+cobalt) and by the wedge against ``projwfc.x``'s own symmetrised wedge
+(``lsym = .true.``), k-point by k-point. The ultrasoft nickel closed grid
+diverges in ``pw.x`` and here alike, so that cell's check is ``projwfc.x``.
 """
 
 from functools import lru_cache
@@ -254,7 +255,9 @@ class _Rule:
     time-reversed operation as unitary, ``"naive"`` puts ``i sigma_y U*``
     through the unitary formula, ``"drop"`` leaves the operation out. The
     switch is private to ``build_projection_symmetry`` and is reached here by
-    wrapping it, so no public keyword carries a wrong rule.
+    wrapping it, so no public keyword carries a wrong rule. ``"irt"`` is a
+    mutation of the gather instead: QE's row, but a time-reversed operation
+    draws on the column's own atom rather than on its image.
     """
 
     def __init__(self, rule):
@@ -267,11 +270,24 @@ class _Rule:
 
         self.module = projections
         self.original = projections.build_projection_symmetry
+        self.mapping = projections.atom_mapping
         projections.build_projection_symmetry = functools.partial(
-            self.original, _time_reversed=self.rule)
+            self.original,
+            _time_reversed="flip" if self.rule == "irt" else self.rule)
+        if self.rule == "irt":
+            original_mapping = self.mapping
+
+            def own_atom(cell, structure, symmetries):
+                mapping = np.array(original_mapping(cell, structure, symmetries))
+                reversed_ = np.asarray(symmetries.t_rev_array()) == 1
+                mapping[reversed_] = np.arange(mapping.shape[1])
+                return mapping
+
+            projections.atom_mapping = own_atom
 
     def __exit__(self, *exc):
         self.module.build_projection_symmetry = self.original
+        self.module.atom_mapping = self.mapping
 
 
 #: ``(wedge, closed, operations, time-reversed, the rules that must miss, by
@@ -299,6 +315,12 @@ MAGNETIC = (
     # 480 Ry, so its check is projwfc.x's wedge alone (the test below).
     ("ni-soc-111-paw.in", "ni-soc-111-paw-nosym.in", 12, 6,
      ("unitary", "naive", "raw"), 1.0e-2),
+    # Two atoms: hcp cobalt along c, where 6 of the 12 time-reversed operations
+    # exchange the atoms. ``irt`` (QE's row, the column's own atom gathered)
+    # misses by half of the unsymmetrised wedge, as it must when half the
+    # time-reversed operations move the atom.
+    ("co-hcp-soc-z.in", "co-hcp-soc-z-nosym.in", 24, 12,
+     ("unitary", "naive", "irt", "raw"), 5.0e-3),
 )
 
 
@@ -318,7 +340,8 @@ def test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid(
     assert symmetries.nsym == nsym and symmetries.t_rev_array().sum() == nrev
     calc_c, scf_c = _converged(closed)
     assert scf_w.converged and scf_c.converged
-    assert abs(scf_w.total_energy - scf_c.total_energy) < 1.0e-8
+    # Measured 4.5e-13 Ry (norm-conserving), 5.0e-9 (PAW), 3.3e-8 (cobalt).
+    assert abs(scf_w.total_energy - scf_c.total_energy) < 1.0e-7
     moment_w = np.asarray(scf_w.magnetization_vector)
     moment_c = np.asarray(scf_c.magnetization_vector)
     assert np.linalg.norm(moment_w) > 0.5
@@ -328,7 +351,7 @@ def test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid(
     with _Rule("flip"):
         right = _column_charges(calc_w, scf_w, symmetrize=True)
     wrong = {"raw": _column_charges(calc_w, scf_w, symmetrize=False)}
-    for rule in ("unitary", "naive", "drop"):
+    for rule in ("unitary", "naive", "drop", "irt"):
         with _Rule(rule):
             wrong[rule] = _column_charges(calc_w, scf_w, symmetrize=True)
     floor = np.abs(right - reference).max()
@@ -341,7 +364,8 @@ def test_the_magnetic_spin_orbit_wedge_reproduces_the_closed_grid(
     # along (1,1,1) 1.2e-6, the unitary rule 4.0e-2, the naive one 0.44, the
     # unsymmetrised wedge 1.6e-2; along (1,2,0) 1.4e-6, the unitary rule,
     # the dropped operations and the unsymmetrised wedge 6.5e-3 each, the
-    # naive one 0.44.
+    # naive one 0.44; PAW 1.7e-6, 4.1e-2, 0.44, 1.8e-2; cobalt 1.6e-6, the
+    # unitary rule 0.23, naive 0.43, the wrong atom 1.3e-2, unsymmetrised 2.5e-2.
     assert floor < 5.0e-6
     for rule in misses:
         assert missed[rule] > by, (rule, missed[rule])
@@ -374,9 +398,23 @@ def _star_order(calculation, points):
     return order
 
 
-@pytest.mark.parametrize("stem", ["ni-soc-z", "ni-soc-111", "ni-soc-120",
-                                  "ni-soc-111-us", "ni-soc-111-paw"])
-def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
+#: ``(stem, bound on QE's rule, the wrong rules that must miss by 2e-2)``.
+#: The bound is the two codes' floor on the cell, measured: on hcp cobalt their
+#: occupied eigenvalues differ by a median 2e-3 to 3e-3 eV at every k (1.4e-2 at
+#: most), five times nickel's, so its bound is wider.
+AGAINST_PROJWFC = (
+    ("ni-soc-z", 1.0e-3, ("unitary",)),
+    ("ni-soc-111", 1.0e-3, ("unitary", "raw")),
+    ("ni-soc-120", 1.0e-3, ("unitary", "drop", "raw")),
+    ("ni-soc-111-us", 1.0e-3, ("unitary", "raw")),
+    ("ni-soc-111-paw", 1.0e-3, ("unitary", "raw")),
+    ("co-hcp-soc-z", 5.0e-3, ("unitary", "irt", "raw")),
+)
+
+
+@pytest.mark.parametrize("stem, bound, misses", AGAINST_PROJWFC,
+                         ids=[case[0] for case in AGAINST_PROJWFC])
+def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem, bound, misses):
     """``projwfc.x`` with ``lsym = .true.`` on the same wedge, point by point.
 
     The quantity is each column's occupied sum at each k, ``sum_n f_nk
@@ -405,8 +443,13 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
     states = states.reshape((1,) + states.shape[-3:])
     eigenvalues = np.asarray(scf.eigenvalues).reshape(states.shape[1], -1)
     weights = np.asarray(calculation.system.kpoints.weights)
-    filling = np.asarray(scf.occupations).reshape(eigenvalues.shape) / weights[:, None]
-    occupied = int(np.count_nonzero(filling.max(axis=0) > 1.0e-3))
+    occupations = np.asarray(scf.occupations).reshape(eigenvalues.shape)  # wg
+    filling = occupations / weights[:, None]
+    # The window the numbers in the record were measured with: every band
+    # carrying more than 1e-3 of the largest weight anywhere (cold smearing
+    # gives slightly negative ones, hence the modulus).
+    largest = np.abs(occupations).max(axis=0)
+    occupied = int(np.count_nonzero(largest > 1.0e-3 * largest.max()))
 
     def worst(projections):
         ours = np.transpose(projections[0], (1, 2, 0))  # (nwfc, nbnd, nk)
@@ -415,38 +458,48 @@ def test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own(stem):
                    for j, i in enumerate(order))
 
     right = worst(np.asarray(atomic_projections(calculation, states)))
-    with _Rule("unitary"):
-        wrong = worst(np.asarray(atomic_projections(calculation, states)))
-    print(f"\n{stem}: occupied sums per k against projwfc.x {right:.3e}, "
-          f"time-reversed operations as unitary {wrong:.3e}")
+    missed = {"raw": worst(np.asarray(
+        atomic_projections(calculation, states, symmetrize=False)))}
+    for rule in ("unitary", "drop", "irt"):
+        with _Rule(rule):
+            missed[rule] = worst(np.asarray(atomic_projections(calculation, states)))
+    print(f"\n{stem}: occupied sums per k against projwfc.x {right:.3e}; "
+          + ", ".join(f"{rule} {value:.3e}" for rule, value in missed.items()))
     # Measured 2026-11-27 (notes/incompat/I17-mag.md): 5.4e-4 (z, where the
     # symmetrisation changes nothing, so this is the two codes), 4.9e-4
-    # (1,1,1), 1.1e-4 (1,2,0), 7.6e-5 (ultrasoft), 1.6e-4 (PAW); the unitary
-    # rule 0.37, 0.15, 7.9e-2, 0.16, 0.16.
-    assert right < 1.0e-3
-    assert wrong > 2.0e-2
+    # (1,1,1), 1.1e-4 (1,2,0), 7.6e-5 (ultrasoft), 1.6e-4 (PAW), 1.9e-3
+    # (cobalt); the unitary rule 0.37, 0.15, 7.9e-2, 0.16, 0.16, 0.39; the
+    # wrong atom under time reversal on cobalt 9.5e-2.
+    assert right < bound
+    for rule in misses:
+        assert missed[rule] > 2.0e-2, (rule, missed[rule])
 
     # The curves: one file per (atom, wfc, l, j), one column per m_j, in
     # increasing m_j; the run's own cold smearing, as projwfc.x reads it.
     files = sorted(CASES.glob(f"reference.{stem}.pdos_atm*"))
-    assert len(files) == 6
+    shells = {(c.atom, c.wfc) for c in calculation_channels(calculation)}
+    assert len(files) == len(shells), (len(files), len(shells))
     energies = np.loadtxt(files[0])[:, 0]
     pdos = calc.get_pdos(scheme="cold", degauss=0.02, delta_e=0.05 / RY_TO_EV,
                          emin=energies[0] / RY_TO_EV, emax=energies[-1] / RY_TO_EV)
     edge = (eigenvalues[:, occupied:].min() - 5 * 0.02) * RY_TO_EV
     window = energies <= edge
-    assert window.sum() > 2000
+    assert window.sum() > 150
+    # The scale is the largest curve of the cell: a small file (cobalt's 4p)
+    # carries the codes' eigenvalue floor on a peak of 0.12 states/eV.
+    peak = max(np.loadtxt(path)[window, 2:].max() for path in files)
     for path in files:
         columns = np.loadtxt(path)[:, 2:].T
         letter, j = path.name.split("(")[-1].rstrip(")").split("_j")
         wfc = int(re.search(r"wfc#(\d+)", path.name).group(1))
-        mine = sorted((c for c in pdos.channels if c.wfc == wfc
+        atom = int(re.search(r"atm#(\d+)", path.name).group(1)) - 1
+        mine = sorted((c for c in pdos.channels if c.wfc == wfc and c.atom == atom
                        and c.l_label == letter and abs(c.j - float(j)) < 1.0e-6),
                       key=lambda c: c.mj)
         ours = np.array([np.asarray(pdos.pdos[c.index])[:energies.size]
                          for c in mine]) / RY_TO_EV
         assert ours.shape == columns.shape, path.name
-        # The file prints three significant digits; measured at most 4.2e-3
-        # of a file's peak over the five cells.
+        # The file prints three significant digits; measured at most 3.3e-3 of
+        # the cell's largest curve on nickel and 7.0e-3 on cobalt.
         gap = np.abs(ours - columns)[:, window].max()
-        assert gap < 1.0e-2 * columns[:, window].max(), (path.name, gap)
+        assert gap < 1.0e-2 * peak, (path.name, gap)

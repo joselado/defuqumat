@@ -213,8 +213,8 @@ def build_projection_symmetry(
     (``domag``): time reversal alone is not a symmetry, and an operation that is
     one only together with it contracts the row of ``-m_j`` of the unitary
     ``D^j`` instead (:func:`_spin_orbit_symmetry`). Measured on fcc nickel
-    along z, (1,1,1) and (1,2,0), the wedge against the closed grid and
-    against ``projwfc.x`` (``notes/incompat/I17-mag.md``).
+    along z, (1,1,1) and (1,2,0) and on hcp cobalt along c, the wedge against
+    the closed grid and against ``projwfc.x`` (``notes/incompat/I17-mag.md``).
     """
     relativistic = any(channel.j is not None for channel in channels)
     trivial = symmetries is None or symmetries.nsym <= 1
@@ -335,6 +335,16 @@ def _spin_orbit_symmetry(channels, cell, symmetries, rotations, mapping, spins,
     t_rev = np.asarray(symmetries.t_rev_array()) == 1
     if time_reversed not in ("flip", "unitary", "naive", "drop"):
         raise ValueError(f"unknown time_reversed rule {time_reversed!r}")
+    if np.any(t_rev) and not domag:
+        # A group with time-reversed operations is a magnetic run's
+        # (``magnetic_symmetries`` is built only under ``domag``), and the
+        # Kramers average of the nonmagnetic branch on top of the ``-m_j`` row
+        # would be a silently wrong projection, so a caller that left ``domag``
+        # at its default is stopped here rather than given both.
+        raise ValueError(
+            "the group has operations that need time reversal, which only a "
+            "magnetic run has: pass domag=True"
+        )
     if np.any(t_rev) and time_reversed != "naive":
         # ``d_matrix_so``'s ``find_u(sr)``: the SU(2) of the spatial operation,
         # whether or not it needs time reversal to be a symmetry.
@@ -478,10 +488,11 @@ def atomic_projections(
     # A magnetic spin-orbit run is symmetrised too: ``sym_proj_so``'s ``domag``
     # branch, no Kramers average and the ``m_j -> -m_j`` row under an operation
     # that needs time reversal (:func:`_spin_orbit_symmetry`). Measured on fcc
-    # nickel with the moment along z, (1,1,1) and (1,2,0), the wedge against
-    # the closed grid (norm-conserving and PAW) and against ``projwfc.x``'s own
-    # symmetrised wedge (norm-conserving, ultrasoft and PAW),
-    # ``notes/incompat/I17-mag.md``. It was refused here until 2026-11-27.
+    # nickel with the moment along z, (1,1,1) and (1,2,0) and on hcp cobalt
+    # along c (time-reversed operations that exchange the two atoms), the wedge
+    # against the closed grid and against ``projwfc.x``'s own symmetrised wedge
+    # (norm-conserving, ultrasoft and PAW), ``notes/incompat/I17-mag.md``. It
+    # was refused here until 2026-11-27.
     flips = getattr(calculation.symmetries, "spin_flip", False)
     if calculation.use_symmetry and flips and system.nspin == 2:
         # Refused whatever ``symmetrize`` says (P185): the wedge weights already

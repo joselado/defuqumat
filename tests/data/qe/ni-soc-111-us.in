@@ -1,9 +1,11 @@
 ! `ni-soc-111.in` with the fully relativistic ultrasoft dataset: the magnetic
 ! spin-orbit group average (sym_proj_so's domag branch, I17) where the overlap
 ! S carries qq_so, so <phi|S|psi> is not the norm-conserving one. Moment along
-! (1,1,1), 12 operations, 6 of them time-reversed. Its closed grid,
-! `ni-soc-111-us-nosym.in`, does not converge in either code, so the check is
-! projwfc.x on this wedge (`reference.ni-soc-111-us.projwfc_up`).
+! (1,1,1), 12 operations, 6 of them time-reversed. Its closed grid (this input
+! with `nosym` and `noinv`) does not converge in pw.x 7.5 or in defuqumat, at
+! ecutrho 280 and 480, with about one electron of negative density from the
+! third iteration, so it is not committed and the check is projwfc.x on this
+! wedge (`reference.ni-soc-111-us.projwfc_up`, notes/incompat/I17-mag.md).
 !
 ! 35/280 Ry, under the dataset's suggested 75/478: the check is an identity
 ! between two runs of the same input and the moment survives (0.64 Bohr

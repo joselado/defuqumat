@@ -371,6 +371,13 @@ def test_a_time_reversed_operation_takes_the_m_j_partners_row(pseudo_dir):
             assert np.allclose(coefficients[s, channel.index, :size], qe[s, row],
                                atol=1.0e-12)
 
+    # A group with time-reversed operations belongs to a magnetic run; left at
+    # ``domag=False`` the tables would carry the -m_j row and the nonmagnetic
+    # Kramers average together, so that is an error.
+    with pytest.raises(ValueError, match="domag=True"):
+        build_projection_symmetry(
+            channels, system.cell, system.structure, symmetries)
+
 
 def test_a_noncollinear_projection_without_spin_orbit_is_no_longer_refused():
     """``partialdos_nc``'s ``nspin0 = 2`` layout is implemented (``OPEN.md`` E3).
