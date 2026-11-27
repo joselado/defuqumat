@@ -55,6 +55,18 @@ def cell_text(name: str) -> str:
         text = text.replace("angle2(1) = 0.0", "angle2(1) = 45.0")
         assert "angle2(1) = 45.0" in text
         return text + "HUBBARD {atomic}\nU Fe-3d 4.0\n"
+    if name == "chain":
+        # The same nickel chain without the spiral: a norm-conserving
+        # noncollinear run with U, the moment along (1, 1, 0)/sqrt(2) so that
+        # ns has an imaginary part (with no coupling and the moment along x it
+        # would be real).
+        text = (QE / "nii-chain-spiral.in").read_text()
+        text = text.replace(
+            "    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "")
+        text = text.replace("angle1(1) = 90.0,", "angle1(1) = 90.0, angle2(1) = 45.0,")
+        assert "spiral_q" not in text.split("&system")[1].split("/")[0]
+        assert "angle2(1) = 45.0" in text
+        return text + "HUBBARD {atomic}\nU Ni-3d 4.0\n"
     raise SystemExit(f"unknown cell {name!r}")
 
 
@@ -118,7 +130,8 @@ def mixfix(name: str) -> None:
     np.savez(OUT / f"state-{name}.npz", **payload)
 
     calculation = Calculation(system, pseudos)
-    residual = make_residual(calculation, system.nbnd, 1e-13)
+    # The loop's own band count: ``system.nbnd`` is None when the input sets none.
+    residual = make_residual(calculation, int(np.shape(mixed.eigenvalues)[-1]), 1e-13)
     print(f"residual: ns_shape {residual.ns_shape}, ns_complex {residual.ns_complex}, "
           f"size {residual.size}", flush=True)
     start = time.perf_counter()

@@ -260,7 +260,8 @@ def test_the_residual_is_the_mixing_loop_s_map_with_a_spinor_u(text, _clear_comp
     assert mixed.converged
     assert np.max(np.abs(np.asarray(mixed.ns).imag)) > 1e-2
     calculation = Calculation(system, pseudos)
-    residual = make_residual(calculation, system.nbnd, 1e-13)
+    # The loop's own band count: ``system.nbnd`` is None when the input sets none.
+    residual = make_residual(calculation, int(np.shape(mixed.eigenvalues)[-1]), 1e-13)
     assert residual.ns_complex
     fixed = _fixed_point(residual, calculation, mixed)
     with warnings.catch_warnings():
