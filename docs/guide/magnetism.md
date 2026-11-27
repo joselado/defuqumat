@@ -34,8 +34,8 @@ $$
 
 meaning that the metal without a moment is unstable when $I\,N(E_F) > 1$. This
 is the Stoner criterion. It asks for a large density of states at the Fermi
-level, and this is why the magnets among the elements are at the end of the
-$3d$ series, where the $d$ band is narrow and almost full.
+level. This is why Fe, Co and Ni are the band ferromagnets among the elements,
+at the end of the $3d$ series where the $d$ band is narrow.
 
 ![Sketch: the density of states of the two spin channels below and above the Stoner criterion, and the energy of the model as a function of the moment.](img/magnetism_sketch_stoner.png#only-light)
 ![Sketch: the density of states of the two spin channels below and above the Stoner criterion, and the energy of the model as a function of the moment.](img/magnetism_sketch_stoner-dark.png#only-dark)
@@ -154,7 +154,9 @@ The figure shows fcc nickel in LSDA. We see that the minority $d$ bands (orange)
 are the majority $d$ bands (blue) pushed up by 0.5 to 0.9 eV, for example by
 0.80 eV at $\Gamma$. The majority $d$ band is full and lies below $E_F$. The
 minority $d$ band crosses $E_F$, so it has holes, and the number of these holes is
-the moment, 0.728 $\mu_B$, against a measured 0.61 $\mu_B$. This is the Stoner
+the moment, 0.728 $\mu_B$, against a measured 0.61 $\mu_B$. This 0.728 is on a
+$4\times4\times4$ mesh with a broad smearing and a compressed cell, and a
+converged local-functional run gives about 0.6 $\mu_B$. This is the Stoner
 picture of a band magnet, and it is the case of the right panel of the sketch
 where the majority band is full. In the DOS on the right, the minority channel
 is drawn to the left. The broad band that starts at $-9.6$ eV at $\Gamma$ is the
@@ -456,11 +458,19 @@ example two moments at a fixed angle, we hold the moment with a constraint.
 `'atomic texture'` each atom keeps the direction of its row in a
 `STARTING_MOMENTS` card. With keywords these go in the `qe` dictionary, and the
 rows of the card are the moments in `atoms`. Each adds a penalty with the weight
-`lambda`:
+`lambda`. For `'atomic'` and `'total'` it is (for `'total'` the sum has one term,
+the moment of the cell):
 
 $$
 E_{\rm pen} = \lambda \sum_I \big(\mathbf m_I - \mathbf m^{\rm fix}_I\big)^2 .
 $$
+
+The direction schemes penalise the angle of the moment and not its length, with
+$\lambda\sum_I(\cos\theta_I - \cos\theta^{\rm fix}_I)^2$ for
+`'atomic direction'`, $\lambda\sum_I(1 - \hat{\mathbf m}_I\cdot\hat{\mathbf n}_I)$
+for `'atomic texture'` and $\lambda(\theta - \theta^{\rm fix})^2$ for
+`'total direction'`, where $\theta$ is the polar angle from $z$ and
+$\hat{\mathbf n}_I$ the direction of the row of the card.
 
 A penalty still pushes at convergence, so the moment ends a bit away from its
 target. `'atomic fsm'` instead adjusts a field on each atom until the moment is
@@ -475,7 +485,7 @@ The left panel shows two moments held at 90 degrees, with the directions of the
 iron pair of the next section. The exchange between them would turn
 $\mathbf m_2$ onto $\mathbf m_1$. The energy of a field is
 $-\mathbf m\cdot\mathbf B$, so the field $\mathbf B_2$ that holds $\mathbf m_2$
-points away from $\mathbf m_1$, across $\mathbf m_2$, and $\mathbf B_1$ does the
+points against $\mathbf m_1$, along $-x$, across $\mathbf m_2$, and $\mathbf B_1$ does the
 same on the other atom. The middle panel is a model of two unit moments with the
 exchange energy $-J\cos\theta$ and a target of 90 degrees. The first moment is
 fixed, and a penalty holds the second one. The minimum is then at
@@ -632,8 +642,11 @@ order because the directions of the moments fluctuate, as spin waves do, long
 before the exchange splitting closes. The Stoner picture alone, with only the
 Fermi function at a temperature $T$, would keep the moment up to several
 thousand kelvin, far above the Curie temperatures of the catalogue. The second
-one is the functional. A local functional gives
-nickel 0.728 $\mu_B$ on this cell against a measured 0.61 $\mu_B$, and it makes
+one is the functional. Nickel gives 0.728 $\mu_B$ on this cell against a measured
+0.61 $\mu_B$, but this 0.728 is on a $4\times4\times4$ mesh with a broad smearing
+and a compressed cell ($a = 6.48$ bohr). A converged local-functional run gives
+about 0.6 $\mu_B$, so this difference comes from the cell and the mesh and not
+from the functional. A local functional does make
 metals of many magnetic oxides, as we see in [DFT+U](dft-plus-u.md). The third
 one is that the gradient correction of a moment that turns in space is not
 unique. Our default is `noncollinear_gga = 'grad_m'`, and `pw.x` uses the Kubler

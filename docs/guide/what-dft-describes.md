@@ -100,9 +100,10 @@ the measured one. For nickel we get 0.728 $\mu_B$ on the coarse mesh of the page
 about [magnetism](magnetism.md), and 0.624 $\mu_B$ on the denser mesh of the page
 about [magnons](magnons.md), against 0.61 $\mu_B$ measured. The two runs also
 differ in the functional and in the pseudopotential, so these two numbers do not
-say which of the three closes the distance. The ratio of the orbital to the spin
-moment of nickel is 0.117, against about 0.1 measured
-([Spin-orbit coupling](spin-orbit.md)).
+say which of the three closes the distance. The orbital moment of nickel is
+0.036 $\mu_B$ and the spin moment 0.625 $\mu_B$, so their ratio is 0.058, against
+a measured ratio of about 0.09. A local functional gives orbital moments that are
+too small ([Spin-orbit coupling](spin-orbit.md)).
 
 The excitations are less sure. LSDA pushes the minority $d$ bands of nickel up by
 0.5 to 0.9 eV. This exchange splitting is a difference of Kohn-Sham levels, like

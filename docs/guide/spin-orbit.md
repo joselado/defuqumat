@@ -76,7 +76,9 @@ magnetic anisotropy.
 - **Topological insulators.** In Bi$_2$Se$_3$ the coupling inverts the order of
   two bands at $\Gamma$, and the gap is about 0.3 eV. ARPES sees the Dirac cone
   of its surface. Bismuthene on SiC is a quantum spin Hall insulator with a gap
-  of about 0.8 eV, which STM sees.
+  of about 0.8 eV, which STM sees. The 0.8 eV of bismuthene on SiC belongs to a
+  layer whose $p_z$ orbitals bond to the substrate, so it is not the gap of the
+  free layer here.
 - **Magnets.** The coupling gives the moment an orbital part. In iron, cobalt
   and nickel it is about 0.09, 0.15 and 0.05 $\mu_B$ per atom, and XMCD measures
   it apart from the spin part. The coupling also gives the
@@ -174,7 +176,7 @@ Without the coupling, two bands nearly touch between M and K, 0.05 eV apart. The
 valence and the conduction bands also overlap in energy, by 0.01 eV, so the
 layer is a semimetal. With the coupling a gap opens everywhere on the path. The
 smallest direct gap is 0.58 eV, and the indirect gap is 0.49 eV, from the top of
-the valence band near K to the bottom of the conduction band at M. This gap
+the valence band near K to the bottom of the conduction band near M. This gap
 comes only from the coupling, and it makes bismuthene a quantum spin Hall
 insulator. We compute its $Z_2$ invariant in the page about
 [topology](topology.md).
@@ -252,8 +254,10 @@ Angular momenta on the ortho-atomic projectors (units of hbar)
 
 The values are in units of $\hbar$. We see that $\langle L_z\rangle = 0.036\,\hbar$
 is parallel to $\langle S_z\rangle$, as Hund's third rule says for a shell that is
-more than half full. The ratio $|L|/|S| = 0.117$ is close to the measured value of
-about 0.1. Without spin-orbit coupling $\langle L\rangle$ is zero, because the
+more than half full. The orbital moment is $0.036\,\mu_B$ and the spin moment
+$2\langle S_z\rangle\mu_B = 0.625\,\mu_B$, so their ratio is 0.058, against a
+measured ratio of about 0.09. A local functional gives orbital moments that are
+too small, as we see below. Without spin-orbit coupling $\langle L\rangle$ is zero, because the
 crystal field quenches it, as in the left panel of the sketch. The result has
 `.atoms`, with `.l`, `.s` and `.j` for each atom, and `.orbital` and `.spin` as
 arrays with one row per atom. This cell uses no symmetry and the whole k-mesh,
@@ -308,9 +312,10 @@ $p$ shell with one hole and $L = 1$. The sign is the charge of the electron, as
 in the middle panel of the sketch. The spin magnetization of this run,
 `iodine.get_scf().magnetization_vector`, is $+1.00\,\mu_B$ along $z$, because it counts
 $n_\uparrow - n_\downarrow$ without the sign of the charge. So $\mathbf L$ is
-parallel to $\mathbf S$ here, as for nickel. The local and the itinerant parts
-are nearly equal here, but only their sum is a physical quantity. `orbm.lc`,
-`orbm.ic` and `orbm.total` are vectors in $\mu_B$ per cell, and `divisions` is
+parallel to $\mathbf S$ here, as for nickel. `orbm.lc` and `orbm.ic` are the
+two terms that `pw.x` prints. They are not the local and itinerant parts of the
+papers, and only their sum is a physical quantity. `orbm.lc`, `orbm.ic` and
+`orbm.total` are vectors in $\mu_B$ per cell, and `divisions` is
 the k-mesh of the derivative. The occupied states must be separated from the
 empty ones by a gap, which is why the input uses fixed occupations. This is the
 quantity `pw.x` computes with `lorbm`.
