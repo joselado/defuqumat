@@ -77,7 +77,8 @@ ones that get skipped**:
 - **A snippet that has been run**, its printed output pasted from that run. Checking a name
   exists in `dir()` is not enough - an audit that only did that passed six broken snippets.
   **Execute it.** A figure in `docs/figures/<id>/` where one says something.
-- **The Limits note.** What the feature refuses, in the page's `!!! note "Limits"`. The
+- **The Limits note.** What the feature refuses, in the page's `!!! note "Limits"` or, on a
+  page in the shape of 2026-11-27, as a row of the folded table of refusals after it. The
   refusals are the promise that a run which starts is a run whose physics is there, and
   that promise is only usable if its edges are written down.
 

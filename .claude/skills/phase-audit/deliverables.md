@@ -44,7 +44,10 @@ skipped:
   the user's memory and `docs/d22-notes.local.md`). Checking a name exists is not enough: an
   audit that only checked `dir()` passed six broken snippets. Execute it. A figure, computed
   by its `compute.py` and drawn by its `plot.py`, where one says something;
-- **what it refuses**, in the page's `!!! note "Limits"` admonition. The refusals are the
+- **what it refuses**, in the page's `!!! note "Limits"` admonition and, since 2026-11-27, in
+  the folded table of all refusals after it (`.claude/rules/user-docs-style.md`, "The shape of
+  a guide page"); a new refusal is a row of that table, and the visible note keeps only the
+  limits a reader meets first. The refusals are the
   promise that a run which starts is a run whose physics is there, and that promise is only
   usable if its edges are written down.
 

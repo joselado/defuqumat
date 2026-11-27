@@ -113,3 +113,43 @@ the guide, a notebook cell, a `compute.py` of a guide figure) builds its crystal
   is a keyword for that card, so record the case in P159 rather than working around it.
 - **The `pw.x` file route stays documented**, in its own section of `own-crystal.md`,
   because a reader with an existing QE input still needs it.
+
+### The shape of a guide page (the user's decisions of 2026-11-27, pilot `spirals.md`)
+
+The user asked for a guide that teaches the physics first ("what does it mean physically,
+which types of systems one can describe, which types of phenomena"), with schematics,
+materials and phenomenology, "and of course to use the code after". The plan is
+`plans/guide-pedagogy.md`, its section 8 holds the ten decisions, and `docs/guide/spirals.md`
+is the pilot the user read and accepted ("looks good, some additional sketch can also be
+nice"). Every page that is rewritten takes this shape, in this order:
+
+1. **The question first.** The first sentence is the physical question. "In this page we
+   ..." is the second sentence, and it names the phenomenon, a material and an experiment
+   before a call.
+2. **A table of four rows**, header `| | In short |`: what we compute, what measures it,
+   where it appears (materials), the calls.
+3. **The simplest picture.** One section of 250 to 450 words before the working equation
+   of the page. It builds the mechanism on the simplest model (two levels, a chain, two
+   spins), shows a schematic, and names the effect after the mechanism.
+4. **Where it appears.** A catalogue of three to five systems: the material, what is seen
+   in it, which experiment sees it. Numbers from the published record are "about", with no
+   year citations. Name only materials whose physics is certain.
+5. **The equation read in words, the calculation, reading the result.** The toy cell first,
+   then one real material where the repository already has it. Snippets use
+   `Calculator.from_keywords` and are executed again, with the real printed output.
+6. **What the approximation leaves out.** 100 to 150 words on the physics this calculation
+   gets wrong or misses (the functional, the adiabatic assumption, temperature), which is
+   not the same as what the code refuses.
+7. **The Limits note, short and visible**: the three to six limits a reader meets first,
+   then `??? note "All the limits of ..., as tables"` with every refusal as a row
+   (combination, what the code does, why or what to do), then
+   `??? note "What we checked, and the numbers"` with the check numbers. Nothing is
+   deleted: every refusal and number of the old note is in one of the three.
+8. **Two "Things to try"**, each a small change of a snippet on the page with a physical
+   question.
+9. **The notebooks.**
+
+**Schematics** are matplotlib sketches in `docs/figures/<page>_sketch_<name>/plot.py` (no
+`compute.py`), light and dark, with their code folded under the figure. The user asked for
+more of them after the pilot: give every section whose mechanism can be drawn its own sketch,
+so in practice two to four per page, each read aloud in the text after it.
