@@ -1,0 +1,51 @@
+! lelfield with spin-orbit coupling on a norm-conserving dataset: se-trigonal-soc.in's
+! trigonal selenium (SG15 fully relativistic, 18 occupied spinor bands), the field along
+! z = the chiral c axis (gdir = 3, a3 and b3 both along z), strings of nppstr = 4 points
+! at the four transverse points (kx, ky) in {0, 1/2}^2, nberrycyc = 3, ecutwfc = 20.
+! References: pw.x 7.5 (serial, this workstation) as the pw_electric chain at
+! conv_thr = 1e-11, reference.out.se-trigonal-soc-lelfield-zero (efield = 0),
+! reference.out.se-trigonal-soc-lelfield (0.001) and -2 (0.002), each run from the
+! state before it (startingwfc and startingpot = 'file').
+ &control
+    calculation = 'scf'
+    prefix = 'se'
+    lelfield = .true., gdir = 3, nppstr = 4, nberrycyc = 3
+    tprnfor = .true.
+ /
+ &system
+    ibrav = 4, celldm(1) = 8.2509, celldm(3) = 1.1345,
+    nat = 3, ntyp = 1,
+    ecutwfc = 20.0,
+    noncolin = .true., lspinorb = .true.,
+    nosym = .true., noinv = .true.,
+ /
+ &electrons
+    conv_thr = 1.0d-11
+    mixing_beta = 0.5
+    startingwfc = 'random'
+    efield=0.001
+ /
+ATOMIC_SPECIES
+ Se 78.97 Se.rel-pbe-nc-sg15.UPF
+ATOMIC_POSITIONS (crystal)
+ Se  0.2254  0.0000  0.333333333
+ Se  0.0000  0.2254  0.666666667
+ Se -0.2254 -0.2254  0.000000000
+K_POINTS crystal
+16
+ 0.0 0.0 0.00 1
+ 0.0 0.0 0.25 1
+ 0.0 0.0 0.50 1
+ 0.0 0.0 0.75 1
+ 0.5 0.0 0.00 1
+ 0.5 0.0 0.25 1
+ 0.5 0.0 0.50 1
+ 0.5 0.0 0.75 1
+ 0.0 0.5 0.00 1
+ 0.0 0.5 0.25 1
+ 0.0 0.5 0.50 1
+ 0.0 0.5 0.75 1
+ 0.5 0.5 0.00 1
+ 0.5 0.5 0.25 1
+ 0.5 0.5 0.50 1
+ 0.5 0.5 0.75 1

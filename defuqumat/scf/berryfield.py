@@ -59,10 +59,17 @@ components on the spheres of ``k + q/2`` and ``k - q/2`` (plane-wave rows
 ``ik`` and ``nk + ik``), so each component is gathered by its own index; both
 spheres move by the same ``dk`` along a string, so the Miller shift at a
 string end is ``e_gdir`` for both, and the spiral is the commensurate
-supercell exactly (I85). Refused: ``nelup /= neldw``, where ``pw.x`` itself
-builds the phase on ``nelec/2`` bands per channel (``l_cal`` reads ``f_inp``
-only for ``occupations = 'from_input'``) whatever the channel holds, and a
-spinor with spin-orbit coupling, for which no identity is measured here.
+supercell exactly (I85). **Spin-orbit coupling** on a norm-conserving
+dataset lives in the 2x2 ``dvan_so`` of the Hamiltonian's nonlocal term and
+nowhere in the string: ``S`` is the identity, so the overlap is the plain sum
+over both components, as in ``c_phase_field``'s ``noncolin`` branch, where
+``lspinorb`` enters only through the ultrasoft ``q_dk_so``. It is measured
+against ``pw.x`` on nonmagnetic trigonal selenium
+(``reference.out.se-trigonal-soc-lelfield``). Refused: ``nelup /= neldw``,
+where ``pw.x`` itself builds the phase on ``nelec/2`` bands per channel
+(``l_cal`` reads ``f_inp`` only for ``occupations = 'from_input'``) whatever
+the channel holds, and a spinor with both spin-orbit coupling and a
+magnetization, the same code with no number measured for the pair.
 
 **Ultrasoft and PAW** (I103). Every product of two states becomes an ``S``
 product, and the one between neighbours on a string is ``S`` between two
@@ -651,8 +658,11 @@ def require_a_berry_field_regime(calculation) -> None:
         reasons.append(
             f"an ultrasoft or PAW dataset at nspin = {system.nspin}"
             + (" on a spin spiral" if spiral else "")
+            + (" with spin-orbit coupling" if system.lspinorb else "")
             + ": the cross augmentation q_ij(dk) e^{-i dk.tau} in the string "
-            "overlap is measured against pw.x at nspin = 1 only")
+            "overlap"
+            + (" (with its 2x2 spin blocks, pw.x's q_dk_so)" if system.lspinorb else "")
+            + " is measured against pw.x at nspin = 1 only")
     if system.nspin == 2:
         nint = lambda x: int(np.floor(float(x) + 0.5))
         up, down = nint(calculation.nelup), nint(calculation.neldw)
@@ -663,10 +673,12 @@ def require_a_berry_field_regime(calculation) -> None:
                 "whatever the channel holds (l_cal in c_phase_field and "
                 "h_epsi_her_set reads f_inp only for occupations = 'from_input'), "
                 "so there is no pw.x number for a magnet, and none is measured here")
-    if system.nspin == 4 and system.lspinorb:
+    if system.nspin == 4 and system.lspinorb and system.domag:
         reasons.append(
-            "nspin = 4 with spin-orbit coupling: the spinor field is measured only "
-            "without it (against nspin = 1, and against pw.x on a magnetized chain)")
+            "nspin = 4 with spin-orbit coupling and a magnetization: the spinor field "
+            "is measured with spin-orbit coupling on a nonmagnetic crystal (against "
+            "pw.x on trigonal selenium) and with a magnetization without it (against "
+            "pw.x on a magnetized chain), never with both")
     if system.occupations != "fixed":
         reasons.append(
             f"occupations = '{system.occupations}': a Berry phase belongs to a "
