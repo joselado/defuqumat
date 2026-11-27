@@ -437,11 +437,15 @@ stays where the band is a parabola, and its velocity, in the middle panel, is a
 sine. For the strong field it reaches the part of the band that bends over, so
 the velocity is flattened at its maxima. The right panel has the harmonics of
 the velocity. The strong field has a ladder of odd orders, and no even order,
-because this band has $E(k) = E(-k)$. A full band gives no current of this kind,
+because the band is even in $k$, $E(k) = E(-k)$, which is true in every
+nonmagnetic crystal. The even orders of AlAs come from the current between
+bands, which only inversion forbids. A full band gives no current of this kind,
 because the velocities of all its states add up to zero. So in an insulator the
-carriers are the electrons that the field lifts across the gap, and the holes
-that they leave. For the pulse of this page $K_0 a$ is about 1.7, the strong
-field of the sketch, if we take the cube edge of silicon as $a$.
+carriers of this current are the electrons that the field lifts across the gap,
+and the holes that they leave. A full band still carries a polarization current,
+the current between bands, so silicon has a third harmonic even with no
+carriers. For the pulse of this page $K_0 a$ is about 1.7, the strong field of
+the sketch, if we take the cube edge of silicon as $a$.
 
 ??? example "Code of this figure (docs/figures/nonlinear_sketch_hhg/)"
 

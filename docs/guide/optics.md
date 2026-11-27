@@ -125,9 +125,9 @@ $$
 $$
 
 This is the $\alpha$ of the long-range kernel $f_{xc}=-\alpha/q^2$ that has the
-same head as our kernel. In ALDA the
-kernel is finite at $\mathbf q = 0$ while $v$ diverges, so $\alpha$ is exactly zero,
-and no adiabatic local kernel can bind an exciton however strong it is.
+same head as our kernel. In ALDA the kernel is finite at $\mathbf q = 0$ while
+$v$ diverges, so $\alpha$ is exactly zero, and so ALDA cannot bind an exciton in
+a crystal.
 
 ![Sketch: the energy levels of an electron-hole pair, the absorption with and without the attraction, and the size of two kinds of kernel at small q.](img/optics_sketch_exciton.png#only-light)
 ![Sketch: the energy levels of an electron-hole pair, the absorption with and without the attraction, and the size of two kinds of kernel at small q.](img/optics_sketch_exciton-dark.png#only-dark)

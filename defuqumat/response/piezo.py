@@ -2,7 +2,10 @@
 
 ``PLAN.md`` P50. ``e_(k)ij = dP_k/d(eps_ij) = d(sigma_ij)/dE_k``: the
 polarization a strain induces, which is the same number as the stress an
-electric field induces, because both are
+electric field induces. This holds with the stress of ``pw.x``,
+``sigma = -(1/Omega) dE/d(eps)``, positive under compression
+(:mod:`defuqumat.stress.autodiff`); with the tensile-positive stress the second
+form takes a minus sign. Both are
 
     e_(k)ij = -(1/Omega) d^2 E / d(eps_ij) dE_k
 
