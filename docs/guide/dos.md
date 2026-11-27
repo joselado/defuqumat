@@ -78,7 +78,7 @@ a layer and a square root in a bulk crystal.
 - **Graphene.** The two bands touch at a point, and the density of states goes
   to zero linearly there. Tunnelling spectroscopy sees this as a dip of
   $dI/dV$ at the Dirac point ([STM images and tunnelling](stm.md)).
-- **A crystal with a defect.** A vacancy in silicon has states in the gap that
+- **A crystal with a defect.** A vacancy in silicon has localized states that
   live on the atoms around it. A tunnelling spectrum taken on the defect shows
   them as peaks, and we compute them at the end of this page.
 
