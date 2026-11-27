@@ -1,0 +1,12 @@
+....                                                                     [100%]
+=============================== warnings summary ===============================
+tests/unit/test_meta_hubbard.py::test_with_u_zero_the_run_is_the_meta_run_exactly
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/tests/unit/test_meta_hubbard.py:70: RuntimeWarning: TB09 is a potential and not the derivative of an energy: the total energy this run reports is the band term plus the electrostatics plus *correlation only*, and is not the value of any functional the SCF minimised. It is not comparable with a total energy from any other functional, and forces, stress and response are refused for it. The eigenvalues, the band gap and the density are what this functional is for
+    return system, pseudos, run_scf(system, pseudos, conv_thr=1e-12, scf_solver=solver)
+
+tests/unit/test_meta_hubbard.py::test_a_spinor_run_and_the_local_mbj_with_a_u_are_refused[change1-local mBJ]
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for LMBJ but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 2 deselected, 2 warnings in 16.31s

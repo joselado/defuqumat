@@ -1,0 +1,12 @@
+.................                                                        [100%]
+=============================== warnings summary ===============================
+tests/regression/test_scf_solvers.py::test_the_sternheimer_jacobian_takes_a_meta_gga
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/regression/test_scf_solvers.py::test_the_sternheimer_jacobian_still_refuses_an_unmeasured_magnetic_spinor_run
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PBE but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+17 passed, 27 deselected, 2 warnings in 92.31s (0:01:32)

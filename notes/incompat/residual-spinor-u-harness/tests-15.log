@@ -1,0 +1,589 @@
+....FFF......                                                            [100%]
+=================================== FAILURES ===================================
+_ test_a_pooled_residual_refuses_tetrahedra_before_any_collective[tetrahedra] __
+
+scheme = 'tetrahedra'
+
+    @pytest.mark.parametrize("scheme", ["tetrahedra", "tetrahedra_opt", "from_input"])
+    def test_a_pooled_residual_refuses_tetrahedra_before_any_collective(scheme):
+        """The occupations ``F`` has no form for stop every rank before the protocol (I53).
+    
+        Raised inside ``PooledScfResidual._evaluate`` instead, after the eigenvalue
+        gather, they hung a two-pool run until the heartbeat (D22, Si 8k
+        tetrahedra: both ranks exit -6 after 315 s, rank 0's traceback never
+        printed). So the entry guard refuses them for any residual solver on every
+        rank; mixing is not refused. ``make_residual`` no longer refuses them, since
+        on one process a residual solver takes both (I71); the pooled pair is the
+        one left unmeasured.
+        """
+        from types import SimpleNamespace
+    
+        from defuqumat.scf.driver import _refuse_under_pools
+        from defuqumat.scf.residual import make_residual
+    
+        pools = Pools(_FakeCommunicator(2, 1))
+        system = SimpleNamespace(kpoints=SimpleNamespace(nk=8), occupations=scheme,
+                                 spiral_q=None)
+        calculation = SimpleNamespace(system=system, spiral=False, magnetic_field=None)
+        quiet = dict(checkpointing=False, residual_solver=None, rotate_moments=False,
+                     field=None)
+        _refuse_under_pools(pools, calculation, **quiet)
+        for jvp in ("finite-difference", "autodiff"):
+            with pytest.raises(NotImplementedError,
+                               match=f"occupations={scheme!r} has no pooled form"):
+                _refuse_under_pools(pools, calculation, **{**quiet, "residual_solver": jvp})
+        # The sibling refusals of ``make_residual`` still fire on their own.
+        fixed = SimpleNamespace(kpoints=system.kpoints, occupations="fixed", spiral_q=None)
+        # A held field runs since I73 and a feedback field since its feedback
+        # round; a decaying field (reducebf < 1) is what stays refused.
+        decaying = SimpleNamespace(constraint="none", reducebf=0.9, atomic=None)
+        with pytest.raises(NotImplementedError, match="reducebf"):
+            make_residual(SimpleNamespace(system=fixed, magnetic_field=decaying), 4, 1e-10)
+        # A plain spiral is admitted on one process since I72; its Hubbard
+        # sibling is the refusal that stays (``tests/unit/test_residual_spiral.py``).
+        spiral = SimpleNamespace(kpoints=system.kpoints, occupations="fixed",
+                                 spiral_q=(0.0, 0.0, 0.1))
+        with pytest.raises(NotImplementedError, match="Hubbard U"):
+>           make_residual(SimpleNamespace(system=spiral, magnetic_field=None,
+                                          spiral=True, is_hubbard=True), 4, 1e-10)
+
+tests/unit/test_parallel.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+calculation = namespace(system=namespace(kpoints=namespace(nk=8), occupations='fixed', spiral_q=(0.0, 0.0, 0.1)), magnetic_field=None, spiral=True, is_hubbard=True)
+nbnd = 4, ethr = 1e-10, field = None
+
+    def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidual:
+        """Build the residual for a calculation, refusing the regimes it cannot hold.
+    
+        ``field`` is the loop's starting field, which under a feedback scheme can
+        differ from ``calculation.magnetic_field`` (a driven field carried over from
+        a starting state, ``driver._carried_driven_field``); ``None`` takes the
+        calculation's.
+        """
+        from defuqumat.xc.functional import refuse_local_meta
+    
+        refuse_local_meta(getattr(calculation, "functional", None),
+                          "a residual SCF solver (scf_solver other than 'mixing')")
+        system = calculation.system
+        if field is None:
+            field = calculation.magnetic_field
+        if field is not None and getattr(calculation, "spiral", False):
+            # Neither unit measured the pair: I72 measured a spiral with no field,
+            # I73 a field and the penalties on cells without a spiral.
+            raise NotImplementedError(
+                "a spin spiral under a magnetic field or a constraint has no "
+                "measured residual form here: Newton on a spiral (I72) and Newton "
+                "under a field (I73) were each checked on their own, the pair was "
+                "not; use the mixing loop"
+            )
+        if field is not None:
+            # ``step`` builds its potential with ``calculation.potential(rho)``,
+            # which applies this field at full strength, so a field the mixing loop
+            # holds fixed -- a uniform ``B_field``, a ``LOCAL_MAGNETIC_FIELDS`` card,
+            # every *penalty* constraint, whose field is ``jax.grad`` of the
+            # penalty and so a function of the density -- needs nothing here (I73).
+            # ``run_scf`` changes the field in exactly two places. The feedback
+            # field joins the state, as ``ns`` does, with Elk's update as its row
+            # of ``F``; ``reducebf < 1`` stays refused (below). A local-field card
+            # and the two penalty schemes no reference input carries are refused
+            # only because they have not been measured.
+            feedback = field.constraint in FEEDBACK
+            if feedback:
+                if field.fsm_update != "elk":
+                    raise NotImplementedError(
+                        f"fsm_update = {field.fsm_update!r} has no residual form "
+                        "here: the secant controller steps only on converged pairs "
+                        "and carries the previous (field, moment) pair as memory, "
+                        "so it is not a function of the state. The residual solver "
+                        "carries the driven field in its state with Elk's row "
+                        "B - tau (m - m_fix), whose zero is the same field, and "
+                        "its Jacobian is the susceptibility the secant estimates. "
+                        "Use fsm_update = 'elk' (the default) or scf_solver='mixing'"
+                    )
+                if not field.penalty > 0.0:
+                    raise ValueError(
+                        f"lambda = {field.penalty} is the feedback gain of "
+                        f"constrained_magnetization = {field.constraint!r} and must "
+                        "be positive: the residual's field rows are -lambda (m - "
+                        "m_fix), and its convergence measure divides by lambda"
+                    )
+                noncolin = bool(getattr(calculation, "noncolin", False))
+                if (field.constraint not in MEASURED_FEEDBACK
+                        or MEASURED_FEEDBACK[field.constraint] != noncolin):
+                    raise NotImplementedError(
+                        f"constrained_magnetization = {field.constraint!r} in a "
+                        f"{'noncollinear' if noncolin else 'collinear'} run is not "
+                        "yet checked with a residual solver: 'fsm' is measured "
+                        "against the mixing loop in a collinear run, 'atomic fsm' "
+                        "and 'atomic fsm direction' in a noncollinear one, and "
+                        "nothing else. Use the mixing loop (scf_solver='mixing')"
+                    )
+                _refuse_unmeasured_feedback(calculation, field)
+            if field.constraint in UNMEASURED_PENALTIES:
+                raise NotImplementedError(
+                    f"constrained_magnetization = {field.constraint!r} is not yet "
+                    "checked with a residual solver: its field is jax.grad of a "
+                    "penalty like 'atomic', 'atomic direction' and 'total', which "
+                    "match pw.x under Newton to 8e-8 Ry, but no reference input "
+                    "carries this scheme and it has not been measured. Use the "
+                    "mixing loop (scf_solver='mixing')"
+                )
+            if field.atomic is not None and field.constraint not in FEEDBACK_ATOMIC:
+                raise NotImplementedError(
+                    "a LOCAL_MAGNETIC_FIELDS card is not yet checked with a "
+                    "residual solver: the field is held fixed by the loop, as a "
+                    "uniform b_field is (which runs, and matches the mixing loop "
+                    "to 2e-8 Ry), but the per-atom field has not been measured. "
+                    "Use the mixing loop (scf_solver='mixing')"
+                )
+            if field.reducebf != 1.0:
+                # The scale's own map, ``s -> reducebf s``, has one root, s = 0, so
+                # a residual solver carrying the scale would solve the field-free
+                # problem, while the loop stops at a finite scale (FADED_FIELD's
+                # table: 1.8e-3 Ry left and 2.2e-8 Ry of error at reducebf = 0.9).
+                # The two answers then differ by the field the loop had not shed,
+                # not by conv_thr, and the field's one job, breaking a symmetry on
+                # the way, belongs to the start rather than to the fixed point.
+                raise NotImplementedError(
+                    f"reducebf = {field.reducebf} has no residual form here: the "
+                    "mixing loop multiplies the applied field by reducebf after "
+                    "every iteration and stops at whatever field is left, so its "
+                    "answer depends on how many iterations it took. The decay's "
+                    "only fixed point is the field at zero, which is the run "
+                    "without the field; a residual solver would solve that and "
+                    "drop the symmetry breaking the field is for. Run the mixing "
+                    "loop, or run the residual solver without the field (from a "
+                    "starting state that already breaks the symmetry). A field "
+                    "held fixed (reducebf = 1) runs with a residual solver"
+                )
+            # What was measured is a collinear uniform field alone (Newton against
+            # the mixing loop) and a noncollinear penalty alone (against pw.x).
+            # The other two combinations run the same code, but are refused until
+            # they are measured, as the local-field card is. A field together with
+            # a penalty never reaches here: build_system refuses it, as pw.x does.
+            noncolin = bool(getattr(calculation, "noncolin", False))
+            uniform = getattr(field, "uniform", None)
+            # A feedback scheme's uniform field is its driven field, not an
+            # applied one, and its regimes are checked above.
+            has_uniform = (not feedback and uniform is not None
+                           and bool(np.any(np.asarray(uniform) != 0.0)))
+            has_penalty = field.constraint != "none" and not feedback
+            if has_uniform and noncolin:
+                raise NotImplementedError(
+                    "a uniform b_field in a noncollinear run is not yet checked "
+                    "with a residual solver: only the collinear field is measured "
+                    "(against the mixing loop, to 2e-8 Ry). Use the mixing loop "
+                    "(scf_solver='mixing')"
+                )
+            if has_penalty and not noncolin:
+                raise NotImplementedError(
+                    f"constrained_magnetization = {field.constraint!r} in a "
+                    "collinear run is not yet checked with a residual solver: the "
+                    "penalties are measured against pw.x on noncollinear inputs "
+                    "only, and on the one collinear cell tried neither Newton nor "
+                    "the mixing loop converged. Use the mixing loop "
+                    "(scf_solver='mixing')"
+                )
+        if bool(getattr(calculation, "noncolin", False)) and bool(
+            getattr(calculation, "is_hubbard", False)
+        ):
+            _refuse_unmeasured_spinor_hubbard(calculation, field)
+>       if calculation.spiral and calculation.functional.is_meta:
+                                  ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'functional'
+
+defuqumat/scf/residual.py:1321: AttributeError
+_ test_a_pooled_residual_refuses_tetrahedra_before_any_collective[tetrahedra_opt] _
+
+scheme = 'tetrahedra_opt'
+
+    @pytest.mark.parametrize("scheme", ["tetrahedra", "tetrahedra_opt", "from_input"])
+    def test_a_pooled_residual_refuses_tetrahedra_before_any_collective(scheme):
+        """The occupations ``F`` has no form for stop every rank before the protocol (I53).
+    
+        Raised inside ``PooledScfResidual._evaluate`` instead, after the eigenvalue
+        gather, they hung a two-pool run until the heartbeat (D22, Si 8k
+        tetrahedra: both ranks exit -6 after 315 s, rank 0's traceback never
+        printed). So the entry guard refuses them for any residual solver on every
+        rank; mixing is not refused. ``make_residual`` no longer refuses them, since
+        on one process a residual solver takes both (I71); the pooled pair is the
+        one left unmeasured.
+        """
+        from types import SimpleNamespace
+    
+        from defuqumat.scf.driver import _refuse_under_pools
+        from defuqumat.scf.residual import make_residual
+    
+        pools = Pools(_FakeCommunicator(2, 1))
+        system = SimpleNamespace(kpoints=SimpleNamespace(nk=8), occupations=scheme,
+                                 spiral_q=None)
+        calculation = SimpleNamespace(system=system, spiral=False, magnetic_field=None)
+        quiet = dict(checkpointing=False, residual_solver=None, rotate_moments=False,
+                     field=None)
+        _refuse_under_pools(pools, calculation, **quiet)
+        for jvp in ("finite-difference", "autodiff"):
+            with pytest.raises(NotImplementedError,
+                               match=f"occupations={scheme!r} has no pooled form"):
+                _refuse_under_pools(pools, calculation, **{**quiet, "residual_solver": jvp})
+        # The sibling refusals of ``make_residual`` still fire on their own.
+        fixed = SimpleNamespace(kpoints=system.kpoints, occupations="fixed", spiral_q=None)
+        # A held field runs since I73 and a feedback field since its feedback
+        # round; a decaying field (reducebf < 1) is what stays refused.
+        decaying = SimpleNamespace(constraint="none", reducebf=0.9, atomic=None)
+        with pytest.raises(NotImplementedError, match="reducebf"):
+            make_residual(SimpleNamespace(system=fixed, magnetic_field=decaying), 4, 1e-10)
+        # A plain spiral is admitted on one process since I72; its Hubbard
+        # sibling is the refusal that stays (``tests/unit/test_residual_spiral.py``).
+        spiral = SimpleNamespace(kpoints=system.kpoints, occupations="fixed",
+                                 spiral_q=(0.0, 0.0, 0.1))
+        with pytest.raises(NotImplementedError, match="Hubbard U"):
+>           make_residual(SimpleNamespace(system=spiral, magnetic_field=None,
+                                          spiral=True, is_hubbard=True), 4, 1e-10)
+
+tests/unit/test_parallel.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+calculation = namespace(system=namespace(kpoints=namespace(nk=8), occupations='fixed', spiral_q=(0.0, 0.0, 0.1)), magnetic_field=None, spiral=True, is_hubbard=True)
+nbnd = 4, ethr = 1e-10, field = None
+
+    def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidual:
+        """Build the residual for a calculation, refusing the regimes it cannot hold.
+    
+        ``field`` is the loop's starting field, which under a feedback scheme can
+        differ from ``calculation.magnetic_field`` (a driven field carried over from
+        a starting state, ``driver._carried_driven_field``); ``None`` takes the
+        calculation's.
+        """
+        from defuqumat.xc.functional import refuse_local_meta
+    
+        refuse_local_meta(getattr(calculation, "functional", None),
+                          "a residual SCF solver (scf_solver other than 'mixing')")
+        system = calculation.system
+        if field is None:
+            field = calculation.magnetic_field
+        if field is not None and getattr(calculation, "spiral", False):
+            # Neither unit measured the pair: I72 measured a spiral with no field,
+            # I73 a field and the penalties on cells without a spiral.
+            raise NotImplementedError(
+                "a spin spiral under a magnetic field or a constraint has no "
+                "measured residual form here: Newton on a spiral (I72) and Newton "
+                "under a field (I73) were each checked on their own, the pair was "
+                "not; use the mixing loop"
+            )
+        if field is not None:
+            # ``step`` builds its potential with ``calculation.potential(rho)``,
+            # which applies this field at full strength, so a field the mixing loop
+            # holds fixed -- a uniform ``B_field``, a ``LOCAL_MAGNETIC_FIELDS`` card,
+            # every *penalty* constraint, whose field is ``jax.grad`` of the
+            # penalty and so a function of the density -- needs nothing here (I73).
+            # ``run_scf`` changes the field in exactly two places. The feedback
+            # field joins the state, as ``ns`` does, with Elk's update as its row
+            # of ``F``; ``reducebf < 1`` stays refused (below). A local-field card
+            # and the two penalty schemes no reference input carries are refused
+            # only because they have not been measured.
+            feedback = field.constraint in FEEDBACK
+            if feedback:
+                if field.fsm_update != "elk":
+                    raise NotImplementedError(
+                        f"fsm_update = {field.fsm_update!r} has no residual form "
+                        "here: the secant controller steps only on converged pairs "
+                        "and carries the previous (field, moment) pair as memory, "
+                        "so it is not a function of the state. The residual solver "
+                        "carries the driven field in its state with Elk's row "
+                        "B - tau (m - m_fix), whose zero is the same field, and "
+                        "its Jacobian is the susceptibility the secant estimates. "
+                        "Use fsm_update = 'elk' (the default) or scf_solver='mixing'"
+                    )
+                if not field.penalty > 0.0:
+                    raise ValueError(
+                        f"lambda = {field.penalty} is the feedback gain of "
+                        f"constrained_magnetization = {field.constraint!r} and must "
+                        "be positive: the residual's field rows are -lambda (m - "
+                        "m_fix), and its convergence measure divides by lambda"
+                    )
+                noncolin = bool(getattr(calculation, "noncolin", False))
+                if (field.constraint not in MEASURED_FEEDBACK
+                        or MEASURED_FEEDBACK[field.constraint] != noncolin):
+                    raise NotImplementedError(
+                        f"constrained_magnetization = {field.constraint!r} in a "
+                        f"{'noncollinear' if noncolin else 'collinear'} run is not "
+                        "yet checked with a residual solver: 'fsm' is measured "
+                        "against the mixing loop in a collinear run, 'atomic fsm' "
+                        "and 'atomic fsm direction' in a noncollinear one, and "
+                        "nothing else. Use the mixing loop (scf_solver='mixing')"
+                    )
+                _refuse_unmeasured_feedback(calculation, field)
+            if field.constraint in UNMEASURED_PENALTIES:
+                raise NotImplementedError(
+                    f"constrained_magnetization = {field.constraint!r} is not yet "
+                    "checked with a residual solver: its field is jax.grad of a "
+                    "penalty like 'atomic', 'atomic direction' and 'total', which "
+                    "match pw.x under Newton to 8e-8 Ry, but no reference input "
+                    "carries this scheme and it has not been measured. Use the "
+                    "mixing loop (scf_solver='mixing')"
+                )
+            if field.atomic is not None and field.constraint not in FEEDBACK_ATOMIC:
+                raise NotImplementedError(
+                    "a LOCAL_MAGNETIC_FIELDS card is not yet checked with a "
+                    "residual solver: the field is held fixed by the loop, as a "
+                    "uniform b_field is (which runs, and matches the mixing loop "
+                    "to 2e-8 Ry), but the per-atom field has not been measured. "
+                    "Use the mixing loop (scf_solver='mixing')"
+                )
+            if field.reducebf != 1.0:
+                # The scale's own map, ``s -> reducebf s``, has one root, s = 0, so
+                # a residual solver carrying the scale would solve the field-free
+                # problem, while the loop stops at a finite scale (FADED_FIELD's
+                # table: 1.8e-3 Ry left and 2.2e-8 Ry of error at reducebf = 0.9).
+                # The two answers then differ by the field the loop had not shed,
+                # not by conv_thr, and the field's one job, breaking a symmetry on
+                # the way, belongs to the start rather than to the fixed point.
+                raise NotImplementedError(
+                    f"reducebf = {field.reducebf} has no residual form here: the "
+                    "mixing loop multiplies the applied field by reducebf after "
+                    "every iteration and stops at whatever field is left, so its "
+                    "answer depends on how many iterations it took. The decay's "
+                    "only fixed point is the field at zero, which is the run "
+                    "without the field; a residual solver would solve that and "
+                    "drop the symmetry breaking the field is for. Run the mixing "
+                    "loop, or run the residual solver without the field (from a "
+                    "starting state that already breaks the symmetry). A field "
+                    "held fixed (reducebf = 1) runs with a residual solver"
+                )
+            # What was measured is a collinear uniform field alone (Newton against
+            # the mixing loop) and a noncollinear penalty alone (against pw.x).
+            # The other two combinations run the same code, but are refused until
+            # they are measured, as the local-field card is. A field together with
+            # a penalty never reaches here: build_system refuses it, as pw.x does.
+            noncolin = bool(getattr(calculation, "noncolin", False))
+            uniform = getattr(field, "uniform", None)
+            # A feedback scheme's uniform field is its driven field, not an
+            # applied one, and its regimes are checked above.
+            has_uniform = (not feedback and uniform is not None
+                           and bool(np.any(np.asarray(uniform) != 0.0)))
+            has_penalty = field.constraint != "none" and not feedback
+            if has_uniform and noncolin:
+                raise NotImplementedError(
+                    "a uniform b_field in a noncollinear run is not yet checked "
+                    "with a residual solver: only the collinear field is measured "
+                    "(against the mixing loop, to 2e-8 Ry). Use the mixing loop "
+                    "(scf_solver='mixing')"
+                )
+            if has_penalty and not noncolin:
+                raise NotImplementedError(
+                    f"constrained_magnetization = {field.constraint!r} in a "
+                    "collinear run is not yet checked with a residual solver: the "
+                    "penalties are measured against pw.x on noncollinear inputs "
+                    "only, and on the one collinear cell tried neither Newton nor "
+                    "the mixing loop converged. Use the mixing loop "
+                    "(scf_solver='mixing')"
+                )
+        if bool(getattr(calculation, "noncolin", False)) and bool(
+            getattr(calculation, "is_hubbard", False)
+        ):
+            _refuse_unmeasured_spinor_hubbard(calculation, field)
+>       if calculation.spiral and calculation.functional.is_meta:
+                                  ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'functional'
+
+defuqumat/scf/residual.py:1321: AttributeError
+_ test_a_pooled_residual_refuses_tetrahedra_before_any_collective[from_input] __
+
+scheme = 'from_input'
+
+    @pytest.mark.parametrize("scheme", ["tetrahedra", "tetrahedra_opt", "from_input"])
+    def test_a_pooled_residual_refuses_tetrahedra_before_any_collective(scheme):
+        """The occupations ``F`` has no form for stop every rank before the protocol (I53).
+    
+        Raised inside ``PooledScfResidual._evaluate`` instead, after the eigenvalue
+        gather, they hung a two-pool run until the heartbeat (D22, Si 8k
+        tetrahedra: both ranks exit -6 after 315 s, rank 0's traceback never
+        printed). So the entry guard refuses them for any residual solver on every
+        rank; mixing is not refused. ``make_residual`` no longer refuses them, since
+        on one process a residual solver takes both (I71); the pooled pair is the
+        one left unmeasured.
+        """
+        from types import SimpleNamespace
+    
+        from defuqumat.scf.driver import _refuse_under_pools
+        from defuqumat.scf.residual import make_residual
+    
+        pools = Pools(_FakeCommunicator(2, 1))
+        system = SimpleNamespace(kpoints=SimpleNamespace(nk=8), occupations=scheme,
+                                 spiral_q=None)
+        calculation = SimpleNamespace(system=system, spiral=False, magnetic_field=None)
+        quiet = dict(checkpointing=False, residual_solver=None, rotate_moments=False,
+                     field=None)
+        _refuse_under_pools(pools, calculation, **quiet)
+        for jvp in ("finite-difference", "autodiff"):
+            with pytest.raises(NotImplementedError,
+                               match=f"occupations={scheme!r} has no pooled form"):
+                _refuse_under_pools(pools, calculation, **{**quiet, "residual_solver": jvp})
+        # The sibling refusals of ``make_residual`` still fire on their own.
+        fixed = SimpleNamespace(kpoints=system.kpoints, occupations="fixed", spiral_q=None)
+        # A held field runs since I73 and a feedback field since its feedback
+        # round; a decaying field (reducebf < 1) is what stays refused.
+        decaying = SimpleNamespace(constraint="none", reducebf=0.9, atomic=None)
+        with pytest.raises(NotImplementedError, match="reducebf"):
+            make_residual(SimpleNamespace(system=fixed, magnetic_field=decaying), 4, 1e-10)
+        # A plain spiral is admitted on one process since I72; its Hubbard
+        # sibling is the refusal that stays (``tests/unit/test_residual_spiral.py``).
+        spiral = SimpleNamespace(kpoints=system.kpoints, occupations="fixed",
+                                 spiral_q=(0.0, 0.0, 0.1))
+        with pytest.raises(NotImplementedError, match="Hubbard U"):
+>           make_residual(SimpleNamespace(system=spiral, magnetic_field=None,
+                                          spiral=True, is_hubbard=True), 4, 1e-10)
+
+tests/unit/test_parallel.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+calculation = namespace(system=namespace(kpoints=namespace(nk=8), occupations='fixed', spiral_q=(0.0, 0.0, 0.1)), magnetic_field=None, spiral=True, is_hubbard=True)
+nbnd = 4, ethr = 1e-10, field = None
+
+    def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidual:
+        """Build the residual for a calculation, refusing the regimes it cannot hold.
+    
+        ``field`` is the loop's starting field, which under a feedback scheme can
+        differ from ``calculation.magnetic_field`` (a driven field carried over from
+        a starting state, ``driver._carried_driven_field``); ``None`` takes the
+        calculation's.
+        """
+        from defuqumat.xc.functional import refuse_local_meta
+    
+        refuse_local_meta(getattr(calculation, "functional", None),
+                          "a residual SCF solver (scf_solver other than 'mixing')")
+        system = calculation.system
+        if field is None:
+            field = calculation.magnetic_field
+        if field is not None and getattr(calculation, "spiral", False):
+            # Neither unit measured the pair: I72 measured a spiral with no field,
+            # I73 a field and the penalties on cells without a spiral.
+            raise NotImplementedError(
+                "a spin spiral under a magnetic field or a constraint has no "
+                "measured residual form here: Newton on a spiral (I72) and Newton "
+                "under a field (I73) were each checked on their own, the pair was "
+                "not; use the mixing loop"
+            )
+        if field is not None:
+            # ``step`` builds its potential with ``calculation.potential(rho)``,
+            # which applies this field at full strength, so a field the mixing loop
+            # holds fixed -- a uniform ``B_field``, a ``LOCAL_MAGNETIC_FIELDS`` card,
+            # every *penalty* constraint, whose field is ``jax.grad`` of the
+            # penalty and so a function of the density -- needs nothing here (I73).
+            # ``run_scf`` changes the field in exactly two places. The feedback
+            # field joins the state, as ``ns`` does, with Elk's update as its row
+            # of ``F``; ``reducebf < 1`` stays refused (below). A local-field card
+            # and the two penalty schemes no reference input carries are refused
+            # only because they have not been measured.
+            feedback = field.constraint in FEEDBACK
+            if feedback:
+                if field.fsm_update != "elk":
+                    raise NotImplementedError(
+                        f"fsm_update = {field.fsm_update!r} has no residual form "
+                        "here: the secant controller steps only on converged pairs "
+                        "and carries the previous (field, moment) pair as memory, "
+                        "so it is not a function of the state. The residual solver "
+                        "carries the driven field in its state with Elk's row "
+                        "B - tau (m - m_fix), whose zero is the same field, and "
+                        "its Jacobian is the susceptibility the secant estimates. "
+                        "Use fsm_update = 'elk' (the default) or scf_solver='mixing'"
+                    )
+                if not field.penalty > 0.0:
+                    raise ValueError(
+                        f"lambda = {field.penalty} is the feedback gain of "
+                        f"constrained_magnetization = {field.constraint!r} and must "
+                        "be positive: the residual's field rows are -lambda (m - "
+                        "m_fix), and its convergence measure divides by lambda"
+                    )
+                noncolin = bool(getattr(calculation, "noncolin", False))
+                if (field.constraint not in MEASURED_FEEDBACK
+                        or MEASURED_FEEDBACK[field.constraint] != noncolin):
+                    raise NotImplementedError(
+                        f"constrained_magnetization = {field.constraint!r} in a "
+                        f"{'noncollinear' if noncolin else 'collinear'} run is not "
+                        "yet checked with a residual solver: 'fsm' is measured "
+                        "against the mixing loop in a collinear run, 'atomic fsm' "
+                        "and 'atomic fsm direction' in a noncollinear one, and "
+                        "nothing else. Use the mixing loop (scf_solver='mixing')"
+                    )
+                _refuse_unmeasured_feedback(calculation, field)
+            if field.constraint in UNMEASURED_PENALTIES:
+                raise NotImplementedError(
+                    f"constrained_magnetization = {field.constraint!r} is not yet "
+                    "checked with a residual solver: its field is jax.grad of a "
+                    "penalty like 'atomic', 'atomic direction' and 'total', which "
+                    "match pw.x under Newton to 8e-8 Ry, but no reference input "
+                    "carries this scheme and it has not been measured. Use the "
+                    "mixing loop (scf_solver='mixing')"
+                )
+            if field.atomic is not None and field.constraint not in FEEDBACK_ATOMIC:
+                raise NotImplementedError(
+                    "a LOCAL_MAGNETIC_FIELDS card is not yet checked with a "
+                    "residual solver: the field is held fixed by the loop, as a "
+                    "uniform b_field is (which runs, and matches the mixing loop "
+                    "to 2e-8 Ry), but the per-atom field has not been measured. "
+                    "Use the mixing loop (scf_solver='mixing')"
+                )
+            if field.reducebf != 1.0:
+                # The scale's own map, ``s -> reducebf s``, has one root, s = 0, so
+                # a residual solver carrying the scale would solve the field-free
+                # problem, while the loop stops at a finite scale (FADED_FIELD's
+                # table: 1.8e-3 Ry left and 2.2e-8 Ry of error at reducebf = 0.9).
+                # The two answers then differ by the field the loop had not shed,
+                # not by conv_thr, and the field's one job, breaking a symmetry on
+                # the way, belongs to the start rather than to the fixed point.
+                raise NotImplementedError(
+                    f"reducebf = {field.reducebf} has no residual form here: the "
+                    "mixing loop multiplies the applied field by reducebf after "
+                    "every iteration and stops at whatever field is left, so its "
+                    "answer depends on how many iterations it took. The decay's "
+                    "only fixed point is the field at zero, which is the run "
+                    "without the field; a residual solver would solve that and "
+                    "drop the symmetry breaking the field is for. Run the mixing "
+                    "loop, or run the residual solver without the field (from a "
+                    "starting state that already breaks the symmetry). A field "
+                    "held fixed (reducebf = 1) runs with a residual solver"
+                )
+            # What was measured is a collinear uniform field alone (Newton against
+            # the mixing loop) and a noncollinear penalty alone (against pw.x).
+            # The other two combinations run the same code, but are refused until
+            # they are measured, as the local-field card is. A field together with
+            # a penalty never reaches here: build_system refuses it, as pw.x does.
+            noncolin = bool(getattr(calculation, "noncolin", False))
+            uniform = getattr(field, "uniform", None)
+            # A feedback scheme's uniform field is its driven field, not an
+            # applied one, and its regimes are checked above.
+            has_uniform = (not feedback and uniform is not None
+                           and bool(np.any(np.asarray(uniform) != 0.0)))
+            has_penalty = field.constraint != "none" and not feedback
+            if has_uniform and noncolin:
+                raise NotImplementedError(
+                    "a uniform b_field in a noncollinear run is not yet checked "
+                    "with a residual solver: only the collinear field is measured "
+                    "(against the mixing loop, to 2e-8 Ry). Use the mixing loop "
+                    "(scf_solver='mixing')"
+                )
+            if has_penalty and not noncolin:
+                raise NotImplementedError(
+                    f"constrained_magnetization = {field.constraint!r} in a "
+                    "collinear run is not yet checked with a residual solver: the "
+                    "penalties are measured against pw.x on noncollinear inputs "
+                    "only, and on the one collinear cell tried neither Newton nor "
+                    "the mixing loop converged. Use the mixing loop "
+                    "(scf_solver='mixing')"
+                )
+        if bool(getattr(calculation, "noncolin", False)) and bool(
+            getattr(calculation, "is_hubbard", False)
+        ):
+            _refuse_unmeasured_spinor_hubbard(calculation, field)
+>       if calculation.spiral and calculation.functional.is_meta:
+                                  ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'functional'
+
+defuqumat/scf/residual.py:1321: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/test_parallel.py::test_a_pooled_residual_refuses_tetrahedra_before_any_collective[tetrahedra]
+FAILED tests/unit/test_parallel.py::test_a_pooled_residual_refuses_tetrahedra_before_any_collective[tetrahedra_opt]
+FAILED tests/unit/test_parallel.py::test_a_pooled_residual_refuses_tetrahedra_before_any_collective[from_input]
+3 failed, 10 passed, 40 deselected in 4.96s

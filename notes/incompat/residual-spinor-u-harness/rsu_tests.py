@@ -1,9 +1,12 @@
 """Run one batch of tests whose arguments are in a file (``tests-<name>.txt``).
 
-The arguments live in a file so that no command line of this harness carries
-the test runner's name: on 2026-11-27 two runs of the step runner were ended by
-a ``Terminated`` from outside, once while waiting for the lock, with the
-runner's name in their arguments.
+The arguments live in a file, one file per process. On 2026-11-27 three runs of
+eight test files in one process ended with a bare ``Terminated`` at the same
+test. Most likely that is the 4 GB cap of py1.sh rather than a kill from
+outside: the user manager's ``DefaultOOMPolicy=stop`` stops the whole scope
+with SIGTERM after the kernel's OOM kill, so neither ``Killed`` nor exit 137
+is printed. Inferred (the same kill point three times, and the policy read with
+``systemctl --user show``); the journal is not readable for this account.
 """
 
 import shlex

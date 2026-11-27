@@ -176,13 +176,16 @@ def test_a_pooled_residual_refuses_tetrahedra_before_any_collective(scheme):
     decaying = SimpleNamespace(constraint="none", reducebf=0.9, atomic=None)
     with pytest.raises(NotImplementedError, match="reducebf"):
         make_residual(SimpleNamespace(system=fixed, magnetic_field=decaying), 4, 1e-10)
-    # A plain spiral is admitted on one process since I72; its Hubbard
-    # sibling is the refusal that stays (``tests/unit/test_residual_spiral.py``).
+    # A plain spiral is admitted on one process since I72, and a norm-conserving
+    # one with a Hubbard U since its complex ``ns`` is packed as pairs
+    # (``notes/incompat/residual-spinor-u.md``); the ultrasoft spiral with a U
+    # is a refusal that stays (``tests/unit/test_residual_spiral.py``).
     spiral = SimpleNamespace(kpoints=system.kpoints, occupations="fixed",
                              spiral_q=(0.0, 0.0, 0.1))
-    with pytest.raises(NotImplementedError, match="Hubbard U"):
+    with pytest.raises(NotImplementedError, match="spiral with a Hubbard U on an ultrasoft"):
         make_residual(SimpleNamespace(system=spiral, magnetic_field=None,
-                                      spiral=True, is_hubbard=True), 4, 1e-10)
+                                      spiral=True, noncolin=True, is_hubbard=True,
+                                      is_paw=False, is_ultrasoft=True), 4, 1e-10)
 
 
 

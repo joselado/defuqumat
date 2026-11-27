@@ -1,0 +1,12 @@
+...                                                                      [100%]
+=============================== warnings summary ===============================
+tests/unit/test_residual_solver_refusals.py::test_the_same_request_runs_on_the_mixing_loop
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/tests/unit/test_residual_solver_refusals.py:69: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 4.084e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    result = run_scf(system, pseudos, calculation=calculation, max_iterations=1,
+
+tests/unit/test_residual_solver_refusals.py::test_a_residual_solver_given_its_starting_ns_runs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/tests/unit/test_residual_solver_refusals.py:80: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 4.629e-02 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    result = run_scf(system, pseudos, calculation=calculation, max_iterations=1,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 2 warnings in 14.20s
