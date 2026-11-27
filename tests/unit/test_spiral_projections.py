@@ -868,6 +868,13 @@ def test_a_symmetrised_spiral_is_solved_on_a_path_under_nosym():
     bands = run_bands(wedge.system, wedge.pseudos, density, path, conv_thr=1e-9,
                       calculation=wedge)
     np.testing.assert_allclose(bands.eigenvalues, fat[0].eigenvalues, atol=1e-12)
+    # what a calculation = 'bands' input carries: the path on the system itself,
+    # with neither kpoints nor a calculation handed over
+    import equinox as eqx
+
+    listed = eqx.tree_at(lambda s: s.kpoints, wedge.system, path)
+    again = run_bands(listed, wedge.pseudos, density, conv_thr=1e-9)
+    np.testing.assert_allclose(again.eigenvalues, fat[0].eigenvalues, atol=1e-12)
 
 
 def test_a_path_whose_box_moves_under_nosym_is_refused():
@@ -889,6 +896,10 @@ def test_a_path_whose_box_moves_under_nosym_is_refused():
     with pytest.raises(NotImplementedError, match="nosym gives this cell the FFT boxes"):
         run_band_projections(wedge.system, wedge.pseudos, ground, path, spin_axis="z",
                              calculation=wedge)
+    # with no calculation only the density's box is known, and only it is named
+    with pytest.raises(NotImplementedError, match=r"dense FFT box \(30, 30, 25\) against "
+                       r"the SCF's \(30, 30, 30\)"):
+        run_bands(wedge.system, wedge.pseudos, density, path)
     # A q that only the identity keeps: the spin space group is not in use, the
     # path is built as it always was, on the crystal's box, and nothing refuses.
     from defuqumat.workflows.nscf import spiral_path_calculation

@@ -626,11 +626,16 @@ def spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch, dens
     Returns ``None`` where this does not apply: no ``kpoints``, a run that is
     not a spiral or is already ``nosym``, a spiral whose spin space group is
     the identity (nothing is refused there), or an automatic grid (which the
-    wedge check reads as it is). ``calculation`` is the SCF's, if given, and
-    its two boxes are the reference; otherwise the density's shape is.
+    wedge check reads as it is). With neither ``kpoints`` nor ``calculation``
+    an explicit list on ``system`` is the path, which is what a
+    ``calculation = 'bands'`` input carries. ``calculation`` is the SCF's, if
+    given, and its two boxes are the reference; otherwise the density's shape
+    is, for the dense box alone.
     """
     import dataclasses
 
+    if kpoints is None and calculation is None and system.kpoints.grid is None:
+        kpoints = system.kpoints
     if (kpoints is None or kpoints.grid is not None or not system.spiral
             or system.nosym):
         return None
@@ -646,19 +651,22 @@ def spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch, dens
     path = eqx.tree_at(lambda s: s.kpoints, path,
                        kpoints_for_spin(kpoints, system.nspin))
     built = Calculation(path, pseudos, k_batch=k_batch)
-    grids = (tuple(built.basis.dense.grid), tuple(built.basis.smooth.grid))
     if calculation is not None:
+        what = "FFT boxes (dense, smooth)"
+        grids = (tuple(built.basis.dense.grid), tuple(built.basis.smooth.grid))
         wanted = (tuple(calculation.basis.dense.grid),
                   tuple(calculation.basis.smooth.grid))
     else:
-        wanted = (tuple(np.shape(density)[-3:]), grids[1])
+        what = "dense FFT box"
+        grids = tuple(built.basis.dense.grid)
+        wanted = tuple(np.shape(density)[-3:])
     if grids != wanted:
         raise NotImplementedError(
             "a band path of a spin spiral run with symmetry is solved under "
-            f"nosym, and nosym gives this cell the FFT boxes {grids} (dense, "
-            f"smooth) against the SCF's {wanted}: the fractional translations "
-            "of the group set the divisibility of the box, and the SCF's "
-            "density is not on the new one. Run the SCF with nosym = .true."
+            f"nosym, and nosym gives this cell the {what} {grids} against "
+            f"the SCF's {wanted}: the fractional translations of the group set "
+            "the divisibility of the box, and the SCF's density is not on the "
+            "new one. Run the SCF with nosym = .true."
         )
     return built
 
