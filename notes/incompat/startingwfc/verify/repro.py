@@ -1,6 +1,6 @@
-"""Check 1: the start across chunks and k order, and bit-identity of energies.
+"""Check 1: the start across chunks and k order (the energies are energies.py).
 
-argv[1] == 'start' also runs the start comparison; the energies always run.
+argv[1] == "start" runs the start comparison.
 """
 import sys
 import warnings
@@ -73,25 +73,9 @@ if len(sys.argv) > 1 and sys.argv[1] == "start":
         print(f"rotated {start}: chunks of 1 vs whole {worst:.3e}", flush=True)
 
 
-def scf(start, **opts):
-    calc = Calculator.from_text(SILICON_8K, PSEUDO, announce=False, **opts)
-    c = calc.calculation
-    result = calc.get_scf(startingwfc=start) if start else calc.get_scf()
-    return (repr(float(result.total_energy)), result.iterations,
-            c.k_batch, getattr(c, "wfc_store", None), getattr(c, "band_batch", None))
 
-
-rows = []
-for start in (None, "atomic+random", "atomic"):
-    for label, opts in (("k_batch=1 (memory)", dict(k_batch=1)),
-                        ("speed (whole)", dict(memory_mode="speed")),
-                        ("speed band_batch=2", dict(memory_mode="speed", band_batch=2))):
-        if start == "atomic" and "band_batch" in label:
-            continue
-        first = scf(start, **opts)
-        second = scf(start, **opts) if label != "speed band_batch=2" else None
-        print(f"{start or 'default':14s} {label:20s} E={first[0]} it={first[1]} "
-              f"k_batch={first[2]} store={first[3]} band_batch={first[4]}"
-              + ("" if second is None else
-                 f" | again E={second[0]} it={second[1]} same={first[:2] == second[:2]}"),
-              flush=True)
+# The energy arms that stood here were dropped: on a CPU every memory mode runs
+# k_batch = 1 with the device store, so "speed" was not the whole axis. The
+# energy check is energies.py. The rotated "atomic" start differing by 1.28
+# between a chunk and the whole set is rule D4: silicon's degenerate
+# multiplets, the same span with other vectors; the factor splits them (9.5e-13).

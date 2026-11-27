@@ -313,6 +313,37 @@ def test_the_relaxations_hand_startingwfc_to_their_scf(monkeypatch):
     assert seen == ["atomic", "atomic", None] * 2
 
 
+def test_the_spiral_relaxation_hands_startingwfc_to_its_scf(pytestconfig, monkeypatch):
+    """``relax_spiral_q``, the third driver of ``SCF_LOOP_OPTIONS``, on the hydrogen chain.
+
+    The same spy as for the two geometry relaxations, at the first SCF of
+    ``get_spiral_relaxation``.
+    """
+    import inspect
+
+    import defuqumat.workflows.spiral as spiral
+
+    seen = []
+
+    def spy(*args, **options):
+        seen.append(options.get("startingwfc"))
+        raise _StartSeen
+
+    spy.__signature__ = inspect.signature(run_scf)
+    monkeypatch.setattr(spiral, "run_scf", spy)
+    root = pytestconfig.rootpath
+    case = root / "tests/data/qe/h-chain-spiral.in"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        default = Calculator.from_file(case, pseudo_dir=root / PSEUDO, announce=False,
+                                       startingwfc="atomic")
+        plain = Calculator.from_file(case, pseudo_dir=root / PSEUDO, announce=False)
+        for calc, given in ((default, {}), (plain, {"startingwfc": "atomic"}), (plain, {})):
+            with pytest.raises(_StartSeen):
+                calc.get_spiral_relaxation(**given)
+    assert seen == ["atomic", "atomic", None]
+
+
 @pytest.mark.parametrize("case, nbnd", [
     # A hydrogen atom, a scalar dataset: its orbital used in both spin
     # components (``atomic_wfc_nc``), 2 spinors.

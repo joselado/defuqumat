@@ -5,11 +5,4 @@ span atomic+random: chunks of 1 vs whole 2.001e-16; rows [7,3,0,5] vs whole 2.00
 ratio random/atomic against the factor at every k: 2.539e-16 over 11090 entries; npwx 190, own 190
 rotated atomic: chunks of 1 vs whole 1.280e+00
 rotated atomic+random: chunks of 1 vs whole 9.531e-13
-default        k_batch=1 (memory)   E=-15.614354628176372 it=10 k_batch=1 store=None band_batch=1 | again E=-15.614354628176372 it=10 same=True
-default        speed (whole)        E=-15.614354628176372 it=10 k_batch=1 store=None band_batch=1 | again E=-15.614354628176372 it=10 same=True
-default        speed band_batch=2   E=-15.614354628176374 it=10 k_batch=1 store=None band_batch=2
-atomic+random  k_batch=1 (memory)   E=-15.614354628176372 it=10 k_batch=1 store=None band_batch=1 | again E=-15.614354628176372 it=10 same=True
-atomic+random  speed (whole)        E=-15.614354628176372 it=10 k_batch=1 store=None band_batch=1 | again E=-15.614354628176372 it=10 same=True
-atomic+random  speed band_batch=2   E=-15.614354628176374 it=10 k_batch=1 store=None band_batch=2
-atomic         k_batch=1 (memory)   E=-15.61435462817628 it=8 k_batch=1 store=None band_batch=1 | again E=-15.61435462817628 it=8 same=True
-atomic         speed (whole)        E=-15.61435462817628 it=8 k_batch=1 store=None band_batch=1 | again E=-15.61435462817628 it=8 same=True
+(The energy rows of this run were dropped: on a CPU every memory mode runs k_batch = 1 with the device store, so its 'speed (whole)' arm was not the whole axis. energies.py and energies1.log, energies2.log are the energy check.)

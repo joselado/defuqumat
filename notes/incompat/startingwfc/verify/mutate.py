@@ -14,8 +14,11 @@ os.chdir(WT)
 DRIVER = "defuqumat/scf/driver.py"
 RELAX = "defuqumat/workflows/relax.py"
 STREAM = "defuqumat/scf/streaming.py"
+VC = "defuqumat/workflows/vc_relax.py"
+SPIRAL = "defuqumat/workflows/spiral.py"
 
 MUTATIONS = {
+    "M0 no mutation (baseline)": [],
     "M1 amplitude 0": [(DRIVER, "ATOMIC_RANDOM_NOISE = 0.05", "ATOMIC_RANDOM_NOISE = 0.0")],
     "M2 factor also with a top-up": [
         (DRIVER, '        elif span is None and startingwfc == "atomic+random":',
@@ -53,6 +56,22 @@ MUTATIONS = {
                 "        startingwfc=startingwfc,\n    )\n    threshold = conv_thr",
                 "        scf_solver=scf_solver, scf_solver_options=scf_solver_options,\n"
                 "    )\n    threshold = conv_thr")],
+    "M4c run_vc_relax drops it from _scf_loop_options": [
+        (VC, "        startingwfc=startingwfc,\n    )\n    current = base",
+             "    )\n    current = base")],
+    "M4d run_vc_relax does not name it": [
+        (VC, "    startingwfc: str | None = None,\n    **scf_options,\n) -> VCRelaxResult:",
+             "    **scf_options,\n) -> VCRelaxResult:"),
+        (VC, "        startingwfc=startingwfc,\n    )\n    current = base",
+             "    )\n    current = base")],
+    "M4e relax_spiral_q drops it from _scf_loop_options": [
+        (SPIRAL, "        startingwfc=startingwfc,\n    )\n    free = np.asarray(free",
+                 "    )\n    free = np.asarray(free")],
+    "M4f relax_spiral_q does not name it": [
+        (SPIRAL, "    startingwfc: str | None = None,\n    **scf_options,\n) -> SpiralRelaxResult:",
+                 "    **scf_options,\n) -> SpiralRelaxResult:"),
+        (SPIRAL, "        startingwfc=startingwfc,\n    )\n    free = np.asarray(free",
+                 "    )\n    free = np.asarray(free")],
     "M5a leaf maps 'atomic' to the default": [
         (DRIVER, '        elif span is None and startingwfc == "atomic+random":',
                  '        elif span is None:')],
@@ -74,7 +93,8 @@ MUTATIONS = {
 }
 
 NEW = ("test_the_factor_is_one_array_at_every_k", "test_run_scf_hands_startingwfc_to_the_start",
-       "test_the_relaxations_hand_startingwfc_to_their_scf")
+       "test_the_relaxations_hand_startingwfc_to_their_scf",
+       "test_the_spiral_relaxation_hands_startingwfc_to_its_scf")
 
 wanted = sys.argv[1:] or list(MUTATIONS)
 env = dict(os.environ, PYTHONPATH=str(WT))
@@ -99,6 +119,8 @@ for name in wanted:
         print(f"   caught by the existing tests: {old_caught or 'NONE'}", flush=True)
         print(f"   caught by the new tests:      {new_caught or 'NONE'}", flush=True)
     finally:
+        if not touched:
+            continue
         subprocess.run(["git", "checkout", "--"] + touched, check=True)
         left = subprocess.run(["git", "diff", "--stat", "--"] + touched,
                               capture_output=True, text=True).stdout.strip()
