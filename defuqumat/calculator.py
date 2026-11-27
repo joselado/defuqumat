@@ -146,6 +146,10 @@ SHARED_OPTIONS = frozenset({
     "checkpoint_dir",
     "checkpoint_every",
     "mixing_from",
+    # ``pw.x``'s variable for the first SCF's start from atomic orbitals,
+    # 'atomic+random' (the default) or 'atomic' (``run_scf``). Not read from an
+    # input file's ``&electrons``: it is not in :data:`_ELECTRONS_OPTIONS`.
+    "startingwfc",
     "verbose",
 })
 
@@ -232,6 +236,9 @@ SCF_ONLY_OPTIONS = frozenset({
     "checkpoint_dir",
     "checkpoint_every",
     "mixing_from",
+    # The start of the SCF's own states. A response or a band structure has no
+    # such start to perturb (``nscf.py`` starts from random vectors).
+    "startingwfc",
 })
 
 

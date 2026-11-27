@@ -363,7 +363,7 @@ class RelaxResult:
 #: distinguishable from "given the default" and the two cannot drift apart.
 SCF_LOOP_OPTIONS = (
     "max_iterations", "david", "diago_full_acc", "mixing_fixed_ns",
-    "mixing_ndim", "scf_solver", "scf_solver_options",
+    "mixing_ndim", "scf_solver", "scf_solver_options", "startingwfc",
 )
 
 
@@ -408,6 +408,7 @@ def run_relax(
     mixing_ndim: int | None = None,
     scf_solver: str | None = None,
     scf_solver_options: dict | None = None,
+    startingwfc: str | None = None,
     **scf_options,
 ) -> RelaxResult:
     """Relax the atomic positions at fixed cell.
@@ -505,6 +506,7 @@ def run_relax(
         diago_full_acc=diago_full_acc, mixing_fixed_ns=mixing_fixed_ns,
         mixing_ndim=mixing_ndim,
         scf_solver=scf_solver, scf_solver_options=scf_solver_options,
+        startingwfc=startingwfc,
     )
     threshold = conv_thr
     steps: list[RelaxStep] = []

@@ -73,6 +73,17 @@ You can set it in the `&electrons` namelist or as a keyword,
 `calc.get_scf(conv_thr=1e-10)`. Other keywords of `get_scf` are
 `mixing_beta`, `mixing_mode` and `max_iterations`.
 
+The first states of the SCF come from the atomic orbitals of the
+pseudopotentials. When there are at least as many orbitals as bands, we multiply
+each plane-wave coefficient of the orbitals by $1 + 0.05\, r_1 e^{2\pi i r_2}$,
+with $r_1$ and $r_2$ random numbers between 0 and 1. This is `pw.x`'s default,
+`startingwfc = 'atomic+random'`. Without the factor the start keeps the symmetry
+of the crystal, so a state of another symmetry can never enter the occupied
+bands. We saw this on bismuthene, which converged 47 mRy above its ground state
+and gave no warning. `get_scf(startingwfc='atomic')` turns the factor off. We do
+not read `startingwfc` from the `&electrons` namelist, so you give it as a
+keyword, and `'random'` and `'file'` give an error.
+
 The result is stored in `calc`, so a second call to `get_scf()` with the same
 keywords returns it without running again. A call with other keywords runs the
 SCF again and replaces it.
