@@ -64,3 +64,35 @@ The code's tables equal the hand-flipped unitary ones exactly (0.0), and the pub
 grid's drift: the flipped rule makes the wedge's `q(m_j) = q(-m_j)` on this cell (which is why
 the Kramers average is a null), the closed grid has 2.80e-6 of asymmetry from its `m_z` of
 1.26e-5, and 1.40e-6 is exactly half of it. The wrong rule misses by 4600 times the floor.
+
+## 5. What else changed, read line by line
+
+- **Callers.** `_spin_orbit_symmetry` has one caller, `build_projection_symmetry`. That has two
+  in the package: `atomic_projections`, which passes the run's `domag`, and the P1 Kramers path,
+  which passes `symmetries=None` (the identity, no `t_rev`). `atomic_projections` is reached only
+  through `workflows/pdos.project_states`, so through `run_pdos` (`Calculator.get_pdos`, the
+  CLI). `spin_rotations`, `harmonic_rotations` and `atom_mapping` are not changed. Nothing else
+  now meets a time-reversed operation it did not meet before.
+- **Downstream of the lifted refusal.** `run_pdos` goes on to `_projection_tetrahedra`, which
+  folds the corners with `folded_grid(..., t_rev)`; that path was already live for a magnetic
+  noncollinear run without spin-orbit coupling (`sym_proj_nc`, never refused), so it is not new
+  code for this regime.
+- **`tools/generate_reference.py`.** `filproj` adds `filproj = 'proj'` to a symmetrised
+  `projwfc.x` run for the six stems, and only there (the `lsym = .false.` branch already had it,
+  and the two branches are exclusive). The file lands as `reference.<stem>.projwfc_up` because
+  `name[len('pdos.'):]` strips five characters and `proj.` is also five long: correct, by
+  coincidence of length. A bare run of the tool (no stems) now also runs `pw.x` on the five new
+  `-nosym` twins and on `ni-soc-111-us` again, since it globs every `*.in`; nothing reads a
+  `reference.out` of a twin and none is committed. A cost for whoever runs it bare, not a defect.
+- **`test_shapes_against_qe.py`.** A hyphenated stem such as `ni-soc-111-paw` does not match the
+  `reference.out.pw_<dir>-<stem>` pattern (it needs the `pw_` prefix), so it resolves to
+  `tests/data/qe/ni-soc-111-paw.in`, which exists for all six new `reference.out.*` files.
+  The other consumers of reference files glob by one stem; no fast test globs `reference.out.*`.
+- **The 11 inputs** are physics as the record says (fcc nickel at 6.65 bohr, 60 Ry NC or 35/280
+  augmented, hcp cobalt 4.74 bohr, c/a 1.62, 25/200), each `-nosym` twin differs only by
+  `nosym`/`noinv`. They enter the fast sweep `test_collinear_symmetry.py::
+  test_the_filter_changes_nothing_on_the_committed_collinear_inputs` (it parses every `*.in`);
+  run below.
+- **The guide's Limits note** (`docs/guide/dos.md`) says what the record measured (2e-6 electrons
+  against the closed grid, `projwfc.x` on the same wedge, three kinds of dataset), in the simple
+  register.

@@ -91,6 +91,14 @@ rules = {
     "none": np.abs(proj0) ** 2,
 }
 rules["kramers"] = 0.5 * (rules["mine"] + rules["mine"][:, partner])
+# A phase per (operation, output column), which is what a fractional translation's
+# e^{-i (S k).f} or the eta(m_j) of time reversal would add: a null by construction.
+phases = np.exp(2j * np.pi * np.random.default_rng(3).random(co_c.shape[:2]))[..., None]
+rules["phase"] = contract(idx_c, co_c * phases, proj0)
+print(f"a phase per (operation, column) moves the code's projections by "
+      f"{np.abs(rules['phase'] - rules['code']).max():.1e}")
+print(f"wedge, code's rule: max|q(m_j) - q(-m_j)| = "
+      f"{np.abs(np.einsum('kn,kcn->c', wedge['wg'], rules['code'])[partner] - np.einsum('kn,kcn->c', wedge['wg'], rules['code'])).max():.2e}")
 print(f"public path vs my contraction of the code's tables: "
       f"{np.abs(wedge['public'] - rules['code']).max():.1e}")
 
