@@ -159,6 +159,7 @@ def test_the_planes_operator_is_the_complex_one(hamiltonian):
 
 def test_the_gamma_scf_energy_is_the_complex_routes(calculator):
     """The total energy on the real route, against the complex route's own."""
-    result = calculator.get_scf()
+    # It compares the two storage routes, not the start: the reference is from 'atomic'.
+    result = calculator.get_scf(startingwfc="atomic")
     assert result.converged
     assert float(result.total_energy) == pytest.approx(COMPLEX_ROUTE_ENERGY, abs=1e-12)

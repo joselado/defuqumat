@@ -147,6 +147,10 @@ SHARED_OPTIONS = frozenset({
     "checkpoint_dir",
     "checkpoint_every",
     "mixing_from",
+    # ``pw.x``'s variable for the first SCF's start from atomic orbitals,
+    # 'atomic+random' (the default) or 'atomic' (``run_scf``). Not read from an
+    # input file's ``&electrons``: it is not in :data:`_ELECTRONS_OPTIONS`.
+    "startingwfc",
     "verbose",
 })
 
@@ -233,6 +237,9 @@ SCF_ONLY_OPTIONS = frozenset({
     "checkpoint_dir",
     "checkpoint_every",
     "mixing_from",
+    # The start of the SCF's own states. A response or a band structure has no
+    # such start to perturb (``nscf.py`` starts from random vectors).
+    "startingwfc",
 })
 
 
@@ -1665,10 +1672,13 @@ class Calculator:
         """
         from defuqumat.workflows.piezo_ladder import piezoelectric_kmesh_ladder
 
+        # ``startingwfc`` is the one SCF-only option let through: its spelling
+        # collides with nothing in the response the ``**options`` reach, and the
+        # ladder names it for its rungs' ``run_scf``.
         return piezoelectric_kmesh_ladder(
             self.system, self.pseudos,
             **self._defaults_for(piezoelectric_kmesh_ladder, options,
-                                 exclude=SCF_ONLY_OPTIONS),
+                                 exclude=SCF_ONLY_OPTIONS - {"startingwfc"}),
         )
 
     def get_electrostriction(self, **options):

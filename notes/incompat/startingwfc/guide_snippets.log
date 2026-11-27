@@ -1,0 +1,11 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+== startingwfc atomic+random
+k_batch=1: 28 k-points, 7 iterations, E = -15.839299916939 Ry
+k_batch=None: 28 k-points, 7 iterations, E = -15.839299916939 Ry
+{}: 5 iterations, E = -93.2574343532 Ry, becsum change 2.9e-03
+{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 9.1e-08
+== startingwfc atomic
+k_batch=1: 28 k-points, 7 iterations, E = -15.839299916940 Ry
+k_batch=None: 28 k-points, 7 iterations, E = -15.839299916940 Ry
+{}: 5 iterations, E = -93.2574343738 Ry, becsum change 2.7e-03
+{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 5.2e-08

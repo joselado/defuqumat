@@ -1,0 +1,13 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+scf.in {} natomwfc 8 nbnd 4 nspin 1 startingwfc atomic+random: E = -15.794495553674 Ry, 5 it, accuracy 3.78e-08, 6 s
+scf.in {} natomwfc 8 nbnd 4 nspin 1 startingwfc atomic: E = -15.794495552915 Ry, 5 it, accuracy 3.26e-08, 1 s
+  difference -7.590e-10 Ry
+scf.in {'conv_thr': 1e-10} natomwfc 8 nbnd 4 nspin 1 startingwfc atomic+random: E = -15.794495570882 Ry, 7 it, accuracy 1.07e-11, 1 s
+scf.in {'conv_thr': 1e-10} natomwfc 8 nbnd 4 nspin 1 startingwfc atomic: E = -15.794495570883 Ry, 7 it, accuracy 5.81e-13, 1 s
+  difference 6.679e-13 Ry
+si.in {} natomwfc 8 nbnd 4 nspin 1 startingwfc atomic+random: E = -15.839299916939 Ry, 7 it, accuracy 1.34e-11, 7 s
+si.in {} natomwfc 8 nbnd 4 nspin 1 startingwfc atomic: E = -15.839299916940 Ry, 7 it, accuracy 8.46e-12, 1 s
+  difference 7.976e-13 Ry
+o2-fixed-lsda.in {'nbnd': 8} natomwfc 8 nbnd 8 nspin 2 startingwfc atomic+random: E = -63.363083781080 Ry, 11 it, accuracy 4.87e-11, |m| = 2.037007, 15 s
+o2-fixed-lsda.in {'nbnd': 8} natomwfc 8 nbnd 8 nspin 2 startingwfc atomic: E = -63.363083781100 Ry, 11 it, accuracy 4.23e-11, |m| = 2.037008, 5 s
+  difference 1.933e-11 Ry

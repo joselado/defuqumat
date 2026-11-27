@@ -1,0 +1,21 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a335000157a56bda4/defuqumat/__init__.py
+fresh default: [('start', True, 'atomic+random', 4), ('factor', (8, 1, 190, 190))] 8
+fresh atomic: [('start', True, 'atomic', 4)]
+nbnd 10 > natomwfc 8: [('start', True, 'atomic+random', 10)]
+starting_from=result: [('start', False, 'atomic+random', 4)]
+checkpointed first leg: [('start', True, 'atomic+random', 4), ('factor', (8, 1, 190, 190))]
+checkpoint resume: [('start', False, 'atomic+random', 4)] 8
+relax steps: 3 [('start', True, 'atomic+random', 4), ('factor', (8, 1, 190, 190)), ('start', False, 'atomic+random', 4), ('start', False, 'atomic+random', 4)]
+relax with a calculator default 'atomic': [('start', True, 'atomic', 4), ('start', False, 'atomic', 4)]
+gamma_only in force: True npwx 85
+gamma starts differ by 0.748622842420713
+gamma atomic+random: max |Im c(0)| of the start 0.000e+00, min |Re c(0)| 6.804e-05
+gamma atomic: max |Im c(0)| of the start 0.000e+00, min |Re c(0)| 1.429e-08
+gamma pre-rotation span: max |Im c(0)| 4.954e-02 (the factor's phase, removed by rayleigh_ritz)
+gamma SCF atomic+random: E=-14.515602274962509 it=16 diff from complex route 4.57e-13, final max |Im c(0)| 0.000e+00
+gamma SCF atomic: E=-14.515602274963136 it=10 diff from complex route -1.71e-13, final max |Im c(0)| 0.000e+00
+factor dtype at complex64: complex64
+single band precision start dtype: complex64 [('factor', (3, 2, 5, 7)), ('start', True, 'atomic+random', 4), ('factor', (8, 1, 190, 190))]
+single atomic+random: E=-15.613394305754083 it=5 conv=True
+single atomic: E=-15.613395499572057 it=5 conv=True
+double default: E=-15.613393860090264 it=6

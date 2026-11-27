@@ -73,6 +73,17 @@ You can set it in the `&electrons` namelist or as a keyword,
 `calc.get_scf(conv_thr=1e-10)`. Other keywords of `get_scf` are
 `mixing_beta`, `mixing_mode` and `max_iterations`.
 
+The first states of the SCF come from the atomic orbitals of the
+pseudopotentials. When there are at least as many orbitals as bands, we multiply
+each plane-wave coefficient of the orbitals by $1 + 0.05\, r_1 e^{2\pi i r_2}$,
+with $r_1$ and $r_2$ random numbers between 0 and 1. This is `pw.x`'s default,
+`startingwfc = 'atomic+random'`. Without the factor the start keeps the symmetry
+of the crystal, so a state of another symmetry can never enter the occupied
+bands. We saw this on bismuthene, which converged 47 mRy above its ground state
+and gave no warning. `get_scf(startingwfc='atomic')` turns the factor off. We do
+not read `startingwfc` from the `&electrons` namelist, so you give it as a
+keyword, and `'random'` and `'file'` give an error.
+
 The result is stored in `calc`, so a second call to `get_scf()` with the same
 keywords returns it without running again. A call with other keywords runs the
 SCF again and replaces it.
@@ -190,13 +201,13 @@ for options in ({}, {"becsum_conv_thr": 1e-7}):
 ```
 
 ```
-{}: 5 iterations, E = -93.2574343738 Ry, becsum change 2.7e-03
-{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 5.2e-08
+{}: 5 iterations, E = -93.2574343532 Ry, becsum change 2.9e-03
+{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 9.1e-08
 ```
 
 Without the option the run stops after five iterations with `becsum` still moving,
-and its energy is 7.7e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
-the run takes eleven and lands 1.8e-13 Ry from that run. The number is the norm of
+and its energy is 9.8e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
+the run takes eleven and lands 4.1e-12 Ry from that run. The number is the norm of
 the change of `becsum`, in electrons, so it is not on the scale of `conv_thr`.
 `silicon` is the two-atom cell with `Si.pbe-n-kjpaw_psl.0.1.UPF`, `ecutwfc = 15`,
 `ecutrho = 120` and a 2x2x2 mesh. The option gives an error for a norm-conserving
