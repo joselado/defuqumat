@@ -1,10 +1,10 @@
 # defuqumat
 
 What can we say about a crystal if we know only which atoms it has and where they
-are? Density-functional theory gives its ground state from this alone. From the
-ground state we get the bands, the magnetic order, the vibrations, the response to
-light, and what a microscope sees on the surface. In this page we give a map of
-these phenomena, we say which experiment measures each quantity and which page
+are? In this page we give a map of the answer. Density-functional theory gives
+the ground state from this alone, and from the ground state we get the bands, the
+magnetic order, the vibrations, the response to light, and what a microscope sees
+on the surface. We say which experiment measures each quantity and which page
 computes it, and we install the code and run a first calculation.
 
 defuqumat is a plane-wave density-functional theory code in Python. You give it a

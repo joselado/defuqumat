@@ -71,9 +71,11 @@ of the bands are right to a few per cent.
 The gap is not. It is 0.50 eV in LDA, against 1.17 eV measured
 ([Band structure](bands.md)). The same error moves the optical spectrum. The two
 absorption peaks of silicon are at 2.8 and 3.76 eV, against 3.4 and 4.25 eV
-measured ([Optical spectra](optics.md)). A crystal with a gap that is too small is
-also too easy to polarize, so a converged LDA calculation gives a dielectric
-constant of about 13 to 14, against 11.7 measured.
+measured ([Optical spectra](optics.md)). That spectrum is on a coarse
+$4\times4\times4$ grid, so its peak positions are not converged numbers, but both
+are below the measured ones, as the gap is. A crystal with a gap that is too
+small is also too easy to polarize, so a converged LDA calculation gives a
+dielectric constant of about 13 to 14, against 11.7 measured.
 
 What the code offers here is the Tran-Blaha potential, `input_dft = 'tb09'`. For
 silicon it gives a gap of 1.13 eV, in a run where LDA gives 0.49 eV
