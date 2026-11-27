@@ -100,3 +100,55 @@ built by the integrator from a transverse error of order `FSM_TOLERANCE`, so at 
 takes hundreds of iterations (the growing torque), and the adaptive mixer's bursts (every 130 to
 150 iterations here) undo it before it is done. Not tried: a larger gain (I111's cell-wide scheme converged faster at
 0.04), another mixer, or a transverse gain of its own.
+
+## `relax_sublattice_angle` with the coupling
+
+(being run: `relax_soc.py`, the pair at `celldm(1) = 5.217` held at x and y, atom 1 turned about z)
+
+## What changed
+
+- `defuqumat/system/builder.py:_refuse_feedback_spin_orbit`: `'atomic fsm direction'` with
+  `fsm_update = 'elk'` is admitted under `lspinorb` (it reaches the mixing loop and
+  `relax_sublattice_angle`). Still refused by name, each with a fast test in
+  `tests/unit/test_magnetic_fields.py`:
+  - `'atomic fsm'` with `'elk'` (`test_the_per_atom_vector_field_still_refuses_spin_orbit_coupling`):
+    no fixed point reached under the coupling on two target pairs.
+  - The per-atom secant, `fsm_update = 'secant'` with either per-atom scheme
+    (`test_the_per_atom_secant_refuses_spin_orbit_coupling`): diagonal in atom and component, and
+    not measured under the coupling.
+  - The same through `System.with_spin(4, lspinorb=True)`
+    (`test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field`, which now also
+    asserts that `'atomic fsm direction'` passes there).
+- `defuqumat/scf/residual.py:_refuse_unmeasured_feedback`: either per-atom scheme with `lspinorb`
+  under a residual solver is refused by name (the field rows of I73 were measured on the canted
+  pair without the coupling), `tests/unit/test_residual_fields.py::test_a_per_atom_feedback_field_under_spin_orbit_coupling_is_refused`.
+  For `'atomic fsm'` the builder refuses first; the residual guard is for a system built another
+  way.
+- Unchanged and checked: `rotate_moments` refuses any constraint (`_refuse_rotating_moments`), and
+  the ultracell refuses both per-atom schemes whatever the coupling.
+- Not measured under the coupling, and not given guards of their own (I111 keyed the guard on the
+  scheme and the update only): a PAW dataset, DFT+U, and a free (zero) row of
+  `'atomic fsm direction'`.
+
+## Tests
+
+- Fast, `-m 'not slow' -rfEs` under the wrapper: see "Fast-test run" below.
+- Slow, written and not run:
+  `tests/regression/test_magnetic_constraints.py::test_atomic_fsm_direction_under_spin_orbit_is_a_fixed_field_fixed_point`
+  (the D cell: SOC leg, the held fields, the `soc_scale = 0` leg and its fields held under the
+  coupling; about 4 minutes on this workstation from the harness timings).
+
+## Elk
+
+Not run. Elk's `mommtfix` with `spinorb` (`bfieldfsm.f90`) is the counterpart, but a comparison of
+constraining fields between an all-electron muffin-tin and a pseudopotential sphere would agree
+only in size, and the identity above shares no machinery with the controller already.
+
+## Trap check
+
+The library change is two guards; nothing traced or differentiated is touched. "A check whose
+null result cannot be told from a pass": the identity of the direction scheme is paired with the
+`soc_scale = 0` fields (first `dr2` 4.1e-9 against 1.06e-10) and with the swapped rows (2.5e-2);
+the out-of-plane part, below resolution, is reported as the null it is. "A confirming number
+counts only if the alternative would have read differently": the `hold0` field differs from the
+SOC field by the coupling's 1.7e-5 Ry per atom alone, and it reads 39 times higher.
