@@ -84,7 +84,7 @@ from defuqumat.forces import compute_forces
 from defuqumat.parallel import current_pools, stop_latched
 from defuqumat.relax import get_ion_dynamics
 from defuqumat.relax.bfgs import BFGSSettings
-from defuqumat.scf.driver import Calculation, SCFResult, run_scf
+from defuqumat.scf.driver import ATOMIC_RANDOM_NOISE, Calculation, SCFResult, run_scf
 from defuqumat.system.builder import System
 from defuqumat.system.symmetry import check_symmetry
 from defuqumat.scf.checkpoint import (
@@ -105,8 +105,10 @@ LATER_STEP_ETHR = 1.0e-6
 
 #: ``0.05_DP`` in ``init_wfc``'s ``atomic+random`` (``wfcinit.f90:356``): the
 #: size of the random factor on each coefficient of a carried state, and
-#: :func:`_randomized` says why it is there and why it is not smaller.
-CARRIED_NOISE = 0.05
+#: :func:`_randomized` says why it is there and why it is not smaller. The same
+#: number the first SCF's atomic start is perturbed with
+#: (:data:`~defuqumat.scf.driver.ATOMIC_RANDOM_NOISE`).
+CARRIED_NOISE = ATOMIC_RANDOM_NOISE
 
 #: The key the factor is drawn from. Any fixed value: what matters is that the
 #: same run draws the same numbers. It is folded with each block's index and

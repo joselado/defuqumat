@@ -310,6 +310,69 @@ _ns_ddot_vector = jax.jit(ns_ddot_vector)
 ETHR_INIT = 1.0e-2
 
 
+#: ``startingwfc`` values :meth:`Calculation.starting_wavefunctions` builds.
+#: ``'atomic+random'`` is ``pw.x``'s default (``read_namelists.f90:2322``) and
+#: this code's since 2026-11-27; ``'atomic'`` is the start without the factor,
+#: which is what every run here was before that date. ``pw.x``'s ``'random'``
+#: and ``'file'`` are not built and are refused by name.
+STARTINGWFC = ("atomic+random", "atomic")
+
+#: ``0.05_DP`` in ``init_wfc``'s ``atomic+random`` (``wfcinit.f90:356``):
+#: each coefficient of an atomic orbital is multiplied by
+#: ``1 + 0.05 rr1 exp(2 pi i rr2)``, ``rr1`` and ``rr2`` uniform in [0, 1).
+#: Shared with the factor a relaxation puts on its carried states
+#: (:data:`~defuqumat.workflows.relax.CARRIED_NOISE`).
+ATOMIC_RANDOM_NOISE = 0.05
+
+#: The key :func:`atomic_random_factor` draws from. Any fixed value: what
+#: matters is that a run draws the same numbers at every k-point and in every
+#: chunk. It is not ``starting_vectors``' ``PRNGKey(0)``, although the two never
+#: draw in the same start (the factor is applied only when there is no random
+#: top-up).
+ATOMIC_RANDOM_SEED = 1
+
+
+def atomic_random_factor(count: int, npol: int, width: int, padded: int, dtype):
+    """``init_wfc``'s ``atomic+random`` factor, ``(count, npol * padded)``.
+
+    ``1 + 0.05 rr1 exp(2 pi i rr2)`` for each of ``count`` vectors, each of
+    their ``npol`` components and each of the ``width`` plane waves of the
+    sphere (``wfcinit.f90:324-356``). **One draw for every k-point**, where
+    ``pw.x`` draws again at each one from ``randy``'s running sequence: the
+    factor then has no k axis, so a streamed chunk, a k-point pool and the
+    whole set multiply their rows by the same numbers, and their starts are
+    the same to the last bit. It is drawn at the sphere's own ``width`` and
+    padded with ones to ``padded`` per component, for the reason
+    :func:`~defuqumat.solvers.davidson.starting_vectors` draws at it: a padded
+    basis (a spiral scan's common shape) then perturbs its plane waves with
+    the unpadded run's numbers. ``dtype`` is the complex type of the vectors
+    it multiplies; the draw is made in its real type.
+    """
+    first, second = jax.random.split(jax.random.PRNGKey(ATOMIC_RANDOM_SEED))
+    real = jnp.finfo(dtype).dtype
+    size = jax.random.uniform(first, (count, npol, width), dtype=real)
+    angle = (2.0 * jnp.pi) * jax.random.uniform(second, (count, npol, width), dtype=real)
+    factor = 1.0 + ATOMIC_RANDOM_NOISE * size * jax.lax.complex(jnp.cos(angle), jnp.sin(angle))
+    if width != padded:
+        factor = jnp.pad(factor, ((0, 0), (0, 0), (0, padded - width)),
+                         constant_values=1.0)
+    return factor.reshape(count, npol * padded)
+
+
+def require_known_startingwfc(startingwfc: str) -> None:
+    """Refuse a ``startingwfc`` this code does not build, by name."""
+    if startingwfc in STARTINGWFC:
+        return
+    if startingwfc in ("random", "file"):
+        raise NotImplementedError(
+            f"startingwfc = {startingwfc!r} is a pw.x value this code does not "
+            f"build; the first SCF starts from {STARTINGWFC[0]!r} (the default) "
+            f"or {STARTINGWFC[1]!r}. A start from given states is run_scf's "
+            "starting_wavefunctions or starting_from")
+    raise ValueError(
+        f"unknown startingwfc {startingwfc!r}; use one of {list(STARTINGWFC)}")
+
+
 #: Above this relative residual, the density a run is starting from is not
 #: invariant under the group the run will symmetrise with, and the first
 #: iteration will average part of it away
@@ -6730,7 +6793,8 @@ class Calculation:
         return np.concatenate([np.ones((len(atoms), 1)), weights], axis=1)
 
     def starting_wavefunctions(self, hamiltonians, nbnd: int, span=None,
-                               rows=None) -> jnp.ndarray:
+                               rows=None, startingwfc: str = "atomic+random"
+                               ) -> jnp.ndarray:
         """The first guess at the wavefunctions, from the atomic orbitals.
 
         QE's ``wfcinit``: build the pseudo-atomic orbitals of every atom, then
@@ -6742,6 +6806,23 @@ class Calculation:
         Falls back to random vectors for a pseudopotential with no ``PP_PSWFC``
         section, and tops up with them when a species has fewer orbitals than
         the calculation has bands.
+
+        ``startingwfc`` is ``pw.x``'s variable. Under ``'atomic+random'``, the
+        default here as in ``pw.x``, every coefficient of the atomic orbitals
+        is multiplied by ``1 + 0.05 rr1 exp(2 pi i rr2)``
+        (:func:`atomic_random_factor`) **when there is no random top-up**, that
+        is when the orbitals number at least ``nbnd``, which is exactly
+        ``wfcinit.f90:324-356``. ``'atomic'`` is the start without the factor.
+        The factor is there because the atomic span keeps the symmetry of the
+        crystal and the Davidson corrections keep the symmetry sectors of the
+        vectors they start from: a state of a sector the span does not reach
+        then never enters, and the SCF converges, quietly, to the wrong
+        occupied manifold. Measured on bismuthene at 12/96 Ry (scalar
+        ultrasoft PBE, ``nbnd = nocc = 15`` against 18 atomic orbitals):
+        -259.3604365474 Ry from ``'atomic'``, 47.3 mRy above the
+        -259.4077281706 Ry a random top-up reaches
+        (``notes/incompat/startingwfc.md``). A given ``span`` is never
+        perturbed: it is the caller's set of vectors, not the atomic orbitals.
 
         ``span`` replaces the atomic orbitals with any other set of vectors --
         ``(nk, nvec, npol npwx)`` shared by every channel, or one set per channel
@@ -6756,8 +6837,10 @@ class Calculation:
         their orbitals, their random top-up, their Rayleigh-Ritz -- and
         returns ``(nspin, len(rows), nbnd, ndim)``. Every piece is per k-point
         (the random vectors use one fixed key at every k), so the chunks
-        together are the whole-set start to the last bit.
+        together are the whole-set start to the last bit. The
+        ``atomic+random`` factor has no k axis at all, so it keeps that.
         """
+        require_known_startingwfc(startingwfc)
         if rows is not None:
             rows = np.asarray(rows)
             basis_rows = self.basis_rows(rows)
@@ -6868,6 +6951,15 @@ class Calculation:
             if per_channel:
                 extra = jnp.broadcast_to(extra[None], atomic.shape[:1] + extra.shape)
             atomic = jnp.concatenate([atomic, extra], axis=-2)
+        elif span is None and startingwfc == "atomic+random":
+            # ``wfcinit``'s randomization, only where there is no top-up
+            # (``n_starting_wfc == n_starting_atomic_wfc``). One factor for every
+            # k-point and both channels, drawn in the cell's precision before
+            # the cast below, so neither the chunking nor ``band_precision``
+            # changes the numbers.
+            own = int(np.asarray(self.basis.planewaves.mask).sum(-1).max())
+            atomic = atomic * atomic_random_factor(
+                atomic.shape[-2], self.npol, own, self.basis.npwx, atomic.dtype)
 
         # Built in the cell's precision and rotated in the bands'.
         atomic = atomic.astype(jnp.dtype(self.projector_core.complex_dtype or atomic.dtype))
@@ -7353,6 +7445,7 @@ def _solve_residual(
     calculation, system, nbnd, rho, becsum_, ns_, conv_thr,
     scf_solver, options, mixing_beta, verbose, tau_=None, fit_in_rho_ddot=None,
     pools=None, pool_rows=None, pool_layout=None, field=None,
+    startingwfc="atomic+random",
 ):
     """:func:`_solve_residual_body`, and under k-point pools its protocol's ends.
 
@@ -7369,7 +7462,7 @@ def _solve_residual(
             calculation, system, nbnd, rho, becsum_, ns_, conv_thr, scf_solver,
             options, mixing_beta, verbose, tau_, fit_in_rho_ddot,
             pools=pools, pool_rows=pool_rows, pool_layout=pool_layout,
-            holder=holder, field=field,
+            holder=holder, field=field, startingwfc=startingwfc,
         )
     except BaseException:
         residual = holder.get("residual")
@@ -7388,6 +7481,7 @@ def _solve_residual_body(
     calculation, system, nbnd, rho, becsum_, ns_, conv_thr,
     scf_solver, options, mixing_beta, verbose, tau_=None, fit_in_rho_ddot=None,
     *, pools=None, pool_rows=None, pool_layout=None, holder=None, field=None,
+    startingwfc="atomic+random",
 ):
     """Find the fixed point with a residual solver, before the mixing loop runs.
 
@@ -7439,7 +7533,11 @@ def _solve_residual_body(
     if pools is not None and pools.size > 1:
         # Rank 0 solves and the other pools serve its evaluations of ``F``
         # (``PooledScfResidual``); everything below this block is rank 0's.
-        residual = PooledScfResidual.of(residual, pools, pool_rows, pool_layout)
+        # The pools build their cold starts with ``stream_start``, the atomic
+        # start, so they take the run's ``startingwfc``; the serial residual
+        # starts from random vectors and has none to take.
+        residual = PooledScfResidual.of(residual, pools, pool_rows, pool_layout,
+                                        startingwfc=startingwfc)
         if pools.rank != 0:
             result = residual.serve()
             rho_out, becsum_out, ns_out, tau_out = residual.unpack(result.x)
@@ -8533,6 +8631,7 @@ def run_scf(
     pools=None,
     diago_thr_init: float | None = None,
     degeneracy_tol: float | None = None,
+    startingwfc: str = "atomic+random",
 ) -> SCFResult:
     """Run the self-consistent field loop to convergence.
 
@@ -8584,6 +8683,16 @@ def run_scf(
     than a set of wavefunctions -- see
     :meth:`Calculation.starting_wavefunctions`. It replaces the pseudo-atomic
     orbitals, and it is ignored by a residual solver, which starts its own.
+
+    ``startingwfc`` is ``pw.x``'s variable for the start from atomic orbitals:
+    ``'atomic+random'`` (the default, ``pw.x``'s too) multiplies every
+    coefficient of the orbitals by ``1 + 0.05 rr1 exp(2 pi i rr2)`` when they
+    number at least ``nbnd``, and ``'atomic'`` leaves them as they are, which
+    is the start of every run here before 2026-11-27
+    (:meth:`Calculation.starting_wavefunctions` says why the factor is there).
+    It does nothing to a given ``starting_wavefunctions``, a resumed state, or
+    the serial residual solver's start. It is **not** read from an input
+    file's ``&electrons``. ``'random'`` and ``'file'`` are refused by name.
 
     ``diago_thr_init`` is ``pw.x``'s variable of the same name, the eigenvalue
     threshold ``ethr`` of the first iteration, and ``None`` is ``ETHR_INIT``
@@ -8739,6 +8848,7 @@ def run_scf(
     :class:`~defuqumat.parallel.PoolStore`, which no whole-set consumer can read.
     What phase 1 does not cover is refused by name before the loop.
     """
+    require_known_startingwfc(startingwfc)
     pools = current_pools() if pools is None else pools
     pooled = pools.size > 1
     if pooled and pools.rank != 0:
@@ -9560,7 +9670,7 @@ def run_scf(
             scf_solver, dict(scf_solver_options or {}), mixing_beta, verbose,
             starting_tau, fit_in_rho_ddot=fit_in_rho_ddot,
             pools=pools if pooled else None, pool_rows=pool_rows,
-            pool_layout=pool_layout, field=field,
+            pool_layout=pool_layout, field=field, startingwfc=startingwfc,
         )
         if solver_result.field is not None:
             # The driven field Newton solved for beside the density (I73). The
@@ -9791,10 +9901,11 @@ def run_scf(
             if streaming:
                 wavefunctions = stream_start(
                     calculation, hamiltonians, nbnd, span=starting_wavefunctions,
-                    rows=pool_rows if pooled else None)
+                    rows=pool_rows if pooled else None, startingwfc=startingwfc)
             else:
                 wavefunctions = calculation.starting_wavefunctions(
-                    hamiltonians, nbnd, span=starting_wavefunctions
+                    hamiltonians, nbnd, span=starting_wavefunctions,
+                    startingwfc=startingwfc,
                 )
             # ``wavefunctions`` is ``None`` exactly once -- it is set just above
             # the loop and rebound by every diagonalisation -- so the span is

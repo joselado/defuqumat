@@ -570,10 +570,13 @@ class PooledScfResidual(ScfResidual):
     pools: object = None
     rows: object = None
     layout: object = None
+    #: The run's ``startingwfc``, for the cold starts ``stream_start`` builds.
+    startingwfc: str = "atomic+random"
     held: dict = field(default_factory=dict, compare=False)
 
     @classmethod
-    def of(cls, residual: ScfResidual, pools, rows, layout) -> "PooledScfResidual":
+    def of(cls, residual: ScfResidual, pools, rows, layout,
+           startingwfc: str = "atomic+random") -> "PooledScfResidual":
         if residual.field_shape is not None:
             # ``_evaluate`` builds its potential from the calculation's field
             # and flattens no field row, so a feedback state would be dropped
@@ -588,7 +591,8 @@ class PooledScfResidual(ScfResidual):
         return cls(residual.calculation, residual.nbnd, residual.ethr,
                    residual.shapes, residual.size, residual.ns_shape,
                    residual.tau_shape, pools=pools, rows=np.asarray(rows),
-                   layout=layout)
+                   layout=layout,
+                   startingwfc=startingwfc)
 
     # ---- the collective evaluation --------------------------------------
     def _evaluate(self, x, warm):
@@ -608,7 +612,8 @@ class PooledScfResidual(ScfResidual):
             _, _, hubbard_terms = calculation.hubbard_terms(ns)
         hamiltonians = calculation.hamiltonian(potential.v_scf, ddd_paw, hubbard_terms)
         if warm is None:
-            store = stream_start(calculation, hamiltonians, self.nbnd, rows=self.rows)
+            store = stream_start(calculation, hamiltonians, self.nbnd, rows=self.rows,
+                                 startingwfc=self.startingwfc)
         else:
             source = self.held[warm]
             store = PoolStore(source.array.copy(), source.rows, source.nk)
