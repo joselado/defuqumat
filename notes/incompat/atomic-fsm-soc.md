@@ -105,7 +105,13 @@ takes hundreds of iterations (the growing torque), and the adaptive mixer's burs
 
 ## `relax_sublattice_angle` with the coupling
 
-(being run: `relax_soc.py`, the pair at `celldm(1) = 5.217` held at x and y, atom 1 turned about z)
+`notes/incompat/atomic-fsm-soc-harness/relax_soc.py 1.0 8` (`relax-soc.log`): the pair at
+`celldm(1) = 5.217`, `STARTING_MOMENTS` rows (2, 0, 0) and (0, 2, 0), atom 1 turned about z, step 20
+degrees, `conv_thr = 1e-9`, the default 0.1-degree angle test, at most 400 iterations an SCF. It
+is now reachable with the coupling, and it stopped with its own error at the first angle: the
+constrained SCF at 90 degrees did not converge in 400 iterations (peak RSS 1.28 GB),
+so no torque was read. The script printed no iterations; the 90-degree pair as a harness case
+(`D90`) is below.
 
 ## What changed
 
