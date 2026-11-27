@@ -53,3 +53,31 @@ amplification belongs to the U or to this cell is not settled here.
 (The loop's iteration from `x*` reports `total_energy` -351.9825217870 Ry, 3.1e-3 Ry above the converged
 total. That is the unconverged iteration's total, whose Hartree and XC terms are the input potential's
 and which is compared nowhere; not investigated further here.)
+
+**What still refuses, each by name and each with a fast test.** `make_residual` calls
+`_refuse_unmeasured_spinor_hubbard` for every noncollinear run with a U, in this order:
+
+- a magnetic field or a constraint beside the U (the noncollinear penalties `atomic`, `atomic direction`
+  and `total` pass `make_residual` without a U since I73, and were refused with one only by the old packing
+  guard; a feedback scheme with a U is refused earlier, in `_refuse_unmeasured_feedback`):
+  `test_residual_fields.py::test_a_noncollinear_hubbard_u_runs_without_a_field_and_is_refused_with_one`;
+- a PAW dataset (no measured cell is PAW): `test_residual_spinor_u.py::test_an_unmeasured_spinor_hubbard_regime_is_refused[paw]`,
+  on `o-chain-spiral-paw.in` with U O-2p;
+- spin-orbit coupling switched on, `lspinorb` with `soc_scale != 0` (the measured cells have no coupling
+  or a fully-relativistic dataset at `soc_scale = 0`): `[spin-orbit]`, on `bn-ldau-noncol.in`;
+- a spiral on an ultrasoft dataset (the measured spiral is norm-conserving; the ultrasoft spiral with a U
+  builds `wfcU = O^{-1/2} S phi` on two spheres, P184, which no cell here measured):
+  `test_residual_spiral.py::test_a_spiral_with_a_hubbard_u_on_an_ultrasoft_dataset_is_refused`.
+
+Two more paths the old blanket guard covered and that were not measured are refused where they are
+chosen: `jvp = 'autodiff'` with a complex `ns` (`solvers.newton_krylov`; the forward derivative through
+`lax.complex` backs no number here, every number above is the central difference),
+`test_the_autodiff_jacobian_is_refused_with_a_spinor_u`; and k-point pools (`PooledScfResidual.of`; the
+pooled evaluation flattens with the same pairs but was not run), `test_k_point_pools_are_refused_with_a_spinor_u`.
+`jvp = 'sternheimer'` refuses any U as before (`_refuse_sternheimer`),
+`test_the_sternheimer_jacobian_still_refuses_a_spinor_u`. Left as they were, and not touched by this
+change: every field and constraint refusal of the residual solver (`reducebf < 1`, the secant controller,
+`total direction`, `atomic texture`, a local-field card, a uniform noncollinear field, a collinear
+penalty, a feedback scheme with a U), the spiral under a field and the spiral under a meta-GGA.
+`starting_ns_eigenvalue` with a residual solver is refused at input as before. The norm-conserving
+non-spiral run with a U is admitted on the non-spiral nickel chain below.

@@ -359,9 +359,20 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
     field. It also gives an error for `total direction`, `atomic texture`, a
     `LOCAL_MAGNETIC_FIELDS` card, a uniform field in a noncollinear run, a
     constrained moment in a collinear run, and `"jvp": "autodiff"` with any
-    field, because these are not checked yet.  The Newton solver gives an error
-    for a Hubbard $U$ in a noncollinear run, with or without a field. There the
-    occupation matrix is complex, and the solver keeps only its real part.
+    field, because these are not checked yet.
+
+    In a noncollinear run the occupation matrix of DFT+U is complex. The Newton
+    solver keeps its real and its imaginary part, as the mixing loop does, so it
+    runs with a Hubbard $U$ in a noncollinear run and on a spin spiral. We
+    checked that the map it solves is the map of the mixing loop. At the
+    converged state of the mixing loop, one more step of the mixing loop and the
+    residual of the Newton solver give the same error, to 1.6e-5 of its value on
+    the nickel-iodine spiral `nii-chain-spiral.in` with $U$ = 4 eV, where the
+    old solver, which kept only the real part, was 1e4 times larger.
+    It still gives an error for a noncollinear $U$ with a PAW dataset, with
+    spin-orbit coupling switched on, on an ultrasoft spiral, together with a
+    magnetic field or a constrained moment, with k-point pools, and with
+    `"jvp": "autodiff"`, because we have not checked these cases.
 
 The notebooks for this page are
 [02, silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/02_silicon_scf_and_bands.ipynb)
