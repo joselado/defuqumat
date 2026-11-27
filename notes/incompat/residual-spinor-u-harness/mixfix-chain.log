@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/__init__.py
+cell chain: spiral False, nspin_mag 4, nbnd 34, grid (50, 45, 18), nk 8
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/notes/incompat/residual-spinor-u-harness/harness.py:108: RuntimeWarning: the SCF stopped without converging: 200 iterations reached accuracy = 2.144e-04 Ry against conv_thr = 1.000e-09. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+  mixed = run_scf(system, pseudos, calculation=calculation, conv_thr=CONV_THR,
+mixing: converged False, iterations 200, accuracy 2.144e-04, E -352.2278710716 Ry, wall 857.1 s (first call included)
+ns: dtype complex128, shape (4, 1, 5, 5), max|Re| 9.379e-01, max|Im| 1.798e-01
+moments: {'absolute_magnetization': 1.1693867776328601, 'magnetization_vector': array([ 7.55565935e-01,  7.55547736e-01, -1.23063152e-05]), 'site_moments': array([[ 6.61618328e-01,  6.61602388e-01, -1.07906452e-05],
+       [ 4.73473071e-02,  4.73461700e-02, -7.63590941e-07]])}
+residual: ns_shape (4, 1, 5, 5), ns_complex True, size 162200

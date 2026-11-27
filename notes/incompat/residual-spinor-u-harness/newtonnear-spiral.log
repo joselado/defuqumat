@@ -1,0 +1,6 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/__init__.py
+newton from the loop's state: solver converged True, solver accuracy 7.406e-11, outer 2, F evals 25, JVPs 11
+newton-near (+ loop after hand-off): converged True, iterations 1, accuracy 7.398e-11, E -351.9855993258 Ry, wall 129.8 s
+  against the saved loop state: dE 3.005e-08 Ry, dr2 apart (1.033082623728149e-09, 2.4781889667186723e-10, 7.852637270562817e-10), max|dns| 3.953e-05, ns_ddot(dns) 1.547e-09, d int|m| -5.002e-05, max d site moment 6.444e-05
+  moments: {'absolute_magnetization': 1.0737188091606564, 'magnetization_vector': array([ 9.20862890e-01, -4.70444083e-07, -1.83571177e-08]), 'site_moments': array([[ 9.02640342e-01, -4.41080991e-07, -5.68463998e-08],
+       [ 5.29175724e-04,  1.00221964e-08,  3.18352781e-08]])}

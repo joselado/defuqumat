@@ -1,0 +1,6 @@
+defuqumat: /l/ladovj1/w-respinu/defuqumat/__init__.py
+newton: converged True, solver converged True, solver accuracy 1.122e-10, outer 9, F evals 960, JVPs 472, loop iterations after hand-off 1, wall 2496.2 s (first call included)
+against mixing (65 iterations, 145.7 s): dE -7.343e-03 Ry, dr2 apart (0.03214422733240807, 0.02040765028296885, 0.011736577049439223), max|dns| 2.015e-01, ns_ddot(dns) 4.662e-02
+d int|m| -1.049e-01, d M [-1.50288211e-01 -1.51763769e-04 -5.64467102e-05], max d site moment 1.096e-01
+newton moments: {'absolute_magnetization': 0.9688440100129871, 'magnetization_vector': array([ 7.70603503e-01, -2.70187412e-11,  2.06833348e-10]), 'site_moments': array([[ 7.93060273e-01, -2.77237546e-11,  4.32795030e-10],
+       [-1.35264338e-03,  9.91846181e-15, -4.42189784e-10]])}

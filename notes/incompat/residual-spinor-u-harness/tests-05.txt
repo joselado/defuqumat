@@ -1,0 +1,1 @@
+-m 'not slow' -rfEs -q -p no:cacheprovider tests/regression/test_scf_solvers.py

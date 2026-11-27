@@ -1,0 +1,10 @@
+[py1] waiting for the python lock (held by: 3752055 08:06:31 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/wsp chain.py steps1.txt)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-accce7397cd85dd84/defuqumat/__init__.py
+cell spiral: spiral True, nspin_mag 4, nbnd 34, grid (50, 45, 18), nk 8
+mixing: converged True, iterations 29, accuracy 8.901e-10, E -351.9855993558 Ry, wall 123.9 s (first call included)
+ns: dtype complex128, shape (4, 1, 5, 5), max|Re| 9.407e-01, max|Im| 4.482e-02
+moments: {'absolute_magnetization': 1.0737688316990457, 'magnetization_vector': array([ 9.20923646e-01, -9.44928430e-08,  3.61389038e-09]), 'site_moments': array([[ 9.02704784e-01, -8.85525063e-08,  1.13883662e-08],
+       [ 5.35245739e-04,  2.04209105e-09, -6.39841816e-09]])}
+residual: ns_shape (4, 1, 5, 5), ns_complex True, size 162200
+fixed point, complex packing: {'density': 2.3104735781529665e-08, 'charge': 2.2550017439331044e-08, 'magnetic': 5.547183421986195e-10, 'ns': 2.034040577520503e-09, 'total': 2.5138776359050168e-08} (38.9 s)
+fixed point, real-part packing (control): {'density': 0.00023367734127874735, 'charge': 6.405239846276889e-05, 'magnetic': 0.00016962494281597845, 'ns': 1.560344193046057e-05, 'total': 0.00024928078320920794} (38.7 s, warnings ['ComplexWarning'])

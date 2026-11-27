@@ -1,0 +1,2 @@
+[py1] waiting for the python lock (held by: 3832071 09:43:01 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/nc-int -m pytest -m not slow -q -rfEs -p no:cacheprovider tests/unit/test_wannier.py tests/unit/test_wannier_sitesym.py tests/unit/test_wannier_auto.py tests/unit/test_wannier_scdm.py)
+tests:15: exit 0 (8 s)
