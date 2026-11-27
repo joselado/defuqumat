@@ -69,7 +69,11 @@ against ``pw.x`` on nonmagnetic trigonal selenium
 where ``pw.x`` itself builds the phase on ``nelec/2`` bands per channel
 (``l_cal`` reads ``f_inp`` only for ``occupations = 'from_input'``) whatever
 the channel holds, and a spinor with both spin-orbit coupling and a
-magnetization, the same code with no number measured for the pair.
+magnetization, the same code with no number measured for the pair. With the
+coupling the measured run is the ``efield``/``gdir`` form on explicit strings
+and the whole store in memory, so ``efield_cart`` on an automatic grid
+(``build_system``) and a streamed store (:meth:`BerryFieldSetup._host_chunks`,
+the chunked force) refuse it.
 
 **Ultrasoft and PAW** (I103). Every product of two states becomes an ``S``
 product, and the one between neighbours on a string is ``S`` between two
@@ -318,6 +322,9 @@ class BerryFieldSetup:
     #: Drops ``q_ij(+-dk)`` from the overlaps and the duals and keeps ``S u``:
     #: the missing term of I103 switched off, for the record's A/B only.
     cross_off: bool = False
+    #: ``lspinorb``: the field with spin-orbit coupling is measured against
+    #: ``pw.x`` on the whole store in memory only, so a streamed store refuses it.
+    spin_orbit: bool = False
 
     @classmethod
     def build(cls, calculation, settings):
@@ -397,6 +404,7 @@ class BerryFieldSetup:
             minus_gather=minus_gather, minus_found=minus_found,
             length=float(np.linalg.norm(at[gdir])),
             charges=np.asarray(calculation.charges, dtype=float),
+            spin_orbit=bool(system.lspinorb),
         )
 
     # --- the operator ---------------------------------------------------------
@@ -476,6 +484,16 @@ class BerryFieldSetup:
                 "(wfc_store = 'stream') is not implemented: the cross augmentation "
                 "is built only on the in-memory store")
 
+    def _no_spin_orbit_host_store(self):
+        if self.spin_orbit:
+            raise NotImplementedError(
+                "lelfield with spin-orbit coupling on a streamed store "
+                "(wfc_store = 'stream') is not implemented: the spin-orbit field is "
+                "measured against pw.x with the whole store in memory (trigonal "
+                "selenium, efield along gdir on explicit strings along c), and the "
+                "streamed walk was not run with it; pass wfc_store = 'device', the "
+                "default on a CPU")
+
     @property
     def fact(self) -> complex:
         """``fact_hepsi``: ``-i E sqrt(2)/(2 dkfact)``, ``dkfact = 2 pi/(|a_gdir| nppstr)``."""
@@ -492,6 +510,7 @@ class BerryFieldSetup:
         from defuqumat.batching import k_chunks
 
         self._no_augmented_host_store()
+        self._no_spin_orbit_host_store()
         nocc = self.occupied(spin)
         sides = [(self.plus_index, np.asarray(self.plus_gather), np.asarray(self.plus_found)),
                  (self.minus_index, np.asarray(self.minus_gather),

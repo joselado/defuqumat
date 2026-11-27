@@ -1500,6 +1500,14 @@ def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> Sys
         # ``kpoint_grid_efield``: the grid written out as the strings along the
         # field's axis, which is the form the rest of the run reads.
         _require_an_orthogonal_axis(cell, berry_field[0])
+        if lspinorb:
+            raise NotImplementedError(
+                "lelfield with K_POINTS automatic and efield_cart under spin-orbit "
+                "coupling is not implemented: the spin-orbit field is measured against "
+                "pw.x in the efield/gdir form on an explicit list of strings (trigonal "
+                "selenium, strings along c), and pw.x's l3dstring form was not run "
+                "with it; give the strings as an explicit k-list with gdir, nppstr and "
+                "efield")
         pwin = _berry_strings_as_a_list(pwin, berry_field[0])
     if berry_field is not None:
         # ``setup.f90`` sets ``nosym`` silently for a manual k-list under

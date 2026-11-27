@@ -273,8 +273,13 @@ the formal charge 3, so the bond of AlAs is far from ionic.
     the Hamiltonian, and the overlap between two k-points is the same as without
     it. We checked this against `pw.x` on trigonal selenium with the field along
     the $c$ axis. Spin-orbit coupling together with a magnetization gives an
-    error, because we have no number to check it against. A streamed wavefunction store
-    (`wfc_store = 'stream'`) works for a norm-conserving dataset, and k-point pools
+    error, because we have no number to check it against. With spin-orbit
+    coupling, an automatic k-mesh with `efield_cart` and a streamed wavefunction
+    store also give an error. We checked only explicit strings with `efield` and
+    `gdir`, with all the wavefunctions in memory, which is the default on a CPU.
+    On a GPU, give `wfc_store = 'device'`. A streamed wavefunction store
+    (`wfc_store = 'stream'`) works for a norm-conserving dataset without
+    spin-orbit coupling, and k-point pools
     give an error. Only `occupations = 'fixed'` is accepted, so smearing or
     `from_input` gives an error, even for an insulator, because a Berry phase
     belongs to a gapped set of bands. With an automatic k-mesh, `pw.x` reads the

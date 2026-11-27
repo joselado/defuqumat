@@ -7,7 +7,7 @@
 transverse points `(kx, ky)` in `{0, 1/2}^2` (16 k-points), `nberrycyc = 3`, `mixing_beta = 0.5`,
 `conv_thr = 1e-13`. The field is `efield` along `gdir` with an explicit list, the form of the I103
 and I85 references; the brief named `efield_cart`, whose automatic-grid form (`l3dstring`) was not
-used, a choice of this session. That form is admitted for this cell by the gate and was not run.
+used, a choice of this session. That form now refuses with the coupling (below).
 The crystal is chiral and not polar (point group 32, D3): the twofold axes perpendicular to c forbid
 `P_z`, so `el_pol(0) = 0` and `E(E)` is even in the field, and the threefold screw makes the three z
 forces equal, so with `pw.x`'s net-force removal they are zero. Both are residues. The evidence is
@@ -139,7 +139,9 @@ nothing but narrowing.
 `require_a_berry_field_regime` (`defuqumat/scf/berryfield.py`): the reason "nspin = 4 with spin-orbit
 coupling" is now "nspin = 4 with spin-orbit coupling **and a magnetization**", and the augmented
 reason names spin-orbit coupling and `q_dk_so` when the run has it. The module docstring's **Spin**
-paragraph says where the coupling lives and what still refuses.
+paragraph says where the coupling lives and what still refuses. `build_system` refuses `efield_cart`
+on an automatic grid with the coupling, and `BerryFieldSetup.spin_orbit` makes the streamed walk and
+the chunked force refuse a host store with it.
 
 ## What still refuses, each with a fast test (`tests/unit/test_berryfield.py`)
 
@@ -155,17 +157,31 @@ paragraph says where the coupling lives and what still refuses.
 - Everything the gate refused before: `nspin = 2` with unequal channels, smearing, DFT+U, `tefield`
   together, gamma-only storage, an oblique `a_gdir`.
 
-**Admitted and not measured with the coupling**: the streamed store (`wfc_store = 'stream'`) and
-`efield_cart` on an automatic grid. Both run the same string code as the measured run (the host
-chunks gather and multiply the same spinors; the grid is written out as the same kind of explicit
-strings), and both were measured on the `nspin = 1` Si8 chain only (I56, I57).
+- `efield_cart` on an automatic grid with the coupling (`pw.x`'s `l3dstring` form), refused in
+  `build_system` (`defuqumat/system/builder.py`, beside `_require_an_orthogonal_axis`), with the
+  message naming what was measured: the `efield`/`gdir` form on explicit strings along c
+  (`test_efield_cart_on_an_automatic_grid_with_spin_orbit_coupling_is_refused`, no SCF: the same grid
+  builds for a spinor without the coupling, so the refusal is the coupling's).
+- A streamed store (`wfc_store = 'stream'`) with the coupling, refused in the streamed walk
+  (`BerryFieldSetup._host_chunks`, which `host_term` and the string phases of a host store go
+  through) and in the chunked force (`forces/chunked.py:walks_chunks`), with the message naming the
+  whole store in memory as what was measured (`test_a_streamed_store_with_spin_orbit_coupling_is_refused`,
+  no SCF: zero host states on a real one-atom `Se.rel-pbe-nc-sg15` calculation, all three refuse, and
+  the same states on the device pass `walks_chunks`). `BerryFieldSetup.spin_orbit` carries
+  `system.lspinorb` for it. On a CPU the default store is the device one, which is what the
+  measured run used; on an accelerator in `'memory'` mode the default is the stream, so a run there
+  needs `wfc_store = 'device'`, and the guide says so.
+
+Both run the same string code as the measured run, and both were measured on the `nspin = 1` Si8
+chain only (I56, I57). They are refused because the guard is narrowed to what was measured (the
+coordinator's decision of 2026-11-27, after this item was first accepted), not for a missing term.
 
 The admission test is `test_a_norm_conserving_spinor_with_spin_orbit_coupling_is_built` (a real
 one-atom `Se.rel-pbe-nc-sg15` calculation: `nocc = 6`, `npol = 2`, `spin_factor = 1`, not augmented).
 
 ## Tests
 
-Fast, `tests/unit/test_berryfield.py`: the three above (the old
+Fast, `tests/unit/test_berryfield.py`: the five above (the old
 `test_a_spinor_with_spin_orbit_coupling_is_refused` is replaced by them). Run on this workstation
 under `py1.sh`, `-m 'not slow'`: `tests/unit/test_berryfield.py` 31 passed in 21.6 s (the new ones
 3.8 s, 2.0 s and under 1 s; `unit-berryfield.log`); the other files that mention `lelfield` or the
@@ -178,8 +194,15 @@ regression files, which deselect entirely and so check that they import) 370 pas
 `test_collinear_symmetry.py` and `test_symmetry.py` (they glob `tests/data/qe/*.in`), 33 passed,
 160 deselected, 12.7 s.
 
-**For the integrator.** `I15.md` and `I85.md` cite the removed test
-`test_a_spinor_with_spin_orbit_coupling_is_refused`. The "What to remember" list of notebook 54
+After the two refusals of the automatic grid and the streamed store were added (the coordinator's
+decision): `test_berryfield.py` with `test_check_guide.py`, 35 passed in 19.3 s (the two new ones
+under 1 s each, no SCF; `unit-berryfield-2.log`); the files of the touched chunked force and the input
+reader, `test_chunked_gradient.py`, `test_stream_chunk_views.py`, `test_response_route.py` and
+`test_input_sweep.py`, 259 passed, 2 skipped (the same `eval_infix`), 1 deselected, 27.9 s
+(`fast-touched.log`).
+
+**For the integrator.** `I15.md` and `I85.md` cited the removed test
+`test_a_spinor_with_spin_orbit_coupling_is_refused`; both now say what replaced it. The "What to remember" list of notebook 54
 (`notebooks/54_finite_electric_field.md`, "An ultrasoft or PAW dataset, two spin channels and the
 three-direction form (`efield_cart`) give an error") was already stale before this item (I14, I57,
 I103) and is not touched here. The D22 run left the worktree `/l/ladovj1/w-lelfield-soc` (detached at
@@ -203,7 +226,10 @@ at 0.001, and passes the measured 3.5e-7 by a factor of 30.
 
 `docs/guide/electric-field.md`, the "Limits" note, the `lelfield` paragraph: "Spin-orbit coupling
 gives an error." is replaced by the norm-conserving admission and the refusal of the pair with a
-magnetization; the ultrasoft sentence says "a spinor (with or without spin-orbit coupling)".
+magnetization, and then by the refusal of an automatic k-mesh with `efield_cart` and of a streamed
+store with the coupling (with `wfc_store = 'device'` named for a GPU); the streamed-store sentence
+says "without spin-orbit coupling"; the ultrasoft sentence says "a spinor (with or without
+spin-orbit coupling)".
 
 ## README
 

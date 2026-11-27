@@ -313,7 +313,39 @@ def test_a_norm_conserving_spinor_with_spin_orbit_coupling_is_built():
     assert not calculation.system.domag
     field = calculation.berry_field
     assert field.nocc == 6 and field.npol == 2 and field.spin_factor == 1.0
-    assert not field.augmented
+    assert not field.augmented and field.spin_orbit
+
+
+def test_efield_cart_on_an_automatic_grid_with_spin_orbit_coupling_is_refused():
+    """The spin-orbit field is measured in the ``efield``/``gdir`` form on explicit
+    strings only, not in ``pw.x``'s ``l3dstring`` form; the same grid builds without
+    the coupling, so the refusal is the coupling's."""
+    text = _INPUT.format(extra=", efield_cart(3)=0.001", kpoints="automatic\n2 2 2 0 0 0\n")
+    spinor = build_system(parse_pw_input(text.replace("ecutwfc=20", "ecutwfc=20, noncolin=.true.")))
+    assert spinor.berry_field[:3] == (2, 2, 0.001)
+    with pytest.raises(NotImplementedError, match="efield_cart under spin-orbit coupling"):
+        build_system(parse_pw_input(text.replace("ecutwfc=20", "ecutwfc=20" + _SOC)))
+
+
+def test_a_streamed_store_with_spin_orbit_coupling_is_refused():
+    """The spin-orbit field is measured on the whole store in memory only: the streamed
+    walk's operator, its string phases and its chunked force refuse, and the same
+    states on the device pass."""
+    from defuqumat.forces.chunked import walks_chunks
+
+    calculation = _augmented_calculation("Se.rel-pbe-nc-sg15.UPF", _SOC)
+    field = calculation.berry_field
+    npwx = calculation.basis.planewaves.mask.shape[1]
+    host = np.zeros((1, field.plus_index.shape[0], field.occupied(), 2 * npwx),
+                    dtype=calculation.system.cell.precision.complex)
+    message = "spin-orbit coupling on a streamed store"
+    with pytest.raises(NotImplementedError, match=message):
+        field.host_term(host, 0)
+    with pytest.raises(NotImplementedError, match=message):
+        field.string_phases(host, calculation)
+    with pytest.raises(NotImplementedError, match=message):
+        walks_chunks(calculation, host)
+    assert walks_chunks(calculation, jnp.asarray(host)) is False
 
 
 def test_a_spinor_with_spin_orbit_coupling_and_a_magnetization_is_refused():
