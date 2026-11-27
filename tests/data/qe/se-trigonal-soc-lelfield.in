@@ -3,7 +3,7 @@
 ! z = the chiral c axis (gdir = 3, a3 and b3 both along z), strings of nppstr = 4 points
 ! at the four transverse points (kx, ky) in {0, 1/2}^2, nberrycyc = 3, ecutwfc = 20.
 ! References: pw.x 7.5 (serial, this workstation) as the pw_electric chain at
-! conv_thr = 1e-11, reference.out.se-trigonal-soc-lelfield-zero (efield = 0),
+! conv_thr = 1e-13, reference.out.se-trigonal-soc-lelfield-zero (efield = 0),
 ! reference.out.se-trigonal-soc-lelfield (0.001) and -2 (0.002), each run from the
 ! state before it (startingwfc and startingpot = 'file').
  &control
@@ -20,7 +20,7 @@
     nosym = .true., noinv = .true.,
  /
  &electrons
-    conv_thr = 1.0d-11
+    conv_thr = 1.0d-13
     mixing_beta = 0.5
     startingwfc = 'random'
     efield=0.001

@@ -12,7 +12,8 @@ mkdir -p "$out"
 src="$REPO/tests/data/qe/$case.in"
 prep() {  # <efield> <random|file>
   sed -e "s|&control|\&control\n    pseudo_dir = '$REPO/tests/data/pseudo', outdir = '$out/tmp'|" \
-      -e "s|efield=0.001|efield=$1|" "$src" |
+      -e "s|efield=0.001|efield=$1|" \
+      -e "s|conv_thr = 1.0d-13|conv_thr = ${CONV_THR:-1.0d-13}|" "$src" |
   if [ "$2" = file ]; then
     sed -e "s|startingwfc = 'random'|startingwfc = 'file', startingpot = 'file'|"
   else cat; fi
