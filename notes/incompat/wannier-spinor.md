@@ -3,8 +3,9 @@
 Branch `nc/wannier-spinor` from `nc-compat` (`06374661`). Every number on this workstation (Core
 Ultra 5 225U), one python at a time under the 4 GB wrapper of the 2026-11-26 session; `pw.x`,
 `pw2wannier90.x` (QE 7.5, serial, `OMP_NUM_THREADS=1`) and Wannier90 3.1.0 `wannier90.x` (the
-binary in `../wannierpy/wannier90-3.1.0/`, the one the P162 references used) run by hand between
-the python runs. Harness scripts in `notes/incompat/wannier-spinor-harness/`, logs in that
+binary in `../wannierpy/wannier90-3.1.0/`, the one the P162 references used) run by hand, mostly
+between the python runs (the PAW Pt and Ni `pw.x` and `pw2wannier90.x` runs overlapped a python
+chain of this record; none of the numbers here is a timing). Harness scripts in `notes/incompat/wannier-spinor-harness/`, logs in that
 session's scratchpad (`wsp/`), the lines quoted here committed as
 `notes/incompat/wannier-spinor-harness/results-2026-11-27.log`. One sample each.
 
