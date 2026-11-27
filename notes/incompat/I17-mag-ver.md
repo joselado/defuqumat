@@ -81,9 +81,11 @@ the Kramers average is a null), the closed grid has 2.80e-6 of asymmetry from it
   `projwfc.x` run for the six stems, and only there (the `lsym = .false.` branch already had it,
   and the two branches are exclusive). The file lands as `reference.<stem>.projwfc_up` because
   `name[len('pdos.'):]` strips five characters and `proj.` is also five long: correct, by
-  coincidence of length. A bare run of the tool (no stems) now also runs `pw.x` on the five new
-  `-nosym` twins and on `ni-soc-111-us` again, since it globs every `*.in`; nothing reads a
-  `reference.out` of a twin and none is committed. A cost for whoever runs it bare, not a defect.
+  coincidence of length. A bare run of the tool (no stems) globs every `*.in` and skips each one
+  whose `reference.out.<stem>` exists (`main()`, without `--force`), so it now also runs `pw.x`
+  on the five new `-nosym` twins, which have none, and writes their `reference.out`; the six with
+  a committed reference are skipped, and so are the `projwfc.x` cases. Nothing reads a twin's
+  `reference.out`. A cost for whoever runs the tool bare, not a defect.
 - **`test_shapes_against_qe.py`.** A hyphenated stem such as `ni-soc-111-paw` does not match the
   `reference.out.pw_<dir>-<stem>` pattern (it needs the `pw_` prefix), so it resolves to
   `tests/data/qe/ni-soc-111-paw.in`, which exists for all six new `reference.out.*` files.
@@ -127,20 +129,24 @@ it holds `q_A(m_j) = q_B(-m_j)` to 9.7e-6 by itself, where `q_A(m_j) = q_B(m_j)`
 | no symmetrisation | 7.46e-2 |
 | a random phase per (operation, column) on the code's tables | 1.23e-5 (moves the projections by 1.7e-16) |
 
-The floor, 1.23e-5, is the closed grid's own: its net moment drifted to 1.4e-4 and its
-`q_A(m_j) - q_B(-m_j)` is 9.7e-6, both of which the symmetric wedge cannot have. Every wrong
-rule misses by 2500 to 6000 times the floor, and gathering from the own atom is wrong by half of
-the unitary rule. So the rule holds on a compensated magnet whose sublattices are exchanged by
-time-reversed operations, including dense ones, with no new case in the code.
+The floor follows the closed grid's moment drift on all three cells measured here, at about a
+tenth of it: 1.3e-5 of drift gives 1.4e-6 (nickel along (1,2,0)), 1.5e-5 gives 1.6e-6 (cobalt),
+and the antiferromagnet's 1.4e-4 gives 1.23e-5, with its closed grid off `q_A(m_j) = q_B(-m_j)`
+by 9.7e-6 by itself, which the symmetric wedge cannot be. That reading is a correlation over three
+cells, not a separate measurement. Every wrong rule misses by 2500 to 6000 times the floor, and
+gathering from the own atom is wrong by half of the unitary rule. So the rule holds on a
+compensated magnet whose sublattices are exchanged by time-reversed operations, including dense
+ones, with no new case in the code. Note that 1.23e-5 is above the slow test's `floor < 5e-6`:
+promoted to a slow test, this cell would need its own bound or a tighter `conv_thr`.
 
 ## 6. Cobalt: this code's wedge against its own closed grid
 
 `tests/data/qe/co-hcp-soc-z.in` and its `-nosym` twin as committed (25/200 Ry, unshifted 3x3x2,
 `Co.rel-pbe-nd-rrkjus`). Wedge -149.04727878 Ry (13 iterations, 18 s), closed grid -149.04727881
 (15 iterations, 28 s): **3.3e-8 Ry apart**, moments 4.40464 and 4.40465 Bohr mag. `pw.x`'s own
-pair is 1e-8 apart (the record). Both pairs sit 260 times below the 8.6e-6 Ry between the two
-codes, so that gap is a ground-state difference against `pw.x` and not the projection; it was not
-chased further.
+pair is 1e-8 apart (the record), so this code's pair is three times looser, not the same. What
+decides is that both sit 260 times or more below the 8.6e-6 Ry between the two codes, so that gap
+is a ground-state difference against `pw.x` and not the projection; it was not chased further.
 
 The same two runs give the two-atom row of the identity, with this verifier's harness:
 
@@ -169,7 +175,7 @@ all 24, no skips), then `git checkout` of the file. Nothing mutated was committe
 | the `-m_j` row taken as `m_j` (time-reversed operations as unitary) | `test_a_time_reversed_operation_takes_the_m_j_partners_row` |
 | the Kramers average left on in a magnetic run | the same (`tables.partner is None`) |
 | the `irt` of a time-reversed operation taken as the identity | **only the new** `test_a_time_reversed_operation_gathers_from_the_image_atom`; it survives the implementer's tests, which are on one atom |
-| the fractional-translation phase dropped or doubled | nothing, and correctly: the code has no such phase to drop, and a phase `exp(4 pi i sum f)` per operation added to the tables passes all 24. A phase per (operation, column) moves the projections by 2e-16 on cobalt and on the antiferromagnet (sections 3 and 6), so it is a null by construction |
+| the fractional-translation phase dropped or doubled | nothing, and correctly: the code has no such phase to drop. A first try, `exp(4 pi i sum f)`, was the identity on every cell (`sum f = 3/2` on cobalt, `f = 0` on nickel) and is not evidence. `exp(2 pi i f_x)`, which is `exp(2 pi i/3)` on cobalt's 12 swapping operations, passes all 24, the cobalt test included. A random phase per (operation, column) moves the projections by 1.7e-16 to 3.3e-16 on nickel, cobalt and the antiferromagnet (sections 2, 3 and 6): a null by construction |
 | the new `ValueError` removed | `test_a_time_reversed_operation_takes_the_m_j_partners_row` |
 | `i sigma_y U*` through the unitary formula (the spins not rebuilt) | both tests |
 
@@ -187,8 +193,18 @@ exchange the atoms, so it cannot pass as a null. The fast sweep
 - The `projwfc.x` rows (the second table of the record) were not re-measured; the six
   `reference.*` files were not regenerated. Only wedge-against-closed-grid identities were run.
 - The slow tests were not run (`tests/regression/test_spinor_projection_symmetry.py`, the two
-  magnetic tests, and `tests/regression/test_shapes_against_qe.py` with the six new references).
+  magnetic tests, and `tests/regression/test_shapes_against_qe.py` with the six new references;
+  `tests/regression/test_spinor_pdos.py` changed in a docstring only).
+- `get_pdos(grid=...)` on a magnetic spin-orbit run: the old refusal covered it too, and no run
+  here or in the record exercised it. It shares its k-set handling with the `sym_proj_nc` route.
 - The antiferromagnet has no `pw.x` counterpart (one species, opposite moments), so its check is
   the identity alone.
 - `notes/incompat/I17.md` (the nonmagnetic half) still says the magnetic run is refused; it is
   a dated record, and `notes/INCOMPATIBILITIES.md:646` says the same; both are the integrator's.
+
+## A note about running in a worktree
+
+A plain script started inside a worktree imports the main checkout's `defuqumat` (the editable
+install), not the worktree's, unless `PYTHONPATH` points at the worktree; the first wedge run of
+this check did exactly that and met the old refusal. pytest is safe here because `tests/` has an
+`__init__.py`, which puts the worktree root first. Every harness prints `defuqumat.__file__`.

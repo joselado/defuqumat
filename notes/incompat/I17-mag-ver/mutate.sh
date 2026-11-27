@@ -16,7 +16,10 @@ mutate() {
     row) sed -i '388s/if t_rev\[s\] and time_reversed == "flip":/if False:/' "$F" ;;
     kramers) sed -i '398s/partner=None if domag else jnp.asarray(partner),/partner=jnp.asarray(partner),/' "$F" ;;
     irt) sed -i '384s/int(mapping\[s, channel.atom\])/(channel.atom if t_rev[s] else int(mapping[s, channel.atom]))/' "$F" ;;
+    # exp(4 pi i sum f) is 1 on cobalt (sum f = 3/2) and on nickel (f = 0): an identity, not a
+    # mutation. exp(2 pi i f_x) is exp(2 pi i/3) on cobalt's 12 operations that swap the atoms.
     phase2) sed -i '392i\    coefficients = coefficients * np.exp(4j * np.pi * np.asarray(symmetries.translation_array()).sum(axis=1))[:, None, None]' "$F" ;;
+    phase) sed -i '392i\    coefficients = coefficients * np.exp(2j * np.pi * np.asarray(symmetries.translation_array())[:, 0])[:, None, None]' "$F" ;;
     valueerror) sed -i '338s/if np.any(t_rev) and not domag:/if False:/' "$F" ;;
     naive) sed -i '348s/if np.any(t_rev) and time_reversed != "naive":/if False:/' "$F" ;;
   esac

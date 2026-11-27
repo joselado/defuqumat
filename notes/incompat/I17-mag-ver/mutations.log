@@ -28,3 +28,5 @@ FAILED tests/unit/test_projwfc.py::test_a_time_reversed_operation_takes_the_m_j_
 FAILED tests/unit/test_projwfc.py::test_a_time_reversed_operation_takes_the_m_j_partners_row
 FAILED tests/unit/test_projwfc.py::test_a_time_reversed_operation_gathers_from_the_image_atom
 2 failed, 22 passed in 10.27s
+=== phase (exp(2 pi i f_x), rerun after the identity above):
+24 passed in 10.05s
