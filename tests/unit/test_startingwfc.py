@@ -174,6 +174,32 @@ def test_a_chunked_start_is_the_whole_start_under_the_factor(silicon):
             np.testing.assert_allclose(np.abs(np.diag(overlap)), 1.0, atol=1e-8)
 
 
+def test_the_perturbed_span_of_a_chunk_is_the_whole_span_bit_for_bit(silicon, monkeypatch):
+    """The span handed to the Rayleigh-Ritz, compared with ``assert_array_equal``.
+
+    The rotation is replaced by the identity, so what is compared is the
+    atomic orbitals times the factor, after the cast to the band precision: a
+    chunk's rows of it are the whole set's to the last bit. (The rotated
+    vectors of the test above agree to 1e-8, since an ``eigh`` compiled over
+    another batch shape need not round alike.)
+    """
+    from defuqumat.scf import driver
+
+    _, calculation, hamiltonians = silicon
+    monkeypatch.setattr(
+        driver, "_rotate_all",
+        lambda hamiltonian, vectors, nbnd, k_batch, indices=None: (None, vectors[..., :nbnd, :]))
+    nbnd = 8
+    whole = np.asarray(calculation.starting_wavefunctions(hamiltonians, nbnd))
+    atomic = np.asarray(calculation.starting_wavefunctions(
+        hamiltonians, nbnd, startingwfc="atomic"))
+    assert np.abs(whole - atomic).max() > 1e-3
+    for rows, live in k_chunks(calculation.system.kpoints.nk, 3):
+        chunk = np.asarray(calculation.starting_wavefunctions(
+            hamiltonians, nbnd, rows=rows))
+        np.testing.assert_array_equal(chunk[:, :live], whole[:, np.asarray(rows[:live])])
+
+
 @pytest.mark.parametrize("case, nbnd", [
     # A hydrogen atom, a scalar dataset: its orbital used in both spin
     # components (``atomic_wfc_nc``), 2 spinors.

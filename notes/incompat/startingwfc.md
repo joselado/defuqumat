@@ -2,7 +2,10 @@
 
 **Status: done, measured on this workstation, 2026-11-27, branch `nc/startingwfc`.** The first
 SCF now starts from `pw.x`'s default, `startingwfc = 'atomic+random'`; `'atomic'` gives the old
-start bit for bit. This closes `OPEN.md` Part XXXIII item 1 (the lock measured beside I3).
+start bit for bit. Of the criterion of `OPEN.md` Part XXXIII item 1 (the lock measured beside
+I3), the energies are met (-259.4077 Ry PBE and -258.8172 Ry PZ at the default `nbnd`) and the
+fast test is not: both lock tests are slow (18.3 s for the cheaper one), and whether to keep them
+so is the integrator's choice.
 
 ## What was wrong
 
