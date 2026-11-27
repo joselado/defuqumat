@@ -363,16 +363,21 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
 
     In a noncollinear run the occupation matrix of DFT+U is complex. The Newton
     solver keeps its real and its imaginary part, as the mixing loop does, so it
-    runs with a Hubbard $U$ in a noncollinear run and on a spin spiral. We
-    checked that the map it solves is the map of the mixing loop. At the
-    converged state of the mixing loop, one more step of the mixing loop and the
-    residual of the Newton solver give the same error, to 1.6e-5 of its value on
-    the nickel-iodine spiral `nii-chain-spiral.in` with $U$ = 4 eV, where the
-    old solver, which kept only the real part, was 1e4 times larger.
-    It still gives an error for a noncollinear $U$ with a PAW dataset, with
-    spin-orbit coupling switched on, on an ultrasoft spiral, together with a
-    magnetic field or a constrained moment, with k-point pools, and with
-    `"jvp": "autodiff"`, because we have not checked these cases.
+    runs with a Hubbard $U$ on a norm-conserving spin spiral and in an
+    ultrasoft noncollinear run. We checked that the map it solves is the map of
+    the mixing loop. At the converged state of the mixing loop, one more step of
+    the mixing loop and the residual of the Newton solver give the same error.
+    They agree to 1.6e-5 of its value on the nickel-iodine spiral
+    `nii-chain-spiral.in` with $U$ = 4 eV, and to 3.8e-5 on the iron pair of
+    `fe2-canted-nosoc.in` with $U$ = 4 eV and both moments along (1, 1, 0).
+    The old solver kept only the real part, and there it was 1e4
+    and 3e6 times larger. On the iron pair the Newton solver then finds the
+    state of the mixing loop, with the total energy 5e-10 Ry apart at
+    `conv_thr = 1e-9`. It still gives an error for a noncollinear $U$ with a
+    PAW dataset, with spin-orbit coupling switched on, on an ultrasoft spiral,
+    in a norm-conserving run without a spiral, together with a magnetic field
+    or a constrained moment, with k-point pools, and with `"jvp": "autodiff"`,
+    because we have not checked these cases.
 
 The notebooks for this page are
 [02, silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/02_silicon_scf_and_bands.ipynb)

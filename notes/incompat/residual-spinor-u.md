@@ -87,7 +87,15 @@ it drops is the `m_y` half of the off-diagonal blocks (not analysed further).
   or a fully-relativistic dataset at `soc_scale = 0`): `[spin-orbit]`, on `bn-ldau-noncol.in`;
 - a spiral on an ultrasoft dataset (the measured spiral is norm-conserving; the ultrasoft spiral with a U
   builds `wfcU = O^{-1/2} S phi` on two spheres, P184, which no cell here measured):
-  `test_residual_spiral.py::test_a_spiral_with_a_hubbard_u_on_an_ultrasoft_dataset_is_refused`.
+  `test_residual_spiral.py::test_a_spiral_with_a_hubbard_u_on_an_ultrasoft_dataset_is_refused`;
+- a norm-conserving run without a spiral: `[norm-conserving]`. The cell tried for it, the nickel chain
+  of the spiral with `spiral_q` removed and `angle2(1) = 45` (so that `ns` has an imaginary part; harness
+  cell `chain`, `mixfix-chain.log`), did not converge in the mixing loop: 2.144e-4 after 200 iterations
+  (857 s), max abs(Im ns) 0.180, so there was no fixed point to test the map at (one loop iteration
+  from its last state, `loopone-chain.log`, read 1.553e-4, which says only that the state is not
+  converged). The step was stopped by the harness's 900 s limit before the residual's `F` was
+  evaluated. Not pursued further, and not sent to Triton: whether the loop is in a limit cycle or only
+  slow was not looked at, and a different norm-conserving cell whose loop converges is the next step.
 
 Two more paths the old blanket guard covered and that were not measured are refused where they are
 chosen: `jvp = 'autodiff'` with a complex `ns` (`solvers.newton_krylov`; the forward derivative through
@@ -99,5 +107,22 @@ pooled evaluation flattens with the same pairs but was not run), `test_k_point_p
 change: every field and constraint refusal of the residual solver (`reducebf < 1`, the secant controller,
 `total direction`, `atomic texture`, a local-field card, a uniform noncollinear field, a collinear
 penalty, a feedback scheme with a U), the spiral under a field and the spiral under a meta-GGA.
-`starting_ns_eigenvalue` with a residual solver is refused at input as before. The norm-conserving
-non-spiral run with a U is admitted on the non-spiral nickel chain below.
+`starting_ns_eigenvalue` with a residual solver is refused at input as before.
+
+So what runs is exactly what was measured: a norm-conserving spiral with a U (no coupling, or a
+fully-relativistic dataset at `soc_scale = 0`), and an ultrasoft noncollinear run with a U and no spiral
+(no coupling), each without a field, in one process, with the central-difference Jacobian.
+
+**Newton against the mixing loop.** `run_scf(..., scf_solver = 'newton-krylov', scf_solver_options =
+{'forcing': 0.5, 'warmup': 6})` from the same atomic start, `conv_thr = 1e-9`, `mixing_beta = 0.3` (I72's
+settings), against the saved mixing state (harness mode `newton`, one sample, first calls included in the
+times, so not a timing claim).
+
+The iron pair (`newton-canted.log`): Newton converged on its own, `solver.accuracy` 2.15e-10, in 4 outer
+steps, 37 evaluations of `F` (six of them the warm-up) and 13 JVPs, and the mixing loop then took **1**
+iteration after the hand-off; 42 s against the loop's 16 s and 19 iterations. Against the mixing state: dE
+= **4.7e-10 Ry**; dr2 of the density difference 1.86e-9 (charge 1.32e-9, magnetic 5.4e-10); max abs(d ns)
+5.3e-5, `ns_ddot(d ns)` 3.9e-9; d int abs(m) = -2.6e-6, total moment apart by 4.4e-6 in x and y, the site
+moments by at most 9.0e-6 mu_B. Both states are converged only to `conv_thr = 1e-9` in dr2, so the density
+and `ns` differences are the two stopping errors, not a different state; the energy is inside the 1e-8 Ry
+asked.
