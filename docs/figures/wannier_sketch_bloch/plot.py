@@ -51,6 +51,9 @@ def spread(w):
 K, E, PSI = bloch()
 SMOOTH = wannier(PSI, np.zeros(NK))
 RANDOM = wannier(PSI, np.random.default_rng(3).uniform(0, 2 * np.pi, NK))
+# With w_R = (1/sqrt N) sum_k exp(-ikR) psi_k, <w_0|H|w_R> = (1/N) sum_k E(k) exp(-ikR), so
+# E(k) = sum_R t(R) exp(ikR), the formula on the right panel. E is even here, so the sign of
+# the exponent below does not change t(R).
 HOPPING = np.array([(E * np.exp(1j * K * r)).mean() for r in range(7)])
 assert spread(SMOOTH) < 0.1 and spread(RANDOM) > 10 * spread(SMOOTH)
 assert np.abs(HOPPING.imag).max() < 1e-12
@@ -65,11 +68,11 @@ def bloch_states(ax):
     cells(ax, -4, 5)
     for row, index in enumerate((NK // 2, NK // 2 + 4, NK // 2 + 8)):
         scale = np.abs(PSI[index]).max()
-        ax.plot(X, 2.4 * row + PSI[index].real / scale, color=style.color(row))
-        ax.text(-4.4, 2.4 * row + 1.42, r"$k = %s$" % ("0", r"\pi/4", r"\pi/2")[row],
+        ax.plot(X, 3.0 * row + PSI[index].real / scale, color=style.color(row))
+        ax.text(-4.4, 3.0 * row + 1.12, r"$k = %s$" % ("0", r"\pi/4", r"\pi/2")[row],
                 ha="left", va="bottom", fontsize=9, color=style.color(row))
     ax.set_xlim(-4.5, 4.5)
-    ax.set_ylim(-1.4, 7.4)
+    ax.set_ylim(-1.4, 8.9)
     ax.set_yticks([])
     ax.set_xlabel("$x$ (cells)")
     ax.set_title(r"Bloch states, $\mathrm{Re}\,\psi_k(x)$", fontsize=10)
@@ -79,14 +82,14 @@ def functions(ax):
     cells(ax, -4, 5)
     scale = np.abs(SMOOTH).max()
     ax.plot(X, np.abs(RANDOM) / scale, color=style.color(1),
-            label=r"random phases, spread %.1f" % spread(RANDOM))
+            label=r"random phases, $|w_0|$, spread %.1f" % spread(RANDOM))
     ax.plot(X, SMOOTH.real / scale, color=style.color(0),
-            label=r"$\psi_k(0) > 0$, spread %.3f" % spread(SMOOTH))
+            label=r"$\psi_k(0) > 0$, $\mathrm{Re}\,w_0$, spread %.3f" % spread(SMOOTH))
     ax.set_xlim(-4.5, 4.5)
     ax.set_ylim(-0.25, 1.75)
     ax.set_yticks([])
     ax.set_xlabel("$x$ (cells)")
-    ax.set_title(r"their sum over $k$, $w_0(x)$", fontsize=10)
+    ax.set_title(r"their sum over $k$, $w_0(x)$ (spread in cells$^2$)", fontsize=10)
     ax.legend(loc="upper center", fontsize=8)
 
 

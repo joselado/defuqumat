@@ -6,7 +6,11 @@ orbital with a wide band that crosses the p band and mixes with it. The
 projectability of a state is its weight on the s and p orbitals. The left
 panel shows the two energy windows of a run with given projections. The right
 panel sorts the same states by projectability, with the thresholds of the
-automatic run of the page, 0.95 and 0.01.
+automatic run of the page, 0.95 and 0.01. The rule is the one of
+defuqumat/wannier/pao.py, select_states: a multiplet with p >= proj_max is
+frozen, one with p >= proj_min is kept for the disentanglement, the rest is
+left out. Its energy part (every state up to froz_above_edge = 2 eV above the
+edge is also frozen, whatever its p) is not drawn here.
 """
 import numpy as np
 import style
