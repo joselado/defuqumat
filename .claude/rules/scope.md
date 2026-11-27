@@ -57,9 +57,10 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   augmentation charge is the resident table displaced to `Q_ij(G - q)`, and that table is
   a function of `q` exactly as `|k ± q/2 + G|^2` and `vkb` are, so `dE/dq` rebuilds it
   rather than differentiating at a frozen one. Refused for a spiral: spin-orbit coupling
-  switched on, permanently, symmetry beside an augmented dataset, DFT+U, `lspinorb`, an
-  explicit k-list, the site angular momenta, the symmetrised projections or a change of
-  `q` (the spin space group that keeps `q` and the moments is used otherwise, P155, I50).
+  switched on, permanently; and **with symmetry** an augmented dataset, DFT+U, `lspinorb`,
+  an explicit k-list or a change of `q` (the spin space group that keeps `q` and the
+  moments is used otherwise, P155, I50; corrected in P203, which also took the site
+  angular momenta and the symmetrised projections off this list).
   DFT+U runs on a spiral under `nosym` (I28: its `wfcU` is built on both spheres, and
   `dE/dq` carries `E_U` through them, audit 2026-11-20b #1), on an ultrasoft or PAW one too
   since P184: `wfcU = O^{-1/2} S phi` with `S` on each component's own sphere, which is
@@ -71,9 +72,26 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   table is rebuilt at the strained `G` and `q`. Refused there: `norm-atomic` on an
   augmented spiral, a fully relativistic PAW spiral. The k-chunked walk and pools run them
   since P195 (`at_rows` takes the state rows and the doubled basis rows). Also refused for a spiral: the structure factors (the transverse
-  moment is on the satellites `H -/+ q`, audit 2026-11-20c #8), and every atomic projection,
-  with and without symmetry, so the PDOS (`projwfc/projections.py`: the orbitals have `2 nk`
-  rows and the states `nk`; the cure is the commensurate supercell, audit 2026-11-20c #18).
+  moment is on the satellites `H -/+ q`, audit 2026-11-20c #8). **The atomic projections of a
+  spiral run since P203** (`projwfc/projections.py:atomic_orbitals`): each spinor component
+  on the orbitals of its own sphere, the up half of the set at `k + q/2` beside the down half
+  at `k - q/2`, with `S` on that sphere for an ultrasoft or PAW dataset (exact because `S` is
+  diagonal in spin, `Calculation.require_spin_diagonal_overlap`). **The PDOS of a spiral is
+  resolved along the moment of each atom by default** (`spin_axis = 'local'`, the user's
+  choice of 2026-11-27, which differs from `projwfc.x` on the supercell and from Elk, both
+  along the rotation axis `z`; `'z'` and a `+-z` axis on request), from the four components
+  `(n, s)` of each orbital, the transverse pair in the frame turned by `q . tau` at the
+  **stored** position; `ProjectedDOS.spin_axes` is in the laboratory frame of the home cell.
+  The wedge completes with `D^l` alone on each spin half (`spin_rule = 'scalar'`) and no
+  phase on the turned cross block. A fully relativistic dataset at `soc_scale = 0` is
+  projected on the j-averaged up/down set of `wfcU`. Refused: `|l j m_j>` columns and a
+  fixed transverse laboratory axis (neither is the same in every cell), the KPM traces of a
+  spiral (scheduled after P203), the site angular momenta of a fully relativistic ultrasoft
+  or PAW spiral. The site angular momenta of an ultrasoft or PAW spiral, with symmetry and
+  from a streamed store, also run since P203 (`<S>` permuted as a scalar in the turned frame).
+  On a noncollinear run that is not a spiral, `spin_axis` other than `'z'` runs under `nosym`
+  only: the completion of the transverse spin under the time-reversed operations of a
+  magnetic group is not checked (V8 of the P203 plan, not run).
   A *tabulated* augmentation table takes `dE/dq` since P158 (I121): its extent is read
   on the host from the frozen wavevector, not from the traced `q`.
 - **Spin-orbit coupling on a spiral, to first order** (P123, `workflows/spiral_soc.py`).

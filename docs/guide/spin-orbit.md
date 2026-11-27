@@ -378,8 +378,8 @@ cobalt.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | A fully relativistic ultrasoft or PAW dataset | Works, with a small error | The site angular momenta use the $\lvert l\,j\,m_j\rangle$ orbitals of `projwfc.x`. So the charge on each atom is the Löwdin charge of `projwfc.x`. In such a file the two $j$ shells of one $l$ have two radial functions, and $\langle L\rangle$ and $\langle S\rangle$ treat them as one function. |
-    | A norm-conserving spin spiral | Works | Each spinor component is projected on the atomic orbitals of its own sphere. |
-    | An ultrasoft or PAW spiral | Error | |
+    | A spin spiral | Works | Each spinor component is projected on the atomic orbitals of its own sphere. This works also with an ultrasoft or PAW dataset, with symmetry and with the states in host memory. |
+    | A spin spiral on a fully relativistic ultrasoft or PAW dataset at `soc_scale = 0` | Error | Its site angular momenta would use the $\lvert l\,j\,m_j\rangle$ orbitals, which mix the two spinor components, and these live on two different spheres. The projected density of states of such a spiral works, on the averaged orbitals of each shell. |
     | A run with `K_POINTS gamma` | Works | |
     | A k-set reduced by symmetry | Works | |
 

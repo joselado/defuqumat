@@ -192,8 +192,11 @@ from the tetrahedron method, as the `occupations` variable says.
 - **Projected density of states**. This is the same sum, with each state
   weighted by $\lvert\langle\phi^{I}_{lm}\vert\psi_{n\mathbf k}\rangle\rvert^2$.
   So you can split it by atom and by $l$ and $m$. In a magnetic run you can also
-  split it by spin channel, and in a spin-orbit run by $j$ and $m_j$. The Löwdin
-  charges come with it. `calc.get_pdos()`, notebook
+  split it by spin channel, and in a spin-orbit run by $j$ and $m_j$. In a
+  noncollinear run each atom can be resolved along its own moment with
+  `spin_axis="local"`, and this is the default for a spin spiral. The Löwdin
+  charges come with it. The weights along a band path, the "fat bands", come
+  from `calc.get_band_projections(kpoints)`. `calc.get_pdos()`, notebook
   [16](notebooks/16_projected_density_of_states.ipynb).
 - **Density of states by the kernel polynomial method (KPM)**. This is the same
   $g(E)$, with no band computed. The code expands $\delta(E - H)$ in Chebyshev
@@ -420,7 +423,8 @@ how well a Heisenberg model describes the energy surface.
   theorem. The up component is at $\mathbf k + \mathbf q/2$ and the down
   component at $\mathbf k - \mathbf q/2$. Symmetry is used, with the operations
   that leave $\mathbf q$ unchanged. DFT+U works on a spiral, also with an
-  ultrasoft or PAW dataset. With spin-orbit
+  ultrasoft or PAW dataset, and so does the projected density of states, along
+  the moment of each atom. With spin-orbit
   coupling the code gives an error, because spin-orbit coupling breaks the
   theorem. `spiral_q`, notebook [12](notebooks/12_spin_spirals.ipynb).
 - **The Dzyaloshinskii-Moriya energy of a spin spiral**. We take the spiral
@@ -813,6 +817,8 @@ task of the other code that it refers to.
 | **The collinear group with spin flips**: operations that swap the two spin channels, which save k-points in an altermagnet | `qe={'control': {'use_spinflip': True}}` | ✓ | ✓ |
 | **Density of states** | `calc.get_dos()` | ✓ | ✓ |
 | **Projected density of states**, by atom, $l$, $m$ and $j$ | `calc.get_pdos()` | ✓ | (✓)¹ |
+| **Projected density of states of a spin spiral**, along the rotation axis or along the moment of each atom | `calc.get_pdos(spin_axis=...)` | | ✓ |
+| **Orbital weights along a band path** ("fat bands") | `calc.get_band_projections()` | ✓ | ✓ |
 | **Density of states without bands**, by the kernel polynomial method: total, spin-resolved, projected, local and unfolded to a primitive cell | `calc.get_kpm_dos()`, `calc.get_kpm_pdos()`, `calc.get_kpm_ldos()`, `calc.get_kpm_unfolded()` | | |
 | **Optical conductivity without bands**, Kubo-Greenwood by the kernel polynomial method | `calc.get_kpm_conductivity()` | | |
 | **Band velocities** | `calc.get_band_velocities()` | (✓)² | |

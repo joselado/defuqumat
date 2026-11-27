@@ -609,6 +609,68 @@ def threaded_calculation(calculation, system, kpoints, k_batch):
     return calculation, calculation.system, None, calculation.k_batch
 
 
+def spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch, density):
+    """The :class:`~defuqumat.scf.driver.Calculation` of a symmetrised spiral on a band path.
+
+    A spin spiral run with symmetry refuses an explicit k-list, since the list
+    cannot be checked to be the wedge of the spin space group
+    (``_require_a_spiral_wedge``), and a spiral cannot be moved to another
+    k-set with ``at_kpoints``. A band path is never reduced and nothing on it
+    is group-averaged (the density, ``ns`` and ``becsum`` are the SCF's, held
+    fixed), so the path is solved under ``nosym``, where the Hamiltonian at
+    the SCF's density is the same operator. The one thing ``nosym`` moves is
+    the FFT box: the group's fractional translations set its divisibility
+    (``basis/builder.py:_fft_factors``), so a box that changes is refused by
+    name, since the SCF's density does not live on it.
+
+    Returns ``None`` where this does not apply: no ``kpoints``, a run that is
+    not a spiral or is already ``nosym``, a spiral whose spin space group is
+    the identity (nothing is refused there), or an automatic grid (which the
+    wedge check reads as it is). With neither ``kpoints`` nor ``calculation``
+    an explicit list on ``system`` is the path, which is what a
+    ``calculation = 'bands'`` input carries. ``calculation`` is the SCF's, if
+    given, and its two boxes are the reference; otherwise the density's shape
+    is, for the dense box alone.
+    """
+    import dataclasses
+
+    if kpoints is None and calculation is None and system.kpoints.grid is None:
+        kpoints = system.kpoints
+    if (kpoints is None or kpoints.grid is not None or not system.spiral
+            or system.nosym):
+        return None
+    # Only where the spin space group is in use, which is where the wedge check
+    # refuses the list: a spiral whose group is the identity is built on the
+    # path as it is, with the crystal's box, and ``nosym`` would move a box
+    # that the fractional translations of the crystal's own group sized.
+    in_use = (calculation.use_symmetry if calculation is not None
+              else system.symmetry_group().nsym > 1)
+    if not in_use:
+        return None
+    path = dataclasses.replace(system, nosym=True)
+    path = eqx.tree_at(lambda s: s.kpoints, path,
+                       kpoints_for_spin(kpoints, system.nspin))
+    built = Calculation(path, pseudos, k_batch=k_batch)
+    if calculation is not None:
+        what = "FFT boxes (dense, smooth)"
+        grids = (tuple(built.basis.dense.grid), tuple(built.basis.smooth.grid))
+        wanted = (tuple(calculation.basis.dense.grid),
+                  tuple(calculation.basis.smooth.grid))
+    else:
+        what = "dense FFT box"
+        grids = tuple(built.basis.dense.grid)
+        wanted = tuple(np.shape(density)[-3:])
+    if grids != wanted:
+        raise NotImplementedError(
+            "a band path of a spin spiral run with symmetry is solved under "
+            f"nosym, and nosym gives this cell the {what} {grids} against "
+            f"the SCF's {wanted}: the fractional translations of the group set "
+            "the divisibility of the box, and the SCF's density is not on the "
+            "new one. Run the SCF with nosym = .true."
+        )
+    return built
+
+
 def fixed_density_bands(*args, **kwargs):
     """:func:`fixed_density_states` without the wavefunctions.
 
@@ -692,9 +754,9 @@ def denser_grid(
     whatever the lattice and the basis allow, which reduces a grid the SCF ran
     unreduced:
 
-    * ``nosym`` means ``nsym = 1`` (``setup.f90``), and a **spin spiral is
-      required to be nosym** -- the spin space group is not written, so the
-      crystal's operations are not the spiral's. Reducing with them folds
+    * ``nosym`` means ``nsym = 1`` (``setup.f90``), and a **spin spiral
+      reduces with its spin space group** (P155), not with the crystal's
+      operations, which are not the spiral's: reducing with them would fold
       k-points the run deliberately kept apart;
     * a **magnetic** noncollinear run has the smaller group
       ``magnetic_symmetries`` returns, the magnetization being an axial vector,

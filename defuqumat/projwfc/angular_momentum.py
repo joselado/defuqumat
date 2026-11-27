@@ -322,36 +322,30 @@ def _refuse_what_is_not_written(calculation) -> None:
     # the whole sphere first (:mod:`defuqumat.scf.whole_sphere`), because
     # ``<phi|S|psi>`` below is a plain sum over the k + G list and on a half
     # sphere <L>, <S> and <J> come back small, smooth and wrong.
-    if getattr(calculation, "spiral", None) and getattr(
-        calculation, "is_ultrasoft", False
-    ):
-        # A norm-conserving spiral is projected below, each component on the
-        # orbitals of its own sphere. An augmented one would need ``S`` on each
-        # sphere and the displaced overlap between them, and has no check.
-        raise NotImplementedError(
-            "site angular momenta on an ultrasoft or PAW spin spiral are not "
-            "implemented: the norm-conserving spiral is (each spinor component "
-            "projected on the atomic orbitals of its own sphere, k + q/2 or "
-            "k - q/2, checked against the NiI supercell), but the augmented one "
-            "needs S on each sphere and has no check"
-        )
-    if getattr(calculation, "spiral", None) and getattr(
-        calculation, "use_symmetry", False
-    ):
-        # The wedge of the spin space group (:mod:`defuqumat.system.spiral`) is
-        # completed by :func:`_symmetrise_axial` with ``det(S) S`` on the site
-        # spin, which is the laboratory spin at the home-cell atom: an operation
-        # of that group turns it by ``Rot_z(q . (f + R))`` instead, ``R`` the
-        # lattice vector to the image's cell, and nothing here writes that.
-        raise NotImplementedError(
-            "site angular momenta of a spin spiral need nosym = .true.: the "
-            "wedge of the spin space group is completed with the site spin "
-            "turned by det(S) S, where an operation of that group turns it "
-            "about the spiral axis by q . (f + R)"
-        )
     relativistic = any(
         getattr(pseudo, "has_so", False) for pseudo in calculation.pseudos
     )
+    if getattr(calculation, "spiral", None) and getattr(
+        calculation, "is_ultrasoft", False
+    ):
+        # Each component is projected on the orbitals of its own sphere, with
+        # the scalar ``S`` built from the projectors of that sphere
+        # (:func:`_atomic_projectors` on the doubled list), which is the ``S``
+        # the component meets in the Hamiltonian while ``S`` is diagonal in
+        # spin (P203, against the supercell on ultrasoft and PAW chains). A
+        # fully relativistic augmented dataset would be put on the spin-angle
+        # functions below, whose columns mix the two components that sit on
+        # two spheres.
+        if relativistic:
+            raise NotImplementedError(
+                "site angular momenta of a spin spiral on a fully relativistic "
+                "ultrasoft or PAW dataset are not implemented: the projection on "
+                "the spin-angle functions mixes the two spinor components, which "
+                "live on the spheres of k + q/2 and k - q/2, and the j-averaged "
+                "up/down set of DFT+U has no check against the supercell for "
+                "such a dataset"
+            )
+        calculation.require_spin_diagonal_overlap("site angular momenta")
     if (relativistic and calculation.projectors.qq is not None
             and not _on_spin_angle_functions(calculation)):
         # Only reachable without ``lspinorb``, which the projection's own
@@ -490,20 +484,19 @@ def _site_density_matrix(calculation, result, projectors, channels,
     # the laboratory spinor ``(U_up e^{i(k+q/2).r}, U_dn e^{i(k-q/2).r})`` on
     # the orbitals of the atom in the home cell, so the site matrix below is
     # the laboratory one there, and the cross block is not in a rotating frame.
+    # A block of a spiral is built on ``calculation.at_rows(rows)``, whose
+    # basis list is ``rows`` then ``nk + rows``, so the block's own row count
+    # splits it (P203). A whole set handed in is ``2 nk`` rows, split at ``nk``.
     spiral = bool(getattr(calculation, "spiral", False))
-    if spiral and host:
-        raise NotImplementedError(
-            "site angular momenta of a spin spiral from a streamed store are not "
-            "implemented: the blocks are built on one list of nk rows, where a "
-            "spiral's orbitals are rows ik and nk + ik of a list of 2 nk")
-    blocks = ([(np.arange(nk), nk)] if spiral else _projection_blocks(
+    blocks = _projection_blocks(
         calculation, psi, channels, projectors is not None,
-        width=None if projectors is None else int(np.shape(projectors)[-1])))
+        width=None if projectors is None else int(np.shape(projectors)[-1]))
     computed = [None] * len(wanted)
     for rows, live in blocks:
         whole = live == nk and len(rows) == nk
         if projectors is not None:
-            block = jnp.asarray(projectors if whole else np.asarray(projectors)[rows])
+            take = calculation.basis_rows(rows) if spiral else rows
+            block = jnp.asarray(projectors if whole else np.asarray(projectors)[take])
         else:
             build = _spin_angle_projectors if spin_angle else _atomic_projectors
             block = build(
@@ -515,7 +508,8 @@ def _site_density_matrix(calculation, result, projectors, channels,
                 uploaded[channel] = states_of(channel, rows, whole)
             orbitals = conjugate
             if spiral:
-                orbitals = conjugate[:nk] if slot == 0 else conjugate[nk:]
+                count = len(rows)
+                orbitals = conjugate[:count] if slot == 0 else conjugate[count:]
             part = np.asarray(jnp.einsum(
                 "kgi,kbg->kbi", orbitals, uploaded[channel][..., columns]))
             if computed[slot] is None:
@@ -693,7 +687,29 @@ def _symmetrise_axial(orbital, spin, charge, calculation):
     orbital = symmetrize_atom_cartesian_tensor(
         orbital, system.cell, symmetries, mapping, axial=True
     )
-    if collinear:
+    if getattr(calculation, "spiral", None):
+        # **The spin space group of a spiral permutes four scalars** (P155):
+        # an operation ``{S|f}`` with ``S q = q`` keeps ``n``, ``m'_x``,
+        # ``m'_y`` and ``m_z`` in the frame turned by ``q . tau`` at each atom
+        # and only moves the atom. So the laboratory spin of the home cell is
+        # turned to that frame (about ``z`` by ``+2 pi q . tau``, ``tau`` the
+        # stored position), averaged over the atoms each operation maps onto
+        # one another with no rotation and no sign, and turned back. The
+        # lattice vector to an image drops out in the turned frame. The
+        # group has no time-reversed operation. ``<L>`` is an axial vector of
+        # the spatial operation, as above.
+        q = np.asarray(system.spiral_q, dtype=float)
+        tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
+        angle = 2.0 * np.pi * (tau @ q)
+        spin = np.array(spin, dtype=float)
+        turned = spin.copy()
+        turned[:, 0] = np.cos(angle) * spin[:, 0] - np.sin(angle) * spin[:, 1]
+        turned[:, 1] = np.sin(angle) * spin[:, 0] + np.cos(angle) * spin[:, 1]
+        turned = turned[mapping].mean(axis=0)
+        spin = turned.copy()
+        spin[:, 0] = np.cos(angle) * turned[:, 0] + np.sin(angle) * turned[:, 1]
+        spin[:, 1] = -np.sin(angle) * turned[:, 0] + np.cos(angle) * turned[:, 1]
+    elif collinear:
         # A site scalar: only the permutation acts, and time reversal flips it.
         flips = np.where(symmetries.t_rev_array() == 1, -1.0, 1.0)
         spin = np.array(spin, dtype=float)

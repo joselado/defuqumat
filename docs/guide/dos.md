@@ -298,7 +298,43 @@ energies. `pdos.charges` holds the Löwdin charges: `charges.total` per atom,
 `charges.charges` per atom and $l$, and `charges.spilling`. `pdos.plot(by="l")`
 draws the projections by angular momentum, and you can also choose `by="shell"`
 or `by="species"`. For a spin-orbit run, the channels are resolved by $j$ and
-$m_j$ instead of $m$.
+$m_j$ instead of $m$, and `pdos.select(j=..., mj=...)` picks them.
+
+For a noncollinear run without spin-orbit coupling there are two curves per
+channel, up and down along $z$. With `get_pdos(spin_axis="local")` each atom is
+resolved along its own moment instead, and `pdos.spin_axes` holds these
+directions. This is the choice for a magnet whose moments are not parallel, and
+it is the default for a spin spiral
+([the limits of the spiral page](spirals.md) say more).
+
+The weights along a band path, the "fat bands", come from
+`calc.get_band_projections(kpoints)`. It solves the bands on the path at the
+converged density and projects each state, with no average over symmetry,
+because the other points of a star are not on the path:
+
+```python
+fat = calc.get_band_projections(calc.kpath("L-G-X", 20), nbnd=8)
+
+s = fat.select(l="s")[0]            # (nk, nbnd), both atoms
+p = fat.select(l="p")[0]
+import numpy as np
+g = int(np.argmin(np.linalg.norm(np.asarray(fat.kpoints.coords), axis=1)))  # Gamma
+print(fat.weights.shape)
+print(f"lowest band at Gamma: s {s[g, 0]:.3f}, p {p[g, 0]:.3f}")
+print(f"top valence band at Gamma: s {s[g, 3]:.3f}, p {p[g, 3]:.3f}")
+```
+
+```
+(1, 20, 8, 8)
+lowest band at Gamma: s 0.996, p 0.000
+top valence band at Gamma: s 0.000, p 0.963
+```
+
+Here `calc` is the silicon with the norm-conserving dataset of the first
+snippet. `fat.select` takes the same keywords as `pdos.select` and gives
+`(nspin, nk, nbnd)`. We see that the lowest band at $\Gamma$ is an $s$ state
+and the top of the valence band a $p$ state, so the $sp^3$ picture of the
+figure below is also there point by point.
 
 ![The projected density of states of silicon, by angular momentum.](img/dos_pdos.png#only-light)
 ![The projected density of states of silicon, by angular momentum.](img/dos_pdos-dark.png#only-dark)
@@ -672,8 +708,9 @@ and not a measured quantity.
     - **Tetrahedra need a mesh.** The tetrahedron schemes need an automatic
       k-mesh, with the k-points that the symmetry of the run keeps of it. An
       explicit list of k-points gives an error.
-    - **A noncollinear run has no $m$-resolved charges.** `charges.charges_lm`
-      is `None`, and the charges per atom and per $l$ are still there.
+    - **A spin-orbit run has no $m$-resolved charges.** `charges.charges_lm`
+      is `None`, and the charges per atom and per $l$ are still there. A
+      noncollinear run without spin-orbit coupling has them, for each spin.
     - **KPM and the kind of dataset.** The total and the projected KPM density
       of states work with ultrasoft and PAW datasets. The local DOS, the
       unfolding and the conductivity by KPM need norm-conserving
@@ -705,7 +742,14 @@ and not a measured quantity.
     | A noncollinear run | Symmetrized | The spin is rotated together with the orbitals. |
     | A spin-orbit run (`lspinorb`) that is not magnetic | Symmetrized | This holds also for a crystal with no symmetry but the identity, where time reversal halves the k-mesh. Then each $m_j$ column is averaged with its $-m_j$ partner, as `projwfc.x` does. |
     | A magnetic spin-orbit run | Symmetrized, with no average over the $-m_j$ partner | Here some operations are symmetries only together with time reversal, and for them each $m_j$ column takes the row of $-m_j$, as `projwfc.x` does. |
-    | The $m$-resolved charges of a noncollinear run, with or without spin-orbit coupling | `charges.charges_lm` is `None` | The charges per atom and per $l$, `charges.charges`, are still there. |
+    | The $m$-resolved charges of a spin-orbit run | `charges.charges_lm` is `None` | An $\lvert l\,j\,m_j\rangle$ column has no $m$. The charges per atom and per $l$, `charges.charges`, are still there. A noncollinear run without spin-orbit coupling has `charges_lm`, for each spin. |
+    | A spin spiral | Works, along the local moment by default | The [limits of the spiral page](spirals.md) give the rows. |
+    | `spin_axis="local"` or a fixed axis on a noncollinear run that is not a spiral | Works with `nosym` | With symmetry it gives an error, because the average of the transverse spin over the operations that need time reversal is not checked. `spin_axis="z"`, the default, works with symmetry. |
+    | A fixed axis in `get_band_projections()` on a noncollinear run with symmetry that is not a spiral | Works | A path has no average over symmetry, so each state is read as it is. `spin_axis="local"` still gives an error, because it takes the axes from the symmetrized ground state. |
+    | The total file of `write_pdos` for a noncollinear run without spin-orbit coupling | The columns of `projwfc.x` | One total DOS and two projected channels, `dos(E) pdosup(E) pdosdw(E)`. |
+    | `spin_axis` other than `"z"` on a spin-orbit run | Error | An $\lvert l\,j\,m_j\rangle$ column has no spin axis. |
+    | The files of `write_pdos` for a spin-orbit run | The names of `projwfc.x` | One file per $j$ shell, for example `..._wfc#2(p_j1.5)`. |
+    | The weights along a band path, `get_band_projections()` | Works | No average over symmetry, because the star of a point is not on the path. |
     | A fully relativistic norm-conserving dataset with `lspinorb = .false.` | Works, as in `projwfc.x` | Both codes first average the two $j$ orbitals of each $l$ into one, so the columns are one shell per $l$, with an up and a down copy in a spinor run. In this case the `filproj` file of `projwfc.x` can show a wrong name for an orbital, for example `3P` for the $3d$ shell, because `pw.x` does not move the names when it averages. The columns themselves are the same in both codes. |
     | A comparison of a magnetic spin-orbit run with `projwfc.x` | Set `noncollinear_gga = 'kubler'` | This is the GGA of `pw.x`. With our default `'grad_m'` the ground state itself is a little different. |
 
@@ -714,10 +758,10 @@ and not a measured quantity.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | The total and the projected KPM density of states with ultrasoft and PAW datasets, for `nspin = 1` and `2` | Works | Through $S^{-1/2} H S^{-1/2}$. |
-    | The same with a spinor | Error | The overlap couples the two spin components and we have not checked that case. |
+    | The same with a spinor | Error, scheduled | The overlap couples the two spin components and we have not checked that case. The diagonalisation route, `get_pdos()`, works for it. |
     | The local DOS, the unfolding and the conductivity by KPM with an ultrasoft or PAW dataset | Error | They need norm-conserving pseudopotentials, because their start vectors or their operator need the overlap $S$ in another way. |
     | A KPM trace with `K_POINTS gamma` (the half sphere of plane waves) | Error | |
-    | A KPM trace on a spin spiral | Error | |
+    | A KPM trace on a spin spiral | Error, scheduled | The traces are not written for the two spheres of a spiral. The diagonalisation route, `get_pdos()`, works for a spiral. |
     | The total DOS on a wedge of k-points | Works | The DOS is a scalar trace. |
     | `spin_resolved=True` on a cell with symmetry | Runs on the whole grid of k-points | The spin DOS is not a scalar: it turns with the crystal as an axial vector. So it costs more on a cell with symmetry. The projected and local DOS and the conductivity by KPM do the same. |
     | A list of k-points (`K_POINTS crystal` or `tpiba`, or `kpoints=`) for these four traces, when it is not a whole grid | Error | A list does not say which grid it came from, so the list must be a whole grid. This means equal weights on every point of an $n_1 \times n_2 \times n_3$ mesh, shifted or not. Any other list gives an error, because it may be a symmetry-reduced wedge. This also gives an error for a list that is not a wedge, for example a few chosen points. |
@@ -736,6 +780,8 @@ and not a measured quantity.
     | What we checked | Against | Agreement |
     |---|---|---|
     | The projected density of states with `K_POINTS gamma` | An explicit $k = 0$ | 4e-12. |
+    | The projected density of states of a spin spiral, along $z$ and along the local moment | Its four-cell supercell, and with symmetry the whole k-mesh | $2\times10^{-10}$ and $4\times10^{-9}$ of the largest curve. The [spiral page](spirals.md) gives the cells. |
+    | The local axis along $z$, `spin_axis=(0, 0, 1)` | The up and down split of `spin_axis="z"` | Round-off, on random states. |
     | The symmetrized wedge of a magnetic spin-orbit run, on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$, and on hcp cobalt with the moment along $c$, where some of these operations exchange the two atoms | The whole k-mesh | The charge of each $m_j$ column agrees to 2e-6 electrons. |
     | The same runs, with norm-conserving, ultrasoft and PAW datasets and `noncollinear_gga = 'kubler'` | `projwfc.x` on the same wedge at every k-point | The occupied charge of each column at each k-point agrees to between 1.3e-6 and 1.3e-5 electrons. With our default `'grad_m'` the same numbers are 7.6e-5 to 1.9e-3. |
     | Nickel with a fully relativistic norm-conserving dataset and `lspinorb = .false.`, at `nspin = 2` and with spinors | `projwfc.x` | The Löwdin charges agree to the printed 1e-4. |

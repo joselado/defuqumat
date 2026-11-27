@@ -1289,6 +1289,24 @@ class Calculator:
         self.pdos_states = states
         return pdos
 
+    def get_band_projections(self, kpoints=None, **options):
+        """The orbital weight of every band along a k-path ("fat bands").
+
+        ``kpoints`` is a path as :meth:`get_bands` takes it. Returns the
+        :class:`~defuqumat.workflows.pdos.BandProjections`, whose ``select``
+        sums the weights of an atom, a shell or an orbital, ``(nspin, nk,
+        nbnd)``. ``spin_axis`` is :meth:`get_pdos`' (``"local"`` by default on
+        a spin spiral, its axes taken from the ground state).
+        """
+        from defuqumat.workflows.pdos import run_band_projections
+
+        result = self._ground_state("the projections along a band path")
+        return run_band_projections(
+            self.system, self.pseudos, result,
+            kpoints=resolve_kpoints(kpoints, self.system.cell),
+            calculation=self.calculation,
+            **self._defaults_for(run_band_projections, options))
+
     # ------------------------------------------------------------------
     # derivatives of the energy
     # ------------------------------------------------------------------

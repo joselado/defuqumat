@@ -523,12 +523,17 @@ state and differ on a canted or spiral one, so when you compare such a state wit
       moments a transverse part.
     - **When you need `nosym`.** A spiral uses symmetry, but some runs still need
       `nosym`: an ultrasoft or PAW dataset, DFT+U, a fully relativistic dataset,
-      an explicit list of k-points (so also a band structure along a path) and
-      the site angular momenta. A change of $\mathbf q$ also needs `nosym`, so
-      $dE/d\mathbf q$, the relaxation of $\mathbf q$ and the scan need it too.
-    - **No projected density of states.** The projected density of states of a
-      spiral gives an error, also with `nosym`. For a commensurate $\mathbf q$
-      you can use the supercell instead.
+      and an SCF on an explicit list of k-points. A band structure along a path
+      works after an SCF with symmetry, because the path is solved with `nosym`.
+      A change of $\mathbf q$ also needs `nosym`, so $dE/d\mathbf q$, the
+      relaxation of $\mathbf q$ and the scan need it too.
+    - **The projected density of states is along the local moment.** It works
+      for a spiral, with norm-conserving, ultrasoft and PAW datasets. By default
+      each atom is resolved along its own moment, which shows the exchange
+      splitting. This default differs from `projwfc.x` on the supercell and from
+      Elk, which both give the up and down curves along the rotation axis $z$.
+      You get those with `spin_axis="z"`, and on a flat spiral the two curves
+      are almost equal.
     - **No magnons of a spiral.** A spin spiral has no orbital magnetization and
       no magnons in the code.
 
@@ -544,7 +549,8 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | Spin-orbit coupling switched on | Error | The coupling breaks the generalized Bloch theorem. Elk refuses this too. |
     | A fully relativistic dataset at `soc_scale = 0` | Works | It needs `nosym`. |
     | Symmetry | Works | The code keeps the operations that leave $\mathbf q$ unchanged and that map the moment of each atom onto the moment of its image. It reduces the k-mesh with them, without time reversal. The energy, the moments, the forces, the stress and the density of states are then the same as with `nosym`. |
-    | Symmetry with an ultrasoft or PAW dataset, DFT+U, a fully relativistic dataset, an explicit list of k-points (so also a band structure along a path) or the site angular momenta | Needs `nosym` | |
+    | Symmetry with an ultrasoft or PAW dataset, DFT+U, a fully relativistic dataset or an explicit list of k-points in the SCF | Needs `nosym` | |
+    | The bands and the fat bands along a path after an SCF with symmetry, `get_bands()` and `get_band_projections()` | Works | A path is never reduced, so the code solves it with `nosym` at the converged density. The result is the same as after an SCF with `nosym`. In a few cells `nosym` changes the FFT box, because the box follows the fractional translations of the group. Then the code gives an error, and you run the SCF with `nosym`. |
     | A change of $\mathbf q$: $dE/d\mathbf q$, the relaxation of $\mathbf q$, the scan | Needs `nosym` | |
     | Starting moments along the rotation axis $z$ | Do not use | A moment along $z$ does not turn, and the run would converge to the ferromagnet. Set `angle1` or give the moments a transverse part. |
     | The sphere of the spiral does not fit in the FFT box | Works | The box is made one size larger along that axis. The energy then changes a little, because the grid is finer. |
@@ -627,7 +633,15 @@ state and differ on a canted or spiral one, so when you compare such a state wit
 
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
-    | The projected density of states | Error, also with `nosym` | The two spinor components are on the spheres of $\mathbf k + \mathbf q/2$ and $\mathbf k - \mathbf q/2$, and the projection on the orbitals of each sphere is not written. For a commensurate $\mathbf q$ you can use the supercell instead. |
+    | The projected density of states, `get_pdos()` | Works | Each spinor component is projected on the atomic orbitals of its own sphere, $\mathbf k + \mathbf q/2$ or $\mathbf k - \mathbf q/2$. On an ultrasoft or PAW dataset the overlap $S$ is also taken on that sphere. The result is the projected density of states of the supercell, for the atom of every cell. |
+    | The spin axis of the projected density of states | `spin_axis="local"` by default, or `"z"` | The default resolves each atom along its own moment, which shows the exchange splitting. This differs from `projwfc.x` on the supercell and from Elk, which both resolve along the rotation axis $z$, and `spin_axis="z"` gives that. On a flat spiral the two curves along $z$ are equal when the moment has no $z$ part, so they say little. An atom with a moment below $10^{-3}$ electrons keeps $z$, with a warning. `pdos.spin_axes` holds the axis of each atom in the laboratory frame of the home cell, the frame of `get_angular_momenta()`. |
+    | A fixed spin axis with a part across $z$ | Error | The moment turns from one cell to the next, so the weight along a fixed transverse axis is not the same in every cell. An axis along $+z$ or $-z$ works. |
+    | The projected density of states with symmetry | Works | It is for a norm-conserving dataset without DFT+U, because the other cases need `nosym` for the SCF. It gives the same result as `nosym`. |
+    | The projected density of states with a fully relativistic dataset at `soc_scale = 0` | Works, resolved by spin | Each shell has one radial function, the average of its $j = l + 1/2$ and $j = l - 1/2$ functions that DFT+U also uses. The curves are resolved by $l$, $m$ and spin. The weight of a state on an $\lvert l\,j\,m_j\rangle$ orbital is not the same in every cell of a spiral, so the code does not offer it. On an ultrasoft dataset this works too, because its overlap has no part that couples the two spins at `soc_scale = 0`. |
+    | The weights along a band path, `get_band_projections()` | Works, also after an SCF with symmetry | The axis of each atom comes from the ground state, because a path has no occupations. Inside a degenerate multiplet only the sum over the bands is defined, as in `projwfc.x`. |
+    | The files of `write_pdos` with `spin_axis="local"` | The columns of `projwfc.x`, with the axis in the header | The up and down columns are along the local axis and not along $z$. So the first line of each file names the axis of its atom, in the laboratory frame of the home cell. |
+    | The projected density of states by KPM, `get_kpm_pdos()` | Error, scheduled | The KPM traces are not written for the two spheres of a spiral. |
+    | The site angular momenta, `get_angular_momenta()` | Works | Also with an ultrasoft or PAW dataset, with symmetry and with the states in host memory. A fully relativistic ultrasoft or PAW dataset gives an error. |
     | The orbital magnetization | Not in the code | |
     | Magnons | Not in the code | |
 
@@ -657,6 +671,11 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | `calc.with_positions(p)` on the hydrogen chain with $U = 4$ eV | A new calculator at the same positions | The forces are the same to the last digit. With the density of the old SCF as the starting guess, the forces agree to $2\times10^{-6}$ Ry/bohr at `conv_thr = 1e-10`. |
     | The forces and the stress in chunks, on the chains with two atoms per cell, with norm-conserving, ultrasoft and PAW datasets and with DFT+U | One pass over all k-points | Round-off, about $10^{-15}$ Ry/bohr. |
     | Two k-point pools, on the hydrogen chain and on the ultrasoft oxygen chain, both with DFT+U | One process | Round-off too. We did not run a PAW spiral with pools. |
+    | The projection of a spiral state on the orbitals of each atom, on random states of the hydrogen chain and of the oxygen chain with ultrasoft and PAW datasets at $\mathbf q = \mathbf b_3/4$ | The same state written in the four-cell supercell | The weight on every orbital agrees to $2\times10^{-16}$, of weights up to $6\times10^{-3}$. The orbitals of the other sphere, or the overlap $S$ left out, miss by half of the weight or more. |
+    | The projected density of states of the oxygen chain, ultrasoft and PAW, along $z$ and along the local moment | The four-cell supercell at the same density | Each curve agrees to $2\times10^{-10}$ of its largest value. Along the local moment the majority and the minority curves differ by almost the whole curve. Along $z$ they differ by $10^{-3}$ of it, because the converged moment has a small $z$ part, about $10^{-4}$ of its size. |
+    | The same on the NiI chain with fully relativistic datasets at `soc_scale = 0` | The four-cell supercell projected on the same averaged orbitals | $2\times10^{-9}$ of the largest curve. The $\lvert l\,j\,m_j\rangle$ curves of the supercell differ from one nickel atom to the next by 2.1 of 27.9 states/Ry, which is why a spiral does not offer them. Summed over each $j$ shell they differ by only $1.5\times10^{-3}$. |
+    | The projected density of states with symmetry, on two zigzag hydrogen chains, an fcc silicon cell with a $p$ shell and a helix of three silicon atoms | The whole k-mesh at the same density | The weights agree to $5\times10^{-10}$ and the curves to $4\times10^{-9}$. A wrong rule for the spin misses by 35 to 100 per cent of the transverse weight. |
+    | The site angular momenta of the oxygen chain, ultrasoft and PAW | The four-cell supercell, turned onto each cell | $6\times10^{-11}$, of moments of 0.4 to 0.6. With symmetry, against the whole k-mesh: $2\times10^{-10}$, where the rule of a normal magnetic crystal misses by the whole moment. |
 
 ## Things to try
 

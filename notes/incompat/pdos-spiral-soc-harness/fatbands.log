@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+shape (2, 3, 2, 8) axis local
+axes path - axes pdos 1.1102230246251565e-16 [[0.994935248514147, -0.10051791514000002, -4.3342043381682475e-09], [0.5513736258342372, -0.8342584280271951, -5.27424854419911e-09]]
+band totals: max 0.9987527677726833 min 3.7388501623151845e-05
+z against local, summed over spin 2.220446049250313e-16 per spin 0.34564814860162174

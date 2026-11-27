@@ -3604,22 +3604,7 @@ class Calculation:
             return
 
         setup = self.hubbard
-        if self.spiral and self.qq_so is not None:
-            # An augmented spiral's ``wfcU`` is spliced from two rows of the
-            # doubled list (:meth:`_build_hubbard_projectors`), and the splice
-            # is exact only while ``S`` is diagonal in the spinor index: then
-            # the up half of row ``ik`` has been orthogonalised with ``S`` at
-            # ``k + q/2`` alone and the down half of row ``nk + ik`` with ``S``
-            # at ``k - q/2`` alone. A spin off-diagonal ``qq_so`` would pair the
-            # two halves through one sphere, which no spiral state does.
-            qq = np.asarray(self.qq_so)
-            if np.abs(qq[0, 1]).max(initial=0.0) or np.abs(qq[1, 0]).max(initial=0.0):
-                raise NotImplementedError(
-                    "DFT+U on an ultrasoft or PAW spin spiral needs an overlap "
-                    "S diagonal in spin (no spin-orbit coupling in qq_so): the "
-                    "Hubbard projector of each spinor component is built with S "
-                    "on its own sphere"
-                )
+        self.require_spin_diagonal_overlap("DFT+U")
         if (
             not self.noncolin
             and use_symmetry
@@ -3689,6 +3674,37 @@ class Calculation:
             ) if use_symmetry or kramers else None
         )
         self.wfcU = self._build_hubbard_projectors()
+
+    def require_spin_diagonal_overlap(self, what: str) -> None:
+        """Refuse ``what`` on an augmented spiral whose ``S`` couples the two spins.
+
+        An augmented spiral's atomic orbitals (DFT+U's ``wfcU``, the projected
+        density of states) are spliced from two rows of the doubled list
+        (:meth:`_build_hubbard_projectors`,
+        :func:`~defuqumat.projwfc.projections.atomic_orbitals`), and the splice
+        is exact only while ``S`` is diagonal in the spinor index: then the up
+        half of row ``ik`` has been orthogonalised with ``S`` at ``k + q/2``
+        alone and the down half of row ``nk + ik`` with ``S`` at ``k - q/2``
+        alone. A spin off-diagonal ``qq_so`` would pair the two halves through
+        one sphere, which no spiral state does. A fully relativistic ultrasoft
+        spiral at ``soc_scale = 0`` reaches this check and passes it: the spin
+        off-diagonal block of its ``qq_so`` is exactly 0 there
+        (``O.rel-pbe-n-rrkjus_psl``, as P184 found on Co and Ni), so its PDOS
+        runs (P203, V6). The refusal fires on a ``qq_so`` whose spin
+        off-diagonal block is not zero, which the reader does not produce on a
+        spiral today (it refuses the coupling switched on); a test sets one by
+        hand. Silent on every calculation that is not an augmented spiral.
+        """
+        if not self.spiral or self.qq_so is None:
+            return
+        qq = np.asarray(self.qq_so)
+        if np.abs(qq[0, 1]).max(initial=0.0) or np.abs(qq[1, 0]).max(initial=0.0):
+            raise NotImplementedError(
+                f"{what} on an ultrasoft or PAW spin spiral needs an overlap "
+                "S diagonal in spin (no spin-orbit coupling in qq_so): the "
+                "projector of each spinor component is built with S on its "
+                "own sphere"
+            )
 
     def _overlap(self, psi: jnp.ndarray, ik: int) -> jnp.ndarray:
         """``S|psi>`` without a Hamiltonian to hang it on (``s_psi``).

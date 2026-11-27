@@ -1,0 +1,21 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[wedge zigzag] wedge:
+  solved 16 k in 14.6 s, nsym 4, use_symmetry True
+[wedge zigzag] whole grid:
+  solved 36 k in 28.4 s, nsym 4, use_symmetry False
+[wedge zigzag] nk wedge 16 whole 36; operations 4; weights 2.000000000000 2.000000000000
+[wedge zigzag] whole grid sizes |n| 0.9982 |s_x| 0.5650 |s_y| 0.0000 |s_z| 0.0000
+[wedge zigzag] the rule       max|d n| 2.12e-10  |d s_x| 7.50e-11  |d s_y| 4.36e-10  |d s_z| 4.70e-10
+[wedge zigzag] (o) none       max|d n| 2.00e-10  |d s_x| 1.06e-10  |d s_y| 2.05e-10  |d s_z| 1.95e-10
+[wedge zigzag] (i) no-turn    max|d n| 2.12e-10  |d s_x| 8.27e-02  |d s_y| 2.00e-01  |d s_z| 4.70e-10
+[wedge zigzag] (ii) minus     max|d n| 2.12e-10  |d s_x| 2.82e-01  |d s_y| 2.82e-01  |d s_z| 4.70e-10
+[wedge zigzag] (iii) rotate   max|d n| 2.12e-10  |d s_x| 5.65e-01  |d s_y| 5.52e-10  |d s_z| 4.68e-10
+[wedge zigzag] (iv) unit-D    max|d n| 2.12e-10  |d s_x| 7.50e-11  |d s_y| 4.36e-10  |d s_z| 4.70e-10
+[wedge zigzag] PDOS z     gaussian      : max|wedge - whole| 1.50e-09 of 4.229e+00 states/Ry in the window (top -0.5554 Ry); Loewdin charges 3.36e-10
+[wedge zigzag] PDOS z     tetrahedra_opt: max|wedge - whole| 5.71e-02 of 4.478e+00 states/Ry in the window (top -0.5554 Ry); Loewdin charges 3.36e-10
+[wedge zigzag] PDOS local gaussian      : max|wedge - whole| 4.60e-10 of 8.435e+00 states/Ry in the window (top -0.5554 Ry); Loewdin charges 1.39e-10
+[wedge zigzag] local axes wedge [[1.0, -0.0, 0.0], [0.707107, -0.707107, 0.0]] whole [[1.0, 0.0, -0.0], [0.707107, -0.707107, 0.0]] kept_z ()
+[wedge zigzag] PDOS local tetrahedra_opt: max|wedge - whole| 1.18e-01 of 8.952e+00 states/Ry in the window (top -0.5554 Ry); Loewdin charges 1.39e-10
+[wedge zigzag] <S> wedge - whole 2.35e-10 of 2.825e-01; <L> 0.00e+00 of 0.000e+00
+[wedge zigzag] <S> arms: unsymmetrised wedge 9.75e-11, axial det(S) S 2.82e-01; rule 2.35e-10
+[wedge zigzag] done t=62s

@@ -251,32 +251,31 @@ def test_a_k_set_that_is_already_the_wedge_is_accepted():
     assert Calculation(same, pseudos).use_symmetry
 
 
-def test_the_consumers_master_lifted_refuse_a_symmetrised_spiral():
-    """What the merge with I1 to I48 made reachable, and the wedge was not written for.
+def test_the_consumers_of_a_symmetrised_spiral_and_the_lspinorb_refusal():
+    """The projections and the site angular momenta take the wedge since P203.
 
-    Site angular momenta of a norm-conserving spiral run since I1 to I48,
-    written against a ``nosym`` spiral on the whole grid (the atomic
-    projections do not, at any symmetry: audit 2026-11-15);
-    their wedge completion turns the site spin and the spinor column with the
-    spatial rotation, which an operation of the spin space group does not. A
-    ``System`` built with ``lspinorb`` without the reader is refused in the
-    driver as the reader refuses it. Each fires with ``use_symmetry`` on.
+    Both were refused on a symmetrised spiral, and the projections under
+    ``nosym`` too, until P203 wrote the splice of the two spheres and the
+    completion of the wedge of the spin space group (``spin_rule = "scalar"``,
+    and ``<S>`` permuted in the frame turned by ``q . tau``). The numbers are
+    ``tests/unit/test_spiral_projections.py`` and the slow
+    ``tests/regression/test_spiral_pdos.py``; here the guards are silent and the
+    projection's table is the scalar one. A ``System`` built with ``lspinorb``
+    without the reader is still refused in the driver as the reader refuses it.
     """
-    from defuqumat.projwfc.angular_momentum import angular_momenta
-    from defuqumat.projwfc.projections import atomic_projections
+    from defuqumat.projwfc.angular_momentum import _refuse_what_is_not_written
+    from defuqumat.projwfc.projections import (
+        build_projection_symmetry, calculation_channels,
+    )
 
     _, calculation = _calculation(ZIGZAG)
     assert calculation.use_symmetry and calculation.symmetries.nsym > 1
-    with pytest.raises(NotImplementedError, match="angular momenta of a spin spiral need nosym"):
-        angular_momenta(calculation, None)
-    with pytest.raises(NotImplementedError, match="atomic projections of a spin spiral"):
-        atomic_projections(calculation, None)
-    # and under nosym, where the orbitals have 2 nk rows against nk rows of
-    # states (audit 2026-11-15, ``hubbard-projwfc`` F2)
-    _, whole = _calculation(_nosym(ZIGZAG))
-    assert not whole.use_symmetry
-    with pytest.raises(NotImplementedError, match="atomic projections of a spin spiral"):
-        atomic_projections(whole, None)
+    _refuse_what_is_not_written(calculation)
+    channels = calculation_channels(calculation)
+    table = build_projection_symmetry(
+        channels, calculation.system.cell, calculation.system.structure,
+        calculation.symmetries, spin_rule="scalar")
+    assert table.nsym == calculation.symmetries.nsym
 
     # P123's NiI chain, read with nosym (the reader refuses it otherwise) and
     # the switch turned off afterwards: its one mirror fixes q along the chain.

@@ -1,0 +1,21 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[wedge zigzag60] wedge:
+  solved 16 k in 17.2 s, nsym 4, use_symmetry True
+[wedge zigzag60] whole grid:
+  solved 36 k in 33.6 s, nsym 4, use_symmetry False
+[wedge zigzag60] nk wedge 16 whole 36; operations 4; weights 2.000000000000 2.000000000000
+[wedge zigzag60] whole grid sizes |n| 0.9981 |s_x| 0.4896 |s_y| 0.0000 |s_z| 0.2791
+[wedge zigzag60] the rule       max|d n| 1.73e-10  |d s_x| 2.01e-11  |d s_y| 3.09e-11  |d s_z| 2.01e-10
+[wedge zigzag60] (o) none       max|d n| 1.34e-10  |d s_x| 1.28e-11  |d s_y| 5.28e-06  |d s_z| 4.29e-11
+[wedge zigzag60] (i) no-turn    max|d n| 1.73e-10  |d s_x| 7.17e-02  |d s_y| 1.73e-01  |d s_z| 2.01e-10
+[wedge zigzag60] (ii) minus     max|d n| 1.73e-10  |d s_x| 2.45e-01  |d s_y| 2.45e-01  |d s_z| 2.01e-10
+[wedge zigzag60] (iii) rotate   max|d n| 1.73e-10  |d s_x| 4.90e-01  |d s_y| 5.28e-06  |d s_z| 2.79e-01
+[wedge zigzag60] (iv) unit-D    max|d n| 1.73e-10  |d s_x| 2.01e-11  |d s_y| 3.09e-11  |d s_z| 2.01e-10
+[wedge zigzag60] PDOS z     gaussian      : max|wedge - whole| 1.84e-09 of 8.390e+00 states/Ry in the window (top -0.5552 Ry); Loewdin charges 1.79e-10
+[wedge zigzag60] PDOS z     tetrahedra_opt: max|wedge - whole| 3.31e-09 of 1.528e+01 states/Ry in the window (top -0.5552 Ry); Loewdin charges 1.79e-10
+[wedge zigzag60] PDOS local gaussian      : max|wedge - whole| 1.74e-09 of 1.076e+01 states/Ry in the window (top -0.5552 Ry); Loewdin charges 1.24e-10
+[wedge zigzag60] local axes wedge [[0.868736, -0.0, 0.495275], [0.614289, -0.614289, 0.495275]] whole [[0.868736, -0.0, 0.495275], [0.614289, -0.614289, 0.495275]] kept_z ()
+[wedge zigzag60] PDOS local tetrahedra_opt: max|wedge - whole| 2.17e-09 of 1.989e+01 states/Ry in the window (top -0.5552 Ry); Loewdin charges 1.24e-10
+[wedge zigzag60] <S> wedge - whole 1.00e-10 of 2.448e-01; <L> 0.00e+00 of 0.000e+00
+[wedge zigzag60] <S> arms: unsymmetrised wedge 2.64e-06, axial det(S) S 2.45e-01; rule 1.00e-10
+[wedge zigzag60] done t=64s

@@ -1,6 +1,6 @@
 # The PDOS of a spin spiral and of a spin-orbit run: inventory and plan (2026-11-27, branch `worktree-agent-affdfc5f69980062b` from `b33b91b1`)
 
-**Status: inventory and plan only. Nothing in `defuqumat/` or `tests/` is changed.** The
+**Status: executed in P203 on 2026-11-27, see the fix log, section 13. (Written as the inventory and plan only.)** The
 user's request is "make pdos fully compatible with spirals and soc". The scope of this
 branch was cut to the inventory and the plan (the coordinator's message of 2026-11-27:
 "execution of the plan can be done by opus"). An agent that has only this file can carry
@@ -927,3 +927,80 @@ user answers.
      diagonalisation".
    - Schedule the spinor overlap `S^{-1/2}` only.
    - Schedule both as the next phases.
+
+---
+
+## 13. Fix log: the execution, 2026-11-27 (`PLAN.md` P203)
+
+Executed on branch `worktree-agent-a88d8f4e31392a5fd` from master `b8f15400` (with `ff9956c1`
+an ancestor). The numbers below replace every "expected" of sections 5 to 7; the full table is
+`PLAN.md` P203, and every log is in `pdos-spiral-soc-harness/` (`identities.py`, `tetrahedra.py`,
+`fatbands.py`, `mutate.py`, `runall.sh`, `runmore.sh`, and their `.log` files; the NiI run was on
+D22, its log copied as `relativistic-nii.log`).
+
+**The user's answers to section 12** (2026-11-27), which override the defaults of sections 4 and 9:
+`spin_axis = 'local'` is the default of a spiral (D3 and D8 now read: `'local'` on a spiral, `'z'`
+on every other noncollinear run without spin-orbit coupling, so no validated default moved);
+`ProjectedDOS.spin_axes` is in the laboratory frame of the home cell (the reduction stays in the
+turned frame, only the reported axes turn, by `-2 pi q . tau`); the fat bands are in P203
+(`get_band_projections`, D11 reversed); the two KPM items are scheduled (`OPEN.md` Part XXXVI).
+
+**What landed, stage by stage.** Stages 1 to 5 as written, with three changes. (a) The
+symmetrised components of a non-spiral noncollinear run (stage 3b with symmetry) are refused and
+not measured: V8 was not run, so `spin_axis != 'z'` needs `nosym` (and a k-set not halved by time
+reversal) on such a run. (b) `|l j m_j>` columns on a spiral have no input that asks for them (the
+spiral is always projected on the averaged set), so the refusal of D6 is "not offered", with the
+measured spread in the docstring and the guide. (c) The fully relativistic ultrasoft spiral: its
+`qq_so` spin off-diagonal block is exactly 0 at `soc_scale = 0` (`O.rel-pbe-n-rrkjus_psl`, as
+P184 found on Co and Ni), so its PDOS runs (V6 on the oxygen chain, 2.1e-10); its site angular
+momenta stay refused, since they would be built on `|l j m_j>`.
+
+**Corrections to this plan's forecasts.**
+- V5p, "up equal to down along `z` on a planar spiral, about 1e-8": measured 1.3e-2 of 12
+  states/Ry (US) and 2.8e-3 (PAW). The converged oxygen spiral has a small `m_z` (7.1e-5 against
+  `m_perp` 0.24), so the condition of section 2.2 (`m_z = 0` everywhere) does not hold for the SCF
+  state, and the local axes have a `z` part of 2e-4 to 3e-4.
+- The tetrahedra of stage 2's acceptance: not an identity per orbital on a wedge, for any run.
+  Rule D4 on the planar zigzag chain (multiplets averaged: 1.4 to 1.6e-8) and the mesh on the
+  helix (no degeneracy; the whole grid with the group average at every point gives the wedge to
+  2.0e-9). The same miss on a nonmagnetic collinear chain (1.08 of 46). Totals and orbital sums
+  agree (4e-10, 1.4e-8).
+- `h2-chain-spiral.in` is nonmagnetic at its SCF without U (`|m_perp|` 4e-7), so V5 and V7 at
+  SCF level rest on the oxygen chains; the hydrogen chain stays the cheap cell for the identities
+  on random states.
+- Cell (d) proves something: no completion misses by 0.108 in `n` there, `D^l = 1` by 0.144,
+  and the rule holds to 2.2e-10. Its group is the identity and the two screws.
+- V6: both spreads above the floor. Per `m_j` column 2.06 of 27.9 states/Ry, per `j` shell
+  1.5e-3 (NiI); the shell spread is 1400 times smaller and not zero, which the small `m_z` of
+  the SCF state allows.
+- The iodine of NiI: `|M_a|` 1.48e-2 electrons, a decade above the floor.
+
+**What is not done**: the Elk timing of section 6; V8; a fat-band notebook. The KPM items are
+scheduled.
+
+**Review fixes, 2026-11-27.** A second-model review found no physics defect; its eight findings
+were refusals, test bounds and text, fixed on this branch with the numbers in `PLAN.md` P203's
+paragraph of the same name. In short: the path of a symmetrised spiral (`get_bands`,
+`get_band_projections`, both refused before) is solved under `nosym`
+(`nscf.spiral_path_calculation`), equal to the `nosym` input along `z` to 0.0 and along `local`
+to 5.6e-11 (axes 5.2e-10), refused by name where `nosym` moves the FFT box (zigzag at 15 Ry,
+(30, 30, 30) against (30, 30, 25)), and acting only where the spin space group is in use; the slow wedge test's window is now the harness's (six
+times the system's `degauss`), where the helix reads 4.08e-9 and 4.40e-9 against 1.37e-8 and
+1.92e-8 in the old window; the fast fat-band tests compare every band with the projections of
+the route's own states, and kill the mutants "up and down exchanged" and "axis replaced by
+`z`"; V6 on the relativistic ultrasoft O2 chain is a slow test; the refusal of section 13 (a)
+is narrowed to a group average or a reduced k-set, so a fixed axis on the band path of a
+symmetric non-spiral magnet runs, and V8 stays refused; `write_pdos` names a non-`z` axis in its
+header and no longer raises on the total file of a noncollinear run without spin-orbit coupling
+(`partialdos_nc`'s `dos pdosup pdosdw`); `project_states('z', axes)` with axes off `+z` is
+refused. New slow tests, not run: `test_spiral_pdos.py::test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid_s`,
+`test_spiral_supercell.py::test_the_relativistic_spiral_pdos_is_the_supercell_s`.
+
+**Review fixes, second round, 2026-11-27.** A Fable read of the first round found the narrowed
+guard's hole: a wedge given as an explicit list of equal weights (the zigzag magnet with the
+group `{E, T m_y}`, 4 of 8 points) is not seen by `is_reduced`, and a PDOS along `y` on it was
+wrong by 9.8e-4 in `s_y` per orbital. `project_states` now refuses a non-`z` axis on a non-spiral
+run with symmetry unless the k-set is known whole. Also: a `calculation = 'bands'` input of a
+symmetric spiral now takes the route of section 13's review fixes; the box refusal without a
+calculation names the dense box only; `read_pdos_file` reads a header with an axis note. Numbers
+in `PLAN.md` P203.

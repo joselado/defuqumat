@@ -1,0 +1,21 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd/defuqumat/__init__.py
+[wedge fcc-si] wedge:
+  solved 20 k in 2.8 s, nsym 6, use_symmetry True
+[wedge fcc-si] whole grid:
+  solved 64 k in 4.2 s, nsym 6, use_symmetry False
+[wedge fcc-si] nk wedge 20 whole 64; operations 6; weights 4.000000000000 4.000000000000
+[wedge fcc-si] whole grid sizes |n| 1.2038 |s_x| 0.2786 |s_y| 0.0000 |s_z| 0.1649
+[wedge fcc-si] the rule       max|d n| 1.52e-11  |d s_x| 1.24e-11  |d s_y| 1.37e-11  |d s_z| 1.58e-11
+[wedge fcc-si] (o) none       max|d n| 2.95e-01  |d s_x| 5.21e-02  |d s_y| 8.12e-11  |d s_z| 2.89e-02
+[wedge fcc-si] (i) no-turn    max|d n| 1.52e-11  |d s_x| 1.24e-11  |d s_y| 1.37e-11  |d s_z| 1.58e-11
+[wedge fcc-si] (ii) minus     max|d n| 1.52e-11  |d s_x| 1.24e-11  |d s_y| 1.37e-11  |d s_z| 1.58e-11
+[wedge fcc-si] (iii) rotate   max|d n| 1.52e-11  |d s_x| 2.79e-01  |d s_y| 1.54e-02  |d s_z| 1.65e-01
+[wedge fcc-si] (iv) unit-D    max|d n| 2.95e-01  |d s_x| 5.21e-02  |d s_y| 8.12e-11  |d s_z| 2.89e-02
+[wedge fcc-si] PDOS z     gaussian      : max|wedge - whole| 1.47e-09 of 3.359e+00 states/Ry in the window (top 1.9312 Ry); Loewdin charges 3.02e-11
+[wedge fcc-si] PDOS z     tetrahedra_opt: max|wedge - whole| 7.05e-03 of 1.327e+00 states/Ry in the window (top 1.9312 Ry); Loewdin charges 3.02e-11
+[wedge fcc-si] PDOS local gaussian      : max|wedge - whole| 2.58e-09 of 4.368e+00 states/Ry in the window (top 1.9312 Ry); Loewdin charges 1.65e-11
+[wedge fcc-si] local axes wedge [[0.845125, 0.0, 0.534569]] whole [[0.845125, 0.0, 0.534569]] kept_z ()
+[wedge fcc-si] PDOS local tetrahedra_opt: max|wedge - whole| 8.41e-03 of 1.668e+00 states/Ry in the window (top 1.9312 Ry); Loewdin charges 1.65e-11
+[wedge fcc-si] <S> wedge - whole 1.23e-11 of 3.403e-01; <L> 1.36e-11 of 1.358e-11
+[wedge fcc-si] <S> arms: unsymmetrised wedge 1.23e-11, axial det(S) S 3.40e-01; rule 1.23e-11
+[wedge fcc-si] done t=38s

@@ -50,7 +50,7 @@ print("hydrogen chain at q = %s:   E = %.9f Ry,   |m| = %.4f mu_B"
          np.linalg.norm(scf.magnetization_vector)))
 ```
 
-    hydrogen chain at q = (0.0, 0.0, 0.25):   E = -0.954746110 Ry,   |m| = 0.5397 mu_B
+    hydrogen chain at q = (0.0, 0.0, 0.25):   E = -0.954746109 Ry,   |m| = 0.5397 mu_B
 
 
 One atom per cell, a chain along $z$, and a quarter-turn spiral. In the *rotated* frame this
@@ -95,6 +95,55 @@ Heisenberg model has nothing to describe on that stretch, which is why the fit d
 $|m|^2$ rather than assuming a fixed spin length, and why the two-shell residual is 2% rather
 than nothing.
 
+## Which states carry the moment: the projected density of states
+
+Which states make the moment of the spiral? We project each state on the $1s$ orbital of
+the atom, each spinor component on the orbital of its own sphere, $\mathbf k + \mathbf q/2$
+or $\mathbf k - \mathbf q/2$. Along the rotation axis $z$ the up and the down curves of a flat
+spiral are the same, because the moment has no $z$ part, so they say nothing about the
+exchange splitting. Along the moment of the atom, which is the default for a spiral, the
+majority and the minority curves split. A spin-polarized STM tip whose magnetization
+follows the local moment sees this second picture.
+
+
+
+```python
+from defuqumat.units import RY_TO_EV
+
+local = chain.get_pdos(scheme="gaussian", degauss=0.02)          # spin_axis="local"
+along_z = chain.get_pdos(scheme="gaussian", degauss=0.02, spin_axis="z")
+print("axis of the atom, laboratory frame:", np.round(local.spin_axes[0], 4))
+print("1s charge, majority and minority along the moment: %.4f  %.4f"
+      % tuple(local.charges.charges_by_spin[:, 0, 0]))
+print("1s charge, up and down along z:                    %.4f  %.4f"
+      % tuple(along_z.charges.charges_by_spin[:, 0, 0]))
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.2), sharey=True)
+for ax, pdos, names in ((axes[0], along_z, ("up along z", "down along z")),
+                        (axes[1], local, ("majority", "minority"))):
+    energies = (pdos.energies - pdos.fermi_energy) * RY_TO_EV
+    for spin, (name, style) in enumerate(zip(names, ("-", "--"))):
+        ax.plot(energies, pdos.pdos_by_spin[spin, 0] / RY_TO_EV, style, label=name)
+    ax.axvline(0.0, color="0.6", lw=0.8, ls=":")
+    ax.set_xlim(-12, 6)
+    ax.set_xlabel("E - E$_F$ (eV)")
+    ax.legend()
+axes[0].set_ylabel("H 1s PDOS (states/eV)")
+plt.tight_layout()
+
+```
+
+    axis of the atom, laboratory frame: [ 1. -0.  0.]
+    1s charge, majority and minority along the moment: 0.7857  0.2122
+    1s charge, up and down along z:                    0.4989  0.4989
+
+
+
+    
+![png](12_spin_spirals_files/12_spin_spirals_6_1.png)
+    
+
+
 ## The same curve, from its own slope
 
 $E(\mathbf q)$ can also be had without evaluating $E$ anywhere. The slope $dE/d\mathbf q$ is
@@ -128,17 +177,17 @@ print("of %d steps, the number going downhill:  from E %d,  from dE/dq %d"
        q      E(q) [mRy]    from dE/dq [mRy]
       0.00        0.000             0.000
       0.05        0.008            -0.011
-      0.10        0.032            -0.044
-      0.15       -0.042            -0.144
-      0.20       -0.280            -0.382
-      0.25       -0.704            -0.775
-      0.30       -1.196            -1.281
-      0.35       -1.733            -1.815
-      0.40       -2.225            -2.280
-      0.45       -2.598            -2.595
-      0.50       -2.738            -2.707
+      0.10        0.032            -0.042
+      0.15       -0.042            -0.139
+      0.20       -0.280            -0.377
+      0.25       -0.704            -0.770
+      0.30       -1.196            -1.276
+      0.35       -1.733            -1.810
+      0.40       -2.225            -2.275
+      0.45       -2.598            -2.590
+      0.50       -2.738            -2.702
     
-    largest difference between the two routes   0.102 mRy
+    largest difference between the two routes   0.097 mRy
     of 10 steps, the number going downhill:  from E 8,  from dE/dq 10
 
 
@@ -182,7 +231,7 @@ print("largest residual of the two-shell fit   %.3f meV   (%.1f%% of the curve)"
          100 * residual / max(abs(scan.energies - scan.energies[0]))))
 ```
 
-    J1 = -112.195 meV  (nearest)      J2 = +28.973 meV  (next-nearest)
+    J1 = -116.114 meV  (nearest)      J2 = +29.986 meV  (next-nearest)
     largest residual of the two-shell fit   0.814 meV   (2.2% of the curve)
 
 
@@ -223,10 +272,14 @@ for name in ("kubler", "grad_m"):
     functional   converged   iterations   accuracy [Ry]   E [Ry]
 
 
-    kubler       True               119         7.6e-12   -74.2824789
+    /l/ladovj1/w-p203/defuqumat/calculator.py:957: RuntimeWarning: the SCF stopped without converging: 150 iterations reached accuracy = 1.127e-10 Ry against conv_thr = 1.000e-11. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+      self._scf = run_scf(self.system, self.pseudos,
 
 
-    grad_m       True                15         1.5e-13   -74.2833326
+    kubler       False              150         1.1e-10   -74.2824789
+
+
+    grad_m       True                13         2.2e-13   -74.2833326
 
 
 The rotation onto $|\mathbf m|$ takes over a hundred iterations to reach $10^{-11}$ Ry, and the

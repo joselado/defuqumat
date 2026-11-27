@@ -24,7 +24,8 @@ from defuqumat.system.kpoints import KPoints
 from defuqumat.units import RY_TO_EV
 from defuqumat.system.kpoints import for_spin as kpoints_for_spin
 from defuqumat.workflows.nscf import (
-    fixed_density_bands, fixed_density_ethr, kset_blocks, threaded_calculation,
+    fixed_density_bands, fixed_density_ethr, kset_blocks, spiral_path_calculation,
+    threaded_calculation,
 )
 
 __all__ = ["BandStructure", "run_bands"]
@@ -317,8 +318,13 @@ def run_bands(
             nspin=nspin,
             ethr=fixed_density_ethr(conv_thr, calculation.nelec),
         )
-    calculation, system, kpoints, k_batch = threaded_calculation(
-        calculation, system, kpoints, k_batch)
+    path = spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch,
+                                   density)
+    if path is not None:
+        calculation, system, kpoints, k_batch = path, path.system, None, path.k_batch
+    else:
+        calculation, system, kpoints, k_batch = threaded_calculation(
+            calculation, system, kpoints, k_batch)
     calculation, system, eigenvalues = fixed_density_bands(
         system, pseudos, density, kpoints, nbnd, conv_thr, k_batch, ns, tau,
         becsum, field, field_scale, calculation=calculation,

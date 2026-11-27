@@ -33,6 +33,7 @@ from defuqumat.system.structure import Structure
 __all__ = [
     "AtomicChannel",
     "projection_channels",
+    "averaged_spinor_channels",
     "L_LABELS",
     "M_LABELS",
     "channel_table",
@@ -273,4 +274,67 @@ def _spinor_projection_channels(
                         continue
                     emit(wfc=wfc, m=ind, j=j, mj=_compute_mj(j, l, m), **common)
                     ind += 1
+    return tuple(channels)
+
+
+def averaged_spinor_channels(
+    pseudos: tuple[Pseudopotential, ...], structure: Structure
+) -> tuple[AtomicChannel, ...]:
+    """The up/down labels of the ``j``-averaged spinor set, column for column.
+
+    The set is ``atomic_wfc_so_mag``'s, the one DFT+U's ``wfcU`` is built on
+    (:func:`defuqumat.hubbard.projectors._spinor_channels`): on a fully
+    relativistic dataset the two ``j`` radial functions of each shell are
+    averaged with ``(l + 1)/(2l + 1)`` and ``l/(2l + 1)`` and fill pure up and
+    pure down spinors, every ``m`` up then every ``m`` down. A spin spiral is
+    projected on it (P203), since its two spinor components sit on two spheres
+    and a ``|l j m_j>`` column mixes them.
+
+    **The table is read off** ``_spinor_channels`` **itself**, each entry's
+    first start mapped back to its orbital, so there is one walk over the
+    dataset and the labels cannot leave the columns. ``wfc`` counts the
+    averaged shells of the atom from one (1, 2, 3, 4 for the dojo nickel:
+    ``s``, ``p``, ``d``, ``s``), which is the index the same file gets after
+    ``average_pp`` in a run without ``lspinorb``; the shell label follows
+    ``fill_nlmchi``'s per-``l`` counter where the file names none. For a
+    dataset with no ``j`` this is exactly the ``updown`` table of
+    :func:`projection_channels`.
+    """
+    from defuqumat.hubbard.projectors import _spinor_channels
+
+    entries = _spinor_channels(pseudos, structure)
+    # Where each kept orbital starts among the scalar columns, in the order
+    # ``_spinor_channels`` counts them (atom by atom, kept orbitals only),
+    # with its 1-based index in the file.
+    origin = {}
+    start = 0
+    for atom, species in enumerate(structure.types):
+        for number, orbital in enumerate(pseudos[species].orbitals, start=1):
+            if orbital.occupation < 0.0:
+                continue
+            origin[start] = (atom, species, orbital, number)
+            start += 2 * orbital.l + 1
+    channels: list[AtomicChannel] = []
+    shells: dict[int, int] = {}
+    counters: dict[int, list[int]] = {}
+    for width, parts in entries:
+        atom, species, orbital, number = origin[parts[0][0]]
+        l = orbital.l
+        if width != 2 * l + 1:
+            raise AssertionError(f"a shell of width {width} for l = {l}")
+        shells[atom] = shells.get(atom, 0) + 1
+        relativistic = any(getattr(o, "j", None) is not None
+                           for o in pseudos[species].orbitals)
+        label = (orbital.label or "").strip()
+        if not label or label.upper() == "XN":
+            counter = counters.setdefault(atom, [1, 2, 3, 4])
+            label = f"{counter[l]}{L_LABELS[l].upper()}"
+            counter[l] += 1
+        common = dict(atom=atom, species=structure.species[species].name,
+                      wfc=shells[atom] if relativistic else number, l=l,
+                      label=label)
+        for s_z in (0.5, -0.5):
+            for m in range(width):
+                channels.append(AtomicChannel(index=len(channels), m=m,
+                                              s_z=s_z, **common))
     return tuple(channels)

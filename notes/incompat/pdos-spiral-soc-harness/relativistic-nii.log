@@ -1,0 +1,9 @@
+# slot 0 cpu 4 d22-0161 2026-11-27 20:55:35 in /l/ladovj1/w-p203/.: /l/ladovj1/w-p203/notes/incompat/pdos-spiral-soc-harness/identities.py /l/ladovj1/w-p203 nii
+defuqumat from /l/ladovj1/w-p203/defuqumat/__init__.py
+[nii] spiral SCF converged=True iterations=22 t=50s
+[nii] Fermi levels 0.0877436958 0.0877436958; top-band occupations 0.00e+00 0.00e+00 t=212s
+[nii] V6 per orbital, occupation-weighted, supercell - spiral: n 2.29e-10, s_z 1.58e-10, turned cross 3.41e-10, unturned cross 6.13e-01; sizes n 2.000e+00 |cross| 3.066e-01
+[nii] |M_a| turned frame (Ni, I): [0.6919302815248598, 0.014777044362042436]; laboratory [[0.69193, 3e-06, -0.000221], [0.010449, -0.010449, -3.2e-05]]
+[nii] V6 curves along z, per orbital: max|supercell - spiral| 4.59e-08 of 2.793e+01, relative 1.64e-09; window top 0.4634 Ry
+[nii] V6 |l j m_j> PDOS of the supercell, spread over the 4 nickel atoms: per m_j column 2.06e+00, per j shell 1.48e-03, of 2.793e+01 states/Ry t=229s
+# exit 0 after 231 s

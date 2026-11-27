@@ -1,0 +1,10 @@
+splice rows exchanged                    [embedding and h2] killed: 1 failed, 25 deselected in 5.75s
+rotate table for a spiral                [scalar_table] killed: 1 failed, 1 passed, 25 deselected in 6.28s
+turning phase dropped                    [cross_block] killed: 1 failed, 25 deselected in 5.66s
+turning phase with the other sign        [cross_block] killed: 1 failed, 25 deselected in 5.44s
+position folded into the cell            [lattice_vector] killed: 1 failed, 26 deselected in 4.75s
+scalar table couples the spin halves     [collinear_table] killed: 1 failed, 26 deselected in 3.20s
+spiral default along z                   [z_axis] killed: 1 failed, 26 deselected in 5.83s
+spin_axes left in the turned frame       [twice_the_site_spin] killed: 1 failed, 25 deselected in 5.86s
+site spin of a block split at nk         [streamed_store] killed: 1 failed, 26 deselected in 5.44s
+site spin wedge by the axial rule        [turned_frame] killed: 1 failed, 26 deselected in 3.74s
