@@ -370,14 +370,16 @@ run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
     They agree to 1.6e-5 of its value on the nickel-iodine spiral
     `nii-chain-spiral.in` with $U$ = 4 eV, and to 3.8e-5 on the iron pair of
     `fe2-canted-nosoc.in` with $U$ = 4 eV and both moments along (1, 1, 0).
-    The old solver kept only the real part, and there it was 1e4
-    and 3e6 times larger. On the iron pair the Newton solver then finds the
-    state of the mixing loop, with the total energy 5e-10 Ry apart at
-    `conv_thr = 1e-9`. It still gives an error for a noncollinear $U$ with a
-    PAW dataset, with spin-orbit coupling switched on, on an ultrasoft spiral,
-    in a norm-conserving run without a spiral, together with a magnetic field
-    or a constrained moment, with k-point pools, and with `"jvp": "autodiff"`,
-    because we have not checked these cases.
+    The old solver kept only the real part, and there it was 1e4 and 3e6 times
+    larger. On the iron pair the Newton solver then finds the state of the
+    mixing loop, with the total energy 5e-10 Ry apart at `conv_thr = 1e-9`. On
+    the spiral it finds another self-consistent state from the atomic start,
+    7.3 mRy lower, and it stays at the state of the mixing loop when it starts
+    there (see the spin spirals page). It still gives an error for a
+    noncollinear $U$ with a PAW dataset, with spin-orbit coupling switched on,
+    on an ultrasoft spiral, in a norm-conserving run without a spiral, together
+    with a magnetic field or a constrained moment, with k-point pools, and with
+    `"jvp": "autodiff"`, because we have not checked these cases.
 
 The notebooks for this page are
 [02, silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/02_silicon_scf_and_bands.ipynb)

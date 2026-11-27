@@ -261,7 +261,12 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
     The Newton solver, `scf_solver='newton-krylov'`, works on a spiral and finds
     the same state as mixing. It also works on a norm-conserving spiral with a
     Hubbard $U$, because it keeps the real and the imaginary part of the complex
-    occupation matrix, as the mixing loop does. It gives an error for a spiral
+    occupation matrix, as the mixing loop does. A spiral with a $U$ can have more
+    than one self-consistent state, and then the two solvers can find different
+    ones. On `nii-chain-spiral.in` with $U$ = 4 eV, the Newton solver from the
+    atomic start finds a state 7.3 mRy lower than the one of mixing, with a
+    smaller moment. Started from the state of mixing, it stays there to 7e-9 Ry.
+    So if you run both, compare their energies. It gives an error for a spiral
     with a Hubbard $U$ on an ultrasoft or PAW dataset, for a spiral with a
     meta-GGA and for a spiral under a magnetic field or a constrained moment,
     because we have not checked these cases. Its `"jvp": "sternheimer"` Jacobian

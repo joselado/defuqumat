@@ -144,6 +144,23 @@ after the hand-off, which iterates with the loop's own map whatever Newton solve
 measured by the fixed-point identity above (2.5e-4 against 2.5e-8), not by where Newton lands from the
 atomic start. `I72.md` is left as it is; this record is where the correction lives.
 
+**Is the loop's state a root too, or did the loop stop at a dip of its residual?** Its output carries
+2.5e-8, 28 times `conv_thr`, so it was checked twice from the saved state, the reading fixed before the
+runs (both near the loop's energy: two solutions; either drifting to -351.9929: the loop stopped at a
+non-root). (1) The mixing loop continued from it at `conv_thr = 1e-11` (`mixtight-spiral.log`): 22
+iterations to 6.2e-12, E = -351.9855993192 Ry, 3.7e-8 from the saved state, d int abs(m) -5.9e-5. (2) Newton
+from it with no warm-up (`newtonnear-spiral.log`): converged on its own in 2 outer steps (25 evaluations
+of `F`, 11 JVPs, 130 s), `solver.accuracy` 7.4e-11, one loop iteration after the hand-off, E =
+-351.9855993258 Ry, so **6.6e-9 Ry from the loop continued to 1e-11** and 3.0e-8 from the 1e-9 loop;
+`ns_ddot(d ns)` 1.5e-9, max abs(d ns) 4.0e-5, d int abs(m) -5.0e-5 against the saved state. So the cell has
+**two self-consistent solutions** with U = 4 eV: the loop's from the atomic start (E -351.98560 Ry, Ni
+moment 0.903 mu_B) and one 7.3 mRy lower (E -351.99294 Ry, 0.793 mu_B, `ns` apart by 0.20), which Newton
+from the atomic start with six Kerker warm-up steps finds. Newton started at the loop's solution stays
+there, and the loop accepts Newton's in one iteration. Which one the solver finds is a property of the
+start and of the warm-up, as on bcc iron (`_solve_residual_body`'s docstring), and not of the packing.
+The second solution was not converged tighter than 1e-9 (its state was not saved, and its run is the
+959 s one), so only the loop's single-iteration acceptance stands for it being a root.
+
 **Traps, read against the diff.** "A check whose null result cannot be told from a pass": the iron pair
 with its moment along x, as committed, has a real `ns` (no `m_y`, no coupling), so the old packing would
 have passed on it; the moment was turned to (1, 1, 0) and max abs(Im ns) is 0.21 there, and the control
