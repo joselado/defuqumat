@@ -32,10 +32,13 @@ smallest is in the table) and the shear stress is not zero.
 Forces in Ry/bohr, stresses in Ry/bohr^3, maxima over atoms and components. The walk
 equals the single pass to the last two or three digits of double precision on every
 cell, at every chunk size, and through the doors. Peak RSS 1.4 GB (H + U) to 2.4 GB
-(ultrasoft + U) and 3.5 GB (PAW + U) per process. The PAW + U cell went past the 4 GB
-cap of the workstation twice when one process held the compiled passes of all three
-chunk sizes (`paw-pbe+U-ortho-terminated.log`, `-capped.log`: both stop after the second
-size); with `jax.clear_caches()` between sizes it ran.
+(ultrasoft + U) and 3.5 GB (PAW + U) per process. Twice the PAW + U run stopped during
+its third chunk size, with no traceback, and the driver around it got a SIGTERM (exit
+143, `paw-pbe+U-ortho-terminated.log`, `-capped.log`). **That this was the 4 GB cap is
+inferred, not confirmed**: the journal is not readable from this account, but the user
+manager's `DefaultOOMPolicy=stop` means a kernel OOM kill of the child is followed by a
+SIGTERM to the rest of the scope, which is what was seen, and with `jax.clear_caches()`
+between chunk sizes the same run finished at a peak of 3.47 GB.
 
 **The control: a wrong pairing fails by orders of magnitude.** `identity.py <cell>
 <control>` patches `at_rows` one way at a time, the rest of the run unchanged:
@@ -83,8 +86,8 @@ rank prints the worktree's `defuqumat/__init__.py`. The ultrasoft + U cell runs 
 identity between one process and two pools does not depend on the cutoff. **Not run:
 the PAW PBE + U `ortho-atomic` cell under pools**, the Fe2S2 regime, since one process
 of it peaks at 3.5 GB. `spiral-at-rows-harness/triton.sbatch` is prepared for it (one
-job of about 15 to 20 minutes: that cell under pools, its `up-for-down` control under
-pools, and the ultrasoft + U cell at 25/200 Ry), and not submitted.
+job : that cell under pools, its `up-for-down` control under
+pools, and the ultrasoft + U cell at 25/200 Ry; an estimated 12 to 20 minutes), and not submitted.
 
 **What changed.**
 

@@ -269,8 +269,9 @@ the formal charge 3, so the bond of AlAs is far from ionic.
     We checked a spiral against its commensurate supercell, and the supercell
     against `pw.x`. Spin-orbit coupling gives an error. A streamed wavefunction store
     (`wfc_store = 'stream'`) works for a norm-conserving dataset, and k-point pools
-    give an error. For a spin spiral, the force from a streamed store gives an error,
-    because we did not check the walk over k-points with the field on a spiral. Only `occupations = 'fixed'` is accepted, so smearing or
+    give an error. For a spin spiral, the force from a streamed store gives an
+    error, because we did not check the force in chunks of k-points with the field
+    on a spiral. Only `occupations = 'fixed'` is accepted, so smearing or
     `from_input` gives an error, even for an insulator, because a Berry phase
     belongs to a gapped set of bands. With an automatic k-mesh, `pw.x` reads the
     field from `efield_cart` and ignores `efield` and `gdir`. This works when

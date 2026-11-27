@@ -361,18 +361,18 @@ It also depends on the gradient correction of the noncollinear GGA. The default,
 
     The forces and the stress of a spiral also work when the states are kept
     in host memory, which is the default on a GPU in memory mode, and with
-    k-point pools. Then the code walks over the k-points in chunks, and each
-    k-point brings the plane waves and projectors of both of its spheres,
+    k-point pools. Then the code goes through the k-points in chunks, and each
+    k-point uses the plane waves and projectors of both of its spheres,
     $\mathbf k + \mathbf q/2$ and $\mathbf k - \mathbf q/2$. On the chains with
-    two atoms per cell this walk gives the force and the stress of one pass
-    over all k-points to round-off, about $10^{-15}$ Ry/bohr, with
+    two atoms per cell, the force and the stress in chunks are those of one
+    pass over all k-points to round-off, about $10^{-15}$ Ry/bohr, with
     norm-conserving, ultrasoft and PAW datasets and with DFT+U. We also checked
     two k-point pools against one process, on the hydrogen chain and on the
     ultrasoft oxygen chain, both with DFT+U, and they agree to round-off too.
-    With the states on the device, a
+    We did not run a PAW spiral with pools. With the states on the device, a
     spiral still takes one pass over all k-points, as before. A spiral with
     `lelfield` and its states in host memory gives an error for the force. The
-    other quantities that walk over the k-points in chunks, for example the
+    other quantities that go through the k-points in chunks, for example the
     responses, give an error for a spiral at their own entry point.
 
     The first-order spin-orbit energy needs a norm-conserving fully relativistic

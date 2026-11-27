@@ -19,8 +19,28 @@ GROUPS = [
      "tests/unit/test_stream_chunk_views.py"],
     ["tests/unit/test_magnetic_fields.py", "tests/unit/test_response_route.py"],
     ["tests/unit/test_walked_third_order.py", "tests/unit/test_berryfield.py"],
+    # 6, 7, 8: after the advisor's review
+    ["tests/unit/test_row_subset.py"],
+    ["tests/regression/test_berryfield.py", "tests/regression/test_streamed_response.py",
+     "tests/regression/test_streamed_strain.py"],
+    # imports the slow file and runs nothing
+    ["--collect-only", "tests/regression/test_spiral_walk.py",
+     "tests/unit/test_parallel.py::test_pooled_spiral_forces_and_stress_reproduce_one_process"],
 ]
 groups = GROUPS if len(sys.argv) < 2 else [GROUPS[int(i)] for i in sys.argv[1:]]
+
+if "8" in sys.argv[1:]:
+    # The scripts the slow pooled test and pools.py hand to child processes are
+    # strings, which collection does not compile; compile them here.
+    sys.path.insert(0, str(HERE.parents[2]))
+    from tests.unit.test_parallel import SPIRAL_FORCE_SCRIPT
+
+    compile(SPIRAL_FORCE_SCRIPT, "SPIRAL_FORCE_SCRIPT", "exec")
+    sys.path.insert(0, str(HERE))
+    from pools import SCRIPT
+
+    compile(SCRIPT, "pools.SCRIPT", "exec")
+    print("the child scripts compile", flush=True)
 
 with open(HERE / "fast-tests.log", "a") as log:
     for files in groups:

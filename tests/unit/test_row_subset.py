@@ -196,15 +196,24 @@ def test_only_the_force_and_stress_walk_a_spiral():
 #: The doors of the consumers of ``at_rows`` and ``row_leaves`` other than the
 #: force and the stress, each with its own refusal of a spiral, which held
 #: before ``at_rows`` refused it too and must still hold now that it does not.
+#: Each is matched on its own phrase, so an earlier refusal that merely lists
+#: spirals among others does not pass for it.
 _SPIRAL_DOORS = {
-    "real-time": ("defuqumat.realtime.propagate", "require_a_realtime_regime", {}),
+    "real-time": ("defuqumat.realtime.propagate", "require_a_realtime_regime", {},
+                  "real-time propagation of a spin spiral"),
     "Sternheimer": ("defuqumat.response.sternheimer", "require_a_sternheimer_regime",
-                    {"metals": True, "noncollinear": True}),
-    "conductivity": ("defuqumat.response.conductivity", "require_a_conductivity_regime", {}),
-    "quantum metric": ("defuqumat.response.geometry", "_require_a_regime", {}),
-    "velocity sums": ("defuqumat.response.photocurrent", "require_a_velocity_sum_regime", {}),
-    "chi_0": ("defuqumat.tddft.chi0", "require_a_sum_over_states_regime", {}),
-    "transverse chi_0": ("defuqumat.tddft.spinchi0", "require_a_transverse_regime", {}),
+                    {"metals": True, "noncollinear": True},
+                    "Sternheimer response of a spin spiral"),
+    "conductivity": ("defuqumat.response.conductivity", "require_a_conductivity_regime",
+                     {}, "optical conductivity of a spin spiral"),
+    "quantum metric": ("defuqumat.response.geometry", "_require_a_regime", {},
+                       "quantum metric of a spin spiral"),
+    "velocity sums": ("defuqumat.response.photocurrent", "require_a_velocity_sum_regime",
+                      {}, "shift current of a spin spiral"),
+    "chi_0": ("defuqumat.tddft.chi0", "require_a_sum_over_states_regime", {},
+              "chi_0 on a spin spiral"),
+    "transverse chi_0": ("defuqumat.tddft.spinchi0", "require_a_transverse_regime", {},
+                         "transverse spin susceptibility on a spin spiral"),
 }
 
 
@@ -212,10 +221,10 @@ _SPIRAL_DOORS = {
 def test_every_other_consumer_of_a_row_subset_refuses_a_spiral_at_its_door(door):
     import importlib
 
-    module, name, options = _SPIRAL_DOORS[door]
+    module, name, options, phrase = _SPIRAL_DOORS[door]
     guard = getattr(importlib.import_module(module), name)
     spiral = _spiral("tests/data/qe/h2-chain-spiral.in")
-    with pytest.raises(NotImplementedError, match="spiral"):
+    with pytest.raises(NotImplementedError, match=phrase):
         guard(spiral, **options)
 
 

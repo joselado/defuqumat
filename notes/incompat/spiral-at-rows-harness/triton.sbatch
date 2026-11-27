@@ -4,7 +4,8 @@
 # cutoff of P193 (25/200 Ry). One process of it peaked at 3.5 GB on the
 # workstation, so two pools do not fit its 4 GB cap; the ultrasoft + U cell ran
 # there at 20/120 Ry (us+U-small-pools.log). One job, three runs in sequence
-# (about 15 to 20 minutes in all), each by pools.py: one process (single pass),
+# (an estimate of 12 to 20 minutes in all, from the local timings below; it may
+# finish under the 15-minute floor), each by pools.py: one process (single pass),
 # then two pools (walk) on localhost, DEFUQUMAT_THREADS=2 each.
 #   paw-pbe+U-ortho              the identity
 #   paw-pbe+U-ortho up-for-down  the control: the pools' at_rows takes the up rows for both components
@@ -40,5 +41,6 @@ echo "=== node ==="; hostname; date
 git -C "$REPO" rev-parse HEAD
 cd "$REPO" || exit 1
 "$PY" -u "$H/runall.py" pools:paw-pbe+U-ortho pools:paw-pbe+U-ortho:up-for-down pools:us+U
+status=$?
 cp "$H"/*-pools.log "$WORK/out/"
-echo "exit $?"; date
+echo "exit $status"; date
