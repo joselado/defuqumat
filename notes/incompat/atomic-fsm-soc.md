@@ -3,7 +3,8 @@
 Branch `nc/atomic-fsm-soc` from master `e016e739`. Every number on this workstation (Core
 Ultra 5 225U), one python at a time under the 4 GB wrapper of the 2026-11-26 session, harness
 `notes/incompat/atomic-fsm-soc-harness/harness.py`, logs in that session's scratchpad
-(`afsm/*.log`), one sample each. The method is I111's (`notes/incompat/I111.md`), applied per
+(`afsm/*.log`; their RESULT lines and every 50th iteration are committed as
+`notes/incompat/atomic-fsm-soc-harness/results-2026-11-27.log`), one sample each. The method is I111's (`notes/incompat/I111.md`), applied per
 atom.
 
 ## The cell
@@ -51,7 +52,8 @@ the cubic cell.
   mu_B. So the coupling changes each field by `|B_soc - B_soc0|` = **1.71e-5** and **1.74e-5 Ry**.
 - **The control that reads differently because of the coupling** (`hold0`): the `soc_scale = 0`
   fields held fixed under the coupling, from the SOC leg: first `dr2` **4.1e-9**, 39 times the
-  whole field's 1.06e-10, angles 6.2e-4 and 6.5e-4 degrees off. So a controller that missed the
+  whole field's 1.06e-10 (and 7 times the `soc_scale = 0` identity's 6.0e-10 below), angles 6.2e-4
+  and 6.5e-4 degrees off. So a controller that missed the
   coupling's 1.7e-5 Ry per atom would fail the identity.
 - **The part normal to the plane is a null here**: dropping it (`holdplane`, 2.8e-8 and 5.7e-8
   Ry) gives first `dr2` 1.0630e-10 against 1.0631e-10, so on this cell the coupling's share is in
