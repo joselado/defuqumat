@@ -1,0 +1,4 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+soc [12.0, 96.0] nbnd 30 startingwfc atomic+random: E = -259.1702537661 Ry, 18 it, accuracy 2.88e-15, converged True, 33 s, peak 1.99 GB
+soc [12.0, 96.0] nbnd 30 startingwfc atomic: E = -259.1702537661 Ry, 21 it, accuracy 1.69e-15, converged True, 28 s, peak 2.50 GB

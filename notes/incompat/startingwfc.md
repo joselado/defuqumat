@@ -81,6 +81,13 @@ prints, in both functionals, and its default reaches the same low state. So the 
 property of the atomic span on this cell and not of this code's Davidson, and the cure is the
 one `pw.x` itself applies. Each run took 14 s.
 
+**The spinor arm goes through the factor too.** The `soc` arm of the harness (the
+fully-relativistic dataset, `noncolin`, `lspinorb`, default `nbnd = 30` under 36 spin-angle
+functions, so the factor applies) at 12/96 Ry, `conv_thr = 1e-14` (`startingwfc/lock-soc-12.log`):
+-259.1702537661 Ry from both starts, 18 iterations under `'atomic+random'` and 21 under
+`'atomic'`, which is the record's value at `nbnd` 30 and 40 alike. This arm never locked, and the
+point is that a spinor first SCF runs through the factor and lands on the same state.
+
 **When the low state is reached.** `startingwfc/lock-scalar-12-verbose-1e-6.log` is the PBE pair
 at `conv_thr = 1e-6` with the iterations printed. The two runs part from the first iteration
 (-172.96 against -172.16 Ry, both at `ethr = 1e-2`), swing through -300 to -254 Ry in both for
@@ -95,12 +102,13 @@ since the run is far from self-consistent until iteration 10 in both arms.
 -259.5216576744 Ry (15 iterations), `'atomic'` -259.3299054269 Ry (10 iterations), **192 mRy
 above**, and `nbnd = 22` (a top-up, so no factor) gives -259.5216576507 Ry from both starts, to
 every digit, which is both the control that the default found the ground state and a check that
-the top-up path is untouched. It was the one try at a cheaper lock cell: the default arm took 19 s
-in a fresh process against 15 s on the 4x4x1 mesh, because the first SCF in a process is
-dominated by setup, so the lock test is slow either way
-(`tests/unit/test_startingwfc.py::test_bismuthene_reaches_its_ground_state_by_default`, written
-on the 4x4x1 cell of the record and not run as a test; its two numbers are the ones measured
-above by `lock.py`).
+the top-up path is untouched. It was the one try at a cheaper lock cell, and it is not cheap
+enough for the gate: as a test (`test_the_bismuthene_lock_on_a_small_mesh`, the default arm with
+no `startingwfc` at all, the `'atomic'` arm, the default held to the `nbnd = 22` control to 1e-6
+and the gap held above 0.1 Ry) it passed in **18.3 s** with a warm compilation cache
+(`--durations`), so it is marked slow with the 4x4x1 test of the record
+(`test_bismuthene_reaches_its_ground_state_by_default`, not run as a test; its two numbers are
+the ones measured above by `lock.py`).
 
 ## What the factor costs where nothing locks
 
@@ -143,9 +151,16 @@ rebinding.
   factor applies (checked to differ from `'atomic'` by more than 1e-3): the overlap's singular
   values are 1 to 1e-10 and its diagonal is 1 to 1e-8 in modulus, so the vectors agree and not
   only their span;
-- slow, written and not run as a test: the bismuthene lock, both starts, at the numbers of the
-  table above (each run there took 7 to 15 s, but the pair is above the gate's budget of about
-  10 s with the setup of a fresh cell).
+- three spinor starts go through the factor, each building its atomic set its own way: the
+  doubled scalar orbital of `h-atom-noncolin.in` (`nbnd = 2`), the two spheres of
+  `h-chain-spiral.in` (`nbnd = 2`) and the 12 spin-angle functions of `pt-soc-nosym.in`
+  (`nbnd = 12`); each start has `nbnd` finite vectors and moves by more than 1e-3. An earlier
+  version used `h10-chain-noncolin.in`, 10.1 s alone, and was replaced;
+- slow: the bismuthene lock on the 2x2x1 mesh (passed once here as a test, 18.3 s) and on the
+  4x4x1 cell of the record (written and not run as a test).
+
+The file builds more than three cells, so it drops the compiled code after each test (autouse
+`jax.clear_caches()`).
 
 The fast tests of the files a change of start could move, run under `py1.sh` with
 `-m 'not slow' -rfEs` on this workstation: `test_startingwfc`, `test_calculator`,

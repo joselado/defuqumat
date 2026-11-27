@@ -175,9 +175,9 @@ def test_a_chunked_start_is_the_whole_start_under_the_factor(silicon):
 
 
 @pytest.mark.parametrize("case, nbnd", [
-    # Ten hydrogen atoms, a scalar dataset: each orbital used in both spin
-    # components (``atomic_wfc_nc``), 20 spinors.
-    ("h10-chain-noncolin.in", 10),
+    # A hydrogen atom, a scalar dataset: its orbital used in both spin
+    # components (``atomic_wfc_nc``), 2 spinors.
+    ("h-atom-noncolin.in", 2),
     # A spiral: the up orbitals on the ``k + q/2`` sphere, the down ones on
     # ``k - q/2``, 2 spinors from one hydrogen atom.
     ("h-chain-spiral.in", 2),
@@ -204,6 +204,7 @@ def test_a_spinor_start_goes_through_the_factor(pytestconfig, case, nbnd):
     assert np.abs(starts["atomic+random"] - starts["atomic"]).max() > 1e-3
 
 
+@pytest.mark.slow
 def test_the_bismuthene_lock_on_a_small_mesh(pytestconfig):
     """The lock of ``OPEN.md`` Part XXXIII item 1 on a 2x2x1 mesh, and the guard seen to fire.
 
@@ -213,7 +214,8 @@ def test_the_bismuthene_lock_on_a_small_mesh(pytestconfig):
     of ``atomic+random``, and ``nbnd = 22`` (a random top-up, so no factor)
     gives -259.5216576507 Ry from either start, which is the ground state the
     default is held to. The default arm passes no ``startingwfc``, so it is a
-    plain ``get_scf()`` that takes the factor.
+    plain ``get_scf()`` that takes the factor. Slow: 18.3 s measured with a warm
+    compilation cache, above the gate's budget of about 10 s.
     """
     root = pytestconfig.rootpath
     text = _bismuthene(root, kmesh=" 2 2 1 0 0 0")
