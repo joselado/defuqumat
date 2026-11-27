@@ -341,9 +341,9 @@ def dynamical_matrix(
             that is wanted).
         tr2: the loop's stop on ``|ddv_scf|^2``, in the units of ``ph.x``'s
             ``tr2_ph``. The default, :data:`TR2` (1e-18), converges the acoustic
-            residue; ``tr2=1e-14`` is the stop of most of the QE test-suite's
-            ``ph.x`` inputs (``ph.x``'s default ``tr2_ph`` is 1e-12), for a
-            like-for-like comparison with such a run.
+            residue; ``tr2=1e-14`` is the most common stop of the QE
+            test-suite's ``ph.x`` inputs (``ph.x``'s default ``tr2_ph`` is
+            1e-12), for a like-for-like comparison with such a run.
         acoustic_sum_rule: whether to impose ``sum_b D_(a i)(b j) = 0`` before
             diagonalising. **Off by default, because ``ph.x`` does not impose
             it** and the residue is the diagnostic described in

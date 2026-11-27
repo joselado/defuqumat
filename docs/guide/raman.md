@@ -241,7 +241,9 @@ its depolarization ratio is 3/4, because its Raman tensor has no trace. The
 acoustic triplet should be at zero frequency with no activity. It comes out at
 1.86 cm$^{-1}$ with an infrared activity of 0.36, because the acoustic sum rule
 and the charge neutrality of $Z^*$ are not imposed, so these numbers measure how
-far this cell is from converged, in the cutoff and in the k-mesh. Let us now take silicon:
+far this cell is from converged, in the cutoff and in the k-mesh. The acoustic
+triplet has no Raman activity, so its depolarization ratio of 0.7500 is a ratio
+of two numbers that should be zero, and it has no meaning. Let us now take silicon:
 
 ```python
 a = 10.20 * bohr               # the lattice constant of silicon
@@ -267,7 +269,7 @@ print(si.table())
 ```
 
 For a mode with no Raman activity, as the acoustic modes, the ratio is 0/0 and
-the printed value has no meaning. The Raman tensor of the acoustic modes of
+the printed value has no meaning, as for AlAs above. The Raman tensor of the acoustic modes of
 silicon is round-off after the average over the group, and the code sets the
 ratio to zero only when its denominator is exactly zero, so the last column of
 the first three rows is the ratio of two numbers at the level of round-off.

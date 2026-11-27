@@ -10137,5 +10137,5 @@ master, with a threshold shown to reach the runs.
 `raman.md`, AlAs with a Gamma-centred 4x4x4 mesh at 10 Ry gives a sum of -1.26 against charges of 1.92 and
 -3.18 (`spectra.py` prints the same), where the phonon page's AlAs on a shifted mesh at 25 Ry gives
 -0.065. The page now states the number (on this cell, with a Gamma-centred 4x4x4 mesh and 10 Ry,
-the charges add up to -1.26 instead of zero) and points here. Which of the cutoff and the mesh makes
-the sum this large is not measured [open 2026-11-27].
+the charges add up to -1.26 instead of zero) and points here. Why the sum is this large is not
+measured; the cutoff and the mesh are candidates, not a measured cause [open 2026-11-27].
