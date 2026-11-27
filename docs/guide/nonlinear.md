@@ -1,10 +1,103 @@
 # Nonlinear optics
 
-In this page we compute the response of a crystal at second and third order in
-the light field: the shift current, the second harmonic, the current under a
-strong laser pulse with its high harmonics, and the third harmonic. The second
-order is zero in any crystal with an inversion centre, so we take zincblende
-AlAs, which has none, and silicon, which has one and is the control.
+How can a crystal change the colour of light, or turn light into a direct
+current? In this page we first see why this needs a response that is not linear
+in the field, and why the second order needs a crystal without an inversion
+centre. Then we compute the response at second and third order in the light
+field: the shift current, the second harmonic, the current under a strong laser
+pulse with its high harmonics, and the third harmonic. We take zincblende AlAs,
+which has no inversion centre, and silicon, which has one and is the control.
+The second harmonic is what turns the infrared light of a Nd:YAG laser into
+green light.
+
+| | In short |
+|---|---|
+| **What we compute** | The shift current $\sigma^{abc}(0;\omega,-\omega)$, the second-harmonic susceptibility $\chi^{abc}(-2\omega;\omega,\omega)$, the current $\mathbf J(t)$ under a pulse and its harmonic spectrum, and the third-order susceptibilities $\chi^{(3)}$ |
+| **What measures it** | The photocurrent of a crystal with no junction gives the shift current. A frequency-doubling experiment gives $\lvert\chi^{(2)}\rvert^2$. A spectrometer behind the sample gives the high harmonics. Third-harmonic generation and the nonlinear refractive index give $\chi^{(3)}$. |
+| **Where it appears** | Doubling crystals (KDP, LiNbO$_3$), zincblende semiconductors (GaAs, AlAs), ferroelectrics (BaTiO$_3$), the Weyl semimetal TaAs, ZnO and silicon under strong pulses |
+| **The calls** | `calc.get_shift_current()`, `calc.get_shg()`, `calc.get_realtime(pulse)`, `calc.get_realtime_dielectric()`, `calc.get_hhg(pulse)`, `calc.get_harmonic_orders()`, `calc.get_third_harmonic()`, `calc.get_nonlinear_spectrum(frequencies)` |
+
+## Why does a crystal change the colour of light?
+
+Let us take the simplest response, a polarization $P$ that follows the field $E$
+at once. For a weak field $P$ is linear in $E$, so light of frequency $\omega$
+gives a polarization at $\omega$ and nothing else. For a stronger field we add
+the next terms:
+
+$$
+P = \chi^{(1)} E + \chi^{(2)} E^2 + \chi^{(3)} E^3 .
+$$
+
+With $E = E_0\cos\omega t$ the square is
+$E^2 = \tfrac12 E_0^2\,(1 + \cos 2\omega t)$. So the second order gives two new
+things, a part at $2\omega$ and a part that is constant in time. The cube gives
+a part at $3\omega$ and a change of the response at $\omega$ itself. Now let us
+ask what an inversion centre does. Inversion changes the sign of both $P$ and
+$E$, so in a crystal with an inversion centre $P(-E) = -P(E)$, and every even
+power is zero.
+
+![Sketch: the polarization against the field with and without inversion, the same in time, and the size of each harmonic.](img/nonlinear_sketch_anharmonic.png#only-light)
+![Sketch: the polarization against the field with and without inversion, the same in time, and the size of each harmonic.](img/nonlinear_sketch_anharmonic-dark.png#only-dark)
+
+In the left panel the blue curve is odd in the field and the orange one is not.
+In the middle panel the same two responses are driven by a cosine. The blue one
+is flattened in the same way on both sides. The orange one is larger on one side
+than on the other, so its mean over a period is not zero. The right panel has
+the size of each harmonic. Without inversion we see a constant part and the
+second harmonic. With inversion we see only odd harmonics, here the third.
+
+??? example "Code of this figure (docs/figures/nonlinear_sketch_anharmonic/)"
+
+    ```python title="plot.py"
+    --8<-- "nonlinear_sketch_anharmonic/plot.py"
+    ```
+
+The part at $2\omega$ is what is called second-harmonic generation. The constant
+part is a static polarization when the crystal is transparent, and when the
+light is absorbed it becomes a direct current, which is the bulk photovoltaic
+effect. In a crystal these responses come from transitions between bands, and
+the next sketch shows the three processes of this page on two bands.
+
+![Sketch: the shift current, the second harmonic and a high harmonic, drawn on a valence and a conduction band.](img/nonlinear_sketch_processes.png#only-light)
+![Sketch: the shift current, the second harmonic and a high harmonic, drawn on a valence and a conduction band.](img/nonlinear_sketch_processes-dark.png#only-dark)
+
+In the left panel one photon is absorbed, so $\hbar\omega$ must reach the gap,
+and the electron appears at a different place than the hole it leaves. In the
+middle panel two photons go in and one comes out at $2\omega$. The dashed levels
+are not states of the crystal, so nothing is absorbed, and the response is large
+when $\hbar\omega$ or $2\hbar\omega$ is close to a transition energy. In the
+right panel the field is strong. It takes an electron across the gap and then
+moves the electron and the hole along their bands, and the pair gives back its
+energy as one photon of many times $\hbar\omega$.
+
+??? example "Code of this figure (docs/figures/nonlinear_sketch_processes/)"
+
+    ```python title="plot.py"
+    --8<-- "nonlinear_sketch_processes/plot.py"
+    ```
+
+## Where it appears
+
+- **Doubling crystals.** KDP, LiNbO$_3$ and KTP have no inversion centre and are
+  transparent in the visible. They turn the 1064 nm light of a Nd:YAG laser into
+  green light at 532 nm, which is how a green laser pointer works.
+- **Zincblende semiconductors.** GaAs has one independent component,
+  $\chi^{xyz}$, and it is among the largest of the common crystals. GaAs is
+  opaque in the visible, so it is used in the infrared. AlAs, the crystal of
+  this page, has the same structure.
+- **Ferroelectrics.** A crystal of BaTiO$_3$ or LiNbO$_3$ under uniform light
+  carries a current with no junction, and its voltage can be much larger than
+  the gap. This is the bulk photovoltaic effect, and the shift current is its
+  intrinsic part.
+- **Weyl semimetals.** TaAs has no inversion centre, and its second harmonic is
+  very large in the near infrared.
+- **Symmetry seen by the second harmonic.** One layer of MoS$_2$ has no
+  inversion centre and gives a second harmonic, and two layers give almost
+  none. So a second-harmonic microscope finds the layers and their orientation.
+- **Solids under strong pulses.** High harmonics of a solid were first seen in
+  ZnO under mid-infrared pulses, up to about the 25th order. In silicon the third
+  order gives the nonlinear refractive index and the two-photon absorption that
+  limit the power in a silicon waveguide.
 
 ## The shift current
 
@@ -13,7 +106,33 @@ light. A crystal without an inversion centre carries this current with no
 junction and no built-in field, which is the bulk photovoltaic effect. Its
 intrinsic part is the shift current: the electron excited by the photon is born
 at a different place than the hole it leaves, and this shift per absorbed
-photon is the current. The current is second order in the field,
+photon is the current.
+
+![Sketch: the valence and the conduction state of three chains, with their centres.](img/nonlinear_sketch_shift.png#only-light)
+![Sketch: the valence and the conduction state of three chains, with their centres.](img/nonlinear_sketch_shift-dark.png#only-dark)
+
+The sketch shows where the electron and the hole sit, on a chain with two sites
+per cell. The bars are the weights of the most localized state of the valence
+band and of the conduction band on each site, and the dashed lines are their
+centres. In the left chain the two sites are the same atom and the two bonds
+differ. Both states sit on the strong bond, with the same centre. In the middle
+chain the two bonds are equal and the two atoms differ. The valence state sits
+on one atom and the conduction state on the other, half a cell away, but half a
+cell to the right and half a cell to the left are the same, so there is no
+direction. Both chains have an inversion centre. In the right chain the atoms
+and the bonds both differ, and no inversion centre is left. The two centres are
+now 0.28 of a cell apart, and this distance has a direction. So a photon that
+takes an electron from the valence to the conduction band moves charge to one
+side. The shift of the formula below is the same kind of quantity, resolved in
+$\mathbf k$.
+
+??? example "Code of this figure (docs/figures/nonlinear_sketch_shift/)"
+
+    ```python title="plot.py"
+    --8<-- "nonlinear_sketch_shift/plot.py"
+    ```
+
+The current is second order in the field,
 
 $$
 J^a = 2\,\sigma^{abc}(0;\omega,-\omega)\,E_b(\omega)\,E_c(-\omega),
@@ -33,9 +152,23 @@ sees. We compute it with `calc.get_shift_current()`:
 
 ```python
 from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
 
-alas = Calculator.from_file("docs/figures/nonlinear_shg/alas.in",
-                            pseudo_dir="tests/data/pseudo")
+bohr = 0.529177210903          # angstrom
+a = 10.575 * bohr              # the cube edge of AlAs
+
+def alas_cell(ecut_ry, whole_mesh):
+    """Zincblende AlAs on a 4x4x4 mesh, with As at a quarter of the cube diagonal."""
+    system = {"nosym": True, "noinv": True} if whole_mesh else {}
+    return Calculator.from_keywords(
+        lattice="fcc", a=a, coordinates="angstrom",
+        atoms=[("Al", (0, 0, 0)), ("As", (a / 4, a / 4, a / 4))],
+        pseudos={"Al": "Al.pz-vbc.UPF", "As": "As.pz-bhs.UPF"},
+        pseudo_dir="tests/data/pseudo", ecut=ecut_ry * RY_TO_EV, kmesh=(4, 4, 4),
+        qe={"system": system,
+            "electrons": {"conv_thr": 1e-12, "mixing_beta": 0.7}})
+
+alas = alas_cell(30.0, whole_mesh=True)
 sigma = alas.get_shift_current(nbnd=14, window=0.9, nw=180)
 
 xyz = sigma.component(0, 1, 2)             # sigma^xyz in A/V^2
@@ -60,21 +193,29 @@ number is good to a few per cent and not better. Note that some papers write
 $J = \sigma E E$ without the factor 2 and so report numbers twice as large for
 the same physics. You check the convention before you compare.
 
-The keywords of `get_shift_current` and of `get_shg` below are:
+The cell has `nosym` and `noinv`, which keep the whole unshifted k-mesh, because
+a tensor of rank 3 is summed over the whole zone. The arsenic atom is given in
+angstrom, a quarter of the cube diagonal away from the aluminium atom. In
+crystal coordinates of the fcc vectors of `pw.x` the point
+$(\tfrac14, \tfrac14, \tfrac14)$ is another place. It gives the mirror image of
+this crystal, and a mirror changes the sign of $\sigma^{xyz}$ and of
+$\chi^{xyz}$.
 
-- **`nbnd`**: the number of bands in the sums. It is required, and it is the
-  convergence parameter of the whole quantity, because the sum over the
-  intermediate state is exact only over a complete basis. `.truncation` is the
-  change of the result when the top quarter of the bands is left out, so you read
-  it before you trust a number.
-- **`kpoints`**: a denser k-set to evaluate on. It can be the whole unshifted
-  grid or its wedge. If you do not give it, the code uses the k-points of the
-  SCF.
-- **`window`, `nw`, `frequencies`**: the photon energies, as a window in Ry with
-  `nw` points or as an explicit list in Ry.
-- **`broadening`**: the width of the resonances, in Ry.
-- **`scissor`** (`get_shg` only): a rigid shift of the empty bands in Ry, to
-  correct the gap of the LDA or the GGA.
+??? note "The keywords of `get_shift_current` and of `get_shg`"
+
+    - **`nbnd`**: the number of bands in the sums. It is required, and it is the
+      convergence parameter of the whole quantity, because the sum over the
+      intermediate state is exact only over a complete basis. `.truncation` is the
+      change of the result when the top quarter of the bands is left out, so you read
+      it before you trust a number.
+    - **`kpoints`**: a denser k-set to evaluate on. It can be the whole unshifted
+      grid or its wedge. If you do not give it, the code uses the k-points of the
+      SCF.
+    - **`window`, `nw`, `frequencies`**: the photon energies, as a window in Ry with
+      `nw` points or as an explicit list in Ry.
+    - **`broadening`**: the width of the resonances, in Ry.
+    - **`scissor`** (`get_shg` only): a rigid shift of the empty bands in Ry, to
+      correct the gap of the LDA or the GGA.
 
 ## Second-harmonic generation
 
@@ -123,7 +264,7 @@ that comes out. Many papers quote $d = \chi/2$ instead of $\chi$, and
 `chi.d_coefficient(a, b, c)` gives it, so you compare $d$ with $d$. The three
 physical parts of the sum, the pure interband term, its modulation by the
 intraband motion and the modulation of the transition energy, are in `chi.chi_ii`, `chi.eta_ii` and `chi.sigma_ii`. This run uses the
-$4\times4\times4$ mesh of the input, which is too coarse for this quantity: on
+$4\times4\times4$ mesh of the cell, which is too coarse for this quantity: on
 the $6\times6\times6$ mesh of the figure the static value is $-78.5$ pm/V and
 the peak is at 2.15 eV. The band truncation, 1 per cent of the peak, is small
 next to this.
@@ -184,11 +325,14 @@ eV and its number of cycles. We compute the current with
 `calc.get_realtime(pulse)`:
 
 ```python
-from defuqumat import Calculator
 from defuqumat.realtime import Sin2
 
-silicon = Calculator.from_file("docs/figures/nonlinear_hhg/si.in",
-                               pseudo_dir="tests/data/pseudo")
+silicon = Calculator.from_keywords(
+    lattice="fcc", a=10.2 * bohr,
+    atoms=[("Si", (0, 0, 0)), ("Si", (0.25, 0.25, 0.25))],
+    pseudos={"Si": "Si.pz-vbc.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=12.0 * RY_TO_EV, kmesh=(4, 4, 4),
+    qe={"electrons": {"conv_thr": 1e-10}})
 pulse = Sin2.from_intensity(3e12, 1.55, 2, polarization=(1, 1, 1))  # W/cm^2, eV, cycles
 run = silicon.get_realtime(pulse, dt=0.2, nbnd=8)
 
@@ -216,24 +360,25 @@ sees a step that does not conserve the norm or a current that is not the
 derivative of the Hamiltonian. And `run.excited` counts the electrons that the
 pulse leaves in the conduction bands, 0.215 per cell of the eight valence
 electrons after the pulse has passed, so this is real absorption and not only a
-polarization that follows the field.
+polarization that follows the field. This cell keeps its symmetry. A real-time
+run reduces the $4\times4\times4$ mesh with the symmetry operations of the
+crystal that leave the field unchanged.
 
-The keywords of `get_realtime`, which the other real-time methods of this page
-take too, are:
+??? note "The keywords of `get_realtime`, which the other real-time methods take too"
 
-- **`dt`**: the time step, in Hartree atomic units of time (24.19 as). The code
-  gives an error for a step that is too long to be stable.
-- **`grid`**: an unshifted Monkhorst-Pack mesh, for example `(6, 6, 6)`. If you
-  do not give it, the code uses the mesh of the input. The mesh is reduced with
-  the symmetry operations of the crystal that leave the field unchanged.
-- **`nbnd`**: the number of bands of the first diagonalization, before the
-  occupied ones are kept.
-- **`potential`**: `"frozen"` (the default) keeps the potential of the ground
-  state. `"hartree"` updates the Hartree potential at every step, which gives the
-  local fields, and `"hxc"` updates the Hartree and the exchange-correlation
-  potentials, the adiabatic LDA for an LDA run.
-- **`duration`**: the length of the run. If you do not give it, the run is the
-  length of the pulse.
+    - **`dt`**: the time step, in Hartree atomic units of time (24.19 as). The code
+      gives an error for a step that is too long to be stable.
+    - **`grid`**: an unshifted Monkhorst-Pack mesh, for example `(6, 6, 6)`. If you
+      do not give it, the code uses the mesh of the input. The mesh is reduced with
+      the symmetry operations of the crystal that leave the field unchanged.
+    - **`nbnd`**: the number of bands of the first diagonalization, before the
+      occupied ones are kept.
+    - **`potential`**: `"frozen"` (the default) keeps the potential of the ground
+      state. `"hartree"` updates the Hartree potential at every step, which gives the
+      local fields, and `"hxc"` updates the Hartree and the exchange-correlation
+      potentials, the adiabatic LDA for an LDA run.
+    - **`duration`**: the length of the run. If you do not give it, the run is the
+      length of the pulse.
 
 A kick, a step in $\boldsymbol\kappa$ at $t=0$, is a field that contains every
 frequency, so the current after it gives the linear response at all frequencies
@@ -279,7 +424,32 @@ need it on a converged one.
 Let us now drive the crystal hard. The pulse moves every electron a good part of
 the way across the Brillouin zone, where the band velocity is not linear in
 $\mathbf k$, and it lifts some of them across the gap, so the current contains
-many multiples of the laser frequency. What a spectrometer behind the sample
+many multiples of the laser frequency.
+
+![Sketch: a band that is not a parabola, the velocity of an electron driven along it by a weak and by a strong field, and the harmonics of the velocity.](img/nonlinear_sketch_hhg.png#only-light)
+![Sketch: a band that is not a parabola, the velocity of an electron driven along it by a weak and by a strong field, and the harmonics of the velocity.](img/nonlinear_sketch_hhg-dark.png#only-dark)
+
+The sketch shows the simplest source of harmonics, one electron in the band
+$E(k) = -\cos ka$ of a chain. The field moves it as $k(t) = K_0\sin\omega t$,
+and its velocity is the slope of the band, $\sin(ka)$. In the left panel the
+arrows are the range of $k$ that the electron covers. For the weak field it
+stays where the band is a parabola, and its velocity, in the middle panel, is a
+sine. For the strong field it reaches the part of the band that bends over, so
+the velocity is flattened at its maxima. The right panel has the harmonics of
+the velocity. The strong field has a ladder of odd orders, and no even order,
+because this band has $E(k) = E(-k)$. A full band gives no current of this kind,
+because the velocities of all its states add up to zero. So in an insulator the
+carriers are the electrons that the field lifts across the gap, and the holes
+that they leave. For the pulse of this page $K_0 a$ is about 1.7, the strong
+field of the sketch, if we take the cube edge of silicon as $a$.
+
+??? example "Code of this figure (docs/figures/nonlinear_sketch_hhg/)"
+
+    ```python title="plot.py"
+    --8<-- "nonlinear_sketch_hhg/plot.py"
+    ```
+
+What a spectrometer behind the sample
 records is the power that this current radiates,
 
 $$
@@ -425,8 +595,7 @@ compute the spectrum with `calc.get_nonlinear_spectrum(frequencies)`, here the
 second harmonic of AlAs and the third harmonic of silicon:
 
 ```python
-alas = Calculator.from_file("docs/figures/nonlinear_hhg/alas.in",
-                            pseudo_dir="tests/data/pseudo")
+alas = alas_cell(10.0, whole_mesh=False)
 spec = alas.get_nonlinear_spectrum([0.3, 1.2, 2.1], broadening=0.1,
                                    direction=(0, 1, 1), order=2)
 for w, chi in zip(spec.frequencies, spec.chi2(axis=0)):   # chi_xyz, pm/V
@@ -435,8 +604,8 @@ for w, chi in zip(spec.frequencies, spec.chi2(axis=0)):   # chi_xyz, pm/V
 third = silicon.get_nonlinear_spectrum([1.0, 1.55, 2.0], broadening=0.2,
                                        direction=(1, 0, 0))
 chi_3w, chi_w = third.chi3(axis=0)                 # m^2/V^2
-for w, a, b in zip(third.frequencies, chi_3w, chi_w):
-    print(f"{w:.2f} eV  |chi(3w)| = {abs(a):.2e}  |chi(w;w,w,-w)| = {abs(b):.2e} m^2/V^2")
+for w, c3, c1 in zip(third.frequencies, chi_3w, chi_w):
+    print(f"{w:.2f} eV  |chi(3w)| = {abs(c3):.2e}  |chi(w;w,w,-w)| = {abs(c1):.2e} m^2/V^2")
 ```
 
 ```
@@ -457,8 +626,8 @@ $\mathbf J_{(n,m)}$ at every frequency, `spec.chi3(axis)` gives the two
 third-order susceptibilities, and with `order=1` and `potential="hxc"`,
 `spec.epsilon(axis)` is the dielectric function with local fields.
 
-Note that this AlAs input is the 10 Ry one of the high-harmonic figure, so its
-numbers are not those of `get_shg` above at 30 Ry. There is also a convention to
+Note that this AlAs cell is the 10 Ry one of the high-harmonic figure, with its
+symmetry kept, so its numbers are not those of `get_shg` above at 30 Ry. There is also a convention to
 know: the steady state takes the response at $\omega + i\eta$ and the electron
 charge $-1$, while the sum over states of `get_shg` takes $\omega - i\eta$ and no
 charge, so on the same crystal one is minus the complex conjugate of the other.
@@ -474,122 +643,150 @@ frequency costs nine linear solves per band and k-point, where the propagation
 needs a whole run, so the dense mesh is a job for `get_nonlinear_spectrum`, and
 `get_harmonic_orders` is its check at one frequency.
 
+## What these calculations leave out
+
+Four things are outside the responses of this page. The first one is the
+electron-hole attraction. The sums over states and the propagation at a frozen
+potential are independent-particle responses, so they have no excitons, and the
+gaps are those of the LDA unless you use `scissor`. The second one is
+scattering. In the real-time runs the electrons keep their phase for the whole
+pulse, with no collisions with phonons or with each other, and the widths in the
+sums over states are the $\eta$ that you choose. The third one is the rest of the
+bulk photovoltaic effect. We compute the shift current, its intrinsic part for
+linear light, and not the part that comes from asymmetric scattering of the
+carriers. The fourth one is the sample. A measured second harmonic depends on
+how the two waves travel together through the crystal, which is called phase
+matching, and on the surfaces. We compute the susceptibility of the bulk, with
+the atoms at rest.
+
 !!! note "Limits"
-    The shift current gives an error for an ultrasoft or PAW dataset, because
-    one term, the second derivative of the projectors in $\mathbf k$, is not
-    implemented. It also gives an error for a spin spiral and a metal, where the partly
-    filled bands give transitions of zero energy and every denominator of the sum
-    diverges. DFT+U works for a norm-conserving collinear run. It gives an error for a
-    noncollinear DFT+U run, because we have not checked the Hubbard velocity there. A spinor run works, and so
-    does a collinear spin-polarized run (`nspin = 2`), where the two channels
-    add. With `nspin = 2` it gives an error when `tot_magnetization` makes a
-    channel stop inside a degenerate level, because the result then depends on
-    an arbitrary choice inside the level.
+    These are the limits that you meet first. The two tables after this note
+    have the complete list and the numbers of our checks.
 
-    Second-harmonic generation gives an error for a spin spiral and a metal. DFT+U works
-    for a norm-conserving collinear run. It gives an error for DFT+U with an ultrasoft
-    or PAW dataset, and for a noncollinear DFT+U run, because we have not checked the
-    Hubbard velocity there. It works for a spinor run, for a collinear
-    spin-polarized run (`nspin = 2`), where the two channels add, and for
-    ultrasoft and PAW datasets. As for the shift current, with `nspin = 2` it
-    gives an error when `tot_magnetization` makes a channel stop inside a
-    degenerate level. Both work on a ground state with a potential-only
-    meta-GGA (`tb09`) or with a magnetic field, because the converged `tau` and
-    field reach them. The static $\chi^{(2)}$ and the electro-optic
-    tensor of the [Raman page](raman.md) still give an error, because that route
-    needs a term which this sum over states does not use.
+    - **Insulators only for the sums over states.** The shift current and the
+      second harmonic give an error for a metal, where the partly filled bands
+      give transitions of zero energy, and for a spin spiral.
+    - **The band count is yours.** `nbnd` is not converged for you, so you read
+      `.truncation` before you trust a number.
+    - **No ultrasoft or PAW for the shift current.** One term, the second
+      derivative of the projectors in $\mathbf k$, is not implemented. The
+      second harmonic works with them.
+    - **Unshifted meshes.** For both tensors a shifted mesh gives an error, and
+      you pass the whole unshifted mesh as `kpoints`. The real-time methods take
+      `grid=` and not a symmetry-reduced k-set.
+    - **The time step.** The real-time methods give an error for a time step
+      that is too long to be stable.
+    - **A coarse mesh is not the crystal.** The third order on a coarse k-mesh
+      has a false term as large as the answer, so a third harmonic needs a
+      dense `grid`.
 
-    For both tensors a symmetry-reduced k-set is averaged over the group it was
-    cut with, so the tensor is the same as on the whole mesh. This also holds
-    for a magnetic run, where some operations reverse the moment and come with
-    time reversal. The shift current is even under time reversal, so these
-    operations only rotate it. For SHG they turn each term into its complex
-    conjugate, so the code keeps the real and the imaginary parts of the terms
-    apart on a magnetic k-set. We checked SHG on AlAs and on selenium in a
-    magnetic field, and the shift current on selenium. There the wedge agrees
-    with the whole mesh to $10^{-7}$. A
-    shifted mesh still gives an error. Then you pass the whole unshifted mesh as
-    `kpoints`.
-    The band count is not converged for you, so read `.truncation`. The code
-    warns when `nbnd` cuts a degenerate level (`band_cut_gap` below $10^{-8}$
-    Ry), because then the result depends on an arbitrary choice inside the
-    level. For AlAs, 22 bands do that and 23 do not. The code also warns when a
-    `nosym` run has an FFT grid that does not respect the fractional
-    translations, which leaves a small false signal in a crystal where the
-    tensor is zero, so for the SCF you keep the symmetry and pass the whole mesh
-    as `kpoints`, as we do for silicon.
+??? note "All the limits of the nonlinear responses, as tables"
 
-    The real-time methods give an error for a spin spiral, a finite field by the
-    Berry phase (`lelfield`), and a symmetry-reduced k-set passed as `kpoints` (you
-    pass `grid=` instead, which builds the right reduction for the field). A
-    saw-tooth field (`tefield`) works with the frozen potential. The field is then
-    part of the potential that stays fixed, and we checked that the ground state
-    does not move. A slow, weak pulse gives the static polarizability of H2. The
-    gap is 1.4 per cent in a 12-bohr box, and from a 16-bohr box up it is within
-    about 0.1 per cent, with two k-points along the field and a pulse of length 400
-    and strength 1e-4 (atomic units). The pulse must stay weak, because the error
-    from a strong or long pulse grows as `E0^2 T^4`. With `potential='hartree'` or
-    `'hxc'`, a saw-tooth gives an error. The spectrum from
-    `get_nonlinear_spectrum` also gives an error with a saw-tooth. DFT+U works
-    in `calc.get_realtime` and `calc.get_realtime_dielectric`. The occupation matrix
-    stays as it is in the ground state. The Hubbard projectors move with the field, as
-    the pseudopotential projectors do. This works for a collinear run with a
-    norm-conserving pseudopotential and `atomic` or `norm-atomic` projectors. It gives
-    an error for `ortho-atomic` projectors, for spinors, for ultrasoft and PAW
-    pseudopotentials, and with `potential='hartree'` or `'hxc'`. The other harmonic
-    methods (`calc.get_hhg`, the perturbative orders and the third harmonic) still give
-    an error for DFT+U. A ground state under a magnetic field or with a constrained
-    moment works. The run uses the field that the SCF ended with, not the field
-    in the input. With `potential='hartree'` or `'hxc'`, a penalty constraint
-    (for example `constrained_magnetization = 'atomic'`) gives an error. With
-    `potential='frozen'` it works.
+    Each row is one combination, what the code does with it, and why or what to
+    do.
 
-    A shifted mesh works. It is not closed under the point group, so the code
-    keeps only the operations that map the mesh onto itself. For silicon on
-    `4 4 4 1 1 1` with a field along [100], that is two of eight, and 40 of 64
-    points. The result is the same as `little_group=False` to 1e-8. Note that a
-    shifted mesh on a cubic cell is not cubic, so it gives a small current
-    across the field that the crystal does not have. For a cubic cell, use an
-    unshifted mesh.
-    They also give an error when `occupations = 'fixed'` cuts a degenerate
-    level, because the current then depends on an arbitrary choice inside the
-    level, and for a time step that is too long to be stable.
+    **The shift current**
 
-    A `K_POINTS gamma` ground state works. The states are solved again on the
-    whole sphere, so the run costs twice the plane waves of the SCF.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | An ultrasoft or PAW dataset | Error | One term, the second derivative of the projectors in $\mathbf k$, is not implemented. |
+    | A spin spiral, or a metal | Error | In a metal the partly filled bands give transitions of zero energy and every denominator of the sum diverges. |
+    | DFT+U, for a norm-conserving collinear run | Works | |
+    | A noncollinear DFT+U run | Error | We have not checked the Hubbard velocity there. |
+    | A spinor run, or a collinear spin-polarized run (`nspin = 2`) | Works | With `nspin = 2` the two channels add. |
+    | `nspin = 2` when `tot_magnetization` makes a channel stop inside a degenerate level | Error | The result then depends on an arbitrary choice inside the level. |
 
-    A magnet, a spinor run with spin-orbit coupling, and ultrasoft and PAW
-    datasets work in real time. With an ultrasoft or PAW dataset, the potential updated
-    in time works in the propagation, for a run without spin. A PAW dataset takes
-    `"hxc"` only, and `"hartree"` gives an error. With the potential updated, an
-    ultrasoft or PAW dataset gives an error for spinors, for `nspin = 2`, for a kick
-    after the start of the run, for the perturbative orders and for
-    `get_nonlinear_spectrum`. A kick after the
-    start of the run works, but it must land on a point of the time grid, so its
-    time must be the start plus a whole number of steps `dt`. With the potential
-    updated, a checkpoint gives an error. A meta-GGA (`tb09`, `bj06`) works with
-    `"hxc"` for `nspin = 1`. The kinetic energy density is then updated in time with
-    the density. These functionals have no exchange energy, so the run has no
-    conserved energy and `energy` is NaN. A meta-GGA with `"hxc"` gives an error for
-    `nspin = 2`, for spinors and with a PAW dataset. A metal runs with the occupations of the ground
-    state held fixed, and its intraband response converges slowly in
-    $\mathbf k$.
+    **Second-harmonic generation**
 
-    `get_nonlinear_spectrum` gives an error (`HierarchyError`, with its
-    residual) when a solve or the outer solve does not converge, since an
-    unconverged first order is amplified by $1/(2\eta)$ in the second.
-    It also gives an error for a meta-GGA with `"hxc"`, because its exchange-correlation
-    kernel is not implemented, for an order above three, and for an `nbnd` that leaves
-    no conduction band below the top four. The second and third orders with the
-    potential updated work. We solve the induced potential of each order in turn, and we
-    checked them against the real-time route to 1e-5. On a coarse k-mesh they still have
-    an error from the velocity gauge, because the second-order density does not sum to
-    zero there (7 per cent of the density on a 2x2x2 mesh of silicon). The code gives a
-    warning about this, and the real-time route has the same error, so read them on a
-    k-mesh that converges it. `get_harmonic_orders` gives the same warning with the
-    potential updated and an `order` of 2 or more. A
-    norm-conserving run with `ecutrho` above `4 ecutwfc` works with the
-    potential updated.
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A spin spiral, or a metal | Error | |
+    | DFT+U, for a norm-conserving collinear run | Works | |
+    | DFT+U with an ultrasoft or PAW dataset, or a noncollinear DFT+U run | Error | We have not checked the Hubbard velocity there. |
+    | A spinor run, a collinear spin-polarized run (`nspin = 2`), ultrasoft and PAW datasets | Works | With `nspin = 2` the two channels add. |
+    | `nspin = 2` when `tot_magnetization` makes a channel stop inside a degenerate level | Error | As for the shift current. |
+    | A ground state with a potential-only meta-GGA (`tb09`) or with a magnetic field, for both tensors | Works | The converged `tau` and field reach them. |
+    | The static $\chi^{(2)}$ and the electro-optic tensor of the [Raman page](raman.md) on such a ground state | Error | That route needs a term which this sum over states does not use. |
+
+    **Both tensors: k-points and bands**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A symmetry-reduced k-set | Works | It is averaged over the group it was cut with, so the tensor is the same as on the whole mesh. |
+    | A symmetry-reduced k-set of a magnetic run | Works | Some operations reverse the moment and come with time reversal. The shift current is even under time reversal, so these operations only rotate it. For SHG they turn each term into its complex conjugate, so the code keeps the real and the imaginary parts of the terms apart on a magnetic k-set. |
+    | A shifted mesh | Error | Then you pass the whole unshifted mesh as `kpoints`. |
+    | The convergence in `nbnd` | Not done for you | Read `.truncation`. |
+    | An `nbnd` that cuts a degenerate level (`band_cut_gap` below $10^{-8}$ Ry) | Warning | Then the result depends on an arbitrary choice inside the level. For AlAs, 22 bands do that and 23 do not. |
+    | A `nosym` run with an FFT grid that does not respect the fractional translations | Warning | It leaves a small false signal in a crystal where the tensor is zero. So for the SCF you keep the symmetry and pass the whole mesh as `kpoints`, as we do for silicon. |
+
+    **The real-time methods: fields and DFT+U**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A spin spiral, or a finite field by the Berry phase (`lelfield`) | Error | |
+    | A symmetry-reduced k-set passed as `kpoints` | Error | You pass `grid=` instead, which builds the right reduction for the field. |
+    | A saw-tooth field (`tefield`) with the frozen potential | Works | The field is then part of the potential that stays fixed. |
+    | A saw-tooth with `potential='hartree'` or `'hxc'`, or in `get_nonlinear_spectrum` | Error | |
+    | DFT+U in `calc.get_realtime` and `calc.get_realtime_dielectric`, for a collinear run with a norm-conserving pseudopotential and `atomic` or `norm-atomic` projectors | Works | The occupation matrix stays as it is in the ground state. The Hubbard projectors move with the field, as the pseudopotential projectors do. |
+    | DFT+U with `ortho-atomic` projectors, for spinors, for ultrasoft and PAW pseudopotentials, or with `potential='hartree'` or `'hxc'` | Error | |
+    | DFT+U in the other harmonic methods (`calc.get_hhg`, the perturbative orders and the third harmonic) | Error | |
+    | A ground state under a magnetic field or with a constrained moment | Works | The run uses the field that the SCF ended with, not the field in the input. |
+    | A penalty constraint (for example `constrained_magnetization = 'atomic'`) with `potential='hartree'` or `'hxc'` | Error | With `potential='frozen'` it works. |
+
+    **The real-time methods: k-points, occupations and time**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A shifted mesh | Works | It is not closed under the point group, so the code keeps only the operations that map the mesh onto itself. Note that a shifted mesh on a cubic cell is not cubic, so it gives a small current across the field that the crystal does not have. For a cubic cell, use an unshifted mesh. |
+    | `occupations = 'fixed'` that cuts a degenerate level | Error | The current then depends on an arbitrary choice inside the level. |
+    | A time step that is too long to be stable | Error | |
+    | A `K_POINTS gamma` ground state | Works | The states are solved again on the whole sphere, so the run costs twice the plane waves of the SCF. |
+    | A kick after the start of the run | Works | It must land on a point of the time grid, so its time must be the start plus a whole number of steps `dt`. |
+    | A metal | Runs | The occupations of the ground state are held fixed, and its intraband response converges slowly in $\mathbf k$. |
+
+    **The real-time methods: datasets, spin and the potential updated in time**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A magnet, a spinor run with spin-orbit coupling, ultrasoft and PAW datasets | Works | |
+    | An ultrasoft or PAW dataset with the potential updated in time, in the propagation, for a run without spin | Works | A PAW dataset takes `"hxc"` only, and `"hartree"` gives an error. |
+    | An ultrasoft or PAW dataset with the potential updated, for spinors, for `nspin = 2`, for a kick after the start of the run, for the perturbative orders and for `get_nonlinear_spectrum` | Error | |
+    | A checkpoint with the potential updated | Error | |
+    | A meta-GGA (`tb09`, `bj06`) with `"hxc"` for `nspin = 1` | Works | The kinetic energy density is then updated in time with the density. These functionals have no exchange energy, so the run has no conserved energy and `energy` is NaN. |
+    | A meta-GGA with `"hxc"` for `nspin = 2`, for spinors or with a PAW dataset | Error | |
+    | A norm-conserving run with `ecutrho` above `4 ecutwfc`, with the potential updated | Works | |
+
+    **The spectrum of the orders (`get_nonlinear_spectrum`)**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A solve or the outer solve that does not converge | Error (`HierarchyError`, with its residual) | An unconverged first order is amplified by $1/(2\eta)$ in the second. |
+    | A meta-GGA with `"hxc"` | Error | Its exchange-correlation kernel is not implemented. |
+    | An order above three | Error | |
+    | An `nbnd` that leaves no conduction band below the top four | Error | |
+    | The second and third orders with the potential updated | Works | We solve the induced potential of each order in turn. On a coarse k-mesh they still have an error from the velocity gauge, because the second-order density does not sum to zero there. The code gives a warning about this, and the real-time route has the same error, so read them on a k-mesh that converges it. |
+    | `get_harmonic_orders` with the potential updated and an `order` of 2 or more | Warning | The same warning. |
+
+??? note "What we checked, and the numbers"
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | SHG on AlAs and on selenium in a magnetic field, and the shift current on selenium, on the wedge | The whole mesh | $10^{-7}$. |
+    | A saw-tooth field with the frozen potential | The ground state | It does not move. |
+    | A slow, weak pulse on H2 in a saw-tooth box | The static polarizability | The gap is 1.4 per cent in a 12-bohr box, and from a 16-bohr box up it is within about 0.1 per cent, with two k-points along the field and a pulse of length 400 and strength 1e-4 (atomic units). The pulse must stay weak, because the error from a strong or long pulse grows as `E0^2 T^4`. |
+    | A shifted mesh in real time: silicon on `4 4 4 1 1 1` with a field along [100], where the code keeps two of eight operations and 40 of 64 points | `little_group=False` | 1e-8. |
+    | The second and third orders of `get_nonlinear_spectrum` with the potential updated | The real-time route | 1e-5. |
+    | The second-order density on a 2x2x2 mesh of silicon | Zero | It is 7 per cent of the density, which is the error from the velocity gauge on a coarse mesh. |
+
+## Things to try
+
+- **Open the gap by hand.** Add `scissor=0.08` to `alas.get_shg(...)`, which
+  moves the empty bands up by about 1.1 eV. Where do the two-photon edge and the
+  one-photon edge go, and what happens to the static value of $\chi^{xyz}$?
+- **Break the inversion in the high harmonics.** Replace `silicon` by
+  `alas_cell(10.0, whole_mesh=False)` in the call of `get_hhg`. Which orders
+  appear that silicon did not have, and how does the left panel of the first
+  sketch explain them?
 
 The notebooks for this page are
 [32, the shift current](https://github.com/joselado/defuqumat/blob/master/notebooks/32_shift_current.ipynb),
