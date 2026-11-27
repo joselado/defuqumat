@@ -1,0 +1,144 @@
+"""OPEN.md Part XXXIII item 3: a magnetic spin-orbit state against pw.x.
+
+Modes:
+
+* ``pw <cell> <tag>``: writes ``<tag>.in`` and runs pw.x on it (serial), from the
+  run directory ``RUN``. pw.x's XML has the eigenvalues in Hartree to full precision.
+* ``ours <cell> <tag> <noncollinear_gga>``: this code on the same text, saves
+  ``<tag>-ours.npz`` (eigenvalues in Ry, k in 2 pi/alat, moments, energy).
+* ``compare <pwtag> <ourtag>``: eigenvalues k by k (matched by coordinates),
+  the totals and the moments.
+
+Cells: ``ni`` is tests/data/wannier/ni-soc/ni.scf (fcc Ni, Ni.rel-pbe-nc-dojo,
+45 Ry, mv 0.02, moment along z, 6x6x6, lspinorb). Variants by suffix:
+``ni-lda`` (input_dft = 'pz'), ``ni-nosoc`` (lspinorb = .false.), ``ni-x``
+(the moment along x), ``ni-nosym`` (nosym, noinv, 4x4x4).
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+PSEUDO = ROOT / "tests" / "data" / "pseudo"
+RUN = Path(os.environ.get("XXXIII3_RUN", HERE / "runs"))
+PWX = os.environ.get("PWX", "/l/ladovj1/qe-7.5/bin/pw.x")
+
+
+def cell_text(cell: str) -> str:
+    text = (ROOT / "tests" / "data" / "wannier" / "ni-soc" / "ni.scf").read_text()
+    text = text.replace("pseudo_dir = '../../pseudo/'", f"pseudo_dir = '{PSEUDO}/'")
+    parts = cell.split("-")[1:]
+    for p in parts:
+        if p == "lda":
+            text = text.replace("lspinorb = .true.,", "lspinorb = .true., input_dft = 'pz',")
+        elif p == "nosoc":
+            text = text.replace("lspinorb = .true.", "lspinorb = .false.")
+        elif p == "x":
+            text = text.replace("angle1(1) = 0.0", "angle1(1) = 90.0, angle2(1) = 0.0")
+        elif p == "nosym":
+            text = text.replace("degauss = 0.02,", "degauss = 0.02, nosym = .true., noinv = .true.,")
+            text = text.replace(" 6 6 6 0 0 0", " 4 4 4 0 0 0")
+        else:
+            raise SystemExit(f"unknown variant {p!r}")
+    return text
+
+
+def pw(cell: str, tag: str) -> None:
+    RUN.mkdir(parents=True, exist_ok=True)
+    text = cell_text(cell).replace("prefix = 'ni'", f"prefix = '{tag}'").replace(
+        "outdir = './'", f"outdir = '{RUN}/'")
+    (RUN / f"{tag}.in").write_text(text)
+    start = time.perf_counter()
+    with open(RUN / f"{tag}.out", "w") as out:
+        subprocess.run([PWX, "-in", str(RUN / f"{tag}.in")], stdout=out, check=True,
+                       env={**os.environ, "OMP_NUM_THREADS": "1"})
+    print(f"pw.x {tag}: {time.perf_counter() - start:.0f} s", flush=True)
+
+
+def ours(cell: str, tag: str, gga: str) -> None:
+    import defuqumat
+    print("defuqumat:", defuqumat.__file__, flush=True)
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.pseudo import read_upf
+    from defuqumat.scf import run_scf
+    from defuqumat.system import build_system
+
+    text = cell_text(cell).replace("noncolin = .true.,",
+                                   f"noncolin = .true., noncollinear_gga = '{gga}',")
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    start = time.perf_counter()
+    r = run_scf(system, pseudos)
+    wall = time.perf_counter() - start
+    RUN.mkdir(parents=True, exist_ok=True)
+    np.savez(RUN / f"{tag}-ours.npz", eig=np.asarray(r.eigenvalues),
+             k=np.asarray(system.kpoints.coords), w=np.asarray(system.kpoints.weights),
+             energy=r.total_energy, mvec=np.asarray(r.magnetization_vector, dtype=float),
+             absm=float(r.absolute_magnetization), site=np.asarray(r.site_moments, dtype=float),
+             iterations=r.iterations, accuracy=r.accuracy)
+    print(f"ours {tag} ({gga}): converged {r.converged} in {r.iterations}, E {r.total_energy:.10f} Ry, "
+          f"m {np.asarray(r.magnetization_vector, dtype=float)}, |m| {float(r.absolute_magnetization):.8f}, "
+          f"nk {len(system.kpoints.weights)}, {wall:.0f} s", flush=True)
+
+
+def read_pw(tag: str):
+    root = ET.parse(RUN / f"{tag}.save" / "data-file-schema.xml").getroot()
+    out = root.find("output")
+    alat = float(out.find("atomic_structure").get("alat"))
+    ks = out.find("band_structure").findall("ks_energies")
+    k = np.array([[float(x) for x in e.find("k_point").text.split()] for e in ks])
+    eig = np.array([[float(x) for x in e.find("eigenvalues").text.split()] for e in ks]) * 2.0
+    etot = float(out.find("total_energy").find("etot").text) * 2.0
+    mag = out.find("magnetization")
+    tot = [float(x) for x in mag.find("total_vec").text.split()] if mag.find("total_vec") is not None else None
+    absm = float(mag.find("absolute").text)
+    text = (RUN / f"{tag}.out").read_text()
+    blocks = re.findall(r"convergence has been achieved in\s+(\d+)", text)
+    return {"k": k, "eig": eig, "energy": etot, "mvec": tot, "absm": absm,
+            "iterations": blocks, "alat": alat}
+
+
+def compare(pwtag: str, ourtag: str) -> None:
+    p = read_pw(pwtag)
+    o = np.load(RUN / f"{ourtag}-ours.npz")
+    ok, oe = o["k"], o["eig"]
+    order = []
+    for kp in p["k"]:
+        d = np.linalg.norm(ok - kp, axis=1)
+        j = int(np.argmin(d))
+        assert d[j] < 1e-8, (kp, d[j])
+        order.append(j)
+    oe = oe[order]
+    nb = min(oe.shape[1], p["eig"].shape[1])
+    # the converged bands: drop the top four of the smaller set (Davidson's spare bands)
+    nb = nb - 4
+    diff = (oe[:, :nb] - p["eig"][:, :nb]) * 13.605693122994
+    print(f"{ourtag} against {pwtag}: nk {len(order)}, bands {nb}")
+    print(f"  dE total {float(o['energy']) - p['energy']:.3e} Ry (ours {float(o['energy']):.10f}, "
+          f"pw.x {p['energy']:.10f})")
+    print(f"  eigenvalues (eV): max |d| {np.max(np.abs(diff)):.3e}, median |d| {np.median(np.abs(diff)):.3e}, "
+          f"mean d {np.mean(diff):.3e}")
+    print(f"  |m| ours {float(o['absm']):.8f} pw.x {p['absm']:.8f}; m ours {o['mvec']} pw.x {p['mvec']}")
+    worst = np.unravel_index(np.argmax(np.abs(diff)), diff.shape)
+    print(f"  worst at k {p['k'][worst[0]]}, band {worst[1]}: {diff[worst]:.3e} eV")
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1]
+    if mode == "pw":
+        pw(sys.argv[2], sys.argv[3])
+    elif mode == "ours":
+        ours(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif mode == "compare":
+        compare(sys.argv[2], sys.argv[3])
+    else:
+        raise SystemExit(mode)
