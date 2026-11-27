@@ -205,6 +205,45 @@ def displaced(calc: Calculator, positions):
             "fresh basis (the k-set changed)")
 
 
+def mutate_overlap_qq() -> None:
+    """The control of the spin-orbit shift: ``overlap_derivatives`` with a collinear metric.
+
+    I3 put ``qq_so``, the 2x2 spin matrix of overlap coefficients, into
+    ``phonon.overlap_derivatives``. This replaces it there, and only there, by
+    the ``j``-averaged scalar ``qq`` on each spin block, which is what a
+    collinear contraction would use, so a check of the spin-orbit shift can be
+    seen to fail. The first call prints how much the metric changed, which is
+    the proof that the patch fired.
+    """
+    import jax.numpy as jnp
+
+    original = phonon.overlap_derivatives
+    fired = []
+
+    def mutated(calculation, solver, positions, atoms=None):
+        bound = type(calculation).at_positions
+
+        def at_positions(pos):
+            moved = bound(calculation, pos)
+            qq = jnp.asarray(moved.projectors.qq)
+            collinear = jnp.einsum("ab,ij->abij", jnp.eye(2, dtype=qq.dtype), qq)
+            if not fired:
+                change = float(jnp.max(jnp.abs(jnp.asarray(moved.qq_so) - collinear)))
+                print(f"MUTATION overlap-qq fired: max|qq_so - 1 x qq| = {change:.4e}",
+                      flush=True)
+                fired.append(change)
+            moved.qq_so = collinear
+            return moved
+
+        calculation.at_positions = at_positions
+        try:
+            return original(calculation, solver, positions, atoms)
+        finally:
+            del calculation.at_positions
+
+    phonon.overlap_derivatives = mutated
+
+
 def save(path: Path, data: dict) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1, default=float))
@@ -355,6 +394,8 @@ def main():
     p.add_argument("--nbnd", type=int, default=None)
     # The sheet's crystal z (both atoms); 0.5 puts it between two dense planes.
     p.add_argument("--zcrystal", type=float, default=None)
+    # A deliberate error in one spinor term, for the control of a check.
+    p.add_argument("--mutate", choices=["overlap-qq"], default=None)
     args = p.parse_args()
     args.tr2 = [float(x) for x in args.tr2.split(",")]
     args.h = [float(x) for x in args.h.split(",")]
@@ -365,12 +406,14 @@ def main():
     # The refusal under study, switched off for the measurement (the record's
     # ``spinor_guard_bypassed``); the scalar arm never reaches it.
     phonon._require_no_spinor = lambda calculation: None
+    if args.mutate == "overlap-qq":
+        mutate_overlap_qq()
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     data = {"arm": args.arm, "task": args.task, "argv": sys.argv,
             "ecut": ecut, "kmesh": kmesh, "conv_thr": args.conv_thr,
-            "nbnd": args.nbnd, "zcrystal": args.zcrystal,
+            "nbnd": args.nbnd, "zcrystal": args.zcrystal, "mutate": args.mutate,
             "threads": os.environ.get("DEFUQUMAT_THREADS"),
             "host": os.uname().nodename, "dfpt": [], "fd": []}
     text = input_text(args.arm, ecut, kmesh, args.zcrystal)

@@ -22,11 +22,13 @@
 #                         below the 15 to 20 min of the rule, asked for as its own
 #                         task by the coordinator.
 #
-# The PZ arm is not a control of the spin-orbit question: at 12/96 Ry its DFPT
-# matrix is not translation invariant (S_x = -1.4 Ry/bohr^2, scalar and spinor
-# alike) and its z forces disagree with its energy curvature
-# (notes/incompat/I3-debug/smoke/smoke-soclda-12b.log and
-# smoke-scalarlda-12-nb22.log). Task 3 asks whether that survives 20/160.
+# The PZ arm is not a control of the spin-orbit question: its z forces disagree
+# with its energy curvature (notes/incompat/I3-debug/smoke/smoke-soclda-12b.log
+# and smoke-scalarlda-12-nb22.log). Task 3 asks whether that survives 20/160.
+# (Withdrawn 2026-11-27: this comment also said the 12/96 DFPT matrix was not
+# translation invariant, S_x = -1.4. Those smoke loops stopped at tr2 = 1e-8;
+# a loop stopped there reports converged and returns a matrix off by order one,
+# and the same kind of arm at 1e-14 meets its finite difference to 0.1 per cent.)
 #
 # Not submitted by any tool here (CLAUDE.local.md): by hand, after `sbatch --test-only`.
 #

@@ -18,17 +18,32 @@
 #           a spinor without spin-orbit (spinor-scalar), whose loop must
 #           reproduce the scalar arm's 1e-18 matrix (0.09859164, -0.08327922).
 #   task 2  soc at ecutrho = 320: fd along z (h = 0.01, 0.005), dfpt at 1e-18.
+#   task 3  THE CONTROL FOR THE LIFT, the only task that bears on it: soc dfpt at
+#           1e-16 and 1e-18 with --mutate overlap-qq, which replaces qq_so in
+#           phonon.overlap_derivatives (the term I3 added) by the collinear
+#           1 x qq. The unmutated E_2g is 118.2141 (1e-16) and 118.1789 (1e-18),
+#           job 21893026; the spin-orbit shift of E_2g agrees with ph.x to 0.08
+#           cm^-1, so the control counts if the mutated E_2g moves by clearly more.
+#           The log must show "MUTATION overlap-qq fired".
+#
+# Tasks 0 to 2 probe the out-of-plane gap of OPEN.md Part XXXIII item 2, which
+# the scalar route shares; they do not decide the lift.
+#
+# Reading checks: the spinor-scalar centre must be -296.177402160556 Ry (the
+# scalar arm's), or it locked and its identity row is void; the z = 1/2 rows must
+# print a grid of 81 along z, or the egg-box phase did not flip.
 #
 # Not submitted by any tool here (CLAUDE.local.md): by hand, after `sbatch --test-only`.
 #
-#   sbatch --partition=batch-csl --array=0-2 notes/incompat/I3-debug/triton2.sbatch
+#   sbatch --partition=batch-csl --array=0-3 notes/incompat/I3-debug/triton2.sbatch
 #
 # Sizes, from job 21893026 on csl25 (8 CPUs): soc SCF 22 s, its finite
 # difference along z at both steps 83 s, its loop 507 s to 1e-16 and 572 s to
 # 1e-18 (13 and 15 passes, 38 s a pass), peak 3.6 GB (DFPT) and 6.0 GB (the
 # finite differences with the x row); scalar SCF 8 s, loop 107 to 121 s, peak
 # 2.1 GB. At ecutrho 320 the dense grid holds 2.8 times the points. So task 0
-# about 20 min, task 1 about 20 min, task 2 about 30 min; 4 h is the margin, and
+# about 20 min, task 1 about 20 min, task 2 about 30 min, task 3 about 20 min
+# (it is job 21893026's task 0 with the mutation); 4 h is the margin, and
 # 32G covers about 15 GB for soc at 320.
 #SBATCH --job-name=inc-I3dbg2
 #SBATCH --cpus-per-task=8
@@ -61,4 +76,5 @@ case "$SLURM_ARRAY_TASK_ID" in
      run scalar both "$J-scalar-320.json" --ecut 20,320 --tr2 1e-18 --h 0.01,0.005
      run spinor-scalar both "$J-spinor-scalar.json" --tr2 1e-18 --h 0.01 ;;
   2) run soc both "$J-soc-320.json" --ecut 20,320 --tr2 1e-18 --h 0.01,0.005 ;;
+  3) run soc dfpt "$J-soc-mutated.json" --mutate overlap-qq --tr2 1e-16,1e-18 ;;
 esac
