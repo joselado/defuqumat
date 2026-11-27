@@ -90,4 +90,16 @@ without any fallback, as it did in the relaxation fix only from iteration 4 at 0
 energies cannot say is at which iteration the missing sector entered the occupied manifold,
 since the run is far from self-consistent until iteration 10 in both arms.
 
+**A smaller mesh locks harder, and is not cheaper.** The same cell on a 2x2x1 mesh at
+`conv_thr = 1e-6` (`startingwfc/lock-scalar-12-k221-1e-6.log`): `'atomic+random'` gives
+-259.5216576744 Ry (15 iterations), `'atomic'` -259.3299054269 Ry (10 iterations), **192 mRy
+above**, and `nbnd = 22` (a top-up, so no factor) gives -259.5216576507 Ry from both starts, to
+every digit, which is both the control that the default found the ground state and a check that
+the top-up path is untouched. It was the one try at a cheaper lock cell: the default arm took 19 s
+in a fresh process against 15 s on the 4x4x1 mesh, because the first SCF in a process is
+dominated by setup, so the lock test is slow either way
+(`tests/unit/test_startingwfc.py::test_bismuthene_reaches_its_ground_state_by_default`, written
+on the 4x4x1 cell of the record and not run as a test; its two numbers are the ones measured
+above by `lock.py`).
+
 PENDING: silicon, magnetic cell, tests.
