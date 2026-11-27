@@ -136,7 +136,10 @@ against `nbnd`); a cell with a top-up would run the same start twice.
 | `o2-fixed-lsda.in` at `nbnd = 8` (triplet O2, ultrasoft, `nspin = 2`, fixed, `tot_magnetization = 2`), 1e-10 | 8, 8 | 11, 11 | 1.9e-11 Ry, `abs(m)` 2.037007 against 2.037008 |
 
 The iteration counts do not move on these four, and the energies agree within each run's
-`conv_thr`. The guide's silicon snippet prints -15.83929992 Ry and 7 iterations, unchanged; the
+`conv_thr`. **That holds for these four cells only.** The verifier's runs at `conv_thr = 1e-12`
+(`startingwfc/verify/`) move: the eight-k-point `nosym` silicon from 8 to 10 iterations here and
+from 10 to 11 in `pw.x`, and the gamma-only cell from 10 to 16 here and from 10 to 24 in `pw.x`,
+`'atomic'` against the default in each, so `pw.x` pays the same kind of price for its factor. The guide's silicon snippet prints -15.83929992 Ry and 7 iterations, unchanged; the
 twelve-digit line of `performance.md` is checked under "The guide" below.
 
 **Memory.** The factor is `(natomwfc, npol npwx)`, independent of `nk`, and the product makes one
@@ -246,11 +249,18 @@ equalities draw the same factor in both arms and should hold. The ones to look a
 
 A calculator default of `'atomic'` reaches `get_scf`, the three relaxation drivers and the two
 `**kwargs` workflows (`get_spiral_scan`, `get_relaxed_anisotropy`, through
-`_shared_scf_options`). The modules that call `run_scf` themselves without forwarding it take
-`'atomic+random'` whatever the calculator says: `workflows/anisotropy.py`,
-`workflows/piezo_ladder.py`, `workflows/sublattice.py`, `response/magnetoelectric.py`,
-`hubbard/occupations.py`, `forces/energy.py`, `cli.py`. The pooled residual path is threaded
-(`PooledScfResidual.startingwfc`) and not run here, since it needs `DEFUQUMAT_POOLS`.
+`_shared_scf_options`). In the fix round after the verifier (branch `nc/startingwfc-fix` on
+`nc/startingwfc-ver`) three more were checked with a spy on `run_scf`
+(`test_a_calculator_default_reaches_a_workflow_that_runs_its_own_scf`): the k-mesh ladder of the
+piezoelectric tensor and the sublattice relaxation now name `startingwfc` (the calculator's ladder
+method excludes `SCF_ONLY_OPTIONS` minus this one, whose spelling collides with nothing in the
+response), and the magnetoelectric difference already took it, with the other SCF-only defaults,
+through `Calculator._inner_scf_options`, which the verifier's reading had missed. `cli.py` is left:
+it has no calculator, it builds its options from the input file and its flags, and the input
+file's `startingwfc` is deliberately not read. The other modules that call `run_scf` themselves
+take `'atomic+random'` whatever the calculator says: `workflows/anisotropy.py` (outside its
+`**kwargs` route), `hubbard/occupations.py`, `forces/energy.py`. The pooled residual path is
+threaded (`PooledScfResidual.startingwfc`) and not run here, since it needs `DEFUQUMAT_POOLS`.
 
 `notes/incompat/I3-debug/harness.py` and `smoke/lock_check.py` were brought over unchanged from
 `nc/I3-debug` so that the merge is clean; `lock_check.py` still points at that branch's worktree

@@ -344,6 +344,70 @@ def test_the_spiral_relaxation_hands_startingwfc_to_its_scf(pytestconfig, monkey
     assert seen == ["atomic", "atomic", None]
 
 
+#: Three workflows that run ``run_scf`` themselves, each with the cheapest cell
+#: their checks admit before the first SCF, and the value a plain calculator
+#: hands on: the two that name the keyword pass their own default, the
+#: magnetoelectric difference passes nothing and leaves ``run_scf``'s.
+_OWN_SCF = {
+    "ladder": ("alas-piezo-tiny.in",
+               lambda calc: calc.get_piezoelectric_kmesh_ladder(meshes=(2,)),
+               "atomic+random"),
+    "sublattice": ("fe2-canted-nosoc.in",
+                   lambda calc: calc.get_relaxed_sublattice_angle([1]),
+                   "atomic+random"),
+    "magnetoelectric": ("h-atom-noncolin.in",
+                        lambda calc: calc.get_magnetoelectric_tensor(),
+                        None),
+}
+
+
+@pytest.mark.parametrize("path", sorted(_OWN_SCF))
+def test_a_calculator_default_reaches_a_workflow_that_runs_its_own_scf(
+        path, pytestconfig, monkeypatch):
+    """``Calculator(startingwfc='atomic')`` reaches the SCFs of these workflows.
+
+    Each forwards ``**options`` filtered by named parameter, so a keyword it
+    does not name is dropped: the ladder and the sublattice relaxation now name
+    it, and the magnetoelectric difference takes it with the other SCF-only
+    defaults (``Calculator._inner_scf_options``). The spy keeps ``run_scf``'s
+    signature and stops the run at the first SCF, so nothing is computed; the
+    ladder builds its first rung's ``Calculation`` before it.
+    """
+    import inspect
+
+    import defuqumat.scf.driver as driver_module
+    import defuqumat.workflows.piezo_ladder as ladder
+
+    seen = []
+
+    def spy(*args, **options):
+        seen.append(options.get("startingwfc"))
+        raise _StartSeen
+
+    spy.__signature__ = inspect.signature(run_scf)
+    # The ladder imports ``run_scf`` with the module; the other two at the call.
+    monkeypatch.setattr(ladder, "run_scf", spy)
+    monkeypatch.setattr(driver_module, "run_scf", spy)
+    root = pytestconfig.rootpath
+    case, call, plain_value = _OWN_SCF[path]
+    text = (root / "tests/data/qe" / case).read_text()
+    if path == "sublattice":
+        # The constraint and the card the workflow asks for, as
+        # ``test_sublattice_relaxation._iron`` adds them.
+        text = text.replace(
+            "    nosym = .true.\n",
+            "    nosym = .true.\n"
+            "    constrained_magnetization = 'atomic fsm direction'\n    lambda = 0.02\n")
+        text += "STARTING_MOMENTS\n  1.868 0 0\n  0 1.868 0\n"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for given in ({"startingwfc": "atomic"}, {}):
+            calc = Calculator.from_text(text, root / PSEUDO, announce=False, **given)
+            with pytest.raises(_StartSeen):
+                call(calc)
+    assert seen == ["atomic", plain_value]
+
+
 @pytest.mark.parametrize("case, nbnd", [
     # A hydrogen atom, a scalar dataset: its orbital used in both spin
     # components (``atomic_wfc_nc``), 2 spinors.

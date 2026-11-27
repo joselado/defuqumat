@@ -150,6 +150,7 @@ def piezoelectric_kmesh_ladder(
     max_iterations: int = 100,
     verbose: bool = False,
     scf_options: dict | None = None,
+    startingwfc: str = "atomic+random",
     **options,
 ) -> PiezoelectricLadder:
     """The tensor at each mesh, and how much the last step moved it.
@@ -169,6 +170,8 @@ def piezoelectric_kmesh_ladder(
         conv_thr: the ground state's, tight by default because what is being
             read is a difference between rungs.
         scf_options: anything else for :func:`~defuqumat.scf.run_scf`.
+        startingwfc: each rung's first states, as :func:`~defuqumat.scf.run_scf`
+            takes it. Named so that a calculator's default reaches the rungs.
         options: passed to
             :func:`~defuqumat.response.piezo.piezoelectric_tensor`, so
             ``method = 'zstar_eu'`` reaches it -- and on an augmented dataset
@@ -221,7 +224,7 @@ def piezoelectric_kmesh_ladder(
         calculation = Calculation(sampled, pseudos)
         result = run_scf(sampled, pseudos, calculation=calculation,
                          conv_thr=conv_thr, max_iterations=max_iterations,
-                         **(scf_options or {}))
+                         **{"startingwfc": startingwfc, **(scf_options or {})})
         tensor = piezoelectric_tensor(
             # The coarse rungs are the measurement, so they do not warn about
             # their own mesh: what comes back from such a rung is a point on
