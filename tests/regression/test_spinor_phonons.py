@@ -208,8 +208,8 @@ BISMUTHENE_REFERENCES = {
 #: 1e-22): **E_2g -2.7788 against -2.6953, 0.084; B_1g -37.798 against
 #: -38.513, 0.715.** The bounds are 3x and 2x over them. The control: the term
 #: I3 added, ``qq_so`` in ``overlap_derivatives``, replaced by the collinear
-#: ``1 x qq`` moves the matrix by 0.3 Ry/bohr^2 at 12/96 Ry and E_2g by
-#: MUTATION_E2G at this cutoff (``notes/incompat/I3.md``).
+#: ``1 x qq`` moves the matrix by 0.3 Ry/bohr^2 and E_2g from 118.18 to 174.29
+#: cm^-1 at this cutoff (Triton job 21900597, ``notes/incompat/I3.md``).
 SHIFT_TOLERANCE = {"E_2g": 0.25, "B_1g": 1.5}
 
 

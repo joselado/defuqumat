@@ -390,10 +390,13 @@ which we compute in the page about stress with `get_elastic_constants()`.
     of the same slab with the scalar dataset. The shift agrees to 0.09 cm$^{-1}$
     for the $E_{2g}$ mode and to 0.71 cm$^{-1}$ for the $B_{1g}$ mode. The
     $B_{1g}$ mode itself is 2.4 cm$^{-1}$ above `ph.x`, and in the scalar run it
-    is 1.7 cm$^{-1}$ above, so this offset is not from the spinor. It comes from
-    the out-of-plane block of a PBE slab, and both routes have it. There the
-    on-site force constant of the phonon differs from a finite difference of the
-    energy by about 10 per cent, and in `ph.x` by about 25 per cent. The Raman
+    is 1.7 cm$^{-1}$ above, so this offset is not from the spinor. Both routes
+    share it, and it comes from the dense grid of this slab at `ecutrho = 160`
+    Ry. There the out-of-plane on-site force constant differs from a finite
+    difference of the energy by about 10 per cent, and the modes move by several
+    cm$^{-1}$ when the whole slab is shifted by half a grid step. At
+    `ecutrho = 320` Ry the difference is 1 to 2 per cent, so for the phonons of
+    a slab you use a dense grid finer than the one the SCF needs. The Raman
     tensors, the strain response, the elastic constants and the electrostriction
     tensors give an error for a noncollinear or spin-orbit run, and also for
     `nspin = 2`. The phonons at $\Gamma$ work for `nspin = 2`. The phonons at $\Gamma$ of an ultrasoft

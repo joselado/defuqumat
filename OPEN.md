@@ -9983,7 +9983,7 @@ iteration count by a little, and a cheaper detector, for instance a warning when
 **How to know it worked:** the 12/96 Ry cell above converges to -259.4077 Ry (PBE) and
 -258.8172 Ry (PZ) at the default `nbnd`, and a fast test pins the first of them.
 
-## 2. On a PBE slab the out-of-plane block of the `Gamma` phonon misses the finite difference, and `ph.x`, by several 1e-3 Ry/bohr^2, in the scalar route as in the spinor one **[open 2026-11-27, measured on one cell, Part XXVIII item 2 made concrete]**
+## 2. On a PBE slab the out-of-plane block of the `Gamma` phonon misses the finite difference, and `ph.x`, by several 1e-3 Ry/bohr^2, in the scalar route as in the spinor one **[open 2026-11-27, measured on one cell, Part XXVIII item 2 made concrete; located the same day as the dense grid's, 1e-3 left at `ecutrho` 320]**
 
 **What was measured.** Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` (ultrasoft,
 PBE, core charge, 20 bohr of cell along z, 20/160 Ry, 4x4x1, fixed occupations), with its
@@ -10008,11 +10008,42 @@ curvature itself moves by 2.7 per cent between the two steps. The gap is on-site
 spin-orbit arm and equal in the acoustic and optical channels, which is the shape of an
 atom-against-grid term; in the scalar arm the inter-atomic constant is off too.
 
-**What to do.** `notes/incompat/I3-debug/triton2.sbatch` is prepared and not submitted: the
-sheet moved to crystal z = 1/2 (halfway between two of the 81 dense planes, the grid term's
-phase flipped), `ecutrho` 320, and the scalar file run as a spinor on this cell. Then the same
-comparison on an LDA dataset with vacuum and without a core charge, to separate the gradient
-correction from the core charge.
+**The grid, measured the same day** (Triton job 21900597, `notes/incompat/I3-debug/triton2.sbatch`,
+outputs in `notes/incompat/I3-debug/triton-21900597/`). This code only, `tr2` 1e-18, force FD and
+energy curvature at h = 0.01 and 0.005:
+
+| | DFPT D(0z,0z) | FD D(0z,0z), forces and energy | DFPT D(0z,1z) | FD D(0z,1z) | S_z DFPT |
+|---|---|---|---|---|---|
+| spin-orbit, 160, z = 0 | 0.039732 | 0.04447, 0.04394; 0.04454, 0.04459 | -0.036520 | -0.03633, -0.03410 | 3.2e-3 |
+| spin-orbit, 160, z = 1/2 | 0.047570 | 0.04602, 0.04708; 0.04665, 0.04646 | -0.045897 | -0.04106, -0.04099 | 1.7e-3 |
+| spin-orbit, 320, z = 0 | 0.040096 | 0.03929, 0.03941; 0.03941, 0.03921 | -0.040924 | -0.04089, -0.04088 | -8.3e-4 |
+| scalar, 160, z = 0 | 0.098592 | 0.09332, 0.09364; 0.09413, 0.09667 | -0.083279 | -0.08706, -0.08611 | 1.5e-2 |
+| scalar, 160, z = 1/2 | 0.082758 | 0.09596, 0.09893; 0.09695, 0.09812 | -0.090515 | -0.09025, -0.09049 | -7.8e-3 |
+| scalar, 320, z = 0 | 0.090493 | 0.08978, 0.08982; 0.08970, 0.08930 | -0.091116 | -0.09120, -0.09117 | -6.2e-4 |
+
+- **Moving the sheet by half a dense plane moves the gap.** At z = 1/2 (halfway between two of
+  the 81 dense planes) the spin-orbit gap goes from the on-site constant to the inter-atomic one
+  (4.9e-3), and the scalar on-site gap changes sign and grows to 1.4e-2. The physics does not
+  change under a rigid translation; the grid term does. The centre moves by 1.7e-5 Ry, and the
+  spin-orbit modes by 7.4 (B_1g, 69.43 to 76.87) and -3.9 cm^-1 (E_2g, 118.18 to 114.25).
+- **A finer dense grid shrinks it.** At `ecutrho` 320 the on-site gap is 7e-4 to 1.2e-3 in both
+  arms, D(0z,1z) agrees to 1e-4, and the translation sums fall by 4 to 27 times.
+- **It is not the spinor's.** The scalar file run as a spinor gives the scalar matrix to every
+  printed digit, and the spin-orbit phonon is admitted since (`notes/incompat/I3.md`).
+
+So at the committed `ecutrho` 160, far below the 455 Ry the dataset's header suggests, the
+out-of-plane block of this slab is set by the dense grid to several cm^-1, in this code and, by
+the same reading, in `ph.x`; the absolute comparison with `ph.x` is limited there and the
+spin-orbit shift is not. The guide's Limits note says to use a finer dense grid for a slab.
+
+**What is still open.** Why DFPT and the finite difference, both derivatives of one discrete
+energy, differ by the grid term at all, and the 1e-3 left at 320 Ry; not chased, by the
+coordinator's choice of 2026-11-27.
+
+**What to do.** One cell at a dense grid where the out-of-plane modes stop moving with the sheet's
+position (320 and 480 Ry, z = 0 and 1/2), to see whether the DFPT and finite-difference gap goes
+to zero with the grid or to a floor; then the term, if a floor.
 
 **How to know it worked:** the out-of-plane D(0z,0z) of this code meets the energy curvature
-to the in-plane block's 1e-4, or the term that separates them is named and measured.
+to the in-plane block's 1e-4 at a converged dense grid, or the term that separates them is named
+and measured.

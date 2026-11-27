@@ -2225,17 +2225,19 @@ def _require_no_spinor(calculation) -> None:
       and +0.73: the scalar route is that far from ``ph.x`` on this slab too.
       The out-of-plane on-site constant misses the finite difference of the
       energy (0.0445, which ``pw.x`` reproduces) by 4.8e-3 Ry/bohr^2, 11 per
-      cent, converged in ``tr2``; ``ph.x``'s misses it by 25 per cent, and the
-      scalar route's z block misses by a few per cent. That gap belongs to the
-      out-of-plane block of a PBE slab in both routes (``OPEN.md`` Part XXXIII
-      item 2), not to the spinor; in plane the spinor meets the finite
-      difference to 1e-4.
+      cent, converged in ``tr2``, and the scalar route's z block misses by a
+      few per cent. That gap is the dense grid's, in both routes (``OPEN.md``
+      Part XXXIII item 2): it moves when the sheet is shifted by half a dense
+      plane, and at ``ecutrho`` 320 it falls to 7e-4 in both. The scalar file
+      run as a spinor reproduces the scalar route's matrix to every printed
+      digit on this cell; in plane the spinor meets the finite difference to
+      1e-4.
 
     **The control**: replacing ``qq_so`` in :func:`overlap_derivatives` by the
-    collinear ``1 x qq`` moves the bismuthene matrix by 0.3 Ry/bohr^2 at 12/96
-    Ry and the ``E_2g`` mode at the committed cutoff by MUTATION_E2G (Triton
-    job 21900597), so an error in the spinor terms would not hide below the
-    0.09 cm^-1 of the shift. The nonmagnetic spinor is therefore admitted. The
+    collinear ``1 x qq`` moves the bismuthene matrix by 0.3 Ry/bohr^2 and the
+    ``E_2g`` mode at the committed cutoff from 118.18 to 174.29 cm^-1 (Triton
+    job 21900597, ``tr2`` 1e-18), so an error in the spinor terms would not hide
+    below the 0.09 cm^-1 of the shift. The nonmagnetic spinor is therefore admitted. The
     walked route still refuses it (its own collinear ``qq``), and memory mode
     takes the whole-k route for it instead (:func:`_walk_lacks`).
 
