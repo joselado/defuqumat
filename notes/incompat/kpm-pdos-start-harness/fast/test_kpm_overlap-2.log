@@ -1,0 +1,15 @@
+/u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/defuqumat/__init__.py
+......                                                                   [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 5 durations ==============================
+8.55s call     tests/unit/test_kpm_overlap.py::test_the_two_spin_channels_share_one_overlap_factor
+7.67s call     tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[paw]
+7.42s call     tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[ultrasoft]
+0.75s teardown tests/unit/test_kpm_overlap.py::test_the_two_spin_channels_share_one_overlap_factor
+0.66s call     tests/unit/test_kpm_overlap.py::test_the_start_vectors_take_the_stored_half_inverse[paw]
+6 passed, 1 warning in 28.14s

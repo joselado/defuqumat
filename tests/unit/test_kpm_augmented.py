@@ -290,8 +290,11 @@ def _mid_gap_charges(kind, broadening):
 
 
 @pytest.mark.parametrize("kind, broadening, bound", [
-    # the cheap form in the gate, 7.8 s (N = 1350); the rest is slow, 8.8 s and 19 s a call
-    pytest.param("ultrasoft", 0.01, 2e-2, id="ultrasoft-0.01"),
+    # all slow (7.8 s, 8.8 s and 19 s a call; 2026-11-27, a Fable decision delegated by the
+    # user): charges_at is the same _evaluate on the moments for any dataset, in the gate on
+    # the norm-conserving cell (test_kpm_traces.py), and the augmented start is pinned by the
+    # fast moments and sum rule above, which every mutant of the start fails
+    pytest.param("ultrasoft", 0.01, 2e-2, id="ultrasoft-0.01", marks=pytest.mark.slow),
     pytest.param("paw", 0.01, 2e-2, id="paw-0.01", marks=pytest.mark.slow),
     pytest.param("ultrasoft", 0.0025, 1.5e-4, id="ultrasoft-0.0025", marks=pytest.mark.slow),
     pytest.param("paw", 0.0025, 1.5e-4, id="paw-0.0025", marks=pytest.mark.slow),
@@ -301,15 +304,69 @@ def test_the_orbital_charges_are_the_loewdin_charges(kind, broadening, bound):
 
     The reference is ``test_kpm_traces.py``'s: ``atomic_projections`` on the
     occupied SCF states of the wedge, symmetrised, which is what ``get_pdos``
-    sums into its Loewdin charges (equal to them to 0.0 here). The miss is the
-    kernel's tail across the 0.0286 Ry gap of this mesh: 9.5e-3 (ultrasoft) and
-    9.6e-3 (PAW) at 0.01 Ry, 5.3e-5 and 5.4e-5 at 0.0025 Ry. The start of P171
-    to P203, ``S^(1/2) chi``, missed by 9.9e-2 and 1.08e-1, its charges 7.378 in
-    all against 7.926; ``chi`` itself by 6.2e-2 and 7.1e-2. At 0.02 Ry the tail
-    (5.1e-2) is larger than the second miss, which is why the fast case is 0.01.
+    sums into its Loewdin charges (equal to them to 0.0 here). The difference is
+    the kernel's tail across the 0.0286 Ry gap of this mesh, and it is the s
+    orbitals' (the lowest conduction band has s weight): at (0.01 Ry, 0.0025 Ry)
+    it is (9.5e-3, 5.3e-5) on the ultrasoft dataset and (9.6e-3, 5.4e-5) on PAW.
+    The p charges are right to 4.3e-5 at 0.02 Ry, 8.2e-5 at 0.01 Ry and 6.6e-7
+    at 0.005 Ry (ultrasoft, ``d_p_charges.log`` of P204's harness), because, by
+    a Fable reading, the tail lost from the three valence states at Gamma (p
+    weight 0.9658 each) and the one gained from the six conduction states at X
+    (0.4812 each) nearly cancel, 2.897 against 2.887. The start of P171 to P203,
+    ``S^(1/2) chi``, missed by (9.96e-2, 1.08e-1) on the ultrasoft dataset, its
+    charges 7.378 in all against 7.926, and ``chi`` itself by (6.2e-2, 7.06e-2).
+    At 0.02 Ry the tail (5.1e-2) is larger than the second miss, so 0.01 Ry is
+    the coarsest broadening that tells the starts apart.
     """
     charges, reference = _mid_gap_charges(kind, broadening)
     np.testing.assert_allclose(charges, reference, rtol=0, atol=bound)
+
+
+def test_the_projected_moments_of_two_augmented_channels():
+    """``nspin = 2`` ultrasoft: each channel's PDOS moments are ``|<chi|x_n>|^2`` of its own ``eigh(H_s, S)``.
+
+    ``run_kpm_pdos`` takes ``S^(-1/2)`` from channel 0's wrapper for both
+    channels, which is right because ``S`` does not depend on spin; a channel
+    that took the other's Hamiltonian would match one channel only, which the
+    difference between the channels (0.33 of the largest moment) makes visible.
+    ``mu_0`` is ``sum_k w_k = 1`` per orbital and channel.
+    """
+    from defuqumat.kpm.traces import whole_grid_calculation
+    from defuqumat.projwfc.projections import atomic_projections
+
+    calc, result, _ = _silicon("ultrasoft", 2)
+    pdos = calc.get_kpm_pdos(n_moments=30)
+    assert pdos.nspin == 2 and pdos.moments.shape[0] == 2
+    calculation = whole_grid_calculation(calc.calculation)
+    hamiltonians = fixed_density_hamiltonians(calculation, result.density, becsum=result.becsum)
+    weights = np.asarray(calculation.system.kpoints.weights)
+    mask = np.asarray(hamiltonians[0].mask)
+    nk, npwx = mask.shape
+    padded = np.zeros((2, nk, npwx, npwx), dtype=hamiltonians[0].dtype)
+    spectra = []
+    for channel, hamiltonian in enumerate(hamiltonians):
+        per_k = []
+        for ik in range(nk):
+            live = mask[ik]
+            h = np.asarray(hamiltonian.matrix(ik))[np.ix_(live, live)]
+            s = np.asarray(hamiltonian.overlap_matrix(ik))[np.ix_(live, live)]
+            values, vectors = scipy.linalg.eigh(h, s)
+            per_k.append(values)
+            padded[channel, ik, :vectors.shape[1]][:, live] = vectors.T
+        spectra.append(per_k)
+    projected = np.asarray(atomic_projections(calculation, jnp.asarray(padded),
+                                              symmetrize=False))  # (2, nk, r, npwx)
+    n = np.arange(30)
+    for channel in range(2):
+        reference = 0.0
+        for ik, values in enumerate(spectra[channel]):
+            chebyshev = np.cos(np.arccos((values - pdos.centre) / pdos.half_width)[:, None]
+                               * n[None, :])
+            reference = reference + weights[ik] * projected[channel, ik][:, :values.size] @ chebyshev
+        np.testing.assert_allclose(pdos.moments[channel], reference, rtol=0,
+                                   atol=1e-11 * np.abs(reference).max())
+    np.testing.assert_allclose(pdos.moments[:, :, 0], weights.sum(), rtol=0, atol=1e-12)
+    assert np.abs(pdos.moments[0] - pdos.moments[1]).max() > 0.1 * np.abs(pdos.moments).max()
 
 
 def test_the_other_traces_still_refuse_an_augmented_dataset():
