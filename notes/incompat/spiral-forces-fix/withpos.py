@@ -30,7 +30,10 @@ assert defuqumat.__file__.startswith(str(WORKTREE)), "not the worktree's defuqum
 from defuqumat import Calculator  # noqa: E402
 
 CELLS = {
+    # Without U the hydrogen chain is not magnetic (transverse m 1.7e-6,
+    # ``withpos-h2-noU.log``); with U = 4 eV it keeps its moment.
     "h2": ("h2-chain-spiral.in", "H", ""),
+    "h2-u": ("h2-chain-spiral.in", "H", "HUBBARD {atomic}\nU H-1s 4.0\n"),
     "o2-u": ("o2-chain-spiral-us.in", "O", "HUBBARD {ortho-atomic}\nU O-2p 4.0\n"),
 }
 cell, stages = sys.argv[1], sys.argv[2].split(",")
@@ -76,7 +79,16 @@ if "basis" in stages:
             ("sphere masks", p.basis.planewaves.mask, c.basis.planewaves.mask),
             ("shifted k-list (2pi/alat)", np.asarray(p.basis_kpoints.coords),
              np.asarray(c.basis_kpoints.coords)),
-            ("laboratory sphere fft_index", p.spiral_dense.fft_index, c.spiral_dense.fft_index)):
+            # None on a norm-conserving single-grid spiral, which has no
+            # displaced table and no separate smooth grid.
+            ("laboratory sphere fft_index",
+             None if p.spiral_dense is None else p.spiral_dense.fft_index,
+             None if c.spiral_dense is None else c.spiral_dense.fft_index)):
+        if a is None or b is None:
+            same = a is None and b is None
+            rows.append(same)
+            print(f"[{cell}] {what}: parent {a}, child {b}, identical {same}", flush=True)
+            continue
         a, b = np.asarray(a), np.asarray(b)
         same = a.shape == b.shape and np.array_equal(a, b)
         rows.append(same)
