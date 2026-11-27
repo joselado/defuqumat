@@ -1,0 +1,52 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a406bd6135396428e/defuqumat/__init__.py
+  memory_mode = speed  k_batch = 1  band_batch = 1  wfc_store = device  projectors = store
+     ethr =  1.00E-02,  avg # of iterations =  5.5
+  iteration   1   E =    -172.96189012 Ry   accuracy = 3.51e+01   ethr = 1.00e-02   |drho| = 8.88e-01   becsum 6.35e+00 (outside dr2)
+     ethr =  1.00E-02,  avg # of iterations =  6.0
+  iteration   2   E =    -300.38153225 Ry   accuracy = 6.91e+00   ethr = 1.00e-02   |drho| = 2.29e-01   becsum 6.70e+00 (outside dr2)
+     ethr =  1.00E-02,  avg # of iterations =  2.0
+  iteration   3   E =    -273.39048195 Ry   accuracy = 7.20e-01   ethr = 1.00e-02   |drho| = 1.05e-01   becsum 2.56e+00 (outside dr2)
+     ethr =  2.40E-03,  avg # of iterations =  2.0
+  iteration   4   E =    -254.82355773 Ry   accuracy = 7.22e-02   ethr = 2.40e-03   |drho| = 1.91e-02   becsum 4.58e-01 (outside dr2)
+     ethr =  2.41E-04,  avg # of iterations =  3.2
+  iteration   5   E =    -260.51614532 Ry   accuracy = 9.58e-03   ethr = 2.41e-04   |drho| = 1.32e-02   becsum 5.77e-01 (outside dr2)
+     ethr =  3.19E-05,  avg # of iterations =  2.5
+  iteration   6   E =    -260.51810096 Ry   accuracy = 9.03e-03   ethr = 3.19e-05   |drho| = 1.05e-02   becsum 6.76e-01 (outside dr2)
+     ethr =  3.01E-05,  avg # of iterations =  1.0
+  iteration   7   E =    -260.09173547 Ry   accuracy = 4.81e-03   ethr = 3.01e-05   |drho| = 9.10e-03   becsum 5.35e-01 (outside dr2)
+     ethr =  1.60E-05,  avg # of iterations =  3.2
+  iteration   8   E =    -257.78206685 Ry   accuracy = 1.56e-02   ethr = 1.60e-05   |drho| = 1.46e-02   becsum 8.72e-01 (outside dr2)
+     ethr =  1.60E-05,  avg # of iterations =  2.0
+  iteration   9   E =    -258.86821200 Ry   accuracy = 1.76e-03   ethr = 1.60e-05   |drho| = 5.09e-03   becsum 2.97e-01 (outside dr2)
+     ethr =  5.88E-06,  avg # of iterations =  2.0
+  iteration  10   E =    -259.44890518 Ry   accuracy = 1.18e-05   ethr = 5.88e-06   |drho| = 6.08e-04   becsum 1.72e-02 (outside dr2)
+     ethr =  3.93E-08,  avg # of iterations =  4.0
+  iteration  11   E =    -259.49589285 Ry   accuracy = 4.68e-05   ethr = 3.93e-08   |drho| = 6.88e-04   becsum 4.49e-02 (outside dr2)
+     ethr =  3.93E-08,  avg # of iterations =  2.2
+  iteration  12   E =    -259.43022244 Ry   accuracy = 2.83e-06   ethr = 3.93e-08   |drho| = 2.04e-04   becsum 9.34e-03 (outside dr2)
+     ethr =  9.43E-09,  avg # of iterations =  2.2
+  iteration  13   E =    -259.40772809 Ry   accuracy = 3.16e-07   ethr = 9.43e-09   |drho| = 8.19e-05   becsum 4.42e-03 (outside dr2)
+scalar [12.0, 96.0] nbnd 15 startingwfc atomic+random: E = -259.4077280902 Ry, 13 it, accuracy 3.16e-07, converged True, 14 s, peak 1.05 GB
+  memory_mode = speed  k_batch = 1  band_batch = 1  wfc_store = device  projectors = store
+     ethr =  1.00E-02,  avg # of iterations =  5.5
+  iteration   1   E =    -172.15841978 Ry   accuracy = 3.51e+01   ethr = 1.00e-02   |drho| = 8.88e-01   becsum 6.35e+00 (outside dr2)
+     ethr =  1.00E-02,  avg # of iterations =  5.2
+  iteration   2   E =    -299.52596835 Ry   accuracy = 6.57e+00   ethr = 1.00e-02   |drho| = 2.13e-01   becsum 6.88e+00 (outside dr2)
+     ethr =  1.00E-02,  avg # of iterations =  2.8
+  iteration   3   E =    -274.30356541 Ry   accuracy = 7.89e-01   ethr = 1.00e-02   |drho| = 1.04e-01   becsum 2.68e+00 (outside dr2)
+     ethr =  2.63E-03,  avg # of iterations =  2.0
+  iteration   4   E =    -254.31540977 Ry   accuracy = 9.41e-02   ethr = 2.63e-03   |drho| = 2.58e-02   becsum 4.59e-01 (outside dr2)
+     ethr =  3.14E-04,  avg # of iterations =  3.2
+  iteration   5   E =    -259.82320285 Ry   accuracy = 5.48e-03   ethr = 3.14e-04   |drho| = 1.16e-02   becsum 5.80e-01 (outside dr2)
+     ethr =  1.83E-05,  avg # of iterations =  2.0
+  iteration   6   E =    -260.12423974 Ry   accuracy = 3.95e-03   ethr = 1.83e-05   |drho| = 8.51e-03   becsum 3.77e-01 (outside dr2)
+     ethr =  1.32E-05,  avg # of iterations =  2.0
+  iteration   7   E =    -259.59005847 Ry   accuracy = 4.37e-04   ethr = 1.32e-05   |drho| = 3.03e-03   becsum 1.43e-01 (outside dr2)
+     ethr =  1.46E-06,  avg # of iterations =  2.8
+  iteration   8   E =    -259.33665453 Ry   accuracy = 4.54e-06   ethr = 1.46e-06   |drho| = 4.90e-04   becsum 9.05e-03 (outside dr2)
+     ethr =  1.51E-08,  avg # of iterations =  3.5
+  iteration   9   E =    -259.39215569 Ry   accuracy = 5.53e-06   ethr = 1.51e-08   |drho| = 3.35e-04   becsum 1.19e-02 (outside dr2)
+     ethr =  1.51E-08,  avg # of iterations =  2.0
+  iteration  10   E =    -259.36043653 Ry   accuracy = 2.82e-08   ethr = 1.51e-08   |drho| = 2.52e-05   becsum 8.37e-04 (outside dr2)
+scalar [12.0, 96.0] nbnd 15 startingwfc atomic: E = -259.3604365313 Ry, 10 it, accuracy 2.82e-08, converged True, 8 s, peak 1.30 GB

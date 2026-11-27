@@ -81,4 +81,13 @@ prints, in both functionals, and its default reaches the same low state. So the 
 property of the atomic span on this cell and not of this code's Davidson, and the cure is the
 one `pw.x` itself applies. Each run took 14 s.
 
-PENDING: iteration history, silicon, magnetic cell, tests.
+**When the low state is reached.** `startingwfc/lock-scalar-12-verbose-1e-6.log` is the PBE pair
+at `conv_thr = 1e-6` with the iterations printed. The two runs part from the first iteration
+(-172.96 against -172.16 Ry, both at `ethr = 1e-2`), swing through -300 to -254 Ry in both for
+the first nine iterations, and settle on -259.40772809 Ry (13 iterations) and -259.36043653 Ry
+(10 iterations), each within 1e-7 of its own state at 1e-14. So 0.05 reaches the low state
+without any fallback, as it did in the relaxation fix only from iteration 4 at 0.01; what the
+energies cannot say is at which iteration the missing sector entered the occupied manifold,
+since the run is far from self-consistent until iteration 10 in both arms.
+
+PENDING: silicon, magnetic cell, tests.
