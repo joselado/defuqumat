@@ -13,7 +13,7 @@ eigenvalues are read from its XML (full precision), so the comparison is not lim
 decimals. Each code reduces the grid with its own magnetic group; 19 of the 30 nickel points carry the
 same coordinates in both wedges, all 6 of the cobalt points. The other 11 nickel points are other members
 of the same stars: none is a k+G copy, and each maps onto a point of this code's wedge under a cubic
-point operation (with k -> -k for most), where the eigenvalues agree to 1.7e-6 eV or better under
+point operation, where the eigenvalues agree to 1.7e-6 eV or better under
 `'kubler'` at 1e-13 (`xxxiii3-harness/fold.py`, on the saved states, no SCF). So all 30 points
 agree. Statistics are over the shared points and the lowest 22 bands.
 
@@ -56,7 +56,7 @@ I17's numbers (median 2e-3 to 3e-3 eV, at most 1.4e-2 eV, totals 8.6e-6 Ry apart
 magnetic group is involved: the LDA arm, which has no gradient term, agrees as `'kubler'` does.
 
 **The Kubler form has a convergence floor on cobalt, in both codes.** At `conv_thr = 1e-13` `pw.x`'s
-estimated accuracy stalls between 7e-11 and 5e-10 Ry from iteration 14 on and stops at 100; this code
+estimated accuracy stalls between 6.1e-11 and 3.9e-9 Ry from iteration 16 on and stops at 100; this code
 stalls the same way and stops at 200, while `'grad_m'` reaches 1e-13 in 19 iterations. The committed
 `conv_thr = 1e-10` of `co-hcp-soc-z.in` sits on that floor, which is why `'kubler'` took 30 iterations
 there against `pw.x`'s 17 (a reading, not measured: each code meets 1e-10 when its own bounce dips below it). The
@@ -103,3 +103,11 @@ the 5e-5 eV rounding of `projwfc.x`'s four printed decimals. The test now builds
 wrong rules still miss by 7.9e-2 or more. The slow file was not run (the user's rule); the harness is the
 same computation. The PDOS curve check keeps its 2e-2 of the largest curve, which is set by the three
 digits the file prints.
+
+## Corrections of 2026-11-27, read by `tools/compare_pwx.py`
+
+The tool rebuilt all eight rows above from the saved runs and agrees with each. Two readings change:
+`pw.x`'s accuracy on cobalt at 1e-13 sits between 6.1e-11 and 3.9e-9 Ry from iteration 16 on (it said 7e-11
+to 5e-10 from iteration 14), and the 11 unshared nickel points fold by the four-fold axis along the moment,
+so none needs `k -> -k` (with inversion in the group, a time-reversed operation with `k -> -k` reaches the
+same point as a unitary one; "for most" was the order in which `fold.py` tried the operations).

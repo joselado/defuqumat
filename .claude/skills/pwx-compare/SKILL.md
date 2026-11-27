@@ -125,13 +125,11 @@ Work through it in this order. Each item has produced a wrong conclusion here at
 - **This workstation**: the vendored `pw.x` 7.5 under `quantum_espresso/` has **no libxc and no
   HDF5** (`CLAUDE.local.md`), so `input_dft = 'tb09'` and a `charge-density.hdf5` cannot run or
   be read here. Built-in functionals (LDA, the PBE family, TPSS) run.
-- **D22**: `pw.x` 7.5 is `/l/ladovj1/qe-7.5/bin/pw.x`, serial, run one per slot through
-  `/l/ladovj1/review/guide/slot.sh` (the `remote-runs` skill, and `docs/d22-notes.local.md`).
-  It prints `Authorization required, but no authorization protocol specified` at its start and
-  then runs normally. A one-atom Ni spinor SCF at 45 Ry on 6x6x6 takes 14 to 16 s there.
-- The runs of the record are on D22 under `/l/ladovj1/review/xxxiii3/runs/` (the `.save`
-  directories, the `.out` files and this code's states as `*-ours.npz`), and the smallest of
-  them are committed, gzipped, in `tests/data/qe/compare_pwx/`.
+- **The GPU workstation** has a full `pw.x` 7.5, run serially in its shared CPU queue. Its path, the
+  queue and where the runs of the record are kept are in the untracked `remote-runs` skill and the
+  machine's notes file (`docs/d22-notes.local.md`), not here, since this file is public. A one-atom Ni
+  spinor SCF at 45 Ry on 6x6x6 takes 14 to 16 s there. The smallest runs of the record are
+  committed, gzipped, in `tests/data/qe/compare_pwx/`.
 
 ## The test
 
