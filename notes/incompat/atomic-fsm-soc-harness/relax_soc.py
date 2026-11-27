@@ -33,7 +33,7 @@ TEXT = f"""
     calculation = 'scf'
  /
  &system
-    ibrav = 1, celldm(1) = 5.42, nat = 2, ntyp = 1,
+    ibrav = 1, celldm(1) = 5.217, nat = 2, ntyp = 1,
     ecutwfc = 25.0, ecutrho = 200.0,
     occupations = 'smearing', smearing = 'marzari-vanderbilt', degauss = 0.05
     noncolin = .true.
