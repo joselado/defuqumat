@@ -24,7 +24,8 @@ Usage: harness.py <case> <run> [<run> ...]
                       soc_scale, from the soc_scale = 1 fsm state;
         each optionally followed by ':key=value' modifiers: tau=<gain>,
         soc=<soc_scale>, beta=<mixing_beta>, mix=<mixing_mode>,
-        it=<max_iterations>, conv=<conv_thr>.
+        it=<max_iterations>, conv=<conv_thr>, a=<celldm(1), bohr> (5.42),
+        deg=<degauss, Ry> (0.05).
 
 Prints one 'RESULT {json}' line per run. The harness admits the per-atom
 schemes under lspinorb itself (the wrapper below), so it reproduces the
@@ -66,9 +67,9 @@ TEMPLATE = """
     calculation = 'scf'
  /
  &system
-    ibrav = 1, celldm(1) = 5.42, nat = 2, ntyp = 1,
+    ibrav = 1, celldm(1) = {a}, nat = 2, ntyp = 1,
     ecutwfc = 25.0, ecutrho = 200.0,
-    occupations = 'smearing', smearing = 'marzari-vanderbilt', degauss = 0.05
+    occupations = 'smearing', smearing = 'marzari-vanderbilt', degauss = {deg}
     noncolin = .true.
     nosym = .true.
     noinv = .true.
@@ -116,7 +117,7 @@ def case_of(name):
 
 def parse(run):
     head, *mods = run.split(":")
-    opts = dict(tau=0.02, soc=1.0, beta=0.05, mix="adaptive", it=1000, conv=1e-10)
+    opts = dict(a=5.42, deg=0.05, tau=0.02, soc=1.0, beta=0.05, mix="adaptive", it=1000, conv=1e-10)
     for mod in mods:
         key, value = mod.split("=")
         opts[key] = value if key == "mix" else (int(value) if key == "it" else float(value))
@@ -161,7 +162,7 @@ def text(case, head, opts, field=None):
     local = ""
     if head.startswith("hold"):
         local = "LOCAL_MAGNETIC_FIELDS\n" + rows(field) + "\n"
-    return TEMPLATE.format(soc=opts["soc"], beta=opts["beta"],
+    return TEMPLATE.format(a=opts["a"], deg=opts["deg"], soc=opts["soc"], beta=opts["beta"],
                            conv=f"{opts['conv']:.1e}".replace("e", "d"),
                            constraint="\n".join(lines), moments=rows(moments),
                            local=local)
