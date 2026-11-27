@@ -110,8 +110,19 @@ takes hundreds of iterations (the growing torque), and the adaptive mixer's burs
 degrees, `conv_thr = 1e-9`, the default 0.1-degree angle test, at most 400 iterations an SCF. It
 is now reachable with the coupling, and it stopped with its own error at the first angle: the
 constrained SCF at 90 degrees did not converge in 400 iterations (peak RSS 1.28 GB),
-so no torque was read. The script printed no iterations; the 90-degree pair as a harness case
-(`D90`) is below.
+so no torque was read.
+
+**The 90-degree start fails without the coupling as well** (`D90.log`, the same pair and rows as a
+harness case, the tight angle test, `conv_thr = 1e-9`): at `soc_scale = 0` the constrained SCF
+reached `dr2` 7.7e-7 at iteration 119 with both moments at 1.64 mu_B, then ran away (`dr2` 2.7e-2
+at 159) and ended unconverged after 400 iterations (513 s) at `dr2` 1.6e-3, with the moments
+collapsed to 0.79 and 0.73 mu_B. The SOC leg was then stopped by hand. So the failure at the
+relaxation's first angle is the configuration's (a 90-degree pair at this compressed lattice
+constant, with the adaptive mixer), not the coupling's, and `relax_sublattice_angle` under the
+coupling was not taken past its first angle here. The relaxation of P187 ran on
+`fe2-canted-nosoc.in` (`celldm(1) = 5.42`, the scalar-relativistic LDA dataset), where with this
+fully relativistic dataset the free SOC run does not converge; a cell on which both the free SOC
+run and a canted 90-degree pair converge was not found in this session.
 
 ## What changed
 

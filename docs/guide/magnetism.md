@@ -495,14 +495,19 @@ what we read is the torque on each site.
     constant of the example above, the same pair with spin-orbit coupling did
     not converge with `mixing_mode = 'adaptive'` and `mixing_beta = 0.05`, with
     or without a constraint. So with spin-orbit coupling you first check that the
-    free run converges on your cell. `'atomic fsm'` with `lspinorb = .true.`
-    still gives an error, because we could not check it. On the same pair with
-    the targets 1.0 and 1.4 Bohr magnetons it did not converge in 700 iterations
-    with spin-orbit coupling, while it converged in 308 iterations without it.
-    With the targets 1.5 and 1.8 Bohr magnetons it also did not converge. There
-    you use `'atomic'`. With `lspinorb = .true.`, `fsm_update = 'secant'` with
-    `'atomic fsm direction'` gives an error, because we did not test it, and so
-    does the Newton solver with this scheme.
+    free run converges on your cell. This is not enough, though. We tried
+    `get_relaxed_sublattice_angle` once with spin-orbit coupling, on the pair
+    with `celldm(1) = 5.217` started at 90 degrees, and its first SCF did not
+    converge in 400 iterations. The same 90-degree pair did not converge without
+    spin-orbit coupling either, because the moments collapse, so this is a
+    problem of that start and not of the coupling. `'atomic fsm'` with
+    `lspinorb = .true.` still gives an error, because we could not check it. On
+    the same pair with the targets 1.0 and 1.4 Bohr magnetons it did not converge
+    in 700 iterations with spin-orbit coupling, while it converged in 308
+    iterations without it. With the targets 1.5 and 1.8 Bohr magnetons it also
+    did not converge. There you use `'atomic'`. With `lspinorb = .true.`,
+    `fsm_update = 'secant'` with `'atomic fsm direction'` gives an error,
+    because we did not test it, and so does the Newton solver with this scheme.
     The three field schemes with `reducebf` below 1 also give an
     error. The Newton solver (`scf_solver = 'newton-krylov'`) runs with these
     three schemes, with the limits listed on the ground-state page. On a canted
