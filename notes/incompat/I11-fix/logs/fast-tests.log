@@ -1,0 +1,66 @@
+60142c76 strain spin test: the floor is pinned by behaviour, not by the constant
+[py1] waiting for the python lock (held by: 3615636 02:47:04 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ac11b3e481c6a4dec notes/incompat/spiral-forces-verify/fdfloor.py)
+============================= test session starts ==============================
+platform linux -- Python 3.14.6, pytest-9.0.3, pluggy-1.6.0
+PySide6 6.11.0 -- Qt runtime 6.11.0 -- Qt compiled 6.11.0
+rootdir: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58
+configfile: pyproject.toml
+plugins: qt-4.5.0, jaxtyping-0.3.11, anyio-4.12.1
+collected 172 items / 25 deselected / 147 selected
+
+tests/regression/test_strain_spin.py .............                       [  8%]
+tests/unit/test_strain_occupied_block.py ..                              [ 10%]
+tests/unit/test_elastic_augmented.py ...........                         [ 17%]
+tests/regression/test_lsda_response.py ....                              [ 20%]
+tests/unit/test_sibling_refusals.py .................................... [ 44%]
+...                                                                      [ 46%]
+tests/unit/test_calculator.py .......................................... [ 75%]
+.........                                                                [ 81%]
+tests/unit/test_facade_documentation.py ......                           [ 85%]
+tests/unit/test_checkpoint.py .....................                      [100%]
+
+=============================== warnings summary ===============================
+tests/regression/test_strain_spin.py::test_a_gradient_corrected_functional_at_nspin_two_is_refused
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PBE but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/regression/test_lsda_response.py::test_a_potential_only_functional_is_refused_by_name
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for TB09 but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+    return resolve_functional(
+
+tests/unit/test_calculator.py::test_an_unconverged_ground_state_is_refused_rather_than_used
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/calculator.py:940: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-14. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_local_tf_is_adopted_from_the_namelist_and_runs
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/calculator.py:940: RuntimeWarning: mixing_mode = 'local-TF' screens the residual as a metal would, and with occupations = 'fixed' this run has no states at the Fermi level to screen with: on an hBN monolayer it measured 15 to 24 iterations against plain anderson's 11, growing with the vacuum. 'anderson' is the mode for an insulator
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_run
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/calculator.py:940: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    self._scf = run_scf(self.system, self.pseudos,
+
+tests/unit/test_calculator.py::test_the_adopted_namelist_reaches_the_scf_inside_a_relaxation
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a46be3d3e57802e58/defuqumat/workflows/relax.py:547: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.118e-01 Ry against conv_thr = 1.000e-06. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+    result = run_scf(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 12 durations =============================
+61.50s call     tests/regression/test_strain_spin.py::test_an_insulator_started_with_a_moment_is_admitted_at_nspin_two
+54.75s call     tests/unit/test_elastic_augmented.py::test_the_multipliers_tangent_reaches_the_elastic_constants
+32.51s call     tests/regression/test_strain_spin.py::test_a_spinor_is_admitted
+7.21s call     tests/unit/test_checkpoint.py::test_loading_against_the_wrong_system_is_refused
+6.68s call     tests/unit/test_checkpoint.py::test_a_driven_field_is_written_and_poured_back_onto_the_input_field[atomic fsm]
+6.43s call     tests/unit/test_checkpoint.py::test_a_streamed_resume_does_not_pin_the_loaded_wavefunctions
+6.31s call     tests/unit/test_checkpoint.py::test_a_loaded_hubbard_state_without_a_calculation_has_no_setup
+6.17s call     tests/unit/test_checkpoint.py::test_a_hubbard_state_round_trips_rather_than_being_refused
+6.13s call     tests/unit/test_checkpoint.py::test_a_driven_field_is_refused_against_another_controller
+6.01s call     tests/unit/test_checkpoint.py::test_a_driven_field_is_refused_without_a_calculation_to_pour_it_onto
+5.89s call     tests/unit/test_strain_occupied_block.py::test_the_overlap_derivatives_mask_the_deficient_channel
+5.78s call     tests/unit/test_checkpoint.py::test_a_driven_field_is_written_and_poured_back_onto_the_input_field[fsm]
+========== 147 passed, 25 deselected, 6 warnings in 325.42s (0:05:25) ==========
+
+real	8m17.625s
+user	9m24.765s
+sys	0m8.895s
+rc=0
