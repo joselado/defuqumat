@@ -1145,8 +1145,15 @@ def run_band_projections(
                     stacklevel=2)
             axes = turned_to_laboratory(axes, scf_calculation)
 
-    moved, system, path, k_batch = threaded_calculation(calculation, system, kpoints,
-                                                        k_batch)
+    from defuqumat.workflows.nscf import spiral_path_calculation
+
+    moved = spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch,
+                                    result.density)
+    if moved is not None:
+        system, path, k_batch = moved.system, None, moved.k_batch
+    else:
+        moved, system, path, k_batch = threaded_calculation(calculation, system,
+                                                            kpoints, k_batch)
     moved, system, eigenvalues, wavefunctions = fixed_density_states(
         system, pseudos, result.density, path, nbnd, conv_thr, k_batch,
         ns=getattr(result, "ns", None), tau=getattr(result, "tau", None),

@@ -26,11 +26,12 @@ import pytest
 
 from defuqumat.io.pwin import parse_pw_input
 from defuqumat.projwfc.projections import (
-    atomic_orbitals, atomic_projections, calculation_channels,
+    atomic_orbitals, atomic_projections, calculation_channels, spin_columns,
 )
 from defuqumat.pseudo import read_upf
 from defuqumat.scf.driver import Calculation
 from defuqumat.system.builder import build_system
+from defuqumat.system.kpoints import KPoints
 
 pytestmark = pytest.mark.unit
 
@@ -747,34 +748,214 @@ def test_the_band_projections_of_a_spiral_along_a_path():
                                total, atol=1e-12)
 
 
-def test_the_band_projections_of_a_plain_run_are_its_projections():
-    """On a collinear chain and on the SCF's own k-set, the fat bands are the projections."""
+def _zigzag_text(ecutwfc="8.0", grid="3 1 2", angle1="60.0", spiral=True, nbnd=4):
+    """The zigzag chain of ``test_spiral_symmetry.py``, cut for cost.
+
+    At ``3 1 2`` the wedge of the spin space group is 4 of 6 points, so the
+    group is in use. Without the spiral it is an ordinary noncollinear magnet
+    whose group (``{E, C2z|c/2, m_x|c/2, m_y}`` with the moment in the ``xz``
+    plane) has operations that need time reversal.
+    """
+    text = (ROOT / "unit" / "test_spiral_symmetry.py").read_text()
+    start = text.index('ZIGZAG = """\\\n') + len('ZIGZAG = """\\\n')
+    text = text[start:text.index('"""', start)]
+    text = (text.replace("ecutwfc = 25.0", f"ecutwfc = {ecutwfc}")
+            .replace(" 3 3 4 0 0 0", f" {grid} 0 0 0")
+            .replace("angle1(1) = 90.0", f"angle1(1) = {angle1}")
+            .replace("nbnd = 8", f"nbnd = {nbnd}"))
+    if not spiral:
+        text = text.replace(
+            "    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "")
+    return text
+
+
+def _zigzag_path(cell):
+    return KPoints.from_crystal([[0, 0, 0], [0.1, 0.0, 0.125], [0.2, 0.3, 0.375]],
+                                [1.0, 1.0, 1.0], cell)
+
+
+def _recording_solves(monkeypatch):
+    """Every ``fixed_density_states`` that ``run_band_projections`` calls, kept."""
+    import defuqumat.workflows.pdos as pdos
+
+    seen = []
+    original = pdos.fixed_density_states
+
+    def recording(*args, **kwargs):
+        out = original(*args, **kwargs)
+        seen.append(out)
+        return out
+
+    monkeypatch.setattr(pdos, "fixed_density_states", recording)
+    return seen
+
+
+def test_a_symmetrised_spiral_is_solved_on_a_path_under_nosym():
+    """A band path of a spiral run with symmetry is the same path under ``nosym``.
+
+    The path is never reduced, so ``run_band_projections`` and ``run_bands``
+    solve it under ``nosym`` at the SCF's density. Along ``z`` nothing of the
+    SCF's states enters, and the weights and eigenvalues are those of the same
+    input with ``nosym`` (measured 0.0 apart). The ``local`` axes come from the
+    wedge's group-averaged states and are the slow
+    ``test_spiral_pdos.py::test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid's``.
+    """
     import types
 
-    from defuqumat.workflows.nscf import fixed_density_states
+    from defuqumat.workflows.bands import run_bands
     from defuqumat.workflows.pdos import run_band_projections
 
-    text = (_text("h2-chain-spiral.in")
+    text = _zigzag_text()
+    wedge = _calculation_from(text)
+    whole = _calculation_from(text.replace(
+        "    noncolin = .true.", "    noncolin = .true.\n    nosym = .true."))
+    assert wedge.use_symmetry and wedge.system.kpoints.nk < whole.system.kpoints.nk
+    density = wedge.starting_density()
+    ground = types.SimpleNamespace(density=density, wavefunctions=None,
+                                   occupations=None, fermi_energy=None)
+    path = _zigzag_path(wedge.system.cell)
+    fat = [run_band_projections(c.system, c.pseudos, ground, path, conv_thr=1e-9,
+                                calculation=c, spin_axis="z") for c in (wedge, whole)]
+    np.testing.assert_allclose(fat[0].eigenvalues, fat[1].eigenvalues, atol=1e-12)
+    np.testing.assert_allclose(fat[0].weights, fat[1].weights, atol=1e-12)
+    bands = run_bands(wedge.system, wedge.pseudos, density, path, conv_thr=1e-9,
+                      calculation=wedge)
+    np.testing.assert_allclose(bands.eigenvalues, fat[0].eigenvalues, atol=1e-12)
+
+
+def test_a_path_whose_box_moves_under_nosym_is_refused():
+    """The guard of the route above: at 15 Ry the zigzag chain's box is (30, 30, 30)
+    with its screw and (30, 30, 25) without, so the SCF's density is not on it."""
+    import types
+
+    from defuqumat.workflows.bands import run_bands
+    from defuqumat.workflows.pdos import run_band_projections
+
+    wedge = _calculation_from(_zigzag_text(ecutwfc="15.0"))
+    assert wedge.use_symmetry and tuple(wedge.basis.dense.grid) == (30, 30, 30)
+    density = jnp.zeros((4,) + tuple(wedge.basis.dense.grid))
+    ground = types.SimpleNamespace(density=density, wavefunctions=None,
+                                   occupations=None, fermi_energy=None)
+    path = _zigzag_path(wedge.system.cell)
+    with pytest.raises(NotImplementedError, match="nosym gives this cell the FFT boxes"):
+        run_bands(wedge.system, wedge.pseudos, density, path, calculation=wedge)
+    with pytest.raises(NotImplementedError, match="nosym gives this cell the FFT boxes"):
+        run_band_projections(wedge.system, wedge.pseudos, ground, path, spin_axis="z",
+                             calculation=wedge)
+
+
+def test_the_band_projections_of_a_symmetric_magnet_are_its_states_projections(
+        monkeypatch):
+    """Every band on a path of a noncollinear magnet with symmetry, against its states.
+
+    The zigzag chain without the spiral: the group is in use and has operations
+    that need time reversal, so the transverse spin of a wedge is refused (V8),
+    while on the path each state is read as it is. The states the route solved
+    are kept and projected again here: along ``z`` through the up and down
+    columns, along ``x`` by ``(n +- s_x)/2`` written out, band by band (the same
+    states, so rule D4 does not enter). The two axes give the same spin sum and
+    different halves (measured 0.091 apart). Under the mutants "up and down
+    exchanged" and "the axis replaced by z" in ``run_band_projections`` this
+    test fails.
+    """
+    import types
+
+    from defuqumat.workflows.pdos import run_band_projections
+
+    calc = _calculation_from(_zigzag_text(spiral=False))
+    assert calc.use_symmetry and not calc.spiral
+    assert np.any(calc.symmetries.t_rev_array())
+    density = calc.starting_density()
+    ground = types.SimpleNamespace(density=density, wavefunctions=None,
+                                   occupations=None, fermi_energy=None)
+    path = _zigzag_path(calc.system.cell)
+    seen = _recording_solves(monkeypatch)
+    along_z = run_band_projections(calc.system, calc.pseudos, ground, path,
+                                   conv_thr=1e-9, calculation=calc, spin_axis="z")
+    along_x = run_band_projections(calc.system, calc.pseudos, ground, path,
+                                   conv_thr=1e-9, calculation=calc,
+                                   spin_axis=(1.0, 0.0, 0.0))
+    assert along_z.spin_axis == "z" and along_x.spin_axis == "vector"
+    np.testing.assert_allclose(along_x.spin_axes, np.tile([1.0, 0.0, 0.0], (2, 1)))
+    (moved_z, _, _, psi_z), (moved_x, _, _, psi_x) = seen
+    assert moved_z.use_symmetry  # the path keeps the group; nothing is averaged
+    weights = atomic_projections(moved_z, psi_z, symmetrize=False)[0]
+    up, down = spin_columns(calculation_channels(moved_z))
+    np.testing.assert_allclose(along_z.weights[0], weights[:, up], atol=1e-14)
+    np.testing.assert_allclose(along_z.weights[1], weights[:, down], atol=1e-14)
+    spin = atomic_projections(moved_x, psi_x, symmetrize=False, components="spin")
+    np.testing.assert_allclose(along_x.weights[0], 0.5 * (spin[0] + spin[1]), atol=1e-14)
+    np.testing.assert_allclose(along_x.weights[1], 0.5 * (spin[0] - spin[1]), atol=1e-14)
+    np.testing.assert_allclose(
+        _multiplet_sums(along_x.eigenvalues, along_x.weights.sum(axis=0),
+                        along_z.eigenvalues),
+        _multiplet_sums(along_z.eigenvalues, along_z.weights.sum(axis=0),
+                        along_x.eigenvalues), atol=1e-8)
+    assert np.abs(along_x.weights - along_z.weights).max() > 0.05  # measured 0.091
+    # what the narrowed guard still refuses: the wedge, symmetrised or not, and
+    # ``local``, whose axes come from the wedge's group average
+    psi = jnp.asarray(_random_states(calc, nbnd=2))[None]
+    for symmetrize in (True, False):
+        with pytest.raises(NotImplementedError, match="not completed on a reduced"):
+            atomic_projections(calc, psi, components="spin", symmetrize=symmetrize)
+    occupied = types.SimpleNamespace(density=density, wavefunctions=psi,
+                                     occupations=np.full((calc.system.kpoints.nk, 2), 0.1),
+                                     fermi_energy=None)
+    with pytest.raises(NotImplementedError, match="not completed on a reduced"):
+        run_band_projections(calc.system, calc.pseudos, occupied, path,
+                             calculation=calc, spin_axis="local")
+
+
+def _multiplet_sums(eigenvalues, weights, like, tol=1e-6):
+    """``weights`` ``(nk, nproj, nbnd)`` summed over each degenerate multiplet
+    of ``eigenvalues`` and spread back over its members (rule D4), checked to
+    have the multiplets of ``like``."""
+    eigenvalues, like = np.asarray(eigenvalues), np.asarray(like)
+    out = np.array(weights, dtype=float)
+    for k in range(eigenvalues.shape[0]):
+        start = 0
+        while start < eigenvalues.shape[1]:
+            stop = start + 1
+            while (stop < eigenvalues.shape[1]
+                   and eigenvalues[k, stop] - eigenvalues[k, stop - 1] < tol):
+                stop += 1
+            assert np.abs(like[k, start:stop] - eigenvalues[k, start:stop]).max() < tol
+            out[k, :, start:stop] = out[k, :, start:stop].mean(axis=1, keepdims=True)
+            start = stop
+    return out
+
+
+def test_the_band_projections_of_a_plain_run_are_its_projections(monkeypatch):
+    """A collinear chain with symmetry: every band on a path is its state's projection.
+
+    The states the route solved on the path are kept and projected again here
+    with no group average, band by band, every band compared. The zigzag
+    chain's group is in use on the path's calculation. A group average of a
+    path's own states would not show here: on eigenstates of a Hamiltonian
+    with that symmetry it moves the weights by 2.1e-8 (measured), the
+    eigensolver's floor, so the test reads the route's wiring (the band
+    order, the columns, nothing integrated) and not the switch.
+    """
+    import types
+
+    from defuqumat.workflows.pdos import run_band_projections
+
+    text = (_zigzag_text(spiral=False)
             .replace("    noncolin = .true.\n", "")
             .replace("    starting_magnetization(1) = 0.6\n", "")
-            .replace("    angle1(1) = 90.0\n", "")
-            .replace("    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "")
-            .replace("nbnd = 8", "nbnd = 4").replace("ecutwfc = 25.0", "ecutwfc = 8.0")
-            .replace("ecutrho = 100.0", "ecutrho = 32.0"))
+            .replace("    angle1(1) = 60.0\n", ""))
     calc = _calculation_from(text)
+    assert calc.use_symmetry and calc.nspin == 1
     density = calc.starting_density()
-    calc, _, eig, psi = fixed_density_states(calc.system, calc.pseudos, density,
-                                             conv_thr=1e-8, calculation=calc)
-    ground = types.SimpleNamespace(density=density, wavefunctions=psi,
+    ground = types.SimpleNamespace(density=density, wavefunctions=None,
                                    occupations=None, fermi_energy=None)
-    fat = run_band_projections(calc.system, calc.pseudos, ground, calc.system.kpoints,
-                               conv_thr=1e-8, calculation=calc)
+    seen = _recording_solves(monkeypatch)
+    fat = run_band_projections(calc.system, calc.pseudos, ground,
+                               _zigzag_path(calc.system.cell), conv_thr=1e-9,
+                               calculation=calc)
     assert fat.spin_axis is None and fat.spin_axes is None and fat.nspin == 1
-    np.testing.assert_allclose(fat.eigenvalues, np.asarray(eig)[0], atol=1e-6)
-    direct = atomic_projections(calc, psi, symmetrize=False)
-    # the same states up to the eigensolver's phase and the mixing of a degenerate
-    # pair: compare the band weights summed over each atom's channels per band
-    for atom in range(2):
-        cols = [c.index for c in fat.channels if c.atom == atom]
-        np.testing.assert_allclose(fat.weights[0][:, cols].sum(axis=1)[:, 0],
-                                   direct[0][:, cols].sum(axis=1)[:, 0], atol=1e-6)
+    ((moved, _, eigenvalues, psi),) = seen
+    np.testing.assert_allclose(fat.eigenvalues, np.asarray(eigenvalues)[0], atol=0.0)
+    direct = atomic_projections(moved, psi, symmetrize=False)
+    np.testing.assert_allclose(fat.weights, direct, atol=1e-14)
+    assert moved.use_symmetry

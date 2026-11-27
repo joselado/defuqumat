@@ -609,6 +609,51 @@ def threaded_calculation(calculation, system, kpoints, k_batch):
     return calculation, calculation.system, None, calculation.k_batch
 
 
+def spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch, density):
+    """The :class:`~defuqumat.scf.driver.Calculation` of a symmetrised spiral on a band path.
+
+    A spin spiral run with symmetry refuses an explicit k-list, since the list
+    cannot be checked to be the wedge of the spin space group
+    (``_require_a_spiral_wedge``), and a spiral cannot be moved to another
+    k-set with ``at_kpoints``. A band path is never reduced and nothing on it
+    is group-averaged (the density, ``ns`` and ``becsum`` are the SCF's, held
+    fixed), so the path is solved under ``nosym``, where the Hamiltonian at
+    the SCF's density is the same operator. The one thing ``nosym`` moves is
+    the FFT box: the group's fractional translations set its divisibility
+    (``basis/builder.py:_fft_factors``), so a box that changes is refused by
+    name, since the SCF's density does not live on it.
+
+    Returns ``None`` where this does not apply: no ``kpoints``, a run that is
+    not a spiral or is already ``nosym``, or an automatic grid (which the
+    wedge check reads as it is). ``calculation`` is the SCF's, if given, and
+    its two boxes are the reference; otherwise the density's shape is.
+    """
+    import dataclasses
+
+    if (kpoints is None or kpoints.grid is not None or not system.spiral
+            or system.nosym):
+        return None
+    path = dataclasses.replace(system, nosym=True)
+    path = eqx.tree_at(lambda s: s.kpoints, path,
+                       kpoints_for_spin(kpoints, system.nspin))
+    built = Calculation(path, pseudos, k_batch=k_batch)
+    grids = (tuple(built.basis.dense.grid), tuple(built.basis.smooth.grid))
+    if calculation is not None:
+        wanted = (tuple(calculation.basis.dense.grid),
+                  tuple(calculation.basis.smooth.grid))
+    else:
+        wanted = (tuple(np.shape(density)[-3:]), grids[1])
+    if grids != wanted:
+        raise NotImplementedError(
+            "a band path of a spin spiral run with symmetry is solved under "
+            f"nosym, and nosym gives this cell the FFT boxes {grids} (dense, "
+            f"smooth) against the SCF's {wanted}: the fractional translations "
+            "of the group set the divisibility of the box, and the SCF's "
+            "density is not on the new one. Run the SCF with nosym = .true."
+        )
+    return built
+
+
 def fixed_density_bands(*args, **kwargs):
     """:func:`fixed_density_states` without the wavefunctions.
 

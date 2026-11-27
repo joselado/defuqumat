@@ -290,3 +290,54 @@ def test_the_pdos_of_a_spiral_is_its_supercell(name):
         for atom in range(nat):
             assert np.abs(ss.atoms[nat * j + atom].s - turn @ su.atoms[atom].s).max() \
                 < SITE_IDENTITY
+
+
+#: The fat bands of the symmetrised conical zigzag chain against the same input
+#: under ``nosym``, at one density: the path is solved under ``nosym`` either way,
+#: so only the local axes differ, the wedge's group-averaged moment against the
+#: whole grid's. Measured 5.6e-11 in the weights and 5.2e-10 in the axes
+#: (``conv_thr = 1e-10``, 10 Ry, ``3 1 2``, the wedge 4 of 6 points).
+FAT_WEIGHTS = 1.0e-9
+FAT_AXES = 1.0e-8
+
+
+def test_the_fat_bands_of_a_symmetrised_spiral_are_the_whole_grid_s():
+    """``run_band_projections`` on a spiral run with symmetry, against ``nosym``.
+
+    The fast ``test_spiral_projections.py`` holds the same path along ``z``; this
+    is the default ``local`` axis, which needs the states of each side's own
+    k-set. ``run_bands`` on the same path gives the fat bands' eigenvalues.
+    """
+    from defuqumat.system.kpoints import KPoints
+    from defuqumat.workflows.bands import run_bands
+    from defuqumat.workflows.pdos import run_band_projections
+
+    text = (_zigzag("60.0").replace("ecutwfc = 25.0", "ecutwfc = 10.0")
+            .replace(" 3 3 4 0 0 0", " 3 1 2 0 0 0"))
+    out = []
+    density = None
+    for case in (text, _nosym(text)):
+        system, pseudos = _build(case)
+        calc = Calculation(system, pseudos)
+        density = calc.starting_density() if density is None else density
+        calc, _, eig, psi = fixed_density_states(system, pseudos, density,
+                                                 conv_thr=SOLVE, calculation=calc)
+        w, levels = calc.occupations(jnp.asarray(eig))
+        ground = types.SimpleNamespace(density=density, wavefunctions=psi,
+                                       occupations=np.asarray(w)[0],
+                                       fermi_energy=levels.get("fermi_energy"))
+        path = KPoints.from_crystal([[0, 0, 0], [0.1, 0.0, 0.125], [0.2, 0.3, 0.375]],
+                                    [1.0, 1.0, 1.0], system.cell)
+        fat = run_band_projections(system, pseudos, ground, path, conv_thr=SOLVE,
+                                   calculation=calc)
+        bands = run_bands(system, pseudos, density, path, conv_thr=SOLVE,
+                          calculation=calc)
+        np.testing.assert_allclose(bands.eigenvalues, fat.eigenvalues, atol=1e-12)
+        out.append((calc, fat))
+    (cw, a), (cf, b) = out
+    assert cw.use_symmetry and not cf.use_symmetry
+    assert cw.system.kpoints.nk < cf.system.kpoints.nk
+    assert a.spin_axis == "local" == b.spin_axis
+    np.testing.assert_allclose(a.eigenvalues, b.eigenvalues, atol=1e-12)
+    assert np.abs(a.spin_axes - b.spin_axes).max() < FAT_AXES
+    assert np.abs(a.weights - b.weights).max() < FAT_WEIGHTS

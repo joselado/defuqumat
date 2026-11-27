@@ -624,18 +624,23 @@ def atomic_projections(
     grouped = bool(symmetrize and calculation.use_symmetry)
     if components == "spin":
         up, down = spin_columns(channels)
-        if not spiral and (calculation.use_symmetry or is_reduced(system.kpoints)):
+        if not spiral and (grouped or is_reduced(system.kpoints)):
             # Stage 3b of P203 with symmetry: the operations of an ordinary
             # magnetic group that need time reversal act on the cross block
             # through ``spin_rotations``' ``i sigma_y U*``, and the
             # conjugation that goes with them on a bilinear is not checked.
+            # Refused where a group average is taken or the k-set is a wedge
+            # (whose sum is incomplete without one); the components of each
+            # state, unsymmetrised on a set that is not reduced (a band path),
+            # are exact whatever the group.
             raise NotImplementedError(
                 "the spin components of the projections of a noncollinear run "
-                "that is not a spin spiral are implemented on the whole k-mesh "
-                "only (nosym = .true.): the completion of the transverse spin "
-                "of a wedge under a magnetic group with time-reversed operations "
-                "is not checked. The PDOS along z (spin_axis='z') runs on the "
-                "wedge"
+                "that is not a spin spiral are not completed on a reduced k-set: "
+                "the group average of the transverse spin under a magnetic group "
+                "with time-reversed operations is not checked. They run on the "
+                "whole k-mesh (nosym = .true.) and, unsymmetrised, on a k-set "
+                "that is not reduced (a band path). The PDOS along z "
+                "(spin_axis='z') runs on the wedge"
             )
 
     def build(calc):

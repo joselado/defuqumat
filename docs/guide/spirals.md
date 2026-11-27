@@ -523,7 +523,8 @@ state and differ on a canted or spiral one, so when you compare such a state wit
       moments a transverse part.
     - **When you need `nosym`.** A spiral uses symmetry, but some runs still need
       `nosym`: an ultrasoft or PAW dataset, DFT+U, a fully relativistic dataset,
-      and an explicit list of k-points (so also a band structure along a path).
+      and an SCF on an explicit list of k-points. A band structure along a path
+      works after an SCF with symmetry, because the path is solved with `nosym`.
       A change of $\mathbf q$ also needs `nosym`, so $dE/d\mathbf q$, the
       relaxation of $\mathbf q$ and the scan need it too.
     - **The projected density of states is along the local moment.** It works
@@ -548,7 +549,8 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | Spin-orbit coupling switched on | Error | The coupling breaks the generalized Bloch theorem. Elk refuses this too. |
     | A fully relativistic dataset at `soc_scale = 0` | Works | It needs `nosym`. |
     | Symmetry | Works | The code keeps the operations that leave $\mathbf q$ unchanged and that map the moment of each atom onto the moment of its image. It reduces the k-mesh with them, without time reversal. The energy, the moments, the forces, the stress and the density of states are then the same as with `nosym`. |
-    | Symmetry with an ultrasoft or PAW dataset, DFT+U, a fully relativistic dataset or an explicit list of k-points (so also a band structure along a path) | Needs `nosym` | |
+    | Symmetry with an ultrasoft or PAW dataset, DFT+U, a fully relativistic dataset or an explicit list of k-points in the SCF | Needs `nosym` | |
+    | The bands and the fat bands along a path after an SCF with symmetry, `get_bands()` and `get_band_projections()` | Works | A path is never reduced, so the code solves it with `nosym` at the converged density. The result is the same as after an SCF with `nosym`. In a few cells `nosym` changes the FFT box, because the box follows the fractional translations of the group. Then the code gives an error, and you run the SCF with `nosym`. |
     | A change of $\mathbf q$: $dE/d\mathbf q$, the relaxation of $\mathbf q$, the scan | Needs `nosym` | |
     | Starting moments along the rotation axis $z$ | Do not use | A moment along $z$ does not turn, and the run would converge to the ferromagnet. Set `angle1` or give the moments a transverse part. |
     | The sphere of the spiral does not fit in the FFT box | Works | The box is made one size larger along that axis. The energy then changes a little, because the grid is finer. |
