@@ -33,8 +33,8 @@ the slope of the band, and it is largest where the band is flat.
 In the left panel the dots are a mesh of 32 k-points in the zone, of which we
 show the half with $k \ge 0$, and the thin lines carry each level to the energy
 axis. The levels are dense near the bottom and near the top of the band, where
-the band is flat, and they are sparse in the middle. The solid curve of the
-middle panel is the exact result, $1/(\pi\sqrt{4t^2 - E^2})$ per site and per
+the band is flat, and they are sparse in the middle. The solid curve labelled
+exact in the middle panel is the exact result, $1/(\pi\sqrt{4t^2 - E^2})$ per site and per
 spin. It diverges at both edges of the band. This is what is called a van Hove
 singularity, and every band has them where its slope is zero.
 
@@ -215,7 +215,7 @@ free electrons in three dimensions (dashed). This is why aluminium is the
 standard example of a nearly-free-electron metal. Near the Fermi level, the
 deviations come from the gaps that the lattice potential opens at the zone
 boundary. At the Fermi level we read 0.33 states per eV and per atom, where the
-dashed curve gives 0.38. This value is about 15% below the published band
+dashed curve gives 0.38. The 0.33 is about 15% below the published band
 value, probably because of the tetrahedra on a $16\times16\times16$ mesh, so the
 dip should not be read as physics without a denser mesh. The integral of the DOS up to the Fermi level is
 3.000001, the three valence electrons of aluminium.

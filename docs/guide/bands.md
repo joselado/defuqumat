@@ -223,9 +223,11 @@ valence band width 12.06 eV
 ```
 
 A `-` joins two points and a `|` is a jump, so U|K is a new segment that starts
-at K. `G` and `Gamma` are both $\Gamma$. A string gives 100 steps, shared
-between the segments by their length, and the last corner is added, so the
-snippet prints 101 points. `calc.kpath(path, npoints=...)` sets another number. The same strings work in `calc.get_nscf`,
+at K. `G` and `Gamma` are both $\Gamma$. A string gives 100 points, shared
+between the segments by their length, and a jump adds one more, because both
+U and K are on the path. So the snippet prints 101 points, and 201 for
+`npoints=200`. `calc.kpath(path, npoints=...)` sets another number. The same
+strings work in `calc.get_nscf`,
 `calc.get_band_velocities`, `calc.get_shift_current` and `calc.get_shg`.
 
 The names exist for the named lattices of `Calculator.from_keywords`:
