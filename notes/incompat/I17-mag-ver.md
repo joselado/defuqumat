@@ -61,7 +61,7 @@ saves the raw amplitudes `proj0`, `compare.py` contracts every rule in numpy fro
 
 The code's tables equal the hand-flipped unitary ones exactly (0.0), and the public
 `atomic_projections` equals the numpy contraction of them to 2.1e-15. The floor is the closed
-grid's drift: the flipped rule makes the wedge's `q(m_j) = q(-m_j)` on this cell (which is why
+grid's drift: the flipped rule makes the wedge's `q(m_j) = q(-m_j)` on this cell, to 1.1e-16 (which is why
 the Kramers average is a null), the closed grid has 2.80e-6 of asymmetry from its `m_z` of
 1.26e-5, and 1.40e-6 is exactly half of it. The wrong rule misses by 4600 times the floor.
 
