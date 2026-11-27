@@ -63,6 +63,15 @@ def test_the_kpoint_order_is_wannier90s():
     assert np.allclose(uniform_mesh((4, 4, 4)), kpt, atol=1e-12)
 
 
+def test_no_iteration_gives_wannier90s_initial_state():
+    """``num_iter = 0`` is Wannier90's projected functions (``wann_main`` failed on it with an
+    unbound loop variable until 2026-11-27): diamond's "Initial State", 2.3538906553 A^2."""
+    r = _engine_on_reference(DATA / "diamond", "diamond", 4, 4, EngineOptions(num_iter=0))
+    assert r.iterations == 0
+    assert abs(r.terms.om_tot - 2.3538906553) < 1.0e-7
+    assert np.max(np.abs(r.spreads - 0.58847266)) < 2.0e-8
+
+
 def test_the_engine_on_pw2wannier90s_matrices_is_wannier90s_isolated():
     """Diamond, four bond-centred s orbitals: the four valence bands, no window."""
     r = _engine_on_reference(DATA / "diamond", "diamond", 4, 4,
@@ -240,6 +249,20 @@ def test_a_spin_spiral_is_refused():
         run_wannier(calc.system, calc.pseudos, None, num_wann=16, projections=["Si:sp3"])
 
 
+def test_the_site_symmetry_of_a_spinor_run_falls_back_by_name():
+    """A nonmagnetic spinor run has an ordinary group, so without the spinor reason the
+    default ``symmetry=None`` took the symmetric route and stopped in ``dmatrix.py`` with an
+    error its fallback does not catch."""
+    from defuqumat import Calculator
+    from defuqumat.workflows.wannier import _symmetry_obstacle
+
+    calc = Calculator.from_text(_si_text(", noncolin=.true."), pseudo_dir=PSEUDO)
+    assert not calc.system.symmetry_group(nosym=calc.system.nosym).magnetic
+    assert "double group" in _symmetry_obstacle(calc.system, ["Si:sp3"], False, None, None)
+    scalar = Calculator.from_text(_si_text(""), pseudo_dir=PSEUDO)
+    assert _symmetry_obstacle(scalar.system, ["Si:sp3"], False, None, None) is None
+
+
 @pytest.mark.parametrize("projections", ["auto", "scdm"])
 def test_automatic_projections_of_spinors_are_refused(projections):
     from defuqumat import Calculator
@@ -316,8 +339,11 @@ def test_fewer_bands_than_functions_is_refused():
                     projections=["Si:sp3"])
 
 
+@pytest.mark.slow
 def test_a_spinor_run_without_the_coupling_is_the_scalar_run_twice(tmp_path):
-    """The identity of ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
+    """Slow (two fixed-density solves and their compilation, about 35 s; it passed once in the
+    fast run of 2026-11-27 before being marked). The identity of
+    ``notes/incompat/wannier-spinor.md``: silicon's four valence bands,
     bond-centred s orbitals, scalar against ``noncolin`` without ``lspinorb``, one density.
 
     Each spinor function is a scalar one times up or down: the same spread, the scalar
