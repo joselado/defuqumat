@@ -9931,7 +9931,7 @@ read, since the missing guard or message is a string to search for.
 
 # Part XXXIII -- seen beside the I3 debug of the spinor phonon, 2026-11-27
 
-## 1. The first SCF of a symmetric cell at `nbnd = nocc` can converge to a state 45 mRy above the ground state, and says nothing **[open 2026-11-27, seen beside I3, measured on two runs of one cell]**
+## 1. The first SCF of a symmetric cell at `nbnd = nocc` can converge to a state 45 mRy above the ground state, and says nothing **[closed 2026-11-27 in P196: the first SCF starts from atomic+random, as pw.x; seen beside I3]**
 
 **What was measured.** Bismuthene of `tests/data/qe/bismuthene-epsilon-us-soc.in` with the
 scalar dataset `Bi.pbe-dn-rrkjus_psl.1.0.0.UPF`, `nspin = 1`, `occupations = 'fixed'`,
