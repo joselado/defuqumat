@@ -59,10 +59,21 @@ components on the spheres of ``k + q/2`` and ``k - q/2`` (plane-wave rows
 ``ik`` and ``nk + ik``), so each component is gathered by its own index; both
 spheres move by the same ``dk`` along a string, so the Miller shift at a
 string end is ``e_gdir`` for both, and the spiral is the commensurate
-supercell exactly (I85). Refused: ``nelup /= neldw``, where ``pw.x`` itself
-builds the phase on ``nelec/2`` bands per channel (``l_cal`` reads ``f_inp``
-only for ``occupations = 'from_input'``) whatever the channel holds, and a
-spinor with spin-orbit coupling, for which no identity is measured here.
+supercell exactly (I85). **Spin-orbit coupling** on a norm-conserving
+dataset lives in the 2x2 ``dvan_so`` of the Hamiltonian's nonlocal term and
+nowhere in the string: ``S`` is the identity, so the overlap is the plain sum
+over both components, as in ``c_phase_field``'s ``noncolin`` branch, where
+``lspinorb`` enters only through the ultrasoft ``q_dk_so``. It is measured
+against ``pw.x`` on nonmagnetic trigonal selenium
+(``reference.out.se-trigonal-soc-lelfield``). Refused: ``nelup /= neldw``,
+where ``pw.x`` itself builds the phase on ``nelec/2`` bands per channel
+(``l_cal`` reads ``f_inp`` only for ``occupations = 'from_input'``) whatever
+the channel holds, and a spinor with both spin-orbit coupling and a
+magnetization, the same code with no number measured for the pair. With the
+coupling the measured run is the ``efield``/``gdir`` form on explicit strings
+and the whole store in memory, so ``efield_cart`` on an automatic grid
+(``build_system``) and a streamed store (:meth:`BerryFieldSetup._host_chunks`,
+the chunked force) refuse it.
 
 **Ultrasoft and PAW** (I103). Every product of two states becomes an ``S``
 product, and the one between neighbours on a string is ``S`` between two
@@ -311,6 +322,9 @@ class BerryFieldSetup:
     #: Drops ``q_ij(+-dk)`` from the overlaps and the duals and keeps ``S u``:
     #: the missing term of I103 switched off, for the record's A/B only.
     cross_off: bool = False
+    #: ``lspinorb``: the field with spin-orbit coupling is measured against
+    #: ``pw.x`` on the whole store in memory only, so a streamed store refuses it.
+    spin_orbit: bool = False
 
     @classmethod
     def build(cls, calculation, settings):
@@ -390,6 +404,7 @@ class BerryFieldSetup:
             minus_gather=minus_gather, minus_found=minus_found,
             length=float(np.linalg.norm(at[gdir])),
             charges=np.asarray(calculation.charges, dtype=float),
+            spin_orbit=bool(system.lspinorb),
         )
 
     # --- the operator ---------------------------------------------------------
@@ -469,6 +484,16 @@ class BerryFieldSetup:
                 "(wfc_store = 'stream') is not implemented: the cross augmentation "
                 "is built only on the in-memory store")
 
+    def _no_spin_orbit_host_store(self):
+        if self.spin_orbit:
+            raise NotImplementedError(
+                "lelfield with spin-orbit coupling on a streamed store "
+                "(wfc_store = 'stream') is not implemented: the spin-orbit field is "
+                "measured against pw.x with the whole store in memory (trigonal "
+                "selenium, efield along gdir on explicit strings along c), and the "
+                "streamed walk was not run with it; pass wfc_store = 'device', the "
+                "default on a CPU")
+
     @property
     def fact(self) -> complex:
         """``fact_hepsi``: ``-i E sqrt(2)/(2 dkfact)``, ``dkfact = 2 pi/(|a_gdir| nppstr)``."""
@@ -485,6 +510,7 @@ class BerryFieldSetup:
         from defuqumat.batching import k_chunks
 
         self._no_augmented_host_store()
+        self._no_spin_orbit_host_store()
         nocc = self.occupied(spin)
         sides = [(self.plus_index, np.asarray(self.plus_gather), np.asarray(self.plus_found)),
                  (self.minus_index, np.asarray(self.minus_gather),
@@ -651,8 +677,11 @@ def require_a_berry_field_regime(calculation) -> None:
         reasons.append(
             f"an ultrasoft or PAW dataset at nspin = {system.nspin}"
             + (" on a spin spiral" if spiral else "")
+            + (" with spin-orbit coupling" if system.lspinorb else "")
             + ": the cross augmentation q_ij(dk) e^{-i dk.tau} in the string "
-            "overlap is measured against pw.x at nspin = 1 only")
+            "overlap"
+            + (" (with its 2x2 spin blocks, pw.x's q_dk_so)" if system.lspinorb else "")
+            + " is measured against pw.x at nspin = 1 only")
     if system.nspin == 2:
         nint = lambda x: int(np.floor(float(x) + 0.5))
         up, down = nint(calculation.nelup), nint(calculation.neldw)
@@ -663,10 +692,12 @@ def require_a_berry_field_regime(calculation) -> None:
                 "whatever the channel holds (l_cal in c_phase_field and "
                 "h_epsi_her_set reads f_inp only for occupations = 'from_input'), "
                 "so there is no pw.x number for a magnet, and none is measured here")
-    if system.nspin == 4 and system.lspinorb:
+    if system.nspin == 4 and system.lspinorb and system.domag:
         reasons.append(
-            "nspin = 4 with spin-orbit coupling: the spinor field is measured only "
-            "without it (against nspin = 1, and against pw.x on a magnetized chain)")
+            "nspin = 4 with spin-orbit coupling and a magnetization: the spinor field "
+            "is measured with spin-orbit coupling on a nonmagnetic crystal (against "
+            "pw.x on trigonal selenium) and with a magnetization without it (against "
+            "pw.x on a magnetized chain), never with both")
     if system.occupations != "fixed":
         reasons.append(
             f"occupations = '{system.occupations}': a Berry phase belongs to a "

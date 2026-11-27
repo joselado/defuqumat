@@ -1,0 +1,6 @@
+defuqumat from /l/ladovj1/w-lelfield-soc/defuqumat/__init__.py
+fields on se-trigonal-soc-lelfield, nppstr = 8, transverse 2x2
+  E = +0.00000: total -56.68581751021 Ry, el_pol 0.0000000151, ion_pol 79.4277155789, acc 0.0, 13 iterations, 58.8 s; string phases [[0.0, 0.0, -0.0, 0.0]]
+  E = +0.00050: total -56.72559866952 Ry, el_pol 0.2693370082, ion_pol 79.4277155789, acc 0.0, 9 iterations, 71.1 s; string phases [[0.06376, 0.149195, 0.149195, 0.149195]]
+  E = -0.00050: total -56.64617095394 Ry, el_pol -0.2693370126, ion_pol 79.4277155789, acc 0.0, 9 iterations, 72.8 s; string phases [[-0.06376, -0.149195, -0.149195, -0.149195]]
+written /l/ladovj1/w-lelfield-soc/notes/incompat/lelfield-soc-harness/dq-fields8.json

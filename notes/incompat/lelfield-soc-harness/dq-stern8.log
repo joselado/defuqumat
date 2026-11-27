@@ -1,0 +1,8 @@
+defuqumat from /l/ladovj1/w-lelfield-soc/defuqumat/__init__.py
+stern on se-trigonal-soc-lelfield, nppstr = 8, transverse 2x2
+  ground state -56.68581751021 Ry, 57.6 s
+  epsilon_inf (427.1 s, converged True):
+[[9.24380000e+00 1.14852131e-06 1.00981312e-06]
+ [1.14882059e-06 9.24379906e+00 6.28045185e-07]
+ [1.02249125e-06 6.22102608e-07 1.47334492e+01]]
+written /l/ladovj1/w-lelfield-soc/notes/incompat/lelfield-soc-harness/dq-stern8.json

@@ -1,0 +1,9 @@
+...................................                                      [100%]
+============================= slowest 6 durations ==============================
+4.42s call     tests/unit/test_berryfield.py::test_an_augmented_field_is_the_derivative_of_its_energy[Si.pbe-n-rrkjus_psl.0.1.UPF]
+1.79s call     tests/unit/test_berryfield.py::test_an_augmented_spinor_with_spin_orbit_coupling_is_refused
+1.71s call     tests/unit/test_berryfield.py::test_an_augmented_field_is_the_derivative_of_its_energy[Si.pbe-n-kjpaw_psl.0.1.UPF]
+1.46s call     tests/unit/test_berryfield.py::test_nspin_two_is_built_per_channel
+1.18s call     tests/unit/test_berryfield.py::test_the_operator_is_the_derivative_of_the_energy
+0.82s call     tests/unit/test_berryfield.py::test_a_spin_spiral_gathers_each_component_from_its_own_rows
+35 passed in 19.32s

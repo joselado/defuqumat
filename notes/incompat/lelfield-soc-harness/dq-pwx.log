@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/defuqumat/__init__.py
+pwx on se-trigonal-soc-lelfield, nppstr = 4
+  E = +0.00000: total -56.68473311831 Ry, el_pol 0.0000009070, ion_pol 79.4277155789, acc 0.0, 13 iterations, 31.7 s; string phases [[0.0, 1e-06, -1e-06, 1e-06]]
+  E = +0.00100: total -56.76439758547 Ry, el_pol 0.4737660449, ion_pol 79.4277155789, acc 0.0, 9 iterations, 35.5 s; string phases [[0.121565, 0.259299, 0.259299, 0.259299]]
+  forces (autodiff, 1.4 s):
+[[ 1.42035299e-02  1.01430846e-03 -8.51302776e-08]
+ [-7.98018049e-03  1.17934666e-02  3.80046189e-08]
+ [-6.22334942e-03 -1.28077750e-02  4.71256588e-08]]
+  E = +0.00200: total -56.84453714493 Ry, el_pol 0.9507332028, ion_pol 79.4277155789, acc 0.0, 9 iterations, 30.8 s; string phases [[0.243348, 0.520551, 0.520551, 0.520551]]
+written /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/lsoc/dq-pwx-13.json

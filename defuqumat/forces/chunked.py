@@ -122,6 +122,12 @@ def walks_chunks(calculation, wavefunctions) -> bool:
                 "is not implemented: the k-chunked walk of a spiral is measured "
                 "without the field; with the states on the device the single "
                 "pass takes it")
+        if getattr(calculation.berry_field, "spin_orbit", False) and is_host_store(
+                wavefunctions):
+            raise NotImplementedError(
+                "the force with lelfield and spin-orbit coupling on a streamed store "
+                "is not implemented: the spin-orbit field and its forces are measured "
+                "against pw.x with the whole store in memory only")
         return is_host_store(wavefunctions)
     if is_host_store(wavefunctions) or isinstance(wavefunctions, PoolStore):
         # A k-point pool's share is walked as the pool's own rows. A spiral
