@@ -19,8 +19,10 @@ produces, every term at the *output* density, ``becsum`` and ``ns``. It is the
 energy of an actual density matrix, so ``I >= E_min`` for every input, equal at
 a self-consistent minimum. ``run_scf`` assembles it from the terms of its
 converged branch, evaluated every iteration (:func:`merit_terms`); the mid-run
-total the loop reports is not it, being ``E_H`` and ``E_xc`` at the *input*
-density, a Harris-like value with no lower bound.
+total the loop reports is not it, being the Harris-Foulkes functional of the
+*input* density (``E_H`` and ``E_xc`` at the input and, since ``PLAN.md`` P200,
+the first-order term that goes with them), a value with no lower bound. The
+merit is formed from the loop's sum without that term.
 
 **The safeguard** (their Algorithm 1, in density mixing): a trial input is kept
 when ``I`` fell by more than the eigensolver's noise, ``nelec * ethr``, or the

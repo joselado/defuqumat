@@ -73,6 +73,35 @@ You can set it in the `&electrons` namelist or as a keyword,
 `calc.get_scf(conv_thr=1e-10)`. Other keywords of `get_scf` are
 `mixing_beta`, `mixing_mode` and `max_iterations`.
 
+The energy of each iteration is in `scf.history`:
+
+```python
+for entry in scf.history:
+    print(f"{entry['iteration']}  {entry['total_energy']:.8f} Ry  "
+          f"accuracy {entry['accuracy']:.1e}")
+```
+
+```
+1  -15.85662038 Ry  accuracy 6.1e-02
+2  -15.83911491 Ry  accuracy 2.1e-03
+3  -15.83931885 Ry  accuracy 7.7e-05
+4  -15.83930265 Ry  accuracy 8.3e-06
+5  -15.83929991 Ry  accuracy 4.8e-08
+6  -15.83929992 Ry  accuracy 2.9e-09
+7  -15.83929992 Ry  accuracy 1.3e-11
+```
+
+The last line is the converged energy. The energy of an iteration that has not
+converged is the Harris-Foulkes energy of the density that the iteration started
+from. This is the number that `pw.x` prints as "Harris-Foulkes estimate". Its
+error is second order in the change of the density during the iteration, so it
+is close to the final energy long before the SCF stops. Here the second
+iteration is already within $2 \times 10^{-4}$ Ry. A run that stops at
+`max_iterations` returns this energy as `scf.total_energy`. Then
+`scf.energy_terms["harris_correction"]` is the term that makes it second order,
+and the Hartree and exchange-correlation terms are those of the input density.
+A converged run has no such term.
+
 The first states of the SCF come from the atomic orbitals of the
 pseudopotentials. When there are at least as many orbitals as bands, we multiply
 each plane-wave coefficient of the orbitals by $1 + 0.05\, r_1 e^{2\pi i r_2}$,
@@ -214,6 +243,15 @@ the change of `becsum`, in electrons, so it is not on the scale of `conv_thr`.
 run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
 
 !!! note "Limits"
+    The energy of an iteration that has not converged is second order in the
+    change of the density, with two exceptions. With a magnetic field or a
+    constrained moment the total energy does not contain the energy of the
+    field, and it is first order. The sum of `total_energy`, `field_energy` and
+    `constraint_energy` of one entry of `scf.history` is second order. On the
+    last rung of `mixing_mode='robust'`, which mixes the Hamiltonian, the energy
+    of an iteration is first order, and `scf.history[i]["merit"]` is the energy
+    to read. The converged energy has none of these limits.
+
     `K_POINTS gamma` asks for the half-sphere storage of the gamma trick, which
     halves the memory of the wavefunctions. We use it only for a norm-conserving
     run with `nosym = .true.`, no spinor or spiral and no Hubbard $U$. Otherwise
