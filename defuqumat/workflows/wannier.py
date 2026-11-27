@@ -16,9 +16,22 @@ what they mean in a ``.win`` file; the result converts back to bohr and Ry, and
 gives each length in angstrom beside it. ``zona`` is in 1/bohr, as
 ``pw2wannier90`` reads it.
 
-**Refused**, by name: a spinor (``noncolin``) calculation and a spin spiral,
-whose projections onto spinor trial orbitals were not checked against
-``pw2wannier90.x``; and ``gamma_only``. At ``nspin = 2`` one channel is
+**Spinors** (``noncolin``, with and without ``lspinorb``; ``notes/incompat/
+wannier-spinor.md``): the projection lines are read with Wannier90's
+``spinors = .true.``, so ``Pt:d`` gives each orbital twice, spin up then spin
+down along ``z``, and ``(u)``/``(d)`` keeps one; the trial orbital is
+``|g> x |chi_s>`` with ``chi`` the eigenvector of ``sigma_z``, which is
+``pw2wannier90``'s ``spin_z_pos`` and ``spin_z_neg`` branches (``[0,0,1]`` and
+``[0,0,-1]``). ``A`` and ``M`` were compared with ``pw2wannier90.x`` on
+norm-conserving silicon without the coupling, on norm-conserving trigonal
+selenium with it and on ultrasoft platinum with it. **Refused**, by name, before
+any state is solved: a spin spiral (its two components live on the spheres of
+``k + q/2`` and ``k - q/2``, and ``M`` between them was never built), another
+quantisation axis (``pw2wannier90`` builds the down spinor of a general axis
+differently in its norm-conserving and its ultrasoft path, so there is nothing
+consistent to check against), ``projections="auto"`` and ``"scdm"`` on spinor
+states, and the site symmetry (a spinor transforms under the double group). Also
+refused: ``gamma_only``. At ``nspin = 2`` one channel is
 wannierised at a time, ``spin = 0`` or ``1``, as ``pw2wannier90``'s
 ``spin_component``.
 
@@ -36,7 +49,8 @@ imposed by :mod:`defuqumat.wannier.sitesym`. The group is the one the SCF used,
 and the option changes nothing. Time reversal is not imposed. A frozen set is
 carried (P164b, which Wannier90 refuses): an energy window ``dis_froz``, or the
 frozen states of ``projections="auto"``, whose selection is then made at one
-point of each star and copied to the rest. Refused with it: a magnetic group
+point of each star and copied to the rest. Refused with it: spinor states (the
+double group is not carried; the default then runs free with a warning), a magnetic group
 (an operation that needs time reversal, a collinear spin flip included),
 projections given as a name other than ``"auto"``, a frozen set that carries an
 irrep the trial orbitals do not, and ``exclude_bands`` given by hand.
@@ -160,6 +174,9 @@ class WannierFunctions:
     #: the weights ``mu`` and ``sigma`` used (eV), the fit they came from and the
     #: grid points the column selection picked.
     scdm: object = field(default=None, repr=False)
+    #: Whether the states were spinors (``noncolin``): each function is then a
+    #: two-component spinor, and ``write_w90`` writes ``spinors = .true.``.
+    spinors: bool = False
 
     @property
     def omega_total(self) -> float:
@@ -207,6 +224,10 @@ class WannierFunctions:
         files.write_amn(f"{prefix}.amn", self.amn)
         files.write_eig(f"{prefix}.eig", self.eigenvalues.T * RY_TO_EV)
         lines = [f"num_bands = {self.num_bands}", f"num_wann = {self.num_wann}"]
+        if self.spinors:
+            # pw2wannier90.x stops on a noncollinear run without it, and
+            # wannier90.x reads the projections' (u)/(d) only with it.
+            lines.append("spinors = .true.")
         sym = self.site_symmetry
         if sym is not None:
             files.write_dmn(f"{prefix}.dmn", sym.ik2ir, sym.ir2ik, sym.kptsym,
@@ -273,7 +294,10 @@ def run_wannier(
             ``"f=0,0,0.5:s"``, ``"C:l=1,mr=1:z=0,0,1"``); the first
             ``num_wann`` orbitals they define are the trial orbitals. A
             ``c=x,y,z`` site is cartesian in angstrom, as in a ``.win`` file;
-            a first line ``ang`` or ``bohr`` is refused.
+            a first line ``ang`` or ``bohr`` is refused. On spinor states the
+            lines are read as with Wannier90's ``spinors = .true.``: each
+            orbital up then down along ``z``, ``"Pt:d(u)"`` for one of them,
+            and a quantisation axis ``[0,0,1]`` or ``[0,0,-1]`` only.
         divisions: the uniform Gamma-centred mesh ``(n1, n2, n3)``; defaults to
             the grid the k-points came from.
         num_bands: the bands taken in after ``exclude_bands``, Wannier90's
@@ -343,11 +367,18 @@ def run_wannier(
     from defuqumat.wannier.sitesym import SiteSymmetryError
     from defuqumat.workflows.topology import _occupied_bands, _source
 
-    if getattr(system, "spiral", False) or system.npol == 2:
+    if getattr(system, "spiral", False):
         raise NotImplementedError(
-            "Wannier functions of a spinor calculation are not implemented: the "
-            "projections onto spinor trial orbitals were not checked against "
-            "pw2wannier90.x")
+            "Wannier functions of a spin spiral are not implemented: the two spinor "
+            "components live on the spheres of k + q/2 and k - q/2, and the overlaps "
+            "M between neighbouring k-points were never built for that pair of spheres")
+    spinors = system.npol == 2
+    if spinors and isinstance(projections, str):
+        raise NotImplementedError(
+            f"projections = {projections!r} on spinor states is not implemented: the "
+            "pseudo-atomic and SCDM trial functions were built and checked for scalar "
+            "states only; give the projection lines (Wannier90's spinors = .true. "
+            "syntax, \"Pt:d\" for both spins or \"Pt:d(u)\" for one)")
     if getattr(system.kpoints, "gamma_only", False):
         raise NotImplementedError(
             "Wannier functions of a K_POINTS gamma run are not implemented: the "
@@ -456,8 +487,11 @@ def run_wannier(
         # angstrom in a ``.win`` file, and so in the ``.win`` that ``write_w90``
         # writes (audit 2026-11-20c #5; it was read in bohr before).
         parsed = parse_projections(list(projections), symbols, crystal.T,
-                                   bg / BOHR_TO_ANGSTROM)
+                                   bg / BOHR_TO_ANGSTROM, spinors=spinors)
         trial = apply_projection_selection(parsed, num_wann, None)
+        if spinors:
+            from defuqumat.wannier.matrices import check_spin_axes
+            check_spin_axes(trial)  # before the band solve
         num_bands = int(num_wann if num_bands is None else num_bands)
         if num_bands < num_wann:
             raise ValueError(f"num_bands = {num_bands} is fewer than num_wann = {num_wann}")
@@ -655,7 +689,7 @@ def run_wannier(
         converged=result.converged and result.dis_converged, iterations=result.iterations,
         spin=spin, mmn=mmn, amn=amn, nnlist=kmesh.nnlist, nncell=kmesh.nncell,
         ws_shifts=shifts, excluded_bands=excluded, solved_bands=nsolve, site_symmetry=sym,
-        nsym=nsym, symmetry_fallback=fallback, **extra)
+        nsym=nsym, symmetry_fallback=fallback, spinors=spinors, **extra)
 
 
 def _symmetry_data(system, states, trial, num_bands, points, symmetrize_eps, bands=None):
@@ -688,8 +722,17 @@ def _refuse_for_symmetry(system, projections, dis_froz, engine_options) -> None:
 
 def _input_obstacle(system, projections, engine_options) -> str | None:
     """The first reason the site symmetry cannot be imposed that the input shows,
-    or ``None``: a string projection other than ``"auto"``, ``precond``, a
-    magnetic group."""
+    or ``None``: spinor states, a string projection other than ``"auto"``,
+    ``precond``, a magnetic group."""
+    if getattr(system, "npol", 1) == 2:
+        # A nonmagnetic spinor run has an ordinary (not magnetic) group, so
+        # without this the symmetric route would be taken and stop in
+        # dmatrix.py on the band representation, an error the fallback of
+        # symmetry=None does not catch.
+        return ("symmetry for spinor states is not implemented: a spinor Wannier "
+                "function transforms under the double group, with the spin rotated "
+                "with the orbital and time reversal pairing the two spins, and the site "
+                "symmetry here carries neither")
     if isinstance(projections, str) and projections != "auto":
         return (f"projections = {projections!r} together with symmetry is not implemented: "
                 "the site symmetry needs trial orbitals that form a representation of the "

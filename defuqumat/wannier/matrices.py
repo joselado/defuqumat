@@ -14,10 +14,20 @@ orbitals of :mod:`defuqumat.wannier.trial` (``compute_amn``, which applies
 ``s_psi`` to the guiding functions for an ultrasoft or PAW dataset), so
 ``S g = g + sum_ij |beta_i> q_ij <beta_j|g>``.
 
-Spinors: a projection with ``spin = +1`` or ``-1`` puts ``g`` in the upper or
-lower component along ``z`` (``compute_amn``'s ``spin_z_pos`` branch); another
-quantisation axis is refused by name, since ``pw2wannier90``'s
-``fac(ipol)`` form of it was not checked here.
+Spinors: the trial orbital is ``|g> x |chi_s>`` with ``chi`` an eigenvector of
+``sigma_z``. A projection with ``spin = +1`` or ``-1`` along ``[0,0,1]`` puts
+``g`` in the upper or lower component, and along ``[0,0,-1]`` in the lower or
+upper one (``compute_amn``'s ``spin_z_pos`` and ``spin_z_neg`` branches,
+``ipol = (3 -/+ spin_eig)/2``). For an ultrasoft or PAW dataset ``S`` acts on
+the two-component ``g`` (``orient_gf_spinor`` then ``s_psi``), so with
+``lspinorb`` the up trial orbital gets a down part through ``qq_so``. Another
+quantisation axis is refused by name (:func:`check_spin_axes`): the general
+branch of ``pw2wannier90.f90`` builds the down spinor as ``(c - 1, a + i b) /
+sqrt(1 - c)`` in ``compute_amn`` (norm-conserving) and as ``(c / sqrt(1 + c),
+(a + i b) / sqrt(1 - c))`` in ``orient_gf_spinor`` (ultrasoft), which is not an
+eigenvector of ``sigma . n``, and both carry a norm of ``sqrt 2`` where the
+``z`` branches carry 1, so there is no single convention to check against.
+Measured against ``pw2wannier90.x`` in ``notes/incompat/wannier-spinor.md``.
 
 **Memory.** Besides the states, ``A`` builds ``(nproj, npol * npwx)`` per
 k-point and ``M`` holds ``num_bands^2 nntot nk`` complex numbers; for silicon on
@@ -32,7 +42,44 @@ import numpy as np
 from defuqumat.topology.states import _augmentation_term, _cached_augmentation, _project
 from defuqumat.wannier.trial import guiding_functions, radial_transform
 
-__all__ = ["overlap_matrices", "projection_matrices", "guiding_on_mesh"]
+__all__ = ["overlap_matrices", "projection_matrices", "guiding_on_mesh", "check_spin_axes",
+           "spinor_component"]
+
+
+def check_spin_axes(projections) -> None:
+    """Refuse a spinor projection whose quantisation axis is not ``+z`` or ``-z``.
+
+    ``pw2wannier90``'s test is ``|q_x|, |q_y| < 1e-6`` and ``|q_z -/+ 1| < 1e-6``
+    on the normalised axis (``compute_amn``, ``eps6``); the same test here.
+    """
+    for p in projections:
+        if p.spin is None:
+            raise ValueError("a spinor calculation needs every projection's spin, (u) or (d)")
+        if p.s_qaxis is None:
+            continue
+        axis = np.asarray(p.s_qaxis, dtype=float)
+        norm = float(np.linalg.norm(axis))
+        if norm < 1.0e-6:
+            raise ValueError("a spin quantisation axis of zero length")
+        axis = axis / norm
+        if not (abs(axis[0]) < 1.0e-6 and abs(axis[1]) < 1.0e-6
+                and abs(abs(axis[2]) - 1.0) < 1.0e-6):
+            raise NotImplementedError(
+                f"a spin quantisation axis {tuple(float(x) for x in p.s_qaxis)} other than "
+                "[0,0,1] or [0,0,-1] is not implemented for the spinor projections: "
+                "pw2wannier90.f90 builds the down spinor of a general axis differently in "
+                "its norm-conserving and its ultrasoft path (compute_amn against "
+                "orient_gf_spinor), so there is no single convention to check against")
+
+
+def spinor_component(p) -> int:
+    """The spinor component, 0 (up) or 1 (down), that projection ``p`` occupies.
+
+    ``ipol - 1`` of ``compute_amn``: ``(3 - spin_eig)/2`` along ``+z`` and
+    ``(3 + spin_eig)/2`` along ``-z``.
+    """
+    sign = 1.0 if p.s_qaxis is None else float(np.sign(p.s_qaxis[2]))
+    return 0 if int(p.spin) * sign > 0 else 1
 
 
 def overlap_matrices(states, kmesh, num_bands: int, k_batch=None) -> np.ndarray:
@@ -86,7 +133,7 @@ def guiding_on_mesh(states, projections, volume: float, extra_tables=None):
         if npol == 2:
             full = np.zeros((len(projections), 2 * npwx), dtype=complex)
             for n, p in enumerate(projections):
-                component = 0 if p.spin == 1 else 1
+                component = spinor_component(p)
                 full[n, component * npwx:(component + 1) * npwx] = g[n]
             g = full
         yield k, g
@@ -101,15 +148,10 @@ def projection_matrices(states, projections, num_bands: int, volume: float) -> n
     npol = states.npol
     nk = states.nk
     for p in projections:
-        if npol == 1 and p.spin is not None:
+        if npol == 1 and getattr(p, "spin", None) is not None:
             raise ValueError("a spin projection (u)/(d) needs spinor states")
-        if npol == 2:
-            if p.spin is None:
-                raise ValueError("a spinor calculation needs every projection's spin, (u) or (d)")
-            if p.s_qaxis is not None and not np.allclose(p.s_qaxis, (0.0, 0.0, 1.0)):
-                raise NotImplementedError(
-                    "a spin quantisation axis other than z is not implemented for the "
-                    "projections; pw2wannier90's spinor rotation was not checked here")
+    if npol == 2:
+        check_spin_axes(projections)
     factors = None
     if states.becp is not None:
         if states.vkb is None:
