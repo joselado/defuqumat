@@ -36,7 +36,11 @@ random states, then 0.001 from it, then 0.002 from that, `startingwfc` and `star
 | total at 0.002 | -56.84453714493 | -56.84453714 | 4.9e-9 Ry |
 | `el_pol` at 0.002 | 0.9507332028 | 0.9507323878 | 8.2e-7 |
 | `ion_pol` | 79.4277155789 | 79.427715578904852 | exact |
-| forces at 0.001 (autodiff) | | | 8.5e-8 Ry/bohr max |
+| forces at 0.001 (autodiff) | | | 4.5e-8 Ry/bohr in plane, 8.5e-8 along z (a residue) |
+| `el_pol` at E = 0 (a residue) | 9.1e-7 | 4.8e-8 | 8.6e-7 |
+
+The differences are those `check_refs.py` prints reading the references with the slow tests' own
+calls (`check_refs.log`).
 
 Iterations 13, 9, 9 here against 12, 8, 8 in `pw.x`. `pw.x` prints the total to 8 decimals, and its own
 `el_pol` moves by 1.3e-5 and 3.0e-6 in its last iteration, so every difference is below the size of
@@ -54,7 +58,54 @@ interval starts at zero on purpose: `E(E)` is even here (the twofold axes forbid
 central difference about zero is zero whatever the operator does. It holds only if the field
 operator is the derivative of the energy the run minimises, on the spin-orbit spinor.
 
-**The dielectric constant against the Sternheimer route.** EPS_PLACEHOLDER
+**The dielectric constant against the Sternheimer route.** `eps_zz = 1 + 4 pi chi/Omega` with
+`chi = (el_pol(E) - el_pol(-E))/2E` (each sign from the zero-field state; `el_pol` and `efield` carry
+the same `sqrt 2`, so it cancels), against `dielectric_tensor` (`get_dielectric_tensor`'s route,
+`screening = 'full'`, `threshold = 1e-12`, `tr2 = 1e-16`) on the same k-points as an automatic
+unshifted grid with no field (`dq.py stern`, which checks the two point sets are equal). Table by
+`eps_table.py`, `eps_table.log`; 2x2x8 on D22 (`run-d22.sh`), the rest on this workstation.
+
+**The brief expected the two to agree to the field's truncation. They do not, and the reason is
+measured: the gap is the string discretization**, the finite difference in k that the Berry phase
+takes along a string of `nppstr` points where Sternheimer takes the analytic `dH/dk`. The field's
+own truncation is small and goes as `E^2`:
+
+| 2x2 x N (the `pw.x` cell) | finite field | Sternheimer | gap |
+|---|---|---|---|
+| N = 4, E = 0.001 / 0.0005 / 0.00025 | 11.787844 / 11.778888 / 11.776671 | 18.794986 | |
+| N = 4, E -> 0 (Richardson on the last two) | 11.775933 | 18.794986 | 7.019 (37 %) |
+| N = 8, E = 0.0005 | 13.265826 | 14.733449 | 1.468 (10 %) |
+
+On N = 4, `chi(E) - chi(E/2)` is 0.39336 and then 0.09733, a ratio of **4.04**, so the field's
+truncation is `E^2` and is 1e-3 of `eps` at 0.001. The gap is 7.0 and does not move with `E`. From
+N = 4 to 8 it falls 4.8 times (local exponent 2.3), and the two routes approach each other from
+both sides, Sternheimer from 18.8 to 14.7 (the k-mesh along c, which both share) and the finite
+field from 11.8 to 13.3.
+
+To follow the gap further on a cheap cell, the same crystal on the `kx = ky = 0` column alone
+(1x1xN, one string; a different self-consistent problem, total -56.376 against -56.685 Ry, so its
+`eps_zz` is 7.36 and not a physical number), `E = 0.0002` and 0.0001:
+
+| 1x1 x N | finite field (E = 0.0002) | Sternheimer | gap | gap N^2 |
+|---|---|---|---|---|
+| 4 | 6.929751 | 7.372361 | 0.44261 (6.0 %) | 7.08 |
+| 8 | 7.231868 | 7.357579 | 0.12571 (1.7 %) | 8.05 |
+| 12 | 7.304314 | 7.357336 | 0.05302 (0.72 %) | 7.64 |
+| 16 | 7.331432 | 7.357384 | 0.02595 (0.35 %) | 6.64 |
+
+The gap falls **17 times from N = 4 to 16**, local exponents 1.8, 2.1 and 2.5, so roughly as `1/N^2`
+and no extrapolation in N is made from it. Sternheimer is converged in N to 5e-5 from N = 8. On the
+column the field step is at the noise of `el_pol` (`eps(0.0002) - eps(0.0001)` is +3e-5, +1e-4,
+-2.5e-4 and +1.9e-4, changing sign), so no Richardson step in `E` is taken there and the field term
+is a bound of about 3e-4.
+
+What this identity is evidence for, and what not. It shares nothing with the Berry-phase code (no
+strings, no duals, the linear response of the Sternheimer stack on the spinor), and it closes as the
+strings are refined, to 0.35 % at N = 16. That residual is about a third of what the coupling does
+to `el_pol` on the `pw.x` cell (0.9 %, the control below), so the identity is evidence that the field
+on a spin-orbit spinor is the response the Sternheimer stack computes, and not by itself evidence for
+the coupling's share of it. The spin-orbit-specific evidence is the `pw.x` comparison with the
+control.
 
 ## 3. The control
 
@@ -109,7 +160,14 @@ one-atom `Se.rel-pbe-nc-sg15` calculation: `nocc = 6`, `npol = 2`, `spin_factor 
 ## Tests
 
 Fast, `tests/unit/test_berryfield.py`: the three above (the old
-`test_a_spinor_with_spin_orbit_coupling_is_refused` is replaced by them). FAST_PLACEHOLDER
+`test_a_spinor_with_spin_orbit_coupling_is_refused` is replaced by them). Run on this workstation
+under `py1.sh`, `-m 'not slow'`: `tests/unit/test_berryfield.py` 31 passed in 21.6 s (the new ones
+3.8 s, 2.0 s and under 1 s; `unit-berryfield.log`); the other files that mention `lelfield` or the
+field module (`test_input_sweep.py`, `test_ultracell_regimes.py`, `test_band_precision.py`,
+`test_robust_mixing.py`, `test_sawtooth_response.py`, `test_tip_orbitals.py`, and the two slow
+regression files, which deselect entirely and so check that they import) 370 passed, 2 skipped (the
+`eval_infix` input of `test_input_sweep.py`, skipped before this change too), 42 deselected, 77 s;
+`test_realtime.py` 20 passed, 11 deselected.
 
 Slow, written and **not run** (the slow rule), `tests/regression/test_berryfield.py`, section "spin-orbit
 coupling on a norm-conserving dataset": `test_spin_orbit_coupling_is_pw_x` (totals, `el_pol` at 1e-5,

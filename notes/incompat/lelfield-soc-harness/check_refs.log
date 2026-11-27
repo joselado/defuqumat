@@ -1,0 +1,9 @@
+defuqumat from /l/ladovj1/w-lelfield-soc/defuqumat/__init__.py
+zero  : total -56.68473311831 against -56.68473312, +1.69e-09 Ry; el_pol 0.0000009070 against 0.0000000479, +8.59e-07; ion_pol +0.0e+00
+field : total -56.76439758547 against -56.76439758, -5.47e-09 Ry; el_pol 0.4737660449 against 0.4737663935, -3.49e-07; ion_pol +0.0e+00
+        forces: max |dF| = 8.51e-08 Ry/bohr, in plane 4.50e-08; pw.x forces
+[[ 0.01420356  0.00101434 -0.        ]
+ [-0.00798022  0.01179348  0.        ]
+ [-0.00622334 -0.01280782 -0.        ]]
+double: total -56.84453714493 against -56.84453714, -4.93e-09 Ry; el_pol 0.9507332028 against 0.9507323878, +8.15e-07; ion_pol +0.0e+00
+control (soc_scale = 0): el_pol 0.4693607660, -4.41e-03 from pw.x

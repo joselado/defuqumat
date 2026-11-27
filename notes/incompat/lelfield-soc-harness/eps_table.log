@@ -1,0 +1,15 @@
+The 2x2 x nppstr mesh (the pw.x cell)
+  N = 4, E = 0.00100: chi = 473.76603, eps_zz = 11.787844
+  N = 4, E = 0.00050: chi = 473.37267, eps_zz = 11.778888
+  N = 4, E = 0.00025: chi = 473.27534, eps_zz = 11.776671
+  chi(E) - chi(E/2): 0.39336 then 0.09733, ratio 4.041 (E^2 gives 4)
+  E -> 0 (Richardson): chi = 473.24290, eps_zz = 11.775933; Sternheimer 18.794986; gap 7.0191
+  N = 8, E = 0.00050: eps_zz = 13.265826; Sternheimer 14.733449; gap 1.4676
+The kx = ky = 0 column, 1x1 x N (a different crystal: one transverse point)
+  N =  4: eps_zz(E=0.0002) - eps_zz(E=0.0001) = +3.1e-05; finite field (E = 0.0002) 6.929751, Sternheimer 7.372361, gap 0.44261 (6.00%), gap N^2 7.082
+  N =  8: eps_zz(E=0.0002) - eps_zz(E=0.0001) = +9.9e-05; finite field (E = 0.0002) 7.231868, Sternheimer 7.357579, gap 0.12571 (1.71%), gap N^2 8.046
+  N = 12: eps_zz(E=0.0002) - eps_zz(E=0.0001) = -2.5e-04; finite field (E = 0.0002) 7.304314, Sternheimer 7.357336, gap 0.05302 (0.72%), gap N^2 7.635
+  N = 16: eps_zz(E=0.0002) - eps_zz(E=0.0001) = +1.9e-04; finite field (E = 0.0002) 7.331432, Sternheimer 7.357384, gap 0.02595 (0.35%), gap N^2 6.644
+  gap(4)/gap(8) = 3.521, local exponent 1.82
+  gap(8)/gap(12) = 2.371, local exponent 2.13
+  gap(12)/gap(16) = 2.043, local exponent 2.48
