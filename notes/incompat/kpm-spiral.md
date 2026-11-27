@@ -603,10 +603,10 @@ Not applied by the executor while the guide agents run; applied after the stages
   "invisible to any trace" was wrong as a general statement**. It is a property of cells with
   `m'_y = 0` everywhere: `conj H(k; q, B_x, B_y) = H(-k; -q, B_x, -B_y)`, so with `B'_y = 0` the
   k-summed spectrum at `-q` is the one at `+q`. The h2 chain at one `angle2` is such a cell, planar
-  (7.1e-14) and conical (1.4e-13). On the two-species cell `c2` (`angle1 = 60` on atom 1,
-  `angle2 = 50` on atom 2, `max |B'_y|` 0.123) the exchanged spheres, which are `-q` at the same
-  `m'`, miss the DOS moments by 0.44 of 212, against 6.9e-13 on the planar cell (the reviewer's
-  `review/run_a.log`). So V1, V2 and V13 run on `c2` and carry a sign-of-`q` arm); "neighbouring k-points do not share a G-sphere" (the
+  (7.1e-14) and conical (1.4e-13). On a two-species cell with `angle2(2) = 50`
+  (`max |B'_y|` 0.123) the exchanged spheres, which are `-q` at the same `m'`, miss the DOS moments
+  by 0.44 of 212, against 6.9e-13 on the planar cell (`review/run_a.log`; `c2` adds the cone on
+  atom 1, section 13 item 3). So V1, V2 and V13 run on `c2` and carry a sign-of-`q` arm); "neighbouring k-points do not share a G-sphere" (the
   spin DOS, refused for that reason); rule D4 (the window of section 6); "a wedge sum completes
   only for a quantity linear in a covariant per-k object" (only the scalar DOS on a wedge); the
   FFT box of a wedge (P189: compare at a cutoff where both boxes agree, 7 Ry on the zigzag chain);
@@ -693,10 +693,16 @@ take `get_pdos`' (D3).
 2. *The curves along an axis* come from the start vectors
    `v_+- = alpha e^{+i pi q . tau} phi_up + beta e^{-i pi q . tau} phi_dn`, two diagonal recursions
    per spatial orbital on today's kernel; the paired doubling stays on the test side (D3, V6, V7).
-3. *The main fast cell is `c2`*: `h2-chain-spiral.in` with `angle1(1) = 60.0` and, as a second
-   species `H2` on atom 2 (same dataset), `angle2(2) = 50.0` (the reviewer's input is in
-   `review/run_a.py`; the executor commits it as `tests/data/qe/h2-chain-spiral-cone.in` with a
-   header saying it is chosen for cost and for `B'_y != 0`). `max |B'_y|` 0.123. V1, V2 and V13
+3. *The main fast cell is `c2`*: `h2-chain-spiral.in` with two species of the same dataset
+   (`H1` on atom 1, `H2` on atom 2, `ntyp = 2`), `angle1(1) = 60.0` (conical) and
+   `angle1(2) = 90.0`, `angle2(2) = 50.0`: the cell of `review/run_b.py`. The executor commits it as
+   `tests/data/qe/h2-chain-spiral-cone.in` with a header saying it is chosen for cost and for
+   `B'_y != 0`. **Two numbers above come from a sibling cell**: `review/run_a.py`'s two-species cell
+   keeps `angle1 = 90` on both atoms and only `angle2(2) = 50`, and it is there that `max |B'_y|`
+   reads 0.123 and the exchanged spheres miss by 0.44 of 212. On `c2` itself the reviewer measured
+   the cross moments, `max |mu_up - mu_dn|` 0.28 and the 12 and 15 degree axis difference; the
+   executor measures the sign-of-`q` arm on `c2` first (expected nonzero, since `B'_y != 0` there
+   too) and states it beside V1. V1, V2 and V13
    gain the sign-of-`q` arm; section 10's sentence on the sign is corrected (a property of
    `m'_y = 0` cells, `conj H(k; q, B_x, B_y) = H(-k; -q, B_x, -B_y)`).
 4. *V6's reference* is P203's own route (`atomic_projections(components="spin")` and
