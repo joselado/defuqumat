@@ -294,7 +294,9 @@ def test_a_spin_orbit_elastic_constant_matches_a_five_point_difference():
     difference of the self-consistent energy at the same frozen sphere, the
     reference ``test_electrostriction.py`` uses for silicon. Measured 4.4e-9 on
     D22 at the branch's base (and 5.5e-8 on ``C_1212``, 1.8e-8 on ``C_3333``),
-    and 2.0e-8 on the workstation when re-landed on master (2026-11-26); at
+    and 2.0e-8 on the workstation when re-landed on master (2026-11-26), 4.8e-9
+    with the SCF at ``conv_thr = 1e-14``: the ``jvp`` is first order in the
+    ground state's error, so the SCF's stop sets the agreement; at
     ``soc_scale = 0`` the ``jvp`` moves by 2.9e-3 (``notes/incompat/I11.md``).
     """
     from defuqumat.response.strain import strain_tangent
@@ -381,31 +383,131 @@ def test_the_elastic_constants_of_an_antiferromagnet_are_refused():
     The guard reads the converged density, so an antiferromagnet, whose total
     moment is zero, is refused as a ferromagnet is, while two equal channels
     (the measured identity) pass. A synthetic density stands in for the SCF.
+
+    **The tolerance is the SCF's noise** (fix round, 2026-11-27):
+    ``max(1e-8, sqrt(conv_thr))`` with ``conv_thr`` the stop of the state, since
+    a nonmagnetic insulator started with a moment keeps 0.08 to 0.28
+    ``sqrt(conv_thr)`` of it. Each regime is pinned at 0.99 and 1.01 of its
+    bound, so a floor of 1e-3 or of 0, or a rule without the square root, fails
+    here (``notes/incompat/I11.md``, the mutation table of the fix round).
     """
     from defuqumat.response.elastic import (
-        MAGNETIZATION_TOLERANCE, _require_a_measured_spin_state)
+        MAGNETIZATION_TOLERANCE, _require_a_measured_spin_state, magnetization_tolerance)
 
     calculation = _calculation(**UNPOLARIZED)
     rng = np.random.default_rng(0)
     half = rng.random((4, 4, 4)) + 1.0
-    _require_a_measured_spin_state(calculation, np.stack([half, half]))
+    scale = float(np.abs(2 * half).max())
+
+    def channels(ratio):
+        """Two channels whose ``max|n_up - n_down| / max n`` is exactly ``ratio``."""
+        bump = np.zeros_like(half)
+        bump[1, 2, 3] = 0.5 * ratio * scale
+        return np.stack([half + bump, half - bump])
+
+    # Two equal channels pass at any stop, a real moment at none, even a loose one.
     staggered = 0.1 * np.sign(rng.standard_normal((4, 4, 4)))
     staggered -= staggered.mean()
-    with pytest.raises(NotImplementedError, match="antiferromagnet"):
-        _require_a_measured_spin_state(
-            calculation, np.stack([half + staggered, half - staggered]))
-    noise = 0.1 * MAGNETIZATION_TOLERANCE
-    _require_a_measured_spin_state(calculation, np.stack([half + noise, half - noise]))
-    # Fixed ratios as well, so that the test does not move with the constant: a
-    # tolerance of 1e-3 or of 0 passed the two lines above (verifier, 2026-11-26).
-    # Round-off between two equal channels passes, a weak moment of 1e-6 of the
-    # density is refused.
-    scale = float(np.abs(2 * half).max())
-    _require_a_measured_spin_state(
-        calculation, np.stack([half + 0.5e-12 * scale, half - 0.5e-12 * scale]))
-    with pytest.raises(NotImplementedError, match="antiferromagnet"):
-        _require_a_measured_spin_state(
-            calculation, np.stack([half + 0.5e-6 * scale, half - 0.5e-6 * scale]))
+    for stop in (None, 1e-12, 1e-6, 1e-4):
+        _require_a_measured_spin_state(calculation, np.stack([half, half]), stop)
+        with pytest.raises(NotImplementedError, match="antiferromagnet"):
+            _require_a_measured_spin_state(
+                calculation, np.stack([half + staggered, half - staggered]), stop)
+    # The floor, alone when the stop is not known and below sqrt(conv_thr) = 1e-9.
+    assert magnetization_tolerance(None) == MAGNETIZATION_TOLERANCE == 1e-8
+    for stop in (None, 1e-18):
+        _require_a_measured_spin_state(calculation, channels(0.99e-8), stop)
+        with pytest.raises(NotImplementedError, match="the floor 1e-08"):
+            _require_a_measured_spin_state(calculation, channels(1.01e-8), stop)
+    # The square root: the residue of an SCF stopped at 1e-12 and at 1e-6.
+    for stop, bound in ((1e-12, 1e-6), (1e-6, 1e-3)):
+        assert magnetization_tolerance(stop) == pytest.approx(bound, rel=1e-12)
+        _require_a_measured_spin_state(calculation, channels(0.99 * bound), stop)
+        with pytest.raises(NotImplementedError, match="above sqrt\\(conv_thr\\) = "):
+            _require_a_measured_spin_state(calculation, channels(1.01 * bound), stop)
+
+
+def test_the_elastic_constants_at_nspin_two_need_the_density():
+    """Without the density the antiferromagnet guard has nothing to read.
+
+    ``density=None`` skipped it until the fix round (2026-11-27), so a magnet
+    with ``tot_magnetization = 0`` reached ``C_ijkl`` unread; a density without
+    its two channels did the same. Both are refused by name, through the entry
+    point and at the guard.
+    """
+    import types
+
+    from defuqumat.response.elastic import (
+        _require_a_measured_spin_state, elastic_constants as constants)
+
+    calculation = _calculation(**UNPOLARIZED)
+    response = types.SimpleNamespace(converged=True, history=[])
+    with pytest.raises(ValueError, match="need the converged density"):
+        constants(calculation, None, np.zeros((2, 8, 8)), None, response)
+    with pytest.raises(ValueError, match="shape \\(1, 4, 4, 4\\)"):
+        _require_a_measured_spin_state(calculation, np.ones((1, 4, 4, 4)), 1e-12)
+    # At nspin = 1 there is nothing to read, and nothing is asked for.
+    _require_a_measured_spin_state(_calculation(), None)
+
+
+# -- what is admitted, through the front door, on one k-point -----------------
+
+
+def _at_gamma(case="si-electrostriction", **overrides):
+    """``case`` on a 1x1x1 mesh: the smallest cell that reaches the code, in seconds."""
+    from defuqumat.io.pwin import Card
+
+    parsed = read_pw_input(CASES / f"{case}.in")
+    parsed.namelists["system"].update(overrides)
+    card = parsed.cards["K_POINTS"]
+    parsed.cards["K_POINTS"] = Card(card.name, card.option, (" 1 1 1 0 0 0",))
+    system = build_system(parsed)
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    return system, pseudos
+
+
+def _ratio(density):
+    """``max|n_up - n_down| / max n``, what the antiferromagnet guard reads."""
+    d = np.asarray(density)
+    return float(np.abs(d[0] - d[1]).max() / np.abs(d[0] + d[1]).max())
+
+
+def test_an_insulator_started_with_a_moment_is_admitted_at_nspin_two():
+    """The front door admits an ``nspin = 2`` LDA insulator, its SCF residue included.
+
+    No fast test asked the entry point to *admit* this regime (verifier,
+    2026-11-26). Silicon at ``nspin = 2`` started at 0.5 and stopped at
+    ``conv_thr = 1e-6`` keeps a moment far above the 1e-8 floor and below
+    ``sqrt(conv_thr)``, so this passes only if the state's own stop
+    (``SCFResult.conv_thr``) reaches the guard through
+    :meth:`~defuqumat.calculator.Calculator.get_elastic_constants`. The tensor
+    is then the ``nspin = 1`` one to the SCF's noise.
+    """
+    from defuqumat import Calculator
+    from defuqumat.response.elastic import MAGNETIZATION_TOLERANCE
+
+    system, pseudos = _at_gamma(**{**UNPOLARIZED, "starting_magnetization": {(1,): 0.5}})
+    calc = Calculator(system, pseudos, announce=False)
+    scf = calc.get_scf(conv_thr=1e-6)
+    assert scf.conv_thr == 1e-6
+    assert 10 * MAGNETIZATION_TOLERANCE < _ratio(scf.density) < 1e-3
+    two = calc.get_elastic_constants().voigt
+    reference = Calculator(*_at_gamma(), announce=False)
+    reference.get_scf(conv_thr=1e-6)
+    one = reference.get_elastic_constants().voigt
+    assert np.all(np.isfinite(two)) and two[0, 0] > 0
+    assert _relative(two, one) < 1e-3
+
+
+def test_a_spinor_is_admitted():
+    """The front door admits a nonmagnetic spinor: the smoke test no fast test had."""
+    from defuqumat import Calculator
+
+    calc = Calculator(*_at_gamma(noncolin=True), announce=False)
+    calc.get_scf(conv_thr=1e-8)
+    voigt = calc.get_elastic_constants().voigt
+    assert np.all(np.isfinite(voigt)) and voigt[0, 0] > 0
+    np.testing.assert_allclose(voigt, voigt.T, atol=1e-6 * np.abs(voigt).max())
 
 
 #: A smeared copy of the identity's cell: the metal I88 measured at ``nspin = 1``.

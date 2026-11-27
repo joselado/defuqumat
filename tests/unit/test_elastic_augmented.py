@@ -86,6 +86,43 @@ def test_a_norm_conserving_dataset_is_never_refused_by_it():
         response=types.SimpleNamespace(ort=None, multipliers=None))
 
 
+def test_the_multipliers_tangent_reaches_the_elastic_constants():
+    """I87's ``dLambda`` is in ``C_ijkl``, and is not zero (fix round, 2026-11-27).
+
+    Passing ``multipliers=None`` to the functional (mutant M13 of
+    ``notes/incompat/I11-ver/``) moves ultrasoft silicon's ``C_1212`` by
+    6.2e-3 (``notes/incompat/I87.md``) and survived every fast test, since the
+    number that measures it is slow. Here ultrasoft silicon on one k-point, an
+    SCF, the strain response and the tensor take seconds, and the A/B is the
+    same response with its ``multipliers`` set to zero: the two must differ.
+    """
+    import dataclasses
+    from dataclasses import replace
+
+    from defuqumat import Calculator
+    from defuqumat.io.pwin import Card
+    from defuqumat.response.elastic import elastic_constants, strain_route
+
+    parsed = read_pw_input(CASES / "si-us-nosym.in")
+    card = parsed.cards["K_POINTS"]
+    parsed.cards["K_POINTS"] = Card(card.name, card.option, (" 1 1 1 0 0 0",))
+    system = build_system(parsed)
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    calc = Calculator(system, pseudos, announce=False)
+    scf = calc.get_scf(conv_thr=1e-8)
+    full = calc.get_elastic_constants()
+    response = calc.get_strain_response(**strain_route(calc.calculation, scf.wavefunctions))
+    assert dataclasses.is_dataclass(response) and response.multipliers is not None
+    zero = np.empty((3, 3), object)
+    for k in range(3):
+        for l in range(3):
+            zero[k, l] = np.zeros_like(np.asarray(response.multipliers[k, l]))
+    without = elastic_constants(calc.calculation, scf.wavefunctions, scf.eigenvalues,
+                                scf.density, replace(response, multipliers=zero))
+    shear = full.tensor[0, 1, 0, 1]
+    assert abs(without.tensor[0, 1, 0, 1] - shear) > 1e-3 * abs(shear)
+
+
 def test_electrostriction_checks_the_walked_route_before_the_responses():
     """The refusal moved below the route decision and has to stay above the
     two self-consistent responses, which is what makes it cost nothing."""

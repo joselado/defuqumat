@@ -1612,11 +1612,15 @@ class Calculator:
         result = self._ground_state("the elastic constants")
         response = self.get_strain_response(
             **strain_route(self.calculation, result.wavefunctions))
+        # The stop of the cached state, off the state itself: it may have been
+        # converged by an explicit ``get_scf(conv_thr=...)`` or by a relaxation,
+        # neither of which this calculator's ``conv_thr`` describes.
         return elastic_constants(
             self.calculation, result.wavefunctions, result.eigenvalues,
             result.density, response,
-            **self._defaults_for(elastic_constants, options,
-                                 exclude=SCF_ONLY_OPTIONS),
+            **{"ground_state_conv_thr": getattr(result, "conv_thr", None),
+               **self._defaults_for(elastic_constants, options,
+                                    exclude=SCF_ONLY_OPTIONS)},
         )
 
     def get_piezoelectric_tensor(self, **options):

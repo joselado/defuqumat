@@ -189,6 +189,21 @@ class StrainResponse:
     #: block of ``dH_ab`` in ascending order (one strain pair at a time; the
     #: blocks of two pairs do not commute). Defined only up to a common
     #: constant; see the module docstring.
+    #:
+    #: **At ``nspin = 2`` with unequal channels some entries are padding.**
+    #: ``nocc`` is the larger channel's occupied count, so the channel with fewer
+    #: electrons carries its lowest empty bands in the same block, and their
+    #: entries are the first-order shifts of those *empty* bands, unlabelled and
+    #: not masked (no mask is kept on this result). The padding of channel ``s``
+    #: is ``deigenvalues[..., s, :, n]`` for
+    #: ``n >= occupied_counts(calculation)[s]``
+    #: (:func:`~defuqumat.scf.occupations.occupied_counts`), the bands whose
+    #: weight in the ground state is zero. They are not checked to the level of
+    #: the occupied ones: on the ``h3`` chain they read up to 5.5e-4 Ry from a
+    #: central difference of the self-consistent eigenvalues (the four k-points
+    #: the log prints), against 5e-5 for the occupied bands
+    #: (``notes/incompat/I11-ver/logs/h3.log``). A cell with two
+    #: equal channels, and every spinor, has no padding.
     deigenvalues: np.ndarray
     #: ``(3, 3, nspin_mag, n1, n2, n3)`` -- the converged induced potential.
     dvscf: jnp.ndarray
@@ -1018,7 +1033,12 @@ def require_a_measured_spin_regime(calculation) -> None:
       (:func:`_smooth_density`), and the identity is ``noncolin`` without
       spin-orbit coupling against ``nspin = 1``; with spin-orbit coupling the
       elastic constants of trigonal Se match a five-point difference of the
-      self-consistent energy to 4.4e-9 on ``C_1111``. A noncollinear magnetization
+      self-consistent energy on ``C_1111`` to 2.0e-8 with the ground state at
+      ``conv_thr = 1e-12`` and to 4.8e-9 at 1e-14 (``notes/incompat/I11.md``,
+      the fix round). The ``jvp`` is first order in the ground state's error,
+      where the energy the reference differentiates is variational, so the
+      SCF's stop sets the agreement and the response's does not
+      (``tr2 = 1e-28`` left the 2.0e-8 where it was). A noncollinear magnetization
       (``nspin_mag = 4``) and an ultrasoft or PAW spinor are refused: the first
       needs the magnetization symmetrised as an axial field under a rank-2
       perturbation, and the second the spinor ``becsum`` and ``S'`` in the
