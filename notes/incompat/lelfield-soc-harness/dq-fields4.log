@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-ae49d9131149c1f80/defuqumat/__init__.py
+fields on se-trigonal-soc-lelfield, nppstr = 4
+  E = +0.00000: total -56.68473311831 Ry, el_pol 0.0000009070, ion_pol 79.4277155789, acc 0.0, 13 iterations, 24.3 s; string phases [[0.0, 1e-06, -1e-06, 1e-06]]
+  E = +0.00100: total -56.76439758547 Ry, el_pol 0.4737660449, ion_pol 79.4277155789, acc 0.0, 9 iterations, 32.5 s; string phases [[0.121565, 0.259299, 0.259299, 0.259299]]
+  E = -0.00100: total -56.60554215431 Ry, el_pol -0.4737660116, ion_pol 79.4277155789, acc 0.0, 9 iterations, 31.3 s; string phases [[-0.121565, -0.259299, -0.259299, -0.259299]]
+  E = +0.00050: total -56.72450613954 Ry, el_pol 0.2366863489, ion_pol 79.4277155789, acc 0.0, 9 iterations, 30.3 s; string phases [[0.060769, 0.12953, 0.12953, 0.12953]]
+  E = -0.00050: total -56.64507842396 Ry, el_pol -0.2366863226, ion_pol 79.4277155789, acc 0.0, 9 iterations, 30.5 s; string phases [[-0.060769, -0.12953, -0.12953, -0.12953]]
+written /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/3d37ee5e-fa47-493f-95ac-b3c315b9a589/scratchpad/lsoc/dq-fields4.json
