@@ -32219,3 +32219,42 @@ On the spiral the term is -1.697259e-3 Ry, the grid -1.697574e-3 and `ns` +3.15e
 **The sweep.** `test_spinor_projection_symmetry.py::test_the_magnetic_spin_orbit_wedge_matches_projwfcs_own` compared six magnetic spin-orbit wedges with `projwfc.x` under `'grad_m'` at bounds of 1e-3 and 5e-3. Rerun under `'kubler'` on D22 (`xxxiii3-harness/compare_qe.py`), the occupied sum per k is 1.3e-5 (Ni z), 1.3e-6 to 2.0e-6 (the other four Ni cells, NC, US and PAW) and 2.3e-6 (Co), against 7.6e-5 to 1.9e-3 under `'grad_m'`; the wrong rules still miss by 7.9e-2 or more. The test now runs under `'kubler'` (`_converged_as_pwx`) at 1e-4 on every cell; slow, not run. The guide's DOS page says it.
 
 **Not done.** Cobalt is not pinned against `pw.x`'s eigenvalues (the floor). The default stays `'grad_m'` (P143); the guide says to set `'kubler'` for a comparison with `pw.x`.
+
+### P202 -- The Raman tensors, the electrostriction and the piezoelectric tensor of a spinor without a magnetization. DONE 2026-11-27 on branch `spinor-third` from master `85dd2403`, not merged, not pushed (runs on this workstation and on D22; `defuqumat/response/electrostriction.py` `require_a_measured_spinor_third_derivative`, `_second_order_energy_at`; `response/strain.py` `mixed_becsum`, `overlap_derivatives`; `response/piezo.py` `_frozen_energy_of`, `_shifted_frozen_energy_of`, `_symmetric_in_the_strain`, `_Regime.nspin_mag`; `response/nonlinear.py` `raman_tensors`; tests `tests/regression/test_spinor_third.py`, fast and slow, `test_strain_spin.py`, `tests/unit/test_piezo_machinery.py`; the guide's Raman, piezoelectric, phonon and spin-orbit pages; the record `notes/incompat/spinor-third.md` with its harness)
+
+**Why.** The second derivatives below these three run on a spinor with `nspin_mag = 1` since P83, P98, P191 and P192, and the three third-derivative doors still called the bare Sternheimer guard. `ph.x` refuses the Raman tensor of such a run by name (`phq_readin.f90:817-818`, "lraman, elop, and noncolin not programmed") and has neither of the other two, so there is no reference code.
+
+**What was missing.** Two calls. The second-order energy both third derivatives differentiate built its density with the collinear `sum_band` and its `becsum` with the collinear builder (the whole-k route failed with `Incompatible types for broadcasting`; the walked route, which goes through `Calculation.smooth_density` and `Calculation.becsum`, already ran), and the piezoelectric tensor's frozen energies did not ask for `spinors=True`. The plan was reviewed by fable before any code (`notes/incompat/spinor-third.md` section 2).
+
+**An identity between two spin regimes is taken on one ground state.** Two SCFs of the same cell at `nspin = 1` and as a spinor stop at densities 2.6e-7 apart at `conv_thr = 1e-12`, and the three tensors then read 1.4e-6, 1.8e-6 and 5.6e-7 apart. With the scalar state written as a spinor (band `2n` and `2n+1` the Kramers pair of `psi_n`, each pair turned by its own random U(2)) they read 6e-11 to 4e-10.
+
+**Numbers** (`tr2` 1e-24, CG 1e-12; relative to the largest element; the record has the tables):
+
+| check | result | control |
+|---|---|---|
+| NC AlAs `2 2 2`, spinor without SOC against `nspin = 1`, one ground state: Raman (whole-k), `d(eps)/dx` (whole and walked), piezo (whole, walked, `zstar_eu`) | 7.0e-11, 3.2e-10, 6.2e-11 | spinor occupations halved: 0.45, 0.29, 0.41 |
+| the same with `C_ijkl` and `M` (`elastic=True`), and the vibrational spectrum | 3.8e-10, 5.0e-10 | 2.9 |
+| walked against whole-k for the spinor: `d(eps)/dx`, piezo | 9.9e-14, 4.2e-15 | |
+| on a wedge without SOC: `alas-raman-wedge.in` Raman, `d(eps)/dx`, piezo; the polar `mm2` cell's piezo | 5.7e-14, 9.2e-10, 5.5e-15; 1.3e-14 | |
+| ultrasoft and PAW Si, Raman | 2.2e-14, 4.9e-11 | 0.41 |
+| ultrasoft AlAs piezo, walked and `zstar_eu`, scalar SCF at `conv_thr` 1e-16 | 7.5e-11, 6.1e-11 | at 1e-12: 6.2e-9 (the SCF's stop; CG at 1e-18 moves nothing) |
+| PAW AlAs piezo, walked | 4.7e-11 | |
+| Se with SOC (NC), Raman against the displaced spinor `epsilon`, Richardson | 1.7e-5, 5.7e-6 | `soc_scale = 0`: 2.3e-2, 2.1e-2 |
+| Se with SOC, `d(eps)/dx_xx`, `_yz` against the strained `epsilon`, `h` = 2e-3 | 3.2e-5, 7.7e-5 | 1.5e-2, 1.8e-2 |
+| Se with SOC, piezo `e_k,xx`, `e_k,yz` against the projector difference, `h` = 2e-3 | 4.9e-5, 3.8e-5 | 3.2e-3, 1.2e-2 |
+| Se with SOC, the three piezo routes: differentiated against `zstar_eu`, against the strain response's contraction | 5.1e-14, 4.6e-8 | before the fix below: 6.3e-4 |
+| Se with SOC, the wedge against the closed grid (two SCFs): `epsilon`, `d(eps)/dx`, piezo, Raman | 1.6e-7, 3.8e-7, 4.5e-7, 2.0e-6 | |
+| AlAs with SOC (fully relativistic ultrasoft), Raman against the displaced `epsilon`, Richardson | 4.1e-6, 1.1e-6 | `becsum` of `F` at `soc_scale = 0`: @@BECSUM@@ |
+| AlAs with SOC, piezo walked differentiated against whole-k `zstar_eu` | 3.0e-10 | `1 x qq` for `qq_so` in `constraint_strain_term`: 2.5e-2 |
+
+**What the spin-orbit check found.** The differentiated piezoelectric tensor was not symmetric in its strain pair for a spin-orbit crystal: on Se 6.3e-4 of the largest element, all of it the antisymmetric part, with the symmetric part 6.9e-14 from `zstar_eu`. The gradient is taken in the nine components of the deformation, the antisymmetric three are a rotation of the lattice, and at frozen spinors the lattice turns against the spin frame, which is zero without spin-orbit coupling (2.6e-14 at `soc_scale = 0`) and a symmetry-allowed pseudotensor in a chiral class. `to_voigt` reads one ordering of each pair. Fixed for a spinor (`_symmetric_in_the_strain`); `nspin = 1` is untouched.
+
+**`nspin = 1` did not move**: the same 13 printed digits before and after on the norm-conserving, ultrasoft and PAW cells, whole and walked.
+
+**Routes.** The Raman tensor of a spinor takes the whole-k route by name (the walked displacement response contracts the collinear `qq`, and `vibrational_spectrum` hands it to the dynamical matrix). The electrostriction and the piezoelectric tensor walk. The whole-k differentiated piezo of an augmented spinor is measured on one k-point only (5.8e-14), its tape being four times the 10 GiB of `nspin = 1` on eight.
+
+**Still refused, by name**: a spinor with a magnetization (`nspin_mag = 4`) at the three doors, the input-only piezo guard included; a fully relativistic PAW dataset (the identity cannot see `fcoef` in the one-centre terms and no committed cell gives a difference); the electrostriction of an ultrasoft or PAW spinor (the strain response of one, I11's remainder: `chunked_strain.py` contracts the collinear `qq`, and the augmented `C_ijkl` of a spinor is unmeasured), refused at the door before any state is read; `nspin = 2`, a spinor metal, a spiral, DFT+U, a magnetic field, as before.
+
+**Not done.** No notebook, no executed snippet in the guide (the Limits notes of four pages are edited), and no timing against a reference code, there being none: on the AlAs cell the spinor costs 1.5 to 1.7 times the scalar run for the Raman tensor (65 to 71 s against 43 s, four threads here). `Calculator.get_raman_tensors` and `get_electrostriction` refuse after the implicit SCF, as for every regime they refuse.
+
+**Tests.** Fast (11 in `test_spinor_third.py`, each under 6 s): the three doors past their guards for a spinor with and without SOC, the Raman route, each refusal above, the spinor `becsum`, density and `S'` against the scalar ones on random states, the strain-pair symmetrisation. Slow, **written and not run, for the user**: `tests/regression/test_spinor_third.py::test_a_spinor_without_spin_orbit_gives_the_nspin_one_tensor` (six), `test_the_electrostriction_tensors_of_a_spinor_are_the_nspin_one_ones`, `test_an_augmented_spinor_gives_the_nspin_one_tensor` (six), `test_the_vibrational_spectrum_of_a_spinor_is_the_nspin_one_one`, `test_the_spin_orbit_raman_tensor_matches_a_finite_difference` (two) and `test_the_spin_orbit_strain_derivatives_match_finite_differences` (two; the last four are five SCFs and dielectric responses of Se each, a D22 or Triton test).

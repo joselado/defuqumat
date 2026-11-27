@@ -398,10 +398,13 @@ which we compute in the page about stress with `get_elastic_constants()`.
     `ecutrho = 320` Ry the difference is 1 to 2 per cent, so for the phonons of
     a slab you use a dense grid finer than the one the SCF needs. The shift
     also moves with the grid at 160 Ry, so the agreement of 0.09 cm$^{-1}$
-    compares the two codes on the same grid. The Raman tensors and the
-    electrostriction tensors give an error for a noncollinear or spin-orbit run,
-    and also for `nspin = 2`. The strain response and the elastic constants work
-    in both cases, with the limits given below and on the page about stress. The
+    compares the two codes on the same grid. The Raman tensors, the
+    piezoelectric tensor and the electrostriction tensors work for a
+    noncollinear or spin-orbit run without a magnetization, and they give an
+    error for `nspin = 2`. The pages about Raman spectra and about
+    piezoelectricity give the checks and the limits. The strain response and the
+    elastic constants work in both cases, with the limits given below and on the
+    page about stress. The
     phonons at $\Gamma$ work for `nspin = 2`. The phonons at $\Gamma$ of an ultrasoft
     or PAW metal work with one spin channel and `nosym`, for the whole cell. They give
     an error with symmetry, for `nspin = 2` and for a subset of the atoms (`atoms=`).

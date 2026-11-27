@@ -306,9 +306,22 @@ takes 89 s on one core.
     smearing too. `occupations='from_input'` and the tetrahedra give an error
     as well.
 
-    The phonons and the Raman tensors give an error for two spin channels, for
-    spinors (noncollinear magnetism and spin-orbit coupling), for DFT+U, for spin
-    spirals and for a potential-only meta-GGA. A ground state converged under a
+    The Raman tensors give an error for two spin channels (`nspin = 2`), for
+    DFT+U, for spin spirals and for a potential-only meta-GGA. The phonons have
+    their own limits, and the page about phonons gives them.
+
+    The Raman tensors work for a noncollinear or spin-orbit run without a
+    magnetization. Without spin-orbit coupling such a run gives the `nspin = 1`
+    tensors. We checked this on AlAs and on silicon, starting both runs from the
+    same ground state, and the two agree to about 1e-10 with norm-conserving,
+    ultrasoft and PAW datasets. With spin-orbit coupling we compared with a
+    finite difference of the dielectric tensor over displaced atoms. For
+    trigonal Se with a norm-conserving dataset the two agree to about 2e-5, and
+    for AlAs with a fully relativistic ultrasoft dataset to about 4e-6. A
+    spinor with a magnetization gives an error, and so does a fully relativistic
+    PAW dataset, because we have no check for it. A spinor run holds every
+    k-point in memory for this step. `ph.x` gives an error for `lraman` with
+    `noncolin`, so no other code gives these tensors. A ground state converged under a
     magnetic field or with a constrained moment also gives an error, so you run
     the ground state again without them. A ground state with a sawtooth electric
     field (`tefield`, with or without `dipfield`) or with a Berry-phase field
