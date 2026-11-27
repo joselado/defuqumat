@@ -33,8 +33,8 @@ the slope of the band, and it is largest where the band is flat.
 In the left panel the dots are a mesh of 32 k-points in the zone, of which we
 show the half with $k \ge 0$, and the thin lines carry each level to the energy
 axis. The levels are dense near the bottom and near the top of the band, where
-the band is flat, and they are sparse in the middle. The black curve of the
-middle panel is the exact result, $1/(\pi\sqrt{4t^2 - E^2})$ per site and per
+the band is flat, and they are sparse in the middle. The solid curve labelled
+exact in the middle panel is the exact result, $1/(\pi\sqrt{4t^2 - E^2})$ per site and per
 spin. It diverges at both edges of the band. This is what is called a van Hove
 singularity, and every band has them where its slope is zero.
 
@@ -73,7 +73,7 @@ a layer and a square root in a bulk crystal.
   bottom and its $p$ part at the top.
 - **Band magnets.** Iron, cobalt and nickel have a narrow $d$ band with a large
   density of states at the Fermi level. A metal becomes a ferromagnet when the
-  exchange energy times $D(E_F)$ is larger than one, which is the Stoner
+  exchange energy times $D(E_F)$ per spin is larger than one, which is the Stoner
   criterion ([Collinear and noncollinear magnetism](magnetism.md)).
 - **Graphene.** The two bands touch at a point, and the density of states goes
   to zero linearly there. Tunnelling spectroscopy sees this as a dip of
@@ -209,13 +209,15 @@ puts states into the gap, 0.02 states/eV at mid-gap, and these states do not
 exist. The Gaussian also rounds the sharp peaks, which are the van Hove
 singularities of the bands. So for an insulator, tetrahedra are the better choice.
 
-On the right we see aluminium on a $16\times16\times16$ mesh, with tetrahedra. Up
-to about 6 eV below the Fermi level, the DOS follows $\sqrt{E - E_0}$, the DOS of
+On the right we see aluminium on a $16\times16\times16$ mesh, with tetrahedra. From
+the bottom of the band to about 6 eV below the Fermi level, the DOS follows $\sqrt{E - E_0}$, the DOS of
 free electrons in three dimensions (dashed). This is why aluminium is the
 standard example of a nearly-free-electron metal. Near the Fermi level, the
 deviations come from the gaps that the lattice potential opens at the zone
 boundary. At the Fermi level we read 0.33 states per eV and per atom, where the
-dashed curve gives 0.38. The integral of the DOS up to the Fermi level is
+dashed curve gives 0.38. The 0.33 is about 15% below the published band
+value, probably because of the tetrahedra on a $16\times16\times16$ mesh, so the
+dip should not be read as physics without a denser mesh. The integral of the DOS up to the Fermi level is
 3.000001, the three valence electrons of aluminium.
 
 ??? example "Code of this figure (docs/figures/dos_silicon_aluminium/)"
@@ -352,7 +354,7 @@ moments. The orange curve is the series with $g_n = 1$. It has a peak at the
 level, but it oscillates over the whole interval and it goes down to $-2.9$, so
 it cannot be a density of states. The blue curve has the Jackson factors. It is
 positive everywhere, and it follows the dashed Gaussian of standard deviation
-$\sigma = \pi\sqrt{1 - x_0^2}/N = 0.075$. The price is the width: with $N$
+$\sigma = (\pi/N)\sqrt{1 - x_0^2 + x_0^2/N} = 0.075$. The price is the width: with $N$
 moments we cannot see anything narrower than $\pi/N$ of the half width of the
 spectrum. The right panel shows the same peak at five energies. The peak is
 narrower and higher towards the edges of the interval, with $\sigma = 0.079$ at
