@@ -20,6 +20,7 @@ adds the arm on the spinor's own SCF, which is that number.
 the spinor occupations halved (a factor of two in the spin sum), through
 ``Calculation.occupations`` patched for that one arm.
 """
+import os
 import sys
 import time
 import traceback
@@ -95,7 +96,7 @@ spin_system, _ = inputs(case, kmesh=kmesh, wedge=wedge, noncolin=True, **overrid
 print(f"nk = {one_system.kpoints.nk} (scalar), {spin_system.kpoints.nk} (spinor), "
       f"wedge = {wedge}", flush=True)
 for route in routes:
-    calc_one, res_one = converged(one_system, pseudos, route)
+    calc_one, res_one = converged(one_system, pseudos, route, conv_thr=float(os.environ.get("S3_CONV", "1e-12")))
     calc_spin, res_spin = converged(spin_system, pseudos, route)
     print(f"[{route}] streams: one {_streams(calc_one, res_one.wavefunctions, False)}"
           f", spinor {_streams(calc_spin, res_spin.wavefunctions, False)}; "
