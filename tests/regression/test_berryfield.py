@@ -317,3 +317,79 @@ def test_a_spin_spiral_is_its_commensurate_supercell():
     quantum = 2.0 * np.pi * calculation.berry_field.fc_pol
     turns = (supercell.berry_dipoles[0] - 4.0 * spiral.berry_dipoles[0]) / quantum
     assert abs(turns - round(turns)) * quantum < 1e-6
+
+
+# --- spin-orbit coupling on a norm-conserving dataset, against pw.x
+
+#: Trigonal selenium on SG15's fully-relativistic dataset, the field along the c
+#: axis (z), strings of 4 at four transverse points. The references
+#: (``reference.out.se-trigonal-soc-lelfield{-zero,,-2}``) are pw.x 7.5 at
+#: conv_thr = 1e-13, where its el_pol moves by 1.3e-5 between its last two
+#: iterations (8e-5 at 1e-11), and so is this run.
+SOC = "se-trigonal-soc-lelfield"
+SOC_CONV_THR = 1e-13
+
+
+def _reference_dipoles(name):
+    text = (CASES / f"reference.out.{name}").read_text()
+    electronic = float(text.rsplit("Electronic Dipole per cell (Ry a.u.)", 1)[1].split()[0])
+    ionic = float(text.rsplit("Ionic Dipole per cell (Ry a.u.)", 1)[1].split()[0])
+    return electronic, ionic
+
+
+def _soc_run(efield, start=None, soc_scale=1.0):
+    system, pseudos, calculation = _load(SOC, efield)
+    if soc_scale != 1.0:
+        system = system.with_soc_scale(soc_scale)
+        calculation = Calculation(system, pseudos)
+    result = run_scf(system, pseudos, calculation=calculation, conv_thr=SOC_CONV_THR,
+                     mixing_beta=0.5, max_iterations=100, starting_from=start)
+    assert result.converged
+    return calculation, result
+
+
+@lru_cache(maxsize=1)
+def _soc_chain():
+    _, zero = _soc_run(0.0)
+    calculation, field = _soc_run(0.001, start=zero)
+    return zero, calculation, field
+
+
+def test_spin_orbit_coupling_is_pw_x():
+    """A norm-conserving spinor with spin-orbit coupling under the field, against
+    ``pw.x`` 7.5: the totals at zero field and at 0.001, ``el_pol``, ``ion_pol`` and
+    the forces, whose in-plane parts move by 1e-3 Ry/bohr with the field."""
+    zero, calculation, field = _soc_chain()
+    assert zero.total_energy == pytest.approx(
+        read_qe_output(CASES / f"reference.out.{SOC}-zero").total_energy, abs=ENERGY)
+    reference = read_qe_output(CASES / f"reference.out.{SOC}")
+    electronic, ionic = _reference_dipoles(SOC)
+    el, ion, acc = field.berry_dipoles
+    print(f"\nSOC: dE(0) = {zero.total_energy - read_qe_output(CASES / f'reference.out.{SOC}-zero').total_energy:.2e}, "
+          f"dE = {field.total_energy - reference.total_energy:.2e}, d el_pol = {el - electronic:.2e}")
+    assert field.total_energy == pytest.approx(reference.total_energy, abs=ENERGY)
+    assert acc == 0.0
+    assert ion == pytest.approx(ionic, abs=1e-10)
+    assert el == pytest.approx(electronic, abs=SOC_DIPOLE)
+    forces = compute_forces(calculation, field, method="autodiff").forces
+    np.testing.assert_allclose(forces, reference.forces, atol=FORCE)
+
+
+def test_twice_the_field_with_spin_orbit_coupling_is_pw_x():
+    """0.002 from the 0.001 state, as ``pw.x`` ran it."""
+    _, _, field = _soc_chain()
+    _, double = _soc_run(0.002, start=field)
+    reference = read_qe_output(CASES / f"reference.out.{SOC}-2")
+    electronic, _ = _reference_dipoles(f"{SOC}-2")
+    assert double.total_energy == pytest.approx(reference.total_energy, abs=ENERGY)
+    assert double.berry_dipoles[0] == pytest.approx(electronic, abs=SOC_DIPOLE)
+
+
+def test_the_check_tells_spin_orbit_coupling_from_its_absence():
+    """The control: the same chain at ``soc_scale = 0`` (the coupling switched off,
+    the spinor and the dataset kept) misses ``pw.x``'s ``el_pol`` by far more than the
+    agreement."""
+    _, zero = _soc_run(0.0, soc_scale=0.0)
+    _, field = _soc_run(0.001, start=zero, soc_scale=0.0)
+    electronic, _ = _reference_dipoles(SOC)
+    assert abs(field.berry_dipoles[0] - electronic) > SOC_CONTROL

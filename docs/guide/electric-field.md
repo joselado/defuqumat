@@ -258,7 +258,8 @@ the formal charge 3, so the bond of AlAs is far from ionic.
     checked it against `pw.x` with the field along $y$. Along $z$, `pw.x` 7.5 evaluates
     this augmentation at $|\mathbf q| = 0$, so its polarization there is about 2 per
     cent too small in our silicon test. With an ultrasoft or PAW dataset, `nspin = 2`, a
-    spinor, a spin spiral and a streamed wavefunction store give an error, and so does
+    spinor (with or without spin-orbit coupling), a spin spiral and a streamed
+    wavefunction store give an error, and so does
     the force with `method='analytic'`. It works for
     `nspin = 2` when the two channels hold the same number of electrons
     (`tot_magnetization = 0`). It gives an error for a collinear magnet, because
@@ -267,7 +268,12 @@ the formal charge 3, so the bond of AlAs is far from ionic.
     coupling, with or without a magnetization, and for a spin spiral. For a
     spiral, each spinor component is moved along the string on its own sphere.
     We checked a spiral against its commensurate supercell, and the supercell
-    against `pw.x`. Spin-orbit coupling gives an error. A streamed wavefunction store
+    against `pw.x`. It also works with spin-orbit coupling on a norm-conserving
+    dataset, when the crystal has no magnetization. The coupling then changes only
+    the Hamiltonian, and the overlap between two k-points is the same as without
+    it. We checked this against `pw.x` on trigonal selenium with the field along
+    the $c$ axis. Spin-orbit coupling together with a magnetization gives an
+    error, because we have no number to check it against. A streamed wavefunction store
     (`wfc_store = 'stream'`) works for a norm-conserving dataset, and k-point pools
     give an error. Only `occupations = 'fixed'` is accepted, so smearing or
     `from_input` gives an error, even for an insulator, because a Berry phase
