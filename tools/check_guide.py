@@ -224,7 +224,7 @@ def sketch_faults(root: Path) -> list[str]:
         if not (folder / "plot.py").is_file():
             faults.append(f"{name}: no plot.py")
         if (folder / "compute.py").exists():
-            faults.append(f"{name}: a sketch has no compute.py")
+            faults.append(f"{name}: has a compute.py, and a sketch takes none")
         for png in (f"{name}.png", f"{name}-dark.png"):
             if not (img / png).is_file():
                 faults.append(f"{name}: docs/guide/img/{png} does not exist")

@@ -84,7 +84,7 @@ def test_check_guide_names_each_kind_of_failure(tmp_path):
     assert "of 4 cells under a header of 2" in tables[0]
     assert "of 1 cells under a header of 2" in tables[1]
     assert "p_sketch_s: no plot.py" in text
-    assert "p_sketch_s: a sketch has no compute.py" in text
+    assert "p_sketch_s: has a compute.py, and a sketch takes none" in text
     assert "docs/guide/img/p_sketch_s-dark.png does not exist" in text
     assert "docs/guide/img/p_sketch_s.png does not exist" not in text
     assert "docs/guide/img/p_sketch_t.png does not exist" in text

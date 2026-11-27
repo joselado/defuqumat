@@ -135,6 +135,12 @@ def test_allow_file_and_exit_status(gfd):
     assert status == 0
     assert "every missing item is allowed" in text
     assert "allow entry that matched nothing: code\tnever_there" in text
+    # a line copied from the report keeps its indent, and works once a reason
+    # replaces the line number
+    assert gfd.read_allow("  formula\t\\psi\\;u\\\\[3pt]\tcorrected\n") == {
+        ("formula", "\\psi\\;u\\\\[3pt]"): "corrected"}
+    with pytest.raises(ValueError):
+        gfd.read_allow("  number\t3.8e-18\t(old line 171)\n")   # reason not written
     with pytest.raises(ValueError):
         gfd.read_allow("number\t3.8e-18\n")          # no reason
     with pytest.raises(ValueError):

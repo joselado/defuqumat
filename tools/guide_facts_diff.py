@@ -180,7 +180,7 @@ def _present(kind: str, item: str, new: dict) -> bool:
     if item in new[kind]:
         return True
     if kind == "code":
-        return item in new["fenced"]
+        return re.search(rf"(?<![\w]){re.escape(item)}(?![\w])", new["fenced"]) is not None
     if kind == "formula":
         return any(item in f for f in new["formula"])
     return False
@@ -201,11 +201,14 @@ def read_allow(text: str) -> dict[tuple[str, str], str]:
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        parts = line.split("\t")
-        if len(parts) < 3 or parts[0] not in KINDS or not "\t".join(parts[2:]).strip():
+        parts = line.strip("\n").split("\t")
+        parts[0] = parts[0].strip()
+        reason = "\t".join(parts[2:]).strip()
+        if len(parts) < 3 or parts[0] not in KINDS or not reason \
+                or reason.startswith("(old line"):
             raise ValueError(f"allow file line {n}: want kind<TAB>item<TAB>reason, "
                              f"with kind one of {', '.join(KINDS)}: {line!r}")
-        allowed[(parts[0], parts[1])] = "\t".join(parts[2:]).strip()
+        allowed[(parts[0], parts[1])] = reason
     return allowed
 
 
@@ -256,9 +259,9 @@ def main(argv=None) -> int:
     parser.add_argument("--allow", default=None, help="the allow file")
     args = parser.parse_args(argv)
 
-    page = Path(args.page)
+    page = Path(args.page).resolve() if Path(args.page).is_absolute() else Path(args.page)
     if page.is_absolute():
-        page = page.relative_to(ROOT)
+        page = page.relative_to(ROOT.resolve())
     if len(page.parts) == 1:
         page = Path("docs/guide") / page
     try:
