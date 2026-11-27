@@ -151,7 +151,13 @@ run and a canted 90-degree pair converge was not found in this session.
 
 ## Tests
 
-- Fast, `-m 'not slow' -rfEs` under the wrapper: see "Fast-test run" below.
+- Fast, `-m 'not slow' -rfEs` under the wrapper: see "Fast-test run" below. The new fast ones:
+  `test_the_per_atom_direction_field_runs_under_spin_orbit_coupling`,
+  `test_the_per_atom_vector_field_still_refuses_spin_orbit_coupling`,
+  `test_the_per_atom_secant_refuses_spin_orbit_coupling[2 cases]`, the extended
+  `test_with_spin_cannot_switch_spin_orbit_on_under_a_refused_feedback_field`, and
+  `test_a_per_atom_feedback_field_under_spin_orbit_coupling_is_refused[2 cases]`; none is among the
+  fifteen slowest of the first run of these files (`afsm/fast1.log`, the fifteenth took 0.53 s).
 - Slow, written and not run:
   `tests/regression/test_magnetic_constraints.py::test_atomic_fsm_direction_under_spin_orbit_is_a_fixed_field_fixed_point`
   (the D cell: SOC leg, the held fields, the `soc_scale = 0` leg and its fields held under the
@@ -171,3 +177,15 @@ null result cannot be told from a pass": the identity of the direction scheme is
 the out-of-plane part, below resolution, is reported as the null it is. "A confirming number
 counts only if the alternative would have read differently": the `hold0` field differs from the
 SOC field by the coupling's 1.7e-5 Ry per atom alone, and it reads 39 times higher.
+
+## Fast-test run
+
+This workstation, under the 4 GB wrapper, `-m 'not slow' -rfEs`, over
+`tests/unit/test_magnetic_fields.py`, `test_residual_fields.py`, `test_rotating_moments.py`,
+`test_sublattice_relaxation.py`, `test_scf_restart.py`, `test_checkpoint.py`,
+`test_sibling_refusals.py`, `test_unreachable_combinations.py` and
+`tests/regression/test_holding_a_texture.py`, `test_scf_solvers.py`, `test_ultracell_regimes.py`,
+`test_magnetic_constraints.py` (every file that names `atomic fsm`, the files touched, and I111's
+two): **257 passed, 69 deselected, no skips, no failures**, in 352 s (`afsm/fast2.log`). The four
+warnings are existing tests' (TB09 and PBE on PZ datasets, and the hand-over warning that
+`test_residual_fields.py` asserts). The new slow test is collected and deselected.
