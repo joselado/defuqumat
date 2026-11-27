@@ -201,13 +201,13 @@ for options in ({}, {"becsum_conv_thr": 1e-7}):
 ```
 
 ```
-{}: 5 iterations, E = -93.2574343738 Ry, becsum change 2.7e-03
-{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 5.2e-08
+{}: 5 iterations, E = -93.2574343532 Ry, becsum change 2.9e-03
+{'becsum_conv_thr': 1e-07}: 11 iterations, E = -93.2574344511 Ry, becsum change 9.1e-08
 ```
 
 Without the option the run stops after five iterations with `becsum` still moving,
-and its energy is 7.7e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
-the run takes eleven and lands 1.8e-13 Ry from that run. The number is the norm of
+and its energy is 9.8e-8 Ry from a run converged at `conv_thr = 1e-12`. With it,
+the run takes eleven and lands 4.1e-12 Ry from that run. The number is the norm of
 the change of `becsum`, in electrons, so it is not on the scale of `conv_thr`.
 `silicon` is the two-atom cell with `Si.pbe-n-kjpaw_psl.0.1.UPF`, `ecutwfc = 15`,
 `ecutrho = 120` and a 2x2x2 mesh. The option gives an error for a norm-conserving

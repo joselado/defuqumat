@@ -9,12 +9,17 @@ state (``notes/incompat/startingwfc.md``, the slow test at the end).
 
 The fast tests here are on the eight-k-point silicon of ``test_streaming.py``
 (eight atomic orbitals, four occupied bands): where the factor applies, that
-it has no k axis, and the refusals.
+it has no k axis, and the refusals. Three spinor starts (the doubled scalar
+orbitals, a spiral's two spheres, a fully-relativistic dataset's spin-angle
+functions) are checked to go through the factor, since each builds its atomic
+set its own way. The file builds more than three cells, so the compiled code
+is dropped after each test (``.claude/rules/memory-design.md``).
 """
 from __future__ import annotations
 
 import warnings
 
+import jax
 import numpy as np
 import pytest
 
@@ -50,6 +55,33 @@ ATOMIC_POSITIONS crystal
 K_POINTS (automatic)
  2 2 2 0 0 0
 """
+
+
+@pytest.fixture(autouse=True)
+def _drop_compiled_code():
+    yield
+    jax.clear_caches()
+
+
+def _bismuthene(root, kmesh=None) -> str:
+    """The lock cell: ``bismuthene-epsilon-us-soc.in`` scalar, collinear, 12/96 Ry.
+
+    The rewrite of ``notes/incompat/I3-debug/harness.py`` (``input_text``,
+    arm ``scalar``), with the k-mesh replaced when one is given.
+    """
+    text = (root / "tests/data/qe/bismuthene-epsilon-us-soc.in").read_text()
+    edits = [
+        ("noncolin = .true., lspinorb = .true.,", ""),
+        ("starting_magnetization = 0.0,", ""),
+        ("Bi.rel-pbe-dn-rrkjus_psl.1.0.0.UPF", "Bi.pbe-dn-rrkjus_psl.1.0.0.UPF"),
+        ("ecutwfc = 20.0, ecutrho = 160.0,", "ecutwfc = 12.0, ecutrho = 96.0,"),
+    ]
+    if kmesh is not None:
+        edits.append((" 4 4 1 0 0 0", kmesh))
+    for old, new in edits:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    return text
 
 
 @pytest.fixture(scope="module")
@@ -142,27 +174,72 @@ def test_a_chunked_start_is_the_whole_start_under_the_factor(silicon):
             np.testing.assert_allclose(np.abs(np.diag(overlap)), 1.0, atol=1e-8)
 
 
+@pytest.mark.parametrize("case, nbnd", [
+    # Ten hydrogen atoms, a scalar dataset: each orbital used in both spin
+    # components (``atomic_wfc_nc``), 20 spinors.
+    ("h10-chain-noncolin.in", 10),
+    # A spiral: the up orbitals on the ``k + q/2`` sphere, the down ones on
+    # ``k - q/2``, 2 spinors from one hydrogen atom.
+    ("h-chain-spiral.in", 2),
+    # A fully-relativistic dataset: the spin-angle functions, 12 for platinum
+    # (``atomic_wfc_so``), where the doubling would give 22.
+    ("pt-soc-nosym.in", 12),
+])
+def test_a_spinor_start_goes_through_the_factor(pytestconfig, case, nbnd):
+    """Each spinor branch builds its atomic set its own way; the factor fits all three."""
+    root = pytestconfig.rootpath
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calculation = Calculator.from_file(
+            root / "tests/data/qe" / case, pseudo_dir=root / PSEUDO,
+            announce=False).calculation
+        potential = calculation.potential(calculation.starting_density())
+        hamiltonians = calculation.hamiltonian(potential.v_scf)
+    assert calculation.npol == 2
+    starts = {start: np.asarray(calculation.starting_wavefunctions(
+        hamiltonians, nbnd, startingwfc=start)) for start in STARTINGWFC}
+    assert starts["atomic+random"].shape == starts["atomic"].shape
+    assert starts["atomic+random"].shape[-2] == nbnd
+    assert np.all(np.isfinite(starts["atomic+random"]))
+    assert np.abs(starts["atomic+random"] - starts["atomic"]).max() > 1e-3
+
+
+def test_the_bismuthene_lock_on_a_small_mesh(pytestconfig):
+    """The lock of ``OPEN.md`` Part XXXIII item 1 on a 2x2x1 mesh, and the guard seen to fire.
+
+    The cell of the slow test below with the mesh cut to 2x2x1 and ``conv_thr``
+    loosened to 1e-6, where the lock is larger: the plain atomic start
+    converges to -259.3299054269 Ry, **192 mRy** above the -259.5216576744 Ry
+    of ``atomic+random``, and ``nbnd = 22`` (a random top-up, so no factor)
+    gives -259.5216576507 Ry from either start, which is the ground state the
+    default is held to. The default arm passes no ``startingwfc``, so it is a
+    plain ``get_scf()`` that takes the factor.
+    """
+    root = pytestconfig.rootpath
+    text = _bismuthene(root, kmesh=" 2 2 1 0 0 0")
+    options = dict(pseudo_dir=root / PSEUDO, memory_mode="speed", conv_thr=1e-6,
+                   announce=False)
+    default = Calculator.from_text(text, **options).get_scf()
+    atomic = Calculator.from_text(text, startingwfc="atomic", **options).get_scf()
+    assert default.converged and atomic.converged
+    assert default.total_energy == pytest.approx(-259.5216576507, abs=1e-6)
+    assert atomic.total_energy - default.total_energy > 0.1
+
+
 @pytest.mark.slow
 def test_bismuthene_reaches_its_ground_state_by_default(pytestconfig):
-    """The lock of ``OPEN.md`` Part XXXIII item 1, and the guard seen to fire.
+    """The lock of ``OPEN.md`` Part XXXIII item 1 on the cell of the record.
 
     Bismuthene of ``bismuthene-epsilon-us-soc.in`` with the scalar ultrasoft
     dataset, collinear and unpolarized, at 12/96 Ry, 4x4x1, fixed occupations
     and the default ``nbnd`` (15 bands, 18 atomic orbitals). From the plain
     atomic start it converges to -259.3604365474 Ry, 47.3 mRy above the
     ground state a random top-up reaches (-259.4077281706 Ry), and says
-    nothing; ``atomic+random`` reaches the ground state.
+    nothing; ``atomic+random`` reaches the ground state. ``pw.x`` gives the
+    same pair from its own two starts.
     """
     root = pytestconfig.rootpath
-    text = (root / "tests/data/qe/bismuthene-epsilon-us-soc.in").read_text()
-    for old, new in (
-        ("noncolin = .true., lspinorb = .true.,", ""),
-        ("starting_magnetization = 0.0,", ""),
-        ("Bi.rel-pbe-dn-rrkjus_psl.1.0.0.UPF", "Bi.pbe-dn-rrkjus_psl.1.0.0.UPF"),
-        ("ecutwfc = 20.0, ecutrho = 160.0,", "ecutwfc = 12.0, ecutrho = 96.0,"),
-    ):
-        assert text.count(old) == 1
-        text = text.replace(old, new)
+    text = _bismuthene(root)
     energies = {}
     for start in STARTINGWFC:
         calc = Calculator.from_text(
