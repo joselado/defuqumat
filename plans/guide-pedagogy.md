@@ -7,8 +7,11 @@ the physics and what does it mean physically, which types of systems one can des
 which types of phenomena one can describe", with "schematics", "which material, which
 phenomenology", and "of course to use the code after".
 
-**Status: stage 1 done 2026-11-27** (the new Home, `what-dft-describes.md`, `paths.md`, the nav by
-phenomenon); stage 2, the spirals pilot, done the same day and waiting for the user's read.
+**Status: stages 1 to 7 done 2026-11-27.** Stage 1 (Home, `what-dft-describes.md`, `paths.md`, the nav), the
+spirals pilot the user accepted, and every other page in the shape of `.claude/rules/user-docs-style.md`
+("The shape of a guide page"), plus the new page `spin-model.md`, with about 85 matplotlib sketches. Each page was
+rechecked by a second model (`guide-physics-checker`) and its findings applied. Stage 8, the real-material runs,
+is not started (the user's decision 10).
 When the plan was written the guide was `docs/guide/*.md`, 29 pages. The
 diagnosis rests on a full reading of the body of 14 pages (index, ground-state, bands,
 magnetism, spin-orbit, anisotropy, spirals, magnons, magnetic-field, dft-plus-u, forces,
