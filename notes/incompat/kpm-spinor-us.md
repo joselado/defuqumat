@@ -1,6 +1,6 @@
 # The KPM traces of a spinor on an ultrasoft or PAW dataset: inventory and plan (2026-11-27, branch `kpm-spinor-us` from `b6366810`)
 
-**Status: inventory and plan only, not executed.** This is `OPEN.md` Part XXXVI item 2. No code
+**Status: inventory and plan only, not executed; revised 2026-11-27 after the Fable review (section 5). Depends on P204 (branch `kpm-pdos-start`), which fixes the PDOS start vector of section 2.5 for every augmented run.** This is `OPEN.md` Part XXXVI item 2. No code
 under `defuqumat/` or `tests/` was changed. The numbers of section 3 come from four probes in
 `kpm-spinor-us-harness/` (`probe1.py` to `probe4.py`, logs beside them), run on this workstation
 through `tools/local/py1.sh` with `PYTHONPATH` on this worktree (each log prints
@@ -16,8 +16,8 @@ with a fully relativistic ultrasoft and a PAW dataset, the exact moments of
 `S^(-1/2) H S^(-1/2)` meet `eigh(H, S)` to 1.8e-15 to 2.6e-15 of `mu_0`, where dropping the
 off-diagonal spin blocks of `qq_so` misses by 1.3e-2 to 2.4e-2 and `S = 1` by 7.6e-2 to 1.6e-1.
 
-**The probes also found a defect in the shipped collinear route (P171), which this plan fixes
-first (stage 0).** `atomic_orbitals` returns `chi = S phi_L` (the Löwdin orbitals with `S` applied,
+**The probes also found a defect in the shipped collinear route (P171), fixed separately as P204
+(section 5, D0), on which this plan depends.** `atomic_orbitals` returns `chi = S phi_L` (the Löwdin orbitals with `S` applied,
 QE's `wfcU` convention, so that `atomic_projections` contracts `<chi|psi> = <phi_L|S|psi>` with no
 `S`), and `run_kpm_pdos` raises that `chi` with `S^(1/2)`, so its start vector is `S^(3/2) phi_L`
 where `S^(1/2) phi_L = S^(-1/2) chi` is right. On P171's own cell (Si2, ultrasoft and PAW, 12 Ry,
@@ -45,8 +45,8 @@ row marked *run* was executed by `probe1.py guard` or by a probe case.
 
 | # | where | what it does to an augmented spinor | machine it belongs to | in this plan |
 |---|---|---|---|---|
-| G0 | `kpm/traces.py:217-221`, `run_kpm_pdos`; `kpm/overlap.py:212-235`, `_raised`, `raised_vectors` | not a guard: a wrong start vector on every augmented dataset, collinear included. `atomic_orbitals` (`projwfc/projections.py:449`, through `hubbard/projectors.py:build_atomic_projectors`, which returns `_apply_transform(transform, sphi)`, line 357) is `chi = S phi_L`, and `raised_vectors` applies `S^(1/2)` to it | the PDOS of P171 | fixed first, stage 0 |
-| G1 | `kpm/overlap.py:260-264`, `symmetrized` | `NotImplementedError("the KPM trace of a spinor with an ultrasoft or PAW dataset is not implemented: qq_so couples ...")`, reached from `kpm_setup(symmetrize=True)` (`kpm/dos.py:422-427`), so from `run_kpm_dos` and `run_kpm_pdos` only | the symmetrised operator of P171 | lifted, stages 1 and 2 |
+| G0 | `kpm/traces.py:217-221`, `run_kpm_pdos`; `kpm/overlap.py:212-235`, `_raised`, `raised_vectors` | not a guard: a wrong start vector on every augmented dataset, collinear included. `atomic_orbitals` (`projwfc/projections.py:449`, through `hubbard/projectors.py:build_atomic_projectors`, which returns `_apply_transform(transform, sphi)`, line 357) is `chi = S phi_L`, and `raised_vectors` applies `S^(1/2)` to it | the PDOS of P171 | P204 (D0); this plan uses its kernel |
+| G1 | `kpm/overlap.py:260-264`, `symmetrized` | `NotImplementedError("the KPM trace of a spinor with an ultrasoft or PAW dataset is not implemented: qq_so couples ...")`, reached from `kpm_setup(symmetrize=True)` (`kpm/dos.py:422-427`), so from `run_kpm_dos` and `run_kpm_pdos` only, and from any direct call of `symmetrized` | the symmetrised operator of P171 | narrowed to `hamiltonian.spiral` (D6), lifted for every other spinor in stage 1 |
 | G2 | `kpm/dos.py:246-258`, `require_a_kpm_regime` | `NotImplementedError("... S^-1 H ...")` for every trace that calls `kpm_setup` without `symmetrize`: `run_kpm_ldos`, `run_kpm_unfolded`, `run_kpm_conductivity`. Applies to a spinor exactly as to a collinear run, since a `SpinorHamiltonian` with `qq` has `has_overlap = True` | the start vectors (LDOS, unfolding) and the velocity `dH/dk - e dS/dk` (conductivity), not the spinor | kept; sibling tests added for the spinor (T-R1 to T-R3) |
 | G3 | `kpm/dos.py:233-245` | the spiral and `gamma_only` refusals, tested before G2. A spinor is never `gamma_only` (`SpinorHamiltonian.gamma_only` is `False` always) | the spiral (Part XXXVI item 1) | untouched; see section 11 |
 | G4 | `kpm/dos.py:464-466`, `spin_resolved_dos` | `hasattr(hamiltonians[0], "_as_state")`, else `ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)`. Today unreachable for an augmented spinor (G1 fires first). After a naive lift the wrapper has no `_as_state` and the message would say "needs a spinor (noncollinear) run" on a spinor run | the spin trace | changed: see D3 |
@@ -70,7 +70,7 @@ wrapper `SymmetrizedHamiltonian` has no such attribute. Every row below reads th
 | D-1 | `kpm/overlap.py:100, 111`, `overlap_powers`, `_overlap_setup` | `hamiltonian.projectors.qq`, the scalar (undressed) `qq`, not the spinor's own `hamiltonian.qq` (`qq_so`) | *run*: builds `U (8, 113, 26)` and `W (8, 26, 26)` from the scalar `qq` on platinum without complaint |
 | D-2 | `kpm/overlap.py:164`, `SymmetrizedHamiltonian.mask` | `hamiltonian.mask`, `(nk, npwx)` | *run*: the mask is `(8, 113)` against a state of 226 |
 | D-3 | `kpm/moments.py:47-51`, `live_mask` | `hasattr(_as_state)` | *run*: false on the wrapper, so the random phases are drawn on `npwx`, and `SpinorHamiltonian._split` fails: `TypeError: cannot reshape array of shape (1, 113) (size 113) into shape (1, 2, 113)` from `spectral_interval`. **A crash, not a silent number.** `bounds.py:52`, `control.py:107, 132`, `dos.py:365, 476` read the same function |
-| D-4 | `kpm/overlap.py:141-145`, `apply_power`; `:187-193`, `half_inverse`; `:212-220`, `_raised`; `:223-235`, `raised_vectors` | `(npwx, nkb)` `U` against a `(..., npwx)` vector, `m[None, :]` from the component mask | shape error on a `2 npwx` vector (*read*) |
+| D-4 | `kpm/overlap.py:141-145`, `apply_power`; `:187-193`, `half_inverse`; `:212-220`, `_raised`; `:223-235`, `raised_vectors` | `(npwx, nkb)` `U` against a `(..., npwx)` vector, `m[None, :]` from the component mask | shape error on a `2 npwx` vector (*read*); `_raised` and `raised_vectors` are deleted in P204 |
 | D-5 | `kpm/overlap.py:120-138`, `_fold`; `:238-242`, `_foldable` | `hamiltonian.coefficients` and the collinear `_local(u.T, ik)`. A `SpinorHamiltonian` has `deeq`, not `coefficients`, and its `_local` takes `(..., 2, npwx)` | `AttributeError` with `fold=True`, the default (*read*) |
 | D-6 | `kpm/dos.py:465`, `spin_resolved_dos`; `kpm/moments.py:167-177`, `pauli` | `_as_state` on the wrapper; `pauli` on the vectors of `H^ = S^(-1/2) H S^(-1/2)` | a wrong message today (G4); after a lift that delegates `_as_state`, the trace `Tr[sigma_i delta(E - H^)]`, which is not the spin DOS of `(H, S)` once `[sigma, S] != 0` (section 2.3) |
 | D-7 | `kpm/traces.py:255`, `point_vectors`; `:351`, `primitive_subset` | `_as_state` | not reached by an augmented run (G2 fires first in `kpm_setup`, `symmetrize=False`) |
@@ -93,11 +93,12 @@ the PAW dataset its `M` is not positive definite (smallest eigenvalue -0.54).
 - **The unfolded and the folded apply.** The fold (P174) is collinear only (D-5). The spinor runs
   unfolded in this plan (D2).
 - **The terms of `H`.** The unfolded form applies `H`'s own `apply`, so it carries whatever
-  `SpinorHamiltonian._applied` carries: the 2x2 local potential (`nspin_mag = 4`), `deeq_nc` with
-  PAW's `ddd_paw` through `becsum`, DFT+U (`hubbard`) and `lelfield` (`berry`). The identity of
-  section 3 holds for any Hermitian `H`; the dense reference `SpinorHamiltonian.matrix` holds the
-  kinetic, local and nonlocal terms only, so a DFT+U or `lelfield` run needs
-  `matrix_by_application` as its reference (D5).
+  `SpinorHamiltonian._applied` carries from `fixed_density_hamiltonians`: the 2x2 local potential
+  (`nspin_mag = 4`), `deeq_nc` with PAW's `ddd_paw` through `becsum`, and DFT+U (`hubbard`). The
+  identity of section 3 holds for any Hermitian `H`; the dense reference `SpinorHamiltonian.matrix`
+  holds the kinetic, local and nonlocal terms only, so a DFT+U run needs `matrix_by_application` as its
+  reference, a wiring check (D5). `lelfield` (`berry`) is set only inside the SCF loop
+  (`scf/driver.py` near line 10092), not by `fixed_density_hamiltonians`, so no KPM trace reaches it.
 - **Memory mode and the walk.** The KPM traces build the Hamiltonians whole through
   `fixed_density_hamiltonians`; no walked route exists on this path (*read*).
 
@@ -108,10 +109,10 @@ the PAW dataset its `M` is not positive definite (smallest eigenvalue -0.54).
 | `kpm/dos.py:29-32` (module docstring) | "Refused by name: a spinor with an augmented dataset" | the spinor runs; `spin_resolved` with spin-orbit coupling on an augmented dataset is refused |
 | `kpm/overlap.py:1-58` (module docstring), `SymmetrizedHamiltonian` docstring "of a collinear augmented Hamiltonian" | collinear only | the spinor form of section 2.1 |
 | `kpm/traces.py:7-18` | the augmented PDOS on `S^(1/2) phi`, no spinor statement, and "`phi_a`" for what is `S phi_a` | the start is `S^(-1/2) chi = S^(1/2) phi_L`; the same on a spinor, with `qq_so` |
-| `kpm/overlap.py:223-235`, `raised_vectors` docstring | "``S^(1/2) v`` ... for start vectors of ``H^``" fed with `chi` | replaced by the `S^(-1/2)` of `half_inverse` on `chi` (stage 0) |
-| `tests/unit/test_kpm_augmented.py:169-194`, `test_the_projected_moments_are_the_s_projections` | reference `orbitals[ik][live].conj().T @ s @ vectors`, `<chi|S|x>`, the same wrong object as the route | retargeted to `<chi|x>` and given the sum rule (T0a, T0b) |
-| `PLAN.md` P171, "the PDOS moments against `sum_n |<phi|S|x_n>|^2 T_n(e_n')` ... to 1e-9" and its addendum's "`run_kpm_pdos` runs there to 8e-15" | a confirming number whose alternative read the same | a dated correction: the reference used `chi = S phi_L` for `phi`; shipped off by 1.27e-1 |
-| `docs/guide/dos.md:546-548` | "`calc.get_kpm_pdos()` works too, with the orbitals multiplied by $S^{1/2}$, so its projections are the ones of `projwfc.x`" | true after stage 0 only; the "What we checked" row of line 786 drops its PDOS claim until the stage 0 numbers replace it |
+| `kpm/overlap.py:223-235`, `raised_vectors` docstring | "``S^(1/2) v`` ... for start vectors of ``H^``" fed with `chi` | deleted in P204 |
+| `tests/unit/test_kpm_augmented.py:169-194`, `test_the_projected_moments_are_the_s_projections` | reference `orbitals[ik][live].conj().T @ s @ vectors`, `<chi|S|x>`, the same wrong object as the route | P204's |
+| `PLAN.md` P171, "the PDOS moments against `sum_n |<phi|S|x_n>|^2 T_n(e_n')` ... to 1e-9" and its addendum's "`run_kpm_pdos` runs there to 8e-15" | a confirming number whose alternative read the same | P204's correction |
+| `docs/guide/dos.md:546-548` | "`calc.get_kpm_pdos()` works too, with the orbitals multiplied by $S^{1/2}$, so its projections are the ones of `projwfc.x`" | true after P204 only; the row of line 786 is P204's to correct (section 10) |
 | `docs/guide/dos.md:759` | "The same with a spinor: Error, scheduled" | "Works" (section 10) |
 | `docs/guide/dos.md:713-716` (visible Limits) | "The total and the projected KPM density of states work with ultrasoft and PAW datasets." | add "also for a spinor, with and without spin-orbit coupling" |
 | `README.md:208-211` | "It works with norm-conserving, ultrasoft and PAW datasets." | add the spinor (section 10) |
@@ -364,134 +365,138 @@ against in 2.4.3 is `projwfc.x`'s through `test_spinor_pdos.py`.
 
 ---
 
-## 5. Decisions (for the reviewer, with the recommended answer)
+## 5. Decisions (taken by the Fable review of 2026-11-27, through the coordinator)
 
-**D1. One implementation for both cases, validated in two stages.** The spinor `M` of section 2.1
-is one code path for `qq_so = Q x 1` and for a coupled `qq_so`; there is no branch on `lspinorb`.
-Stage 1 validates the uncoupled cells (`si-nc-mag`-like, `soc_scale = 0`) with both identities 2.4.1
-and 2.4.2, stage 2 the coupled ones. Recommended: land both in one phase, since the probe shows the
-coupled identity at the same round-off and a partial lift would need a guard on the measured
-structure of `qq_so` that the full lift then removes. If the reviewer wants stage 1 alone first, its
-guard is `max |qq_so[0,1]| > 0 or max |qq_so[0,0] - qq_so[1,1]| > 0` on `calculation.qq_so`, never
-`lspinorb`.
+The review confirmed the central claim on its own run (moments of `S^(-1/2) H S^(-1/2)` against
+`eigh(H, S)` on fcc Pt with spin-orbit coupling: 3.6e-15 ultrasoft, 5.6e-15 PAW; `S` from the factors
+against `apply_s`: 7.6e-16 and 2.0e-15) and the defect of section 2.5 (`mu_0` 1.798 and 1.849, moments
+1.273e-1 off, corrected 1.0e-14). Verdict: proceed after the changes below, which this section and the
+ones after it carry.
 
-**D2. The fold stays collinear.** The spinor wrapper uses the unfolded apply
-(`S^(-1/2) (H (S^(-1/2) psi))`), about three times the nonlocal cost of `H` alone (P171's reading for
-the collinear form). The spinor fold needs `A U2` with four spin blocks on a magnetic run, one more
-`(nk, 2 npwx, 2 nkb)` table, which is four times P174's per-channel table. Recommended: unfolded in
-this phase; the fold is a later stage with its own timing (stage 4, optional), and `fold=True` on a
-spinor routes to the unfolded form silently, as `_foldable` already does for DFT+U.
+**D0. The start vector is P204, not this plan.** Stage 0 of the first version is its own phase,
+P204, on branch `kpm-pdos-start` from master `1dfaa376` (P203 merged), implemented by another agent:
+`raised_vectors` and `_raised` deleted, a jitted `map_k` kernel for `S^(-1/2) chi`,
+`test_kpm_overlap.py` retargeted to `p = -1/2`, the variate block untouched, the convention
+`chi = S phi_L` documented in `atomic_orbitals`. **This plan depends on P204 and rebases on it**;
+the spinor PDOS start is P204's kernel applied with the spinor `S^(-1/2)`. P204's charge check
+(the T0c of the first version) carries its own bound; for the record of this plan: on the
+ultrasoft and PAW Si2 cells the gap is 0.0286 Ry, and the corrected KPM charges meet the Löwdin
+charges of `get_pdos` to 6.2e-4 at 0.005 Ry and 5.3e-5 at 0.0025 Ry.
 
-**D3. `spin_resolved=True` runs without spin-orbit coupling and is refused with it.** The refusal
-sits at the door of `run_kpm_dos` beside the #27 check, reads `calculation.qq_so` (not `lspinorb`),
-and costs no recursion. Message: "spin_resolved on an ultrasoft or PAW dataset with spin-orbit
-coupling is not implemented: qq_so does not commute with sigma, so the spin of a state is
-<x|Sigma|x> with the augmented spin operator of the fully relativistic dataset (the fcoef sandwich of
-qq with sigma), which is not built; the total and projected DOS run". Recommended as written; the
-alternative, building `Sigma_i` and checking `int^{E_F} Tr[...]` against the SCF's total
-magnetization, is a phase of its own.
+**D1. One phase, one stage of code.** The spinor `M` is one code path for an uncoupled and a coupled
+`qq_so`, and an uncoupled cell cannot test the layout of `Q`: on `si-nc-mag` the spin-swapped and
+the channel-swapped `Q`, the zeroed off-diagonal blocks (m2) and `projectors.qq` (m1) are all the true
+metric. So the gate of the code stage includes a coupled cell in a fast test, which kills the layout
+mutants: the spin indices of `Q` swapped read 2.7e-2 and 3.1e-2 of `mu_0` (US, PAW), the channel
+indices swapped 5.3e-2 and 5.2e-2, and `qq_so.reshape(2 nkb, 2 nkb)` without the transpose gives an
+`M` that is not positive definite (the reviewer's numbers). No guard on the structure of `qq_so` is
+needed for the operator.
 
-**D4. A separate wrapper class.** `SymmetrizedSpinorHamiltonian(SymmetrizedHamiltonian)` exposes
-`_as_state`, `state_mask`, `state_kinetic`, `ndim`, `npol` and `_rows` by delegation, so `live_mask`,
-`spin_resolved_dos`, `point_vectors` and `primitive_subset` read it as a spinor, and every
-`isinstance(..., SymmetrizedHamiltonian)` check still holds. A static `npol` field on the one class would make
-`hasattr(_as_state)` true for a collinear wrapper too, which is the wrong-regime trap of D-3 in the
-other direction. Recommended: the subclass. Its `basis` is `(nk, npwx, nkb)` (shared by the two
-components) and `shifted` is `(nk, 2 nkb, 2 nkb)`.
+**D2. Unfolded only.** The spinor wrapper uses `S^(-1/2) (H (S^(-1/2) psi))`, about three times the
+nonlocal cost of `H` alone. `fold=True` on a spinor takes the unfolded form, as `_foldable` already
+routes DFT+U. The spinor fold (`A U2` with four spin blocks on a magnetic run, one more
+`(nk, 2 npwx, 2 nkb)` table) is a later item with its own timing, recorded as outstanding.
 
-**D5. DFT+U and `lelfield` on an augmented spinor KPM.** The unfolded apply carries them, and the
-collinear augmented KPM runs with DFT+U today with no test that measures it (`kpm/dos.py` and
-`kpm/traces.py` have no Hubbard refusal; *read*). Recommended: measure one spinor DFT+U cell in the
-harness against `matrix_by_application` (the identity holds for any `H`), and either keep it running
-with that number in the record or refuse it by name; do not leave it running unmeasured. The
-collinear gap goes to `OPEN.md` as a finding, not into this phase. `lelfield` with a KPM trace stays
-as it is for the collinear run (no change).
+**D3. `spin_resolved=True` runs on an uncoupled `qq_so` and is refused on a coupled one.** The
+refusal sits at the door of `run_kpm_dos` beside the #27 check, reads `calculation.qq_so` (coupled
+means `max |qq_so[0,1]| > 0` or `max |qq_so[0,0] - qq_so[1,1]| > 0`), never `lspinorb`, and costs no
+recursion. Message: "spin_resolved on an ultrasoft or PAW dataset with spin-orbit coupling is not
+implemented: qq_so does not commute with sigma, so the spin of a state is <x|Sigma|x> with the
+augmented spin operator of the fully relativistic dataset (the fcoef sandwich of qq with sigma),
+which is not built; the total and projected DOS run". The uncoupled run is checked with a control
+(T7).
 
-**D6. Merge order with the spiral item.** Section 11. Recommended: this branch first, with the
-setup written over `hamiltonian._rows(ik)` so that the spiral only adds rows.
+**D4. A subclass.** `SymmetrizedSpinorHamiltonian(SymmetrizedHamiltonian)` exposes `_as_state`,
+`state_mask`, `state_kinetic`, `ndim` and `npol` by delegation, so `live_mask`, `spin_resolved_dos`,
+`point_vectors` and `primitive_subset` read it as a spinor, and every
+`isinstance(..., SymmetrizedHamiltonian)` check still holds. A static `npol` on the one class would
+make `hasattr(_as_state)` true for a collinear wrapper too. `basis` is `(nk, npwx, nkb)`, one QR per
+k-point shared by the two components, and `shifted` is `(nk, 2 nkb, 2 nkb)`.
+
+**D5. DFT+U: a wiring check in the harness.** One spinor DFT+U cell on an augmented dataset, the
+moments of the wrapper against `eigh(matrix_by_application, S)`. This is a wiring check (the
+unfolded apply calls `H`'s own `apply`, and the identity holds for any `H`), not an identity of the
+route. If it is not measured, DFT+U on an augmented spinor KPM is refused by name. The collinear
+augmented KPM with DFT+U, which runs today with no check, goes to `OPEN.md` as a finding.
+**`lelfield` is not reached**: `h.berry` is set only inside the SCF loop (`scf/driver.py` near line
+10092), not by `fixed_density_hamiltonians`, which every KPM trace uses. The first version's "the
+unfolded apply carries `lelfield`" is therefore plausibly unreachable, and no `berry` refusal is
+added unless a facade input is shown to reach it.
+
+**D6. The spiral keeps a refusal inside `symmetrized`, and no spiral generality is written.** G1 is
+the only refusal in `symmetrized`, and `kpm_setup`'s spiral pre-check covers the facade only, so a
+direct call of `symmetrized` with an augmented spiral would build one QR from one sphere and give a
+wrong operator with no error. So G1 is narrowed, not removed: it refuses `hamiltonian.spiral`
+("the KPM overlap of a spin spiral is not implemented: its two spinor components have their projector
+tables on two spheres, k + q/2 and k - q/2"), with a sibling test that calls `symmetrized` directly
+(T-R5). The setup is written for one table per k-point; the `_rows` generality of the first version is
+dropped, since it would be code for a regime with no test. The spiral item adds it with its own check.
+
+**D7. A non-positive `M` is refused where it is made.** A wrong `qq_so` layout or a broken dataset
+gives `M` with an eigenvalue at or below zero, `values ** -0.5` gives NaN, and the first message the
+user sees is `check_moments`' "the interval misses part of the spectrum", which names the wrong
+cause. A host-side check after the setup (outside any jit: the smallest eigenvalue of `M` over the
+k-points, which `eigh` inside `_spinor_overlap_factors` already computes and can return) raises
+naming the overlap: "the overlap S of this run is not positive definite at k-point ik (smallest
+eigenvalue of M ...): the augmentation matrix qq_so is not a metric". Added for the collinear
+setup too, since it shares the form. A test sets the condition by hand (a `qq_so` scaled so that `M`
+has a negative eigenvalue) and asserts the message (T-R6).
+
+**Merge order.** P204, then this branch rebased on P204, then the spiral.
 
 ---
 
 ## 6. Stages
 
 Each stage ends with its gating fast test passing, run as one file under `py1.sh` with
-`-m 'not slow'`.
+`-m 'not slow'`. Before stage 1, rebase `kpm-spinor-us` on the branch of P204 (or on master once
+P204 is merged) and read its `kpm/overlap.py` and `kpm/traces.py`, since the PDOS start lives there.
 
-### Stage 0. The start vector of the augmented PDOS, collinear (the defect of section 2.5)
+### Stage 1. The spinor `S^(-1/2)`, every `qq_so`, the DOS and the PDOS
 
-- `kpm/traces.py:run_kpm_pdos`: start from `S^(-1/2) chi`, the wrapper's own `half_inverse` (no new
-  table; `_raised`'s `inv(1 + W)` is no longer needed by this caller). `raised_vectors` is renamed or
-  its docstring says what it takes; no other caller uses it (`grep -rn raised_vectors defuqumat`).
-- `tests/unit/test_kpm_augmented.py::test_the_projected_moments_are_the_s_projections`: the reference
-  becomes `|<chi|x_n>|^2` (T0b), and the sum rule `mu_0(a) = sum_k w_k` is added for every orbital
-  (T0a). Both fail on `b6366810` (measured: 1.27e-1, and `mu_0` 1.798 and 1.849 against 2).
-- `tests/unit/test_kpm_augmented.py` and `test_kpm_overlap.py::test_raised_vectors_reuse_the_stored_factor`
-  are read for any other assertion on the old start.
-- The guide's executed `get_kpm_pdos` snippet (`docs/guide/dos.md:584-600`) and the figure script
-  `docs/figures/dos_kpm/compute.py` use `Si.pz-vbc.UPF`, norm-conserving, so their committed outputs
-  do not move. No notebook calls `get_kpm_pdos` (`grep -l get_kpm_pdos notebooks/*.ipynb` is empty).
-- The record of the defect (section 9) goes in with this stage, as a correction of P171, and the
-  guide's PDOS claim (`docs/guide/dos.md:546-548`, the row at 786) is corrected in the same commit.
-- **Gate**: T0a, T0b and T0c on ultrasoft and PAW silicon; the rest of `test_kpm_augmented.py` and
-  `test_kpm_overlap.py` with `-m 'not slow'`.
-
-### Stage 1. The spinor `S^(-1/2)`, uncoupled cells, DOS and PDOS
-
-- `kpm/overlap.py`: `_spinor_overlap_factors(tables, qq_so, exponent)` returning `(U, R, M^p - 1)`
-  with `Q[(a,i),(b,j)] = qq_so[a,b,i,j]` (`qq_so.transpose(0, 2, 1, 3).reshape(2 nkb, 2 nkb)`), one QR
-  per distinct row of `hamiltonian._rows(ik)`; `_spinor_overlap_setup(hamiltonian, k_batch)` through
-  `map_k`, reading `hamiltonian.qq` (never `projectors.qq`); `apply_spinor_power(basis, shifted, psi,
-  mask)` on `(..., 2 npwx)` through `_split`-like masking with the pair mask; the subclass of D4 with
-  `half_inverse` and `apply` (unfolded only); no `S^(1/2)` is needed after stage 0.
-- `symmetrized`: the `_as_state` branch builds the spinor wrapper instead of raising (G1).
-- The PDOS start: `half_inverse` of the spinor wrapper on the spinor `chi` (stage 0's form).
+- `kpm/overlap.py`: `_spinor_overlap_factors(table, qq_so, exponent)` returning `(U, R, M^p - 1)` and
+  the smallest eigenvalue of `M`, with `Q[(a,i),(b,j)] = qq_so[a,b,i,j]`
+  (`qq_so.transpose(0, 2, 1, 3).reshape(2 nkb, 2 nkb)`) and one QR of the masked table per k-point;
+  `_spinor_overlap_setup(hamiltonian, k_batch)` through `map_k`, reading `hamiltonian.qq` (never
+  `projectors.qq`); `apply_spinor_power(basis, shifted, psi, mask)` on `(..., 2 npwx)`, split into
+  components and masked; the subclass of D4 with `half_inverse` and the unfolded `apply`.
+- `symmetrized`: G1 narrowed to `hamiltonian.spiral` (D6); a spinor that is not a spiral gets the
+  subclass.
+- D7's host-side check, for the spinor and the collinear setup.
+- The PDOS start: P204's `S^(-1/2) chi` kernel, given the spinor wrapper's `basis` and `shifted`.
 - Dtypes from the policy (`hamiltonian.dtype`), no literal; no `np.asarray` in the jitted paths.
-- **Gate**: T1 (structure and `S^(-1/2) S^(-1/2) S = 1` on `si-nc-mag`), T2 (moments against
-  `eigh(H, S)`, `si-nc-mag`), T3 (twice the collinear moments, nonmagnetic Si2), T4 (PDOS moments
-  against `<chi|x>` and the sum rule).
+- **Gate**: T1, T2 (uncoupled and coupled ultrasoft cells), T3, T4, T5, T-R5, T-R6.
 
-### Stage 2. Coupled cells: spin-orbit coupling, ultrasoft and PAW
-
-- No new code if stage 1 is written as section 2.1 says; the stage is the validation on `pt-soc`,
-  `pt-soc-mag` and `pt-paw-soc`, with the control arm.
-- **Gate**: T2 and T4 parametrised over the coupled cells, T5 (the control: off-diagonal blocks
-  zeroed misses by at least 1e-3 of `mu_0`, measured 1.3e-2 to 2.4e-2).
-
-### Stage 3. The rest of the default path and the refusals
+### Stage 2. The rest of the default path and the refusals
 
 - The control variate on the spinor wrapper (T6), the chunk (T8), `spin_resolved` (D3: T7 runs
-  uncoupled against the dense `<x|sigma S|x>`, T-R4 refuses coupled).
-- The sibling refusals of G2 for an augmented spinor (T-R1 to T-R3), and D5's measurement or refusal.
-- Docstrings of section 1.4.
+  uncoupled with its control, T-R4 refuses coupled).
+- The sibling refusals of G2 for an augmented spinor (T-R1 to T-R3), and D5's wiring check or its
+  refusal.
+- Docstrings of section 1.4 that P204 did not already change.
 - **Gate**: T6, T7, T8, T-R1 to T-R4.
 
-### Stage 4 (optional, its own decision). The spinor fold
+### Stage 3. The record, the slow tests, the notebook and the timing
 
-- `A U2` and `F` for the spinor, `(nk, 2 npwx, 2 nkb)` and `(nk, 2 nkb, 2 nkb)`, with the folded
-  apply against the unfolded one to 1e-12 (P174's `test_the_folded_apply_is_the_unfolded_one`), and a
-  timing. Only if the timing of stage 5 shows the unfolded spinor is the cost.
-
-### Stage 5. The record, the slow tests, the notebook and the timing
-
-Section 9 and section 10. The slow tests (S1, S2) are written and listed for the user, not run.
+Sections 9 and 10. The slow tests (S1, S2) are written and listed for the user, not run.
 
 ---
 
 ## 7. Validation
 
-| # | what | cell | against (no shared machinery) | measured in the probe | bound | control and what it reads |
+| # | what | cell | against (no shared machinery) | measured | bound | control and what it reads |
 |---|---|---|---|---|---|---|
-| V1 | `S` from the spinor factors | all five | `apply_s` on the identity, unsymmetrised | 3.3e-16 to 1.1e-15 | 1e-12 | none needed |
+| V1 | `S` from the spinor factors | all five of probe1 | `apply_s` on the identity, unsymmetrised | 3.3e-16 to 1.1e-15 (probe1); 7.6e-16 and 2.0e-15 (review, Pt US and PAW) | 1e-12 | none needed |
 | V2 | `S^(-1/2) S^(-1/2) S v = v` | all five | the dense `S` | 8.2e-16 to 2.3e-15 | 1e-10 (P171) | none needed |
-| V3 | exact moments | `si-nc-mag`, `pt-soc0` | `eigh(H, S)` | 8.7e-16, 3.4e-15 | 1e-9 of `mu_0` | `S = 1`: 1.1e-1; for `pt-soc0`, `projectors.qq`: 9.3e-2 |
-| V4 | exact moments | `pt-soc`, `pt-soc-mag`, `pt-paw-soc` | `eigh(H, S)` | 2.0e-15, 2.6e-15, 1.8e-15 | 1e-9 of `mu_0` | off-diagonal blocks zeroed: 1.4e-2, 1.3e-2, 2.4e-2; `S = 1`: 1.0e-1, 7.6e-2, 1.6e-1 |
-| V0 | collinear PDOS, stage 0 | Si2 US and PAW (P171's cell) | `sum_n |<chi|x_n>|^2 T_n` from `eigh(H, S)`, and the sum rule `mu_0(a) = sum_k w_k` | 1.0e-14, 6.2e-15 (`probe4` B); `mu_0` exact by construction, **expected** round-off through the route | 1e-9 of the largest; `mu_0` to 1e-10 | the shipped start `S^(1/2) chi`: 1.27e-1, `mu_0` 1.798 and 1.849 against 2 |
-| V5 | spinor PDOS moments | all five | `sum_n |<chi|x_n>|^2 T_n` from `eigh(H, S)`, and the sum rule | the operator on a given block 4.6e-15 to 1.4e-14 (`probe1`); with the right block on platinum 9.5e-13 at N = 1000, `mu_0` 1.000000 (`probe4` C) | 1e-9 of the largest; `mu_0` to 1e-10 | the shipped start `S^(1/2) chi`: **expected** a miss of 1e-1 order, as on silicon (measured on platinum through the curve only: 0.70 of the peak, `probe2`) |
+| V3 | exact moments, uncoupled | `si-nc-mag`, `pt-soc0` | `eigh(H, S)` | 8.7e-16, 3.4e-15 | 1e-9 of `mu_0` | `S = 1`: 1.1e-1; on `pt-soc0`, `projectors.qq`: 9.3e-2 |
+| V4 | exact moments, coupled | `pt-soc`, `pt-soc-mag`, `pt-paw-soc` | `eigh(H, S)` | 2.0e-15, 2.6e-15, 1.8e-15 (probe1); 3.6e-15 and 5.6e-15 (review) | 1e-9 of `mu_0` | off-diagonal blocks zeroed: 1.4e-2, 1.3e-2, 2.4e-2 at 15/120 Ry, 5.7e-3 on `pt-soc` at 10/80 Ry (`npwx` 59); spin indices of `Q` swapped 2.7e-2 and 3.1e-2, channel indices swapped 5.3e-2 and 5.2e-2, `Q` without the transpose: `M` not positive definite (review); `S = 1`: 1.0e-1, 7.6e-2, 1.6e-1 |
+| V5 | spinor PDOS moments | `si-nc-mag`, `pt-soc`; `pt-paw-soc` slow | `atomic_projections(calculation, dense eigenvectors, symmetrize=False)`, the route held to `projwfc.x`, through `T_n(e_n')`; and the sum rule `mu_0(a) = sum_k w_k` for `"ortho-atomic"` and `"norm-atomic"` | the reference equals `|<chi|x>|^2` to 3e-15 on Pt (review); with the right start on platinum at 30 Ry, moments against the dense ones 9.5e-13 at N = 1000 and `mu_0` 1.000000 per orbital (probe4 C) | 1e-9 of the largest; `mu_0` to 1e-10 | the dense `<chi|S|x>` reference (P171's form) misses `atomic_projections` by 1.47 on US Pt and 0.81 on PAW Pt (review); the start `S^(1/2) chi`: 0.70 of the peak through the curve (probe2). The sum rule does not hold for `"atomic"` (1.994 and 1.952, review), which is not orthonormal |
 | V6 | twice the collinear moments | nonmagnetic Si2, scalar US, `noncolin` against `nspin = 1` | P171's collinear route at the same density | **expected** round-off | 1e-10 of `mu_0` | none (the collinear route is the reference) |
-| V7 | spin moments, uncoupled | `si-nc-mag` | `sum_n <x_n|sigma_i S|x_n> T_n` from `eigh(H, S)` | per state 9.1e-15 (`sigma_z`, dense only) | 1e-9 | on `pt-soc` the same pair differs by 5.1e-3 per state, the reason for D3 |
-| V8 | the variate unbiased | `si-nc-mag` | the exact trace, 8 seeds at R = 4, N = 40 | **expected** within 4.5 standard errors (P171 addendum) | 4.5 standard errors on every moment | the variate with the correction from another k's key: **expected** a miss of several standard errors |
+| V7 | spin moments, uncoupled | `si-nc-mag` | `sum_n <x_n|sigma_i S|x_n> T_n` from `eigh(H, S)` | per state 9.1e-15 (`sigma_z`, dense only, probe1) | 1e-9 | `sum_n <x_n|sigma_i|x_n> T_n`, the spin without `S`: **expected** to miss by the augmentation part of the moment (not measured); on `pt-soc` the `sigma S` pair differs by 5.1e-3 per state, the reason for D3 |
+| V8 | the variate unbiased | `si-nc-mag` | the exact trace, 8 seeds at R = 4, N = 40 | **expected** within 4.5 standard errors (P171 addendum) | 4.5 standard errors on every moment | the correction drawn on another k's key: **expected** a miss of several standard errors |
 | V9 | the chunk | `pt-soc` | `k_batch=1` against `None` | **expected** 0.0 | 1e-12 | none |
-| V10 | platinum PDOS | `pt-soc-nosym.in` as committed | the SCF's projections (`atomic_projections`, held to `projwfc.x`) through the same Jackson kernel, below the lowest empty band less five widths (2.4.3) | 1.6e-4 (N = 500) and 3.6e-4 (N = 1000) of the peak; counts below `E_F` 3.5e-4 apart (`probe4` C) | 2e-3 of the peak at N = 1000, after the reading at two `conv_thr` (section 3.2) | the shipped start: 0.70 of the peak, count 24.77 against 8.93 (`probe2`) |
+| V10 | platinum PDOS, slow | `pt-soc-nosym.in` as committed | the SCF's `atomic_projections` through the same Jackson kernel, below the lowest empty band less five widths (2.4.3) | 1.6e-4 (N = 500) and 3.6e-4 (N = 1000) of the peak; counts below `E_F` 3.5e-4 apart (probe4 C) | 2e-3 of the peak at N = 1000, after the reading at two `conv_thr` (section 3.2) | the start `S^(1/2) chi`: 0.70 of the peak, count 24.77 against 8.93 (probe2) |
+| V11 | the DFT+U wiring (D5) | one spinor DFT+U cell, augmented | `eigh(matrix_by_application, S)` | not measured | 1e-9 of `mu_0` | U = 0 against the plain run, **expected** equal |
 
 ---
 
@@ -500,38 +505,35 @@ Section 9 and section 10. The slow tests (S1, S2) are written and listed for the
 ### 8.1 Fast tests, each under about 5 s (**expected**; the executor measures and moves a test to slow if it is above)
 
 A new file `tests/unit/test_kpm_spinor_augmented.py`, with `jax.clear_caches()` in an autouse
-fixture and the cells behind `lru_cache(maxsize=2)`. The cells at the starting density, no SCF:
-`si-nc-mag` at 10/40 Ry and `pt-soc` at 10/80 Ry, both on 2x2x2 `nosym` (probe1's inputs with
-`ecutwfc` lowered for Pt), N = 40.
+fixture and the cells behind `lru_cache(maxsize=2)`. The cells at the starting density, no SCF, on
+2x2x2 `nosym`, N = 40: `si-nc-mag` at 10/40 Ry and `pt-soc` (ultrasoft, coupled) at **15/120 Ry**,
+probe1's cell, where the off-diagonal control reads 1.4e-2 against the 1e-3 of T5, a margin of 14.
+At 10/80 Ry (`npwx` 59) the same control reads 5.7e-3, a margin of 5.7 only; the lower cutoff is
+taken only if 15/120 Ry is above 5 s, and then the margin is stated in the test.
 
 | # | test | asserts |
 |---|---|---|
-| T0a | `test_kpm_augmented.py::test_each_orbital_is_counted_once` (new, collinear, P171's cached Si2 cells) | V0's sum rule, `mu_0(a) = sum_k w_k` to 1e-10, ultrasoft and PAW |
-| T0b | `test_kpm_augmented.py::test_the_projected_moments_are_the_s_projections` (retargeted) | V0, the reference `|<chi|x_n>|^2` |
-| T0c | `test_kpm_augmented.py::test_the_kpm_charges_are_the_lowdin_charges` (new) | P168's charge check, which ran norm-conserving only and so could not see the defect, on the ultrasoft and PAW Si2 cells: `get_kpm_pdos(...).charges_at(mid-gap)` against the Löwdin charges of `get_pdos` (the route held to `projwfc.x`), at P168's two broadenings; **expected** within P168's 4e-4 at 0.005 Ry and 4e-5 at 0.0025 Ry (2x2x2, the tail across a gap of 0.033 Ry), and the shipped code **expected** to miss by about 10 per cent (not measured). T0a and T0b rest on the reading of section 2.5; T0c is the one fast check that does not |
 | T1 | `test_the_spinor_factors_rebuild_the_overlap` | V1 and V2, both cells |
-| T2 | `test_the_exact_trace_is_the_generalised_spectrum` | V3, V4, parametrised over the two cells |
+| T2 | `test_the_exact_trace_is_the_generalised_spectrum` | V3 on `si-nc-mag`, V4 on `pt-soc`; on `pt-soc` it kills the layout mutants of D1 |
 | T3 | `test_without_spin_orbit_the_trace_is_twice_the_collinear_one` | V6 |
-| T4 | `test_the_projected_moments_are_the_s_projections` | V5, both cells, with the sum rule |
-| T5 | `test_the_off_diagonal_spin_blocks_are_seen` | the control of V4: the off-diagonal blocks zeroed miss by more than 1e-3 of `mu_0` while the true metric is under 1e-9 (a check whose null cannot be told from a pass is not a check) |
+| T4 | `test_the_projected_moments_are_the_s_projections` | V5 on both cells: the reference is `atomic_projections(calculation, states, symmetrize=False)` with `states` the dense `eigh(H, S)` eigenvectors at every k-point, padded to `ndim` and laid out `(1, nk, nbnd, 2 npwx)` with `nbnd` the largest live count (a padded column has zero weight); plus the sum rule for `"ortho-atomic"` and `"norm-atomic"` |
+| T5 | `test_the_off_diagonal_spin_blocks_are_seen` | the control of V4 on `pt-soc`: the off-diagonal blocks zeroed miss by more than 1e-3 of `mu_0` while the true metric is under 1e-9 |
 | T6 | `test_the_variate_is_unbiased_on_the_spinor_operator` | V8 |
-| T7 | `test_the_uncoupled_spin_dos_is_the_augmented_one` | V7 |
+| T7 | `test_the_uncoupled_spin_dos_is_the_augmented_one` | V7, and its control: the moments of `<x|sigma_i|x>` without `S` miss by more than a stated factor of the agreement |
 | T8 | `test_the_spinor_overlap_does_not_depend_on_the_k_chunk` | V9 |
 | T-R1 | `test_an_augmented_spinor_ldos_is_refused` | G2 for `get_kpm_ldos`, message has `S^-1 H` |
 | T-R2 | `test_an_augmented_spinor_conductivity_is_refused` | G2 for `get_kpm_conductivity` |
 | T-R3 | `test_an_augmented_spinor_unfolding_is_refused` | G2 for `get_kpm_unfolded` |
-| T-R4 | `test_the_coupled_spin_dos_is_refused_at_the_door` | D3, with `kpm_moments` replaced by a function that fails, so the refusal costs no recursion |
-
-A PAW case at the fast scale is **expected** to cost more than 5 s (P171's PAW cases were fast on
-Si2, but platinum's PAW is the most expensive dataset the gate ever built, per
-`test_spinor_pdos.py:_cases`); T2 and T4 on `pt-paw-soc` go to the slow set (S1).
+| T-R4 | `test_the_coupled_spin_dos_is_refused_at_the_door` | D3, with `kpm_moments` replaced by a function that fails, so the refusal costs no recursion; a `soc_scale = 0` run passes the door |
+| T-R5 | `test_symmetrized_refuses_an_augmented_spiral` | D6: `symmetrized` called directly on the Hamiltonian of an augmented spiral (the `SPIRAL` input of `test_kpm_augmented.py`, starting density) raises the spiral message |
+| T-R6 | `test_an_overlap_that_is_not_positive_is_named` | D7, the condition set by hand, the message names the overlap and not the interval |
 
 ### 8.2 Slow tests, written, marked `slow`, never run here
 
 | # | test | what |
 |---|---|---|
-| S1 | T2 and T4 on `pt-paw-soc` (probe1's cell), in the new file, `pytest.param(..., marks=pytest.mark.slow)` | V4 and V5 on PAW |
-| S2 | `tests/regression/test_spinor_pdos.py::test_the_kpm_pdos_meets_the_projections`, on the module fixture `_projection` (its `projections` and `scf`; US, with PAW slow-marked as the file does), marked `slow` itself since it is an identity and not a number against `projwfc.x` (probe4 C took 41 s with the dense check) | V10 at the bound of section 3.2 |
+| S1 | T2, T4 and T5 on `pt-paw-soc` (probe1's cell), in the new file, `pytest.param(..., marks=pytest.mark.slow)` | V4 and V5 on PAW |
+| S2 | `tests/regression/test_spinor_pdos.py::test_the_kpm_pdos_meets_the_projections`, on the module fixture `_projection` (its `projections` and `scf`; US, with PAW slow-marked as the file does), marked `slow` itself (probe4 C took 41 s) | V10 at the bound of section 3.2 |
 
 The slow files to list for the user: the new file (S1) and `tests/regression/test_spinor_pdos.py`.
 
@@ -539,34 +541,30 @@ The slow files to list for the user: the new file (S1) and `tests/regression/tes
 
 The spinor wrapper holds `U`, `(nk, npwx, nkb)` complex, the same table as P171, and `M^(-1/2) - 1`,
 `(nk, 2 nkb, 2 nkb)`, four times P171's. In all `nk (npwx nkb + 4 nkb^2)` complex numbers, against
-the state's `nk npwx 2` per random vector. Platinum at 30 Ry, `npwx = 286`, `nkb = 26`: 8 x (286 x 26 + 2704) x 16 B
-= 1.3 MB. On a 64-atom PAW cell with 8 channels an atom (`nkb = 512`, P171) the small matrix is
-`4 x 512^2 x 16 B = 16.8 MB` per k-point, against `npwx nkb x 16 B` for `U`. For a spiral (section 11)
-`U` doubles. No deviation from QE's memory choices (QE has no such trace); the unfolded form holds no
-fold table (D2).
+the state's `nk npwx 2` per random vector. Platinum at 30 Ry, `npwx = 286`, `nkb = 26`:
+8 x (286 x 26 + 2704) x 16 B = 1.3 MB. On a 64-atom PAW cell with 8 channels an atom (`nkb = 512`,
+P171) the small matrix is `4 x 512^2 x 16 B = 16.8 MB` per k-point, against `npwx nkb x 16 B` for `U`.
+No deviation from QE's memory choices (QE has no such trace); the unfolded form holds no fold table
+(D2).
 
 ---
 
 ## 9. Record entries (the executor writes them; grep each before stopping)
 
-- **`PLAN.md` §3, a new P entry** (the next free number at execution time), header with date, branch,
-  files, tests. Why (OPEN Part XXXVI item 2); what was missing (D-1 to D-6); the numbers table of
-  section 7 with its control column, the probe numbers re-measured through the package; "Still
-  refused, by name": the LDOS, the unfolding and the conductivity of any augmented run, `spin_resolved`
-  with spin-orbit coupling on an augmented dataset (D3), the spinor fold (D2), the spiral (item 1);
-  the tests, fast and slow (for the user); the timing; the deliverables not done.
-- **P171, a dated correction** (stage 0): the KPM PDOS of every ultrasoft or PAW run started from
-  `S^(1/2) chi = S^(3/2) phi_L`, and its 1e-9 check compared against the same object written densely;
-  the numbers of section 3.2 (1.27e-1, `mu_0` 1.798 and 1.849 against 2); the fix and its two tests.
-  And a dated line under "Refused, still": the spinor runs since the new P entry. If stage 0 is its own
-  P entry (Q9), P171 points to it.
-- **`OPEN.md`**: the defect of section 2.5 as a found-and-fixed line in Part XXXVI's fix log (it was
-  in no list).
+- **`PLAN.md` §3, a new P entry** (the next free number after P204), header with date, branch, files,
+  tests. Why (OPEN Part XXXVI item 2); what was missing (D-1 to D-6); the numbers table of section 7
+  with its control column, the probe numbers re-measured through the package; "Still refused, by
+  name": the LDOS, the unfolding and the conductivity of any augmented run, `spin_resolved` on a
+  coupled `qq_so` (D3), the spinor fold (D2), an augmented spiral (D6, item 1), and DFT+U if D5 was
+  not measured; the tests, fast and slow (for the user); the timing; the deliverables not done.
+- **P171**: a dated line under "Refused, still": the spinor runs since the new P entry. (Its
+  correction for the start vector is P204's.)
 - **`notes/incompat/kpm-spinor-us.md`** (this file): a fix log at the end.
 - **`notes/INCOMPATIBILITIES.md`**: a line in "Closed since the notes were written" (there is no
   `I<n>` entry for this pair; the item came from `OPEN.md`).
 - **`.claude/rules/scope.md`**: the KPM bullet; check with `grep -n P<n> .claude/rules/scope.md`.
-- **`OPEN.md`**: item 2's heading `[closed <date> in P<n>: ...]` and a fix log after it.
+- **`OPEN.md`**: item 2's heading `[closed <date> in P<n>: ...]` and a fix log after it; the collinear
+  DFT+U KPM finding of D5 as a new open line.
 - **`README.md`**: the KPM bullet (section 10); the `QE` and `Elk` ticks stay empty (section 4).
 - **The guide**, `docs/guide/dos.md` (section 10), and `tools/check_guide.py` passing.
 - **The notebook**: extend notebook 60 (`notebooks/60_kpm_density_of_states.ipynb`) with one cell:
@@ -597,15 +595,12 @@ the visible Limits bullet "KPM and the kind of dataset" by
       spin-orbit coupling. The local DOS, the unfolding and the conductivity by
       KPM need norm-conserving pseudopotentials.
 
-the prose at `docs/guide/dos.md:546-548` stays as it reads ("with the orbitals multiplied by
-$S^{1/2}$, so its projections are the ones of `projwfc.x`"), which is true after stage 0 and was not
-before; the row of line 786 becomes
-
-    | The moments of the total and the projected KPM density of states of silicon with an ultrasoft and with a PAW dataset | The dense generalized eigenproblem, and the rule that each orbital is counted once over the whole spectrum | 1e-9. Before the fix of P<n> the projected DOS of these datasets was wrong by about 10 per cent. |
-
 and in "What we checked, and the numbers" add the row (with the executor's numbers):
 
-    | The moments of the total and the projected KPM density of states of platinum with spin-orbit coupling, with an ultrasoft and with a PAW dataset | The dense generalized eigenproblem | 1e-9. Without the spin-mixing part of the overlap they are wrong by about 2 per cent. |
+    | The moments of the total and the projected KPM density of states of platinum with spin-orbit coupling, with an ultrasoft and with a PAW dataset | The dense generalized eigenproblem, and the projections of `get_pdos` | 1e-9. Without the spin-mixing part of the overlap they are wrong by 1 to 3 per cent. |
+
+The correction of the silicon row at line 786 is P204's; if P204 did not write it, its text is:
+"Before P204 the projected DOS of these datasets was wrong by 6 to 10 per cent."
 
 `README.md:208-211`: "It works with norm-conserving, ultrasoft and PAW datasets, also for spinors
 with spin-orbit coupling."
@@ -618,66 +613,54 @@ with spin-orbit coupling."
 |---|---|---|
 | `kpm/dos.py:require_a_kpm_regime` (233-237) | untouched | lifts the spiral refusal |
 | `kpm/dos.py:kpm_setup` (422-427), the spiral pre-check before `symmetrized` | untouched | removes or narrows it |
-| `kpm/moments.py:live_mask` | untouched; the spinor wrapper exposes `_as_state`/`state_mask` by delegation (D4) | `SpinorHamiltonian.state_mask` already concatenates the spiral's two row blocks, so it works through the same delegation |
-| `kpm/overlap.py:symmetrized`, the spinor setup | new spinor wrapper | an augmented spiral needs `diag(B(k + q/2), B(k - q/2))`, two QRs per k-point and `U` of shape `(nk, 2, npwx, nkb)`; its `qq_so` is spin diagonal (the reader refuses spin-orbit coupling on a spiral, and `Calculation.require_spin_diagonal_overlap` holds it), so `M = diag(M_up, M_dn)` |
-| `kpm/traces.py:run_kpm_pdos`, the PDOS start (`raised_vectors` today) | `S^(-1/2) chi` through `half_inverse`, collinear (stage 0) and spinor | the spiral's orbitals are spliced (`atomic_orbitals`, P203) and are `chi = S phi_L` too, so an augmented spiral starts from `S^(-1/2) chi` as well. **The spiral plan should be told of stage 0**: a spiral check against `get_pdos` on an augmented dataset reads the defect if it lands before stage 0 |
-| `projwfc/projections.py:atomic_orbitals` | read only | read only |
+| `kpm/overlap.py:symmetrized`, G1 | narrowed to `hamiltonian.spiral` (D6), with T-R5 | lifts it for an augmented spiral, with its own check: `diag(B(k + q/2), B(k - q/2))`, two QRs per k-point, a spin-diagonal `M` (the reader refuses spin-orbit coupling on a spiral) |
+| `kpm/overlap.py`, the spinor setup | written for one table per k-point | adds the second table |
+| `kpm/moments.py:live_mask` | untouched; the subclass delegates `_as_state` and `state_mask` | `SpinorHamiltonian.state_mask` already concatenates the spiral's two row blocks |
+| the PDOS start (P204's kernel) | applied with the spinor `S^(-1/2)` | the spiral's spliced orbitals are `chi = S phi_L` too, so they start from `S^(-1/2) chi` |
 
-Recommended (D6): this branch writes the spinor setup over `hamiltonian._rows(ik)` (one QR when the
-two rows are the same, two when they differ) and the apply over `hamiltonian._pair(mask, ik)`, so that
-an augmented spiral is a second row and not a rewrite, and lands first. The spiral branch then rebases
-and its augmented case reduces to tests (the spin-diagonal `M` of stage 1). If the spiral branch lands
-first, this branch rebases onto its `require_a_kpm_regime` and `kpm_setup`, which do not overlap with
-the overlap setup.
+Order (the review): P204, then this branch rebased on P204, then the spiral, which rebases on both.
 
 ---
 
-## 12. Questions for the reviewer (Fable), each with the recommended answer
+## 12. The questions, as decided
 
-1. Is the central claim of section 2.1 right, that `S^p = 1 + U2 (M^p - 1) U2^dagger` with one QR per
-   k-point and `M` of side `2 nkb` is exact for any `qq_so`, including the PAW one? Recommended: yes,
-   the probe reads 1.8e-15 on PAW and the algebra is P171's with `B2 = diag(B, B)`.
-2. D1: one phase for both cases, or the uncoupled stage landed first? Recommended: one phase.
-3. D2: unfolded only, the fold later? Recommended: unfolded only.
-4. D3: refuse `spin_resolved` with spin-orbit coupling on an augmented dataset, run it without?
-   Recommended: yes, keyed on the measured structure of `calculation.qq_so`.
-5. D4: a subclass that delegates `_as_state`? Recommended: yes.
-6. D5: DFT+U on an augmented spinor KPM measured in this phase or refused? Recommended: measured
-   against `matrix_by_application` in the harness, refused if it is not measured.
-7. Is V10 the right check of "`get_kpm_pdos` meets `get_pdos` on platinum", or should the test compare
-   the curves of `get_pdos` itself (Methfessel-Paxton, as the regression file does) against the KPM at
-   a broadening where they meet? Recommended: V10 as written, since a kernel against another kernel
-   is a bound set by the kernel shapes and not by the physics.
-8. D6: merge order with the spiral. Recommended: this branch first.
-9. Stage 0 corrects a shipped result (the PDOS of every augmented run, collinear included, about 10
-   per cent on silicon). Is it a commit of this phase, or its own P entry and branch landed first?
-   Recommended: its own P entry, landed first and on its own, since it changes what users already
-   get and needs no spinor code; the coordinator tells the user, since a published number moves.
-10. Is the convention right that `atomic_orbitals` returns `chi = S phi_L`, or should it return
-   `phi_L` and its two other consumers (`atomic_projections`, `_build_hubbard_projectors` through
-   the same `build_atomic_projectors`) take `S` themselves? Recommended: keep the convention (it is
-   QE's and every projection is held to `projwfc.x` through it), say it in `atomic_orbitals`'
-   docstring, which today calls the result "the atomic orbitals", and fix the one consumer that misread
-   it.
+The questions of the first version went to the Fable reviewer, whose answers the coordinator relayed
+on 2026-11-27:
+
+1. The `2 nkb` form is exact for any `qq_so`: yes (confirmed at 3.6e-15 US and 5.6e-15 PAW).
+2. One phase (D1).
+3. Unfolded only (D2).
+4. `spin_resolved` refused on a coupled `qq_so`, keyed on `calculation.qq_so`, run uncoupled with the
+   control of T7 (D3).
+5. The subclass (D4).
+6. One spinor DFT+U cell measured in the harness as a wiring check, refused by name if not measured;
+   the collinear gap to `OPEN.md` (D5).
+7. V10 slow; the fast gate is T4 with the `atomic_projections` reference.
+8. P204, then this branch rebased on it, then the spiral.
+9. Done as P204 (D0).
+10. Keep `chi = S phi_L`, documented in P204.
+
+Nothing is left for the user in this plan; P204 is the change a user sees, and its record says so.
 
 ---
 
 ## 13. Rules for the executor
 
 - Read this file, `CLAUDE.md`, `.claude/skills/lift-a-refusal/SKILL.md` steps 3 to 8 and the
-  trap list before code. P171 and P174 are the model entries.
+  trap list before code. P171, P174 and P204 are the model entries. Rebase on P204 first.
 - Any Python through `/u/40/ladovj1/data/Documents/programs/claude/defuqumat/tools/local/py1.sh`
   with `PYTHONPATH=<worktree>`, `defuqumat.__file__` printed once.
 - Never run a test marked `slow`, `-m slow`, or a whole file without `-m 'not slow'`; never
   `tools/run_regression.sh`. The slow tests S1, S2 are written, marked and listed.
 - Re-measure every probe number through the package; a number in section 3 is the prototype's.
-- Stage 0 first; T0a and T0b fail on `b6366810` (the numbers of section 3.2 say by how much).
-- The new tests fail with the change reverted (check in a worktree of `b6366810`), and each mutant
-  dies in a fast test: (m1) `projectors.qq` for `hamiltonian.qq`; (m2) the off-diagonal spin blocks
-  dropped; (m3) `Q` laid out without the transpose, `qq_so.reshape(2 nkb, 2 nkb)`; (m4) the wrapper's
-  live mask the component mask; (m5) the PDOS start `S^(1/2) chi` (the shipped rule); (m6) the D3 door check
-  keyed on `lspinorb` instead of `qq_so` (a `soc_scale = 0` run must pass it).
+- The new tests fail with the change reverted (check in a worktree of the P204 base), and each mutant
+  dies in a fast test, the layout mutants on the coupled `pt-soc` cell (on `si-nc-mag` they are the
+  true metric): (m1) `projectors.qq` for `hamiltonian.qq`; (m2) the off-diagonal spin blocks dropped;
+  (m3) `Q` laid out without the transpose (dies in T-R6's check, `M` not positive); (m3b) the spin
+  indices of `Q` swapped; (m3c) the channel indices swapped; (m4) the wrapper's live mask the
+  component mask; (m5) the PDOS start `S^(1/2) chi`; (m6) the D3 door check keyed on `lspinorb`
+  instead of `qq_so` (a `soc_scale = 0` run must pass it); (m7) G1 removed (T-R5).
 - Trap check on the diff (`trap-check` skill): no `np.asarray` in a jitted path, no hardcoded dtype,
-  the k axis through `map_k`, a refusal that fires is tested (T-R1 to T-R4).
+  the k axis through `map_k`, a refusal that fires is tested (T-R1 to T-R6).
 - The diff is read a second time by a Fable agent (physics code and test bounds).
 - No push, no merge, no ssh without the coordinator.
