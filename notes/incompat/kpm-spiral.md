@@ -1,6 +1,7 @@
 # The KPM traces of a spin spiral: inventory and plan (2026-11-27, branch `kpm-spiral` from `b6366810`)
 
-**Status: inventory and plan only, no code in `defuqumat/` or `tests/`.** This is `OPEN.md` Part
+**Status: inventory and plan only, no code in `defuqumat/` or `tests/`. Reviewed by Fable on
+2026-11-27: "proceed after plan changes"; the changes are applied (section 13).** This is `OPEN.md` Part
 XXXVI item 1. An agent that has only this file can carry the plan out; a `PLAN.md` P number is
 taken when it lands. The plan goes to a Fable reviewer before any code (section 11 holds the
 questions, each with the recommended answer).
@@ -19,8 +20,9 @@ meet the dense matrix to 5e-13 and 9e-15, and the supercell to 1.9e-11 of 848 (D
 at `soc_scale = 0` (1.6e-12). What is missing
 is wiring at four places: the point vector of the LDOS and the velocity's k-list must be taken
 on the two spheres (both then meet their reference to round-off, 6e-16 and 1.3e-10 of 4e3, with
-arms that miss by 1e-2 and 3e2), the PDOS along the local moment needs the cross moment
-`<phi_dn|T_n|phi_up>`, which two Chebyshev families give for free by the doubling trick (3.7e-15),
+arms that miss by 1e-2 and 3e2), the PDOS along the local moment needs the axis of each atom, taken from the SCF's own states as
+`get_pdos` takes it, and then two start vectors per spatial orbital along that axis (the cross
+moment `<phi_dn|T_n|phi_up>`, 3.7e-15 by the doubling trick, is the test-side reference),
 and the spin-resolved trace, the unfolding, the augmented datasets and the symmetry-reduced
 k-set of the per-orbital traces keep a refusal by name. So the lift is a phase of stages, each
 small, and none needs a new operator. The spiral refusal becomes per trace, so that each
@@ -28,7 +30,8 @@ intermediate commit refuses by name what it has not yet measured.
 
 Sections: 1 inventory, 2 the physics, 3 what the probes measured, 4 decisions, 5 stages,
 6 validation, 7 tests, 8 record entries, 9 guide text, 10 rules for the executor, 11 questions
-for the reviewer, 12 the overlap with branch `kpm-spinor-us`.
+as the review decided them, 12 the overlap with branch `kpm-spinor-us`, 13 the review and what it
+changed.
 
 ---
 
@@ -56,6 +59,8 @@ probes of section 3. Line numbers are of `b6366810`: grep the function name.
 | K12 | `kpm/traces.py:191-233`, `run_kpm_pdos` | not reached | runs on the up/down columns, so along `z` only: moments against the dense spectrum 8.7e-15 (h2) and 1.3e-14 (si2) | stage 2 adds the local axis, D3 |
 | K13 | `calculator.py:3467-3490`, the pools guard | every `get_kpm_*` refuses under `DEFUQUMAT_POOLS`, for every regime | unchanged | stays (a pool holds its own rows only) |
 | K14 | `system/symmetry.py:require_no_spin_flip` at each `run_kpm_*` | collinear only, cannot meet a spiral | unchanged | stays |
+
+| K16 | `kpm/dos.py:run_kpm_dos(kpoints=...)` on a spiral: `threaded_calculation` returns a spiral unthreaded (`workflows/nscf.py:606-607`), so `kpm_setup` builds a fresh `Calculation` on the given set (`kpm/dos.py:417-420`) | not reached | a route no probe ran | one check (the SCF's own set passed as `kpoints=` gives the same exact moments to round-off, F17) or, if it does not, a refusal by name |
 
 The routes behind K1, so that lifting it exposes nothing in silence:
 
@@ -298,35 +303,46 @@ K1 loses its spiral branch; K4's comment is corrected ("for a spiral, rows `ik` 
 the up/down labels of `calculation_channels`, and each column's moments are the curves along the
 rotation axis.
 
-**D3. The PDOS of a spiral defaults to the local axis, as `get_pdos` does** (`spin_axis=None` reads
-`default_spin_axis`: `"local"` on a spiral, `"z"` on another noncollinear run without spin-orbit
-coupling, which keeps its validated default). `run_kpm_pdos(spin_axis=...)` takes `"z"`, `"local"`
-or an array with the rules of `resolve_spin_axis` (on a spiral only `+z` and `-z`), and `axes=`
-(per-atom unit vectors in the laboratory frame of the home cell, turned to the frame of
-`q . tau` by `laboratory_to_turned`) for a caller who has them. The moments of each spatial orbital
-are `(n, s_x, s_y, s_z)`:
+**D3. The PDOS of a spiral defaults to the local axis, as `get_pdos` does, and the axis comes
+from the SCF's own states** (decided by the Fable review of 2026-11-27, section 13; this replaces
+the undamped series of the first draft). `spin_axis=None` reads `default_spin_axis`: `"local"` on
+a spiral, `"z"` on another noncollinear run without spin-orbit coupling, which keeps its validated
+default. `run_kpm_pdos(spin_axis=..., axes=None, result=None)` takes `"z"`, `"local"` or an array
+with the rules of `resolve_spin_axis` (on a spiral only `+z` and `-z`).
 
-- `n = mu_up + mu_dn`, `s_z = mu_up - mu_dn` from the diagonal recursions as now;
-- the transverse pair of P203 is `2 conj(u) d` after the phases `e^{-+ i pi q . tau_a}` on the
-  up and down amplitudes, and `sum_n conj(u_n) d_n T_n(e_n') = <phi_dn|T_n|phi_up> = c_n`, so
-  `s_x + i s_y = 2 e^{2 pi i q . tau_a} c_n`, `tau_a` the stored position, not folded;
-- `c_n` from the paired doubling of section 2.2, a new `paired_moments` beside `recursion` in
-  `kpm/moments.py`, inside the same `lax.scan` (no second recursion, two inner products a step).
+- **The axis.** `"local"` on a spiral takes each atom's axis from the Löwdin moment of the SCF's
+  own states and occupations, exactly as `run_band_projections` does today
+  (`workflows/pdos.py:1113-1146`: `atomic_projections(components="spin")` on
+  `result.wavefunctions`, `resolve_spin_axis(..., "local")`, `turned_to_laboratory`). That block is
+  factored out into one helper, `local_axes(calculation, result, projectors)`, and called by both,
+  so the KPM axis and `get_pdos`' axis are one computation. `axes=` (per-atom unit vectors in the
+  laboratory frame of the home cell, turned by `laboratory_to_turned`) is for a caller with no
+  states. **A direct `run_kpm_pdos` on a spiral with `"local"` and neither `result` nor `axes` is
+  refused by name**, naming the two ways out (pass `result=scf_result`, or pass `axes=`, or ask for
+  `spin_axis="z"`). `Calculator.get_kpm_pdos` passes `result` by one line of delegation
+  (`.claude/rules/calculator.md`: the facade forwards, it computes nothing).
+- **The curves.** With the axis `a_a` of each atom known before the recursion, the two curves of a
+  spatial orbital are the diagonal moments of two start vectors,
+  `v_+- = alpha_+- e^{+i pi q . tau_a} phi_up + beta_+- e^{-i pi q . tau_a} phi_dn`, with
+  `(alpha, beta)_+-` the spinor `chi_+-(a_a)` and `tau_a` the stored position, not folded
+  (`<v|psi>` is then `conj(alpha) u' + conj(beta) d'` with P203's turned amplitudes
+  `u' = e^{-i pi q . tau} u`, `d' = e^{+i pi q . tau} d`, so `|<v|psi>|^2 = (n +- a . s)/2`). That is
+  two diagonal recursions per spatial orbital on today's kernel (`chebyshev_moments(kind="given")`,
+  with doubling), the same count as the up and down columns of `"z"`, and the curves are
+  non-negative by construction. No new kernel: the paired doubling of section 2.2 stays on the
+  test side, as the independent reference of V6.
+- An atom below `LOCAL_AXIS_FLOOR` keeps `z`, as in `get_pdos`, with the same warning.
+  `KPMProjectedDOS` gains `spin_axis`, `spin_axes` (laboratory frame of the home cell, the user's
+  choice for `ProjectedDOS`), `kept_z`, and for a non-`z` axis the layout of `ProjectedDOS`:
+  `pdos` `(2, nproj, nE)` with spatial labels (`s_z = None`), `nspin = 2`.
 
-The local axis is the direction of `M_a = sum_n c_n[f] (s_x, s_y, s_z)_n` summed over the atom's
-orbitals, `f` the run's `wgauss` at `fermi_energy` and `degauss`, evaluated as the **undamped**
-Chebyshev series (no kernel; section 2.3). The count `N_axis` is the smallest `N` at which
-`|c_N[f]|` is below 1e-12 of `|c_0[f]|`, computed on the host before the recursion, and the run
-takes `max(N_broadening, N_axis)` moments (raising `N`, rather than refusing, is question 4 of
-section 11). Measured: 256 at `half / degauss = 33.5`, so `N_axis` is about 7.6 `half / degauss`.
-**What that costs**: at 25 Ry (`half` about 13 Ry) and `degauss = 0.01` it is about 1e4 moments,
-against about 2.7e3 for a 0.01 Ry broadening at the band centre (`N ~ 1.18 pi half / delta`), so
-the default axis of a cold-smeared metal can cost four times the curves. At `degauss = 0.1`
-(the committed spiral inputs) it is about 1e3, below the curves' count. Fixed occupations use the
-`erfc` of section 2.3. An atom below `LOCAL_AXIS_FLOOR` keeps `z`, as in `get_pdos`, with the same
-warning. `KPMProjectedDOS` gains `spin_axis`, `spin_axes` (laboratory frame of the home cell, the
-user's choice for `ProjectedDOS`), `kept_z`, and for a non-`z` axis the layout of `ProjectedDOS`:
-`pdos` `(2, nproj, nE)` with spatial labels (`s_z = None`), `nspin = 2`.
+**The undamped series of the occupation function is a recorded follow-up**, not this phase: it
+gives `M_a` from the moments alone to 3.5e-16 at N = 256 on the h2 chain (section 3). Its count
+rule must use the **envelope** of the coefficients, not the last one: at `x_F = 0` the even
+coefficients of a symmetric `f` vanish, so "the first `N` with `|c_N| < 1e-12 |c_0|`" stops too
+early. The reviewer measured N(1e-12) = 314, 1179 and 11121 at `half / degauss` = 33.5, 130 and
+1300 (Gaussian `f`; Fermi-Dirac 275, 1021, 9254), and the curves at a 0.01 Ry broadening at 25 Ry
+need `moment_count` = 4810, not the 2.7e3 the first draft wrote.
 
 **D4. The LDOS on a spiral** builds the up vector on rows `[:nk]` with `k + q/2` and the down vector
 on rows `[nk:]` with `k - q/2` (`point_vectors`, one branch on `hamiltonian.spiral`). Its sum over
@@ -385,8 +401,10 @@ record it.
 
 ### Stage 1. The DOS, and the refusals that must exist before the guard goes
 
-- `kpm/dos.py`: `require_a_kpm_regime(calculation, hamiltonians, trace)` gains the name of the
-  trace, and **the spiral refusal becomes per trace**: `"dos"` runs from this stage; `"pdos"`,
+- `kpm/dos.py`: `require_a_kpm_regime(calculation, hamiltonians, trace)` and `kpm_setup(...,
+  trace)` take the name of the trace **with no default**, so a caller that forgets it fails closed
+  (a `TypeError`); `_common` (`kpm/traces.py:160`) passes its caller's name, and every `run_kpm_*`
+  its own, and **the spiral refusal becomes per trace**: `"dos"` runs from this stage; `"pdos"`,
   `"ldos"` and `"conductivity"` keep a refusal by name, each removed in its own stage, so that
   every intermediate commit refuses what it has not yet measured (at this stage the LDOS would
   otherwise crash on the broadcast error, the conductivity give the `at_kcart` message, and the
@@ -401,21 +419,19 @@ record it.
 
 ### Stage 2. The PDOS, along `z` and along the local axis
 
-- `kpm/moments.py`: `paired_moments(hamiltonian, centre, half, starts, pairs, n_steps, k_batch)`,
-  or a `pairs` argument of `chebyshev_moments(kind="given")`: inside the scan, for each pair
-  `(i, j)` of rows of the start block, `<a_m^j|a_m^i>` and `<a_{m+1}^j|a_m^i>`, then the doubling
-  of section 2.2. Complex, `(nk, npairs, N)`. `map_k`, no hand-rolled `vmap`, no dtype literal.
-- `kpm/traces.py:run_kpm_pdos(spin_axis=None, axes=None)`: D3. The pairs are read off
-  `spin_columns` (the order `split_spin_columns` checks). The phase `exp(2 pi i q . tau_a)` is
-  built on the host from the stored positions, in `cell.precision.complex`. The axis from
-  `M_a` (section 2.3), and `resolve_spin_axis`'s rules for the arrays; `turned_to_laboratory`
-  for the reported `spin_axes`.
+- `workflows/pdos.py`: `local_axes(calculation, result, projectors)`, the block of
+  `run_band_projections` (`:1113-1146`) factored out, and `run_band_projections` calling it (its
+  tests must not move, bit for bit).
+- `kpm/traces.py:run_kpm_pdos(spin_axis=None, axes=None, result=None)`: D3. For an axis other
+  than `z`, the start block is the two vectors `v_+-` per spatial orbital (host-side, from the
+  spliced orbitals, the phases `e^{-+ i pi q . tau_a}` in `cell.precision.complex`, the stored
+  positions); the moments go through `_given_moments` as now. The refusal of a spiral with
+  `"local"` and neither `result` nor `axes`.
 - `KPMProjectedDOS`: the fields of D3, and `select` on spatial labels.
 - `whole_grid_calculation` callers: D5's refusal on a reduced spiral k-set.
-- `calculator.py:get_kpm_pdos`: nothing (forwards by name; `spin_axis` is the function's own
-  parameter, so `_call_options` passes it).
+- `calculator.py:get_kpm_pdos`: passes `result` (one line).
 - `require_a_kpm_regime`: the `"pdos"` refusal of a spiral goes.
-- Acceptance: F6, F7, F8, F9, F12, F16.
+- Acceptance: F6, F7, F9, F12; V8 and V18 are slow.
 
 ### Stage 3. The LDOS
 
@@ -442,23 +458,24 @@ kernel there, since the KPM trace holds every state up to the cutoff and `get_pd
 
 | # | identity | cell | how | control arm, and what it must read | expected |
 |---|---|---|---|---|---|
-| V1 | exact DOS moments against `sum_i T_n(e_i')` of the dense `matrix(ik)` | h2 at 8 Ry, si2 at 6 Ry, starting density | `kpm_moments(trace="exact")` | the live mask of the up sphere on both halves: misses by 3.92 of 313 (h2), 1.82 of 212 (si2), measured | measured 5.1e-13, 3.3e-13 |
-| V2 | the spiral is its supercell, exact DOS moments, `4 sum_k w_k Tr = Tr_K` | h2, si2 at 6/24 Ry against `h2-chain-4cell.in` (swap) at the unfolded density | one interval | as V1's arm on the spiral side. Not the sign of `q`: a null on these cells, planar and conical (section 3) | measured 1.9e-11 of 848 |
+| V1 | exact DOS moments against `sum_i T_n(e_i')` of the dense `matrix(ik)` (which shares `_rows`, `mask`, `live_mask` with the route) | `c2` at 6 Ry, and h2, si2; starting density | `kpm_moments(trace="exact")` | the live mask of the up sphere on both halves: 3.92 of 313 (h2), 1.82 of 212 (si2), measured; the exchanged spheres (sign of `q`): 0.44 of 212 on `c2`, 6.9e-13 on the planar h2 (a null there), the reviewer's | measured 5.1e-13, 3.3e-13 |
+| V2 | the spiral is its supercell, exact DOS moments, `4 sum_k w_k Tr = Tr_K` | h2, si2 at 6/24 Ry against `h2-chain-4cell.in` (swap) at the unfolded density | one interval | as V1's arm on the spiral side, and the sign of `q` on `c2` (a null on the one-`angle2` h2 and si2 cells, section 10) | measured 1.9e-11 of 848 |
 | V3 | `q = 0` is the plain noncollinear run, stochastic DOS at one seed, with and without the variate, and the PDOS moments | h2 at 6 Ry | same seed | none can exist (at `q = 0` the rows coincide): recorded as a regression check, not counted | measured 0.0 (bit-identical) |
-| V4 | the variate is unbiased on a spiral: 8 seeds at R = 4, N = 40, the mean of each moment within 4.5 standard errors of the exact trace | si2 at 6 Ry | P171's test on the spiral | none: any orthonormal set leaves the variate unbiased, so there is no arm. Recorded instead: the rms error against the exact trace with and without the variate at R = 4 | expected within 2 standard errors, and the error with the variate below the error without |
+| V4 | the variate is unbiased on a spiral: 8 seeds at R = 4, N = 40, the mean of each moment within 4.5 standard errors of the exact trace | si2 at 6 Ry | P171's test on the spiral | each seed with its own interval, as `PLAN.md` P171 (`:28394`) and P169 (`:28192`) do; the rms error of the DOS against the exact trace at the same seed, with the variate on the spliced orbitals and, as the arm, on the unspliced ones (still unbiased, so the arm reads as a larger error, not a bias; the factor is the executor's to measure and state) | expected within 2 standard errors, and the spliced error below the unspliced |
 | V5 | the wedge DOS is the whole grid's, exact trace | the zigzag chain at 7 Ry | wedge and `nosym` at one density and one box | equal weights on the wedge points: 14.6, measured | measured 7.9e-10 of 900.1 (375 s: slow) |
-| V6 | PDOS moments, all four components, against the dense spectrum projected on the spliced orbitals: `n`, `s_z` from the columns, `s_x + i s_y` from the paired doubling with the turn phase | h2, si2 | `run_kpm_pdos(spin_axis="local")` internals | orbitals of `k + q/2` on both halves: 0.486 and 0.351 (measured on the diagonal); the turn phase with the other sign, and none, must miss in `s_x`, `s_y` on h2 (both atoms off the origin, `q . tau != 0`); to be measured | measured 8.7e-15 (diagonal), 3.7e-15 (cross) |
-| V7 | `(n +- a . s)/2` from the four moments is the diagonal moment of the start vector `phi (x) chi_+-(a)`, for a random unit `a` per atom | h2 | two recursions | `a` and `-a` exchanged must miss by `|a . s|` | round-off, expected 1e-14 |
-| V8 | the KPM local axis is `get_pdos`'s: `M_a` from the undamped series against `site_moments` on the states of the same Hamiltonian | h2 at 6 Ry, starting density, the states by `fixed_density_states(conv_thr=1e-10)` | `N` from D3 | the Jackson kernel on the series: 2.1e-4 at N = 1024, 3.0e-3 at 256 (measured on the dense) | measured 3.5e-16 on the dense spectrum at N = 256; against Davidson states, the eigensolver's floor, expected 1e-9 |
+| V6 | the two curves of each spatial orbital along a given axis: the KPM moments of `v_+-` against the reference built by P203's own route on the dense eigenvectors, `atomic_projections(components="spin")` and `resolve_spin_axis` with the same axes, then `sum_n W_+- T_n(e_n')` (this fixes the sense of the turn to P203's) | the conical two-species cell `c2` (section 13), si2 | `run_kpm_pdos(spin_axis=axes)` | the other sense of the turn, expected 0.80 of 0.40, and an extra `q . tau` turn, expected 0.34 (the reviewer's lab-frame numbers on the supercell); the unspliced orbitals 0.35 to 0.49 (measured on the diagonal) | round-off, expected 1e-14 |
+| V7 | the route's `v_+-` moments equal `(n +- a . s)/2` from the paired doubling (the four moments `n`, `s`, test side), for a random unit `a` per atom | `c2` | two independent recursions | `a` and `-a` exchanged must miss by `|a . s|`, expected 0.28 (the reviewer's `max |mu_up - mu_dn|` on `c2`; the executor states the measured factor) | round-off, expected 1e-14 |
+| V8 | the KPM local axes are `get_pdos`' to the bit (one helper, `local_axes`), and `run_band_projections` did not move | `h-chain-spiral.in` at its SCF (slow) | `get_kpm_pdos().spin_axes` against `get_pdos().spin_axes` | the axis from the moments' series (the follow-up) would read 3.5e-16 against the dense spectrum and the Jackson-kernel series 2.1e-4 at N = 1024: recorded, not tested | bit-identical |
 | V9 | the KPM PDOS of the spiral against `get_pdos` of the spiral: curves in the window, along `z` and along `local`, the axes passed from one to the other first, then each its own | `h-chain-spiral-fixed.in` (gapped, one atom at the origin, so the phase is idle there) and h2 (two atoms off the origin, at the starting density, metal) | `get_pdos` broadened with the KPM kernel: the curve `sum_{k,n} w W_{a,kn} delta_KPM(E - e_kn)` built from the same `(centre, half, N, kernel)`, not a Gaussian | the orbitals unspliced on the KPM side (0.35 to 0.49 in moments, above) | the eigensolver's floor in the window, expected 1e-8 relative |
-| V10 | the charge of each orbital below the gap against the Löwdin charges of `get_pdos`, at two broadenings | `h-chain-spiral-fixed.in` at its SCF | `charges_at(mid-gap)` | | the kernel's tail across the 0.156 Ry gap, expected below P168's 3.7e-4 at 0.005 Ry and falling with the broadening |
+| V10 | the charge of each orbital below the gap against the Löwdin charges of `get_pdos`, at two broadenings | `h-chain-spiral-fixed.in` at its SCF | `charges_at(mid-gap)` | the orbitals unspliced on the KPM side: the charges of the two atoms' columns move by the 0.35 to 0.49 the moments move by; factor measured and stated | the kernel's tail across the 0.156 Ry gap, expected below P168's 3.7e-4 at 0.005 Ry and falling with the broadening |
 | V11 | the LDOS moments against `sum_n (|psi_up(r0)|^2 + |psi_dn(r0)|^2) T_n(e_n')` with `psi(r0)` from `kplusg`, not from `fft_index` | h2, si2 | at one point | both halves on the up rows: 1.15e-2 (h2), 3.3e-2 (si2) of 0.50, measured. The `q/2` phase: a null, not counted | measured 6.2e-16, 5.7e-16 |
-| V12 | the LDOS integrated to mid-gap is the SCF density at three grid points | `h-chain-spiral-fixed.in` | P168's check | | expected P168's scale, 3e-4 at 0.005 Ry |
-| V13 | the conductivity moments of the spiral are the supercell's, exact trace, `zz`, `xx`, `xz` | si2 against its 4-cell, 6/24 Ry | one interval | both halves at `k`: 75.7 (`zz`), 0.44 (`xx`); halves exchanged: 303, 1.75, measured; on h2 `xx` is blind to both. The exchange is not the sign of `q` (which the spectrum does not see): it moves each component to the other's sphere at fixed potential | measured 1.3e-10 of 3.8e3 |
+| V12 | the LDOS integrated to mid-gap is the SCF density at three grid points | `h-chain-spiral-fixed.in` | P168's check | the point vector with both halves on the up rows (1.2e-2 to 3.3e-2 of 0.50 in moments, section 3); factor in the density measured and stated | expected P168's scale, 3e-4 at 0.005 Ry |
+| V13 | the conductivity moments of the spiral are the supercell's, exact trace, `zz`, `xx`, `xz`, at `k_batch = 1` (memory, section 13) | si2 against its 4-cell, 6/24 Ry, and the `c2` form for the sign of `q` | one interval | both halves at `k`: 75.7 (`zz`), 0.44 (`xx`); halves exchanged: 303, 1.75, measured; on h2 `xx` is blind to both. The exchange is not the sign of `q` (which the spectrum does not see): it moves each component to the other's sphere at fixed potential | measured 1.3e-10 of 3.8e3 |
 | V14 | `get_kpm_conductivity` of the spiral at `q = 0` is the plain run's, same seed | si2 at 6 Ry | | as V3 | expected bit-identical |
-| V16 | a spiral with DFT+U: exact DOS and PDOS moments against the dense matrix with `hubbard.matrix` | h2 with `U H-1s 4.0`, starting `ns`, 8 Ry | as V1, V6 | the Hubbard term dropped from `H` (the dense side keeps it) must miss; to be measured | measured 2.8e-13 of 313 and 8.8e-15 |
-| V17 | a fully relativistic dataset at `soc_scale = 0`: the same | `nii-chain-spiral.in` at 12 Ry | as V1, V6 | the `|l j m_j>` set in place of the averaged one must miss (or is refused, P203) | measured 1.6e-12 of 963 and 1.1e-14 (86 s: slow) |
-| V18 | the spiral's PDOS moments are the supercell's: the z columns of every supercell atom equal the spiral's, the cross moment turned by `q . tau` on both sides equal | h2, si2 at 6/24 Ry against the 4-cell at the unfolded density | the paired doubling on both sides, one interval | the other sense of the turn: 0.84 of 0.43 (h2), 0.55 of 0.28 (si2), measured | measured 1.4e-14, 2.3e-14 (h2); 2.4e-14, 2.7e-14 (si2) |
+| V16 | a spiral with DFT+U: exact DOS and PDOS moments against the dense matrix with `hubbard.matrix` | h2 with `U H-1s 4.0`, starting `ns`, 6 Ry | as V1, V6 | the Hubbard term dropped on the reference side (`matrix(ik) - hubbard.matrix(ik)`) must miss; the factor is measured before the bound is set and is stated beside it | measured 2.8e-13 of 313 and 8.8e-15 |
+| V17 | a fully relativistic dataset at `soc_scale = 0`: the same | `nii-chain-spiral.in` at 12 Ry | as V1, V6 | on the reference side, the orbitals of the `|l j m_j>` set (`spinor_basis="jmj"`, spliced by hand) in place of the averaged ones must miss; factor measured and stated | measured 1.6e-12 of 963 and 1.1e-14 (86 s: slow) |
+| V19 (slow) | the stochastic conductivity with the variate on a spiral: the error of `sigma_zz` against the exact trace at the same interval, at R = 1 and 4, with and without the variate | si2 at 6 Ry | a harness row first | without the variate, the error must be larger by the factor P169 measured on Si2 (28 to 38 per cent off at one vector against about one); the factor here is measured and stated | expected about one per cent with the variate at R = 4 |
+| V18 (slow) | the spiral's PDOS moments are the supercell's: the z columns of every supercell atom equal the spiral's, the cross moment turned by `q . tau` on both sides equal | h2, si2 at 6/24 Ry against the 4-cell at the unfolded density | the paired doubling on both sides, one interval | the other sense of the turn: 0.84 of 0.43 (h2), 0.55 of 0.28 (si2), measured | measured 1.4e-14, 2.3e-14 (h2); 2.4e-14, 2.7e-14 (si2) |
 | V15 | each refusal fires, and fires first: spin-resolved, unfolding, augmented (before `atomic_orbitals` and before `symmetrized`), a wedge for PDOS, LDOS and conductivity | h2, si2, the oxygen chain, the zigzag chain | `pytest.raises` with the phrase, and a patched `kpm_moments` that fails, so a refused call costs no recursion | | |
 
 The wrong rules of V6 and V13 are switched by a private argument (`_wrong_rule`, as
@@ -470,38 +487,51 @@ misses, beside the one that it agrees.
 ## 7. Tests
 
 **Fast, `tests/unit/test_kpm_spiral.py`** (new, `pytestmark = pytest.mark.unit`,
-`jax.clear_caches()` in an autouse fixture, calculations behind `lru_cache(maxsize=2)`). Each is
-timed and moved to the slow file if it exceeds about 5 s (`test-runs`). The probe timings with
-compilation: V1 about 4 s per cell, a PDOS call 0.5 to 2.8 s, the LDOS under 1 s; V2 11 s (slow).
+`jax.clear_caches()` in an autouse fixture, calculations behind `lru_cache(maxsize=2)`, **the tests
+ordered by cell** so that the six cells (`c2`, `h2`, `si2`, `h-chain-spiral-fixed`, the zigzag
+chain, the oxygen chain) are each built once). Each is timed and moved to the slow file if it
+exceeds about 5 s (`test-runs`). By the probe logs (with compilation), F1 with its arm, F3, F11,
+the V14 half of F13, F14, F15, F16 and F4 at the oxygen chain's 15/120 Ry are over 5 s as first
+written. The remedies, applied to every test: the arm built on the **reference** side (the dense
+matrix or the hand-built reference mutated, never a second compile of the route), 6 Ry, N = 16,
+and the refusal cells at the lowest cutoff that builds (a refusal needs no converged basis).
 
-- F1 `test_the_exact_dos_of_a_spiral_is_its_dense_spectrum[h2]`: V1 with its arm.
-- F2 `test_the_k_chunk_does_not_show[h2]`: `k_batch = 1` against `None`, exact moments.
-- F3 `test_a_zero_spiral_is_the_plain_noncollinear_run`: V3 (DOS with and without the variate,
-  PDOS moments), bit-identical.
-- F4 `test_what_a_spiral_kpm_trace_still_refuses`: V15, each phrase, and the order (augmented
-  before `atomic_orbitals`, a refused call before any recursion).
+- F1 `test_the_exact_dos_of_a_spiral_is_its_dense_spectrum[c2]`: V1. Arms on the reference side:
+  the up sphere's mask on both halves, and the exchanged spheres (the sign of `q`, 0.44 of 212 on
+  `c2`). Note that the dense `matrix(ik)` shares `_rows`, `mask` and `live_mask` with the route, so
+  V1 checks the recursion and the doubled vector, not the rows; the rows are held by V2 and by the
+  reviewer's hand-built `H(k)` (`review/run_a.py`, own G enumeration at `k +- q/2`, own kinetic
+  term, own `V_ab(G - G')`; 6.2e-13 of 212).
+- F2 `test_the_k_chunk_does_not_show[c2]`: `k_batch = 1` against `None`, exact moments.
+- F3 `test_a_zero_spiral_is_the_plain_noncollinear_run`: V3 at 6 Ry and N = 16, one seed,
+  bit-identical. Weak by construction (at `q = 0` the rows coincide), kept as a regression check.
+- F4 `test_what_a_spiral_kpm_trace_still_refuses`: V15, each phrase, the order (augmented before
+  `atomic_orbitals`, a refused call before any recursion), and the fail-closed signature (a call of
+  `require_a_kpm_regime` or `kpm_setup` without a trace name is a `TypeError`).
 - F5 `test_the_augmented_spiral_is_told_about_two_spheres`: the retargeted
-  `test_kpm_augmented.py` parameter (it stays in that file).
-- F6 `test_the_four_pdos_moments_are_the_dense_projections[h2]`: V6 with its three arms.
-- F7 `test_an_axis_is_the_moment_of_its_spinor_start`: V7.
-- F8 `test_the_local_axis_from_moments`: V8 on the dense spectrum (the Davidson form goes slow).
+  `test_kpm_augmented.py` parameter (it stays in that file), at the lowest cutoff that builds.
+- F6 `test_the_axis_curves_are_p203_s_on_the_dense_states[c2]`: V6 with its arms.
+- F7 `test_an_axis_start_is_the_moment_of_its_components[c2]`: V7.
 - F9 `test_the_z_columns_of_the_spiral_pdos_did_not_move`: the `"z"` path gives today's
   `run_kpm_pdos` moments to the bit (D2).
-- F10 `test_the_ldos_point_vector_sits_on_each_sphere[h2]`: V11 with its arm.
-- F11 `test_the_variate_is_unbiased_on_a_spiral`: V4, if it fits 5 s at si2 6 Ry; slow otherwise.
-- F12 `test_a_spiral_wedge_refuses_the_projected_trace`: construction only, the zigzag chain.
-- F13 `test_the_spiral_velocity_takes_the_doubled_list`: the tangents' `kcart` has `2 nk` rows and
-  equals `spiral_kcart`, construction only; and V14.
-- F14 `test_the_spiral_conductivity_is_its_pair_sum`: on si2 at 4 to 6 Ry, the exact two-index
-  moments against P169's pair-sum form on the dense eigenpairs, `sum_{ij} <i|v_a|j><j|v_b|i>
-  T_n(e_i') T_m(e_j')`, with the velocity matrix elements from `VelocityOperator` (the band
-  sum's operator, held against the NiI supercell), and the two mutants (`(k, k)`, exchanged) must
-  miss. The supercell identity V13 is slow.
-- F15 `test_a_spiral_with_dftu`: V16 (12 s with compilation in the probe; at 6 Ry it should fit,
-  slow otherwise). V17 is slow (86 s).
-- F16 `test_the_spiral_pdos_is_its_supercell_s[h2]`: V18 with its arm (15 s in the probe, with
-  the paired doubling written in numpy; through the jitted `paired_moments` it is expected
-  under 5 s at N = 16, slow otherwise).
+- F10 `test_the_ldos_point_vector_sits_on_each_sphere[c2]`: V11 with its arm.
+- F12 `test_a_spiral_wedge_refuses_the_projected_trace`: construction only, the zigzag chain. The
+  wedge DOS (V5) has no fast test that can fail: it is a scalar trace on the wedge's weights, with
+  no new code in this phase (the route is today's `kpm_moments`), and its one identity takes 375 s.
+  That is acceptable because nothing in the lift touches it; it is the slow S2.
+- F13 `test_the_spiral_velocity_takes_the_doubled_list`: construction only, the tangents' `kcart`
+  has `2 nk` rows and equals `spiral_kcart`. V14 moves to the slow file.
+- F14 `test_the_kinetic_velocity_of_a_spiral_sees_q[c2]`: a fast identity that sees `q` on a cell
+  without projectors: the `zz` two-index exact moments against the reference built on the dense
+  eigenpairs with `v_z = 2 (k +- q/2 + G)_z` on each sphere (written by hand from `kplusg`), and the
+  `(k, k)` and exchanged arms must miss (expected 77 and 310 of 4e3, the h2 numbers of section 3).
+  `zz`, not `xx`: across the chain the kinetic velocity does not carry `q` (blind, section 3). The
+  `VelocityOperator` pair sum on si2 (projector derivatives) goes slow.
+- F15 `test_a_spiral_with_dftu[h2]`: V16 at 6 Ry and N = 16, the arm on the reference side.
+- F17 `test_the_kpoints_route_of_a_spiral` (section 13, item 5): construction and one exact trace
+  at 6 Ry, N = 16, or the refusal.
+
+Moved to slow (each with its harness number): F8 (V8, needs an SCF), F11 (V4), F16 (V18), V14.
 
 **Retargeted** (section 1.2): `test_spiral_projections.py::test_what_a_spiral_projection_still_refuses`
 and `test_kpm_augmented.py::test_a_spin_spiral_is_refused_as_a_spiral`.
@@ -511,7 +541,8 @@ and `test_kpm_augmented.py::test_a_spin_spiral_is_refused_as_a_spiral`.
 the zigzag chain; S3 V13 on si2; S4 V8 against Davidson states; S5 V9 on both cells; S6 V10 and V12
 on `h-chain-spiral-fixed.in` at its SCF; S7 the Calculator end to end, `get_kpm_pdos()` on
 `h-chain-spiral.in` (magnetic at every `q`, `test_spiral_symmetry.py`'s note) at its SCF against
-`get_pdos()`. Each slow number is first measured by a harness under `kpm-spiral-harness/`, on
+`get_pdos()`; S8 V8 (the axes, bit for bit); S9 V18 on h2 and si2; S10 V14 and the
+`VelocityOperator` pair sum on si2; S11 V19; S12 V4; S13 V17 on the NiI chain. Each slow number is first measured by a harness under `kpm-spiral-harness/`, on
 D22 if it does not fit 4 GB here, and the bound is that number with its margin stated.
 
 ---
@@ -568,10 +599,14 @@ Not applied by the executor while the guide agents run; applied after the stages
   exchanged (F14), each refusal removed (F4).
 - The traps that bind: "a check whose null result cannot be told from a pass" (the `q/2` phase of
   the LDOS, `xx` of the conductivity on a cell without projectors, `q = 0`); "a confirming number
-  counts only if the alternative would have read differently" (the sign of `q`: measured, the exact DOS
-  moments at `-q` and `+q` agree to 7.1e-14 planar and 1.4e-13 conical on the h2 chain, so no
-  k-summed spectrum tells the handedness on these cells and the wrong sign is not an arm of V1,
-  V2 or V13; it is seen only where a phase carries it, the turn of the cross moment, V6 and V18); "neighbouring k-points do not share a G-sphere" (the
+  counts only if the alternative would have read differently" (the sign of `q`: **the first draft's
+  "invisible to any trace" was wrong as a general statement**. It is a property of cells with
+  `m'_y = 0` everywhere: `conj H(k; q, B_x, B_y) = H(-k; -q, B_x, -B_y)`, so with `B'_y = 0` the
+  k-summed spectrum at `-q` is the one at `+q`. The h2 chain at one `angle2` is such a cell, planar
+  (7.1e-14) and conical (1.4e-13). On the two-species cell `c2` (`angle1 = 60` on atom 1,
+  `angle2 = 50` on atom 2, `max |B'_y|` 0.123) the exchanged spheres, which are `-q` at the same
+  `m'`, miss the DOS moments by 0.44 of 212, against 6.9e-13 on the planar cell (the reviewer's
+  `review/run_a.log`). So V1, V2 and V13 run on `c2` and carry a sign-of-`q` arm); "neighbouring k-points do not share a G-sphere" (the
   spin DOS, refused for that reason); rule D4 (the window of section 6); "a wedge sum completes
   only for a quantity linear in a covariant per-k object" (only the scalar DOS on a wedge); the
   FFT box of a wedge (P189: compare at a cutoff where both boxes agree, 7 Ry on the zigzag chain);
@@ -583,37 +618,27 @@ Not applied by the executor while the guide agents run; applied after the stages
   `defuqumat.__file__` once. Slow tests are written and marked, never run. No push, no merge.
 - Physics code and test bounds written by Opus are read a second time by Fable before the record.
 
-## 11. Questions for the reviewer, each with the recommended answer
+## 11. The questions, as the Fable review decided them (2026-11-27)
 
-1. **Is the conductivity in this phase?** Recommended: yes. The two-sphere velocity is the doubled
-   list `VelocityOperator` already differentiates; with it the exact moments meet the supercell to
-   1.3e-10 of 3.8e3 and both mutants miss by 0.44 to 303 (section 3). Out would leave a guard
-   whose missing term is one line.
-2. **A spiral on a symmetry-reduced k-set, PDOS, LDOS and conductivity.** Recommended: refuse
-   ("run it with `nosym`") in this phase. The alternative is a fresh `Calculation` on the whole
-   grid with `nosym` (the route `run_pdos(grid=)` takes for a spiral), which is a new route with its
-   own identity (the wedge run moved to the whole grid against a `nosym` run at one density); it is
-   a small follow-up. The DOS runs on the wedge (D5).
-3. **The spin-resolved DOS of a spiral.** Recommended: refuse now, with the missing term (the
-   Miller alignment of the two spheres for the turned-frame `sigma'_+`); a follow-up item in
-   `OPEN.md`, whose check is the turned-frame moment of `SCFResult.density`. Offering the
-   laboratory frame would return `(0, 0, s_z)`, correct and useless.
-4. **The local axis: from the moments, or from the SCF states?** Recommended: from the moments,
-   through the undamped series of the run's own occupation function (section 2.3, 3.5e-16 at
-   N = 256 on the h2 chain), with `axes=` for a caller who has them. The alternative, projecting the
-   SCF states in `Calculator.get_kpm_pdos`, makes the KPM route depend on the states it exists to
-   avoid, and `run_kpm_pdos` has none. A related choice: when `N` of the broadening is below the
-   axis's `N`, raise the moment count (recommended, the recursion is the same) or refuse.
-5. **The cross moment: paired doubling, or four diagonal recursions on `phi (x) chi`?**
-   Recommended: paired doubling (no extra application of `H`; 3.7e-15 measured). Four
-   recursions cost twice the applications and need no new kernel; V7 checks one against the other.
-6. **The augmented spiral.** Recommended: keep it refused here (D8) and write item 2's spinor
-   `S^(-1/2)` on the two rows `_rows(ik)` of `SpinorHamiltonian`, so that a spiral is its special
-   case with `qq_so[0,1] = 0` (measured exactly 0). See section 12.
-7. **The test cells.** Recommended: h2 and si2 at 6 to 8 Ry for the fast identities (both off the
-   origin, si2 with projectors), `h-chain-spiral-fixed.in` for the gapped checks against
-   `get_pdos`, `h-chain-spiral.in` for the end-to-end slow test (magnetic at SCF; `h2-chain-spiral.in`
-   is not, P203). No oxygen chain, since both are augmented.
+1. **The conductivity is in**, as the last stage, with the fast kinetic-velocity identity (F14) and
+   a stochastic harness row (V19); the supercell identity V13 and the `VelocityOperator` pair sum
+   on si2 are slow.
+2. **A spiral on a symmetry-reduced k-set**: the PDOS, LDOS and conductivity are refused ("run it
+   with `nosym`"); the DOS runs on the wedge.
+3. **The spin-resolved DOS of a spiral is refused whole**, the missing term the Miller-index
+   alignment of the two spheres for the turned-frame `sigma'_+`. The reviewer measured `pauli` on
+   the spiral at 11.1 in `Tr[sigma_x T_n]` against 6.5e-14 for the supercell's laboratory trace,
+   and `s_z` equal to 2.9e-12 (`review/run_b.log`).
+4. **The local axis comes from the SCF states** (`result=`, through `local_axes` factored out of
+   `run_band_projections`), with `axes=` for other callers and a refusal by name for a direct call
+   with neither. The undamped series is a recorded follow-up with its envelope count rule (D3).
+5. **The curves along an axis come from two diagonal recursions per spatial orbital on the start
+   vectors `v_+-`**, on today's kernel, non-negative by construction. The paired doubling stays on
+   the test side (V6, V7).
+6. **An augmented spiral stays refused** (D8). The spinor branch merges first.
+7. **The cells**: `c2` (section 13) the main fast cell; si2 for the projector checks;
+   `h-chain-spiral-fixed.in` for the gapped checks; `h-chain-spiral.in` end to end, slow; the
+   oxygen chains only for the refusals, at low cutoff.
 
 ## 12. The overlap with branch `kpm-spinor-us` (OPEN Part XXXVI item 2)
 
@@ -635,3 +660,67 @@ through `SpinorHamiltonian._as_state` (the comment here; item 2 may read it for 
 spiral), and the PDOS start in `kpm/traces.py:run_kpm_pdos` (`raised_vectors`, item 2's stage 0;
 this plan adds the paired moments and the axis around it). The tests `test_kpm_augmented.py` and
 `test_spiral_projections.py` are edited by both.
+
+---
+
+## 13. The review of 2026-11-27, and what it changed
+
+A Fable agent reviewed the plan at `1aba7ee8` with the code and the plan, and said to proceed
+after the changes below. Its two scripts and logs are in `kpm-spiral-harness/review/` (`run_a.py`,
+`run_b.py`, `.log`), copied from its scratchpad.
+
+**What it reproduced, by machinery of its own.** `run_a.py` builds `H(k)` by hand (its own G
+enumeration at `k +- q/2`, its own kinetic term, its own `V_ab(G - G')` gathered by Miller index;
+it shares only `h.potential` with the route): the engine's exact DOS moments meet it to 6.2e-13 of
+212 (planar h2) and 7.4e-13 (`c2`); both components at `k + q/2` misses by 3.28 and 2.78; the
+exchanged spheres, which are `-q` at the same `m'`, miss by 6.9e-13 on the planar cell (a null)
+and 0.44 on `c2`. `run_b.py` against a dense four-cell supercell in the laboratory frame: the DOS
+2.3e-11 of 848; the paired doubling against the dense spiral 6.0e-15; the cross moment of the
+supercell against `exp(-2 pi i q . R_j)` times the spiral's 1.3e-14 of 0.40, the other sense 0.80,
+an extra `q . tau` turn 0.34; the z columns 1.4e-14; `max |mu_up - mu_dn|` 0.28 on the conical
+atom; `pauli` 11.1 against the laboratory 6.5e-14 (`s_y` 3.4 against 6.4e-14, `s_z` 2.9e-12).
+It also measured that the Löwdin moment and the sphere moment of the density differ in direction by
+12 and 15 degrees on `c2`, so "the moment of the site" depends on which moment, and the KPM must
+take `get_pdos`' (D3).
+
+**The changes, each applied above.**
+
+1. *The local axis* comes from the SCF's own states through `local_axes`, factored out of
+   `run_band_projections` (D3, stage 2); `run_kpm_pdos(result=)`, `axes=`, and a refusal by name
+   with neither. The undamped series is a follow-up, with its envelope count rule and the
+   reviewer's counts (314, 1179, 11121 at `half / degauss` 33.5, 130, 1300; the curves at 0.01 Ry
+   and 25 Ry need 4810 moments, which corrects the first draft's 2.7e3).
+2. *The curves along an axis* come from the start vectors
+   `v_+- = alpha e^{+i pi q . tau} phi_up + beta e^{-i pi q . tau} phi_dn`, two diagonal recursions
+   per spatial orbital on today's kernel; the paired doubling stays on the test side (D3, V6, V7).
+3. *The main fast cell is `c2`*: `h2-chain-spiral.in` with `angle1(1) = 60.0` and, as a second
+   species `H2` on atom 2 (same dataset), `angle2(2) = 50.0` (the reviewer's input is in
+   `review/run_a.py`; the executor commits it as `tests/data/qe/h2-chain-spiral-cone.in` with a
+   header saying it is chosen for cost and for `B'_y != 0`). `max |B'_y|` 0.123. V1, V2 and V13
+   gain the sign-of-`q` arm; section 10's sentence on the sign is corrected (a property of
+   `m'_y = 0` cells, `conj H(k; q, B_x, B_y) = H(-k; -q, B_x, -B_y)`).
+4. *V6's reference* is P203's own route (`atomic_projections(components="spin")` and
+   `resolve_spin_axis`) on the dense eigenvectors, which fixes the sense of the turn to P203's;
+   V18 (the supercell) is slow.
+5. *The `kpoints=` route* of `run_kpm_dos` on a spiral (K16): one check or a refusal (F17).
+6. *Fast tests over 5 s* by the logs are remedied or moved (section 7): arms on the reference
+   side, 6 Ry, N = 16, refusal cells at low cutoff; stage 4 keeps only the construction half of F13
+   fast and gains F14, a kinetic-velocity identity on `c2` that sees `q` in `zz`.
+7. *Arms with factors*: V4 (each seed's own interval, the rms error against the exact trace, the
+   unspliced orbitals as the arm), V7, V10, V12, V16, V17 and the new V19 (the stochastic
+   conductivity with the variate) each name their arm, and the executor states each factor
+   measured. The wedge DOS has no fast test that can fail, and section 7 says why that is
+   acceptable. V1's dense matrix shares `_rows`, `mask` and `live_mask` with the route, which V1
+   now says, and the rows are held by V2 and by the reviewer's hand-built `H`.
+8. *Fail closed*: `require_a_kpm_regime(..., trace)` and `kpm_setup(..., trace)` take the trace
+   name with no default; `_common` passes it (stage 1, F4).
+9. *Memory.* The exact trace at `k_batch = None` holds `nk x ndim^2 x 3` complex numbers (the unit
+   vectors, the recursion's two blocks), 1.1 GB on the zigzag chain's 36 points: the wedge
+   harness and S2 run at `k_batch = 1`, as does the conductivity's exact trace (V13). The fast file
+   orders its tests by cell, with `lru_cache(maxsize=2)`, so that six cells are not held at once.
+
+**Merge order** (the coordinator, 2026-11-27): P204 first (the KPM PDOS start fix, branch
+`kpm-pdos-start`), then `kpm-spinor-us`, then this branch rebased on both. The functions all three
+touch are listed in section 12; `run_kpm_pdos`' start block is where P204 and stage 2 of this plan
+meet, so stage 2 is written on P204's start (`S^(-1/2) chi`, the identity on the norm-conserving
+cells used here).
