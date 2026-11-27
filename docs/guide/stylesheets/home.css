@@ -1,0 +1,11 @@
+/* Home (index.md): the six figures of the map "What we can compute" are shown
+   small, so that the map stays a map. The selector takes the images of the
+   paragraphs that follow that heading on the page. It sets only the width,
+   because the theme hides one image of each light/dark pair with `display`.
+   The second rule ends the first one at the next heading. */
+.md-typeset h2#what-we-can-compute ~ p > img {
+  width: 58%;
+}
+.md-typeset h2#from-an-experiment-to-a-calculation ~ p > img {
+  width: auto;
+}

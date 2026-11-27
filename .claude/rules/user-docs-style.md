@@ -83,7 +83,9 @@ English "like 'here we will compute...', similar to how it is in pyqula user gui
 model is `documentation/guide/` of the pyqula repository (`bands-and-dos.md`,
 `mean-field.md`). What that changes from the rule above, for the guide only:
 
-- A page opens with "In this page we compute ...", a section with what we do next ("We
+- A page opens with the physical question, and "In this page we compute ..." comes
+  second (the user's decision of 2026-11-27, which changes this sentence of
+  2026-10-15), a section with what we do next ("We
   now ...", "Let us now ...", "Here we take ..."), and the code is introduced by "We
   compute it with `calc.get_x()`". "We" is the default subject, "you" is the reader's own
   choice, never "I".
