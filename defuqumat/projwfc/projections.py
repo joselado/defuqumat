@@ -519,6 +519,7 @@ def atomic_projections(
     kind: str = "ortho-atomic",
     symmetrize: bool = True,
     components: str = "weights",
+    _wrong_rule: str | None = None,
 ) -> np.ndarray:
     """``(nspin, nk, natomwfc, nbnd)``: ``|<phi|S|psi>|^2``, symmetrised.
 
@@ -539,6 +540,11 @@ def atomic_projections(
     of spin ``sigma = +-1``, before the group average, so the wedge of the
     spin space group completes with the scalar table
     (:func:`build_projection_symmetry`'s ``spin_rule = "scalar"``).
+
+    ``_wrong_rule`` is a switch for the measured controls of P203 only, never a
+    user option: ``"rotate"`` (the spiral's wedge completed with ``D^l x
+    conj(U)``), ``"no-turn"`` (no phase), ``"minus"`` (the phase with the other
+    sign) and ``"unit-D"`` (``D^l`` replaced by the identity).
 
     ``wavefunctions`` is ``(nspin, nk, nbnd, npwx)`` -- an
     :class:`~defuqumat.scf.driver.SCFResult`'s or an NSCF run's, on the k-points
@@ -658,14 +664,26 @@ def atomic_projections(
             domag=domag,
             # The spin space group of a spiral (P155): the spin index is not
             # acted on, see :func:`build_projection_symmetry`.
-            spin_rule="scalar" if spiral else "rotate",
+            spin_rule=("rotate" if _wrong_rule == "rotate" else "scalar")
+            if spiral else "rotate",
         ) if grouped
         else build_projection_symmetry(
             channels, system.cell, system.structure, None, kramers=True,
         ) if kramers else None
     )
+    if _wrong_rule not in (None, "rotate", "no-turn", "minus", "unit-D"):
+        raise ValueError(f"unknown wrong rule {_wrong_rule!r}")
+    if _wrong_rule == "unit-D" and symmetry is not None:
+        # The atoms permuted and ``D^l`` replaced by the identity: the column
+        # of the same ``m`` and spin on the image atom.
+        target = np.array([c.m + (2 * c.l + 1) * (0 if c.s_z is None or c.s_z > 0 else 1)
+                           for c in channels])
+        unit = (np.arange(symmetry.indices.shape[-1])[None, :] == target[:, None])
+        symmetry = eqx.tree_at(lambda t: t.coefficients, symmetry, jnp.asarray(
+            np.broadcast_to(unit, symmetry.coefficients.shape),
+            dtype=symmetry.coefficients.dtype))
     phase = None
-    if components == "spin" and spiral:
+    if components == "spin" and spiral and _wrong_rule != "no-turn":
         # ``exp(-i sigma pi q . tau)`` per column, ``tau`` the stored position
         # and not folded into the cell: a folded one puts ``exp(i q . R)`` on
         # the turned cross block. Built once on the host.
@@ -673,7 +691,8 @@ def atomic_projections(
         tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
         sigma = np.array([1.0 if c.s_z > 0.0 else -1.0 for c in channels])
         atoms = np.array([c.atom for c in channels])
-        phase = jnp.asarray(np.exp(-1j * np.pi * sigma * (tau[atoms] @ q)),
+        sense = 1.0 if _wrong_rule == "minus" else -1.0
+        phase = jnp.asarray(np.exp(sense * 1j * np.pi * sigma * (tau[atoms] @ q)),
                             dtype=system.cell.precision.complex)
     if components == "spin":
         up_index, down_index = jnp.asarray(up), jnp.asarray(down)

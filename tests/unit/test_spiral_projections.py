@@ -525,3 +525,163 @@ def test_the_scalar_table_is_the_collinear_table_on_each_spin_half():
     only_up[down] = 0.0
     assert np.abs(np.asarray(table.images(jnp.asarray(only_up)))[:, down]).max() == 0.0
     assert np.abs(np.asarray(rotate.images(jnp.asarray(amplitudes))) - images).max() > 1e-2
+
+
+def test_a_spin_space_group_table_refuses_what_it_was_not_written_for():
+    """``|l j m_j>`` columns and a group with time-reversed operations."""
+    from defuqumat.projwfc.channels import projection_channels
+    from defuqumat.projwfc.projections import build_projection_symmetry
+
+    calc = _calculation_from(_text("nii-chain-spiral.in",
+                                   (("ecutwfc = 34.0", "ecutwfc = 12.0"),)))
+    system = calc.system
+    group = system.symmetry_group()
+    relativistic = projection_channels(calc.pseudos, system.structure, True, True)
+    with pytest.raises(ValueError, match="up/down columns"):
+        build_projection_symmetry(relativistic, system.cell, system.structure, group,
+                                  spin_rule="scalar")
+
+
+# --------------------------------------------------------------------------
+# The spin-orbit gaps (stage 5 of the plan)
+# --------------------------------------------------------------------------
+
+
+def _relativistic_pdos():
+    """A ``ProjectedDOS`` with ``|l j m_j>`` labels, to read its bookkeeping."""
+    from defuqumat.projwfc.channels import projection_channels
+    from defuqumat.workflows.dos import DensityOfStates
+    from defuqumat.workflows.pdos import ProjectedDOS
+
+    calc = _calculation_from(_text("nii-chain-spiral.in",
+                                   (("ecutwfc = 34.0", "ecutwfc = 12.0"),)))
+    channels = projection_channels(calc.pseudos, calc.system.structure, True, True)
+    energies = np.linspace(-1.0, 1.0, 11)
+    pdos = 1.0 + np.arange(len(channels))[:, None] * np.ones(11)
+    total = DensityOfStates(energies=energies, dos=pdos.sum(axis=0),
+                            integrated=pdos.sum(axis=0), scheme="gaussian")
+    return ProjectedDOS(energies=energies, pdos=pdos, integrated=pdos, channels=channels,
+                        total=total, scheme="gaussian"), channels
+
+
+def test_the_files_and_the_selection_of_a_spin_orbit_pdos():
+    """``partialdos_nc``'s names under ``lspinorb``, one file per ``j``, and ``select(j, mj)``.
+
+    The two ``j`` of a fully relativistic shell share ``wfc``, so a shell keyed on
+    ``(atom, wfc)`` alone would write them into one file named without ``j``.
+    """
+    from defuqumat.io.output import pdos_file_name
+
+    pdos, channels = _relativistic_pdos()
+    nickel_p = [c for c in channels if c.atom == 0 and c.l == 1]
+    assert {c.j for c in nickel_p} == {0.5, 1.5}
+    names = {pdos_file_name("x", shell[0]) for shell in pdos.shells()}
+    wfc = nickel_p[0].wfc if nickel_p[0].j == 1.5 else nickel_p[-1].wfc
+    assert f"x.pdos_atm#1(Ni)_wfc#{wfc}(p_j1.5)" in names
+    assert all("_j" in name for name in names)
+    for shell in pdos.shells():
+        assert len({c.j for c in shell}) == 1
+        assert len(shell) == int(round(2 * shell[0].j + 1))
+    picked = [c.index for c in channels if c.atom == 0 and c.l == 1 and c.j == 1.5
+              and abs(c.mj - 0.5) < 1e-9]
+    assert len(picked) == 1
+    np.testing.assert_allclose(pdos.select(atom=0, l="p", j=1.5, mj=0.5),
+                               pdos.pdos[picked[0]])
+    every_j = [c.index for c in channels if c.atom == 0 and c.l == 1 and c.j == 0.5]
+    np.testing.assert_allclose(pdos.select(atom=0, l="p", j=0.5),
+                               pdos.pdos[every_j].sum(axis=0))
+
+
+def test_a_spinor_hubbard_run_projects():
+    """A spin-orbit DFT+U calculation projects with no refusal (O14 of the plan)."""
+    calc = _calculation_from(_text("bn-ldau-noncol.in"))
+    assert calc.system.lspinorb and calc.is_hubbard
+    nk = calc.system.kpoints.nk
+    npwx = calc.basis.planewaves.npwx
+    mask = np.asarray(calc.basis.planewaves.mask)
+    rng = np.random.default_rng(5)
+    psi = rng.standard_normal((nk, 3, 2 * npwx)) + 1j * rng.standard_normal((nk, 3, 2 * npwx))
+    psi *= np.concatenate([mask, mask], axis=1)[:, None, :]
+    psi /= np.linalg.norm(psi, axis=-1, keepdims=True)
+    weights = atomic_projections(calc, jnp.asarray(psi)[None])
+    assert np.all(np.isfinite(weights)) and weights.max() > 1e-4
+    assert weights.sum(axis=2).max() < 1.0 + 1e-8
+
+
+# --------------------------------------------------------------------------
+# Fat bands (the user's answer 3 of 2026-11-27)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.slow
+def test_the_band_projections_of_a_spiral_along_a_path():
+    """``get_band_projections``' route, at the starting density of the hydrogen spiral.
+
+    The ground state is the starting density with its states, so no SCF is run.
+    On the path, the weights are the plain projections of the path's states
+    (no group average), resolved along the axes the ground state gives, which are
+    :func:`project_states`' axes there; each band's weights sum to at most one.
+    """
+    import types
+
+    from defuqumat.system.kpoints import KPoints
+    from defuqumat.workflows.nscf import fixed_density_states
+    from defuqumat.workflows.pdos import project_states, run_band_projections
+
+    spiral, _ = _pair("h2")
+    system, pseudos = spiral.system, spiral.pseudos
+    density = spiral.starting_density()
+    calc, _, eig, psi = fixed_density_states(system, pseudos, density, conv_thr=1e-8,
+                                             calculation=spiral)
+    wg, levels = calc.occupations(jnp.asarray(eig))
+    ground = types.SimpleNamespace(density=density, wavefunctions=psi,
+                                   occupations=np.asarray(wg)[0],
+                                   fermi_energy=levels.get("fermi_energy"))
+    path = KPoints.from_crystal([[0, 0, 0], [0, 0, 0.125], [0, 0, 0.375]],
+                                [1.0, 1.0, 1.0], system.cell)
+    fat = run_band_projections(system, pseudos, ground, path, conv_thr=1e-8,
+                               calculation=calc)
+    assert fat.weights.shape[:3] == (2, 3, len(fat.channels)) and fat.spin_axis == "local"
+    pdos = project_states(calc, psi, eig, wg, scheme="gaussian", degauss=0.02)
+    np.testing.assert_allclose(fat.spin_axes, pdos.spin_axes, atol=1e-10)
+    total = fat.weights.sum(axis=(0, 2))
+    assert total.max() < 1.0 + 1e-8 and total.min() > 0.5
+    along_z = run_band_projections(system, pseudos, ground, path, conv_thr=1e-8,
+                                   calculation=calc, spin_axis="z")
+    np.testing.assert_allclose(along_z.weights.sum(axis=0), fat.weights.sum(axis=0),
+                               atol=1e-12)
+    assert np.abs(along_z.weights - fat.weights).max() > 1e-3
+    np.testing.assert_allclose(fat.select(atom=0).sum(axis=0) + fat.select(atom=1).sum(axis=0),
+                               total, atol=1e-12)
+
+
+def test_the_band_projections_of_a_plain_run_are_its_projections():
+    """On a collinear chain and on the SCF's own k-set, the fat bands are the projections."""
+    import types
+
+    from defuqumat.workflows.nscf import fixed_density_states
+    from defuqumat.workflows.pdos import run_band_projections
+
+    text = (_text("h2-chain-spiral.in")
+            .replace("    noncolin = .true.\n", "")
+            .replace("    starting_magnetization(1) = 0.6\n", "")
+            .replace("    angle1(1) = 90.0\n", "")
+            .replace("    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "")
+            .replace("nbnd = 8", "nbnd = 4").replace("ecutwfc = 25.0", "ecutwfc = 12.0"))
+    calc = _calculation_from(text)
+    density = calc.starting_density()
+    calc, _, eig, psi = fixed_density_states(calc.system, calc.pseudos, density,
+                                             conv_thr=1e-8, calculation=calc)
+    ground = types.SimpleNamespace(density=density, wavefunctions=psi,
+                                   occupations=None, fermi_energy=None)
+    fat = run_band_projections(calc.system, calc.pseudos, ground, calc.system.kpoints,
+                               conv_thr=1e-8, calculation=calc)
+    assert fat.spin_axis is None and fat.spin_axes is None and fat.nspin == 1
+    np.testing.assert_allclose(fat.eigenvalues, np.asarray(eig)[0], atol=1e-6)
+    direct = atomic_projections(calc, psi, symmetrize=False)
+    # the same states up to the eigensolver's phase and the mixing of a degenerate
+    # pair: compare the band weights summed over each atom's channels per band
+    for atom in range(2):
+        cols = [c.index for c in fat.channels if c.atom == atom]
+        np.testing.assert_allclose(fat.weights[0][:, cols].sum(axis=1)[:, 0],
+                                   direct[0][:, cols].sum(axis=1)[:, 0], atol=1e-6)

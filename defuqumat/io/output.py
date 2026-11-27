@@ -110,12 +110,19 @@ def pdos_file_name(prefix: str, channel) -> str:
     its ``ATOMIC_SPECIES`` label, the orbital's index *in the pseudopotential
     file*, and the shell's letter -- so the files can be diffed against
     ``projwfc.x``'s by name as well as by content.
+
+    A spin-orbit column carries its ``j`` in the shell, ``..._wfc#2(p_j1.5)``,
+    as ``partialdos_nc`` writes it under ``lspinorb``
+    (``'(")_wfc#",i1,"(",a1,"_j",f3.1,")")'``, ``PP/src/partialdos.f90``).
     """
     from defuqumat.projwfc.channels import L_LABELS
 
+    shell = L_LABELS[channel.l]
+    if getattr(channel, "j", None) is not None:
+        shell = f"{shell}_j{channel.j:.1f}"
     return (
         f"{prefix}.pdos_atm#{channel.atom + 1}({channel.species})"
-        f"_wfc#{channel.wfc}({L_LABELS[channel.l]})"
+        f"_wfc#{channel.wfc}({shell})"
     )
 
 
@@ -137,7 +144,7 @@ def format_pdos_shell(pdos, shell) -> str:
         for _ in channels
     )
 
-    ldos = np.atleast_2d(pdos.select(atom=atom, wfc=wfc)) / RY_TO_EV
+    ldos = np.atleast_2d(pdos.select(atom=atom, wfc=wfc, j=channels[0].j)) / RY_TO_EV
     columns = [ldos[spin] for spin in range(nspin)]
     for channel in channels:
         weight = np.atleast_2d(pdos.pdos_by_spin[:, channel.index]) / RY_TO_EV
