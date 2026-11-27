@@ -10033,8 +10033,10 @@ energy curvature at h = 0.01 and 0.005:
 
 So at the committed `ecutrho` 160, far below the 455 Ry the dataset's header suggests, the
 out-of-plane block of this slab is set by the dense grid to several cm^-1, in this code and, by
-the same reading, in `ph.x`; the absolute comparison with `ph.x` is limited there and the
-spin-orbit shift is not. The guide's Limits note says to use a finer dense grid for a slab.
+the same reading, in `ph.x`. The spin-orbit shift moves with it too (B_1g -37.80 at z = 0 and
+-27.79 at z = 1/2, E_2g -2.78 and -4.83 cm^-1), so its agreement with `ph.x` (0.09 and 0.71
+cm^-1) is like for like on one grid and not a converged number. The guide's Limits note says to
+use a finer dense grid for a slab.
 
 **What is still open.** Why DFPT and the finite difference, both derivatives of one discrete
 energy, differ by the grid term at all, and the 1e-3 left at 320 Ry; not chased, by the

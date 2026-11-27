@@ -396,7 +396,9 @@ which we compute in the page about stress with `get_elastic_constants()`.
     difference of the energy by about 10 per cent, and the modes move by several
     cm$^{-1}$ when the whole slab is shifted by half a grid step. At
     `ecutrho = 320` Ry the difference is 1 to 2 per cent, so for the phonons of
-    a slab you use a dense grid finer than the one the SCF needs. The Raman
+    a slab you use a dense grid finer than the one the SCF needs. The shift
+    also moves with the grid at 160 Ry, so the agreement of 0.09 cm$^{-1}$
+    compares the two codes on the same grid. The Raman
     tensors, the strain response, the elastic constants and the electrostriction
     tensors give an error for a noncollinear or spin-orbit run, and also for
     `nspin = 2`. The phonons at $\Gamma$ work for `nspin = 2`. The phonons at $\Gamma$ of an ultrasoft

@@ -2223,6 +2223,9 @@ def _require_no_spinor(calculation) -> None:
       ``tr2_ph`` 1e-22, both converged). In absolute terms ``B_1g`` sits +2.44
       cm^-1 above ``ph.x`` here and +1.73 in the scalar route, ``E_2g`` +0.65
       and +0.73: the scalar route is that far from ``ph.x`` on this slab too.
+      The shift itself moves with the dense grid (from -37.8 to -27.8 cm^-1 in
+      ``B_1g`` with the sheet shifted by half a dense plane), so its 0.09 cm^-1
+      is a like-for-like agreement of the two codes on one grid.
       The out-of-plane on-site constant misses the finite difference of the
       energy (0.0445, which ``pw.x`` reproduces) by 4.8e-3 Ry/bohr^2, 11 per
       cent, converged in ``tr2``, and the scalar route's z block misses by a

@@ -2,9 +2,12 @@
 ! spinor: the scalar half of the spin-orbit shift of the Gamma phonons (I3).
 !
 ! The spin-orbit shift, the frequency with spin-orbit coupling minus the one
-! without, is the quantity a spinor phonon owns: on this slab both routes sit
-! the same distance from `ph.x` in absolute terms (the out-of-plane block of a
-! PBE slab, `OPEN.md` Part XXXIII item 2), and the shift cancels that part.
+! without, is the quantity a spinor phonon owns. On this slab both routes sit
+! the same distance from `ph.x` in absolute terms, because the dense grid at
+! 160 Ry sets the out-of-plane block (`OPEN.md` Part XXXIII item 2). The shift
+! does **not** cancel the grid term: with the sheet moved by half a dense plane
+! it changes from -37.8 to -27.8 cm^-1 (B_1g) and from -2.8 to -4.8 (E_2g). So
+! the comparison with `ph.x` is like for like on one grid, z = 0 at 160 Ry.
 !
 ! Without spin-orbit coupling the flat honeycomb is gapless at K. K is not on
 ! the 4x4 mesh, where the gap is 0.55 eV, so `occupations = 'fixed'` is well

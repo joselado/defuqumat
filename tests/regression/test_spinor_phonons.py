@@ -219,10 +219,14 @@ def test_the_spin_orbit_shift_of_bismuthene_matches_quantum_espresso():
 
     The absolute modes are not the check. On this PBE slab this code sits above
     ``ph.x`` by 2.4 (spin-orbit) and 1.7 (scalar) cm^-1 in B_1g and by 0.65 and
-    0.73 in E_2g: the same offset in both routes, from the out-of-plane block
-    (``OPEN.md`` Part XXXIII item 2). The shift cancels that offset and keeps
-    what the spinor adds. In ascending order the modes are three acoustic-like
-    ones, B_1g, then the E_2g pair, in both codes.
+    0.73 in E_2g: the same offset in both routes, set by the dense grid
+    (``OPEN.md`` Part XXXIII item 2). The shift does not cancel the grid term
+    (it moves by 10 cm^-1 in B_1g when the sheet is shifted by half a dense
+    plane), so this is a like-for-like comparison of the two codes on one grid,
+    the committed cell as it is. In ascending order the modes are three
+    acoustic-like ones, B_1g, then the E_2g pair, in both codes. The scalar arm
+    walks the k axis in memory mode, where the measurement above took the
+    whole-k route; the two are one calculation to round-off.
     """
     arms = {}
     for label, case in (("spin-orbit", "bismuthene-epsilon-us-soc"),
