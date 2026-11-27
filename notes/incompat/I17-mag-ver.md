@@ -40,3 +40,27 @@ stripped and takes row `size - 1 - m`; `_spin_angle_matrix` builds the columns i
 What a one- or two-atom cell cannot tell: `irt(S)` against `irt(S^{-1})`, since every swap of
 two atoms is its own inverse. That choice is inherited unchanged from the unitary branch (measured
 on many-atom cells before), and it is not touched by this change.
+
+## 2. One row measured again: nickel along (1,2,0)
+
+`tests/data/qe/ni-soc-120.in` and its `-nosym` twin as committed (60 Ry, unshifted 4x4x4,
+`conv_thr = 1e-10`, `Ni.rel-pbe-nc-dojo`), with this verifier's harness (`I17-mag-ver/run.py`
+saves the raw amplitudes `proj0`, `compare.py` contracts every rule in numpy from them). Group
+2'/m', 4 operations, 2 time-reversed; 24 points against 64. Wedge SCF 45 s, closed grid 107 s.
+
+| | this check | the record |
+|---|---|---|
+| energy, wedge minus closed grid | -4.5e-13 Ry | 4.5e-13 |
+| moment, largest component difference | 1.3e-5 (closed grid `m_z` = 1.26e-5) | 1.3e-5 |
+| closed grid's `max |q(m_j) - q(-m_j)|` | 2.80e-6 | 2.8e-6 |
+| **the code's tables** | **1.40e-6** | **1.4e-6** |
+| time-reversed operations as unitary | 6.52e-3 | 6.5e-3 |
+| no symmetrisation | 6.52e-3 | 6.5e-3 |
+| own atom under `t_rev` | 1.40e-6 (one atom, a null) | |
+| Kramers average left on | 1.40e-6 (a null here) | |
+
+The code's tables equal the hand-flipped unitary ones exactly (0.0), and the public
+`atomic_projections` equals the numpy contraction of them to 2.1e-15. The floor is the closed
+grid's drift: the flipped rule makes the wedge's `q(m_j) = q(-m_j)` on this cell (which is why
+the Kramers average is a null), the closed grid has 2.80e-6 of asymmetry from its `m_z` of
+1.26e-5, and 1.40e-6 is exactly half of it. The wrong rule misses by 4600 times the floor.
