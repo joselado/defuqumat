@@ -48,6 +48,17 @@ Three tiers, set by the user on 2026-11-27:
   review of a phase-sized plan, a debugging dead end. Choose it only with a reason you could
   state.
 
+Two more rules go with the tiers (the user, 2026-11-27):
+
+- **The reviewer is a different model from the author where it matters**: physics code, test
+  bounds and plans. Opus writes most of the code now, so the second read of it is Fable (the
+  advisor is Fable too); a Fable plan is reviewed by Opus or by a second Fable agent given the
+  code and not the conclusion.
+- **Effort follows the tier**: `effort: "low"` for a Sonnet task, the default for Opus,
+  `effort: "high"` for a Fable task (`"max"` only for the hardest, with the reason stated).
+  The `reference-source` agent runs on Sonnet (it was Haiku, too weak for a negative claim
+  such as "neither code has this").
+
 ## What this project is
 
 A ground-up reimplementation of Quantum ESPRESSO in Python + JAX ("defuqumat"). The
