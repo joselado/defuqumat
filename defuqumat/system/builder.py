@@ -2844,29 +2844,30 @@ def _refuse_feedback_spin_orbit(constraint: str, fsm_update: str) -> None:
     """
     from defuqumat.scf.fields import FEEDBACK, FEEDBACK_ATOMIC
 
-    if constraint not in FEEDBACK:
+    if constraint not in FEEDBACK or fsm_update == "elk":
         return
     if constraint in FEEDBACK_ATOMIC:
         raise ValueError(
-            f"constrained_magnetization = {constraint!r} with lspinorb = .true. "
-            "is refused: the per-atom feedback field has not been measured "
-            "under spin-orbit coupling. 'fsm' (the moment of the cell, with "
-            "fsm_update = 'elk') is, and so are the penalty schemes 'atomic' "
-            "and 'atomic direction'"
-        )
-    if fsm_update != "elk":
-        raise ValueError(
             f"constrained_magnetization = {constraint!r} with fsm_update = "
-            f"{fsm_update!r} and lspinorb = .true. is refused: the secant "
-            "updates each cartesian component of the field from its own "
-            "component of the moment, which assumes dm_a/dB_b is diagonal, and "
-            "spin-orbit coupling is exactly what makes it not (on bcc Fe the "
-            "converged field on a 2x2x2 mesh at a 1.0 mu_B target has a "
-            "transverse part of 1.5e-4 Ry that is 1.7e-7 Ry without the "
-            "coupling, and it ranged from 3.7e-7 to 1.55e-4 Ry over the three "
-            "cells measured). Use fsm_update = 'elk' (the default), "
-            "whose fixed gain assumes nothing about dm_a/dB_b"
+            f"{fsm_update!r} and lspinorb = .true. is refused: the per-atom "
+            "secant measures dm/dB one atom and one cartesian component at a "
+            "time, which assumes dm_a/dB_b is diagonal in both, and spin-orbit "
+            "coupling is what makes it not; the per-atom secant was not "
+            "measured under the coupling. Use fsm_update = 'elk' (the default), "
+            "whose per-atom fixed point under the coupling is measured"
         )
+    raise ValueError(
+        f"constrained_magnetization = {constraint!r} with fsm_update = "
+        f"{fsm_update!r} and lspinorb = .true. is refused: the secant "
+        "updates each cartesian component of the field from its own "
+        "component of the moment, which assumes dm_a/dB_b is diagonal, and "
+        "spin-orbit coupling is exactly what makes it not (on bcc Fe the "
+        "converged field on a 2x2x2 mesh at a 1.0 mu_B target has a "
+        "transverse part of 1.5e-4 Ry that is 1.7e-7 Ry without the "
+        "coupling, and it ranged from 3.7e-7 to 1.55e-4 Ry over the three "
+        "cells measured). Use fsm_update = 'elk' (the default), "
+        "whose fixed gain assumes nothing about dm_a/dB_b"
+    )
 
 
 def _atomic_b_field(pwin: PwInput, nat: int) -> tuple:

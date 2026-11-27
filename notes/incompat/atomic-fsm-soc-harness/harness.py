@@ -192,7 +192,7 @@ def main():
         pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
         t0 = time.time()
         result = run_scf(system, pseudos, conv_thr=opts["conv"], max_iterations=opts["it"],
-                         mixing_beta=opts["beta"], mixing_mode=opts["mix"], **seed)
+                         mixing_beta=opts["beta"], mixing_mode=opts["mix"], verbose=True, **seed)
         seconds = time.time() - t0
         mf = result.magnetic_field
         field = (np.asarray(mf.atomic, dtype=float)

@@ -998,7 +998,9 @@ def _refuse_unmeasured_feedback(calculation, field) -> None:
 
     The two cells the feedback rows were measured on (``fe-fsm.in`` and the
     canted iron pair, ``notes/incompat/I73.md``) both use a smearing, no
-    Hubbard U, a functional with no ``tau``, and the full plane-wave sphere.
+    Hubbard U, a functional with no ``tau``, and the full plane-wave sphere,
+    and neither has spin-orbit coupling, which is refused for the per-atom
+    schemes (``'fsm'`` in a noncollinear run is refused before this).
     Each of the other four joins the state or the occupations in a way the
     field rows were never checked against, so each is refused by name rather
     than let through by :data:`MEASURED_FEEDBACK`, which keys only on the
@@ -1007,6 +1009,17 @@ def _refuse_unmeasured_feedback(calculation, field) -> None:
     """
     scheme = field.constraint
     system = calculation.system
+    if scheme in FEEDBACK_ATOMIC and bool(getattr(system, "lspinorb", False)):
+        # The mixing loop's per-atom fixed point under the coupling is measured
+        # (``notes/incompat/atomic-fsm-soc.md``); the residual's field rows are
+        # not, and the canted iron pair they were measured on has none.
+        raise NotImplementedError(
+            f"constrained_magnetization = {scheme!r} with lspinorb = .true. is "
+            "not yet checked with a residual solver: the per-atom field rows "
+            "were measured on a cell without spin-orbit coupling, and under the "
+            "coupling only the mixing loop's fixed point was measured. Use the "
+            "mixing loop (scf_solver='mixing')"
+        )
     occupations = str(getattr(system, "occupations", "smearing"))
     if occupations != "smearing":
         raise NotImplementedError(
