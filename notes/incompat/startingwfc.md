@@ -169,9 +169,12 @@ The fast tests of the files a change of start could move, run under `py1.sh` wit
 (58 passed); `test_scf_restart`, `test_checkpoint`, `test_qe_density`, `test_parallel`,
 `test_residual_spiral`, `test_residual_solver_refusals` (144 passed);
 `regression/test_magnetic_constraints`, `regression/test_scf_solvers`, `test_magnetic_bloch`,
-`test_ldos_mixing` (67 passed). No failure and no skip, so no committed fast test needed a
-change: every arm-against-arm equality draws the same factor in both arms, and no fast iteration
-count or bound moved. `tools/check_guide.py` passes.
+`test_ldos_mixing` (67 passed); the fast ultracell files, `tests/unit/test_ultracell_*.py`,
+`regression/test_ultracell.py` and `regression/test_ultracell_regimes.py` (180 passed). The final
+`test_startingwfc.py` alone: 8 passed, 2 deselected, in 18.6 s, the slowest test 4.5 s. No failure
+and no skip, so no committed fast test needed a change: every arm-against-arm equality draws the
+same factor in both arms, and no fast iteration count or bound moved. `tools/check_guide.py`
+passes.
 
 ## The guide
 
