@@ -578,8 +578,9 @@ def test_atomic_fsm_direction_under_spin_orbit_is_a_fixed_field_fixed_point(pseu
     end 3.8e-9 Ry from the feedback total (inside that run's own scatter of
     2e-6 Ry, ``becsum`` being outside ``dr2``). The control that reads
     differently because of the coupling: the ``soc_scale = 0`` fields (1.7e-5 Ry
-    away per atom) held the same way start at 4.1e-9. About 4 minutes on one
-    workstation core set.
+    away per atom) held the same way start at 4.1e-9, 39 times the whole
+    field's and 7 times the ``soc_scale = 0`` identity's 6.0e-10. About 4
+    minutes on the development workstation, from the harness timings.
     """
     _tight(monkeypatch)
     seeds = 2.0 * _PAIR_DIRECTIONS
@@ -590,8 +591,15 @@ def test_atomic_fsm_direction_under_spin_orbit_is_a_fixed_field_fixed_point(pseu
                         max_iterations=30)
     np.testing.assert_array_equal(np.asarray(held.magnetic_field.atomic), field)
     assert held.history[0]["accuracy"] < 3e-10
+    moments = np.asarray(held.history[0]["site_moments"], dtype=float)
+    cosine = np.sum(moments * _PAIR_DIRECTIONS, axis=1) / np.linalg.norm(moments, axis=1)
+    assert np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))).max() < 1e-3
     assert held.converged and held.iterations <= 3
-    assert abs(held.total_energy - fsm.total_energy) < 1e-7
+    # Measured 3.8e-9 Ry after two iterations. Loose on purpose: if the first
+    # iteration already meets conv_thr the run stops there, and the total a
+    # run prints at its first iteration from a converged state is 4e-6 Ry off
+    # (I111 saw 7.7e-5); the feedback run's own last totals scatter by 2e-6.
+    assert abs(held.total_energy - fsm.total_energy) < 1e-5
 
     _, free = _pair_run(pseudo_dir, "0.0", "atomic fsm direction", _PAIR_DIRECTIONS)
     assert free.converged
