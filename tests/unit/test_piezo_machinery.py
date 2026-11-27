@@ -200,12 +200,13 @@ def no_calculation(monkeypatch):
 @pytest.mark.parametrize("case, message", [
     ("al-metal", "metal"),
     ("o-atom-fixed-lsda", "nspin = 2"),
-    # A one-atom hydrogen cell, not the germanene slab this once used: the
-    # guard refuses on ``noncolin`` alone, so the cell is incidental to what is
-    # asserted. The slab was replaced while each case still built a
-    # ``Calculation`` (3.6 GB and 11 s against 189 MB and 1.3 s); with the
-    # input alone the cost of the cell no longer enters.
-    ("h-atom-noncolin", "noncollinear"),
+    # **A spinor is refused for its magnetization, not for ``noncolin``**
+    # (``PLAN.md`` P202): a spinor without one has the tensor
+    # (``tests/regression/test_spinor_third.py``). The iodine atom is the
+    # committed insulating spinor with a moment (``nspin_mag = 4``), and the
+    # hydrogen atom that stood here, smeared, is now refused as a metal first.
+    ("i-atom-soc", "spinor with a magnetization"),
+    ("h-atom-noncolin", "metal"),
 ])
 def test_the_regimes_this_was_never_run_in_are_refused(case, message,
                                                        no_calculation):

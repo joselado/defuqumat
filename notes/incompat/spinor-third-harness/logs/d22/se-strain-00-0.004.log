@@ -1,0 +1,6 @@
+# slot 2 cpu 8 d22-0161 2026-11-27 17:28:13 in /l/ladovj1/w-spinor-third/.: /l/ladovj1/w-spinor-third/notes/incompat/spinor-third-harness/soc.py se strain 0 0 0.004
+defuqumat from /l/ladovj1/w-spinor-third/defuqumat/__init__.py
+route whole ({'memory_mode': 'speed'}), conv_thr 1e-13
+se-strain-00-0.004 plus: E = -56.673146331996, eps diag [12.01999849 11.92592283 27.96371716] in 257 s
+se-strain-00-0.004 minus: E = -56.673434523507, eps diag [12.13887495 12.23767987 28.82194111] in 295 s
+# exit 0 after 554 s

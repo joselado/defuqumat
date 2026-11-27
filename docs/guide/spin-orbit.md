@@ -200,8 +200,13 @@ occupations. This is the quantity `pw.x` computes with `lorbm`.
     A spinor run has the strain response and the elastic constants, with or
     without spin-orbit coupling, if the dataset is norm-conserving and the run
     has no magnetization. A spinor with a magnetization, an ultrasoft or PAW
-    spinor and a spinor metal give an error for both. A spinor run has no
-    electrostriction.
+    spinor and a spinor metal give an error for both. A spinor run without a
+    magnetization also has the Raman tensors, the piezoelectric tensor and the
+    electrostriction tensors, with or without spin-orbit coupling. The
+    electrostriction needs a norm-conserving dataset. The Raman and piezoelectric
+    tensors also work with an ultrasoft dataset, and with a PAW dataset without
+    spin-orbit coupling. The pages about Raman spectra and about
+    piezoelectricity give the checks.
     `get_forces(method="analytic")` gives an error for a spinor run, while the
     default forces and the stress work.
 

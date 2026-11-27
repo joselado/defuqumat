@@ -148,6 +148,7 @@ from defuqumat.response.efield import (
 )
 from defuqumat.response.electrostriction import (
     refined_states,
+    require_a_measured_spinor_third_derivative,
     require_converged_responses,
 )
 from defuqumat.response.sternheimer import require_a_sternheimer_regime
@@ -665,6 +666,10 @@ class _Regime:
     functional: object
     nspin: int
     noncolin: bool
+    #: ``System.nspin_mag``: 4 for a spinor that carries a magnetization, which
+    #: the tensor refuses (:func:`~defuqumat.response.electrostriction.
+    #: require_a_measured_spinor_third_derivative`), and 1 for one that does not.
+    nspin_mag: int
     spiral: bool
     gamma_only: bool
     two_fermi_energies: bool
@@ -690,6 +695,7 @@ class _Regime:
             functional=functional_of(system, pseudos),
             nspin=int(system.nspin),
             noncolin=noncolin,
+            nspin_mag=int(system.nspin_mag),
             spiral=bool(system.spiral),
             gamma_only=gamma_storage_is_consumable(system, pseudos),
             two_fermi_energies=system.two_fermi_energies,
@@ -749,10 +755,14 @@ def require_a_piezoelectric_tensor(calculation, drift=None,
             "which functional runs, are read off them"
         )
     require_a_symmetrisable_response(calculation)
-    # Bare, not ``metals=True``/``spin_polarized=True``: the *solve* runs for a
+    # Not ``metals=True``/``spin_polarized=True``: the *solve* runs for a
     # metal and for two spin channels, and this assembly on top of it has been
-    # run with neither.
-    require_a_sternheimer_regime(calculation)
+    # run with neither. ``noncollinear``: a spinor without a magnetization is
+    # measured (``PLAN.md`` P202), and the guard after this one names what is
+    # not.
+    require_a_sternheimer_regime(calculation, noncollinear=True)
+    require_a_measured_spinor_third_derivative(
+        calculation, "the piezoelectric tensor")
     require_a_differentiable_cell(calculation)
     require_a_measured_dataset(calculation, drift,
                                allow_a_coarse_mesh=allow_a_coarse_mesh)
@@ -791,6 +801,12 @@ def _frozen_energy_of(calculation, psi, eigenvalues, weights, density, becsum):
                 wavefunctions=states, weights=weights, eigenvalues=eigenvalues
             ),
             density=density_of, becsum=becsum_of,
+            # Asked for exactly when the run is a spinor, as
+            # :func:`~defuqumat.forces.energy.reject_spinors` requires of every
+            # consumer: the tangent is the field's first-order spinor state,
+            # which the dielectric response measures (P83, P98), and the
+            # builders are the Born charges' spinor ones (``PLAN.md`` P202).
+            spinors=bool(calculation.noncolin),
         )
 
     return energy
@@ -838,6 +854,7 @@ def _shifted_frozen_energy_of(calculation, psi, eigenvalues, weights, density,
                 density_of(inner, inner_states, occupations, parts) + shift
             ),
             becsum=shifted_becsum, multipliers=multipliers,
+            spinors=bool(calculation.noncolin),
         )
 
     return energy, density_of, becsum_of
@@ -939,6 +956,34 @@ def constraint_strain_term(calculation, solver, weights, commutator) -> np.ndarr
     return out
 
 
+def _symmetric_in_the_strain(calculation, tensor):
+    """``e[k, i, j]`` with its strain pair symmetrised, for a spinor.
+
+    **A strain is symmetric, and the differentiated route takes the gradient in
+    all nine components of the deformation.** The antisymmetric three are a
+    rigid rotation of the lattice. Without spin-orbit coupling the energy at
+    frozen plane-wave coefficients does not change under it, as a function of
+    the states, so that part of the mixed derivative is zero and the nine
+    columns are the six. **With spin-orbit coupling it is not**: the spinor
+    components are frozen too, so the lattice turns against the spin frame,
+    the frozen energy changes by the spin torque, and its response to the
+    field is a rank-2 pseudotensor that a chiral class allows. On trigonal Se
+    (class 32, ``lspinorb``) it reads 6.3e-4 of the largest element on
+    ``e[z, x, y] - e[z, y, x]`` and 2.5e-5 on the two other axes, the form
+    ``diag(g, g, g')`` of that class, where the symmetric part meets the
+    transcribed route to 6.9e-14; at ``soc_scale = 0`` and on zincblende AlAs
+    with spin-orbit coupling (not a chiral class) it is zero
+    (``notes/incompat/spinor-third.md``). It is not a strain response, and
+    :func:`to_voigt` reads one ordering of each pair, so it is removed here.
+    The transcribed route differentiates along the six symmetric tangents and
+    never has it. ``nspin = 1`` is left as it was, bit for bit.
+    """
+    if not calculation.noncolin:
+        return tensor
+    tensor = np.asarray(tensor)
+    return 0.5 * (tensor + tensor.transpose(0, 2, 1))
+
+
 def clamped_ion_piezoelectric(
     calculation, psi, eigenvalues, weights, density, becsum, dpsi, nocc,
     solver=None, field_perturbations=None, commutators=None,
@@ -1019,6 +1064,7 @@ def clamped_ion_piezoelectric(
             -_field_column(gradient, zero, psi, dpsi[axis], nocc) / volume
             for axis in range(3)
         ])
+        tensor = _symmetric_in_the_strain(calculation, tensor)
         return calculation.symmetrize_cartesian_tensor(tensor)
 
     if not augmented:
@@ -1101,7 +1147,7 @@ def clamped_ion_piezoelectric(
             constraint_strain_term(calculation, solver, weights, commutators[axis])
         )
         columns.append(-column / volume)
-    tensor = np.stack(columns)
+    tensor = _symmetric_in_the_strain(calculation, np.stack(columns))
     # ``symmatrix3``: a wedge sum is exact for a scalar and not for a rank-3
     # tensor. Everything left in this assembly by the time the average is taken
     # *is* linear in the response, which is why the average is the whole of the
@@ -1164,7 +1210,8 @@ def _polar_norm_conserving(calculation, psi, eigenvalues, weights, density,
             (jnp.zeros_like(zero), states_by_axis[axis], shifts[axis]),
         )
         columns.append(-np.asarray(column) / volume)
-    return calculation.symmetrize_cartesian_tensor(np.stack(columns))
+    return calculation.symmetrize_cartesian_tensor(
+        _symmetric_in_the_strain(calculation, np.stack(columns)))
 
 
 def born_charges_from_stress_route(
@@ -1743,7 +1790,8 @@ def _piezoelectric_from_states(calculation, psi, eigenvalues, density, becsum,
             internals["weights"], density, becsum,
         )
         volume = calculation.system.cell.volume
-        return calculation.symmetrize_cartesian_tensor(-columns / volume), field
+        return calculation.symmetrize_cartesian_tensor(
+            _symmetric_in_the_strain(calculation, -columns / volume)), field
     # The three callables the last Sternheimer solve was driven by, rebuilt at
     # the converged ``dV_scf`` exactly as
     # :func:`~defuqumat.response.efield.dielectric_tensor` rebuilds them for the

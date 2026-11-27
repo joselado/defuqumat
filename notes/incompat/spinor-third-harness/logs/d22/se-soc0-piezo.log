@@ -1,0 +1,8 @@
+# slot 0 cpu 4 d22-0161 2026-11-27 18:06:54 in /l/ladovj1/w-spinor-third-c/.: /l/ladovj1/w-spinor-third-c/notes/incompat/spinor-third-harness/soc.py se base soc0
+defuqumat from /l/ladovj1/w-spinor-third-c/defuqumat/__init__.py
+route whole ({'memory_mode': 'speed'}), conv_thr 1e-13
+se-base-soc0-piezo+piezoz: SCF E = -56.668042367941 Ry in 11 s
+se-base-soc0-piezo+piezoz: eps diag [12.03634953 12.0363495  27.95274199]
+se-base-soc0-piezo+piezoz: piezo max = 1.0495920658e-02 in 223 s
+se-base-soc0-piezo+piezoz: piezoz max = 1.0495920658e-02 in 222 s
+# exit 0 after 674 s

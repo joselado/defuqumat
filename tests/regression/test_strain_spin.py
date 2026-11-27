@@ -635,23 +635,25 @@ def test_a_metal_with_a_spin_axis_is_refused(spin):
         constants(calculation, None, np.zeros((1, 8, 8)), None, response)
 
 
-@pytest.mark.parametrize("spin", [UNPOLARIZED, {"noncolin": True}],
-                         ids=["nspin-two", "spinor"])
-def test_electrostriction_and_piezo_still_refuse_a_spin_axis(spin):
-    """Their bare Sternheimer guard is now their only barrier, so fire it at each door.
+def test_electrostriction_and_piezo_still_refuse_two_spin_channels():
+    """Their bare Sternheimer guard is their only barrier at ``nspin = 2``.
 
-    Before the lift the strain response refused both regimes as well, so the
+    Before the lift the strain response refused ``nspin = 2`` as well, so the
     electrostriction's refusal was double. Now it is single, and each entry
     point is asked directly, with no state: the electrostriction, and the
-    piezoelectric tensor through its input-only guard.
+    piezoelectric tensor through its input-only guard. **A spinor without a
+    magnetization is no longer refused by either** (``PLAN.md`` P202): its
+    doors, and what they still refuse, are ``test_spinor_third.py``'s.
     """
     from defuqumat.response.electrostriction import electrostriction
     from defuqumat.response.piezo import require_a_piezoelectric_tensor
 
-    system, pseudos = _input(**spin)
+    system, pseudos = _input(**UNPOLARIZED)
     calculation = Calculation(system, pseudos)
-    message = "nspin = 2" if calculation.nspin == 2 else "noncollinear"
-    with pytest.raises(NotImplementedError, match=message):
+    with pytest.raises(NotImplementedError, match="nspin = 2"):
         electrostriction(calculation, None)
-    with pytest.raises(NotImplementedError, match=message):
+    with pytest.raises(NotImplementedError, match="nspin = 2"):
         require_a_piezoelectric_tensor(system, pseudos=pseudos)
+    # The spinor of the same cell passes the piezoelectric tensor's guard.
+    spinor, _ = _input(noncolin=True)
+    require_a_piezoelectric_tensor(spinor, pseudos=pseudos)

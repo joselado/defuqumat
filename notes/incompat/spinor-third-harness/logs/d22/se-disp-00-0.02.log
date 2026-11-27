@@ -1,0 +1,6 @@
+# slot 3 cpu 10 d22-0161 2026-11-27 17:30:33 in /l/ladovj1/w-spinor-third/.: /l/ladovj1/w-spinor-third/notes/incompat/spinor-third-harness/soc.py se disp 0 0 0.02
+defuqumat from /l/ladovj1/w-spinor-third/defuqumat/__init__.py
+route whole ({'memory_mode': 'speed'}), conv_thr 1e-13
+se-disp-00-0.02 plus: E = -56.673608697643, eps diag [12.41184718 12.10303895 28.57060247] in 302 s
+se-disp-00-0.02 minus: E = -56.672954671144, eps diag [11.76662058 12.06508377 28.24026655] in 307 s
+# exit 0 after 612 s

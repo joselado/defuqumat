@@ -1,0 +1,18 @@
+[py1] waiting for the python lock (held by: 4082487 18:06:08 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da -m pytest -m not slow -q -rs --tb=short tests/regression/test_strain_spin.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-acefa724228f1d9da/defuqumat/__init__.py
+nk = 18 (scalar), 18 (spinor), wedge = True
+[whole] streams: one False, spinor False; density of the two SCFs 8.22e-08
+[one/whole] piezo: max = 1.461123363314e-02 in 36 s
+[spinor-embedded/whole] piezo: max = 1.461123363314e-02 in 49 s
+    piezo spinor-embedded/whole against one/whole: 1.318e-14
+[spinor-turned/whole] piezo: max = 1.461123363314e-02 in 36 s
+    piezo spinor-turned/whole against one/whole: 1.229e-14
+[walk] streams: one True, spinor True; density of the two SCFs 8.22e-08
+[one/walk] piezo: max = 1.461123363314e-02 in 27 s
+[spinor-embedded/walk] piezo: max = 1.461123363314e-02 in 43 s
+    piezo spinor-embedded/walk against one/walk: 2.375e-15
+[spinor-turned/walk] piezo: max = 1.461123363314e-02 in 34 s
+    piezo spinor-turned/walk against one/walk: 6.886e-15
+piezo one: walk against whole 1.146e-14
+piezo embedded: walk against whole 2.968e-15
+piezo turned: walk against whole 3.324e-15

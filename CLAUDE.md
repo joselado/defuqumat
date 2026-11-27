@@ -31,6 +31,34 @@ that all of it reads this way. The full rule, with a before and after, is
 `.claude/rules/user-docs-style.md`, and it wins over the global voice file for these texts.
 `README.md` is the reference example.
 
+## Which model runs an agent
+
+Every agent and every workflow agent passes its model explicitly, since a default model in a
+settings file wins silently when it is left out (how a workflow ran on Sonnet on 2026-11-13).
+Three tiers, set by the user on 2026-11-27:
+
+- **Sonnet** for mechanical and read-only work, chosen explicitly: searching the repository or
+  the QE and Elk sources, reading and summarizing a web page, tailing logs and `sacct`/`seff`,
+  mechanical document checks (links, table shapes, lost code spans), image checks. Never for
+  development.
+- **Opus**, the default for development: code, tests and their bounds, executing a written
+  plan, the guide pages (they state physics), harness runs, the record.
+- **Fable** only where Opus would not be enough ("fable only for challenging tasks for which
+  you think opus wouldnot be enough"): a hard derivation, a sign or convention question, the
+  review of a phase-sized plan, a debugging dead end. Choose it only with a reason you could
+  state.
+
+Two more rules go with the tiers (the user, 2026-11-27):
+
+- **The reviewer is a different model from the author where it matters**: physics code, test
+  bounds and plans. Opus writes most of the code now, so the second read of it is Fable (the
+  advisor is Fable too); a Fable plan is reviewed by Opus or by a second Fable agent given the
+  code and not the conclusion.
+- **Effort follows the tier**: `effort: "low"` for a Sonnet task, the default for Opus,
+  `effort: "high"` for a Fable task (`"max"` only for the hardest, with the reason stated).
+  The `reference-source` agent runs on Sonnet (it was Haiku, too weak for a negative claim
+  such as "neither code has this").
+
 ## What this project is
 
 A ground-up reimplementation of Quantum ESPRESSO in Python + JAX ("defuqumat"). The

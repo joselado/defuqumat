@@ -104,9 +104,13 @@ force constants) along the strain tangent this module already builds. They are a
 phase, not a function, and until they are here the coefficients reported are the
 clamped-ion ones and say so.
 
-``nspin = 1`` and insulators: everything :mod:`defuqumat.response.strain` and
+``nspin = 1`` or a spinor without a magnetization, and insulators: everything
+:mod:`defuqumat.response.strain` and
 :func:`~defuqumat.response.sternheimer.require_a_sternheimer_regime` refuse is
-refused here too.
+refused here too. **The spinor** (``PLAN.md`` P202) needed the functional's
+density and ``becsum`` built with the spinor builders and nothing else; what is
+measured and what is still refused is
+:func:`require_a_measured_spinor_third_derivative`.
 
 **Ultrasoft and PAW run here, and what had them refused was a reference rather
 than a term** (``PLAN.md`` P100). Three tangents are what it takes and all
@@ -162,12 +166,12 @@ from defuqumat.response.sternheimer import (
 )
 from defuqumat.response.strain import (
     StrainResponse,
+    _smooth_density,
     mixed_becsum,
     strain_response,
     strain_tangent,
 )
 from defuqumat.response.velocity import VelocityOperator, over_kpoints
-from defuqumat.scf.density import sum_band
 from defuqumat.system.kpoints import covers_a_whole_grid
 from defuqumat.units import EPSILON0_SI, FPI
 from defuqumat.eager import compiled, compiled_jvp
@@ -176,6 +180,7 @@ __all__ = [
     "Electrostriction",
     "electrostriction",
     "require_converged_responses",
+    "require_a_measured_spinor_third_derivative",
     "require_a_whole_grid_for_paw",
     "refined_states",
     "second_order_energy",
@@ -425,10 +430,13 @@ def _second_order_energy_at(moved, psi, rho, b, u, weights, reference=None):
 
     def raw_density(states):
         smooth, dense = moved.basis.smooth, moved.basis.dense
-        density = sum_band(
-            states, moved.fft_index, smooth.grid, weights,
-            moved.system.cell, moved.k_batch,
-        )
+        # ``_smooth_density``: the collinear ``sum_band`` this called until
+        # P202, or the spinor one for a two-component state, whose leading
+        # channel axis is 1 and whose bands are ``2 npwx`` long. It is the
+        # one site of ``F`` that read a spin shape: with the bare guard
+        # bypassed a spinor failed here with ``Incompatible types for
+        # broadcasting`` (``notes/incompat/spinor-third.md``).
+        density = _smooth_density(moved, states, weights)
         return moved.augmented(to_dense(density, smooth, dense),
                                mixed_becsum(moved, states, weights))
 
@@ -929,6 +937,87 @@ def require_converged_responses(field, strain) -> None:
         )
 
 
+def require_a_measured_spinor_third_derivative(calculation, what: str,
+                                               strain: bool = False) -> None:
+    """A spinor without a magnetization has the third derivatives; what else is refused.
+
+    ``PLAN.md`` P202, ``notes/incompat/spinor-third.md``. The three callers
+    (:func:`electrostriction`, :func:`~defuqumat.response.nonlinear.raman_tensors`
+    and :func:`~defuqumat.response.piezo.require_a_piezoelectric_tensor`) pass
+    ``noncollinear=True`` to the Sternheimer guard and then ask this, before
+    any state is read. ``calculation`` may be the piezoelectric tensor's
+    input-only :class:`~defuqumat.response.piezo._Regime`: only ``noncolin``,
+    ``nspin_mag``, ``is_ultrasoft``, ``is_paw`` and ``system.lspinorb`` are
+    read.
+
+    **What was missing was two calls.** The functional both third derivatives
+    differentiate (:func:`_second_order_energy_at`) built its density with the
+    collinear ``sum_band`` and its ``becsum`` with the collinear builder, and
+    the piezoelectric tensor's frozen energies did not ask for
+    ``spinors=True``. Everything else in the assemblies loops over the leading
+    channel axis, which a spinor has once, and takes its metric from the
+    Hamiltonian's own ``apply_s`` (``qq_so``).
+
+    **What is measured** (the record has the numbers): the scalar ground state
+    written as a spinor, plain and with every Kramers pair turned, gives the
+    ``nspin = 1`` tensors on norm-conserving, ultrasoft and PAW datasets; with
+    spin-orbit coupling each quantity meets a finite difference that shares no
+    assembly with it on a norm-conserving dataset (trigonal Se). On a fully
+    relativistic ultrasoft one (AlAs) the Raman tensor meets the same
+    difference, and the piezoelectric tensor's differentiated and transcribed
+    routes, which carry two copies of the spinor constraint sandwich, agree,
+    where a scalar metric in one of them splits them by 2.5e-2.
+
+    Refused, by name:
+
+    * **a magnetization** (``nspin_mag = 4``): the induced magnetization is a
+      second field the assemblies have never carried, and the dielectric
+      response under them refuses a textured spinor for a measured reason
+      (:func:`~defuqumat.response.efield.require_a_measured_spinor_response`);
+    * **a fully relativistic PAW dataset** (``lspinorb`` with PAW): the
+      identity cannot see ``fcoef`` in the one-centre terms, and no committed
+      cell gives a finite difference for it;
+    * ``strain``, the electrostriction: **an ultrasoft or PAW spinor**, since
+      the strain response under it refuses one
+      (:func:`~defuqumat.response.strain.require_a_measured_spin_regime`).
+      Fired here so that it does not cost a field response first.
+    """
+    if not calculation.noncolin:
+        return
+    if calculation.nspin_mag != 1:
+        raise NotImplementedError(
+            f"{what} of a spinor with a magnetization (nspin_mag = 4) is not "
+            "implemented: a spinor without one runs (noncolin with no "
+            "starting_magnetization, with or without lspinorb), checked "
+            "against nspin = 1 and against finite differences of the spinor "
+            "dielectric tensor (PLAN.md P202). With a magnetization the "
+            "response density has four components, the third derivative's "
+            "functional has never carried the induced magnetization, and the "
+            "dielectric response under it is refused for a textured spinor"
+        )
+    if calculation.is_paw and bool(getattr(calculation.system, "lspinorb", False)):
+        raise NotImplementedError(
+            f"{what} with a fully relativistic PAW dataset (lspinorb) is not "
+            "measured: a PAW spinor without spin-orbit coupling reproduces "
+            "nspin = 1, which cannot see the spin-orbit coefficients fcoef in "
+            "the one-centre terms, and no committed cell gives a finite "
+            "difference for them (PLAN.md P202). A norm-conserving dataset "
+            "runs with spin-orbit coupling, and so does an ultrasoft one for "
+            "the Raman and piezoelectric tensors"
+        )
+    if strain and calculation.is_ultrasoft:
+        raise NotImplementedError(
+            f"{what} of an ultrasoft or PAW spinor is not implemented: the "
+            "strain response under it is measured for a norm-conserving spinor "
+            "only. Its walked route contracts the collinear qq "
+            "(response/chunked_strain.py), and the strain response, the "
+            "elastic constants and the occupied block of an augmented spinor "
+            "have never been put against a strained cell "
+            "(notes/incompat/spinor-third.md). The Raman and piezoelectric "
+            "tensors of such a run are implemented"
+        )
+
+
 def require_a_whole_grid_for_paw(calculation, what: str) -> None:
     """Refuse a PAW third derivative on a symmetry-reduced k-set (audit 2026-11-20c #2).
 
@@ -1024,7 +1113,12 @@ def electrostriction(
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(getattr(calculation, "system", None), "electrostriction")
     require_a_symmetrisable_response(calculation)
-    require_a_sternheimer_regime(calculation)
+    # ``noncollinear``: a spinor without a magnetization on a norm-conserving
+    # dataset is measured (``PLAN.md`` P202), and the guard after this one
+    # names what is not. ``nspin = 2`` stays refused.
+    require_a_sternheimer_regime(calculation, noncollinear=True)
+    require_a_measured_spinor_third_derivative(
+        calculation, "the electrostriction", strain=True)
     require_a_whole_grid_for_paw(calculation, "the electrostriction")
     if elastic:
         # **The two halves of this function are refused for different reasons,
@@ -1052,6 +1146,16 @@ def electrostriction(
     # this call builds beside them.
     lacks = (_walk_lacks(calculation)
              if elastic or calculation.system.occupations != "fixed" else None)
+    if lacks is None and calculation.noncolin:
+        # **A spinor takes the whole-k route**, the one its finite differences
+        # were taken on (``PLAN.md`` P202). Without spin-orbit coupling the
+        # walked third derivative of a spinor is the whole-k one to 9.9e-14;
+        # with it, on trigonal Se, the two are 4.5e-7 apart on one ground
+        # state (the walked piezoelectric tensor of the same run is 1.5e-14
+        # from the whole-k one), which the difference over strained cells
+        # (3e-5) cannot arbitrate. Not located (``OPEN.md`` Part XXXIV).
+        lacks = ("a measured spin-orbit third derivative in the strain "
+                 "coordinate (walked and whole-k differ by 4.5e-7 on Se)")
     walked = _streams(calculation, result.wavefunctions, False,
                       what="the electrostriction", whole_k=lacks)
     if elastic:

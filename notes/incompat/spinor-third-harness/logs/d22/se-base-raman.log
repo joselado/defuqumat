@@ -1,0 +1,7 @@
+# slot 5 cpu 7 d22-0161 2026-11-27 17:45:42 in /l/ladovj1/w-spinor-third-b/.: /l/ladovj1/w-spinor-third-b/notes/incompat/spinor-third-harness/soc.py se base
+defuqumat from /l/ladovj1/w-spinor-third-b/defuqumat/__init__.py
+route whole ({'memory_mode': 'speed'}), conv_thr 1e-13
+se-base-raman: SCF E = -56.673319219790 Ry in 22 s
+se-base-raman: eps diag [12.07925469 12.07925076 28.38701323]
+se-base-raman: raman max = 2.4974748299e+01 in 1708 s
+# exit 0 after 2253 s

@@ -1,0 +1,20 @@
+# slot 4 cpu 5 d22-0161 2026-11-27 18:31:43 in /l/ladovj1/w-spinor-third-b/.: /l/ladovj1/w-spinor-third-b/notes/incompat/spinor-third-harness/identity.py alas-piezo-tiny piezo whole,walk --k=1 --tag=alas-us-k1
+defuqumat from /l/ladovj1/w-spinor-third-b/defuqumat/__init__.py
+[whole] streams: one False, spinor False; density of the two SCFs 2.55e-07
+[whole] becsum of the two SCFs 2.20e-07, shapes [(1, 1, 18, 18), (1, 1, 8, 8)] against [(1, 1, 18, 18), (1, 1, 8, 8)]
+[one/whole] piezo: max = 5.754508412346e-02 in 94 s
+[spinor-embedded/whole] piezo: max = 5.754508412346e-02 in 47 s
+    piezo spinor-embedded/whole against one/whole: 5.783e-14
+[spinor-turned/whole] piezo: max = 5.754508412347e-02 in 7 s
+    piezo spinor-turned/whole against one/whole: 6.037e-14
+[walk] streams: one False, spinor False; density of the two SCFs 2.55e-07
+[walk] becsum of the two SCFs 2.20e-07, shapes [(1, 1, 18, 18), (1, 1, 8, 8)] against [(1, 1, 18, 18), (1, 1, 8, 8)]
+[one/walk] piezo: max = 5.754508412346e-02 in 96 s
+[spinor-embedded/walk] piezo: max = 5.754508412347e-02 in 32 s
+    piezo spinor-embedded/walk against one/walk: 4.607e-14
+[spinor-turned/walk] piezo: max = 5.754508412347e-02 in 7 s
+    piezo spinor-turned/walk against one/walk: 4.710e-14
+piezo one: walk against whole 5.866e-14
+piezo embedded: walk against whole 5.949e-14
+piezo turned: walk against whole 6.938e-14
+# exit 0 after 332 s

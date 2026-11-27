@@ -571,12 +571,14 @@ def test_an_augmented_spinor_is_no_longer_refused():
 
 
 def test_the_opt_in_is_what_lifts_the_refusal():
-    """Every *other* assembly still refuses a spinor, and must.
+    """An assembly that has not asked still refuses a spinor, and must.
 
     P81's refusal is opt-in for the reason this project has paid for twice: a
     refusal belongs to a machine, and a caller that has not been measured in a
-    regime must not inherit permission from one that has. The phonons and the
-    Raman tensor go through the same guard without the flag.
+    regime must not inherit permission from one that has. The phonons at
+    ``Gamma`` (I3) and the three third derivatives (``PLAN.md`` P202) ask for it
+    now, each after its own measurement; the guard without the flag is what
+    every other caller still meets.
     """
     from defuqumat.scf import Calculation
     from defuqumat.response.sternheimer import require_a_sternheimer_regime
