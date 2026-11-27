@@ -19,8 +19,8 @@ rule seems not to apply.
   facts. Its line numbers are of `0feb4ee`, so grep the function name.
 - **Grep the error text and the guards, not only the one the user hit.** The message, the
   `require_*`, `_require_*`, `_refuse_*` functions on the path, allow-lists such as
-  `SPIN_FLIP_AWARE`, the refusals of `row_leaves` and of `_walk_lacks`, and every
-  `pytest.raises` that matches the message. Those tests must be retargeted or dropped
+  `SPIN_FLIP_AWARE`, the refusals of `row_leaves`, routings such as `_walk_lacks` (it sends
+  memory mode to the whole-k route instead of refusing, P192), and every `pytest.raises` that matches the message. Those tests must be retargeted or dropped
   (P199: `test_parallel.py` asserted the old blanket refusal).
 - **Read the code around the guard before you trust what it says is missing.** The entries
   were written from a read of the refusals, and the sizing has been wrong many times: the
@@ -125,19 +125,18 @@ and see that each stays where it is (P185, P186, P199).
   eigensolver's stop, not by the 9.5e-6 it measured. Show the discrepancy at two values of
   the convergence parameter. A bound loosened to absorb a gap nobody explained is a finding
   (P201: two sessions absorbed a functional choice that way).
-- Run tests one file per process. On this workstation the cap is 5 GB, and anything heavier
-  goes to D22 or Triton by the `remote-runs` skill. A script run from a worktree imports the
-  main checkout unless `PYTHONPATH` points at the worktree, so print `defuqumat.__file__`
-  first.
+- Run tests one file per process, under the cap of the `test-runs` skill. A measurement too
+  heavy for this workstation goes to D22 or Triton. Print `defuqumat.__file__` in a harness
+  run from a worktree, since the package is installed from the main checkout.
 
 ## 6. Trap check
 
-Run the `trap-check` skill on the diff. The traps that came back in these lifts are
-`np.asarray` on a differentiated path, a hand-rolled `vmap` instead of `map_k`/`sum_k`, a
-wedge completed with the wrong image (P189), a caller-built k-set without `for_spin`, and a
-hardcoded dtype. Physics code and test bounds are read a second time by another model:
-Fable reads what Opus wrote, as the adversarial verifier of the `nc/<x>-ver` branches did.
-The verifier reverts the change, reads the reference constant in its file, changes what the
+Run the `trap-check` skill on the diff. Besides a wedge completed with the wrong image
+(P189), the incompatibility verifiers were told to look for `np.asarray` on a differentiated
+path, a hand-rolled `vmap` instead of `map_k`/`sum_k`, a caller-built k-set without
+`for_spin`, rule D4 and a hardcoded dtype. Physics code and test bounds are read a second
+time by another model: Fable reads what Opus wrote (`CLAUDE.md`, "Which model runs an
+agent"). Run that read as the `nc/<x>-ver` branches did: the verifier reverts the change, reads the reference constant in its file, changes what the
 identity must not depend on, and measures at one more value of the convergence parameter.
 
 ## 7. Record
@@ -166,10 +165,11 @@ Each of these has been skipped at least once, so grep each one before you stop.
   named the refusal (`.claude/rules/user-docs-style.md`, the last section). On an older page,
   edit the `!!! note "Limits"` sentence. Use simple English, and make
   `tools/check_guide.py` pass.
-- **A notebook only for a new feature or one a notebook already covers**
-  (`.claude/rules/notebooks.md`). Most lifts only widen a regime and record "no notebook" in
-  the P entry (P184, P202). The `phase-audit` skill runs the full check of the five
-  deliverables.
+- **The notebook** (`.claude/rules/notebooks.md`: every new feature adds one or extends
+  one). Extend the notebook that covers the feature (P186, notebook 24), or add one when the
+  lift opens a regime worth showing (P185, notebook 64). Where neither was done, the P entry
+  lists it under what is not done (P184), since it is a debt and not an exemption. The
+  `phase-audit` skill runs the full check of the five deliverables.
 
 ## 8. What goes to the user
 
