@@ -10049,3 +10049,13 @@ to zero with the grid or to a floor; then the term, if a floor.
 **How to know it worked:** the out-of-plane D(0z,0z) of this code meets the energy curvature
 to the in-plane block's 1e-4 at a converged dense grid, or the term that separates them is named
 and measured.
+
+## 3. A magnetic spin-orbit ground state differs from `pw.x` by 1e-4 to 1e-2 eV in its eigenvalues, on two cells, with each code's own wedge and closed grid agreeing **[open 2026-11-27, seen beside I17 (P190) and the spinor Wannier work (P197), not investigated]**
+
+**What was measured.** Two cells, each run in both codes with the same input:
+- hcp Co, `Co.rel-pbe-nd-rrkjus` (ultrasoft, fully relativistic), 25/200 Ry, 3x3x2, moment along c, `mv` 0.02 Ry, `conv_thr` 1e-10: the occupied eigenvalues differ by a median of 2e-3 to 3e-3 eV and at most 1.4e-2 eV, and the total energies by 8.6e-6 Ry. `pw.x`'s own wedge and closed grid agree to 1e-8 Ry and this code's to 3.3e-8 Ry, so it is not the symmetry (`notes/incompat/I17-mag.md`, `I17-mag-ver.md`).
+- fcc Ni, a fully relativistic norm-conserving dataset at 45 Ry, 4x4x4, `conv_thr` 1e-12: the eigenvalues differ by 4.4e-4 eV, while this code's fixed-density route reproduces its own SCF to 1.1e-5 eV and `pw.x`'s scf and nscf agree to 1e-4 eV, so the gap is between the two SCF ground states (`notes/incompat/wannier-spinor.md`).
+
+The projections, the Wannier matrices and the symmetrisation agree with QE on the same states, so neither item is affected; what differs is the self-consistent magnetic spin-orbit state itself. The nonmagnetic spin-orbit cells (Pt, Se, bismuthene) agree with `pw.x` to 1e-8 Ry or better, so the suspect is the magnetized spinor's SCF: the noncollinear GGA (`lsign`, the `ux` axis), the treatment of `|m|` near zero, or the mixing of the magnetization.
+
+**What would locate it.** The same pair in both codes under `nosym` (about 15 min, tells whether `pw.x`'s symmetrisation of `m` takes part); then the LDA in place of PBE (tells whether it is the noncollinear GGA); then `soc_scale = 0` with the moment kept (tells whether it is the coupling or the magnetism).

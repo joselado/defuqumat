@@ -32109,3 +32109,25 @@ The Löwdin charges agree with `projwfc.x` to every printed digit on nickel; alo
 **What the gate found.** Three fast tests asserted an identity that symmetry gives exactly, and that holds to round-off only from the pure atomic start, which keeps the states in the symmetric subspace: the orbital moment of silicon without SOC (1.0e-7 against 1e-12), the spinor KPM trace against twice the scalar one (5e-6), and a pristine supercell's primitive block (7.4e-7). From the random start the SCF returns to the symmetric state only to its stop. They now pin `'atomic'`, since they test the identities. **Slow tests that assert such an exact identity from a fresh SCF may move the same way** and pass with `startingwfc = 'atomic'`; the gamma route test was pinned for the same reason.
 
 **Tests.** Fast: `tests/unit/test_startingwfc.py` (refusal of an unknown value, where the factor applies, the padded draw, chunk against whole, the spinor and spiral starts, the keyword through `run_scf`, the relaxations and the workflows that run their own SCF). Slow, **written and not run, for the user**: the two bismuthene lock tests in `test_startingwfc.py`, and the list in the record of slow tests whose counts may move (`test_elk_seed.py:208`, `test_scf_solvers.py:720, 828`, `test_ultracell.py`, `test_ultracell_regimes.py`, `test_magnetic_bloch*.py`, `test_ldos_mixing_runs.py`, `test_anisotropy.py:1449`, `test_relax.py`, `test_vc_relax.py`).
+
+### P197 -- Wannier functions of a spinor run. DONE 2026-11-27 on branch `nc-compat` (worked on `nc/wannier-spinor` from `06374661`; `defuqumat/wannier/matrices.py` (the spinor A and M), `defuqumat/workflows/wannier.py` (the spinor projections, the guards), `wannier/wannierise.py` (`num_iter = 0`), `magnetic/peierls.py` (refuses a spinor model); tests `tests/unit/test_wannier.py`, fast, and `tests/regression/test_wannier_spinor.py`, slow; references `tests/data/wannier/{se-soc,pt-soc,pt-paw-soc,ni-soc}`; the guide's Wannier page; the record `notes/incompat/wannier-spinor.md`)
+
+**Why.** Rank 6 of the session's queue: `run_wannier` refused every spinor, so no tight-binding model of a spin-orbit material, the input of every Peierls and topology workflow downstream, could come from this code.
+
+**What is built.** Wannier90's spinor convention, `spinors = .true.`, each projection line with `(u)` or `(d)` and the spin axis `[0,0,1]` or `[0,0,-1]`, `pw2wannier90`'s `spinor_proj`: the trial spinor is `|phi> x |chi_s>`, and A and M are built on the two-component states with the spinor overlap (`qq_so` on a fully relativistic augmented dataset). The free route only: spinor site symmetry needs the double group and time reversal, which this code does not impose.
+
+**Numbers** (against `pw2wannier90.x` on the same states, 4x4x4, `conv_thr` 1e-12, the nscf `nosym`; spinor bands come in Kramers pairs, so the comparison is of the invariants `G = A^H A` and `T = A^H M A`, element by element):
+
+| cell | G | T | other | control |
+|---|---|---|---|---|
+| Se trigonal, NC, SOC, 18 functions, isolated set | 2.7e-8 | 2.5e-8 | eigenvalues 6.2e-7 eV; `wannier90.x` on our files gives Omega_I 35.384787541 against 35.384787480 on its own | up and down columns of A swapped 1.2e-2; down trial orbitals zero 0.77 |
+| the same, axis `[0,0,-1]` | 2.7e-8 | | | |
+| Pt fcc, US, SOC, 18 on 24 bands | 2.3e-8 | 2.2e-8 | Omega_I to 1.4e-7 A^2 | swapped 0.20; scalar `q_ij` for `qq_so` 7.0; down zero 2.0 |
+| Pt PAW | 3.5e-9 | 3.1e-9 | | |
+| Ni magnetic, NC, SOC | 1.3e-6 | | eigenvalues 4.4e-4 eV from `pw.x` (the SCF states differ, `OPEN.md` XXXIII item 3) | swapped 7.0e-3 |
+
+The singular values of A do not change when the up and down columns are swapped, so a check on them alone would have passed; the invariants do see it. Without SOC, silicon wannierised with each scalar projection taken up and down gives the scalar run's spreads to 6e-10 A^2, the spin-diagonal blocks of H(R) to 3.9e-9 eV and a spin-flip block of 3.8e-10 eV (US and PAW 3e-9 to 5e-9). With SOC on Se the interpolated bands are exact on the mesh to 4e-13 eV and within 0.047 eV on the path G-M-K-G-A, as the scalar twin; every spin-orbit pair (splitting 0.146 eV) to 0.034 eV. The minimisation with the coupling converges slowly: on Pt two runs whose starting spreads agree to 3e-8 A^2 end 2.5e-3 A^2 apart.
+
+**Still refused, by name, before the solve**: a spin spiral (its two spheres need their own M), a spin axis other than `[0,0,+-1]` (`pw2wannier90.f90` builds the down spinor differently in its NC and US code), `projections = 'auto'` and `'scdm'` on a spinor, `symmetry=True`, and a spinor model handed to the Peierls route. The default `symmetry=None` warns and runs free; a `nosym` spinor run also warns.
+
+**Tests.** Fast: the guards, the order of the parsed spinor projections, the identity without SOC (11.4 s), `num_iter = 0`. Slow, **written and not run, for the user**: `tests/regression/test_wannier_spinor.py` (its Pt case with `num_iter = 0` never ran in that form).
