@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index 34da1db5..83308e2b 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -299,7 +299,7 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
+             if axes is not None:
+                 lab_axes, kept = _unit_axes(axes, nat), ()
+             else:
+-                lab_axes, kept = local_axes(calculation, result, projectors)
++                lab_axes, kept = np.tile([0.0, 0.0, 1.0], (nat, 1)), ()  # mutant m21
+         else:
+             label, lab_axes, kept = "vector", _unit_axes(along, nat), ()
+         starts, channels = axis_start_vectors(

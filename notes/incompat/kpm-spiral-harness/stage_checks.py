@@ -149,4 +149,115 @@ if mode == "cond":
     print(stamp(), f"run_kpm_conductivity on c2 with the variate ran ({time.time() - t:.1f} s):"
           f" sigma finite {bool(np.all(np.isfinite(result.sigma)))}", flush=True)
 
+if mode == "default":
+    from defuqumat.workflows.pdos import local_axes
+
+    calc, density, h, _ = T._cell("c2")
+    fake = T._states_result(calc, h)
+    result = T._kpm_pdos(calc, density, result=fake)
+    axes, kept = local_axes(calc, fake)
+    psi, cheb = T._dense_states(calc, h, result.centre, result.half_width, result.n_moments)
+    ref = T._axis_reference(calc, psi, cheb, axes)
+    z = T._axis_reference(calc, psi, cheb, np.tile([0.0, 0.0, 1.0], (2, 1)))
+    print(stamp(), f"default path: axes {np.round(axes, 4).tolist()}, kept {kept}, equal to"
+          f" local_axes: {np.array_equal(result.spin_axes, axes)}", flush=True)
+    row("D3 c2 default spin_axis with result= vs P203 at local_axes", np.max(np.abs(
+        result.moments - ref)), 1.0, [("the axes along z", np.max(np.abs(result.moments - z)))])
+
+if mode == "scf":
+    # S7, S8 and S5/S6 (charges) of tests/regression/test_kpm_spiral.py, measured here
+    import warnings
+
+    from defuqumat import Calculator
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calc = Calculator.from_file(root / "tests" / "data" / "qe" / "h-chain-spiral.in",
+                                    root / "tests" / "data" / "pseudo", announce=False)
+        t = time.time()
+        scf = calc.get_scf()
+        print(stamp(), f"SCF {time.time() - t:.0f} s, E_F {scf.fermi_energy:.6f}", flush=True)
+        t = time.time()
+        bands = calc.get_pdos()
+        print(stamp(), f"get_pdos {time.time() - t:.0f} s, spin_axis {bands.spin_axis},"
+              f" axes {np.round(bands.spin_axes, 6).tolist()}", flush=True)
+        for broadening in (0.02, 0.01):
+            t = time.time()
+            kpm = calc.get_kpm_pdos(broadening=broadening)
+            print(stamp(), f"get_kpm_pdos(broadening={broadening}) {time.time() - t:.0f} s,"
+                  f" N {kpm.n_moments}, spin_axis {kpm.spin_axis}, pdos {kpm.pdos.shape}",
+                  flush=True)
+            print(stamp(), f"  axes against get_pdos: max diff"
+                  f" {np.max(np.abs(kpm.spin_axes - bands.spin_axes)):.2e}, bit-identical"
+                  f" {np.array_equal(kpm.spin_axes, bands.spin_axes)}", flush=True)
+            charges = kpm.charges_at(float(scf.fermi_energy))
+            loewdin = np.asarray(bands.charges.charges_by_spin)
+            print(stamp(), f"  charges below E_F {np.round(charges, 6).tolist()} against"
+                  f" Loewdin {np.round(loewdin, 6).tolist()}"
+                  f" (shapes {charges.shape}, {loewdin.shape})", flush=True)
+
+if mode == "super":
+    sys.path.insert(0, str(root / "tests" / "regression"))
+    import jax.numpy as jnp
+
+    import test_kpm_spiral as S  # the slow file's helpers: one density, one interval
+    from defuqumat.kpm.bounds import spectral_interval
+    from defuqumat.kpm.conductivity import conductivity_moments, velocity_tangents
+    from defuqumat.kpm.dos import kpm_moments
+    from defuqumat.kpm.traces import _given_moments
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
+    from defuqumat.workflows.nscf import fixed_density_hamiltonians
+
+    for dataset in ("h2", "si2"):
+        sp, sc, density, lab = S._pair(dataset)
+        (hs,) = fixed_density_hamiltonians(sp, density)
+        (hc,) = fixed_density_hamiltonians(sc, lab)
+        centre, half, _ = spectral_interval((hs, hc), k_batch=1)
+        ws = np.asarray(sp.system.kpoints.weights)
+        a = kpm_moments((hs,), ws, centre, half, 32, trace="exact", k_batch=1)[0, 0]
+        b = kpm_moments((hc,), np.ones(1), centre, half, 32, trace="exact", k_batch=1)[0, 0]
+        row(f"S1 {dataset} 4 sum_k w Tr (spiral) vs Tr (supercell), N = 32",
+            np.max(np.abs(4.0 * a - b)), b[0], [])
+        os_ = jnp.swapaxes(atomic_orbitals(sp), 1, 2)
+        oc = jnp.swapaxes(atomic_orbitals(sc), 1, 2)
+        ps = _given_moments((hs,), os_, centre, half, 32, ws, 1)[0]
+        pc = _given_moments((hc,), oc, centre, half, 32, np.ones(1), 1)[0]
+        chs, chc = calculation_channels(sp), calculation_channels(sc)
+        nat = sp.system.structure.nat
+        worst = 0.0
+        for index, c in enumerate(chc):
+            home = next(i for i, d in enumerate(chs) if d.atom == c.atom % nat and d.wfc == c.wfc
+                        and d.l == c.l and d.m == c.m and d.s_z == c.s_z)
+            worst = max(worst, float(np.max(np.abs(pc[index] - ps[home]))))
+        row(f"S9 {dataset} z columns of every supercell atom vs the spiral's, N = 32", worst,
+            1.0, [])
+        if dataset == "si2":
+            directions = [np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0])]
+
+            def moments_of(calc, h, weights):
+                moving, tangents = velocity_tangents(calc, (h,), directions)
+                mu, _, _ = conductivity_moments(
+                    h, moving[0], tuple(t[0] for t in tangents), centre, half,
+                    jax.random.PRNGKey(0), jnp.asarray(weights), 16, 1, kind="exact",
+                    k_batch=1)
+                return np.asarray(mu)
+
+            t = time.time()
+            ms = 4.0 * moments_of(sp, hs, ws)
+            mc = moments_of(sc, hc, np.ones(1))
+            row(f"S3 si2 conductivity moments zz/xx/xz, spiral vs supercell ({time.time() - t:.0f} s)",
+                np.max(np.abs(ms - mc)), np.max(np.abs(mc[0, 0])), [])
+    # the wedge: run_kpm_dos with its defaults on the zigzag chain's spin space group
+    sys.path.insert(0, str(root / "tests" / "unit"))
+    from defuqumat.kpm.dos import run_kpm_dos
+    from test_spiral_symmetry import ZIGZAG
+
+    wedge = T._from_text(ZIGZAG.replace("ecutwfc = 25.0", "ecutwfc = 7.0"))
+    t = time.time()
+    result = run_kpm_dos(wedge.system, wedge.pseudos, wedge.starting_density(),
+                         calculation=wedge, fermi_energy=-0.2, n_moments=64)
+    print(stamp(), f"run_kpm_dos defaults on the zigzag wedge ({wedge.system.kpoints.nk} k,"
+          f" {time.time() - t:.0f} s): finite {bool(np.all(np.isfinite(result.dos)))},"
+          f" mu_0 per sample {np.round(result.samples[0, :, 0], 3).tolist()}", flush=True)
+
 print(stamp(), "DONE", flush=True)

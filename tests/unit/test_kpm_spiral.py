@@ -268,6 +268,48 @@ def test_the_axis_curves_are_p203_s_on_the_dense_states():
     assert np.max(np.abs(result.moments - unturned)) > 1e-2
 
 
+def _states_result(calc, h):
+    """A stand-in for an SCF result on ``c2``: the dense states and smooth occupations ``wg``."""
+    spectra = _dense(calc, h)
+    width = max(v.shape[1] for _, v in spectra)
+    nk = len(spectra)
+    psi = np.zeros((nk, width, h.ndim), complex)
+    energies = np.full((nk, width), 1e3)
+    for ik, (e, v) in enumerate(spectra):
+        psi[ik, : v.shape[1]] = v.T
+        energies[ik, : v.shape[1]] = e
+    level = np.sort(energies.ravel())[2 * nk]  # about two states per k-point below it
+    weights = np.asarray(calc.system.kpoints.weights)
+    occupations = weights[:, None] / (1.0 + np.exp(np.minimum((energies - level) / 0.05, 700.0)))
+    return types.SimpleNamespace(wavefunctions=jax.numpy.asarray(psi)[None],
+                                 occupations=occupations)
+
+
+def test_the_default_axes_are_the_states_local_axes():
+    """D3, the default path: ``spin_axis=None`` with ``result=`` takes ``local_axes`` of the states.
+
+    The result is the dense states of ``c2`` with smooth occupations, so both
+    atoms are off the origin and the ``q . tau`` turn is live. The axes equal
+    ``local_axes(calc, result)``, the one computation ``get_pdos`` makes, and the
+    moments meet P203's route at those axes. Arm: the axes along ``z``.
+    """
+    from defuqumat.workflows.pdos import local_axes
+
+    calc, density, h, _ = _cell("c2")
+    fake = _states_result(calc, h)
+    result = _kpm_pdos(calc, density, result=fake)
+    assert result.spin_axis == "local" and result.kept_z == ()
+    axes, kept = local_axes(calc, fake)
+    assert kept == ()
+    np.testing.assert_array_equal(result.spin_axes, axes)
+    assert np.min(np.linalg.norm(axes[:, :2], axis=1)) > 1e-2  # away from z
+    psi, cheb = _dense_states(calc, h, result.centre, result.half_width, result.n_moments)
+    reference = _axis_reference(calc, psi, cheb, axes)
+    assert np.max(np.abs(result.moments - reference)) < 1e-12
+    along_z = _axis_reference(calc, psi, cheb, np.tile([0.0, 0.0, 1.0], (2, 1)))
+    assert np.max(np.abs(result.moments - along_z)) > 1e-2
+
+
 def test_an_axis_start_is_the_moment_of_its_components():
     """V7: the route's ``v_+-`` moments are ``(n +- a . s)/2`` from the paired doubling, test side.
 
