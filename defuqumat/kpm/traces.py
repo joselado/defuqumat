@@ -33,8 +33,19 @@ statistical error; what remains is the kernel's broadening.
   Fermi level it is the density at ``r0``, which is the check. A point does not
   self-average, so it is exact here rather than stochastic.
 
+A norm-conserving spin spiral (P206) runs both: the orbitals are P203's spliced
+set, the up half of each on the sphere of ``k + q/2`` beside the down half on
+the sphere of ``k - q/2``, and a point's up vector is built on the first sphere
+and its down vector on the second. Its PDOS is resolved along each atom's own
+moment by default, as ``get_pdos`` does (:func:`run_kpm_pdos`).
+
 Memory: the start block ``(nk, r, ndim)`` complex is built whole (``r`` orbitals
-or points, ``2 r`` for a spinor's points), plus the ``(nk, r, N)`` moments.
+or points, ``2 r`` for a spinor's points), plus the ``(nk, r, N)`` moments. On a
+spiral the orbital build holds ``2 nk x 2 npwx x natw`` complex numbers before
+the splice and ``nk x 2 npwx x natw`` after it, and the point vectors are built
+on the ``2 nk`` basis rows before they are laid into ``(nk, 2 np, 2 npwx)``; the
+start block along an axis is ``(nk, natw, 2 npwx)``, the size of the ``"z"``
+one.
 """
 
 from __future__ import annotations
@@ -440,23 +451,37 @@ def point_vectors(hamiltonian, kcrystal, points, volume):
     ``points`` in crystal coordinates. The Miller index of each plane wave is
     the box coordinate of its ``fft_index`` taken in ``(-n/2, n/2]``, which is
     the vector itself as long as the box holds the sphere. A spinor gets two
-    vectors per point, up then down, ``(nk, 2 np, 2 npwx)``.
+    vectors per point, up then down, ``(nk, 2 np, 2 npwx)``. A spin spiral's
+    basis is the doubled list (``kcrystal`` then has ``2 nk`` rows, the basis
+    k-points): the up vector is built on row ``ik`` at ``k + q/2`` and the down
+    one on row ``nk + ik`` at ``k - q/2``, each on its own sphere (P206). The
+    ``exp(-+ i pi q . r0)`` part of the phase is a global phase of each vector,
+    which the trace does not see; the rows are what matter.
     """
     n1, n2, n3 = hamiltonian.grid
     index = np.asarray(hamiltonian.fft_index)
     a, b, c = index // (n2 * n3), (index // n3) % n2, index % n3
     miller = np.stack([np.where(a > n1 // 2, a - n1, a), np.where(b > n2 // 2, b - n2, b),
-                       np.where(c > n3 // 2, c - n3, c)], axis=-1)  # (nk, npwx, 3)
+                       np.where(c > n3 // 2, c - n3, c)], axis=-1)  # (rows, npwx, 3)
+    kcrystal = np.asarray(kcrystal)
+    if kcrystal.shape[0] != index.shape[0]:
+        raise ValueError(
+            f"point_vectors takes one k-point per basis row: {kcrystal.shape[0]} k-points "
+            f"for {index.shape[0]} rows (a spin spiral's basis is the doubled list)")
     frac = np.asarray(points, dtype=float)
-    phase = 2.0 * math.pi * np.einsum("kgi,pi->kpg", miller + np.asarray(kcrystal)[:, None, :],
-                                      frac)
+    phase = 2.0 * math.pi * np.einsum("kgi,pi->kpg", miller + kcrystal[:, None, :], frac)
     vectors = np.exp(-1j * phase) / math.sqrt(volume)
     mask = np.asarray(hamiltonian.mask)[:, None, :]
     vectors = np.where(mask, vectors, 0.0)
     if hasattr(hamiltonian, "_as_state"):
-        zero = np.zeros_like(vectors)
-        vectors = np.concatenate([np.concatenate([vectors, zero], axis=-1),
-                                  np.concatenate([zero, vectors], axis=-1)], axis=1)
+        if getattr(hamiltonian, "spiral", False):
+            nk = index.shape[0] // 2
+            up, down = vectors[:nk], vectors[nk:]
+        else:
+            up = down = vectors
+        vectors = np.concatenate([np.concatenate([up, np.zeros_like(up)], axis=-1),
+                                  np.concatenate([np.zeros_like(down), down], axis=-1)],
+                                 axis=1)
     return jnp.asarray(vectors, dtype=hamiltonian.dtype)
 
 
@@ -482,7 +507,9 @@ def run_kpm_ldos(system, pseudos, density, points, *,
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval
     points =np.atleast_2d(np.asarray(points, dtype=float))
     cell = calculation.system.cell
-    kcrystal = np.asarray(calculation.system.kpoints.crystal(cell))
+    # a spiral's basis rows are the doubled list, k + q/2 then k - q/2
+    kset = calculation.basis_kpoints if calculation.spiral else calculation.system.kpoints
+    kcrystal = np.asarray(kset.crystal(cell))
     vectors = point_vectors(hamiltonians[0], kcrystal, points, float(cell.volume))
     weights = np.asarray(calculation.system.kpoints.weights)
     moments = _given_moments(hamiltonians, vectors, centre, half, n_moments, weights, batch)

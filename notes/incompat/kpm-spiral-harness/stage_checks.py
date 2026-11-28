@@ -117,9 +117,21 @@ if mode == "pdos":
                 np.max(np.abs(vec.moments[1] - z.moments[0, down]))), 1.0, [])
         print(stamp(), f"{name}: max |mu_+ - mu_-| along the axes (the a <-> -a arm of V7):"
               f" {np.max(np.abs(result.moments[0] - result.moments[1])):.3e}", flush=True)
+        expected = T._paired_expected(calc, h, result)
+        row(f"V7 {name} v+- moments vs (n +- a.s)/2 by the paired doubling",
+            np.max(np.abs(result.moments - expected)), 1.0,
+            [("a and -a exchanged", np.max(np.abs(result.moments - expected[::-1])))])
     zero, dz, _, _ = T._cell("h2-q0")
     plain, _, _, _ = T._cell("h2-plain")
     a, b = (T._kpm_pdos(x, dz, spin_axis="z").moments for x in (zero, plain))
     row("V3 h2 q=0 vs plain, PDOS moments along z", np.max(np.abs(a - b)), 1.0, [])
+
+if mode == "ldos":
+    for name in ("c2", "si2"):
+        calc, density, h, _ = T._cell(name)
+        got, ref, arm = T._ldos_check(calc, density, h)
+        row(f"V11 {name} N=16 LDOS moments at {T.POINT.tolist()} vs kplusg on the dense states",
+            np.max(np.abs(got - ref)), ref[0],
+            [("down plane waves from the up row", np.max(np.abs(got - arm)))])
 
 print(stamp(), "DONE", flush=True)

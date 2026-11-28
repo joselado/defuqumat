@@ -277,11 +277,19 @@ def test_an_axis_start_is_the_moment_of_its_components():
     ``c_2m+1 = 2 <b_m+1|a_m> - c_1``. The arm: ``a`` and ``-a`` exchanged, which
     misses by ``max |a . s|``.
     """
+    calc, density, h, _ = _cell("c2")
+    result = _kpm_pdos(calc, density, spin_axis="local", axes=C2_AXES)
+    expected = _paired_expected(calc, h, result)
+    assert np.max(np.abs(result.moments - expected)) < 1e-12
+    swapped = expected[::-1]
+    assert np.max(np.abs(result.moments - swapped)) > 1e-2
+
+
+def _paired_expected(calc, h, result):
+    """``(2, nproj, N)``: ``(n +- a . s)/2`` from the paired doubling on ``h.apply``, test side."""
     from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels, spin_columns
     from defuqumat.workflows.pdos import laboratory_to_turned
 
-    calc, density, h, _ = _cell("c2")
-    result = _kpm_pdos(calc, density, spin_axis="local", axes=C2_AXES)
     centre, half, n = result.centre, result.half_width, result.n_moments
     orbitals = np.swapaxes(np.asarray(atomic_orbitals(calc)), 1, 2)  # (nk, natw, ndim)
     channels = calculation_channels(calc)
@@ -323,10 +331,7 @@ def test_an_axis_start_is_the_moment_of_its_components():
     spin = np.stack([plus.real, plus.imag, diag[up] - diag[down]])  # (3, nproj, N)
     a = laboratory_to_turned(result.spin_axes, calc)[atom]  # (nproj, 3)
     along = np.einsum("pi,ipn->pn", a, spin)
-    expected = np.stack([0.5 * (density_n + along), 0.5 * (density_n - along)])
-    assert np.max(np.abs(result.moments - expected)) < 1e-12
-    swapped = expected[::-1]
-    assert np.max(np.abs(result.moments - swapped)) > 1e-2
+    return np.stack([0.5 * (density_n + along), 0.5 * (density_n - along)])
 
 
 def test_the_z_columns_of_the_spiral_pdos_are_the_up_and_down_orbitals():
@@ -404,6 +409,61 @@ def test_what_a_spiral_kpm_trace_still_refuses(no_recursion):
         dos.kpm_setup(calc.system, calc.pseudos, density, calculation=calc)
     with pytest.raises(ValueError, match="trace must be one of"):
         dos.require_a_kpm_regime(calc, (h,), "exact")
+
+
+def _kpg(calc):
+    """``(2 nk, npwx, 3)``: ``k +- q/2 + G`` in 1/bohr on each row of the doubled basis, by ``kplusg``."""
+    return np.asarray(calc.basis.planewaves.kplusg(calc.basis.smooth, calc.basis_kpoints,
+                                                    calc.system.cell))
+
+
+POINT = np.array([0.1, 0.2, 0.3])
+
+
+def _point_amplitudes(calc, psi, up_rows_on_both=False):
+    """``(nk, nb)``: ``|psi_up(r0)|^2 + |psi_dn(r0)|^2`` of every dense state, from ``kplusg``."""
+    nk = calc.system.kpoints.nk
+    npwx = calc.basis.planewaves.npwx
+    kpg = _kpg(calc)
+    cell = calc.system.cell
+    r0 = POINT @ np.asarray(cell.at)  # bohr
+    volume = float(cell.volume)
+    out = np.zeros(psi.shape[:2])
+    for ik in range(nk):
+        down = ik if up_rows_on_both else nk + ik
+        up_amplitude = psi[ik, :, :npwx] @ (np.exp(1j * kpg[ik] @ r0) / np.sqrt(volume))
+        down_amplitude = psi[ik, :, npwx:] @ (np.exp(1j * kpg[down] @ r0) / np.sqrt(volume))
+        out[ik] = np.abs(up_amplitude) ** 2 + np.abs(down_amplitude) ** 2
+    return out
+
+
+def _ldos_check(calc, density, h):
+    """``(got, reference, arm)``: the route's LDOS moments at ``POINT``, the reference and the one-row arm."""
+    from defuqumat.kpm.traces import run_kpm_ldos
+
+    result = run_kpm_ldos(calc.system, calc.pseudos, density, [POINT], calculation=calc,
+                          n_moments=16, fermi_energy=0.0)
+    psi, cheb = _dense_states(calc, h, result.centre, result.half_width, result.n_moments)
+    weights = np.asarray(calc.system.kpoints.weights)
+    reference = np.einsum("k,kb,kbn->n", weights, _point_amplitudes(calc, psi), cheb)
+    arm = np.einsum("k,kb,kbn->n", weights,
+                    _point_amplitudes(calc, psi, up_rows_on_both=True), cheb)
+    return result.moments[0, 0], reference, arm
+
+
+def test_the_ldos_point_vector_sits_on_each_sphere():
+    """V11: the LDOS moments at a point are ``sum_n (|psi_up(r0)|^2 + |psi_dn(r0)|^2) T_n(e_n')``.
+
+    ``psi(r0)`` from ``kplusg`` on each component's own row, not from the
+    ``fft_index`` the route reads. The arm: the down component's plane waves
+    taken from the up row. The ``exp(-+ i pi q . r0)`` part of the phase is a
+    global phase of each component's vector and cannot show (a null, not
+    counted).
+    """
+    calc, density, h, _ = _cell("c2")
+    got, reference, arm = _ldos_check(calc, density, h)
+    assert np.max(np.abs(got - reference)) < 1e-12
+    assert np.max(np.abs(got - arm)) > 1e-3
 
 
 # -- h2: the planar chain ---------------------------------------------------------------
