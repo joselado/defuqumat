@@ -134,4 +134,19 @@ if mode == "ldos":
             np.max(np.abs(got - ref)), ref[0],
             [("down plane waves from the up row", np.max(np.abs(got - arm)))])
 
+if mode == "cond":
+    calc, density, h, _ = T._cell("c2")
+    for n in (8, 16):
+        got, ref, arms = T._velocity_check(calc, h, n)
+        row(f"F14 c2 N={n} exact zz moments vs v_z = 2 (k +- q/2 + G)_z by hand",
+            np.max(np.abs(got - ref)), np.max(np.abs(ref)), sorted(arms.items()))
+    from defuqumat.kpm.conductivity import run_kpm_conductivity
+
+    t = time.time()
+    result = run_kpm_conductivity(calc.system, calc.pseudos, density, calculation=calc,
+                                  n_moments=16, n_random=2, fermi_energy=-0.3,
+                                  control_variate=True)
+    print(stamp(), f"run_kpm_conductivity on c2 with the variate ran ({time.time() - t:.1f} s):"
+          f" sigma finite {bool(np.all(np.isfinite(result.sigma)))}", flush=True)
+
 print(stamp(), "DONE", flush=True)

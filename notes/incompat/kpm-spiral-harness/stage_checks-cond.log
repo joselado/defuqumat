@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=5s] F14 c2 N=8 exact zz moments vs v_z = 2 (k +- q/2 + G)_z by hand: 1.82e-12 of 1003; arm exchanged 7.738e+01 (factor 4.3e+13); arm k-k 1.935e+01 (factor 1.1e+13)
+[t=12s] F14 c2 N=16 exact zz moments vs v_z = 2 (k +- q/2 + G)_z by hand: 2.16e-12 of 1003; arm exchanged 7.738e+01 (factor 3.6e+13); arm k-k 1.935e+01 (factor 9.0e+12)
+[t=21s] run_kpm_conductivity on c2 with the variate ran (9.4 s): sigma finite True
+[t=21s] DONE

@@ -466,6 +466,86 @@ def test_the_ldos_point_vector_sits_on_each_sphere():
     assert np.max(np.abs(got - arm)) > 1e-3
 
 
+def test_the_spiral_velocity_takes_the_doubled_list():
+    """F13, D9: the velocity's k-list is ``spiral_kcart``, ``k + q/2`` then ``k - q/2``, ``2 nk`` rows."""
+    from defuqumat.kpm.conductivity import velocity_kcart
+    from defuqumat.system.spiral import spiral_kcart
+
+    calc, _, _, _ = _cell("c2")
+    kcart = np.asarray(velocity_kcart(calc))
+    nk = calc.system.kpoints.nk
+    assert kcart.shape == (2 * nk, 3)
+    expected = np.asarray(spiral_kcart(calc.system.kpoints, calc.system.spiral_q,
+                                       calc.system.cell))
+    np.testing.assert_array_equal(kcart, expected)
+    assert np.max(np.abs(kcart[:nk] - kcart[nk:])) > 0.0
+
+
+def _velocity_reference(calc, h, centre, half, n, rule=None):
+    """``(N, N)``: ``sum_k w_k Tr[v_z T_n(H') v_z T_m(H')]`` with ``v_z = 2 (k +- q/2 + G)_z`` on each sphere.
+
+    Built on the dense eigenpairs, ``v_z`` written by hand from ``kplusg`` (no
+    projectors on ``c2``, so the kinetic term is the whole velocity). ``rule``
+    is an arm: ``"k-k"`` takes both components at ``k`` (``q/2`` taken off the
+    up row and put on the down one), ``"exchanged"`` the up component at
+    ``k - q/2`` and the down one at ``k + q/2``.
+    """
+    nk = calc.system.kpoints.nk
+    kpg = _kpg(calc)
+    cell = calc.system.cell
+    shift = 0.5 * np.asarray(cell.k_to_cartesian(
+        jax.numpy.asarray(calc.system.spiral_q, dtype=float))) * float(cell.tpiba)
+    weights = np.asarray(calc.system.kpoints.weights)
+    out = np.zeros((n, n), complex)
+    for ik, (e, v) in enumerate(_dense(calc, h)):
+        up, down = kpg[ik].copy(), kpg[nk + ik].copy()
+        if rule == "k-k":
+            up, down = up - shift, down + shift
+        elif rule == "exchanged":
+            up, down = up - 2 * shift, down + 2 * shift
+        vz = 2.0 * np.concatenate([up[:, 2], down[:, 2]])
+        matrix = v.conj().T @ (vz[:, None] * v)  # <i|v_z|j>
+        t = _cheb(e, centre, half, n)  # (nb, N)
+        out += weights[ik] * np.einsum("ij,jn,ji,im->nm", matrix, t, matrix, t)
+    return out
+
+
+def _velocity_check(calc, h, n=8):
+    """``(got, reference, {arm: miss})``: the route's exact ``zz`` moments against the hand-built velocity."""
+    from defuqumat.kpm.conductivity import conductivity_moments, velocity_tangents
+
+    spectra = _dense(calc, h)
+    low = min(e[0] for e, _ in spectra)
+    high = max(e[-1] for e, _ in spectra)
+    centre, half = 0.5 * (low + high), 0.51 * (high - low)
+    moving, tangents = velocity_tangents(calc, (h,), [np.array([0.0, 0.0, 1.0])])
+    mu, _, _ = conductivity_moments(h, moving[0], tuple(t[0] for t in tangents), centre, half,
+                                    jax.random.PRNGKey(0),
+                                    jax.numpy.asarray(calc.system.kpoints.weights), n, 1,
+                                    kind="exact", k_batch=None)
+    got = np.asarray(mu)[0, 0]
+    reference = _velocity_reference(calc, h, centre, half, n)
+    arms = {rule: float(np.max(np.abs(got - _velocity_reference(calc, h, centre, half, n,
+                                                                rule))))
+            for rule in ("k-k", "exchanged")}
+    return got, reference, arms
+
+
+def test_the_kinetic_velocity_of_a_spiral_sees_q():
+    """F14: the exact two-index moments ``zz`` of the route against ``v_z = 2 (k +- q/2 + G)_z`` by hand.
+
+    ``zz``, not ``xx``: across the chain the kinetic velocity does not carry
+    ``q`` (blind, the plan's section 3). Arms on the reference side: both
+    components at ``k``, and the components exchanged.
+    """
+    calc, _, h, _ = _cell("c2")
+    got, reference, arms = _velocity_check(calc, h)
+    scale = np.max(np.abs(reference))
+    assert np.max(np.abs(got - reference)) < 1e-11 * scale
+    for rule, miss in arms.items():
+        assert miss > 1e-3 * scale, rule
+
+
 # -- h2: the planar chain ---------------------------------------------------------------
 
 
@@ -513,6 +593,13 @@ def test_a_spiral_with_dftu():
     assert np.max(np.abs(got - reference)) < 1e-10 * reference[0]
     bare = _trace_reference(_dense(calc, h, minus=h.hubbard.matrix), weights, centre, half, n)
     assert np.max(np.abs(got - bare)) > 1e-3
+    # the conductivity with a Hubbard U stays refused, as for every regime (K10)
+    from defuqumat.kpm.conductivity import run_kpm_conductivity
+
+    with pytest.raises(NotImplementedError, match="with a Hubbard U is not checked"):
+        run_kpm_conductivity(calc.system, calc.pseudos, density, calculation=calc, ns=ns,
+                             n_moments=8, n_random=1, fermi_energy=0.0,
+                             control_variate=False)
 
 
 # -- the zigzag chain: a spiral on its spin space group's wedge -------------------------

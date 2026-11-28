@@ -263,7 +263,7 @@ KPM_TRACES = ("dos", "pdos", "ldos", "unfolded", "conductivity")
 
 #: The traces that run on a norm-conserving spin spiral (P206). An allowlist, so
 #: a trace that is not in it, or a name that is not a trace, is refused.
-SPIRAL_TRACES = frozenset({"dos", "pdos", "ldos"})
+SPIRAL_TRACES = frozenset({"dos", "pdos", "ldos", "conductivity"})
 
 SPIRAL_TRACE_REFUSED = (
     "the KPM {trace} trace of a spin spiral is not implemented: its start vectors or its "

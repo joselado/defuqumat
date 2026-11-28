@@ -56,6 +56,13 @@ precision that is 240 MB of families per k-point in flight with three
 directions (and a transient copy of one family when it is assembled), and
 144 MB of moments per block.
 
+**A norm-conserving spin spiral** (P206) takes the velocity on its doubled
+basis list, ``k + q/2`` for the up component and ``k - q/2`` for the down
+(:func:`velocity_kcart`), both moved by the same ``dk``. Its tangents are then
+``2 nk npwx nkb`` complex numbers per direction, twice a plain spinor's at the
+same ``nk``. It runs under ``nosym`` only (a reduced spiral k-set is refused by
+name), and with DFT+U it is refused as for every regime.
+
 **The broadening of a transition is that of two deltas.** With the Lorentz
 kernel each delta is close to a Lorentzian of half width
 ``1.19 lambda half sqrt(1 - x^2) / N`` (:data:`~defuqumat.kpm.kernels.LORENTZ_HWHM`),
@@ -126,6 +133,33 @@ def require_a_velocity(calculation, hamiltonians) -> None:
             "that term with get_optical_conductivity's. Use get_optical_conductivity")
 
 
+def velocity_kcart(calculation) -> jnp.ndarray:
+    """The k-points the moving parts are at, 1/bohr, as the velocity operator reads them.
+
+    A strained calculation keeps its own (``_kcart``). **A spin spiral's basis
+    list is the doubled one** (P206), ``k + q/2`` for the up component then
+    ``k - q/2`` for the down, ``2 nk`` rows (:func:`~defuqumat.system.spiral.spiral_kcart`),
+    the rule of :class:`~defuqumat.response.velocity.VelocityOperator`; the
+    tangent is broadcast over every row, so both spheres move by the same
+    ``dk`` and ``q`` does not move.
+    """
+    kcart = getattr(calculation, "_kcart", None)
+    if kcart is None and calculation.spiral:
+        from defuqumat.system.spiral import spiral_kcart
+
+        kcart = spiral_kcart(calculation.system.kpoints, calculation.system.spiral_q,
+                             calculation.system.cell)
+    if kcart is None:
+        kcart = calculation.system.kpoints.cartesian(calculation.system.cell)
+    kcart = jnp.asarray(kcart)
+    if calculation.spiral and kcart.shape[0] != 2 * calculation.system.kpoints.nk:
+        raise ValueError(
+            "a spin spiral's velocity differentiates its doubled basis list, k + q/2 then "
+            f"k - q/2: kcart must have 2 nk rows, got {kcart.shape[0]} for "
+            f"nk = {calculation.system.kpoints.nk}")
+    return kcart
+
+
 def velocity_tangents(calculation, hamiltonians, directions, ns=None) -> tuple:
     """``(moving, tangents)``: the moving parts of each channel's ``H(k)`` and their tangents.
 
@@ -139,12 +173,7 @@ def velocity_tangents(calculation, hamiltonians, directions, ns=None) -> tuple:
     occupation matrix, whose orbitals move with ``k`` like the projectors do.
     """
     require_a_velocity(calculation, hamiltonians)
-    # the k the arrays are at, as the velocity operator reads it (a strained
-    # calculation keeps its own)
-    kcart = getattr(calculation, "_kcart", None)
-    if kcart is None:
-        kcart = calculation.system.kpoints.cartesian(calculation.system.cell)
-    kcart = jnp.asarray(kcart)
+    kcart = velocity_kcart(calculation)
     real = hamiltonians[0].kinetic.dtype
     ns = None if ns is None else jnp.asarray(ns)
 

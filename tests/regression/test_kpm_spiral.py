@@ -253,3 +253,61 @@ def test_the_spiral_pdos_is_its_supercell(dataset):
                     and d.l == c.l and d.m == c.m and d.s_z == c.s_z)
         worst = max(worst, float(np.max(np.abs(supercell[index] - spiral[home]))))
     assert worst < 1e-11
+
+
+def test_the_spiral_conductivity_moments_are_its_supercell():
+    """S3, V13: exact two-index moments ``zz``, ``xx``, ``xz`` of si2 against its 4-cell, one interval.
+
+    With projectors (Si.pz-vbc), so the projector velocity is in it and ``xx``
+    sees ``q``. Measured 1.3e-10 (zz), 5.1e-11 (xx), 7.6e-13 (xz) of
+    ``|mu_zz|`` 3.8e3 at N = 16 (``probe_supercell-si2.log``, the plan's probe
+    with ``_kcart = spiral_kcart`` set by hand, which ``velocity_kcart`` now
+    sets); both halves at ``k`` missed by 75.7 (zz) and 0.44 (xx), the halves
+    exchanged by 303 and 1.75. Bound 1e-8 of ``|mu_zz|``, at ``k_batch = 1``.
+    """
+    import jax
+
+    from defuqumat.kpm.bounds import spectral_interval
+    from defuqumat.kpm.conductivity import conductivity_moments, velocity_tangents
+    from defuqumat.workflows.nscf import fixed_density_hamiltonians
+
+    sp, sc, density, lab = _pair("si2")
+    (hs,) = fixed_density_hamiltonians(sp, density)
+    (hc,) = fixed_density_hamiltonians(sc, lab)
+    centre, half, _ = spectral_interval((hs, hc), k_batch=1)
+    directions = [np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0])]
+
+    def moments_of(calc, h, weights):
+        moving, tangents = velocity_tangents(calc, (h,), directions)
+        mu, _, _ = conductivity_moments(h, moving[0], tuple(t[0] for t in tangents), centre,
+                                        half, jax.random.PRNGKey(0), jnp.asarray(weights), 16,
+                                        1, kind="exact", k_batch=1)
+        return np.asarray(mu)
+
+    ws = np.asarray(sp.system.kpoints.weights)
+    spiral = 4.0 * moments_of(sp, hs, ws)
+    supercell = moments_of(sc, hc, np.ones(1))
+    scale = np.max(np.abs(supercell[0, 0]))
+    assert np.max(np.abs(spiral - supercell)) < 1e-8 * scale
+
+
+def test_the_conductivity_of_a_zero_spiral_is_the_plain_run():
+    """S10, V14: ``run_kpm_conductivity`` at ``q = 0`` is the plain noncollinear run's, same seed.
+
+    si2 at 6 Ry, the starting density. Not measured by the session that wrote
+    it; expected bit-identical as the DOS and PDOS at ``q = 0`` are (V3, 0.0 in
+    ``stage_checks-dos.log`` and ``-pdos.log``). A regression check, not a check
+    of the spiral (at ``q = 0`` the rows coincide).
+    """
+    from defuqumat.kpm.conductivity import run_kpm_conductivity
+
+    swaps = fast.CELLS["si2"][1]
+    zero = fast._from_text(fast._text("h2-chain-spiral.in", swaps + (
+        ("spiral_q(3) = 0.25", "spiral_q(3) = 0.0"),)))
+    plain = fast._from_text(fast._text("h2-chain-spiral.in", swaps + (
+        ("    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", ""),)))
+    density = zero.starting_density()
+    a, b = (run_kpm_conductivity(c.system, c.pseudos, density, calculation=c, n_moments=16,
+                                 n_random=2, seed=1, fermi_energy=-0.2, control_variate=True)
+            for c in (zero, plain))
+    np.testing.assert_array_equal(a.moments, b.moments)
