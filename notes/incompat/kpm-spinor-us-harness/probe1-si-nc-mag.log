@@ -1,0 +1,16 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+=== si-nc-mag: SpinorHamiltonian, nspin_mag 4, npwx 150, nkb 16, nk 8
+  qq_so: max|[0,1]| 0.000e+00  max|[1,0]| 0.000e+00  max|[0,0]-[1,1]| 0.000e+00  max|[0,0]-projectors.qq| 0.000e+00  max|qq_so| 1.048e+00
+  Q2 anti-Hermitian part 2.301e-18
+  S by apply_s: anti-Hermitian 1.552e-17, against overlap_matrix 1.110e-16, against the 2nkb structure 1 + U2 (M - 1) U2^H 3.331e-16
+  prototype S^(-1/2) S^(-1/2) S v = v: 8.163e-16 (relative)
+  max|[sigma_z, S]| 0.000e+00;  max_n |<y|sz|y> - Re<x|sz S|x>| 9.062e-15
+  dense spectrum [-0.5219, 10.2289] Ry, mu_0 284.750
+  [qq_so             ] min eig M 2.175e-01; max|mu_n - dense| / mu_0 = 8.734e-16
+  [offdiag-zeroed    ] min eig M 2.175e-01; max|mu_n - dense| / mu_0 = 8.734e-16
+  [spin-trace x 1    ] min eig M 2.175e-01; max|mu_n - dense| / mu_0 = 8.734e-16
+  [projectors.qq x 1 ] min eig M 2.175e-01; max|mu_n - dense| / mu_0 = 8.734e-16
+  [S = 1             ] max|mu_n - dense| / mu_0 = 1.114e-01 (interval holds)
+  PDOS (16 orbitals): S^(1/2) phi 1.083e-14; unraised phi (control) 5.869e-02
+  (93.5 s)

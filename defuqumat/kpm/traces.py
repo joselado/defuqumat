@@ -17,7 +17,10 @@ statistical error; what remains is the kernel's broadening.
   ``<chi|x> = <S^(-1/2) chi|S^(1/2) x>``; ``mu_0`` of a Loewdin orbital is then
   ``<phi|S|phi> = 1`` at every k-point. (Until P204 the start was
   ``S^(1/2) chi = S^(3/2) phi``, the weight ``|<chi|S|x>|^2``, 6 to 10 per cent
-  low on silicon.) A single orbital's trace is not
+  low on silicon.) A spinor takes the same start with the ``S^(-1/2)`` of the
+  whole ``2 npwx`` vector, ``qq_so`` included, so the ``|l j m_j>`` orbitals of a
+  fully relativistic dataset are projected in the metric that tells the two
+  ``j`` apart (P205). A single orbital's trace is not
   invariant under the point group (the orbitals of a shell rotate into each
   other, and atoms into their images), so on a symmetry-reduced wedge the trace
   runs on the whole Monkhorst-Pack grid of the run instead.

@@ -1,0 +1,17 @@
+[py1] waiting for the python lock (held by: 18208 22:51:28 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-a88d8f4e31392a5fd -m pytest tests/unit/test_spiral_projections.py -q -p no:cacheprovider --durations=0 -k symmetrised_spiral_is_solved or box_moves or symmetric_magnet or plain_run_are or axis_of_a_spiral_pdos)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+=== pt-paw-soc: SpinorHamiltonian, nspin_mag 1, npwx 113, nkb 34, nk 8
+  qq_so: max|[0,1]| 8.957e-02  max|[1,0]| 8.957e-02  max|[0,0]-[1,1]| 2.068e-01  max|[0,0]-projectors.qq| 2.373e-01  max|qq_so| 1.336e-01
+  Q2 anti-Hermitian part 6.949e-18
+  S by apply_s: anti-Hermitian 6.960e-17, against overlap_matrix 2.221e-16, against the 2nkb structure 1 + U2 (M - 1) U2^H 1.110e-15
+  prototype S^(-1/2) S^(-1/2) S v = v: 1.819e-15 (relative)
+  max|[sigma_z, S]| 1.428e-02;  max_n |<y|sz|y> - Re<x|sz S|x>| 3.562e-03
+  dense spectrum [0.5610, 15.0146] Ry, mu_0 205.250
+  [qq_so             ] min eig M 5.533e-01; max|mu_n - dense| / mu_0 = 1.800e-15
+  [offdiag-zeroed    ] min eig M 5.533e-01; max|mu_n - dense| / mu_0 = 2.422e-02
+  [spin-trace x 1    ] min eig M 5.533e-01; max|mu_n - dense| / mu_0 = 2.732e-02
+  [projectors.qq x 1 ] min eig M -5.357e-01: not positive definite, no S^(-1/2)
+  [S = 1             ] max|mu_n - dense| / mu_0 = 1.620e-01 (interval holds)
+  PDOS (18 orbitals): S^(1/2) phi 1.425e-14; unraised phi (control) 3.273e-01
+  (69.6 s)

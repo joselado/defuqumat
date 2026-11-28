@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+
+conv_thr 1e-08: SCF 8.5 s, E_F 1.336646 Ry, lowest empty band 1.7265 Ry, weights sum 1.000
+  N = 500 (HWHM at E_F 0.0481 Ry, window to 1.4861 Ry, call 14.1 s): mu_0 in [1.000000000000, 1.000000000000]; total curve against the SCF's projections 1.381e-04 of the peak; worst orbital 1.584e-04 of its peak; count below E_F 8.655929 against 8.656270; control S^(1/2) chi: 2.329e+00 of the peak, count 23.879795
+  N = 1000 (HWHM at E_F 0.0240 Ry, window to 1.6066 Ry, call 22.0 s): mu_0 in [1.000000000000, 1.000000000000]; total curve against the SCF's projections 3.053e-04 of the peak; worst orbital 3.051e-04 of its peak; count below E_F 8.901686 against 8.902034
+
+conv_thr 1e-10: SCF 8.6 s, E_F 1.336654 Ry, lowest empty band 1.7265 Ry, weights sum 1.000
+  N = 500 (HWHM at E_F 0.0481 Ry, window to 1.4861 Ry, call 11.0 s): mu_0 in [1.000000000000, 1.000000000000]; total curve against the SCF's projections 4.810e-06 of the peak; worst orbital 5.904e-06 of its peak; count below E_F 8.656069 against 8.656057
+  N = 1000 (HWHM at E_F 0.0240 Ry, window to 1.6066 Ry, call 20.4 s): mu_0 in [1.000000000000, 1.000000000000]; total curve against the SCF's projections 1.028e-05 of the peak; worst orbital 1.065e-05 of its peak; count below E_F 8.901828 against 8.901817

@@ -547,6 +547,10 @@ applied on both sides and PAW has many projectors. `calc.get_kpm_pdos()` works t
 projections are the ones of `projwfc.x`, $\langle\phi|S|\psi\rangle$. The eigenvectors of
 $S^{-1/2} H S^{-1/2}$ are $S^{1/2}\psi$, so the code starts each expansion from
 $S^{1/2}\phi$. Then each orthonormal orbital holds exactly one state per k-point.
+The same works for a spinor. With spin-orbit coupling the overlap also couples the two
+spin components, because the $j = l \pm 1/2$ orbitals of a shell mix them. So the code
+takes $S^{-1/2}$ of the whole spinor, and the projections are again the ones of
+`projwfc.x`, for each $\lvert l\,j\,m_j\rangle$ orbital.
 Until 2026-11-27 the code started from $S^{3/2}\phi$. That gave the projection
 $\langle\phi|S^2|\psi\rangle$, and the projected DOS and the charges were 6 to 10 per cent
 too low with an ultrasoft or PAW dataset.
@@ -677,6 +681,11 @@ vacancy.
 $\sum_{\mathbf k} w_{\mathbf k}\,{\rm Tr}[\sigma_i\,\delta(E - H_{\mathbf k})]$ as
 `kpm.spin_dos`, the DOS of the spin along x, y and z, from the same random vectors.
 This is what spin-polarized STM and spin-resolved photoemission measure.
+With an ultrasoft or PAW dataset the spin of a state includes the augmentation
+charge, so the trace is ${\rm Tr}[\sigma_i\,\delta(E - S^{-1}H)]$, which is
+$\sum_n \langle\psi_n|\sigma_i S|\psi_n\rangle\,\delta(E - \varepsilon_n)$. This works
+without spin-orbit coupling. With spin-orbit coupling $S$ does not commute with
+$\sigma_i$, and `spin_resolved=True` gives an error.
 `kpm.fermi_level()` gives the energy where the count reaches the number of
 electrons, with no band, so it is the Fermi level of a cell too large to
 diagonalize.
@@ -716,9 +725,9 @@ and not a measured quantity.
       is `None`, and the charges per atom and per $l$ are still there. A
       noncollinear run without spin-orbit coupling has them, for each spin.
     - **KPM and the kind of dataset.** The total and the projected KPM density
-      of states work with ultrasoft and PAW datasets. The local DOS, the
-      unfolding and the conductivity by KPM need norm-conserving
-      pseudopotentials.
+      of states work with ultrasoft and PAW datasets, also for a spinor with
+      spin-orbit coupling. The local DOS, the unfolding and the conductivity by
+      KPM need norm-conserving pseudopotentials.
     - **KPM and the k-points.** The KPM traces give an error for
       `K_POINTS gamma` and for a spin spiral. The projected, local and
       spin-resolved traces run on the whole grid of k-points, so a list of
@@ -762,7 +771,8 @@ and not a measured quantity.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | The total and the projected KPM density of states with ultrasoft and PAW datasets, for `nspin = 1` and `2` | Works | Through $S^{-1/2} H S^{-1/2}$. |
-    | The same with a spinor | Error, scheduled | The overlap couples the two spin components and we have not checked that case. The diagonalisation route, `get_pdos()`, works for it. |
+    | The same with a spinor, with and without spin-orbit coupling | Works | With spin-orbit coupling the overlap $S$ couples the two spin components. The code takes $S^{-1/2}$ of the whole spinor. |
+    | `spin_resolved=True` with an ultrasoft or PAW dataset and spin-orbit coupling | Error | Here the overlap does not commute with the spin, and the code does not build the spin operator in this metric. Without spin-orbit coupling it works. |
     | The local DOS, the unfolding and the conductivity by KPM with an ultrasoft or PAW dataset | Error | They need norm-conserving pseudopotentials, because their start vectors or their operator need the overlap $S$ in another way. |
     | A KPM trace with `K_POINTS gamma` (the half sphere of plane waves) | Error | |
     | A KPM trace on a spin spiral | Error, scheduled | The traces are not written for the two spheres of a spiral. The diagonalisation route, `get_pdos()`, works for a spiral. |
@@ -793,6 +803,9 @@ and not a measured quantity.
     | The moments of the projected KPM density of states of the same silicon, for the three projector sets | The weights of `atomic_projections` on every state of the dense generalized eigenproblem | 2e-14. Until 2026-11-27 they were 9 to 13 per cent off. |
     | The charge of each orbital of the same silicon below the gap, with `get_kpm_pdos` | The Löwdin charges of the SCF states | The largest miss per orbital is $9.5\times10^{-3}$ at a broadening of 0.01 Ry, $6\times10^{-4}$ at 0.005 Ry and $5\times10^{-5}$ at 0.0025 Ry. Until 2026-11-27 it was 0.1, and the total was 7.38 instead of 7.93. |
     | The charges of `get_kpm_pdos` and the density of `get_kpm_ldos` on a $2\times2\times2$ mesh, where the gap is only 0.033 Ry | The Löwdin charges of `get_pdos` and the SCF density | Within $4\times10^{-4}$ at a broadening of 0.005 Ry, and $4\times10^{-5}$ at 0.0025 Ry. The difference is the tail of the Jackson peak across the gap. |
+    | The moments of the total and the projected KPM density of states of platinum with spin-orbit coupling, with an ultrasoft and with a PAW dataset, and of magnetic silicon as a spinor | The dense generalized eigenproblem, and the projections of `get_pdos` on its states | $7\times10^{-15}$ for the total and $3\times10^{-14}$ for the projected DOS. Without the part of the overlap that couples the two spin components, the moments are wrong by 0.6 to 1.8 per cent. |
+    | The projected KPM density of states of platinum with spin-orbit coupling at 30 Ry, with 1000 moments | The projections of the SCF states, through the same kernel, below the empty bands | $3\times10^{-4}$ of the peak, and $1\times10^{-5}$ when the SCF is converged from `conv_thr = 1e-8` to `1e-10`. So the difference is the convergence of the SCF states. |
+    | The spin DOS of magnetic silicon as a spinor with an ultrasoft dataset | $\langle\psi_n\lvert\sigma_i S\rvert\psi_n\rangle$ of the dense generalized eigenproblem | $3\times10^{-14}$. Without $S$ the spin is wrong by 20 to 40 per cent of the largest moment. |
     | The unfolded weight of the perfect Si8 cell below the Fermi level, with the exact trace | The four valence bands per spin | 4.000, 3.995 and 4.006 at L, Γ and X. |
     | The spin DOS of zincblende SeI with spin-orbit coupling, with the wedge written as a list | Zero, by symmetry | The wedge gave 0.035 states/Ry, which is why a list must be a whole grid. |
     | KPM with the atomic orbitals and one random vector on the 64-atom cell with a PAW dataset | The bands | 48 s with an error of 0.25 per cent, where the bands and the DOS take 71 s. |

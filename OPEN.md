@@ -10166,8 +10166,8 @@ and against the supercell. Test assertion of the order: `tests/unit/test_spiral_
 test_what_a_spiral_projection_still_refuses` (the trace refuses before it reaches the orbitals).
 **How to know it worked:** that test is retargeted and the KPM PDOS of a spiral meets `get_pdos`.
 
-**2. The KPM traces of a spinor on an ultrasoft or PAW dataset [open 2026-11-27, scheduled, a phase of
-about two days].** `kpm/overlap.py:260-264` refuses a noncollinear augmented run: "qq_so couples the two
+**2. The KPM traces of a spinor on an ultrasoft or PAW dataset [closed 2026-11-28 in P205: `S^(-1/2)`
+of the whole spinor from `qq_so`, one QR per k-point and a matrix of side `2 nkb`].** `kpm/overlap.py:260-264` refuses a noncollinear augmented run: "qq_so couples the two
 spin blocks of S, and the symmetrised form S^(-1/2) H S^(-1/2) has only been built and checked for a
 collinear run" (P171). `get_kpm_ldos` stops for every augmented dataset at `kpm/dos.py:247`, which is a
 separate refusal (the start vectors) and not part of this item. What is missing: the spinor overlap's
@@ -10181,6 +10181,20 @@ eigenproblem to round-off, and `get_kpm_pdos` meets `get_pdos` on platinum.
 columns of `atomic_orbitals` (`S phi` already), not from `S^(1/2) chi` as P171 did, and its reference is
 `atomic_projections` on every dense state, never `<chi|S|x>` (Part XXXVII item 1).
 
+**Fix log, 2026-11-28 (P205, branch `kpm-spinor-us`).** `kpm/overlap.py:symmetrized` wraps an
+augmented spinor that is not a spiral as `SymmetrizedSpinorHamiltonian`: `S^p = 1 + U2 (M^p - 1)
+U2^dagger`, `U2 = diag(U, U)` from the collinear QR, `M = 1 + R2 Q R2^dagger` with
+`Q[(a,i),(b,j)] = qq_so[a,b,i,j]` from the spinor's own `qq` (never `projectors.qq`). The exact moments
+meet `eigh(H, S)` to 1.7e-15 to 7.2e-15 of `mu_0` on Si2 (scalar US, magnetic) and on fcc Pt with
+spin-orbit coupling, ultrasoft and PAW, where the off-diagonal spin blocks dropped miss by 6.1e-3 to
+1.8e-2 and the layout mutants of `Q` by 1.0e-2 to 5.4e-2; `get_kpm_pdos` meets `atomic_projections`
+on every dense state to 2.7e-14, and on platinum of `pt-soc-nosym.in` the SCF's projections through
+one Jackson kernel to 3.1e-4 of the peak at `conv_thr = 1e-8` and 1.0e-5 at 1e-10 (N = 1000).
+`spin_resolved` runs on an uncoupled `qq_so` (2.6e-14 to 3.5e-14 against `<x|sigma S|x>`) and is refused by name
+on a coupled one. DFT+U on an augmented spinor meets `eigh(matrix_by_application, S)` to 8e-15. Still
+refused: the LDOS, the unfolding and the conductivity of any augmented run, the spiral (item 1). The
+numbers, the mutants and the tests are in `PLAN.md` P205.
+
 # Part XXXVII -- seen while planning the KPM traces of an augmented spinor, 2026-11-27
 
 ## 1. The KPM projected DOS of every ultrasoft or PAW run is 6 to 10 per cent low **[closed 2026-11-27 in P204: the start was `S^(1/2) chi` and is `S^(-1/2) chi`]**
@@ -10188,3 +10202,14 @@ columns of `atomic_orbitals` (`S phi` already), not from `S^(1/2) chi` as P171 d
 **What was measured.** On P171's Si2 cell (12/48 Ry, 2x2x2), ultrasoft and PAW, `get_kpm_pdos` gave `mu_0` per orbital 1.798 (s) and 1.849 (p) where a Löwdin orbital holds exactly one state per k-point (2 in all), its moments missed the dense projections of `atomic_projections` by 1.27e-1, and its charges below the gap summed to 7.378 against the Löwdin 7.926 (`notes/incompat/kpm-pdos-start-harness/a_si.log`, a planner's probe and an independent Fable script). `projectors="atomic"` had the same defect (9.2e-2). Norm-conserving runs were right.
 
 **Fix log, 2026-11-27 (P204, branch `kpm-pdos-start`).** `atomic_orbitals` returns `chi = S phi` (QE's `wfcU`), and the start was `S^(1/2) chi = S^(3/2) phi`, whose projection is `<chi|S|x>`, one `S` too many. P171's test used the same object as its reference. The start is now `S^(-1/2) chi` (`kpm/overlap.py:half_inverse_vectors`; `raised_vectors` deleted): `mu_0` is 2 to 1e-14, the moments meet the dense weights to 1.5e-14 for the three projector sets, and the charges at mid-gap meet the Löwdin charges to 5.4e-5 at 0.0025 Ry. The control variate never used the deleted function, and its output is bit for bit the same on master and the branch. The numbers, the mutants and the tests are in `PLAN.md` P204.
+
+## 2. The KPM traces of a collinear ultrasoft or PAW run with DFT+U have no check **[open 2026-11-28, a finding of P205]**
+
+`get_kpm_dos` and `get_kpm_pdos` run on a collinear augmented run with a Hubbard
+term: `kpm/overlap.py:_foldable` sends it to the unfolded `S^(-1/2) (H (S^(-1/2) psi))`, which calls
+`H`'s own `apply` with the Hubbard term in it, so the identity of P171 should hold for it as for any
+Hermitian `H`. No test or harness has measured it. The spinor case is measured (P205, V11: 8e-15
+against `eigh(matrix_by_application, S)` on Ni and Fe, the Hubbard term 2.2e-2 and 1.6e-3 of `mu_0`).
+**How to know it worked:** the same wiring check on a collinear DFT+U cell, for example
+`tests/data/qe/ni-ldau-ortho.in` or `alas-ldau.in` with an ultrasoft dataset at low cutoff.
+

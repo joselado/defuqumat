@@ -1,0 +1,18 @@
+mutant m7-spiral-refusal-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index 91301fca..bc83299f 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -476,7 +476,7 @@ def symmetrized(hamiltonians, k_batch=None, fold=None) -> tuple:
+             out.append(hamiltonian)
+             continue
+         if hasattr(hamiltonian, "_as_state"):
+-            if getattr(hamiltonian, "spiral", False):
++            if False and getattr(hamiltonian, "spiral", False):  # mutant m7
+                 raise NotImplementedError(SPIRAL_OVERLAP_REFUSED)
+             basis, shifted, smallest = _spinor_overlap_setup(hamiltonian, k_batch=k_batch)
+             require_a_metric(smallest, "qq_so")
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+        would be a wrong operator with no error. At the starting density.
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_symmetrized_refuses_an_augmented_spiral
+1 failed, 8 passed, 5 deselected, 1 warning in 34.11s

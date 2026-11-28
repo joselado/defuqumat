@@ -1,0 +1,19 @@
+mutant m10-g2-skipped-for-a-spinor: git diff of defuqumat/
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 9821063c..8b5d8d04 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -246,7 +246,7 @@ def require_a_kpm_regime(calculation, hamiltonians) -> None:
+             "sphere's inner product is 2 Re - (G = 0), so a random vector on it is "
+             "not a random vector of the basis. Use K_POINTS automatic 1 1 1 0 0 0"
+         )
+-    if any(h.has_overlap for h in hamiltonians):
++    if any(h.has_overlap and not hasattr(h, "_as_state") for h in hamiltonians):  # mutant m10
+         raise NotImplementedError(
+             "this KPM trace is implemented for norm-conserving pseudopotentials "
+             "only: with an ultrasoft or PAW dataset the states solve H x = e S x, so "
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_an_augmented_spinor_ldos_is_refused
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_an_augmented_spinor_conductivity_is_refused
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_an_augmented_spinor_unfolding_is_refused
+3 failed, 13 passed, 7 deselected, 1 warning in 69.82s (0:01:09)

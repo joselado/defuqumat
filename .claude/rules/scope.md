@@ -240,6 +240,17 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
 - **The `j`-resolved projected density of states** (P69): `projwfc.x` for a spinor band,
   resolved by `j` and `m_j` instead of by `m` — the regime every heavy-element run here
   advertises and had no orbital decomposition for.
+- **The kernel polynomial method** (P167 to P171, P174, P204, P205, `defuqumat/kpm/`): the DOS,
+  PDOS, LDOS, unfolding and conductivity from Chebyshev moments, with no bands. On an ultrasoft or
+  PAW dataset the moments are of `S^(-1/2) H S^(-1/2)` (`kpm/overlap.py`), and only the total and
+  projected DOS run there; the projected trace starts from `S^(-1/2) chi`, since `atomic_orbitals`
+  is `chi = S phi` (P204). **A spinor takes `S^(-1/2)` of the whole `2 npwx` vector from its own
+  `qq_so`, never from `projectors.qq`** (P205): one QR per k-point shared by the two components and
+  a matrix of side `2 nkb`, with or without spin-orbit coupling, always unfolded. Refused by name:
+  the LDOS, the unfolding and the conductivity of any augmented run; `spin_resolved` where `qq_so`
+  couples the spins (read from `qq_so`, not from `lspinorb`, so `soc_scale = 0` runs), because
+  `sigma` does not commute with `S` there; an `S` that is not positive definite; a spin spiral
+  (also inside `symmetrized`); `gamma_only`.
 - **The screened response and Born charges of a magnetic insulator** (P70): `nspin = 2`
   above `chi_0`. The LSDA kernel is **defined** to be zero at `|zeta| >= 1` (QE's
   `dmxc_lsda` does it on both branches), so what was refused as an analysis was a

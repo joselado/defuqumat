@@ -1,0 +1,16 @@
+mutant m12-output-mask-dropped: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index b95e589f..58935370 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -297,7 +297,7 @@ def apply_spinor_power(basis, shifted, psi, mask):
+     coefficients = coefficients.reshape(lead + (2 * nkb,)) @ shifted.T
+     out = components + jnp.einsum("gk,...ak->...ag", basis,
+                                   coefficients.reshape(lead + (2, nkb)))
+-    return jnp.where(mask, out, 0.0).reshape(psi.shape)
++    return out.reshape(psi.shape)  # mutant m12: the output mask dropped
+ 
+ 
+ class SymmetrizedHamiltonian(eqx.Module):
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+18 passed, 7 deselected, 1 warning in 74.40s (0:01:14)

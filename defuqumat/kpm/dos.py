@@ -29,9 +29,12 @@ and is for small cells.
 
 Regimes: norm-conserving, ``nspin = 1`` and ``2`` (one Hamiltonian per channel),
 and the spinor (``npol = 2``); ultrasoft and PAW at ``nspin = 1`` and ``2``
-through ``S^(-1/2) H S^(-1/2)`` (:mod:`defuqumat.kpm.overlap`, P171). Refused by
-name: a spinor with an augmented dataset, the half-sphere ``gamma_only``
-storage, and a spin spiral.
+through ``S^(-1/2) H S^(-1/2)`` (:mod:`defuqumat.kpm.overlap`, P171), and for a
+spinor with and without spin-orbit coupling, ``S^(-1/2)`` taken of the whole
+spinor with ``qq_so`` (P205). Refused by name: ``spin_resolved`` on an
+ultrasoft or PAW spinor whose ``qq_so`` couples the spins (spin-orbit
+coupling), where ``sigma`` does not commute with ``S``; the half-sphere
+``gamma_only`` storage; and a spin spiral.
 """
 
 from __future__ import annotations
@@ -207,6 +210,7 @@ def kpm_moments(hamiltonians, weights, centre: float, half: float, n_moments: in
         raise ValueError(f"n_moments must be even (the doubling trick), got {n_moments}")
     if trace not in ("stochastic", "exact"):
         raise ValueError(f"trace must be 'stochastic' or 'exact', got {trace!r}")
+    require_the_symmetrized_operator(hamiltonians)
     n_steps = n_moments // 2 - 1
     weights = np.asarray(weights, dtype=float)
     key = jax.random.PRNGKey(seed)
@@ -223,6 +227,23 @@ def kpm_moments(hamiltonians, weights, centre: float, half: float, n_moments: in
             samples = np.einsum("k,krn->n", weights, raw)[None]
         channels.append(samples)
     return np.stack(channels)
+
+
+UNWRAPPED_OVERLAP = (
+    "these Hamiltonians carry an ultrasoft or PAW overlap S, and the moments of H alone are "
+    "of another spectrum: wrap them with kpm.overlap.symmetrized, which gives "
+    "S^(-1/2) H S^(-1/2), or call run_kpm_dos")
+
+
+def require_the_symmetrized_operator(hamiltonians) -> None:
+    """Refuse an augmented Hamiltonian handed to the moments unwrapped (a direct caller).
+
+    The wrappers report ``has_overlap = False``, so a facade run passes; an
+    unwrapped one gives ``Tr T_n(H)`` of the wrong spectrum, 2.2e-2 of ``mu_0`` on
+    magnetic Si2 (P205's review).
+    """
+    if any(getattr(h, "has_overlap", False) for h in hamiltonians):
+        raise ValueError(UNWRAPPED_OVERLAP)
 
 
 def require_a_kpm_regime(calculation, hamiltonians) -> None:
@@ -268,6 +289,27 @@ def default_window(bottom: float, fermi_energy, broadening: float, delta_e: floa
 SPIN_RESOLVED_NEEDS_A_SPINOR = (
     "spin_resolved needs a spinor (noncollinear) run; a collinear run's spin channels are "
     "already the two rows of dos")
+
+SPIN_RESOLVED_COUPLED_OVERLAP = (
+    "spin_resolved on an ultrasoft or PAW dataset with spin-orbit coupling is not "
+    "implemented: qq_so does not commute with sigma, so the spin of a state is "
+    "<x|Sigma|x> with the augmented spin operator of the fully relativistic dataset (the "
+    "fcoef sandwich of qq with sigma), which is not built; the total and projected DOS run")
+
+
+def couples_spin(qq_so) -> bool:
+    """Whether a spinor's ``qq_so`` is not ``qq x 1``: off-diagonal spin blocks, or unequal diagonal ones.
+
+    Read from the matrix itself, never from ``lspinorb``: a fully relativistic
+    dataset at ``soc_scale = 0`` has ``lspinorb`` and an uncoupled ``qq_so``.
+    Then ``S = S_s x 1`` commutes with ``sigma``, and ``<S^(1/2) x|sigma|S^(1/2) x>
+    = <x|sigma S|x>`` is the augmented spin of the state.
+    """
+    if qq_so is None:
+        return False
+    qq = np.asarray(qq_so)
+    return bool(np.abs(qq[0, 1]).max() > 0.0 or np.abs(qq[1, 0]).max() > 0.0
+                or np.abs(qq[0, 0] - qq[1, 1]).max() > 0.0)
 
 
 def run_kpm_dos(
@@ -335,7 +377,11 @@ def run_kpm_dos(
             ``fermi_energy + 1`` Ry (the top of the window without a Fermi level)
             when not given.
         spin_resolved: for a spinor, also ``Tr[sigma_i delta(E - H)]`` on the
-            same random vectors, as ``spin_dos``; refused for another regime.
+            same random vectors, as ``spin_dos``; refused for another regime,
+            and for an ultrasoft or PAW spinor whose ``qq_so`` couples the spins
+            (:func:`couples_spin`). On an uncoupled one the trace on
+            ``S^(-1/2) H S^(-1/2)`` is ``sum_n <x_n|sigma_i S|x_n> delta(E - e_n)``,
+            the augmented spin of each state.
         fermi_energy: recorded on the result and used for the default window;
             the highest occupied level for an insulator, as
             :meth:`~defuqumat.calculator.Calculator.get_kpm_dos` passes it.
@@ -352,6 +398,9 @@ def run_kpm_dos(
             raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
         calculation, system, kpoints, k_batch = _on_the_whole_grid(
             system, pseudos, kpoints, k_batch, calculation)
+        # still at the door: the Calculation exists, no Hamiltonian or recursion yet
+        if couples_spin(calculation.qq_so):
+            raise NotImplementedError(SPIN_RESOLVED_COUPLED_OVERLAP)
     setup = kpm_setup(system, pseudos, density, kpoints=kpoints, k_batch=k_batch, ns=ns,
                       tau=tau, becsum=becsum, field=field, field_scale=field_scale,
                       calculation=calculation, symmetrize=True)
@@ -465,6 +514,10 @@ def spin_resolved_dos(hamiltonians, weights, centre, half, n_moments, n_random, 
     if len(hamiltonians) != 1 or not hasattr(hamiltonians[0], "_as_state"):
         raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
     hamiltonian = hamiltonians[0]
+    require_the_symmetrized_operator(hamiltonians)
+    # a direct call below run_kpm_dos' door: the wrapped spinor's own qq_so
+    if couples_spin(getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "qq", None)):
+        raise NotImplementedError(SPIN_RESOLVED_COUPLED_OVERLAP)
     key = jax.random.fold_in(jax.random.PRNGKey(seed), 0)
     raw = np.asarray(spin_moments(hamiltonian, centre, half, key, n_moments, n_random,
                                   k_batch=batch, kind=trace))  # (nk, 3, R, N)

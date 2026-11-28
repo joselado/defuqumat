@@ -1,0 +1,26 @@
+mutant m4-component-live-mask: git diff of defuqumat/
+diff --git a/defuqumat/kpm/overlap.py b/defuqumat/kpm/overlap.py
+index 91301fca..006faefa 100644
+--- a/defuqumat/kpm/overlap.py
++++ b/defuqumat/kpm/overlap.py
+@@ -373,7 +373,7 @@ class SymmetrizedSpinorHamiltonian(SymmetrizedHamiltonian):
+ 
+     @property
+     def state_mask(self):
+-        return self.hamiltonian.state_mask
++        return self.hamiltonian.mask
+ 
+     @property
+     def state_kinetic(self):
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+      orig_newshape = newshape  # for error messages
+      orig_newshape = newshape  # for error messages
+      orig_newshape = newshape  # for error messages
+      orig_newshape = newshape  # for error messages
+      orig_newshape = newshape  # for error messages
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_is_the_generalised_spectrum[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[si-nc-mag]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_projected_moments_are_the_s_projections[pt-soc]
+FAILED tests/unit/test_kpm_spinor_augmented.py::test_the_off_diagonal_spin_blocks_are_seen[pt-soc]
+5 failed, 4 passed, 5 deselected, 1 warning in 20.90s

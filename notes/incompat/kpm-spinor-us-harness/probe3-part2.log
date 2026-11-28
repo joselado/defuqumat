@@ -1,0 +1,14 @@
+part 2: O = phi^H S phi with S = h.apply_s, full vector, no live restriction
+  ortho-atomic  k0: diag [3.0661 3.0661 3.0661 3.0661 3.4225 3.3129 3.4499 3.4499 3.3129 3.4225
+ 1.     1.    ]  max offdiag 1.061e-01
+  ortho-atomic  k0: |calculation._spinor_overlap - h.apply_s| 0.000e+00; |h.qq - calculation.qq_so| 0.000e+00
+  ortho-atomic  k1: diag [3.1077 3.1077 3.1077 3.1077 3.4572 3.4689 3.4543 3.4543 3.4689 3.4572
+ 1.218  1.218 ]  max offdiag 4.299e-01
+  ortho-atomic  k1: |calculation._spinor_overlap - h.apply_s| 0.000e+00; |h.qq - calculation.qq_so| 0.000e+00
+  atomic        k0: diag [2.9906 2.9906 2.9906 2.9906 3.205  3.3432 3.1705 3.1705 3.3432 3.205
+ 6.8101 6.8101]  max offdiag 1.760e-01
+  atomic        k0: |calculation._spinor_overlap - h.apply_s| 0.000e+00; |h.qq - calculation.qq_so| 0.000e+00
+  atomic        k1: diag [2.974  2.974  2.974  2.974  3.2461 3.3136 3.2292 3.2292 3.3136 3.2461
+ 0.555  0.555 ]  max offdiag 4.219e-01
+  atomic        k1: |calculation._spinor_overlap - h.apply_s| 0.000e+00; |h.qq - calculation.qq_so| 0.000e+00
+  basis_kpoints vs system kpoints: 0.0

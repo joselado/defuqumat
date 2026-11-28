@@ -206,9 +206,12 @@ from the tetrahedron method, as the `occupations` variable says.
   `control_variate=True` the code also uses the atomic orbitals, filtered to low
   energy, to remove most of the noise of the random vectors in the valence band, and
   the DOS stays unbiased. This is the default when the pseudopotential files carry
-  atomic orbitals. It works with norm-conserving, ultrasoft and PAW datasets.
+  atomic orbitals. It works with norm-conserving, ultrasoft and PAW datasets, also for
+  spinors with spin-orbit coupling.
   For the last two the code expands $S^{-1/2} H S^{-1/2}$, which has the eigenvalues of
-  $H\psi = \epsilon S\psi$. `calc.get_kpm_dos()`, notebook
+  $H\psi = \epsilon S\psi$. For a spinor $S^{-1/2}$ is taken of the whole spinor,
+  because spin-orbit coupling puts the overlap also between the two spin components.
+  `calc.get_kpm_dos()`, notebook
   [60](notebooks/60_kpm_density_of_states.ipynb).
 - **Projected, local and unfolded density of states by KPM**. The same expansion with
   chosen start vectors instead of random ones, so there is no statistical error. The
