@@ -755,7 +755,7 @@ table is in `PLAN.md` P206, and the plan's "expected" entries are superseded by 
   own controls, `_wrong_rule="minus"` (5.6e-2, 0.24) and `"no-turn"` (7.7e-2, 7.6e-2), and the
   laboratory axes used unturned (0.17, 7.8e-2), in place of the reviewer's supercell numbers 0.80
   and 0.34 (a different normalisation and cell, not comparable).
-- V7's arm, `a` and `-a` exchanged, misses by 0.396 (`c2`), against the reviewer's 0.28 for
+- V7 1.3e-15 (`c2`) and 2.2e-15 (`si2`); its arm, `a` and `-a` exchanged, misses by 0.396 (`c2`), against the reviewer's 0.28 for
   `max |mu_up - mu_dn|` along `z`: the axes of the test are not `z`.
 - V11 3.3e-16 and 4.4e-16 of 0.503 (the down plane waves from the up row 9.7e-3 and 3.6e-2).
 - F14 1.8e-12 of 1.0e3 at N = 8 (both components at `k` 19.4, exchanged 77.4).
@@ -793,12 +793,21 @@ table is in `PLAN.md` P206, and the plan's "expected" entries are superseded by 
 **Mutants** (`kpm-spiral-harness/mutants/`, the patches, one log each, `summary.log`): 20 mutants
 of section 10's list and of each refusal. 18 die in a fast test of `test_kpm_spiral.py` (m2, P203's
 splice, also in 9 tests of `test_spiral_projections.py`). m11, the check inside `spin_resolved_dos`,
-survived because `spin_moments` refuses too; F4 now patches `spin_moments` to fail before the call
-(`summary-rerun.log`). m20, the per-trace allowlist removed, is equivalent once all four traces are
+survived because `spin_moments` refuses too; F4 now patches `spin_moments` to fail before the call,
+and m11 dies there in the rerun (`summary-rerun.log`). m20, the per-trace allowlist removed, is equivalent once all four traces are
 lifted, since the unfolding has its own door. The kill list of each is in `PLAN.md` P206.
 
 **The new tests on master `155070ef`** (`mutants/master-155070ef.log`, a throwaway worktree): 13 of
 the 14 fast tests and both retargeted tests fail; F2 passes there, since it calls `kpm_moments` below
 the guard.
 
-**Fast files at the end**, one capped process each, `-m 'not slow'`: `kpm-spiral-harness/fast/*.log`.
+**Fast files at the end** (`e80b808d`, one capped process each, `-m 'not slow'`,
+`kpm-spiral-harness/fast/*.log`): `test_kpm_spiral.py` 14 passed (49 s); `test_kpm.py` 14 (51 s);
+`test_kpm_traces.py` 12 passed, 1 deselected (90 s); `test_kpm_augmented.py` 27 passed, 4 deselected
+(203 s); `test_kpm_spinor_augmented.py` 18 passed, 7 deselected (65 s); `test_kpm_overlap.py` 6
+(28 s); `test_kpm_control.py` 8 (214 s); `test_kpm_conductivity.py` 19 (226 s);
+`test_spiral_projections.py` 27 passed, 5 deselected (79 s); `test_sibling_refusals.py` 39 (8 s);
+`test_check_guide.py` 2; `test_guide_facts_diff.py` 6. `tools/check_guide.py` passes and
+`tools/guide_facts_diff.py` loses nothing on `dos.md`, `spirals.md` and `optics.md` against
+`155070ef`. The slow file `tests/regression/test_kpm_spiral.py` collects 11 tests and was not run.
+The fast gate `tools/test-fast.sh` was not run.

@@ -1,9 +1,11 @@
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
-[t=5s] V6 c2 N=16 v+- moments vs P203 on the dense states: 3.04e-15 of 1; arm P203 rule minus 5.579e-02 (factor 1.8e+13); arm P203 rule no-turn 7.738e-02 (factor 2.5e+13); arm laboratory axes used as turned 1.660e-01 (factor 5.5e+13)
-[t=5s] F9 c2 +z through v+- vs the z columns: 8.33e-16 of 1
-[t=5s] c2: max |mu_+ - mu_-| along the axes (the a <-> -a arm of V7): 3.962e-01
+[t=4s] V6 c2 N=16 v+- moments vs P203 on the dense states: 3.04e-15 of 1; arm P203 rule minus 5.579e-02 (factor 1.8e+13); arm P203 rule no-turn 7.738e-02 (factor 2.5e+13); arm laboratory axes used as turned 1.660e-01 (factor 5.5e+13)
+[t=4s] F9 c2 +z through v+- vs the z columns: 8.33e-16 of 1
+[t=4s] c2: max |mu_+ - mu_-| along the axes (the a <-> -a arm of V7): 3.962e-01
+[t=6s] V7 c2 v+- moments vs (n +- a.s)/2 by the paired doubling: 1.33e-15 of 1; arm a and -a exchanged 3.962e-01 (factor 3.0e+14)
 [t=9s] V6 si2 N=16 v+- moments vs P203 on the dense states: 2.81e-15 of 1; arm P203 rule minus 2.380e-01 (factor 8.5e+13); arm P203 rule no-turn 7.565e-02 (factor 2.7e+13); arm laboratory axes used as turned 7.773e-02 (factor 2.8e+13)
-[t=10s] F9 si2 +z through v+- vs the z columns: 1.28e-15 of 1
-[t=10s] si2: max |mu_+ - mu_-| along the axes (the a <-> -a arm of V7): 3.923e-01
-[t=13s] V3 h2 q=0 vs plain, PDOS moments along z: 0.00e+00 of 1
-[t=13s] DONE
+[t=9s] F9 si2 +z through v+- vs the z columns: 1.28e-15 of 1
+[t=9s] si2: max |mu_+ - mu_-| along the axes (the a <-> -a arm of V7): 3.923e-01
+[t=12s] V7 si2 v+- moments vs (n +- a.s)/2 by the paired doubling: 2.22e-15 of 1; arm a and -a exchanged 3.923e-01 (factor 1.8e+14)
+[t=16s] V3 h2 q=0 vs plain, PDOS moments along z: 0.00e+00 of 1
+[t=16s] DONE

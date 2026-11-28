@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+5.12s call     tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[si-nc-mag]
+4.98s call     tests/unit/test_kpm_spinor_augmented.py::test_the_exact_trace_at_soc_scale_zero
+4.88s call     tests/unit/test_kpm_spinor_augmented.py::test_the_spinor_factors_rebuild_the_overlap[pt-soc]
+18 passed, 7 deselected in 65.06s (0:01:05)

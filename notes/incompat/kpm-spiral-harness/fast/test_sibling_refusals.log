@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+4.01s call     tests/unit/test_sibling_refusals.py::test_a_fixed_tensor_moment_is_refused_by_the_force_and_the_stress
+1.27s call     tests/unit/test_sibling_refusals.py::test_the_sternheimer_stack_refuses_a_magnetic_field[a field by hand]
+0.77s call     tests/unit/test_sibling_refusals.py::test_lsda_without_a_starting_magnetization_is_refused
+39 passed in 8.13s

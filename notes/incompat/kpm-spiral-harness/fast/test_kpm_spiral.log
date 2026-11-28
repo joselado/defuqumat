@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+6.13s call     tests/unit/test_kpm_spiral.py::test_a_zero_spiral_is_the_plain_noncollinear_run
+4.55s call     tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+4.41s call     tests/unit/test_kpm_spiral.py::test_the_exact_dos_of_a_spiral_is_its_dense_spectrum
+14 passed in 49.49s
