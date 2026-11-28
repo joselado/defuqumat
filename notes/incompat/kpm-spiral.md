@@ -805,6 +805,21 @@ along `z` 0.24 (`stage_checks-default.log`); its mutant m21 dies there. The comp
 supercell identities at the lifted commit (harness modes `scf` and `super`, written, not run: the
 session's permission classifier refused the run).
 
+**The Fable read of the diff, 2026-11-28** (its scripts and logs are `kpm-spiral-harness/review2/`;
+the full list with numbers is the addendum of `PLAN.md` P206). A blocker: the spiral `lelfield`
+refusal keyed on `h.berry`, which no fixed-density Hamiltonian carries, so every KPM trace of `c2`
+with a field ran on `H` without `H_E`; the guard now reads `Calculation.berry_field.active`, for the
+conductivity of every run too, with a test on real cells. The slow charges test moved to
+`h-chain-spiral-offset.in` (`q . tau = 0.075`): 5.6e-6 at N = 4096 against the SCF states' weights,
+rows exchanged 3.2e-3, bound 5e-5. A fast test of the axis curves on p orbitals with projectors
+(`c2-si`: 2.8e-15, arms 5.5e-2 to 0.62; LDOS 2.2e-16, arm 3.5e-2). F4's dead loop replaced by
+`kpm_setup(trace="unfolded")`. Four argument checks moved before the build. A k-set halved by time
+reversal (0.31 of 212 off on `c2`) is refused on the KPM `kpoints=` route of a spiral. Recorded in
+`OPEN.md` Part XXXVI items 6 to 8: the plain `lelfield` DOS, PDOS and LDOS; the constructor's
+reduced k-set on a spiral; the unwrapped ultrasoft spiral below the facade. The variate checks are
+weak (less than 5 per cent change of the noise here) and no fast test runs the projector velocity
+at `q != 0`.
+
 **The new tests on master `155070ef`** (`mutants/master-155070ef.log`, a throwaway worktree): 13 of
 the 14 fast tests and both retargeted tests fail; F2 passes there, since it calls `kpm_moments` below
 the guard.

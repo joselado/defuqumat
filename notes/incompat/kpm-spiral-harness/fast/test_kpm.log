@@ -1,5 +1,5 @@
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
-8.85s call     tests/unit/test_kpm.py::test_the_gap_holds_the_electrons
-8.14s call     tests/unit/test_kpm.py::test_the_spinor_trace_is_twice_the_scalar_one
-7.97s call     tests/unit/test_kpm.py::test_two_spin_channels_add_up_to_the_unpolarized_trace
-14 passed in 50.69s
+8.42s call     tests/unit/test_kpm.py::test_the_gap_holds_the_electrons
+8.21s call     tests/unit/test_kpm.py::test_the_spinor_trace_is_twice_the_scalar_one
+8.11s call     tests/unit/test_kpm.py::test_two_spin_channels_add_up_to_the_unpolarized_trace
+14 passed in 51.08s

@@ -1,6 +1,6 @@
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
   /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/scf/driver.py:7174: UserWarning: 1 of 3 k-points failed on the Cholesky route ([0]): either the factor of the subspace overlap was not finite, or it was and the Ritz vectors it gave were not S-orthonormal, which is the overlap at the round-off floor giving a spurious root. They are being re-solved with canonical orthogonalisation. A singular overlap here is usually a solve that stalled rather than a bad Hamiltonian -- check the step counts, and loosen ethr (conv_thr) before trusting the result
-35.77s call     tests/unit/test_kpm_conductivity.py::test_the_control_variate_is_unbiased_and_quieter
-23.84s call     tests/unit/test_kpm_conductivity.py::test_the_conductivity_is_the_dense_kubo_greenwood_sum
-23.54s call     tests/unit/test_kpm_conductivity.py::test_the_dc_entry_and_a_temperature_are_the_dense_pair_sum[0.0]
-19 passed, 2 warnings in 226.22s (0:03:46)
+36.93s call     tests/unit/test_kpm_conductivity.py::test_the_control_variate_is_unbiased_and_quieter
+23.44s call     tests/unit/test_kpm_conductivity.py::test_the_dc_entry_and_a_temperature_are_the_dense_pair_sum[0.0]
+23.20s call     tests/unit/test_kpm_conductivity.py::test_the_dc_entry_and_a_temperature_are_the_dense_pair_sum[0.004]
+19 passed, 2 warnings in 223.14s (0:03:43)

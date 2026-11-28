@@ -260,8 +260,10 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   the trace name with no default. Refused on a spiral, by name: `spin_resolved` (the laboratory
   `Tr[sigma_x]` is zero at each k; the turned frame needs the two spheres aligned by Miller
   index), the unfolding, an ultrasoft or PAW spiral (`S^(-1/2)` on two spheres), `lelfield` and
-  a meta-GGA (not checked), the PDOS, LDOS and conductivity on a reduced k-set (a spiral is not
-  moved to another k-set), an axis other than `z` on a noncollinear run that is not a spiral
+  a meta-GGA (not checked; `lelfield` read from `Calculation.berry_field`, since the fixed-density
+  Hamiltonians never carry `h.berry`), the PDOS, LDOS and conductivity on a reduced k-set (a spiral
+  is not moved to another k-set), a reduced k-set passed as `kpoints=` (its weights are right only
+  for the spin space group), an axis other than `z` on a noncollinear run that is not a spiral
   (not measured); the conductivity with DFT+U as for every regime.
 - **The screened response and Born charges of a magnetic insulator** (P70): `nspin = 2`
   above `chi_0`. The LSDA kernel is **defined** to be zero at `|zeta| >= 1` (QE's
