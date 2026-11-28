@@ -1,0 +1,352 @@
+"""The KPM traces of a norm-conserving spin spiral (P206, ``notes/incompat/kpm-spiral.md``).
+
+A spiral's state at ``k`` is the up component on the sphere of ``k + q/2`` (row
+``ik`` of the doubled basis) beside the down one on the sphere of ``k - q/2``
+(row ``nk + ik``). Every check here is at the starting density, which carries
+the moments by construction, so no SCF is run. The references are built on the
+dense ``SpinorHamiltonian.matrix(ik)``, restricted to a live block taken by hand
+from the basis' own mask rows, never from :func:`~defuqumat.kpm.moments.live_mask`,
+so a mutant of the route's mask does not move the reference with it. Each
+identity has its arm on the reference side, the wrong rule, which must miss by
+the stated factor.
+
+The tests are ordered by cell, and the calculations sit behind
+``lru_cache(maxsize=2)``, so that the cells are not all held at once.
+"""
+
+from __future__ import annotations
+
+import functools
+import types
+import warnings
+from pathlib import Path
+
+import jax
+import numpy as np
+import pytest
+
+import defuqumat  # noqa: F401
+from defuqumat.io.pwin import parse_pw_input
+from defuqumat.pseudo import read_upf
+from defuqumat.scf.driver import Calculation
+from defuqumat.system.builder import build_system
+from defuqumat.workflows.nscf import fixed_density_hamiltonians
+
+pytestmark = pytest.mark.unit
+
+ROOT = Path(__file__).resolve().parents[1]
+PSEUDO = ROOT / "data" / "pseudo"
+QE = ROOT / "data" / "qe"
+
+H2_CHEAP = (("ecutwfc = 25.0, ecutrho = 100.0", "ecutwfc = 4.0, ecutrho = 16.0"),)
+#: The cells, chosen for cost: an identity of the route holds at any cutoff.
+CELLS = {
+    # the main cell: conical atom 1, atom 2 at angle2 = 50, so B'_y /= 0
+    "c2": ("h2-chain-spiral-cone.in", ()),
+    # the same at -q: the exchanged spheres at the same m'
+    "c2-minus": ("h2-chain-spiral-cone.in",
+                 (("spiral_q(3) = 0.25", "spiral_q(3) = -0.25"),)),
+    "h2": ("h2-chain-spiral.in", H2_CHEAP),
+    "h2-q0": ("h2-chain-spiral.in", H2_CHEAP + (("spiral_q(3) = 0.25", "spiral_q(3) = 0.0"),)),
+    "h2-plain": ("h2-chain-spiral.in", H2_CHEAP + (
+        ("    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", ""),)),
+    "h2-u": ("h2-chain-spiral.in", H2_CHEAP, "HUBBARD {ortho-atomic}\n U H-1s 4.0\n"),
+    # the h2 geometry with a dataset that carries projectors (3s 3p, PP_CHI)
+    "si2": ("h2-chain-spiral.in", (("ecutwfc = 25.0, ecutrho = 100.0",
+                                    "ecutwfc = 6.0, ecutrho = 24.0"),
+                                   ("H  1.008  H.pz-vbc.UPF", "Si 28.086 Si.pz-vbc.UPF"),
+                                   (" H 0.0000000000", " Si 0.0000000000"),
+                                   (" H 3.0000000000", " Si 3.0000000000"),
+                                   ("nbnd = 8", "nbnd = 12"))),
+    # refusals only, at the lowest cutoff that builds
+    "o2-us": ("o2-chain-spiral-us.in", (("ecutwfc = 25.0, ecutrho = 200.0",
+                                         "ecutwfc = 5.0, ecutrho = 40.0"),)),
+}
+
+
+@pytest.fixture(autouse=True)
+def _clear_compiled():
+    yield
+    jax.clear_caches()
+
+
+def _text(name, swaps=(), append=""):
+    text = (QE / name).read_text()
+    for old, new in swaps:
+        assert old in text, old
+        text = text.replace(old, new)
+    return text + append
+
+
+def _from_text(text):
+    system = build_system(parse_pw_input(text))
+    pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return Calculation(system, pseudos)
+
+
+@functools.lru_cache(maxsize=2)
+def _cell(name):
+    """``(calculation, density, hamiltonian)`` of a cell at its starting density."""
+    calc = _from_text(_text(*CELLS[name]))
+    density = calc.starting_density()
+    ns = calc.starting_ns() if calc.is_hubbard else None
+    (h,) = fixed_density_hamiltonians(calc, density, ns=ns)
+    return calc, density, h, ns
+
+
+def _spheres(calc, ik, up_on_both=False):
+    """The live block of a spiral state at ``ik``, by hand from the basis' mask rows."""
+    nk = calc.system.kpoints.nk
+    mask = np.asarray(calc.basis.planewaves.mask)
+    if not calc.spiral:
+        return np.concatenate([mask[ik], mask[ik]])
+    down = mask[ik] if up_on_both else mask[nk + ik]
+    return np.concatenate([mask[ik], down])
+
+
+def _dense(calc, h, up_on_both=False, minus=None):
+    """``[(e, v)]`` per k-point on the hand-built live block; ``minus`` subtracts a term."""
+    out = []
+    for ik in range(calc.system.kpoints.nk):
+        live = _spheres(calc, ik, up_on_both)
+        m = np.asarray(h.matrix(ik))
+        if minus is not None:
+            m = m - np.asarray(minus(ik))
+        e, v = np.linalg.eigh(m[np.ix_(live, live)])
+        full = np.zeros((h.ndim, v.shape[1]), complex)
+        full[live] = v
+        out.append((e, full))
+    return out
+
+
+def _cheb(e, centre, half, n):
+    x = np.clip((np.asarray(e) - centre) / half, -1.0, 1.0)
+    return np.cos(np.arange(n)[None, :] * np.arccos(x)[:, None])
+
+
+def _trace_reference(spectra, weights, centre, half, n):
+    return sum(w * _cheb(e, centre, half, n).sum(axis=0) for (e, _), w in zip(spectra, weights))
+
+
+def _exact_dos(calc, density, ns=None, n_moments=16, **options):
+    from defuqumat.kpm.dos import run_kpm_dos
+
+    return run_kpm_dos(calc.system, calc.pseudos, density, calculation=calc, ns=ns,
+                       trace="exact", n_moments=n_moments, fermi_energy=0.0,
+                       control_variate=False, **options)
+
+
+@pytest.fixture
+def no_recursion(monkeypatch):
+    """Any Lanczos or Chebyshev recursion fails: a refused call must cost none."""
+    import defuqumat.kpm.bounds as bounds
+    import defuqumat.kpm.dos as kdos
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("a refused call reached the recursion")
+
+    monkeypatch.setattr(bounds, "spectral_interval", forbidden)
+    monkeypatch.setattr(kdos, "spectral_interval", forbidden)
+
+
+# -- c2: the conical two-species cell --------------------------------------------------
+
+
+def test_the_exact_dos_of_a_spiral_is_its_dense_spectrum():
+    """V1: the route's exact moments are ``sum_i T_n(e_i')`` of the dense matrix on the two spheres.
+
+    The dense ``matrix(ik)`` shares ``_rows`` with the route, so this checks the
+    recursion and the doubled vector; the rows are held by the supercell (slow
+    S1) and by the hand-built ``H(k)`` of ``review/run_a.py``. Arms on the
+    reference side: the up sphere's mask on both halves, and the spheres
+    exchanged (the spectrum at ``-q`` at the same ``m'``, which ``c2``'s
+    ``B'_y /= 0`` lets the k-summed trace see).
+    """
+    calc, density, h, _ = _cell("c2")
+    result = _exact_dos(calc, density)
+    got = result.samples[0, 0]
+    weights = np.asarray(calc.system.kpoints.weights)
+    centre, half, n = result.centre, result.half_width, result.n_moments
+    reference = _trace_reference(_dense(calc, h), weights, centre, half, n)
+    assert np.max(np.abs(got - reference)) < 1e-10 * reference[0]
+    one_sphere = _trace_reference(_dense(calc, h, up_on_both=True), weights, centre, half, n)
+    assert np.max(np.abs(got - one_sphere)) > 1e-1
+    minus, _, h_minus, _ = _cell("c2-minus")
+    exchanged = _trace_reference(_dense(minus, h_minus), weights, centre, half, n)
+    # measured 1.5e-2 at N = 16 against the agreement 1.2e-13 (stage_checks-dos.log)
+    assert np.max(np.abs(got - exchanged)) > 1e-3
+
+
+def test_the_k_chunk_does_not_show():
+    """F2: one k-point in flight against the whole axis, exact moments."""
+    from defuqumat.kpm.dos import kpm_moments
+
+    calc, _, h, _ = _cell("c2")
+    weights = np.asarray(calc.system.kpoints.weights)
+    spectra = _dense(calc, h)
+    low = min(e[0] for e, _ in spectra)
+    high = max(e[-1] for e, _ in spectra)
+    centre, half = 0.5 * (low + high), 0.51 * (high - low)
+    whole = kpm_moments((h,), weights, centre, half, 16, trace="exact", k_batch=None)
+    chunked = kpm_moments((h,), weights, centre, half, 16, trace="exact", k_batch=1)
+    assert np.max(np.abs(whole - chunked)) < 1e-11 * whole[0, 0, 0]
+
+
+def test_the_kpoints_route_of_a_spiral():
+    """F17: the SCF's own k-set passed as ``kpoints=`` builds a fresh spiral and the same trace."""
+    calc, density, _, _ = _cell("c2")
+    own = _exact_dos(calc, density)
+    passed = _exact_dos(calc, density, kpoints=calc.system.kpoints)
+    assert passed.centre == own.centre and passed.half_width == own.half_width
+    assert np.max(np.abs(passed.samples - own.samples)) < 1e-11 * own.samples[0, 0, 0]
+
+
+def test_what_a_spiral_kpm_trace_still_refuses(no_recursion):
+    """V15: each refusal by its phrase, before any recursion, and the guard fails closed."""
+    from defuqumat.kpm import conductivity, dos, moments, traces
+
+    calc, density, h, _ = _cell("c2")
+    common = dict(calculation=calc, n_moments=8, fermi_energy=0.0)
+    refused = {
+        "pdos": lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common),
+        "ldos": lambda: traces.run_kpm_ldos(calc.system, calc.pseudos, density,
+                                            [(0.1, 0.2, 0.3)], **common),
+        "conductivity": lambda: conductivity.run_kpm_conductivity(
+            calc.system, calc.pseudos, density, calculation=calc, n_moments=8, n_random=1,
+            fermi_energy=0.0, control_variate=False),
+    }
+    for trace in sorted(refused):
+        if trace in dos.SPIRAL_TRACES:
+            continue
+        with pytest.raises(NotImplementedError, match=f"KPM {trace} trace of a spin spiral"):
+            refused[trace]()
+    with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
+        dos.run_kpm_dos(calc.system, calc.pseudos, density, spin_resolved=True, **common)
+    with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
+        dos.spin_resolved_dos((h,), np.ones(4) / 4, 0.0, 1.0, 8, 1, 0, "jackson",
+                              np.zeros(1), None)
+    with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
+        moments.spin_moments(h, 0.0, 1.0, jax.random.PRNGKey(0), 8, 1)
+    with pytest.raises(NotImplementedError, match="KPM unfolding of a spin spiral"):
+        traces.run_kpm_unfolded(calc.system, calc.pseudos, density, np.asarray(calc.system.cell.at),
+                                [(0.0, 0.0, 0.0)], **common)
+    # lelfield and a meta-GGA on a spiral: the condition set by hand
+    spiral = types.SimpleNamespace(spiral=True, functional=types.SimpleNamespace(is_meta=False))
+    with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
+        dos.require_a_kpm_regime(spiral, (types.SimpleNamespace(berry=object()),), "dos")
+    meta = types.SimpleNamespace(spiral=True, functional=types.SimpleNamespace(is_meta=True))
+    with pytest.raises(NotImplementedError, match="spin spiral with a meta-GGA"):
+        dos.require_a_kpm_regime(meta, (h,), "dos")
+    # fail closed: no trace name, or a name that is not a trace
+    with pytest.raises(TypeError):
+        dos.require_a_kpm_regime(calc, (h,))
+    with pytest.raises(TypeError):
+        dos.kpm_setup(calc.system, calc.pseudos, density, calculation=calc)
+    with pytest.raises(ValueError, match="trace must be one of"):
+        dos.require_a_kpm_regime(calc, (h,), "exact")
+
+
+# -- h2: the planar chain ---------------------------------------------------------------
+
+
+def test_a_zero_spiral_is_the_plain_noncollinear_run():
+    """V3: at ``q = 0`` the stochastic DOS at one seed, with and without the variate, is the plain run's.
+
+    Weak by construction (at ``q = 0`` the two rows coincide, so no swap of them
+    can show): a regression check of the variate and the splice, not of the
+    spiral.
+    """
+    from defuqumat.kpm.dos import run_kpm_dos
+
+    zero, density, _, _ = _cell("h2-q0")
+    assert zero.spiral
+    plain, _, _, _ = _cell("h2-plain")
+    assert not plain.spiral
+    # with the variate: its samples are the plain trace's plus the corrections
+    a, b = (run_kpm_dos(c.system, c.pseudos, density, calculation=c, n_moments=16,
+                        n_random=2, seed=3, fermi_energy=-0.3, control_variate=True)
+            for c in (zero, plain))
+    np.testing.assert_array_equal(a.samples, b.samples)
+
+
+def test_a_spiral_with_dftu():
+    """V16: with ``U H-1s 4.0`` the exact DOS moments are the dense spectrum of ``H`` with its Hubbard term.
+
+    The arm: the Hubbard term taken out of the reference's matrix.
+    """
+    from defuqumat.kpm.dos import kpm_moments
+
+    calc, density, h, ns = _cell("h2-u")
+    assert h.hubbard is not None
+    weights = np.asarray(calc.system.kpoints.weights)
+    spectra = _dense(calc, h)
+    low = min(e[0] for e, _ in spectra)
+    high = max(e[-1] for e, _ in spectra)
+    centre, half, n = 0.5 * (low + high), 0.51 * (high - low), 16
+    got = kpm_moments((h,), weights, centre, half, n, trace="exact", k_batch=None)[0, 0]
+    reference = _trace_reference(spectra, weights, centre, half, n)
+    assert np.max(np.abs(got - reference)) < 1e-10 * reference[0]
+    bare = _trace_reference(_dense(calc, h, minus=h.hubbard.matrix), weights, centre, half, n)
+    assert np.max(np.abs(got - bare)) > 1e-3
+
+
+# -- the zigzag chain: a spiral on its spin space group's wedge -------------------------
+
+
+def test_a_spiral_wedge_refuses_the_projected_trace(no_recursion):
+    """F12, D5: on a reduced spiral k-set the PDOS, LDOS and conductivity are refused, ``nosym`` named.
+
+    Construction only. The wedge DOS (V5) has no fast test that can fail: a
+    scalar trace on the wedge's weights with no new code in this phase, whose
+    one identity takes 375 s (the slow S2).
+    """
+    import sys
+
+    from defuqumat.kpm import conductivity, traces
+    from defuqumat.system.kpoints import is_reduced
+
+    sys.path.insert(0, str(ROOT / "unit"))
+    from test_spiral_symmetry import ZIGZAG
+
+    calc = _from_text(ZIGZAG.replace("ecutwfc = 25.0", "ecutwfc = 4.0"))
+    assert calc.spiral and is_reduced(calc.system.kpoints)
+    density = calc.starting_density()
+    common = dict(calculation=calc, n_moments=8, fermi_energy=0.0)
+    for call in (lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common),
+                 lambda: traces.run_kpm_ldos(calc.system, calc.pseudos, density,
+                                             [(0.1, 0.2, 0.3)], **common),
+                 lambda: conductivity.run_kpm_conductivity(
+                     calc.system, calc.pseudos, density, calculation=calc, n_moments=8,
+                     n_random=1, fermi_energy=0.0, control_variate=False)):
+        with pytest.raises(NotImplementedError, match="need the whole grid.*nosym"):
+            call()
+
+
+# -- o2-us: the augmented spiral, refusals only -----------------------------------------
+
+
+def test_an_augmented_spiral_is_told_about_two_spheres(monkeypatch, no_recursion):
+    """D8: an ultrasoft spiral is refused for every trace by the two spheres of its overlap.
+
+    Before ``symmetrized`` and before ``atomic_orbitals`` (patched to record a
+    call), and not with the norm-conserving message of the overlap.
+    """
+    import defuqumat.kpm.overlap as overlap
+    import defuqumat.projwfc.projections as projections
+    from defuqumat.kpm import dos, traces
+
+    calc, density, _, _ = _cell("o2-us")
+    calls = []
+    monkeypatch.setattr(projections, "atomic_orbitals", lambda *a, **k: calls.append(1))
+    monkeypatch.setattr(overlap, "symmetrized", lambda *a, **k: calls.append(2))
+    common = dict(calculation=calc, n_moments=8, fermi_energy=0.0)
+    for call in (lambda: dos.run_kpm_dos(calc.system, calc.pseudos, density, n_random=1,
+                                         control_variate=False, **common),
+                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common)):
+        with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral") as error:
+            call()
+        assert "S^-1 H" not in str(error.value)
+        assert "two spheres" in str(error.value) or "k + q/2 and k - q/2" in str(error.value)
+    assert not calls

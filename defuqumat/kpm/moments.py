@@ -46,7 +46,10 @@ from defuqumat.batching import map_k
 
 def live_mask(hamiltonian) -> jnp.ndarray:
     """``(nk, ndim)``: which components of a state are live plane waves."""
-    if hasattr(hamiltonian, "_as_state"):  # a spinor: both components share the sphere
+    if hasattr(hamiltonian, "_as_state"):
+        # a spinor: rows ``ik`` and ``ik`` (both components on one sphere), or,
+        # for a spin spiral, rows ``ik`` (up, at k + q/2) and ``nk + ik`` (down,
+        # at k - q/2), concatenated by ``SpinorHamiltonian._as_state``
         return hamiltonian.state_mask
     return hamiltonian.mask
 
@@ -189,6 +192,10 @@ def spin_moments(hamiltonian, centre, half, key, n_moments: int, n_random: int, 
     """
     if kind not in ("stochastic", "exact"):
         raise ValueError(f"kind must be 'stochastic' or 'exact', got {kind!r}")
+    if getattr(hamiltonian, "spiral", False):  # static: a Python flag inside the jit
+        from defuqumat.kpm.dos import SPIN_RESOLVED_SPIRAL
+
+        raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
     mask = live_mask(hamiltonian)
     dtype = hamiltonian.dtype
 

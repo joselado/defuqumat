@@ -750,7 +750,7 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
     calculation = whole_grid_calculation(calculation)
     calculation, hamiltonians, batch = kpm_setup(
         system, pseudos, density, k_batch=k_batch, calculation=calculation, ns=ns, tau=tau,
-        becsum=becsum, field=field, field_scale=field_scale)
+        becsum=becsum, field=field, field_scale=field_scale, trace="conductivity")
     if getattr(calculation, "gamma_only", False):
         raise NotImplementedError("the KPM conductivity does not run on gamma_only storage")
     require_a_velocity(calculation, hamiltonians)

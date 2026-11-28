@@ -129,6 +129,18 @@ class KPMLocalDOS:
         return count[..., 0]
 
 
+SPIRAL_WEDGE_REFUSED = (
+    "a spin spiral's projected, local and velocity traces need the whole grid, and a "
+    "spiral's calculation is not moved to another k-set: run it with nosym = .true. on an "
+    "automatic grid (the total KPM DOS runs on the wedge)")
+
+SPIRAL_UNFOLDING_REFUSED = (
+    "the KPM unfolding of a spin spiral is not implemented: its subset is the plane waves "
+    "k_p + G_p of the primitive cell, and on a spiral each spinor component carries "
+    "k_p + q/2 or k_p - q/2, so the subset and what A(k_p, E) means need a convention per "
+    "component, for which there is no reference")
+
+
 def whole_grid_calculation(calculation):
     """``calculation`` on the whole Monkhorst-Pack grid of its run, if its k-set is a wedge.
 
@@ -147,6 +159,8 @@ def whole_grid_calculation(calculation):
     if not is_reduced(kpoints) and (kpoints.grid is not None or covers_a_whole_grid(
             kpoints, calculation.system.cell)):
         return calculation
+    if getattr(calculation, "spiral", False):  # before ``at_kpoints``, which refuses it
+        raise NotImplementedError(SPIRAL_WEDGE_REFUSED)
     if kpoints.grid is None:
         raise ValueError(
             "a per-orbital, per-point, velocity or spin trace needs the whole zone, and "
@@ -174,7 +188,7 @@ def _given_moments(hamiltonians, starts, centre, half, n_moments, weights, batch
 
 def _common(system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
             reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
-            calculation, whole_grid, symmetrize=False):
+            calculation, whole_grid, *, trace, symmetrize=False):
     from defuqumat.workflows.nscf import threaded_calculation
 
     if n_moments is not None and n_moments % 2:
@@ -189,7 +203,7 @@ def _common(system, pseudos, density, broadening, n_moments, kernel, emin, emax,
         calculation = whole_grid_calculation(calculation)
     calculation, hamiltonians, batch = kpm_setup(
         system, pseudos, density, k_batch=k_batch, calculation=calculation,
-        symmetrize=symmetrize, **state)
+        symmetrize=symmetrize, trace=trace, **state)
     interval = interval_and_moments(hamiltonians, batch, 0, lanczos_steps, edge_margin, emin,
                                     emax, reference_energy, fermi_energy, broadening,
                                     n_moments, kernel)
@@ -217,7 +231,7 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
     calculation, hamiltonians, batch, interval = _common(
         system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
         reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
-        calculation, whole_grid=True, symmetrize=True)
+        calculation, whole_grid=True, symmetrize=True, trace="pdos")
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval
     channels = calculation_channels(calculation)
     if not channels:
@@ -286,9 +300,9 @@ def run_kpm_ldos(system, pseudos, density, points, *,
     calculation, hamiltonians, batch, interval = _common(
         system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
         reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
-        calculation, whole_grid=True)
+        calculation, whole_grid=True, trace="ldos")
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval
-    points = np.atleast_2d(np.asarray(points, dtype=float))
+    points =np.atleast_2d(np.asarray(points, dtype=float))
     cell = calculation.system.cell
     kcrystal = np.asarray(calculation.system.kpoints.crystal(cell))
     vectors = point_vectors(hamiltonians[0], kcrystal, points, float(cell.volume))
@@ -393,6 +407,8 @@ def run_kpm_unfolded(system, pseudos, density, primitive_lattice, kpoints, *,
         from defuqumat.scf.driver import Calculation
 
         calculation = Calculation(system, pseudos, k_batch=k_batch)
+    if calculation.spiral:  # before ``at_kpoints``, which a spiral refuses for its basis
+        raise NotImplementedError(SPIRAL_UNFOLDING_REFUSED)
     cell = calculation.system.cell
     matrix = supercell_matrix(np.asarray(cell.at), primitive_lattice)
     kpoints = np.atleast_2d(np.asarray(kpoints, dtype=float))
@@ -402,7 +418,8 @@ def run_kpm_unfolded(system, pseudos, density, primitive_lattice, kpoints, *,
     calculation = calculation.at_kpoints(for_spin(path, calculation.system.nspin))
     state = dict(ns=ns, tau=tau, becsum=becsum, field=field, field_scale=field_scale)
     calculation, hamiltonians, batch = kpm_setup(system, pseudos, density, k_batch=k_batch,
-                                                 calculation=calculation, **state)
+                                                 calculation=calculation, trace="unfolded",
+                                                 **state)
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval_and_moments(
         hamiltonians, batch, seed, lanczos_steps, edge_margin, emin, emax, reference_energy,
         fermi_energy, broadening, n_moments, kernel)
