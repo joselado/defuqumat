@@ -1,0 +1,17 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[RAN ] build lelfield spiral c2: returned Calculation
+     spiral True; berry_field set True; active True
+     fixed_density_hamiltonians: h.berry is None -> True
+[RAN ] lelfield spiral c2 run_kpm_dos: returned KPMDensityOfStates
+[RAN ] lelfield spiral c2 run_kpm_conductivity: returned KPMConductivity
+[RAN ] build lelfield plain noncollinear h2: returned Calculation
+     spiral False; berry_field set True; active True
+     fixed_density_hamiltonians: h.berry is None -> True
+[RAN ] lelfield plain noncollinear h2 run_kpm_dos: returned KPMDensityOfStates
+[RAN ] lelfield plain noncollinear h2 run_kpm_conductivity: returned KPMConductivity
+[RAN ] build tb09 kubler spiral: returned Calculation
+[NotImplementedError] tb09 spiral run_kpm_dos, tau = zeros like the density: the KPM traces of a spin spiral with a meta-GGA are not implemented: the term div(v_tau grad) acts on two spheres, k + q/2 and k - q/2, and no KPM trace of it was checked against the dense matrix
+[NotImplementedError] tb09 spiral run_kpm_dos, tau = zeros (1, grid): the KPM traces of a spin spiral with a meta-GGA are not implemented: the term div(v_tau grad) acts on two spheres, k + q/2 and k - q/2, and no KPM trace of it was checked against the dense matrix
+[NotImplementedError] tb09 spiral run_kpm_dos, tau = zeros (2, grid): the KPM traces of a spin spiral with a meta-GGA are not implemented: the term div(v_tau grad) acts on two spheres, k + q/2 and k - q/2, and no KPM trace of it was checked against the dense matrix
+DOS variate=False: mu_0 212.0; rms standard error of the mean 5.023e-01; max |mean - exact| 5.835e-01; |dev|/stderr max 1.62 rms 0.82 over 23 moments
+DOS variate=True: mu_0 212.0; rms standard error of the mean 4.842e-01; max |mean - exact| 6.366e-01; |dev|/stderr max 1.51 rms 0.73 over 23 moments

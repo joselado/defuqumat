@@ -1,0 +1,38 @@
+! The two-hydrogen spiral chain of h2-chain-spiral.in with two species of the
+! same dataset, atom 1 conical (angle1 = 60) and atom 2 planar but turned out of
+! the x-z plane (angle2 = 50). Chosen for cost (6/24 Ry, 1 x 1 x 4, no SCF in the
+! tests: the starting density) and for B'_y /= 0, the transverse field along y in
+! the frame turned by q . r: on a cell with B'_y = 0 everywhere the k-summed
+! spectrum at -q is the one at +q, so the sign of q is an arm of no trace check
+! there (notes/incompat/kpm-spiral.md, sections 10 and 13; the cell of
+! review/run_b.py). Used by tests/unit/test_kpm_spiral.py.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 6, celldm(1) = 9.0, celldm(3) = 0.57777777777778,
+    nat = 2, ntyp = 2,
+    ecutwfc = 6.0, ecutrho = 24.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
+    noncolin = .true.
+    nosym = .true.
+    starting_magnetization(1) = 0.6
+    angle1(1) = 60.0
+    starting_magnetization(2) = 0.6
+    angle1(2) = 90.0
+    angle2(2) = 50.0
+    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25
+    nbnd = 8
+ /
+ &electrons
+    mixing_beta = 0.3
+    conv_thr = 1e-10
+ /
+ATOMIC_SPECIES
+ H1  1.008  H.pz-vbc.UPF
+ H2  1.008  H.pz-vbc.UPF
+ATOMIC_POSITIONS bohr
+ H1 0.0000000000 0.0000000000 0.7000000000
+ H2 3.0000000000 1.0000000000 2.9000000000
+K_POINTS {automatic}
+ 1 1 4 0 0 0

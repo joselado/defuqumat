@@ -1,0 +1,8 @@
+.................                                                        [100%]
+============================= slowest 4 durations ==============================
+5.92s call     tests/unit/test_kpm_spiral.py::test_a_zero_spiral_is_the_plain_noncollinear_run
+5.23s call     tests/unit/test_kpm_spiral.py::test_the_axis_curves_of_p_orbitals_with_projectors
+4.97s call     tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+4.95s call     tests/unit/test_kpm_spiral.py::test_the_exact_dos_of_a_spiral_is_its_dense_spectrum
+17 passed in 65.86s (0:01:05)
+exit 0

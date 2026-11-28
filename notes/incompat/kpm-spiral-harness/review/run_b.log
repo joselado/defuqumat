@@ -1,0 +1,20 @@
+[py1] waiting for the python lock (held by: 34843 23:35:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-pdos-start/notes/incompat/kpm-pdos-start-harness b_branch.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=3s] overlap False False resolves True True sc k [[0.0, 0.0, -0.5]]
+[t=6s] DOS: 4 sum_k w Tr (dense spiral) vs dense supercell: 2.30e-11 of 848
+[t=7s] spiral channels [(0, 0.5), (0, -0.5), (1, 0.5), (1, -0.5)] supercell [(0, 0.5), (0, -0.5), (1, 0.5), (1, -0.5), (2, 0.5), (2, -0.5), (3, 0.5), (3, -0.5), (4, 0.5), (4, -0.5), (5, 0.5), (5, -0.5), (6, 0.5), (6, -0.5), (7, 0.5), (7, -0.5)]
+[t=12s] spiral: paired doubling vs dense, all pairs: 5.95e-15 of 1.000
+[t=12s] cross moment, supercell (dense, lab frame) vs exp(-2 pi i q.R_j) x spiral (doubling): 1.28e-14 of 0.401; arm exp(+2 pi i q.R_j): 8.02e-01; arm with an extra exp(-2 pi i q.tau): 3.40e-01
+[t=12s] z columns, every supercell atom vs spiral: 1.36e-14; max |mu_up - mu_dn| on the spiral (conical atom): 2.813e-01
+[t=26s] supercell spin_moments took 13.7s
+[t=29s]   Tr[sigma_x T_n]: supercell (lab) max 6.548e-14; 4 sum_k w pauli on the spiral max 1.107e+01; difference 1.11e+01
+[t=29s]   Tr[sigma_y T_n]: supercell (lab) max 6.422e-14; 4 sum_k w pauli on the spiral max 3.396e+00; difference 3.40e+00
+[t=29s]   Tr[sigma_z T_n]: supercell (lab) max 1.442e+01; 4 sum_k w pauli on the spiral max 1.442e+01; difference 2.93e-12
+[t=30s] E_F -0.2842 degauss 0.1 nelec 2.0
+[t=30s]   atom 1: Loewdin moment (turned by q.tau) [0.1732, -0.0248, 0.1417] |M| 0.2251; sphere moment of the density [0.3157, 0.0063, 0.1792]; angle between the two directions 12.15 deg
+[t=30s]   atom 2: Loewdin moment (turned by q.tau) [0.124, 0.18, -0.0483] |M| 0.2239; sphere moment of the density [0.2385, 0.2758, 0.0041]; angle between the two directions 14.53 deg
+[t=30s]   half/degauss 33.5: N(gaussian f, 1e-12) 314, N(1e-6) 194, N(1e-4) 141; Fermi-Dirac 1e-12 275, 1e-4 81
+[t=30s]   half/degauss 130.0: N(gaussian f, 1e-12) 1179, N(1e-6) 705, N(1e-4) 459; Fermi-Dirac 1e-12 1021, 1e-4 256
+[t=30s]   half/degauss 1300.0: N(gaussian f, 1e-12) 11121, N(1e-6) 5945, N(1e-4) 3027; Fermi-Dirac 1e-12 9254, 1e-4 1664
+[t=30s] moment_count(jackson, 0.01 Ry, half 13, x 0): 4810  at half 3.35, 0.01: 1240
+[t=30s] DONE

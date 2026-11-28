@@ -1,0 +1,18 @@
+mutant m3-turn-dropped: git diff of defuqumat/
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..c8a01314 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -425,7 +425,7 @@ def axis_start_vectors(calculation, orbitals, channels, turned_axes):
+     if calculation.spiral:
+         q = np.asarray(system.spiral_q, dtype=float)
+         tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
+-        turn = math.pi * (tau[atom] @ q)
++        turn = 0.0 * math.pi * (tau[atom] @ q)  # mutant m3
+     else:
+         turn = np.zeros(len(up))
+     real = jnp.zeros((), orbitals.dtype).real.dtype
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_the_axis_curves_are_p203_s_on_the_dense_states
+FAILED tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+2 failed, 12 passed in 50.38s

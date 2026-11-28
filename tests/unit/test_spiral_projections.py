@@ -330,15 +330,24 @@ def test_what_a_spiral_projection_still_refuses(monkeypatch):
     broken.qq_so = jnp.asarray(qq)
     with pytest.raises(NotImplementedError, match="diagonal in spin"):
         atomic_orbitals(broken)
-    # The KPM traces refuse a spiral before they reach ``atomic_orbitals``, so
-    # the splice cannot reach a trace that was not written for two spheres.
+    # The KPM PDOS of a norm-conserving spiral runs on the spliced orbitals
+    # since P206; an augmented spiral is refused before ``atomic_orbitals``, so
+    # the splice cannot reach a start block that has no S^(-1/2) on two spheres.
     calls = []
     monkeypatch.setattr(projections, "atomic_orbitals",
                         lambda *a, **k: calls.append(1))
-    h2, _ = _pair("h2")
-    with pytest.raises(NotImplementedError, match="spin spiral"):
-        run_kpm_pdos(h2.system, h2.pseudos, h2.starting_density(), calculation=h2)
+    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral"):
+        run_kpm_pdos(spiral.system, spiral.pseudos, spiral.starting_density(),
+                     calculation=spiral, spin_axis="z")
     assert not calls
+    monkeypatch.undo()
+    spliced = []
+    monkeypatch.setattr(projections, "atomic_orbitals",
+                        lambda *a, **k: spliced.append(1) or atomic_orbitals(*a, **k))
+    h2, _ = _pair("h2")
+    result = run_kpm_pdos(h2.system, h2.pseudos, h2.starting_density(), calculation=h2,
+                          spin_axis="z", n_moments=8, fermi_energy=0.0)
+    assert spliced and result.moments.shape[1] == len(calculation_channels(h2))
 
 
 # --------------------------------------------------------------------------

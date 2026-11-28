@@ -412,12 +412,13 @@ K_POINTS automatic
 
 @pytest.mark.parametrize("dataset", [DATASETS["ultrasoft"], "Si.pz-vbc.UPF"])
 def test_a_spin_spiral_is_refused_as_a_spiral(dataset):
-    """An augmented spiral is told about the spiral, as a norm-conserving one is, not about ``S``.
+    """An augmented spiral is told about the two spheres of its overlap, not about ``S^(-1/2) H S^(-1/2)``.
 
     The overlap message says the DOS runs on ``S^(-1/2) H S^(-1/2)``, which
-    contradicts the call just made; the spiral's two spinor components on two
-    spheres are what refuses it whatever the dataset. At the starting density,
-    so no SCF is run.
+    contradicts the call just made; ``S`` of a spiral is ``S(k + q/2)`` on the up
+    component and ``S(k - q/2)`` on the down one, which is not built. The
+    norm-conserving spiral runs since P206. At the starting density, so no SCF
+    is run.
     """
     from pathlib import Path
 
@@ -429,10 +430,18 @@ def test_a_spin_spiral_is_refused_as_a_spiral(dataset):
         calc = Calculator.from_text(SPIRAL.format(dataset=dataset), pseudo, announce=False)
     calculation = calc.calculation
     assert calculation.spiral
-    with pytest.raises(NotImplementedError, match="spin spiral") as refused:
-        run_kpm_dos(calc.system, calc.pseudos, calculation.starting_density(),
-                    calculation=calculation, fermi_energy=0.5, n_moments=8, n_random=1,
-                    control_variate=False)
+
+    def call():
+        return run_kpm_dos(calc.system, calc.pseudos, calculation.starting_density(),
+                           calculation=calculation, fermi_energy=0.5, n_moments=8,
+                           n_random=1, control_variate=False)
+
+    if dataset == "Si.pz-vbc.UPF":
+        result = call()
+        assert np.all(np.isfinite(result.dos))
+        return
+    with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral") as refused:
+        call()
     assert "S^-1 H" not in str(refused.value)
 
 

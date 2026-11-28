@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+  occupations = weights[:, None] / (1.0 + np.exp((energies - level) / 0.05))
+[t=4s] default path: axes [[0.8371, -0.1332, 0.5305], [0.9984, -0.0466, -0.0335]], kept (), equal to local_axes: True
+[t=4s] D3 c2 default spin_axis with result= vs P203 at local_axes: 3.04e-15 of 1; arm the axes along z 2.367e-01 (factor 7.8e+13)
+[t=4s] DONE

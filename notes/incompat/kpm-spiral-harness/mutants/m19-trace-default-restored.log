@@ -1,0 +1,17 @@
+mutant m19-trace-default-restored: git diff of defuqumat/
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..a186db52 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -282,7 +282,7 @@ SPIRAL_META_REFUSED = (
+     "checked against the dense matrix")
+ 
+ 
+-def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
++def require_a_kpm_regime(calculation, hamiltonians, trace="dos") -> None:  # mutant m19
+     """Refuse what the moments of ``H`` alone do not describe.
+ 
+     ``trace`` is the name of the caller's trace (:data:`KPM_TRACES`), with no
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_what_a_spiral_kpm_trace_still_refuses
+1 failed, 13 passed in 49.74s

@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+170.25s call     tests/unit/test_kpm_control.py::test_each_channel_takes_the_variate_on_its_own_random_vectors
+12.86s call     tests/unit/test_kpm_control.py::test_the_variate_is_unbiased_in_the_other_spin_regimes[spinor]
+9.65s call     tests/unit/test_kpm_control.py::test_the_variate_is_unbiased_in_the_other_spin_regimes[two channels]
+8 passed in 214.36s (0:03:34)

@@ -78,6 +78,7 @@ __all__ = [
     "resolve_spin_axis",
     "default_spin_axis",
     "site_moments",
+    "local_axes",
     "LOCAL_AXIS_FLOOR",
     "project_states",
     "run_pdos",
@@ -636,6 +637,45 @@ def laboratory_to_turned(axes, calculation) -> np.ndarray:
     return turned * np.array([1.0, -1.0, 1.0])
 
 
+LOCAL_AXES_NEED_STATES = (
+    "spin_axis='local' takes each atom's axis from the Löwdin moment of the SCF's own "
+    "states, and this result carries no wavefunctions: pass a result that does, or the "
+    "axes themselves (axes=, laboratory frame of the home cell)")
+
+
+def local_axes(calculation, result, projectors: str = "ortho-atomic"):
+    """``(axes, kept_z)``: each atom's local spin axis from the SCF's own states.
+
+    The direction of each atom's Löwdin moment (:func:`site_moments`) from
+    ``result``'s wavefunctions and occupations on ``calculation``'s k-set, by
+    :func:`resolve_spin_axis` with ``"local"``, and on a spiral turned to the
+    laboratory frame of the home cell (:func:`turned_to_laboratory`). An atom
+    below :data:`LOCAL_AXIS_FLOOR` keeps ``z``, with a warning, and its index
+    is in ``kept_z``. One computation for :func:`run_band_projections` and the
+    KPM PDOS (:func:`~defuqumat.kpm.traces.run_kpm_pdos`, P206), so the two
+    take the same axes.
+    """
+    if getattr(result, "wavefunctions", None) is None:
+        raise ValueError(LOCAL_AXES_NEED_STATES)
+    occupations = np.asarray(result.occupations)
+    components = atomic_projections(
+        calculation, result.wavefunctions, kind=projectors,
+        components="spin")
+    labels = [c for c in calculation_channels(calculation) if c.s_z > 0]
+    _, axes, kept = resolve_spin_axis(
+        components, labels, occupations, calculation.system.structure.nat, "local",
+        spiral=bool(calculation.spiral))
+    if kept:
+        import warnings
+
+        warnings.warn(
+            "spin_axis='local' kept z for atom(s) "
+            + ", ".join(str(a + 1) for a in kept)
+            + f", whose Löwdin moment is below {LOCAL_AXIS_FLOOR} electrons",
+            stacklevel=3)
+    return turned_to_laboratory(axes, calculation), kept
+
+
 # --------------------------------------------------------------------------
 # The integration
 # --------------------------------------------------------------------------
@@ -1165,23 +1205,7 @@ def run_band_projections(
         if spin_axis is None:
             spin_axis = default
         if isinstance(spin_axis, str) and spin_axis == "local" and default is not None:
-            occupations = np.asarray(result.occupations)
-            components = atomic_projections(
-                scf_calculation, result.wavefunctions, kind=projectors,
-                components="spin")
-            labels = [c for c in calculation_channels(scf_calculation) if c.s_z > 0]
-            _, axes, kept = resolve_spin_axis(
-                components, labels, occupations, system.structure.nat, "local",
-                spiral=bool(scf_calculation.spiral))
-            if kept:
-                import warnings
-
-                warnings.warn(
-                    "spin_axis='local' kept z for atom(s) "
-                    + ", ".join(str(a + 1) for a in kept)
-                    + f", whose Löwdin moment is below {LOCAL_AXIS_FLOOR} electrons",
-                    stacklevel=2)
-            axes = turned_to_laboratory(axes, scf_calculation)
+            axes, _ = local_axes(scf_calculation, result, projectors)
 
     from defuqumat.workflows.nscf import spiral_path_calculation
 

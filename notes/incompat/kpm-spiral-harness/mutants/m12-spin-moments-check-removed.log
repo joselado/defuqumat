@@ -1,0 +1,17 @@
+mutant m12-spin-moments-check-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/moments.py b/defuqumat/kpm/moments.py
+index 1583f851..8eeeb12b 100644
+--- a/defuqumat/kpm/moments.py
++++ b/defuqumat/kpm/moments.py
+@@ -192,7 +192,7 @@ def spin_moments(hamiltonian, centre, half, key, n_moments: int, n_random: int,
+     """
+     if kind not in ("stochastic", "exact"):
+         raise ValueError(f"kind must be 'stochastic' or 'exact', got {kind!r}")
+-    if getattr(hamiltonian, "spiral", False):  # static: a Python flag inside the jit
++    if False and getattr(hamiltonian, "spiral", False):  # mutant m12
+         from defuqumat.kpm.dos import SPIN_RESOLVED_SPIRAL
+ 
+         raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_what_a_spiral_kpm_trace_still_refuses
+1 failed, 13 passed in 49.06s

@@ -1,0 +1,27 @@
+mutant m2-orbitals-unspliced: git diff of defuqumat/
+diff --git a/defuqumat/projwfc/projections.py b/defuqumat/projwfc/projections.py
+index d1189c2a..bbde4449 100644
+--- a/defuqumat/projwfc/projections.py
++++ b/defuqumat/projwfc/projections.py
+@@ -529,7 +529,7 @@ def atomic_orbitals(calc, kind: str = "ortho-atomic") -> jnp.ndarray:
+         raise AssertionError(
+             f"a spiral's orbitals have {orbitals.shape[0]} rows for {nk} "
+             "k-points; the doubled list has 2 nk")
+-    return jnp.concatenate([orbitals[:nk, :npwx], orbitals[nk:, npwx:]], axis=1)
++    return jnp.concatenate([orbitals[:nk, :npwx], orbitals[:nk, npwx:]], axis=1)  # mutant m2
+ 
+ 
+ def atomic_projections(
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+1 failed, 13 passed in 48.54s
+FAILED tests/unit/test_spiral_projections.py::test_a_spiral_state_projects_as_its_supercell_embedding[h2-ortho-atomic]
+FAILED tests/unit/test_spiral_projections.py::test_a_spiral_state_projects_as_its_supercell_embedding[h2-atomic]
+FAILED tests/unit/test_spiral_projections.py::test_a_spiral_state_projects_as_its_supercell_embedding[o2-us-ortho-atomic]
+FAILED tests/unit/test_spiral_projections.py::test_a_spiral_state_projects_as_its_supercell_embedding[o2-us-atomic]
+FAILED tests/unit/test_spiral_projections.py::test_the_turned_cross_block_is_the_supercell_s[h2]
+FAILED tests/unit/test_spiral_projections.py::test_the_turned_cross_block_is_the_supercell_s[o2-us]
+FAILED tests/unit/test_spiral_projections.py::test_the_moment_of_the_components_is_twice_the_site_spin[h2]
+FAILED tests/unit/test_spiral_projections.py::test_the_moment_of_the_components_is_twice_the_site_spin[o2-us]
+FAILED tests/unit/test_spiral_projections.py::test_a_lattice_vector_along_q_does_not_move_the_components
+9 failed, 18 passed, 5 deselected in 77.40s (0:01:17)

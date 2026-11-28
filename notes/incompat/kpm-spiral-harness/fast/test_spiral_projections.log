@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+7.64s call     tests/unit/test_spiral_projections.py::test_a_spiral_state_projects_as_its_supercell_embedding[o2-us-ortho-atomic]
+5.10s call     tests/unit/test_spiral_projections.py::test_a_symmetrised_spiral_is_solved_on_a_path_under_nosym
+4.60s call     tests/unit/test_spiral_projections.py::test_what_a_spiral_projection_still_refuses
+27 passed, 5 deselected in 77.54s (0:01:17)

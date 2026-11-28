@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..e7727206 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -182,7 +182,7 @@ def whole_grid_calculation(calculation):
+     if not is_reduced(kpoints) and (kpoints.grid is not None or covers_a_whole_grid(
+             kpoints, calculation.system.cell)):
+         return calculation
+-    if getattr(calculation, "spiral", False):  # before ``at_kpoints``, which refuses it
++    if False and getattr(calculation, "spiral", False):  # mutant m15
+         raise NotImplementedError(SPIRAL_WEDGE_REFUSED)
+     if kpoints.grid is None:
+         raise ValueError(

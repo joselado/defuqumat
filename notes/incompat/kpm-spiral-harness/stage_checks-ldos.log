@@ -1,0 +1,4 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=3s] V11 c2 N=16 LDOS moments at [0.1, 0.2, 0.3] vs kplusg on the dense states: 3.33e-16 of 0.5033; arm down plane waves from the up row 9.685e-03 (factor 2.9e+13)
+[t=6s] V11 si2 N=16 LDOS moments at [0.1, 0.2, 0.3] vs kplusg on the dense states: 4.44e-16 of 0.5033; arm down plane waves from the up row 3.586e-02 (factor 8.1e+13)
+[t=6s] DONE

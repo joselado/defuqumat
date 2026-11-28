@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..b0d6c806 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -456,7 +456,7 @@ def run_kpm_dos(
+         if not getattr(door, "noncolin", False):
+             raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
+         # before the move to the whole grid, which a spiral's wedge cannot take
+-        if getattr(door, "spiral", False):
++        if False and getattr(door, "spiral", False):  # mutant m10
+             raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
+         calculation, system, kpoints, k_batch = _on_the_whole_grid(
+             system, pseudos, kpoints, k_batch, calculation)

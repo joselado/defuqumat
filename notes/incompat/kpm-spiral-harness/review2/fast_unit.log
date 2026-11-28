@@ -1,0 +1,18 @@
+...............                                                          [100%]
+============================= slowest 15 durations =============================
+5.48s call     tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+5.39s call     tests/unit/test_kpm_spiral.py::test_a_zero_spiral_is_the_plain_noncollinear_run
+5.00s call     tests/unit/test_kpm_spiral.py::test_a_spiral_with_dftu
+4.69s call     tests/unit/test_kpm_spiral.py::test_an_augmented_spiral_is_told_about_two_spheres
+4.63s call     tests/unit/test_kpm_spiral.py::test_the_exact_dos_of_a_spiral_is_its_dense_spectrum
+4.33s call     tests/unit/test_kpm_spiral.py::test_the_kpoints_route_of_a_spiral
+4.04s call     tests/unit/test_kpm_spiral.py::test_the_kinetic_velocity_of_a_spiral_sees_q
+3.83s call     tests/unit/test_kpm_spiral.py::test_the_default_axes_are_the_states_local_axes
+3.62s call     tests/unit/test_kpm_spiral.py::test_the_z_columns_of_the_spiral_pdos_are_the_up_and_down_orbitals
+3.09s call     tests/unit/test_kpm_spiral.py::test_the_axis_curves_are_p203_s_on_the_dense_states
+2.96s call     tests/unit/test_kpm_spiral.py::test_the_k_chunk_does_not_show
+2.09s call     tests/unit/test_kpm_spiral.py::test_the_ldos_point_vector_sits_on_each_sphere
+1.35s call     tests/unit/test_kpm_spiral.py::test_a_spiral_wedge_refuses_the_projected_trace
+0.46s teardown tests/unit/test_kpm_spiral.py::test_a_spiral_with_dftu
+0.34s teardown tests/unit/test_kpm_spiral.py::test_an_augmented_spiral_is_told_about_two_spheres
+15 passed in 56.03s

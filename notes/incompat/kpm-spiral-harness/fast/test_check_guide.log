@@ -1,0 +1,4 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+1.68s call     tests/unit/test_check_guide.py::test_the_guide_passes_check_guide
+0.04s call     tests/unit/test_check_guide.py::test_check_guide_names_each_kind_of_failure
+2 passed in 1.80s

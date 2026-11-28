@@ -1,0 +1,5 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+== planar: wedge nk 16 reduced True nsym 4, whole nk 36, grids (18, 18, 16) (18, 18, 15), npwx 283
+   the two FFT boxes differ; skipped
+== conical 60: wedge nk 16 reduced True nsym 4, whole nk 36, grids (18, 18, 16) (18, 18, 15), npwx 283
+   the two FFT boxes differ; skipped

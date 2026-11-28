@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=2s] planar one species | type SpinorHamiltonian resolves_differences True has_overlap False nkb 0 grid (15, 15, 9) potential (4, 15, 15, 9) max|B'_y| 0.0 max|B'_x| 0.16274778783484517
+[t=2s]  live by hand [208, 212, 216, 212] engine mask [208, 212, 216, 212]
+[t=6s]  engine exact DOS moments vs hand-built H: 6.16e-13 of mu_0 212.0  (first call 2.9s, second 1.73s)
+[t=6s]   arm, hand-built with spheres exchanged (= -q at the same m'): misses the engine by 6.85e-13 (live [208, 212, 216, 212])
+[t=6s]   arm, hand-built with both components at k+q/2: misses the engine by 3.28e+00 (live [208, 216, 216, 208])
+[t=7s] two species, angle2 0 and 50 | type SpinorHamiltonian resolves_differences True has_overlap False nkb 0 grid (15, 15, 9) potential (4, 15, 15, 9) max|B'_y| 0.12270653606547686 max|B'_x| 0.16263484858664845
+[t=7s]  live by hand [208, 212, 216, 212] engine mask [208, 212, 216, 212]
+[t=10s]  engine exact DOS moments vs hand-built H: 7.39e-13 of mu_0 212.0  (first call 1.8s, second 1.78s)
+[t=10s]   arm, hand-built with spheres exchanged (= -q at the same m'): misses the engine by 4.42e-01 (live [208, 212, 216, 212])
+[t=10s]   arm, hand-built with both components at k+q/2: misses the engine by 2.78e+00 (live [208, 216, 216, 208])
+[t=10s] DONE

@@ -1,0 +1,17 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=2s] h2 nk 4 npwx 161 ndim 322 nkb 0 live per k [322, 313, 304, 313] weights [0.25, 0.25, 0.25, 0.25]
+[t=3s] A interval [-0.75582, 7.71816], lowest Ritz -0.592856; dense [-0.592856, 7.556547]; holds: True
+[t=7s] B exact DOS moments vs dense: 5.14e-13 of mu_0 = 313.000
+[t=13s] B arm (up mask on both halves): 3.92e+00
+[t=18s] C k_batch=1 vs whole axis: 3.55e-14
+[t=21s] D run_kpm_dos ran (2.5s): mu_0 samples [313.582812, 312.902394, 312.149037, 313.241498] against sum_k w n_live 313.0 exact 313.0
+[t=21s] E orbitals (4, 322, 4) channels 4
+[t=21s] E run_kpm_pdos ran (0.5s), interval [-0.75582, 7.71816]; moments vs dense: 8.66e-15 of max mu_0 1.0000
+[t=21s] E arm (orbitals of k + q/2 on both halves): 4.86e-01
+[t=25s] E cross <phi_dn|T_n|phi_up> by doubling, columns 0,1: 3.72e-15 of max |c| 4.706e-01
+[t=27s] E cross <phi_dn|T_n|phi_up> by doubling, columns 2,3: 3.22e-15 of max |c| 4.706e-01
+[t=36s] F pauli on the doubled vector: s_x moments max 3.843e+00, s_y 3.766e-01 (laboratory value exactly 0); s_z vs dense 2.88e-13 of 3.026e-13
+[t=36s] G ldos raised ValueError operands could not be broadcast together with shapes (8,161,3) (4,1,3) 
+[t=36s] G unfolded raised NotImplementedError at_kpoints on a spin spiral is not implemented: the basis is built at k +- q/2, so a new k-list has to rebuild both halves (see at_spiral_q, which does the same for a new q)
+[t=36s] G conductivity raised ValueError at_kcart on a spin spiral takes the doubled basis list, k + q/2 then k - q/2 (2 nk rows; see spiral_kcart), got 4 rows for nk = 4
+[t=36s] DONE

@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[t=2s] ecutwfc 6.0 boxes (20, 20, 16) (20, 20, 15)
+[t=5s] ecutwfc 5.0 boxes (18, 18, 16) (18, 18, 15)
+[t=9s] ecutwfc 7.0 boxes (24, 24, 18) (24, 24, 18)
+[t=9s] wedge nk 16 nsym 4 whole nk 36
+[t=10s] starting densities differ by 0.00e+00
+[t=385s] wedge exact DOS moments vs whole grid: 7.87e-10 of mu_0 900.11
+[t=496s] arm, equal weights on the wedge: 1.46e+01
+[t=496s] whole_grid_calculation on the wedge raised NotImplementedError at_kpoints on a spin spiral is not implemented: the basis is built at k +- q/2, so a new k-list has to rebuild both halves (see at_spiral_q, which does the same for a new q)
+[t=496s] DONE

@@ -85,8 +85,7 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   The wedge completes with `D^l` alone on each spin half (`spin_rule = 'scalar'`) and no
   phase on the turned cross block. A fully relativistic dataset at `soc_scale = 0` is
   projected on the j-averaged up/down set of `wfcU`. Refused: `|l j m_j>` columns and a
-  fixed transverse laboratory axis (neither is the same in every cell), the KPM traces of a
-  spiral (scheduled after P203), the site angular momenta of a fully relativistic ultrasoft
+  fixed transverse laboratory axis (neither is the same in every cell), the site angular momenta of a fully relativistic ultrasoft
   or PAW spiral. The site angular momenta of an ultrasoft or PAW spiral, with symmetry and
   from a streamed store, also run since P203 (`<S>` permuted as a scalar in the turned frame).
   On a noncollinear run that is not a spiral, `spin_axis` other than `'z'` runs under `nosym`
@@ -240,7 +239,7 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
 - **The `j`-resolved projected density of states** (P69): `projwfc.x` for a spinor band,
   resolved by `j` and `m_j` instead of by `m` — the regime every heavy-element run here
   advertises and had no orbital decomposition for.
-- **The kernel polynomial method** (P167 to P171, P174, P204, P205, `defuqumat/kpm/`): the DOS,
+- **The kernel polynomial method** (P167 to P171, P174, P204, P205, P206, `defuqumat/kpm/`): the DOS,
   PDOS, LDOS, unfolding and conductivity from Chebyshev moments, with no bands. On an ultrasoft or
   PAW dataset the moments are of `S^(-1/2) H S^(-1/2)` (`kpm/overlap.py`), and only the total and
   projected DOS run there; the projected trace starts from `S^(-1/2) chi`, since `atomic_orbitals`
@@ -249,8 +248,23 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   a matrix of side `2 nkb`, with or without spin-orbit coupling, always unfolded. Refused by name:
   the LDOS, the unfolding and the conductivity of any augmented run; `spin_resolved` where `qq_so`
   couples the spins (read from `qq_so`, not from `lspinorb`, so `soc_scale = 0` runs), because
-  `sigma` does not commute with `S` there; an `S` that is not positive definite; a spin spiral
-  (also inside `symmetrized`); `gamma_only`.
+  `sigma` does not commute with `S` there; an `S` that is not positive definite; `gamma_only`.
+  **A norm-conserving spin spiral runs since P206**: the recursion on the doubled state (up on
+  the sphere of `k + q/2`, down on `k - q/2`) needs nothing new, the DOS runs with or without
+  symmetry, the PDOS along `z` and, by default, along each atom's local moment taken from the
+  SCF's own states (`workflows/pdos.py:local_axes`, the one computation `get_pdos` makes; a
+  direct `run_kpm_pdos` passes `result=` or `axes=`), each curve the moments of the spinor
+  start vector along `+-a` with P203's `q . tau` turn; the LDOS and the conductivity under
+  `nosym` (the point vector on each component's own row, the velocity on `spiral_kcart`). The
+  spiral refusal is per trace, an allowlist (`kpm/dos.py:SPIRAL_TRACES`), and the guard takes
+  the trace name with no default. Refused on a spiral, by name: `spin_resolved` (the laboratory
+  `Tr[sigma_x]` is zero at each k; the turned frame needs the two spheres aligned by Miller
+  index), the unfolding, an ultrasoft or PAW spiral (`S^(-1/2)` on two spheres), `lelfield` and
+  a meta-GGA (not checked; `lelfield` read from `Calculation.berry_field`, since the fixed-density
+  Hamiltonians never carry `h.berry`), the PDOS, LDOS and conductivity on a reduced k-set (a spiral
+  is not moved to another k-set), a reduced k-set passed as `kpoints=` (its weights are right only
+  for the spin space group), an axis other than `z` on a noncollinear run that is not a spiral
+  (not measured); the conductivity with DFT+U as for every regime.
 - **The screened response and Born charges of a magnetic insulator** (P70): `nspin = 2`
   above `chi_0`. The LSDA kernel is **defined** to be zero at `|zeta| >= 1` (QE's
   `dmxc_lsda` does it on both branches), so what was refused as an analysis was a

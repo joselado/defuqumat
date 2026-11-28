@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+5.57s call     tests/unit/test_kpm_spiral.py::test_the_axis_curves_of_p_orbitals_with_projectors
+5.40s call     tests/unit/test_kpm_spiral.py::test_a_zero_spiral_is_the_plain_noncollinear_run
+5.13s call     tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+17 passed in 65.96s (0:01:05)

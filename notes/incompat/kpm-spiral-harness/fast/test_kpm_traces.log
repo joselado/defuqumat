@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+23.96s call     tests/unit/test_kpm_traces.py::test_the_fermi_level_of_a_metal_from_the_count
+17.75s call     tests/unit/test_kpm_traces.py::test_the_orbital_charges_are_the_loewdin_charges
+9.15s call     tests/unit/test_kpm_traces.py::test_the_spin_trace_under_a_uniform_field[0]
+12 passed, 1 deselected in 87.39s (0:01:27)

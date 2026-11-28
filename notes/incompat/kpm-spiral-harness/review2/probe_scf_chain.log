@@ -1,0 +1,46 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+SCF: converged True, 5.8 s, E_F -0.44256 Ry
+q . tau per atom: [0.075]
+eigenvalues (4, 6) k weights [0.25, 0.25, 0.25, 0.25]
+get_pdos: spin_axis local axes
+ [[ 8.90010687e-01 -4.55939354e-01 -5.30992446e-04]]
+get_pdos: charges_by_spin shape (2, 1, 1)
+levels below the lowest top band: 12, largest gap 0.3943 Ry at E* = -0.1837 (8 levels below)
+get_kpm_pdos: spin_axis local kept_z () nspin 2 pdos (2, 1, 582)
+axes kpm - get_pdos: 0.0
+transverse part of the axes: [0.9999998590235014]
+N = 1024 (broadening 0.0107 Ry, 3.0 s): KPM charges below E*
+ [[0.99643572]
+ [0.99639056]]
+   P203 on the SCF states
+ [[0.99643813]
+ [0.99639273]]
+   max |KPM - reference| = 2.411e-06
+   arm, the two rows exchanged: miss 4.757e-05
+   arm, axes along z: miss 2.488e-05
+   arm, P203 turn with the other sign: miss 1.153e-05
+   arm, no turn: miss 4.642e-06
+   arm, laboratory axes used as turned: miss 4.643e-06
+N = 4096 (broadening 0.0027 Ry, 8.8 s): KPM charges below E*
+ [[0.99643772]
+ [0.99639257]]
+   P203 on the SCF states
+ [[0.99643813]
+ [0.99639273]]
+   max |KPM - reference| = 4.070e-07
+   arm, the two rows exchanged: miss 4.556e-05
+   arm, axes along z: miss 2.287e-05
+   arm, P203 turn with the other sign: miss 9.512e-06
+   arm, no turn: miss 2.629e-06
+   arm, laboratory axes used as turned: miss 2.629e-06
+every gap > 0.03 Ry of the level list, N = 4096
+  E* -0.4426 (gap 0.122, 4 levels below): ref + [0.5012345831830762] - [0.4979972688325542]; |KPM - ref| 5.57e-06; arms exchanged 3.23e-03, z 1.61e-03, minus 6.62e-04, no-turn 1.71e-04, lab-as-turned 1.71e-04
+  E* -0.1837 (gap 0.394, 8 levels below): ref + [0.996438127426378] - [0.9963927253706581]; |KPM - ref| 4.07e-07; arms exchanged 4.56e-05, z 2.29e-05, minus 9.51e-06, no-turn 2.63e-06, lab-as-turned 2.63e-06
+KPM charges at E_F
+ [[0.50122924]
+ [0.49800284]] 
+get_pdos Loewdin charges_by_spin
+ [[[0.50082858]]
+
+ [[0.49731634]]]
+facade spin_axis='z': z 1 (2, 582)

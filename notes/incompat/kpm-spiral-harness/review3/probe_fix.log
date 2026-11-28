@@ -1,0 +1,43 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[     0 s] == P1: the symmetrised zigzag (spin space group of 4), kpm_setup(trace='dos')
+[     1 s] own k-set: nk 16, reduced flag True, is_reduced True, grid (3, 3, 4), use_symmetry True, nsym 4
+[     2 s] P1a HEAD, kpoints=None (the facade's default): RAN
+[     2 s] P1b HEAD, kpoints=the run's own wedge: [NotImplementedError] a reduced k-set passed as kpoints= to a spin spiral is not implemented: its weights are right only for the spiral's spin space group, and a set reduced by another rule (time reversal, the crystal's point group) is accepted by the 
+[     2 s] whole grid: nk 36, is_reduced False
+[     3 s] P1c HEAD, kpoints=the whole 3x3x4 grid (the message's advice): [NotImplementedError] a spin spiral needs nosym = .true. or the k-set reduced with its spin space group: this one has 36 points where the 4 operations that fix q = (0.0, 0.0, 0.25) give 16 -- built from a system that was not a spiral, or at another q -
+[     3 s] P1d guard (b) off, kpoints=the run's own wedge (the parent commit's behaviour): RAN
+[     3 s]    fresh calculation: nk 16, max |k - own| 0.0e+00, max |w - own| 0.0e+00
+[     3 s] == P2: c2 (nosym), kpoints= an equal-weight half of the shifted 1x1x4 grid, as a list
+[     4 s] c2 own: nk 4, is_reduced False, berry_field None
+[     4 s] whole shifted grid (crystal z): [0.125, 0.375, -0.375, -0.125], is_reduced False
+[     4 s] list: crystal z [0.125, 0.375], weights [1.0, 1.0], grid None, reduced flag False, is_reduced False, covers_a_whole_grid False
+[     7 s] P2a exact DOS, kpoints=whole shifted grid: RAN
+[    10 s] P2b exact DOS, kpoints=the equal-weight list: RAN
+[    10 s]    same interval False (centres 2.501372 2.510076, halves 3.197645 3.188593); mu_0 whole 210.5000 list 210.5000; max |whole - list * (mu_0 ratio)| = 1.064e+00
+[    10 s] == P3: carries_a_berry_field
+[    10 s] no lelfield, c2: False
+[    10 s] an object with no berry_field: False
+[    11 s] c2 with the field: efield 0.001, active True, guard True
+[    11 s] the same setup at efield = 0: False
+[    11 s] handed the System (its berry_field is a tuple): False (2, 4, 0.001, 1)
+[    12 s] h2-plain with the field: spiral False, active True
+[    12 s] P3 not a spiral, lelfield active, kpm_setup(trace='dos'): RAN
+[    12 s] P3 not a spiral, lelfield active, kpm_setup(trace='pdos'): RAN
+[    12 s] P3 not a spiral, lelfield active, kpm_setup(trace='ldos'): RAN
+[    13 s] == mutants; unmutated first
+[    14 s] baseline refuses: PASSED
+[    17 s] baseline lelfield/meta: PASSED
+[    17 s] mutant b: kpm_setup without the reduced k-set refusal: FAILED at test line 428: AssertionError: 'a refused call reached the recursion'
+[    18 s] mutant F4: require_a_kpm_regime without the allowlist: FAILED at test line 421: Failed: "DID NOT RAISE <class 'NotImplementedError'>"
+[    19 s] mutant c1: _kpm_spin_axis without the wavefunctions check: FAILED at test line 450: AssertionError: 'a refused call reached the recursion'
+[    19 s] mutant c2: _kpm_spin_axis without _unit_axes: FAILED at test line 453: AssertionError: 'a refused call reached the recursion'
+[    20 s] mutant c3: _kpm_spin_axis without the array-with-axes check: FAILED at test line 456: AssertionError: 'a refused call reached the recursion'
+[    22 s] mutant a: carries_a_berry_field on h.berry alone: FAILED at test line 493: AssertionError: 'a refused call reached the recursion'
+[    25 s] mutant a, conductivity only: require_a_velocity on h.berry: FAILED at test line 504: AssertionError: 'a refused call reached the recursion'
+[    29 s] mutant meta: require_a_kpm_regime without the meta-GGA refusal: FAILED at test line 514: AssertionError: 'a refused call reached the recursion'
+[    29 s] == P1e: zigzag, exact DOS (8 moments) on the own k-set against kpoints=own, guard (b) off
+[    37 s] own: RAN
+[    43 s] kpoints=own: RAN
+[    43 s]    same interval True; mu_0 389.8889; max |own - passed| 0.000e+00
+[    43 s] done
+exit 0

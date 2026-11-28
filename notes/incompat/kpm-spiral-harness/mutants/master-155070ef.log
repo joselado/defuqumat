@@ -1,0 +1,22 @@
+the new and retargeted tests at master 155070ef (throwaway worktree, PYTHONPATH on it)
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/fd474260-f8bf-4539-8820-30c76c405be5/scratchpad/revert/defuqumat/__init__.py
+        """F17: the SCF's own k-set passed as ``kpoints=`` builds a fresh spiral and the same trace."""
+FAILED tests/unit/test_kpm_spiral.py::test_the_exact_dos_of_a_spiral_is_its_dense_spectrum
+FAILED tests/unit/test_kpm_spiral.py::test_the_kpoints_route_of_a_spiral - No...
+FAILED tests/unit/test_kpm_spiral.py::test_the_axis_curves_are_p203_s_on_the_dense_states
+FAILED tests/unit/test_kpm_spiral.py::test_an_axis_start_is_the_moment_of_its_components
+FAILED tests/unit/test_kpm_spiral.py::test_the_z_columns_of_the_spiral_pdos_are_the_up_and_down_orbitals
+FAILED tests/unit/test_kpm_spiral.py::test_what_a_spiral_kpm_trace_still_refuses
+FAILED tests/unit/test_kpm_spiral.py::test_the_ldos_point_vector_sits_on_each_sphere
+FAILED tests/unit/test_kpm_spiral.py::test_the_spiral_velocity_takes_the_doubled_list
+FAILED tests/unit/test_kpm_spiral.py::test_the_kinetic_velocity_of_a_spiral_sees_q
+FAILED tests/unit/test_kpm_spiral.py::test_a_zero_spiral_is_the_plain_noncollinear_run
+FAILED tests/unit/test_kpm_spiral.py::test_a_spiral_with_dftu - AssertionErro...
+FAILED tests/unit/test_kpm_spiral.py::test_a_spiral_wedge_refuses_the_projected_trace
+FAILED tests/unit/test_kpm_spiral.py::test_an_augmented_spiral_is_told_about_two_spheres
+13 failed, 1 passed in 24.37s
+FAILED tests/unit/test_kpm_augmented.py::test_a_spin_spiral_is_refused_as_a_spiral[Si.pz-n-rrkjus_psl.0.1.UPF]
+FAILED tests/unit/test_kpm_augmented.py::test_a_spin_spiral_is_refused_as_a_spiral[Si.pz-vbc.UPF]
+2 failed, 29 deselected in 8.70s
+FAILED tests/unit/test_spiral_projections.py::test_what_a_spiral_projection_still_refuses
+1 failed, 31 deselected in 8.43s

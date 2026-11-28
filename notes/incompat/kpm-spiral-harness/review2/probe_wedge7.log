@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+== planar: wedge nk 16 reduced True nsym 4, whole nk 36, grids (24, 24, 18) (24, 24, 18), npwx 457
+   starting densities differ by 0.0
+   mu_0 900.111; wedge - whole (dense spectra) 3.411e-13; arm equal weights 1.531e+01
+   route exact moments on the wedge - whole grid dense 1.810e-10   (115 s)
+== conical 60: wedge nk 16 reduced True nsym 4, whole nk 36, grids (24, 24, 18) (24, 24, 18), npwx 457
+   starting densities differ by 0.0
+   mu_0 900.111; wedge - whole (dense spectra) 3.411e-13; arm equal weights 1.524e+01
+   route exact moments on the wedge - whole grid dense 1.810e-10   (113 s)

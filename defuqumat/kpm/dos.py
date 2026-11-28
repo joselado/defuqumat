@@ -34,7 +34,18 @@ spinor with and without spin-orbit coupling, ``S^(-1/2)`` taken of the whole
 spinor with ``qq_so`` (P205). Refused by name: ``spin_resolved`` on an
 ultrasoft or PAW spinor whose ``qq_so`` couples the spins (spin-orbit
 coupling), where ``sigma`` does not commute with ``S``; the half-sphere
-``gamma_only`` storage; and a spin spiral.
+``gamma_only`` storage.
+
+A norm-conserving spin spiral (P206): its state at ``k`` is the up component on
+the sphere of ``k + q/2`` (row ``ik`` of the doubled basis) beside the down one
+on the sphere of ``k - q/2`` (row ``nk + ik``), and ``H(k)`` maps that ``2 npwx``
+space to itself, so the random-phase vector on the live components of both rows
+is a random vector of the basis and the recursion needs nothing else. The DOS
+runs on the spin space group's wedge with its weights, since the operations are
+unitary. Which other trace runs on a spiral is :data:`SPIRAL_TRACES`. Refused by
+name on a spiral: ``spin_resolved`` (:data:`SPIN_RESOLVED_SPIRAL`), an ultrasoft
+or PAW dataset (``S^(-1/2)`` on two spheres is not built), ``lelfield`` and a
+meta-GGA (neither checked against the dense matrix).
 """
 
 from __future__ import annotations
@@ -246,24 +257,87 @@ def require_the_symmetrized_operator(hamiltonians) -> None:
         raise ValueError(UNWRAPPED_OVERLAP)
 
 
-def require_a_kpm_regime(calculation, hamiltonians) -> None:
+#: The names of the KPM traces, as each entry point passes it to
+#: :func:`require_a_kpm_regime` and :func:`kpm_setup`.
+KPM_TRACES = ("dos", "pdos", "ldos", "unfolded", "conductivity")
+
+#: The traces that run on a norm-conserving spin spiral (P206). An allowlist, so
+#: a trace that is not in it, or a name that is not a trace, is refused.
+SPIRAL_TRACES = frozenset({"dos", "pdos", "ldos", "conductivity"})
+
+SPIRAL_TRACE_REFUSED = (
+    "the KPM {trace} trace of a spin spiral is not implemented: its start vectors or its "
+    "velocity are written for one sphere per k-point, and a spiral's two spinor components "
+    "live on two spheres, k + q/2 and k - q/2")
+
+SPIRAL_LELFIELD_REFUSED = (
+    "the KPM traces of a spin spiral with lelfield are not implemented: H_E couples "
+    "neighbouring k-points through the frozen states, which on a spiral run over the "
+    "doubled list k + q/2, k - q/2, and no KPM trace of it was checked against the dense "
+    "matrix")
+
+SPIRAL_REDUCED_KPOINTS_REFUSED = (
+    "a reduced k-set passed as kpoints= to a nosym spin spiral is not implemented: a run "
+    "without symmetry has no spin space group to reduce by, and a set reduced by another rule "
+    "(time reversal, the crystal's point group) is accepted by the constructor and gives "
+    "another trace (0.31 of 212 states on a conical chain, the Fable read of P206). On a nosym "
+    "spiral pass the whole grid; on a symmetrised spiral pass its own spin-space-group wedge; "
+    "or pass no kpoints to use the run's own k-set")
+
+SPIRAL_META_REFUSED = (
+    "the KPM traces of a spin spiral with a meta-GGA are not implemented: the term "
+    "div(v_tau grad) acts on two spheres, k + q/2 and k - q/2, and no KPM trace of it was "
+    "checked against the dense matrix")
+
+
+def carries_a_berry_field(calculation, hamiltonians) -> bool:
+    """Whether the run has ``lelfield``'s ``H_E`` in force, read from the calculation.
+
+    ``Calculation.berry_field`` is set from the input and is ``active`` for a
+    field above ``NO_FIELD``; the Hamiltonians of the fixed-density entry
+    points do not carry ``H_E`` (only the SCF loop attaches ``h.berry``), so
+    a test on ``h.berry`` alone never fires there (the Fable read of P206: on
+    ``c2`` with ``lelfield`` and ``efield_cart(3) = 0.001`` every KPM trace
+    returned the spectrum of ``H`` without ``H_E``). Both are read.
+    """
+    field = getattr(calculation, "berry_field", None)
+    if field is not None and bool(getattr(field, "active", False)):
+        return True
+    return any(getattr(h, "berry", None) is not None for h in hamiltonians)
+
+
+def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
     """Refuse what the moments of ``H`` alone do not describe.
 
-    The regimes are tested in the order a caller can act on: a spin spiral and
-    the half sphere are refused whatever the dataset, so an augmented spiral is
-    told about the spiral, not about the overlap the DOS already folds in.
+    ``trace`` is the name of the caller's trace (:data:`KPM_TRACES`), with no
+    default, so a caller that forgets it fails closed. The regimes are tested in
+    the order a caller can act on: the half sphere, then a spin spiral (``lelfield``,
+    a meta-GGA, an ultrasoft or PAW dataset, a trace not yet measured on two
+    spheres), then the overlap of any other run. An augmented spiral is told
+    about the two spheres of its overlap, not about the ``S^(-1/2) H S^(-1/2)``
+    the DOS folds in elsewhere.
     """
-    if calculation.spiral:
-        raise NotImplementedError(
-            "the KPM density of states does not run on a spin spiral, whose two "
-            "spinor components live on different spheres"
-        )
+    if trace not in KPM_TRACES:
+        raise ValueError(f"trace must be one of {KPM_TRACES}, got {trace!r}")
     if any(getattr(h, "gamma_only", False) for h in hamiltonians):
         raise NotImplementedError(
             "the KPM density of states does not run on gamma_only storage: the half "
             "sphere's inner product is 2 Re - (G = 0), so a random vector on it is "
             "not a random vector of the basis. Use K_POINTS automatic 1 1 1 0 0 0"
         )
+    if calculation.spiral:
+        if carries_a_berry_field(calculation, hamiltonians):
+            raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)
+        if calculation.functional.is_meta:
+            raise NotImplementedError(SPIRAL_META_REFUSED)
+        if any(getattr(h, "has_overlap", False) for h in hamiltonians):
+            from defuqumat.kpm.overlap import SPIRAL_OVERLAP_REFUSED
+
+            raise NotImplementedError(
+                "the KPM traces of an ultrasoft or PAW spin spiral are not implemented: "
+                + SPIRAL_OVERLAP_REFUSED)
+        if trace not in SPIRAL_TRACES:
+            raise NotImplementedError(SPIRAL_TRACE_REFUSED.format(trace=trace))
     if any(h.has_overlap for h in hamiltonians):
         raise NotImplementedError(
             "this KPM trace is implemented for norm-conserving pseudopotentials "
@@ -295,6 +369,15 @@ SPIN_RESOLVED_COUPLED_OVERLAP = (
     "implemented: qq_so does not commute with sigma, so the spin of a state is "
     "<x|Sigma|x> with the augmented spin operator of the fully relativistic dataset (the "
     "fcoef sandwich of qq with sigma), which is not built; the total and projected DOS run")
+
+
+SPIN_RESOLVED_SPIRAL = (
+    "spin_resolved on a spin spiral is not implemented: in the laboratory frame "
+    "Tr[sigma_x delta(E - H_k)] is exactly 0 at each k, since sigma_x has no element "
+    "between k + q/2 + G and k - q/2 + G', so the laboratory spin DOS says nothing. The "
+    "spin of a spiral is in the frame turned by q . r, where sigma'_+ pairs the two "
+    "spheres by Miller index, and that alignment is not built; the total and projected "
+    "DOS run")
 
 
 def couples_spin(qq_so) -> bool:
@@ -393,9 +476,12 @@ def run_kpm_dos(
     require_no_spin_flip(system, "run_kpm_dos")
     if spin_resolved:
         # at the door: the move below and the whole scalar KPM came before it (#27)
-        if not getattr(calculation.system if calculation is not None else system,
-                       "noncolin", False):
+        door = calculation.system if calculation is not None else system
+        if not getattr(door, "noncolin", False):
             raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
+        # before the move to the whole grid, which a spiral's wedge cannot take
+        if getattr(door, "spiral", False):
+            raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
         calculation, system, kpoints, k_batch = _on_the_whole_grid(
             system, pseudos, kpoints, k_batch, calculation)
         # still at the door: the Calculation exists, no Hamiltonian or recursion yet
@@ -403,7 +489,7 @@ def run_kpm_dos(
             raise NotImplementedError(SPIN_RESOLVED_COUPLED_OVERLAP)
     setup = kpm_setup(system, pseudos, density, kpoints=kpoints, k_batch=k_batch, ns=ns,
                       tau=tau, becsum=becsum, field=field, field_scale=field_scale,
-                      calculation=calculation, symmetrize=True)
+                      calculation=calculation, symmetrize=True, trace="dos")
     calculation, hamiltonians, batch = setup
     (centre, half, emin, emax, reference_energy, n_moments,
      broadening) = interval_and_moments(hamiltonians, batch, seed, lanczos_steps, edge_margin,
@@ -444,13 +530,22 @@ def run_kpm_dos(
 
 
 def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=None, tau=None,
-              becsum=(), field=None, field_scale=None, calculation=None, symmetrize=False):
+              becsum=(), field=None, field_scale=None, calculation=None, symmetrize=False,
+              trace):
     """``(calculation, hamiltonians, k_batch)`` at a fixed density, the KPM regimes checked.
 
     ``symmetrize`` replaces an augmented Hamiltonian by ``S^(-1/2) H S^(-1/2)``
     (:mod:`defuqumat.kpm.overlap`), which a trace of the spectrum alone can use;
-    without it an ultrasoft or PAW dataset is refused.
+    without it an ultrasoft or PAW dataset is refused. ``trace`` is the caller's
+    name in :data:`KPM_TRACES`, with no default (:func:`require_a_kpm_regime`).
     """
+    if trace not in KPM_TRACES:
+        raise ValueError(f"trace must be one of {KPM_TRACES}, got {trace!r}")
+    reduced_spiral = False
+    if kpoints is not None and getattr(system, "spiral", False):
+        from defuqumat.system.kpoints import is_reduced
+
+        reduced_spiral = bool(is_reduced(kpoints))
     import equinox as eqx
 
     from defuqumat.batching import resolve_k_batch
@@ -464,6 +559,10 @@ def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=N
         system = eqx.tree_at(lambda s: s.kpoints, system, for_spin(kpoints, system.nspin))
     if calculation is None:
         calculation = Calculation(system, pseudos, k_batch=k_batch)
+    if reduced_spiral and not calculation.use_symmetry:
+        # with symmetry the constructor checks the set against the spin space group's
+        # wedge point by point (``_require_a_spiral_wedge``); under ``nosym`` it does not
+        raise NotImplementedError(SPIRAL_REDUCED_KPOINTS_REFUSED)
     hamiltonians = fixed_density_hamiltonians(
         calculation, density, ns=ns, tau=tau, becsum=becsum, field=field,
         field_scale=field_scale)
@@ -472,9 +571,11 @@ def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=N
         from defuqumat.kpm.overlap import symmetrized
 
         if getattr(calculation, "gamma_only", False) or calculation.spiral:
-            require_a_kpm_regime(calculation, hamiltonians)
+            # before ``symmetrized``, so an augmented spiral is told about its
+            # two spheres and not about the spinor overlap
+            require_a_kpm_regime(calculation, hamiltonians, trace)
         hamiltonians = symmetrized(hamiltonians, k_batch=batch)
-    require_a_kpm_regime(calculation, hamiltonians)
+    require_a_kpm_regime(calculation, hamiltonians, trace)
     return calculation, hamiltonians, batch
 
 
@@ -514,6 +615,8 @@ def spin_resolved_dos(hamiltonians, weights, centre, half, n_moments, n_random, 
     if len(hamiltonians) != 1 or not hasattr(hamiltonians[0], "_as_state"):
         raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
     hamiltonian = hamiltonians[0]
+    if getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "spiral", False):
+        raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
     require_the_symmetrized_operator(hamiltonians)
     # a direct call below run_kpm_dos' door: the wrapped spinor's own qq_so
     if couples_spin(getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "qq", None)):

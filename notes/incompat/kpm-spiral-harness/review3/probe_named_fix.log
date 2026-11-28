@@ -1,0 +1,10 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+1 zigzag, its own wedge: RAN
+2 c2, halved by time reversal: [NotImplementedError] a reduced k-set passed as kpoints= to a spin spiral is not implemented: its weights are right only for the spi
+3 c2, the equal-weight list: [NotImplementedError] a reduced k-set passed as kpoints= to a spin spiral is not implemented: its weights are right only for the spi
+4 c2, its own whole grid: RAN
+5 c2, the shifted whole grid: RAN
+6 c2, one point off Gamma (the cost): [NotImplementedError] a reduced k-set passed as kpoints= to a spin spiral is not implemented: its weights are right only for the spi
+test_what_a_spiral_kpm_trace_still_refuses: RAN
+test_the_kpoints_route_of_a_spiral: RAN
+exit 0

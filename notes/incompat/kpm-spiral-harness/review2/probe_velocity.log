@@ -1,0 +1,29 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+== si2 planar spiral, Si.pz-vbc, 6 Ry: nk 4, npwx 108, nkb 8, k crystal
+ [[ 0.    0.    0.  ]
+ [ 0.    0.    0.25]
+ [ 0.    0.   -0.5 ]
+ [ 0.    0.   -0.25]]
+   moving kinetic is the stored one: 0.0
+   z: ik 0 common plane waves 208 of 208
+   z: max |V_route - V_fd| = 1.018e-09   (scale max|V_fd| = 4.416e+00)
+   z: max |V_route - V_kinetic| = 1.199e-01  (the nonlocal velocity)
+   z: arm, nonlocal dd block against uu block at the same Miller = 2.302e-02
+   x: ik 0 common plane waves 208 of 208
+   x: max |V_route - V_fd| = 8.559e-10   (scale max|V_fd| = 4.086e+00)
+   x: max |V_route - V_kinetic| = 1.152e-01  (the nonlocal velocity)
+   x: arm, nonlocal dd block against uu block at the same Miller = 5.814e-03
+== conical two-species cell with Si.pz-vbc, 6 Ry: nk 4, npwx 108, nkb 8, k crystal
+ [[ 0.    0.    0.  ]
+ [ 0.    0.    0.25]
+ [ 0.    0.   -0.5 ]
+ [ 0.    0.   -0.25]]
+   moving kinetic is the stored one: 0.0
+   z: ik 0 common plane waves 208 of 208
+   z: max |V_route - V_fd| = 1.018e-09   (scale max|V_fd| = 4.416e+00)
+   z: max |V_route - V_kinetic| = 1.199e-01  (the nonlocal velocity)
+   z: arm, nonlocal dd block against uu block at the same Miller = 2.302e-02
+   x: ik 0 common plane waves 208 of 208
+   x: max |V_route - V_fd| = 8.559e-10   (scale max|V_fd| = 4.086e+00)
+   x: max |V_route - V_kinetic| = 1.152e-01  (the nonlocal velocity)
+   x: arm, nonlocal dd block against uu block at the same Miller = 5.814e-03

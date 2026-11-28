@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..14a9cd83 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -303,7 +303,7 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
+         else:
+             label, lab_axes, kept = "vector", _unit_axes(along, nat), ()
+         starts, channels = axis_start_vectors(
+-            calculation, orbitals, channels, laboratory_to_turned(lab_axes, calculation))
++            calculation, orbitals, channels, lab_axes)  # mutant m6
+         raw = _given_moments(hamiltonians, starts, centre, half, n_moments, weights, batch)
+         moments = raw[0].reshape((2, len(channels)) + raw.shape[2:])
+     energies = np.arange(emin, emax + 0.5 * delta_e, delta_e)

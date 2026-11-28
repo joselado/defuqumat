@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 127018 04:27:09 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral -m pytest tests/unit/test_kpm_augmented.py -m not slow -p no:cacheprovider -q --durations=5)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+channels: [(0, 0, 0), (0, 1, 0), (0, 1, 1), (0, 1, 2), (1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 1, 2)]
+local axes on 3s 3p: max |KPM - P203 on the dense states| = 2.776e-15   (mu_0 = 1 per curve)
+   per l: {0: 1.7763568394002505e-15, 1: 2.7755575615628914e-15}
+   arm minus: miss 8.917e-02; on the p columns 3.591e-02
+   arm no-turn: miss 5.512e-02; on the p columns 5.512e-02
+   arm laboratory axes as turned: miss 1.489e-01
+   arm, the m of atom 1's p shell rotated in the reference: miss 6.152e-01
+   against the paired doubling on h.apply: 1.193e-15
+LDOS at a point with projectors: |got - reference| 2.220e-16, arm (down from the up row) 3.516e-02

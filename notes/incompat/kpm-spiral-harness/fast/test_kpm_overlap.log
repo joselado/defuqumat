@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+8.18s call     tests/unit/test_kpm_overlap.py::test_the_two_spin_channels_share_one_overlap_factor
+7.27s call     tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[paw]
+6.89s call     tests/unit/test_kpm_overlap.py::test_the_folded_apply_is_the_unfolded_one[ultrasoft]
+6 passed in 27.51s

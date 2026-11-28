@@ -1209,6 +1209,7 @@ class Calculator:
         result = self._ground_state("a KPM projected density of states")
         options.setdefault("fermi_energy", result.fermi_energy
                            if result.fermi_energy is not None else result.homo)
+        options.setdefault("result", result)  # a spiral's local axes, from its own states
         return run_kpm_pdos(self.system, self.pseudos, result.density,
                             calculation=self.calculation,
                             **self._call_options(run_kpm_pdos, result, options,

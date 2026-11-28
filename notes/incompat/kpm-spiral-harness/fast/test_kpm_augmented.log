@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+47.90s call     tests/unit/test_kpm_augmented.py::test_get_kpm_dos_takes_the_generalised_spectrum[paw]
+46.93s call     tests/unit/test_kpm_augmented.py::test_get_kpm_dos_takes_the_generalised_spectrum[ultrasoft]
+10.92s call     tests/unit/test_kpm_augmented.py::test_the_projected_moments_of_two_augmented_channels
+27 passed, 4 deselected in 201.91s (0:03:21)
