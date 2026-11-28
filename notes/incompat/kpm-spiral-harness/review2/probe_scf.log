@@ -1,0 +1,47 @@
+[py1] waiting for the python lock (held by: 123868 04:16:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral notes/incompat/kpm-spiral-harness/review2/probe_wedge.py 7.0)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+SCF: converged True, 9.4 s, E_F -0.32895 Ry
+q . tau per atom: [0.03365384615384602, 0.13942307692307637]
+eigenvalues (4, 8) k weights [0.25, 0.25, 0.25, 0.25]
+get_pdos: spin_axis local axes
+ [[0. 0. 1.]
+ [0. 0. 1.]]
+get_pdos: charges_by_spin shape (2, 2, 1)
+levels below the lowest top band: 23, largest gap 0.3040 Ry at E* = -0.0562 (16 levels below)
+get_kpm_pdos: spin_axis local kept_z (0, 1) nspin 2 pdos (2, 2, 670)
+axes kpm - get_pdos: 0.0
+transverse part of the axes: [0.0, 0.0]
+N = 1024 (broadening 0.0073 Ry, 3.1 s): KPM charges below E*
+ [[0.98805637 0.98805269]
+ [0.98805249 0.98805626]]
+   P203 on the SCF states
+ [[0.98805902 0.98805368]
+ [0.98805314 0.98805844]]
+   max |KPM - reference| = 2.641e-06
+   arm, the two rows exchanged: miss 6.529e-06
+   arm, axes along z: miss 2.641e-06
+   arm, P203 turn with the other sign: miss 2.641e-06
+   arm, no turn: miss 2.641e-06
+   arm, laboratory axes used as turned: miss 2.641e-06
+N = 4096 (broadening 0.0018 Ry, 5.0 s): KPM charges below E*
+ [[0.98805793 0.98805424]
+ [0.98805404 0.98805782]]
+   P203 on the SCF states
+ [[0.98805902 0.98805368]
+ [0.98805314 0.98805844]]
+   max |KPM - reference| = 1.082e-06
+   arm, the two rows exchanged: miss 4.970e-06
+   arm, axes along z: miss 1.082e-06
+   arm, P203 turn with the other sign: miss 1.082e-06
+   arm, no turn: miss 1.082e-06
+   arm, laboratory axes used as turned: miss 1.082e-06
+KPM charges at E_F
+ [[0.49682815 0.49666854]
+ [0.49666649 0.49683011]] 
+get_pdos Loewdin charges_by_spin
+ [[[0.49666933]
+  [0.49646466]]
+
+ [[0.49646008]
+  [0.49666314]]]
+facade spin_axis='z': z 1 (4, 670)

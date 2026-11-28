@@ -1,0 +1,6 @@
+............                                                             [100%]
+============================= slowest 3 durations ==============================
+23.80s call     tests/unit/test_kpm_traces.py::test_the_fermi_level_of_a_metal_from_the_count
+18.19s call     tests/unit/test_kpm_traces.py::test_the_orbital_charges_are_the_loewdin_charges
+8.97s call     tests/unit/test_kpm_traces.py::test_the_spin_trace_under_a_uniform_field[0]
+12 passed, 1 deselected in 88.11s (0:01:28)

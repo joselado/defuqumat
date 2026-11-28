@@ -1,0 +1,30 @@
+! The hydrogen spiral chain of h-chain-spiral.in with its atom moved off the origin, to the
+! crystal position (0.1, 0.05, 0.3), so q . tau = 0.075 and the turn of the transverse
+! projections by q . tau is not a null. Chosen for cost (12 Ry, 1 x 1 x 4, an SCF of a few
+! seconds) and for q . tau /= 0: the KPM PDOS of the spiral against the weights of its SCF
+! states along the local axis (tests/regression/test_kpm_spiral.py, the Fable read of P206).
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 6, celldm(1) = 12.0, celldm(3) = 0.41666666666667,
+    nat = 1, ntyp = 1,
+    ecutwfc = 12.0,
+    occupations = 'smearing', smearing = 'gaussian', degauss = 0.10
+    noncolin = .true.
+    nosym = .true.
+    starting_magnetization(1) = 0.6
+    angle1(1) = 90.0
+    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25
+    nbnd = 6
+ /
+ &electrons
+    mixing_beta = 0.3
+    conv_thr = 1.0d-11
+ /
+ATOMIC_SPECIES
+ H  1.008  H.pz-vbc.UPF
+ATOMIC_POSITIONS (crystal)
+ H 0.1 0.05 0.3
+K_POINTS {automatic}
+ 1 1 4 0 0 0

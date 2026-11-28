@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+zigzag wedge at 4 Ry: nk 16, reduced True, use_symmetry True, ndim 398
+   defaults: trace stochastic, n_random 8, mu_0 389.89, dos finite True
+   8 seeds, each its own interval: max |mean - exact| 5.901e-01, rms standard error 2.830e-01, |dev|/stderr max 3.23 rms 1.09; mu_0 deviation 4.22e-01   (22 s)
+chain SCF: E* -0.4426 between levels 4 and 5 (gap 0.122 Ry)
+[RAN ] get_kpm_dos: states below E* 1.00003 (4 levels x 0.25 = 1)
+[RAN ] get_kpm_ldos: density below E* at the atom and away from it [0.09113743161739259, 4.8326314905864515e-06]
+[RAN ] get_kpm_conductivity: sigma finite True, shape (30, 3, 3)
+[NotImplementedError] get_kpm_dos spin_resolved: spin_resolved on a spin spiral is not implemented: in the laboratory frame Tr[sigma_x delta(E - H_k)] is exactly 0 at each k, since sigma_x has no element betwe

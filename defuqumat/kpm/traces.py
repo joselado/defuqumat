@@ -367,9 +367,20 @@ def _kpm_spin_axis(system, calculation, spin_axis, axes, result):
     if not spiral:
         raise NotImplementedError(KPM_AXIS_NOT_A_SPIRAL)
     if isinstance(spin_axis, str):
-        if axes is None and result is None:
+        if axes is not None:
+            _unit_axes(axes, system.structure.nat)  # its shape and length, before any build
+            return "local"
+        if result is None:
             raise NotImplementedError(KPM_LOCAL_NEEDS_STATES)
+        if getattr(result, "wavefunctions", None) is None:
+            from defuqumat.workflows.pdos import LOCAL_AXES_NEED_STATES
+
+            raise ValueError(LOCAL_AXES_NEED_STATES)
         return "local"
+    if axes is not None:
+        raise ValueError(
+            "a spin_axis array with axes given: the array decides the split and the axes "
+            "would be dropped. Pass spin_axis='local' with the axes, or the array alone")
     vector = np.asarray(spin_axis, dtype=float)
     if np.any(np.linalg.norm(vector.reshape(-1, 3)[:, :2], axis=1) > 1e-10):
         raise ValueError(

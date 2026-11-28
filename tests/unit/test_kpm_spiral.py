@@ -58,6 +58,12 @@ CELLS = {
                                    (" H 0.0000000000", " Si 0.0000000000"),
                                    (" H 3.0000000000", " Si 3.0000000000"),
                                    ("nbnd = 8", "nbnd = 12"))),
+    # c2 with Si.pz-vbc on both species: 3s 3p, projectors, the turn live on both atoms
+    "c2-si": ("h2-chain-spiral-cone.in", (
+        (" H1  1.008  H.pz-vbc.UPF", " Si1 28.086 Si.pz-vbc.UPF"),
+        (" H2  1.008  H.pz-vbc.UPF", " Si2 28.086 Si.pz-vbc.UPF"),
+        (" H1 0.0000000000", " Si1 0.0000000000"), (" H2 3.0000000000", " Si2 3.0000000000"),
+        ("nbnd = 8", "nbnd = 12"))),
     # refusals only, at the lowest cutoff that builds
     "o2-us": ("o2-chain-spiral-us.in", (("ecutwfc = 25.0, ecutrho = 200.0",
                                          "ecutwfc = 5.0, ecutrho = 40.0"),)),
@@ -406,21 +412,21 @@ def test_what_a_spiral_kpm_trace_still_refuses(monkeypatch, no_recursion):
     """V15: each refusal by its phrase, before any recursion, and the guard fails closed."""
     from defuqumat.kpm import conductivity, dos, moments, traces
 
+    from defuqumat.system.kpoints import KPoints
+
     calc, density, h, _ = _cell("c2")
     common = dict(calculation=calc, n_moments=8, fermi_energy=0.0)
-    refused = {
-        "pdos": lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common),
-        "ldos": lambda: traces.run_kpm_ldos(calc.system, calc.pseudos, density,
-                                            [(0.1, 0.2, 0.3)], **common),
-        "conductivity": lambda: conductivity.run_kpm_conductivity(
-            calc.system, calc.pseudos, density, calculation=calc, n_moments=8, n_random=1,
-            fermi_energy=0.0, control_variate=False),
-    }
-    for trace in sorted(refused):
-        if trace in dos.SPIRAL_TRACES:
-            continue
-        with pytest.raises(NotImplementedError, match=f"KPM {trace} trace of a spin spiral"):
-            refused[trace]()
+    # the allowlist: a trace that is not in it is refused by SPIRAL_TRACE_REFUSED
+    assert "unfolded" not in dos.SPIRAL_TRACES
+    with pytest.raises(NotImplementedError, match="KPM unfolded trace of a spin spiral"):
+        dos.kpm_setup(calc.system, calc.pseudos, density, calculation=calc, trace="unfolded")
+    # a k-set reduced by time reversal alone, which the constructor accepts on a spiral
+    halved = KPoints.automatic((1, 1, 4), (0, 0, 0), calc.system.cell,
+                               rotations=np.eye(3, dtype=int)[None])
+    assert halved.nk < calc.system.kpoints.nk
+    with pytest.raises(NotImplementedError, match="reduced k-set passed as kpoints="):
+        dos.run_kpm_dos(calc.system, calc.pseudos, density, kpoints=halved, n_random=1,
+                        control_variate=False, **common)
     with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
         dos.run_kpm_dos(calc.system, calc.pseudos, density, spin_resolved=True, **common)
     # ``spin_resolved_dos`` refuses before it reaches ``spin_moments``, which refuses too
@@ -438,16 +444,20 @@ def test_what_a_spiral_kpm_trace_still_refuses(monkeypatch, no_recursion):
     with pytest.raises(ValueError, match="part across z"):
         traces.run_kpm_pdos(calc.system, calc.pseudos, density, spin_axis=[1.0, 0.0, 0.0],
                             **common)
+    # the argument checks before any build: states without wavefunctions, axes of zero length,
+    # and an axis array whose axes= would be dropped
+    with pytest.raises(ValueError, match="carries no wavefunctions"):
+        traces.run_kpm_pdos(calc.system, calc.pseudos, density,
+                            result=types.SimpleNamespace(wavefunctions=None), **common)
+    with pytest.raises(ValueError, match="zero length"):
+        traces.run_kpm_pdos(calc.system, calc.pseudos, density, spin_axis="local",
+                            axes=np.zeros((2, 3)), **common)
+    with pytest.raises(ValueError, match="axes would be dropped"):
+        traces.run_kpm_pdos(calc.system, calc.pseudos, density, spin_axis=[0.0, 0.0, 1.0],
+                            axes=C2_AXES, **common)
     with pytest.raises(NotImplementedError, match="KPM unfolding of a spin spiral"):
         traces.run_kpm_unfolded(calc.system, calc.pseudos, density, np.asarray(calc.system.cell.at),
                                 [(0.0, 0.0, 0.0)], **common)
-    # lelfield and a meta-GGA on a spiral: the condition set by hand
-    spiral = types.SimpleNamespace(spiral=True, functional=types.SimpleNamespace(is_meta=False))
-    with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
-        dos.require_a_kpm_regime(spiral, (types.SimpleNamespace(berry=object()),), "dos")
-    meta = types.SimpleNamespace(spiral=True, functional=types.SimpleNamespace(is_meta=True))
-    with pytest.raises(NotImplementedError, match="spin spiral with a meta-GGA"):
-        dos.require_a_kpm_regime(meta, (h,), "dos")
     # fail closed: no trace name, or a name that is not a trace
     with pytest.raises(TypeError):
         dos.require_a_kpm_regime(calc, (h,))
@@ -455,6 +465,55 @@ def test_what_a_spiral_kpm_trace_still_refuses(monkeypatch, no_recursion):
         dos.kpm_setup(calc.system, calc.pseudos, density, calculation=calc)
     with pytest.raises(ValueError, match="trace must be one of"):
         dos.require_a_kpm_regime(calc, (h,), "exact")
+
+
+def _with_field(text):
+    """``lelfield`` with a field of 1e-3 along the chain, fixed occupations, as ``pw.x`` wants."""
+    return (text.replace("calculation = 'scf'", "calculation = 'scf'\n    lelfield = .true.")
+            .replace("mixing_beta = 0.3", "mixing_beta = 0.3\n    efield_cart(3) = 0.001")
+            .replace("occupations = 'smearing', smearing = 'gaussian', degauss = 0.10",
+                     "occupations = 'fixed'").replace("    nbnd = 8\n", ""))
+
+
+def test_lelfield_and_a_meta_gga_are_refused_on_real_cells(no_recursion):
+    """The refusals of ``lelfield`` and a meta-GGA, on cells that carry them.
+
+    The fixed-density Hamiltonians do not attach ``h.berry`` (only the SCF loop
+    does), so the guard reads ``Calculation.berry_field``: keyed on ``h.berry``
+    it never fired, and every KPM trace of ``c2`` with ``lelfield`` returned the
+    spectrum of ``H`` without ``H_E`` (the Fable read of P206). The conductivity
+    of a plain noncollinear run with ``lelfield`` had the same dead test.
+    """
+    from defuqumat.kpm import conductivity, dos, traces
+
+    field = _from_text(_with_field(_text(*CELLS["c2"])))
+    assert field.spiral and field.berry_field is not None and field.berry_field.active
+    density = field.starting_density()
+    common = dict(calculation=field, n_moments=8, fermi_energy=0.0)
+    for call in (lambda: dos.run_kpm_dos(field.system, field.pseudos, density, n_random=1,
+                                         control_variate=False, **common),
+                 lambda: traces.run_kpm_pdos(field.system, field.pseudos, density,
+                                             spin_axis="z", **common),
+                 lambda: traces.run_kpm_ldos(field.system, field.pseudos, density,
+                                             [(0.1, 0.2, 0.3)], **common)):
+        with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
+            call()
+    plain = _from_text(_with_field(_text(*CELLS["h2-plain"])))
+    assert not plain.spiral and plain.berry_field.active
+    with pytest.raises(NotImplementedError, match="does not carry lelfield's H_E"):
+        conductivity.run_kpm_conductivity(plain.system, plain.pseudos,
+                                          plain.starting_density(), calculation=plain,
+                                          n_moments=8, n_random=1, fermi_energy=0.0,
+                                          control_variate=False)
+    meta = _from_text(_text(*CELLS["c2"]).replace(
+        "noncolin = .true.", "noncolin = .true.\n    input_dft = 'tb09'\n"
+        "    noncollinear_gga = 'kubler'"))
+    assert meta.spiral and meta.functional.is_meta
+    density = meta.starting_density()
+    with pytest.raises(NotImplementedError, match="spin spiral with a meta-GGA"):
+        dos.run_kpm_dos(meta.system, meta.pseudos, density, calculation=meta,
+                        tau=jax.numpy.zeros_like(density), n_moments=8, n_random=1,
+                        fermi_energy=0.0, control_variate=False)
 
 
 def _kpg(calc):
@@ -590,6 +649,38 @@ def test_the_kinetic_velocity_of_a_spiral_sees_q():
     assert np.max(np.abs(got - reference)) < 1e-11 * scale
     for rule, miss in arms.items():
         assert miss > 1e-3 * scale, rule
+
+
+# -- c2-si: the conical cell with p orbitals and projectors -----------------------------
+
+
+def test_the_axis_curves_of_p_orbitals_with_projectors():
+    """V6 and V11 on ``c2-si``: 3s 3p on both atoms, eight projectors each, the turn live.
+
+    The axis curves against P203's route on every dense state, per ``l``, and
+    the LDOS at a point with the projectors in ``H``. Arms on the reference
+    side: P203's other turn sign, no turn, the laboratory axes unturned, the
+    ``m`` of atom 1's p shell rotated (the pairing of the up and down columns),
+    and for the LDOS the down plane waves from the up row.
+    """
+    calc, density, h, _ = _cell("c2-si")
+    result = _kpm_pdos(calc, density, spin_axis="local", axes=C2_AXES)
+    assert any(c.l == 1 for c in result.channels)
+    psi, cheb = _dense_states(calc, h, result.centre, result.half_width, result.n_moments)
+    axes = result.spin_axes
+    reference = _axis_reference(calc, psi, cheb, axes)
+    assert np.max(np.abs(result.moments - reference)) < 1e-12
+    for rule in ("minus", "no-turn"):
+        assert np.max(np.abs(result.moments - _axis_reference(calc, psi, cheb, axes, rule))) > 1e-2
+    assert np.max(np.abs(result.moments - _axis_reference(calc, psi, cheb, axes,
+                                                          turn=False))) > 1e-2
+    perm = np.arange(len(result.channels))
+    p = [j for j, c in enumerate(result.channels) if c.l == 1 and c.atom == 0]
+    perm[p] = np.roll(p, 1)
+    assert np.max(np.abs(result.moments - reference[:, perm])) > 1e-1
+    got, ldos_reference, arm = _ldos_check(calc, density, h)
+    assert np.max(np.abs(got - ldos_reference)) < 1e-12
+    assert np.max(np.abs(got - arm)) > 1e-3
 
 
 # -- h2: the planar chain ---------------------------------------------------------------

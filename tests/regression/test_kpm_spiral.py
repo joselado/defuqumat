@@ -168,58 +168,78 @@ def test_a_spiral_at_soc_scale_zero():
 
 @functools.lru_cache(maxsize=1)
 def _chain_calculator():
-    """``h-chain-spiral.in`` (magnetic at every ``q``) and its converged SCF, as a Calculator."""
+    """``h-chain-spiral-offset.in`` (12 Ry, the atom at ``q . tau = 0.075``) and its SCF, as a Calculator.
+
+    The atom of ``h-chain-spiral.in`` sits at the origin, where the turn by
+    ``q . tau`` is a null; the Fable read of P206 moved it off the origin.
+    """
     from defuqumat import Calculator
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        calc = Calculator.from_file(ROOT / "data" / "qe" / "h-chain-spiral.in",
+        calc = Calculator.from_file(ROOT / "data" / "qe" / "h-chain-spiral-offset.in",
                                     ROOT / "data" / "pseudo", announce=False)
         calc.get_scf()
     return calc
 
 
 def test_the_kpm_local_axes_are_get_pdos_axes():
-    """S8, V8: ``get_kpm_pdos()``'s axes are ``get_pdos()``'s, one helper (``local_axes``), at the SCF.
+    """S7, S8 (V8): ``get_kpm_pdos()``'s axes are ``get_pdos()``'s at the SCF, bit for bit.
 
-    S7 too: the facade end to end on a spiral at its SCF, the default
-    ``spin_axis = "local"``, with ``result`` passed by ``get_kpm_pdos``. Not
-    measured by the session that wrote it (it needs an SCF); expected
-    bit-identical, the bound is 1e-13.
+    The facade end to end on a spiral at its SCF, the default ``spin_axis =
+    "local"``, with ``result`` passed by ``get_kpm_pdos`` into ``local_axes``,
+    the one computation ``get_pdos`` makes. Measured 0.0 on this cell by the
+    Fable read (``review2/probe_scf_chain.log``, axes (0.890, -0.456, -5.3e-4),
+    transverse part 1.0 of the axis); the bound is bit identity.
     """
     calc = _chain_calculator()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         kpm = calc.get_kpm_pdos(n_moments=64)
         bands = calc.get_pdos()
-    assert kpm.spin_axis == "local" and bands.spin_axis == "local"
-    np.testing.assert_allclose(kpm.spin_axes, bands.spin_axes, rtol=0, atol=1e-13)
+    assert kpm.spin_axis == "local" and bands.spin_axis == "local" and kpm.kept_z == ()
+    np.testing.assert_array_equal(kpm.spin_axes, bands.spin_axes)
+    assert np.linalg.norm(kpm.spin_axes[0, :2]) > 0.5  # a transverse axis, so the turn counts
     assert kpm.pdos.shape[:2] == (2, len(kpm.channels))
-    assert np.all(np.isfinite(kpm.pdos))
 
 
-def test_the_kpm_charges_of_a_spiral_are_its_loewdin_charges():
-    """S5, S6 in part (V9, V10): the charge of each spatial orbital below E_F, along the local axis.
+def test_the_kpm_charges_of_a_spiral_are_its_states_weights():
+    """S5/S6 (V10): the KPM charge of each curve below a gap is P203's weight of the SCF states there.
 
-    The KPM PDOS integrated to the Fermi level against ``get_pdos``' Löwdin
-    charges of the same channels, on the metal ``h-chain-spiral.in`` at its SCF.
-    Not measured by the session that wrote it. The KPM trace holds every state
-    of the basis and ``get_pdos`` its ``nbnd``, which is the same set below E_F
-    on this cell (the band above ``nbnd`` held 2.1e-15 in the plan's probe); the
-    kernel's tail at a 0.01 Ry broadening across a metal's Fermi level is what
-    is left, so the bound is 2e-2 of an orbital's charge, the scale P168 measured
-    for the LDOS integral (3.4e-4 at 0.005 Ry across a gap), widened for a metal.
+    Along the local axis, the charge of the KPM PDOS below the gap at
+    ``E* = -0.4426`` Ry (0.122 Ry wide, four levels below it) against
+    ``sum_k w_k sum_{e_n < E*} W_+-`` with ``W_+-`` P203's route on the SCF's
+    own states (``atomic_projections(components="spin")`` and
+    ``resolve_spin_axis`` at the same axes). Measured by the Fable read at
+    N = 4096 (``review2/probe_scf_chain.log``): 5.6e-6; the arms read the two
+    rows exchanged 3.2e-3, the axes along z 1.6e-3, P203's other turn sign
+    6.6e-4, no turn 1.7e-4, the laboratory axes as turned 1.7e-4. The bound
+    5e-5 is nine times the agreement and below the weakest arm by more than
+    three; the arm kept here is the rows exchanged.
     """
+    from defuqumat.projwfc.projections import atomic_projections, calculation_channels
+    from defuqumat.workflows.pdos import laboratory_to_turned, resolve_spin_axis
+
     calc = _chain_calculator()
     result = calc.get_scf()
+    level = -0.4426
+    eigenvalues = np.asarray(result.eigenvalues)
+    assert np.min(np.abs(eigenvalues - level)) > 0.05  # a gap around the level
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        kpm = calc.get_kpm_pdos(broadening=0.01)
-        bands = calc.get_pdos()
-    charges = kpm.charges_at(float(result.fermi_energy))  # (2, nproj), one s orbital here
-    loewdin = np.asarray(bands.charges.charges_by_spin)  # (2, nat, lmax + 1)
-    assert charges.shape == (2, 1) and loewdin.shape[:2] == (2, 1)
-    assert np.max(np.abs(charges[:, 0] - loewdin[:, 0, 0])) < 2e-2
+        kpm = calc.get_kpm_pdos(n_moments=4096)
+    charges = kpm.charges_at(level)  # (2, nproj)
+    calculation = calc.calculation
+    components = atomic_projections(calculation, result.wavefunctions, components="spin")
+    labels = [c for c in calculation_channels(calculation) if c.s_z > 0]
+    weights, _, _ = resolve_spin_axis(
+        components, labels, None, calculation.system.structure.nat, "local", spiral=True,
+        axes=laboratory_to_turned(kpm.spin_axes, calculation))
+    below = (eigenvalues < level).astype(float)  # (nk, nbnd)
+    k_weights = np.asarray(calculation.system.kpoints.weights)
+    reference = np.einsum("k,skpb,kb->sp", k_weights, np.asarray(weights), below)
+    assert np.max(np.abs(charges - reference)) < 5e-5
+    assert np.max(np.abs(charges - reference[::-1])) > 1e-3
 
 
 @pytest.mark.parametrize("dataset", ["h2", "si2"])

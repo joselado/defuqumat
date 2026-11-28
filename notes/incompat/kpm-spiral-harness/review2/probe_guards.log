@@ -1,0 +1,32 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[NotImplementedError] pdos, no calculation, default axis: the KPM PDOS of a spin spiral is resolved along each atom's own moment by default (spin_axis='local'), and the KPM route has no states to find that moment with: pass result=scf_result (the axes get_pdos takes, from the SCF's own s (recursions before refusal 0)
+[RAN ] pdos z, no calculation: returned KPMProjectedDOS (recursions 1)
+     nspin 1 spin_axis z
+[ValueError] pdos transverse axis, no calculation: a fixed spin axis with a part across z is refused for a spin spiral: the moment turns about z from one cell to the next, so the weight along a fixed transverse axis is not the same in every cell. Use spin_axis='local' (each atom a (recursions before refusal 0)
+[NotImplementedError] dos spin_resolved, no calculation: spin_resolved on a spin spiral is not implemented: in the laboratory frame Tr[sigma_x delta(E - H_k)] is exactly 0 at each k, since sigma_x has no element between k + q/2 + G and k - q/2 + G', so the laboratory spin DOS says nothi (recursions before refusal 0)
+[NotImplementedError] unfolded, no calculation: the KPM unfolding of a spin spiral is not implemented: its subset is the plane waves k_p + G_p of the primitive cell, and on a spiral each spinor component carries k_p + q/2 or k_p - q/2, so the subset and what A(k_p, E) means nee (recursions before refusal 0)
+[NotImplementedError] kpm_setup trace=unfolded: the KPM unfolded trace of a spin spiral is not implemented: its start vectors or its velocity are written for one sphere per k-point, and a spiral's two spinor components live on two spheres, k + q/2 and k - q/2 (recursions before refusal 0)
+[ValueError] pdos local, result without wavefunctions: spin_axis='local' takes each atom's axis from the Löwdin moment of the SCF's own states, and this result carries no wavefunctions: pass a result that does, or the axes themselves (axes=, laboratory frame of the home cell) (recursions before refusal 1)
+[ValueError] pdos local, axes zero: a spin axis of zero length (recursions before refusal 1)
+[ValueError] pdos z with transverse axes: spin_axis='z' with axes that are not +z: the weights would be resolved along the given axes and labelled 'z'. Pass spin_axis='local' with these axes (recursions before refusal 0)
+[RAN ] pdos vector -z: returned KPMProjectedDOS (recursions 1)
+[RAN ] pdos z: returned KPMProjectedDOS (recursions 1)
+     -z row0 is down: 3.885780586188048e-16  row1 is up: 3.3306690738754696e-16
+[RAN ] pdos vector +z with axes=C2_AXES (which wins): returned KPMProjectedDOS (recursions 1)
+     label vector axes [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]
+[ValueError] point_vectors with nk rows: point_vectors takes one k-point per basis row: 4 k-points for 8 rows (a spin spiral's basis is the doubled list) (recursions before refusal 0)
+[ValueError] at_kcart nk rows: at_kcart on a spin spiral takes the doubled basis list, k + q/2 then k - q/2 (2 nk rows; see spiral_kcart), got 4 rows for nk = 4 (recursions before refusal 0)
+[NotImplementedError] US spiral ldos: the KPM traces of an ultrasoft or PAW spin spiral are not implemented: the KPM overlap of a spin spiral is not implemented: its two spinor components have their projector tables on two spheres, k + q/2 and k - q/2, and S^(-1/2) is (recursions before refusal 0)
+[NotImplementedError] US spiral conductivity: the KPM traces of an ultrasoft or PAW spin spiral are not implemented: the KPM overlap of a spin spiral is not implemented: its two spinor components have their projector tables on two spheres, k + q/2 and k - q/2, and S^(-1/2) is (recursions before refusal 0)
+[ValueError] US spiral kpm_moments direct (unwrapped): these Hamiltonians carry an ultrasoft or PAW overlap S, and the moments of H alone are of another spectrum: wrap them with kpm.overlap.symmetrized, which gives S^(-1/2) H S^(-1/2), or call run_kpm_dos (recursions before refusal 0)
+[NotImplementedError] US spiral symmetrized() then kpm_moments: the KPM overlap of a spin spiral is not implemented: its two spinor components have their projector tables on two spheres, k + q/2 and k - q/2, and S^(-1/2) is built here from one table per k-point (recursions before refusal 0)
+[RAN ] US spiral velocity_tangents direct: returned tuple (recursions 0)
+[RAN ] US spiral chebyshev_moments direct (given): returned ndarray (recursions 0)
+[NotImplementedError] build tb09 spiral: TB09 with a spin spiral is implemented for a norm-conserving dataset under noncollinear_gga = 'kubler' only: the default 'grad_m' takes the laboratory gradient of the transverse pair, i (G - q), which its meta-GGA branch does not  (recursions before refusal 0)
+[NotImplementedError] build lelfield spiral: lelfield with K_POINTS automatic and efield_cart = 0 is not implemented: pw.x reads the field from efield_cart on an automatic grid (l3dstring) and ignores efield and gdir, so there this input is a zero field with three string set (recursions before refusal 0)
+[NotImplementedError] DFT+U spiral velocity_tangents direct: the KPM conductivity with a Hubbard U is not checked: the Hubbard orbitals live at k+G and carry a velocity of their own, and nothing has compared that term with get_optical_conductivity's. Use get_optical_conductivity (recursions before refusal 0)
+[RAN ] DFT+U spiral pdos z: returned KPMProjectedDOS (recursions 1)
+[ValueError] DFT+U spiral pdos z without ns: a fixed-density run with a Hubbard U needs the converged occupation matrix as well as the density: pass ns = scf_result.ns. It cannot be rebuilt from the density, and leaving the term out gives eigenvalues that look plausible and  (recursions before refusal 0)
+lab x at q.tau=1/8 -> turned [0.707107 0.707107 0.      ] (expect +45 deg: 0.7071, 0.7071, 0)
+lab (0,1,.3) at q.tau=3/8 -> turned [-0.707107 -0.707107  0.3     ] (expect y turned by +135 deg: -0.7071,-0.7071,0.3)
+round trip 0.0

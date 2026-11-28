@@ -1,0 +1,6 @@
+[py1] waiting for the python lock (held by: 128540 04:32:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral -m pytest tests/unit/test_kpm_conductivity.py -m not slow -p no:cacheprovider -q --durations=3)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+== c2: halved k-set nk 3, reduced True, weights [0.5, 1.0, 0.5], own weights [0.25, 0.25, 0.25, 0.25]
+   ran; same interval True; mu_0 own 212.0000 halved 212.0000; max |own - halved * (mu_0 ratio)| = 3.078e-01
+== h2: halved k-set nk 3, reduced True, weights [0.5, 1.0, 0.5], own weights [0.25, 0.25, 0.25, 0.25]
+   ran; same interval True; mu_0 own 111.0000 halved 111.0000; max |own - halved * (mu_0 ratio)| = 4.974e-14

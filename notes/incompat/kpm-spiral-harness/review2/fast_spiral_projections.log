@@ -1,0 +1,8 @@
+...........................                                              [100%]
+============================= slowest 5 durations ==============================
+7.97s call     tests/unit/test_spiral_projections.py::test_a_spiral_state_projects_as_its_supercell_embedding[o2-us-ortho-atomic]
+5.38s call     tests/unit/test_spiral_projections.py::test_a_symmetrised_spiral_is_solved_on_a_path_under_nosym
+4.94s call     tests/unit/test_spiral_projections.py::test_what_a_spiral_projection_still_refuses
+4.30s call     tests/unit/test_spiral_projections.py::test_the_band_projections_of_a_symmetric_magnet_are_its_states_projections
+3.50s call     tests/unit/test_spiral_projections.py::test_a_hand_built_wedge_of_a_magnet_is_refused_where_it_is_summed
+27 passed, 5 deselected in 78.89s (0:01:18)

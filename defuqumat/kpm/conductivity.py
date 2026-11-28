@@ -120,7 +120,11 @@ def _inexact(tree):
 
 def require_a_velocity(calculation, hamiltonians) -> None:
     """Refuse the regimes whose velocity the recursion does not carry."""
-    if any(getattr(h, "berry", None) is not None for h in hamiltonians):
+    from defuqumat.kpm.dos import carries_a_berry_field
+
+    # read from the calculation: no fixed-density Hamiltonian carries ``h.berry``,
+    # so the test on the Hamiltonians alone never fired (the Fable read of P206)
+    if carries_a_berry_field(calculation, hamiltonians):
         raise NotImplementedError(
             "the KPM conductivity does not carry lelfield's H_E term: it couples "
             "neighbouring k-points and has no velocity at one k")

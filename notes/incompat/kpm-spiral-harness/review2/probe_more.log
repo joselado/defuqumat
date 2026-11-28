@@ -1,0 +1,25 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+[RAN ] build tb09-kubler spiral: returned Calculation
+     spiral True is_meta True
+[RAN ] tb09-kubler starting density: returned ArrayImpl
+[RAN ] starting tau: returned NoneType
+[NotImplementedError] tb09-kubler spiral run_kpm_dos: a fixed-density run under TB09 needs the converged kinetic energy density as well as the density: pass tau = scf_result.tau. It is a property of the occupied states over the whole zone and cannot be rebuilt from a band path
+[NotImplementedError] tb09-kubler spiral run_kpm_ldos: a fixed-density run under TB09 needs the converged kinetic energy density as well as the density: pass tau = scf_result.tau. It is a property of the occupied states over the whole zone and cannot be rebuilt from a band path
+[NotImplementedError] tb09-kubler spiral run_kpm_pdos z: a fixed-density run under TB09 needs the converged kinetic energy density as well as the density: pass tau = scf_result.tau. It is a property of the occupied states over the whole zone and cannot be rebuilt from a band path
+[NotImplementedError] tb09-kubler spiral run_kpm_conductivity: a fixed-density run under TB09 needs the converged kinetic energy density as well as the density: pass tau = scf_result.tau. It is a property of the occupied states over the whole zone and cannot be rebuilt from a band path
+[RAN ] build lelfield spiral: returned Calculation
+     spiral True is_meta False
+[RAN ] lelfield starting density: returned ArrayImpl
+[RAN ] lelfield spiral run_kpm_dos: returned KPMDensityOfStates
+[RAN ] lelfield spiral run_kpm_ldos: returned KPMLocalDOS
+[RAN ] lelfield spiral run_kpm_pdos z: returned KPMProjectedDOS
+[RAN ] lelfield spiral run_kpm_conductivity: returned KPMConductivity
+local: mu_0 of v_+- (expect 1): [[1.0, 1.0], [1.0, 1.0]]
+local: sum of the two curves - (z up + z down), moments: 1.0547118733938987e-15
+local: min pdos 0.00870108716730693  charges_at shape (2, 2)  select(atom=0) shape (2, 837)  pdos_by_spin (2, 2, 837)
+z: nspin 1 pdos shape (4, 837)  channels s_z [0.5, -0.5, 0.5, -0.5]
+run_kpm_conductivity exact: moments (1, 2, 2, 8, 8) sigma finite True sigma shape (8, 2, 2)
+run_kpm_conductivity stochastic + variate: sigma finite True
+exact two-index moments: max|mu| 989.1320123420385
+variate=False: max |mean - exact| 8.558e+00; rms standard error 1.759e+00; |Re dev|/stderr: max 4.29, rms 1.21 over 256 entries (unbiased: rms about 1)
+variate=True: max |mean - exact| 8.552e+00; rms standard error 1.757e+00; |Re dev|/stderr: max 4.24, rms 1.21 over 256 entries (unbiased: rms about 1)

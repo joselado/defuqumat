@@ -276,10 +276,33 @@ SPIRAL_LELFIELD_REFUSED = (
     "doubled list k + q/2, k - q/2, and no KPM trace of it was checked against the dense "
     "matrix")
 
+SPIRAL_REDUCED_KPOINTS_REFUSED = (
+    "a reduced k-set passed as kpoints= to a spin spiral is not implemented: its weights are "
+    "right only for the spiral's spin space group, and a set reduced by another rule (time "
+    "reversal, the crystal's point group) is accepted by the constructor and gives another "
+    "trace (0.31 of 212 states on a conical chain, the Fable read of P206). Pass the whole "
+    "grid, or no kpoints to use the run's own k-set")
+
 SPIRAL_META_REFUSED = (
     "the KPM traces of a spin spiral with a meta-GGA are not implemented: the term "
     "div(v_tau grad) acts on two spheres, k + q/2 and k - q/2, and no KPM trace of it was "
     "checked against the dense matrix")
+
+
+def carries_a_berry_field(calculation, hamiltonians) -> bool:
+    """Whether the run has ``lelfield``'s ``H_E`` in force, read from the calculation.
+
+    ``Calculation.berry_field`` is set from the input and is ``active`` for a
+    field above ``NO_FIELD``; the Hamiltonians of the fixed-density entry
+    points do not carry ``H_E`` (only the SCF loop attaches ``h.berry``), so
+    a test on ``h.berry`` alone never fires there (the Fable read of P206: on
+    ``c2`` with ``lelfield`` and ``efield_cart(3) = 0.001`` every KPM trace
+    returned the spectrum of ``H`` without ``H_E``). Both are read.
+    """
+    field = getattr(calculation, "berry_field", None)
+    if field is not None and bool(getattr(field, "active", False)):
+        return True
+    return any(getattr(h, "berry", None) is not None for h in hamiltonians)
 
 
 def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
@@ -302,7 +325,7 @@ def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
             "not a random vector of the basis. Use K_POINTS automatic 1 1 1 0 0 0"
         )
     if calculation.spiral:
-        if any(getattr(h, "berry", None) is not None for h in hamiltonians):
+        if carries_a_berry_field(calculation, hamiltonians):
             raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)
         if calculation.functional.is_meta:
             raise NotImplementedError(SPIRAL_META_REFUSED)
@@ -517,6 +540,11 @@ def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=N
     """
     if trace not in KPM_TRACES:
         raise ValueError(f"trace must be one of {KPM_TRACES}, got {trace!r}")
+    if kpoints is not None and getattr(system, "spiral", False):
+        from defuqumat.system.kpoints import is_reduced
+
+        if is_reduced(kpoints):
+            raise NotImplementedError(SPIRAL_REDUCED_KPOINTS_REFUSED)
     import equinox as eqx
 
     from defuqumat.batching import resolve_k_batch
