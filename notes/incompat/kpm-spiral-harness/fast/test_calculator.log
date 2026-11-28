@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+14.51s call     tests/unit/test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator
+2.70s call     tests/unit/test_calculator.py::test_the_bound_method_reproduces_the_functional_entry_point
+1.72s call     tests/unit/test_calculator.py::test_an_implicit_scf_announces_itself
+52 passed, 3 deselected, 4 warnings in 30.38s

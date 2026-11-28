@@ -797,6 +797,14 @@ survived because `spin_moments` refuses too; F4 now patches `spin_moments` to fa
 and m11 dies there in the rerun (`summary-rerun.log`). m20, the per-trace allowlist removed, is equivalent once all four traces are
 lifted, since the unfolding has its own door. The kill list of each is in `PLAN.md` P206.
 
+**After the advisor's read** (`26da7b13`): `test_the_default_axes_are_the_states_local_axes`
+holds the default path from a result (a stand-in built from the dense states of `c2`): the axes
+equal `local_axes` of it bit for bit and the moments meet P203's route at them to 3.0e-15, the axes
+along `z` 0.24 (`stage_checks-default.log`); its mutant m21 dies there. The comparison with
+`get_pdos` after an SCF is **not measured** and is `OPEN.md` Part XXXVI item 5, as are the
+supercell identities at the lifted commit (harness modes `scf` and `super`, written, not run: the
+session's permission classifier refused the run).
+
 **The new tests on master `155070ef`** (`mutants/master-155070ef.log`, a throwaway worktree): 13 of
 the 14 fast tests and both retargeted tests fail; F2 passes there, since it calls `kpm_moments` below
 the guard.

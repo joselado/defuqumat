@@ -10154,8 +10154,10 @@ spinor on an ultrasoft or PAW dataset **by diagonalisation**; the two KPM routes
 error, each with the missing term by name. Neither is implemented or measured.
 
 **1. The KPM traces of a spin spiral [closed 2026-11-28 in P206 for a norm-conserving spiral: the
-DOS, the PDOS along `z` and along the local moment, the LDOS and the conductivity under `nosym`;
-the spin-resolved trace, the unfolding and an augmented spiral stay refused, items 3 and 4].**
+DOS, the PDOS along `z` and along the local moment, the LDOS and the conductivity under `nosym`,
+each against the dense spiral; the comparison with `get_pdos` after an SCF, which this item named
+as its check, is not measured, item 5; the spin-resolved trace, the unfolding and an augmented
+spiral stay refused, items 3 and 4].**
 `kpm/dos.py:require_a_kpm_regime` refuses `calculation.spiral` before anything is built, for every
 trace (`get_kpm_dos`, `get_kpm_pdos`, `get_kpm_ldos`, the conductivity, the unfolding). What is
 missing: the Chebyshev recursion on a vector of the two spheres, `k + q/2` for the up component and
@@ -10232,6 +10234,20 @@ to `E_F` is the turned-frame magnetization of the cell, `SCFResult.density[1:]` 
 qq_so[1,1]` exactly, the plan's probe), so `S^(-1/2)` is the collinear one of P171 on each sphere,
 but `SymmetrizedHamiltonian` holds one `U` per k-point. **How to know it worked:** the exact moments
 of the ultrasoft and PAW oxygen chains meet `eigh(H, S)` of the dense spiral to round-off.
+
+**5. The KPM PDOS of a spiral against `get_pdos` after an SCF [open 2026-11-28, from P206, not
+measured].** Every check of P206 is at the starting density against the dense spiral; the default
+path from an SCF result (`get_kpm_pdos()` passing `result`, `local_axes` on the SCF's states) is
+held only by a fast test on a stand-in result built from the dense states. The slow tests
+`tests/regression/test_kpm_spiral.py::test_the_kpm_local_axes_are_get_pdos_axes` (bound 1e-13,
+expected bit-identical) and `::test_the_kpm_charges_of_a_spiral_are_its_loewdin_charges` (bound
+2e-2, set from P168's scale and not from a measurement; its use of `ProjectedDOS.charges.
+charges_by_spin` and the `(2, 1)` shape is not checked) are written and not run, and the
+harness mode that would measure them (`stage_checks.py scf`, on `h-chain-spiral.in` at its SCF)
+was written and not run in the session. Also not run: the supercell identities S1, S3, S9 at the
+lifted commit (`stage_checks.py super`; the plan's probes measured them with the guard bypassed),
+and `run_kpm_dos` with its defaults on the zigzag wedge. **How to know it worked:** the two slow
+tests pass, with the bound of the charges set from a measurement at two broadenings.
 
 # Part XXXVII -- seen while planning the KPM traces of an augmented spinor, 2026-11-27
 
