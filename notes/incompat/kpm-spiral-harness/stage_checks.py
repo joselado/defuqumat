@@ -91,4 +91,35 @@ if mode == "dos":
     row("V16 h2+U exact DOS moments vs dense with hubbard.matrix", np.max(np.abs(got - ref)),
         ref[0], [("Hubbard term dropped on the reference", np.max(np.abs(got - bare)))])
 
+if mode == "pdos":
+    from defuqumat.projwfc.projections import calculation_channels, spin_columns
+
+    for name in ("c2", "si2"):
+        calc, density, h, _ = T._cell(name)
+        nat = calc.system.structure.nat
+        axes = T.C2_AXES[:nat]
+        result = T._kpm_pdos(calc, density, spin_axis="local", axes=axes)
+        psi, cheb = T._dense_states(calc, h, result.centre, result.half_width,
+                                    result.n_moments)
+        ref = T._axis_reference(calc, psi, cheb, result.spin_axes)
+        arms = [(f"P203 rule {rule}", np.max(np.abs(result.moments - T._axis_reference(
+            calc, psi, cheb, result.spin_axes, rule)))) for rule in ("minus", "no-turn")]
+        arms.append(("laboratory axes used as turned", np.max(np.abs(
+            result.moments - T._axis_reference(calc, psi, cheb, result.spin_axes,
+                                               turn=False)))))
+        row(f"V6 {name} N=16 v+- moments vs P203 on the dense states",
+            np.max(np.abs(result.moments - ref)), np.max(np.abs(ref[..., 0])), arms)
+        z = T._kpm_pdos(calc, density, spin_axis="z")
+        vec = T._kpm_pdos(calc, density, spin_axis=np.array([0.0, 0.0, 1.0]))
+        up, down = spin_columns(calculation_channels(calc))
+        row(f"F9 {name} +z through v+- vs the z columns",
+            max(np.max(np.abs(vec.moments[0] - z.moments[0, up])),
+                np.max(np.abs(vec.moments[1] - z.moments[0, down]))), 1.0, [])
+        print(stamp(), f"{name}: max |mu_+ - mu_-| along the axes (the a <-> -a arm of V7):"
+              f" {np.max(np.abs(result.moments[0] - result.moments[1])):.3e}", flush=True)
+    zero, dz, _, _ = T._cell("h2-q0")
+    plain, _, _, _ = T._cell("h2-plain")
+    a, b = (T._kpm_pdos(x, dz, spin_axis="z").moments for x in (zero, plain))
+    row("V3 h2 q=0 vs plain, PDOS moments along z", np.max(np.abs(a - b)), 1.0, [])
+
 print(stamp(), "DONE", flush=True)

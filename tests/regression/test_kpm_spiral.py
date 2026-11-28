@@ -164,3 +164,92 @@ def test_a_spiral_at_soc_scale_zero():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         assert np.max(np.abs(got - reference)) < 1e-9 * reference[0]
+
+
+@functools.lru_cache(maxsize=1)
+def _chain_calculator():
+    """``h-chain-spiral.in`` (magnetic at every ``q``) and its converged SCF, as a Calculator."""
+    from defuqumat import Calculator
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calc = Calculator.from_file(ROOT / "data" / "qe" / "h-chain-spiral.in",
+                                    ROOT / "data" / "pseudo", announce=False)
+        calc.get_scf()
+    return calc
+
+
+def test_the_kpm_local_axes_are_get_pdos_axes():
+    """S8, V8: ``get_kpm_pdos()``'s axes are ``get_pdos()``'s, one helper (``local_axes``), at the SCF.
+
+    S7 too: the facade end to end on a spiral at its SCF, the default
+    ``spin_axis = "local"``, with ``result`` passed by ``get_kpm_pdos``. Not
+    measured by the session that wrote it (it needs an SCF); expected
+    bit-identical, the bound is 1e-13.
+    """
+    calc = _chain_calculator()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        kpm = calc.get_kpm_pdos(n_moments=64)
+        bands = calc.get_pdos()
+    assert kpm.spin_axis == "local" and bands.spin_axis == "local"
+    np.testing.assert_allclose(kpm.spin_axes, bands.spin_axes, rtol=0, atol=1e-13)
+    assert kpm.pdos.shape[:2] == (2, len(kpm.channels))
+    assert np.all(np.isfinite(kpm.pdos))
+
+
+def test_the_kpm_charges_of_a_spiral_are_its_loewdin_charges():
+    """S5, S6 in part (V9, V10): the charge of each spatial orbital below E_F, along the local axis.
+
+    The KPM PDOS integrated to the Fermi level against ``get_pdos``' Löwdin
+    charges of the same channels, on the metal ``h-chain-spiral.in`` at its SCF.
+    Not measured by the session that wrote it. The KPM trace holds every state
+    of the basis and ``get_pdos`` its ``nbnd``, which is the same set below E_F
+    on this cell (the band above ``nbnd`` held 2.1e-15 in the plan's probe); the
+    kernel's tail at a 0.01 Ry broadening across a metal's Fermi level is what
+    is left, so the bound is 2e-2 of an orbital's charge, the scale P168 measured
+    for the LDOS integral (3.4e-4 at 0.005 Ry across a gap), widened for a metal.
+    """
+    calc = _chain_calculator()
+    result = calc.get_scf()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        kpm = calc.get_kpm_pdos(broadening=0.01)
+        bands = calc.get_pdos()
+    charges = kpm.charges_at(float(result.fermi_energy))  # (2, nproj), one s orbital here
+    loewdin = np.asarray(bands.charges.charges_by_spin)  # (2, nat, lmax + 1)
+    assert charges.shape == (2, 1) and loewdin.shape[:2] == (2, 1)
+    assert np.max(np.abs(charges[:, 0] - loewdin[:, 0, 0])) < 2e-2
+
+
+@pytest.mark.parametrize("dataset", ["h2", "si2"])
+def test_the_spiral_pdos_is_its_supercell(dataset):
+    """S9, V18: the z columns of every supercell atom are the spiral's, exact, one interval.
+
+    Measured 1.4e-14 (h2) and 2.4e-14 (si2) of 1.0 (``probe_extra-pdos_supercell.log``,
+    with the guard bypassed; the same ``atomic_orbitals`` and recursion the
+    lifted route calls). Bound 1e-11. The other sense of the turn of the cross
+    moment missed by 0.84 and 0.55 there; the cross moment is the fast V7.
+    """
+    from defuqumat.kpm.bounds import spectral_interval
+    from defuqumat.kpm.traces import _given_moments
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
+    from defuqumat.workflows.nscf import fixed_density_hamiltonians
+
+    sp, sc, density, lab = _pair(dataset)
+    (hs,) = fixed_density_hamiltonians(sp, density)
+    (hc,) = fixed_density_hamiltonians(sc, lab)
+    centre, half, _ = spectral_interval((hs, hc), k_batch=1)
+    os_ = jnp.swapaxes(atomic_orbitals(sp), 1, 2)
+    oc = jnp.swapaxes(atomic_orbitals(sc), 1, 2)
+    spiral = _given_moments((hs,), os_, centre, half, 32,
+                            np.asarray(sp.system.kpoints.weights), 1)[0]
+    supercell = _given_moments((hc,), oc, centre, half, 32, np.ones(1), 1)[0]
+    chs, chc = calculation_channels(sp), calculation_channels(sc)
+    nat = sp.system.structure.nat
+    worst = 0.0
+    for index, c in enumerate(chc):
+        home = next(i for i, d in enumerate(chs) if d.atom == c.atom % nat and d.wfc == c.wfc
+                    and d.l == c.l and d.m == c.m and d.s_z == c.s_z)
+        worst = max(worst, float(np.max(np.abs(supercell[index] - spiral[home]))))
+    assert worst < 1e-11

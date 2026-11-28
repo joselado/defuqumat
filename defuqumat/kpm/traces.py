@@ -62,6 +62,10 @@ class KPMProjectedDOS:
     ``pdos`` is ``(nproj, nE)``, or ``(2, nproj, nE)`` for ``nspin = 2``; the
     channels are ``projwfc``'s (:class:`~defuqumat.projwfc.channels.AtomicChannel`).
     ``moments`` is ``(nspin, nproj, N)``, the k-weighted ``<phi_a|T_n(H')|phi_a>``.
+    Along an axis other than ``z`` (a spin spiral's default, ``"local"``) the
+    layout is :class:`~defuqumat.workflows.pdos.ProjectedDOS`': ``nspin = 2``,
+    ``pdos`` ``(2, nproj, nE)`` with spatial labels (``s_z = None``), row 0 the
+    curve along the axis and row 1 against it.
     """
 
     energies: np.ndarray
@@ -77,6 +81,14 @@ class KPMProjectedDOS:
     nspin: int
     projectors: str = "ortho-atomic"
     fermi_energy: float | None = None
+    #: The spin axis of a noncollinear run without spin-orbit coupling, as
+    #: :class:`~defuqumat.workflows.pdos.ProjectedDOS` has it: ``"z"`` (the up
+    #: and down columns), ``"local"`` or ``"vector"``; ``None`` otherwise.
+    spin_axis: str | None = None
+    #: ``(nat, 3)``: the axis of each atom, laboratory frame of the home cell.
+    spin_axes: np.ndarray | None = None
+    #: The atoms ``"local"`` left along ``z`` (Löwdin moment below the floor).
+    kept_z: tuple = ()
 
     @property
     def pdos_by_spin(self) -> np.ndarray:
@@ -216,17 +228,35 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
                  delta_e: float = DEFAULT_DELTA_E, reference_energy=None,
                  lanczos_steps: int = LANCZOS_STEPS, edge_margin: float = EDGE_MARGIN,
                  fermi_energy=None, k_batch="default", ns=None, tau=None, becsum=(),
-                 field=None, field_scale=None, calculation=None) -> KPMProjectedDOS:
+                 field=None, field_scale=None, calculation=None, spin_axis=None,
+                 axes=None, result=None) -> KPMProjectedDOS:
     """The projected density of states on the atomic orbitals, by Chebyshev moments.
 
     The arguments are :func:`~defuqumat.kpm.dos.run_kpm_dos`' (no random vectors
     here), plus ``projectors``, ``projwfc``'s orbital set (``"ortho-atomic"``,
     Loewdin's, by default). A wedge is replaced by the whole grid of the run.
+
+    ``spin_axis`` is :func:`~defuqumat.workflows.pdos.project_states`':
+    ``None`` reads :func:`~defuqumat.workflows.pdos.default_spin_axis`,
+    ``"local"`` on a spin spiral and ``"z"`` on another noncollinear run
+    without spin-orbit coupling. On a spiral ``"local"`` takes each atom's axis
+    from ``result``, the SCF's own states (:func:`~defuqumat.workflows.pdos.local_axes`,
+    the one computation ``get_pdos`` makes), or from ``axes``, ``(nat, 3)`` in
+    the laboratory frame of the home cell; a direct call with neither is
+    refused by name. An array is ``+z`` or ``-z`` only on a spiral. Along an
+    axis ``a`` the two curves of a spatial orbital are the moments of two start
+    vectors, ``v_+- = alpha_+- e^{+i pi q . tau} phi_up + beta_+- e^{-i pi q . tau}
+    phi_dn`` with ``(alpha, beta)_+-`` the spinor along ``+-a`` in the frame
+    turned by ``q . tau`` (``tau`` the stored position), so ``|<v_+-|psi>|^2 =
+    (n +- a . s) / 2`` with P203's turned components, non-negative by
+    construction (:func:`axis_start_vectors`). An axis other than ``z`` on a
+    noncollinear run that is not a spiral is refused: not measured.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_kpm_pdos")
     from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
 
+    along = _kpm_spin_axis(system, calculation, spin_axis, axes, result)
     state = dict(ns=ns, tau=tau, becsum=becsum, field=field, field_scale=field_scale)
     calculation, hamiltonians, batch, interval = _common(
         system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
@@ -243,17 +273,165 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
 
     orbitals = half_inverse_vectors(hamiltonians[0], orbitals, k_batch=batch)
     weights = np.asarray(calculation.system.kpoints.weights)
-    moments = _given_moments(hamiltonians, orbitals, centre, half, n_moments, weights, batch)
+    nat = calculation.system.structure.nat
+    if along is None or (isinstance(along, str) and along == "z"):
+        moments = _given_moments(hamiltonians, orbitals, centre, half, n_moments, weights,
+                                 batch)
+        label, lab_axes, kept = along, None, ()
+        if along is not None:
+            lab_axes = np.tile([0.0, 0.0, 1.0], (nat, 1))
+    else:
+        from defuqumat.workflows.pdos import laboratory_to_turned, local_axes
+
+        if isinstance(along, str):  # "local"
+            label = "local"
+            if axes is not None:
+                lab_axes, kept = _unit_axes(axes, nat), ()
+            else:
+                lab_axes, kept = local_axes(calculation, result, projectors)
+        else:
+            label, lab_axes, kept = "vector", _unit_axes(along, nat), ()
+        starts, channels = axis_start_vectors(
+            calculation, orbitals, channels, laboratory_to_turned(lab_axes, calculation))
+        raw = _given_moments(hamiltonians, starts, centre, half, n_moments, weights, batch)
+        moments = raw[0].reshape((2, len(channels)) + raw.shape[2:])
     energies = np.arange(emin, emax + 0.5 * delta_e, delta_e)
     pdos, integrated = _evaluate(moments, kernel, n_moments, centre, half, energies)
-    nspin = len(hamiltonians) if len(hamiltonians) == 2 else 1
+    nspin = moments.shape[0] if moments.shape[0] == 2 else 1
     if nspin == 1:
         pdos, integrated = pdos[0], integrated[0]
     return KPMProjectedDOS(energies=energies, pdos=pdos, integrated=integrated,
                            channels=channels, moments=moments, centre=centre,
                            half_width=half, kernel=kernel, n_moments=n_moments,
                            broadening=broadening, nspin=nspin, projectors=projectors,
-                           fermi_energy=fermi_energy)
+                           fermi_energy=fermi_energy, spin_axis=label, spin_axes=lab_axes,
+                           kept_z=kept)
+
+
+KPM_AXIS_NOT_A_SPIRAL = (
+    "a KPM PDOS along an axis other than z on a noncollinear run that is not a spin spiral "
+    "is not measured: use spin_axis='z' (the up and down columns), or get_pdos, whose "
+    "axes are checked there")
+
+KPM_LOCAL_NEEDS_STATES = (
+    "the KPM PDOS of a spin spiral is resolved along each atom's own moment by default "
+    "(spin_axis='local'), and the KPM route has no states to find that moment with: pass "
+    "result=scf_result (the axes get_pdos takes, from the SCF's own states), or "
+    "axes= (nat, 3) in the laboratory frame of the home cell, or ask for spin_axis='z'")
+
+
+def _kpm_spin_axis(system, calculation, spin_axis, axes, result):
+    """The spin axis of a KPM PDOS: ``None``, ``"z"``, ``"local"`` or an array; refused where not measured.
+
+    Read before any recursion, so a refused call costs none.
+    """
+    import types
+
+    from defuqumat.workflows.pdos import default_spin_axis
+
+    spiral = bool(calculation.spiral if calculation is not None
+                  else getattr(system, "spiral", False))
+    default = default_spin_axis(calculation if calculation is not None
+                                else types.SimpleNamespace(system=system, spiral=spiral))
+    if spin_axis is None:
+        spin_axis = default
+    is_z = isinstance(spin_axis, str) and spin_axis == "z"
+    if default is None:
+        if not (spin_axis is None or is_z):
+            raise ValueError(
+                "spin_axis other than 'z' needs a noncollinear run without spin-orbit "
+                "coupling: a |l j m_j> column has no spin axis, and a collinear run "
+                "carries its two channels already")
+        return None
+    if is_z:
+        if axes is not None and not np.allclose(np.asarray(axes, dtype=float),
+                                                [0.0, 0.0, 1.0], atol=1e-12):
+            raise ValueError(
+                "spin_axis='z' with axes that are not +z: the weights would be resolved "
+                "along the given axes and labelled 'z'. Pass spin_axis='local' with "
+                "these axes")
+        return "z"
+    if isinstance(spin_axis, str) and spin_axis != "local":
+        raise ValueError(f"unknown spin_axis {spin_axis!r}; expected 'z', 'local' or an axis")
+    if not spiral:
+        raise NotImplementedError(KPM_AXIS_NOT_A_SPIRAL)
+    if isinstance(spin_axis, str):
+        if axes is None and result is None:
+            raise NotImplementedError(KPM_LOCAL_NEEDS_STATES)
+        return "local"
+    vector = np.asarray(spin_axis, dtype=float)
+    if np.any(np.linalg.norm(vector.reshape(-1, 3)[:, :2], axis=1) > 1e-10):
+        raise ValueError(
+            "a fixed spin axis with a part across z is refused for a spin spiral: the "
+            "moment turns about z from one cell to the next, so the weight along a fixed "
+            "transverse axis is not the same in every cell. Use spin_axis='local' (each "
+            "atom along its own moment) or 'z'")
+    return vector
+
+
+def _unit_axes(axes, nat: int) -> np.ndarray:
+    """``(nat, 3)`` unit vectors from a ``(3,)`` or ``(nat, 3)`` array."""
+    axes = np.asarray(axes, dtype=float)
+    if axes.shape == (3,):
+        axes = np.tile(axes, (nat, 1))
+    if axes.shape != (nat, 3):
+        raise ValueError(f"axes has shape {axes.shape}; expected (3,) or ({nat}, 3)")
+    norm = np.linalg.norm(axes, axis=1)
+    if np.any(norm < 1e-12):
+        raise ValueError("a spin axis of zero length")
+    return axes / norm[:, None]
+
+
+def axis_start_vectors(calculation, orbitals, channels, turned_axes):
+    """``((nk, 2 nproj, ndim), labels)``: the start vectors ``v_+`` of every spatial orbital, then ``v_-``.
+
+    ``orbitals`` is the start block ``(nk, natw, ndim)`` of the up/down columns
+    (the spliced set of a spiral, after ``S^(-1/2)``), ``turned_axes`` the
+    ``(nat, 3)`` unit axes in the frame turned by ``q . tau``. With ``theta``,
+    ``phi`` the polar angles of the atom's axis and ``t = pi q . tau`` (``q``
+    and ``tau`` crystal, ``tau`` the stored position),
+
+        v_+ = cos(theta/2) e^{+i t} phi_up + sin(theta/2) e^{i (phi - t)} phi_dn,
+        v_- = sin(theta/2) e^{+i t} phi_up - cos(theta/2) e^{i (phi - t)} phi_dn,
+
+    the spinors along ``+a`` and ``-a`` with P203's turn on each column, so
+    ``|<v_+-|psi>|^2 = (n +- a . s) / 2`` with ``s_x + i s_y = 2 conj(u') d'``,
+    ``u' = e^{-i t} <phi_up|psi>``, ``d' = e^{+i t} <phi_dn|psi>``
+    (:func:`~defuqumat.projwfc.projections.atomic_projections`' spin components).
+    The labels are the up ones with ``s_z = None``. The coefficients are built
+    host-side and cast to the orbitals' dtype.
+    """
+    from dataclasses import replace
+
+    from defuqumat.projwfc.projections import spin_columns
+
+    up, down = spin_columns(channels)
+    atom = np.array([channels[i].atom for i in up])
+    a = np.asarray(turned_axes, dtype=float)[atom]
+    theta = np.arccos(np.clip(a[:, 2], -1.0, 1.0))
+    phi = np.arctan2(a[:, 1], a[:, 0])
+    system = calculation.system
+    if calculation.spiral:
+        q = np.asarray(system.spiral_q, dtype=float)
+        tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
+        turn = math.pi * (tau[atom] @ q)
+    else:
+        turn = np.zeros(len(up))
+    real = jnp.zeros((), orbitals.dtype).real.dtype
+
+    def phase(magnitude, angle):
+        return jax.lax.complex(jnp.asarray(magnitude * np.cos(angle), dtype=real),
+                               jnp.asarray(magnitude * np.sin(angle), dtype=real))
+
+    c, s = np.cos(0.5 * theta), np.sin(0.5 * theta)
+    first = jnp.stack([phase(c, turn), phase(s, turn)])  # (2, nproj) on phi_up
+    second = jnp.stack([phase(s, phi - turn), phase(-c, phi - turn)])  # on phi_dn
+    orbitals = jnp.asarray(orbitals)
+    starts = (first[None, :, :, None] * orbitals[:, None, up, :]
+              + second[None, :, :, None] * orbitals[:, None, down, :])
+    starts = starts.reshape((orbitals.shape[0], 2 * len(up), orbitals.shape[-1]))
+    labels = tuple(replace(channels[i], index=j, s_z=None) for j, i in enumerate(up))
+    return starts.astype(orbitals.dtype), labels
 
 
 def point_vectors(hamiltonian, kcrystal, points, volume):

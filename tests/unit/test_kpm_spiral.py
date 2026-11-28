@@ -203,6 +203,158 @@ def test_the_kpoints_route_of_a_spiral():
     assert np.max(np.abs(passed.samples - own.samples)) < 1e-11 * own.samples[0, 0, 0]
 
 
+#: Two axes per atom of ``c2`` in the laboratory frame, away from z and from each other.
+C2_AXES = np.array([[0.48, -0.31, 0.82], [-0.60, 0.70, -0.39]])
+
+
+def _dense_states(calc, h, centre, half, n):
+    """``(psi (nk, nb, ndim), T (nk, nb, N))``: every dense state, zero-padded to one ``nb``."""
+    spectra = _dense(calc, h)
+    width = max(v.shape[1] for _, v in spectra)
+    nk = len(spectra)
+    psi = np.zeros((nk, width, h.ndim), complex)
+    cheb = np.zeros((nk, width, n))
+    for ik, (e, v) in enumerate(spectra):
+        psi[ik, : v.shape[1]] = v.T
+        cheb[ik, : v.shape[1]] = _cheb(e, centre, half, n)
+    return psi, cheb
+
+
+def _axis_reference(calc, psi, cheb, axes, rule=None, turn=True):
+    """``(2, nproj, N)``: P203's route on the dense states, ``sum_n W_+- T_n(e_n')``."""
+    from defuqumat.projwfc.projections import atomic_projections, calculation_channels
+    from defuqumat.workflows.pdos import laboratory_to_turned, resolve_spin_axis
+
+    components = atomic_projections(calc, jax.numpy.asarray(psi)[None], symmetrize=False,
+                                    components="spin", _wrong_rule=rule)
+    labels = [c for c in calculation_channels(calc) if c.s_z > 0]
+    given = laboratory_to_turned(axes, calc) if turn else np.asarray(axes)
+    weights, _, _ = resolve_spin_axis(components, labels, None, calc.system.structure.nat,
+                                      "local", spiral=True, axes=given)
+    return np.einsum("k,skpb,kbn->spn", np.asarray(calc.system.kpoints.weights),
+                     np.asarray(weights), cheb)
+
+
+def _kpm_pdos(calc, density, **options):
+    from defuqumat.kpm.traces import run_kpm_pdos
+
+    return run_kpm_pdos(calc.system, calc.pseudos, density, calculation=calc, n_moments=16,
+                        fermi_energy=0.0, **options)
+
+
+def test_the_axis_curves_are_p203_s_on_the_dense_states():
+    """V6: the moments of ``v_+-`` along given axes are P203's ``(n +- a . s)/2`` on the dense states.
+
+    The reference is P203's own route (``atomic_projections(components="spin")``
+    and ``resolve_spin_axis``) on every dense eigenvector, which fixes the sense
+    of the turn to P203's. Arms on the reference side: P203's turn with the
+    other sign (``"minus"``), no turn (``"no-turn"``), and the laboratory axes
+    used as turned ones (``q . tau`` is not zero on either atom of ``c2``).
+    """
+    calc, density, h, _ = _cell("c2")
+    result = _kpm_pdos(calc, density, spin_axis="local", axes=C2_AXES)
+    assert result.nspin == 2 and result.spin_axis == "local"
+    assert result.pdos.shape[:2] == (2, len(result.channels))
+    assert all(c.s_z is None for c in result.channels)
+    np.testing.assert_allclose(result.spin_axes,
+                               C2_AXES / np.linalg.norm(C2_AXES, axis=1)[:, None], atol=1e-14)
+    psi, cheb = _dense_states(calc, h, result.centre, result.half_width, result.n_moments)
+    axes = result.spin_axes
+    reference = _axis_reference(calc, psi, cheb, axes)
+    assert np.max(np.abs(result.moments - reference)) < 1e-12
+    for rule in ("minus", "no-turn"):
+        assert np.max(np.abs(result.moments - _axis_reference(calc, psi, cheb, axes, rule))) > 1e-2
+    unturned = _axis_reference(calc, psi, cheb, axes, turn=False)
+    assert np.max(np.abs(result.moments - unturned)) > 1e-2
+
+
+def test_an_axis_start_is_the_moment_of_its_components():
+    """V7: the route's ``v_+-`` moments are ``(n +- a . s)/2`` from the paired doubling, test side.
+
+    The four moments ``n, s`` of each spatial orbital from two independent
+    families ``T_m(H') phi_up`` and ``T_m(H') phi_dn`` on ``h.apply``, with the
+    cross moment ``<phi_dn|T_n|phi_up>`` by ``c_2m = 2 <b_m|a_m> - c_0`` and
+    ``c_2m+1 = 2 <b_m+1|a_m> - c_1``. The arm: ``a`` and ``-a`` exchanged, which
+    misses by ``max |a . s|``.
+    """
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels, spin_columns
+    from defuqumat.workflows.pdos import laboratory_to_turned
+
+    calc, density, h, _ = _cell("c2")
+    result = _kpm_pdos(calc, density, spin_axis="local", axes=C2_AXES)
+    centre, half, n = result.centre, result.half_width, result.n_moments
+    orbitals = np.swapaxes(np.asarray(atomic_orbitals(calc)), 1, 2)  # (nk, natw, ndim)
+    channels = calculation_channels(calc)
+    up, down = spin_columns(channels)
+    weights = np.asarray(calc.system.kpoints.weights)
+    nk = calc.system.kpoints.nk
+    diag = np.zeros((len(channels), n))
+    cross = np.zeros((len(up), n), complex)
+    for ik in range(nk):
+        live = _spheres(calc, ik)
+
+        def apply(v, ik=ik, live=live):
+            return np.where(live, (np.asarray(h.apply(jax.numpy.asarray(v), ik)) - centre * v)
+                            / half, 0.0)
+
+        family = [orbitals[ik], apply(orbitals[ik])]
+        for _ in range(n // 2 - 1):
+            family.append(2.0 * apply(family[-1]) - family[-2])
+        family = np.asarray(family)  # (n/2 + 1, natw, ndim)
+        same = np.einsum("mrg,mrg->mr", family.conj(), family).real
+        follow = np.einsum("mrg,mrg->mr", family[1:].conj(), family[:-1]).real
+        pair_same = np.einsum("mpg,mpg->mp", family[:, down].conj(), family[:, up])
+        pair_next = np.einsum("mpg,mpg->mp", family[1:, down].conj(), family[:-1, up])
+        d = np.zeros((len(channels), n))
+        c = np.zeros((len(up), n), complex)
+        d[:, 0], d[:, 1], c[:, 0], c[:, 1] = same[0], follow[0], pair_same[0], pair_next[0]
+        for m in range(1, n // 2):
+            d[:, 2 * m] = 2 * same[m] - same[0]
+            d[:, 2 * m + 1] = 2 * follow[m] - follow[0]
+            c[:, 2 * m] = 2 * pair_same[m] - pair_same[0]
+            c[:, 2 * m + 1] = 2 * pair_next[m] - pair_next[0]
+        diag += weights[ik] * d
+        cross += weights[ik] * c
+    q = np.asarray(calc.system.spiral_q, dtype=float)
+    tau = np.asarray(calc.system.structure.positions_crystal(calc.system.cell), dtype=float)
+    atom = np.array([channels[i].atom for i in up])
+    plus = 2.0 * np.exp(2j * np.pi * (tau[atom] @ q))[:, None] * cross  # s_x + i s_y, turned
+    density_n = diag[up] + diag[down]
+    spin = np.stack([plus.real, plus.imag, diag[up] - diag[down]])  # (3, nproj, N)
+    a = laboratory_to_turned(result.spin_axes, calc)[atom]  # (nproj, 3)
+    along = np.einsum("pi,ipn->pn", a, spin)
+    expected = np.stack([0.5 * (density_n + along), 0.5 * (density_n - along)])
+    assert np.max(np.abs(result.moments - expected)) < 1e-12
+    swapped = expected[::-1]
+    assert np.max(np.abs(result.moments - swapped)) > 1e-2
+
+
+def test_the_z_columns_of_the_spiral_pdos_are_the_up_and_down_orbitals():
+    """F9, D2: ``spin_axis="z"`` is the start block of the spliced orbitals as it is, and ``+z`` through ``v_+-`` agrees.
+
+    The ``"z"`` moments against ``sum_n |<phi|psi_n>|^2 T_n(e_n')`` on the dense
+    states, and against the axis route at ``spin_axis=(0, 0, 1)``, whose
+    ``v_+ = e^{+i t} phi_up`` and ``v_- = -e^{i (phi - t)} phi_dn`` carry phases
+    the moments do not see.
+    """
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels, spin_columns
+
+    calc, density, h, _ = _cell("c2")
+    along_z = _kpm_pdos(calc, density, spin_axis="z")
+    assert along_z.nspin == 1 and along_z.spin_axis == "z"
+    psi, cheb = _dense_states(calc, h, along_z.centre, along_z.half_width, along_z.n_moments)
+    orbitals = np.asarray(atomic_orbitals(calc))  # (nk, ndim, natw)
+    amplitude = np.einsum("kgr,kbg->krb", orbitals.conj(), psi)
+    reference = np.einsum("k,krb,kbn->rn", np.asarray(calc.system.kpoints.weights),
+                          np.abs(amplitude) ** 2, cheb)
+    assert np.max(np.abs(along_z.moments[0] - reference)) < 1e-12
+    vector = _kpm_pdos(calc, density, spin_axis=np.array([0.0, 0.0, 1.0]))
+    assert vector.spin_axis == "vector"
+    up, down = spin_columns(calculation_channels(calc))
+    assert np.max(np.abs(vector.moments[0] - along_z.moments[0, up])) < 1e-13
+    assert np.max(np.abs(vector.moments[1] - along_z.moments[0, down])) < 1e-13
+
+
 def test_what_a_spiral_kpm_trace_still_refuses(no_recursion):
     """V15: each refusal by its phrase, before any recursion, and the guard fails closed."""
     from defuqumat.kpm import conductivity, dos, moments, traces
@@ -229,6 +381,12 @@ def test_what_a_spiral_kpm_trace_still_refuses(no_recursion):
                               np.zeros(1), None)
     with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
         moments.spin_moments(h, 0.0, 1.0, jax.random.PRNGKey(0), 8, 1)
+    # the local axis of a direct call with neither the states nor the axes
+    with pytest.raises(NotImplementedError, match="no states to find that moment"):
+        traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common)
+    with pytest.raises(ValueError, match="part across z"):
+        traces.run_kpm_pdos(calc.system, calc.pseudos, density, spin_axis=[1.0, 0.0, 0.0],
+                            **common)
     with pytest.raises(NotImplementedError, match="KPM unfolding of a spin spiral"):
         traces.run_kpm_unfolded(calc.system, calc.pseudos, density, np.asarray(calc.system.cell.at),
                                 [(0.0, 0.0, 0.0)], **common)
@@ -269,6 +427,11 @@ def test_a_zero_spiral_is_the_plain_noncollinear_run():
                         n_random=2, seed=3, fermi_energy=-0.3, control_variate=True)
             for c in (zero, plain))
     np.testing.assert_array_equal(a.samples, b.samples)
+    a, b = (_kpm_pdos(c, density, spin_axis="z").moments for c in (zero, plain))
+    np.testing.assert_array_equal(a, b)
+    # an axis other than z on a noncollinear run that is not a spiral: not measured
+    with pytest.raises(NotImplementedError, match="not a spin spiral is not measured"):
+        _kpm_pdos(plain, density, spin_axis="local", axes=np.array([0.0, 0.0, 1.0]))
 
 
 def test_a_spiral_with_dftu():
@@ -314,7 +477,12 @@ def test_a_spiral_wedge_refuses_the_projected_trace(no_recursion):
     assert calc.spiral and is_reduced(calc.system.kpoints)
     density = calc.starting_density()
     common = dict(calculation=calc, n_moments=8, fermi_energy=0.0)
-    for call in (lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common),
+    # with axes given, so the argument check of the local axis passes
+    for call in (lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density,
+                                             spin_axis="local", axes=[0.0, 0.0, 1.0],
+                                             **common),
+                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density,
+                                             spin_axis="z", **common),
                  lambda: traces.run_kpm_ldos(calc.system, calc.pseudos, density,
                                              [(0.1, 0.2, 0.3)], **common),
                  lambda: conductivity.run_kpm_conductivity(
@@ -344,7 +512,11 @@ def test_an_augmented_spiral_is_told_about_two_spheres(monkeypatch, no_recursion
     common = dict(calculation=calc, n_moments=8, fermi_energy=0.0)
     for call in (lambda: dos.run_kpm_dos(calc.system, calc.pseudos, density, n_random=1,
                                          control_variate=False, **common),
-                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density, **common)):
+                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density,
+                                             spin_axis="z", **common),
+                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density,
+                                             spin_axis="local", axes=[0.0, 0.0, 1.0],
+                                             **common)):
         with pytest.raises(NotImplementedError, match="ultrasoft or PAW spin spiral") as error:
             call()
         assert "S^-1 H" not in str(error.value)
