@@ -1,0 +1,18 @@
+mutant m15-wedge-refusal-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..e7727206 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -182,7 +182,7 @@ def whole_grid_calculation(calculation):
+     if not is_reduced(kpoints) and (kpoints.grid is not None or covers_a_whole_grid(
+             kpoints, calculation.system.cell)):
+         return calculation
+-    if getattr(calculation, "spiral", False):  # before ``at_kpoints``, which refuses it
++    if False and getattr(calculation, "spiral", False):  # mutant m15
+         raise NotImplementedError(SPIRAL_WEDGE_REFUSED)
+     if kpoints.grid is None:
+         raise ValueError(
+[py1] waiting for the python lock (held by: 106299 03:21:45 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral tools/guide_facts_diff.py docs/guide/dos.md --old 155070ef)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_a_spiral_wedge_refuses_the_projected_trace
+1 failed, 13 passed in 48.27s

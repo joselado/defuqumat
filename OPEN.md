@@ -10153,7 +10153,9 @@ The user's answer of 2026-11-27 (question 4 of `notes/incompat/pdos-spiral-soc.m
 spinor on an ultrasoft or PAW dataset **by diagonalisation**; the two KPM routes below still give an
 error, each with the missing term by name. Neither is implemented or measured.
 
-**1. The KPM traces of a spin spiral [open 2026-11-27, scheduled, a phase of about two days].**
+**1. The KPM traces of a spin spiral [closed 2026-11-28 in P206 for a norm-conserving spiral: the
+DOS, the PDOS along `z` and along the local moment, the LDOS and the conductivity under `nosym`;
+the spin-resolved trace, the unfolding and an augmented spiral stay refused, items 3 and 4].**
 `kpm/dos.py:require_a_kpm_regime` refuses `calculation.spiral` before anything is built, for every
 trace (`get_kpm_dos`, `get_kpm_pdos`, `get_kpm_ldos`, the conductivity, the unfolding). What is
 missing: the Chebyshev recursion on a vector of the two spheres, `k + q/2` for the up component and
@@ -10165,6 +10167,25 @@ chain against `get_pdos` at a broadening where the two meet (P171's 4e-4 at 0.00
 and against the supercell. Test assertion of the order: `tests/unit/test_spiral_projections.py::
 test_what_a_spiral_projection_still_refuses` (the trace refuses before it reaches the orbitals).
 **How to know it worked:** that test is retargeted and the KPM PDOS of a spiral meets `get_pdos`.
+
+**Fix log, 2026-11-28 (P206, branch `kpm-spiral`, plan and record `notes/incompat/kpm-spiral.md`).**
+The spiral refusal of `kpm/dos.py:require_a_kpm_regime` is now per trace, an allowlist
+(`SPIRAL_TRACES`), and the guard and `kpm_setup` take the trace name with no default. The
+recursion needed nothing: `live_mask` already read the doubled state mask. Four places were wired:
+the PDOS along an axis (`kpm/traces.py:axis_start_vectors`, the spinor along `+-a` with P203's turn
+by `q . tau`, the axes from `workflows/pdos.py:local_axes`, factored out of
+`run_band_projections`, so `get_kpm_pdos` and `get_pdos` take one computation), the point vector
+(`point_vectors` on the doubled basis rows), the velocity (`kpm/conductivity.py:velocity_kcart`,
+`spiral_kcart`). On the conical two-species chain `tests/data/qe/h2-chain-spiral-cone.in`, against
+the dense matrix at the starting density: the exact DOS moments 1.2e-13 of 212 (one sphere's mask on
+both halves 1.96, the spheres exchanged 1.5e-2 at N = 16 and 0.38 at N = 40), the axis curves against
+P203's projections of every dense state 3.0e-15 (P203's turn with the other sign 5.6e-2, no turn
+7.7e-2, the laboratory axes unturned 0.17), the LDOS at a point 3.3e-16 of 0.50 (the down plane
+waves from the up row 9.7e-3), the kinetic velocity `zz` 1.8e-12 of 1.0e3 (both components at `k`
+19.4, exchanged 77.4); DFT+U 6.4e-14 of 111 (the Hubbard term dropped 1.04). The comparison of the KPM
+PDOS with `get_pdos` at an SCF (the check this item named) is written as slow tests and not run
+(`tests/regression/test_kpm_spiral.py`, S5 to S8). The numbers, the mutants and the tests are in
+`PLAN.md` P206.
 
 **2. The KPM traces of a spinor on an ultrasoft or PAW dataset [closed 2026-11-28 in P205: `S^(-1/2)`
 of the whole spinor from `qq_so`, one QR per k-point and a matrix of side `2 nkb`].** `kpm/overlap.py:260-264` refuses a noncollinear augmented run: "qq_so couples the two
@@ -10194,6 +10215,23 @@ one Jackson kernel to 3.1e-4 of the peak at `conv_thr = 1e-8` and 1.0e-5 at 1e-1
 on a coupled one. DFT+U on an augmented spinor meets `eigh(matrix_by_application, S)` to 8e-15. Still
 refused: the LDOS, the unfolding and the conductivity of any augmented run, the spiral (item 1). The
 numbers, the mutants and the tests are in `PLAN.md` P205.
+
+**3. The spin-resolved KPM DOS of a spin spiral [open 2026-11-28, from P206].** `run_kpm_dos(
+spin_resolved=True)`, `spin_resolved_dos` and `kpm/moments.py:spin_moments` refuse a spiral by name
+(`SPIN_RESOLVED_SPIRAL`). In the laboratory frame `Tr[sigma_x delta(E - H_k)]` is exactly zero at
+each `k`, so the spin DOS a user wants is in the frame turned by `q . r`, `sigma'_+ = sum_G |k + q/2
++ G, up><k - q/2 + G, dn|`. What is missing: that operator pairs the two spheres by Miller index,
+and the same `G` sits at different positions of rows `ik` and `nk + ik` and can be on one sphere and
+not the other near the cutoff. **How to know it worked:** the integral of the turned-frame spin DOS
+to `E_F` is the turned-frame magnetization of the cell, `SCFResult.density[1:]` integrated.
+
+**4. The KPM traces of an ultrasoft or PAW spin spiral [open 2026-11-28, from P206].**
+`require_a_kpm_regime` refuses an augmented spiral before `symmetrized`, with the message of
+`kpm/overlap.py:SPIRAL_OVERLAP_REFUSED`. What is missing: `S` of a spiral is block diagonal,
+`S(k + q/2)` on the up component and `S(k - q/2)` on the down one (`qq_so[0,1] = 0` and `qq_so[0,0] =
+qq_so[1,1]` exactly, the plan's probe), so `S^(-1/2)` is the collinear one of P171 on each sphere,
+but `SymmetrizedHamiltonian` holds one `U` per k-point. **How to know it worked:** the exact moments
+of the ultrasoft and PAW oxygen chains meet `eigh(H, S)` of the dense spiral to round-off.
 
 # Part XXXVII -- seen while planning the KPM traces of an augmented spinor, 2026-11-27
 

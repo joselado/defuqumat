@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..2b064858 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -306,7 +306,7 @@ def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
+             raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)
+         if calculation.functional.is_meta:
+             raise NotImplementedError(SPIRAL_META_REFUSED)
+-        if any(getattr(h, "has_overlap", False) for h in hamiltonians):
++        if False and any(getattr(h, "has_overlap", False) for h in hamiltonians):  # m14
+             from defuqumat.kpm.overlap import SPIRAL_OVERLAP_REFUSED
+ 
+             raise NotImplementedError(

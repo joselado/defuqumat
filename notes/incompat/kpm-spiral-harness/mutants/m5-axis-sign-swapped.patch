@@ -1,0 +1,15 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..10b4a607 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -435,8 +435,8 @@ def axis_start_vectors(calculation, orbitals, channels, turned_axes):
+                                jnp.asarray(magnitude * np.sin(angle), dtype=real))
+ 
+     c, s = np.cos(0.5 * theta), np.sin(0.5 * theta)
+-    first = jnp.stack([phase(c, turn), phase(s, turn)])  # (2, nproj) on phi_up
+-    second = jnp.stack([phase(s, phi - turn), phase(-c, phi - turn)])  # on phi_dn
++    first = jnp.stack([phase(s, turn), phase(c, turn)])  # mutant m5: a and -a swapped
++    second = jnp.stack([phase(-c, phi - turn), phase(s, phi - turn)])
+     orbitals = jnp.asarray(orbitals)
+     starts = (first[None, :, :, None] * orbitals[:, None, up, :]
+               + second[None, :, :, None] * orbitals[:, None, down, :])

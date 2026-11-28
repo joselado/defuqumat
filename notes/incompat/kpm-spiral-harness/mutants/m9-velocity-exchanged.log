@@ -1,0 +1,18 @@
+mutant m9-velocity-exchanged: git diff of defuqumat/
+diff --git a/defuqumat/kpm/conductivity.py b/defuqumat/kpm/conductivity.py
+index d5bfefab..c9fac514 100644
+--- a/defuqumat/kpm/conductivity.py
++++ b/defuqumat/kpm/conductivity.py
+@@ -149,6 +149,8 @@ def velocity_kcart(calculation) -> jnp.ndarray:
+ 
+         kcart = spiral_kcart(calculation.system.kpoints, calculation.system.spiral_q,
+                              calculation.system.cell)
++        nk = calculation.system.kpoints.nk
++        kcart = jnp.concatenate([kcart[nk:], kcart[:nk]])  # mutant m9: exchanged
+     if kcart is None:
+         kcart = calculation.system.kpoints.cartesian(calculation.system.cell)
+     kcart = jnp.asarray(kcart)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_the_spiral_velocity_takes_the_doubled_list
+FAILED tests/unit/test_kpm_spiral.py::test_the_kinetic_velocity_of_a_spiral_sees_q
+2 failed, 12 passed in 49.19s

@@ -729,9 +729,13 @@ and not a measured quantity.
       spin-orbit coupling. The local DOS, the unfolding and the conductivity by
       KPM need norm-conserving pseudopotentials.
     - **KPM and the k-points.** The KPM traces give an error for
-      `K_POINTS gamma` and for a spin spiral. The projected, local and
+      `K_POINTS gamma`. The projected, local and
       spin-resolved traces run on the whole grid of k-points, so a list of
       k-points must be a whole grid.
+    - **KPM and a spin spiral.** The total, projected and local KPM density of
+      states and the KPM conductivity work for a norm-conserving spiral. The
+      projected curves are along the moment of each atom by default. The
+      spin-resolved trace and the unfolding give an error.
     - **One random vector has no error bar.** With `n_random=1` the code cannot
       estimate its own error, and `dos_error` is zero.
 
@@ -775,7 +779,11 @@ and not a measured quantity.
     | `spin_resolved=True` with an ultrasoft or PAW dataset and spin-orbit coupling | Error | Here the overlap does not commute with the spin, and the code does not build the spin operator in this metric. Without spin-orbit coupling it works. |
     | The local DOS, the unfolding and the conductivity by KPM with an ultrasoft or PAW dataset | Error | They need norm-conserving pseudopotentials, because their start vectors or their operator need the overlap $S$ in another way. |
     | A KPM trace with `K_POINTS gamma` (the half sphere of plane waves) | Error | |
-    | A KPM trace on a spin spiral | Error, scheduled | The traces are not written for the two spheres of a spiral. The diagonalisation route, `get_pdos()`, works for a spiral. |
+    | The total and the projected KPM density of states of a norm-conserving spin spiral | Works | The Chebyshev recursion runs on the two spheres of a spiral, $\mathbf k + \mathbf q/2$ for the up component and $\mathbf k - \mathbf q/2$ for the down one. The projected curves are along the moment of each atom by default, with the axes that `get_pdos()` takes from the SCF. `spin_axis="z"` gives the up and down columns. If you call `run_kpm_pdos` directly, you pass `result=` or `axes=`. The total DOS also runs with symmetry. |
+    | The local DOS and the conductivity by KPM of a norm-conserving spin spiral | Works with `nosym` | The point vector and the velocity are taken on the sphere of each spinor component. With symmetry these two and the projected DOS give an error, because a spiral is not moved to the whole grid. |
+    | `spin_resolved=True` or the unfolding on a spin spiral | Error | The spin of a spiral is defined in the frame that turns with $\mathbf q$, and the two spheres are not aligned for it yet. The unfolding has no convention for the momentum of each component. |
+    | A KPM trace of an ultrasoft or PAW spin spiral, or of a spiral with `lelfield` or a meta-GGA | Error | The overlap $S$ of a spiral sits on two spheres, and $S^{-1/2}$ is not built there. The other two were not checked. |
+    | `spin_axis="local"` or a fixed axis in `get_kpm_pdos()` on a noncollinear run that is not a spiral | Error | We have not checked it. `spin_axis="z"`, the default there, works. |
     | The total DOS on a wedge of k-points | Works | The DOS is a scalar trace. |
     | `spin_resolved=True` on a cell with symmetry | Runs on the whole grid of k-points | The spin DOS is not a scalar: it turns with the crystal as an axial vector. So it costs more on a cell with symmetry. The projected and local DOS and the conductivity by KPM do the same. |
     | A list of k-points (`K_POINTS crystal` or `tpiba`, or `kpoints=`) for these four traces, when it is not a whole grid | Error | A list does not say which grid it came from, so the list must be a whole grid. This means equal weights on every point of an $n_1 \times n_2 \times n_3$ mesh, shifted or not. Any other list gives an error, because it may be a symmetry-reduced wedge. This also gives an error for a list that is not a wedge, for example a few chosen points. |
@@ -796,6 +804,7 @@ and not a measured quantity.
     | The projected density of states with `K_POINTS gamma` | An explicit $k = 0$ | 4e-12. |
     | The projected density of states of a spin spiral, along $z$ and along the local moment | Its four-cell supercell, and with symmetry the whole k-mesh | $2\times10^{-10}$ and $4\times10^{-9}$ of the largest curve. The [spiral page](spirals.md) gives the cells. |
     | The local axis along $z$, `spin_axis=(0, 0, 1)` | The up and down split of `spin_axis="z"` | Round-off, on random states. |
+    | The KPM traces of a spin spiral, on a conical hydrogen chain and on a chain of two silicon atoms | The dense matrix of the spiral, diagonalised | The exact DOS moments agree to $1\times10^{-13}$ of 212 states. Before the code was written, we measured the four-cell supercell to $2\times10^{-11}$ of 848 states. The projected curves along given axes agree with the projections of `get_pdos()` on the same states to $3\times10^{-15}$, the local DOS at a point to $4\times10^{-16}$, the conductivity moments to $2\times10^{-12}$ of $10^3$. The [spiral page](spirals.md) gives the cells. |
     | The symmetrized wedge of a magnetic spin-orbit run, on fcc nickel with the moment along $z$, along $(1,1,1)$ and along $(1,2,0)$, and on hcp cobalt with the moment along $c$, where some of these operations exchange the two atoms | The whole k-mesh | The charge of each $m_j$ column agrees to 2e-6 electrons. |
     | The same runs, with norm-conserving, ultrasoft and PAW datasets and `noncollinear_gga = 'kubler'` | `projwfc.x` on the same wedge at every k-point | The occupied charge of each column at each k-point agrees to between 1.3e-6 and 1.3e-5 electrons. With our default `'grad_m'` the same numbers are 7.6e-5 to 1.9e-3. |
     | Nickel with a fully relativistic norm-conserving dataset and `lspinorb = .false.`, at `nspin = 2` and with spinors | `projwfc.x` | The Löwdin charges agree to the printed 1e-4. |

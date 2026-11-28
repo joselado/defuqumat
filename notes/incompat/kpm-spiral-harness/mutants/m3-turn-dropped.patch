@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..c8a01314 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -425,7 +425,7 @@ def axis_start_vectors(calculation, orbitals, channels, turned_axes):
+     if calculation.spiral:
+         q = np.asarray(system.spiral_q, dtype=float)
+         tau = np.asarray(system.structure.positions_crystal(system.cell), dtype=float)
+-        turn = math.pi * (tau[atom] @ q)
++        turn = 0.0 * math.pi * (tau[atom] @ q)  # mutant m3
+     else:
+         turn = np.zeros(len(up))
+     real = jnp.zeros((), orbitals.dtype).real.dtype

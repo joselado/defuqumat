@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..bb1a941a 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -367,7 +367,7 @@ def _kpm_spin_axis(system, calculation, spin_axis, axes, result):
+     if not spiral:
+         raise NotImplementedError(KPM_AXIS_NOT_A_SPIRAL)
+     if isinstance(spin_axis, str):
+-        if axes is None and result is None:
++        if False and axes is None and result is None:  # mutant m17
+             raise NotImplementedError(KPM_LOCAL_NEEDS_STATES)
+         return "local"
+     vector = np.asarray(spin_axis, dtype=float)

@@ -1,5 +1,10 @@
 # The KPM traces of a spin spiral: inventory and plan (2026-11-27, branch `kpm-spiral` from `b6366810`)
 
+**Status 2026-11-28: executed as `PLAN.md` P206 on branch `kpm-spiral` (rebased on master
+`155070ef`), stages 1 to 4 committed, not merged, not pushed. The measured numbers and what changed
+from the plan are in section 14, the fix log; the numbers tagged "expected" above are the plan's and
+are superseded there.** The status of the plan as written:
+
 **Status: inventory and plan only, no code in `defuqumat/` or `tests/`. Reviewed by Fable on
 2026-11-27: "proceed after plan changes"; the changes are applied (section 13).** This is `OPEN.md` Part
 XXXVI item 1. An agent that has only this file can carry the plan out; a `PLAN.md` P number is
@@ -730,3 +735,70 @@ take `get_pdos`' (D3).
 touch are listed in section 12; `run_kpm_pdos`' start block is where P204 and stage 2 of this plan
 meet, so stage 2 is written on P204's start (`S^(-1/2) chi`, the identity on the norm-conserving
 cells used here).
+
+---
+
+## 14. Fix log: the execution, 2026-11-28 (`PLAN.md` P206)
+
+Branch `kpm-spiral`, rebased on master `155070ef` (P203 to P205). One commit per stage, each with
+the fast file green: stage 1 `7e2d85e6` (the DOS and the refusals), stage 2 `fa12043b` (the PDOS),
+stage 3 `97935c1a` (the LDOS), stage 4 `35d6161d` (the conductivity). The numbers, through the lifted
+route and with no guard bypassed, are `kpm-spiral-harness/stage_checks.py` and its four logs; the
+table is in `PLAN.md` P206, and the plan's "expected" entries are superseded by it:
+
+- V1 on `c2` 1.2e-13 of 212 (the one-sphere mask 1.96, the spheres exchanged 1.5e-2 at N = 16 and
+  0.38 at N = 40, which is the sign-of-`q` arm section 13 item 3 asked to measure on `c2`: nonzero,
+  as expected from `B'_y != 0`); on `si2` 1.1e-13.
+- V3 0.0 for the DOS with and without the variate and for the PDOS along `z`; V16 6.4e-14 of 111
+  (the Hubbard term dropped 1.04).
+- V6 3.0e-15 (`c2`), 2.8e-15 (`si2`) against P203's route on every dense state; the arms are P203's
+  own controls, `_wrong_rule="minus"` (5.6e-2, 0.24) and `"no-turn"` (7.7e-2, 7.6e-2), and the
+  laboratory axes used unturned (0.17, 7.8e-2), in place of the reviewer's supercell numbers 0.80
+  and 0.34 (a different normalisation and cell, not comparable).
+- V7's arm, `a` and `-a` exchanged, misses by 0.396 (`c2`), against the reviewer's 0.28 for
+  `max |mu_up - mu_dn|` along `z`: the axes of the test are not `z`.
+- V11 3.3e-16 and 4.4e-16 of 0.503 (the down plane waves from the up row 9.7e-3 and 3.6e-2).
+- F14 1.8e-12 of 1.0e3 at N = 8 (both components at `k` 19.4, exchanged 77.4).
+- F2 1.4e-14, F17 0.0, F9 8.3e-16 and 1.3e-15.
+
+**What changed from the plan, and why.**
+
+1. *D8's message* is the overlap module's `SPIRAL_OVERLAP_REFUSED` (P205) behind the prefix "the KPM
+   traces of an ultrasoft or PAW spin spiral are not implemented", not a second wording. The
+   pre-check before `symmetrized` is kept, now with the trace name.
+2. *The wedge refusal (D5)* lives in `whole_grid_calculation`, the one function every per-orbital,
+   per-point and velocity trace calls, from stage 1 rather than at each caller in stages 2 to 4.
+3. *The argument checks of the PDOS come first.* A direct `run_kpm_pdos` on a spiral with the
+   default `spin_axis` and neither `result` nor `axes` is refused before the regime checks, so an
+   augmented or reduced spiral called that way is first told to pass `result=` or `axes=`.
+4. *A new refusal*: an axis other than `z` in the KPM PDOS of a noncollinear run that is not a
+   spiral (the advisor's point; P203 measured that case for `get_pdos` under `nosym` only, the KPM
+   route not at all). Sibling assertion in `test_a_zero_spiral_is_the_plain_noncollinear_run`.
+5. *Cells cheaper than the plan*: the h2 cells of the fast file at 4/16 Ry, the ultrasoft oxygen
+   chain at 5/40 Ry, the zigzag chain at 4 Ry (construction only), F14 at N = 8. Every fast test is
+   at or below 5.6 s.
+6. *F1's reference mask is built by hand* from `calc.basis.planewaves.mask` rows `ik` and `nk + ik`,
+   so the mutant of `live_mask` does not move the reference.
+7. *F15 calls `kpm_moments`* with the dense interval rather than `run_kpm_dos` (cost); F3 runs the
+   stochastic DOS with the variate only (its samples hold the plain trace plus the corrections; the
+   harness measured both at 0.0).
+8. *The mutant "the kernel on the axis series" has no code*: the review replaced the series by the
+   SCF's states (D3). Its place is taken by m6, the laboratory axes passed unturned.
+9. *`lelfield` and the meta-GGA refusals are tested with the condition set by hand* (a namespace
+   for the calculation), since neither cell exists cheaply.
+10. *V7 was folded into a helper* (`_paired_expected`) that the harness also calls.
+11. *Not done*: the notebook; V9, V10, V12 and V19 as measured numbers (S5/S6 are written for the
+    charges only); the timing pair. See `PLAN.md` P206, "Not done".
+
+**Mutants** (`kpm-spiral-harness/mutants/`, the patches, one log each, `summary.log`): 20 mutants
+of section 10's list and of each refusal. 18 die in a fast test of `test_kpm_spiral.py` (m2, P203's
+splice, also in 9 tests of `test_spiral_projections.py`). m11, the check inside `spin_resolved_dos`,
+survived because `spin_moments` refuses too; F4 now patches `spin_moments` to fail before the call
+(`summary-rerun.log`). m20, the per-trace allowlist removed, is equivalent once all four traces are
+lifted, since the unfolding has its own door. The kill list of each is in `PLAN.md` P206.
+
+**The new tests on master `155070ef`** (`mutants/master-155070ef.log`, a throwaway worktree): 13 of
+the 14 fast tests and both retargeted tests fail; F2 passes there, since it calls `kpm_moments` below
+the guard.
+
+**Fast files at the end**, one capped process each, `-m 'not slow'`: `kpm-spiral-harness/fast/*.log`.

@@ -1,0 +1,15 @@
+diff --git a/defuqumat/kpm/conductivity.py b/defuqumat/kpm/conductivity.py
+index d5bfefab..20e21d85 100644
+--- a/defuqumat/kpm/conductivity.py
++++ b/defuqumat/kpm/conductivity.py
+@@ -147,8 +147,8 @@ def velocity_kcart(calculation) -> jnp.ndarray:
+     if kcart is None and calculation.spiral:
+         from defuqumat.system.spiral import spiral_kcart
+ 
+-        kcart = spiral_kcart(calculation.system.kpoints, calculation.system.spiral_q,
+-                             calculation.system.cell)
++        plain = jnp.asarray(calculation.system.kpoints.cartesian(calculation.system.cell))
++        kcart = jnp.concatenate([plain, plain])  # mutant m8: both components at k
+     if kcart is None:
+         kcart = calculation.system.kpoints.cartesian(calculation.system.cell)
+     kcart = jnp.asarray(kcart)

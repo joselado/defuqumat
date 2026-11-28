@@ -721,7 +721,7 @@ you choose and not a lifetime.
 
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
-    | A spin spiral | Error | Its two spinor components live on different spheres. |
+    | A spin spiral | Error | Its two spinor components live on different spheres. The conductivity by KPM, `get_kpm_conductivity()`, works for a norm-conserving spiral with `nosym`. |
     | Tetrahedra | Works | The Drude term uses the tetrahedron weights at the Fermi level, so it needs no smearing width. We suggest `tetrahedra_lin` or `tetrahedra_opt`. The memory grows fast with the mesh. |
     | The Bloechl variant, `occupations = 'tetrahedra'`, on the whole grid with `nosym` | Works, but not cubic | It gives a tensor that is not cubic on a cubic crystal. This comes from the way it cuts the mesh into tetrahedra. It also converges the slowest. |
     | Ultrasoft and PAW datasets | Works | |
@@ -738,7 +738,8 @@ you choose and not a lifetime.
     |---|---|---|
     | A norm-conserving dataset, with or without spin, and a spinor | Works | |
     | An ultrasoft or PAW dataset | Error | Then the states solve $H\psi = \epsilon S\psi$ and the moments of $H$ alone give another spectrum. |
-    | `K_POINTS gamma`, a spin spiral, a Hubbard $U$ or the Berry-phase electric field | Error | The Hubbard term has a velocity of its own, which we have not checked. |
+    | `K_POINTS gamma`, a Hubbard $U$ or the Berry-phase electric field | Error | The Hubbard term has a velocity of its own, which we have not checked. |
+    | A norm-conserving spin spiral | Works with `nosym` | The velocity is taken on the sphere of each spinor component, $\mathbf k + \mathbf q/2$ and $\mathbf k - \mathbf q/2$, both moved by the same $d\mathbf k$. With symmetry it gives an error, because a spiral is not moved to the whole grid. An ultrasoft or PAW spiral gives an error, as above. |
     | A symmetry-reduced k-set | Replaced by its whole grid | A tensor is not completed by the weights of the wedge, so the cost is that of the whole grid. |
     | A constrained moment and smearing | Works | The code takes one Fermi level per spin channel from the SCF. |
     | A constrained moment and fixed occupations | You give the levels | One level in the gap of each channel. |

@@ -1,0 +1,17 @@
+mutant m13-unfolding-refusal-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..1774913c 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -612,7 +612,7 @@ def run_kpm_unfolded(system, pseudos, density, primitive_lattice, kpoints, *,
+         from defuqumat.scf.driver import Calculation
+ 
+         calculation = Calculation(system, pseudos, k_batch=k_batch)
+-    if calculation.spiral:  # before ``at_kpoints``, which a spiral refuses for its basis
++    if False and calculation.spiral:  # mutant m13
+         raise NotImplementedError(SPIRAL_UNFOLDING_REFUSED)
+     cell = calculation.system.cell
+     matrix = supercell_matrix(np.asarray(cell.at), primitive_lattice)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_what_a_spiral_kpm_trace_still_refuses
+1 failed, 13 passed in 51.31s

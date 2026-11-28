@@ -1,0 +1,14 @@
+diff --git a/defuqumat/kpm/moments.py b/defuqumat/kpm/moments.py
+index 1583f851..64f62ba5 100644
+--- a/defuqumat/kpm/moments.py
++++ b/defuqumat/kpm/moments.py
+@@ -50,6 +50,9 @@ def live_mask(hamiltonian) -> jnp.ndarray:
+         # a spinor: rows ``ik`` and ``ik`` (both components on one sphere), or,
+         # for a spin spiral, rows ``ik`` (up, at k + q/2) and ``nk + ik`` (down,
+         # at k - q/2), concatenated by ``SpinorHamiltonian._as_state``
++        if getattr(hamiltonian, "spiral", False):  # mutant m1
++            up = hamiltonian.mask[: hamiltonian.nk]
++            return jnp.concatenate([up, up], axis=-1)
+         return hamiltonian.state_mask
+     return hamiltonian.mask
+ 

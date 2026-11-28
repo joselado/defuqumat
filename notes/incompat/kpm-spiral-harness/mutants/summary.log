@@ -1,0 +1,21 @@
+m10-spin-resolved-door-removed: 1 failing
+m11-spin-resolved-dos-check-removed: 0 failing
+m12-spin-moments-check-removed: 1 failing
+m13-unfolding-refusal-removed: 1 failing
+m14-augmented-spiral-refusal-removed: 1 failing
+m15-wedge-refusal-removed: 1 failing
+m16-lelfield-meta-refusals-removed: 1 failing
+m17-local-needs-states-removed: 1 failing
+m18-non-spiral-axis-refusal-removed: 1 failing
+m19-trace-default-restored: 1 failing
+m1-one-sphere-mask: 7 failing
+m20-per-trace-allowlist-removed: 0 failing
+m2-orbitals-unspliced: 10 failing
+m3-turn-dropped: 2 failing
+m4-turn-flipped: 2 failing
+m5-axis-sign-swapped: 3 failing
+m6-axes-not-turned: 2 failing
+m7-point-vector-up-rows: 1 failing
+m8-velocity-k-k: 2 failing
+m9-velocity-exchanged: 2 failing
+clean

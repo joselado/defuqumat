@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..a186db52 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -282,7 +282,7 @@ SPIRAL_META_REFUSED = (
+     "checked against the dense matrix")
+ 
+ 
+-def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
++def require_a_kpm_regime(calculation, hamiltonians, trace="dos") -> None:  # mutant m19
+     """Refuse what the moments of ``H`` alone do not describe.
+ 
+     ``trace`` is the name of the caller's trace (:data:`KPM_TRACES`), with no

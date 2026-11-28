@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..c6846ec3 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -312,7 +312,7 @@ def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
+             raise NotImplementedError(
+                 "the KPM traces of an ultrasoft or PAW spin spiral are not implemented: "
+                 + SPIRAL_OVERLAP_REFUSED)
+-        if trace not in SPIRAL_TRACES:
++        if False and trace not in SPIRAL_TRACES:  # mutant m20
+             raise NotImplementedError(SPIRAL_TRACE_REFUSED.format(trace=trace))
+     if any(h.has_overlap for h in hamiltonians):
+         raise NotImplementedError(

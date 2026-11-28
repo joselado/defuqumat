@@ -211,6 +211,7 @@ from the tetrahedron method, as the `occupations` variable says.
   For the last two the code expands $S^{-1/2} H S^{-1/2}$, which has the eigenvalues of
   $H\psi = \epsilon S\psi$. For a spinor $S^{-1/2}$ is taken of the whole spinor,
   because spin-orbit coupling puts the overlap also between the two spin components.
+  It also works for a norm-conserving spin spiral, on the two spheres of its spinor.
   `calc.get_kpm_dos()`, notebook
   [60](notebooks/60_kpm_density_of_states.ipynb).
 - **Projected, local and unfolded density of states by KPM**. The same expansion with
@@ -218,7 +219,9 @@ from the tetrahedron method, as the `occupations` variable says.
   atomic orbitals give the projected DOS, with the empty states up to the cutoff. A
   point gives the local DOS there. The plane waves of a primitive k-point give the
   spectral function of a supercell unfolded to the primitive cell, for example around
-  a defect. `calc.get_kpm_pdos()`, `calc.get_kpm_ldos(points)`,
+  a defect. For a norm-conserving spin spiral the projected DOS is along the moment of
+  each atom, as for `get_pdos()`, and the local DOS works with `nosym`.
+  `calc.get_kpm_pdos()`, `calc.get_kpm_ldos(points)`,
   `calc.get_kpm_unfolded(primitive_lattice, kpoints)`, notebook
   [61](notebooks/61_kpm_unfolding.ipynb).
 - **Optical conductivity by KPM**. This is the Kubo-Greenwood formula,
@@ -229,7 +232,8 @@ from the tetrahedron method, as the `occupations` variable says.
   It is meant for large supercells, for example a defect or disorder, where the sum over
   bands needs many empty bands. By default the atomic orbitals remove most of the noise of
   the random vectors, and on 64 silicon atoms one vector gives the spectrum to about one per
-  cent in half the time of the bands. `calc.get_kpm_conductivity()`, notebook
+  cent in half the time of the bands. It also works for a norm-conserving spin spiral
+  with `nosym`. `calc.get_kpm_conductivity()`, notebook
   [62](notebooks/62_kpm_optical_conductivity.ipynb).
 - **Band velocities**, $\mathbf v_{n\mathbf k} = \partial\epsilon_{n\mathbf k}/\partial\mathbf k$.
   They give the group velocity and the Drude weight.

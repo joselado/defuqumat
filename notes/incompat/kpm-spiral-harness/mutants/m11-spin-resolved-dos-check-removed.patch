@@ -1,0 +1,15 @@
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..02bf76a3 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -582,8 +582,8 @@ def spin_resolved_dos(hamiltonians, weights, centre, half, n_moments, n_random,
+     if len(hamiltonians) != 1 or not hasattr(hamiltonians[0], "_as_state"):
+         raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
+     hamiltonian = hamiltonians[0]
+-    if getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "spiral", False):
+-        raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
++    if False and getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "spiral", False):
++        raise NotImplementedError(SPIN_RESOLVED_SPIRAL)  # mutant m11
+     require_the_symmetrized_operator(hamiltonians)
+     # a direct call below run_kpm_dos' door: the wrapped spinor's own qq_so
+     if couples_spin(getattr(getattr(hamiltonian, "hamiltonian", hamiltonian), "qq", None)):

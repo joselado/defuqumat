@@ -1,0 +1,13 @@
+diff --git a/defuqumat/kpm/traces.py b/defuqumat/kpm/traces.py
+index e052b5c4..334ecda8 100644
+--- a/defuqumat/kpm/traces.py
++++ b/defuqumat/kpm/traces.py
+@@ -476,7 +476,7 @@ def point_vectors(hamiltonian, kcrystal, points, volume):
+     if hasattr(hamiltonian, "_as_state"):
+         if getattr(hamiltonian, "spiral", False):
+             nk = index.shape[0] // 2
+-            up, down = vectors[:nk], vectors[nk:]
++            up, down = vectors[:nk], vectors[:nk]  # mutant m7
+         else:
+             up = down = vectors
+         vectors = np.concatenate([np.concatenate([up, np.zeros_like(up)], axis=-1),

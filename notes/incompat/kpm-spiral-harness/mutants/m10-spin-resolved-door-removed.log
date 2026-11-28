@@ -1,0 +1,17 @@
+mutant m10-spin-resolved-door-removed: git diff of defuqumat/
+diff --git a/defuqumat/kpm/dos.py b/defuqumat/kpm/dos.py
+index 389c340a..b0d6c806 100644
+--- a/defuqumat/kpm/dos.py
++++ b/defuqumat/kpm/dos.py
+@@ -456,7 +456,7 @@ def run_kpm_dos(
+         if not getattr(door, "noncolin", False):
+             raise ValueError(SPIN_RESOLVED_NEEDS_A_SPINOR)
+         # before the move to the whole grid, which a spiral's wedge cannot take
+-        if getattr(door, "spiral", False):
++        if False and getattr(door, "spiral", False):  # mutant m10
+             raise NotImplementedError(SPIN_RESOLVED_SPIRAL)
+         calculation, system, kpoints, k_batch = _on_the_whole_grid(
+             system, pseudos, kpoints, k_batch, calculation)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+FAILED tests/unit/test_kpm_spiral.py::test_what_a_spiral_kpm_trace_still_refuses
+1 failed, 13 passed in 51.24s
