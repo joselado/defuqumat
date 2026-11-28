@@ -262,7 +262,7 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   index), the unfolding, an ultrasoft or PAW spiral (`S^(-1/2)` on two spheres), `lelfield` and
   a meta-GGA (not checked; `lelfield` read from `Calculation.berry_field`, since the fixed-density
   Hamiltonians never carry `h.berry`), the PDOS, LDOS and conductivity on a reduced k-set (a spiral
-  is not moved to another k-set), a reduced k-set passed as `kpoints=` (its weights are right only
+  is not moved to another k-set), a reduced k-set passed as `kpoints=` to a `nosym` spiral (its weights are right only
   for the spin space group), an axis other than `z` on a noncollinear run that is not a spiral
   (not measured); the conductivity with DFT+U as for every regime.
 - **The screened response and Born charges of a magnetic insulator** (P70): `nspin = 2`
