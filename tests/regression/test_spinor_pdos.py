@@ -370,8 +370,10 @@ def test_the_kpm_pdos_meets_the_projections(_projection):
     projections = _projection["projections"][0]  # (nk, natw, nbnd)
     weights = np.asarray(calculation.system.kpoints.weights)
     n_moments = 1000
+    # what Calculator.get_kpm_pdos passes, which probe7 called
     pdos = run_kpm_pdos(calculation.system, calculation.pseudos, scf.density,
-                        calculation=calculation, becsum=scf.becsum, n_moments=n_moments)
+                        calculation=calculation, becsum=scf.becsum, n_moments=n_moments,
+                        fermi_energy=scf.fermi_energy)
     np.testing.assert_allclose(pdos.moments[0][:, 0], weights.sum(), rtol=0, atol=1e-10)
     eigenvalues = np.asarray(scf.eigenvalues).reshape(projections.shape[0], -1)
     occupations = np.asarray(scf.occupations).reshape(eigenvalues.shape)

@@ -734,3 +734,7 @@ is at `angle1 = 45`, and `pt-soc0` has its own identity. The numbers on the new 
 `probe5-3x1x1.log` and `probe6-3x1x1.log`; the addendum of `PLAN.md` P205 has them. Mutant m11 (the new
 guard removed) dies in the new test; m12 and m13 (the masks of `apply_spinor_power` and of the table
 removed) are equivalent, since the projector table is already zero on the padding.
+
+**Closing runs (`d3b2a176`).** The ten fast files pass, one per capped process (`fast/*.log`, numbers
+in `PLAN.md` P205). The layout mutants m1, m2, m3, m3b, m3c were run again on the committed tests and
+each dies (`mutants/head-*.log`).

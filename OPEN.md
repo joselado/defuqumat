@@ -10185,12 +10185,12 @@ columns of `atomic_orbitals` (`S phi` already), not from `S^(1/2) chi` as P171 d
 augmented spinor that is not a spiral as `SymmetrizedSpinorHamiltonian`: `S^p = 1 + U2 (M^p - 1)
 U2^dagger`, `U2 = diag(U, U)` from the collinear QR, `M = 1 + R2 Q R2^dagger` with
 `Q[(a,i),(b,j)] = qq_so[a,b,i,j]` from the spinor's own `qq` (never `projectors.qq`). The exact moments
-meet `eigh(H, S)` to 1.7e-15 to 3.7e-15 of `mu_0` on Si2 (scalar US, magnetic) and on fcc Pt with
+meet `eigh(H, S)` to 1.7e-15 to 7.2e-15 of `mu_0` on Si2 (scalar US, magnetic) and on fcc Pt with
 spin-orbit coupling, ultrasoft and PAW, where the off-diagonal spin blocks dropped miss by 6.1e-3 to
 1.8e-2 and the layout mutants of `Q` by 1.0e-2 to 5.4e-2; `get_kpm_pdos` meets `atomic_projections`
 on every dense state to 2.7e-14, and on platinum of `pt-soc-nosym.in` the SCF's projections through
 one Jackson kernel to 3.1e-4 of the peak at `conv_thr = 1e-8` and 1.0e-5 at 1e-10 (N = 1000).
-`spin_resolved` runs on an uncoupled `qq_so` (3.5e-14 against `<x|sigma S|x>`) and is refused by name
+`spin_resolved` runs on an uncoupled `qq_so` (2.6e-14 to 3.5e-14 against `<x|sigma S|x>`) and is refused by name
 on a coupled one. DFT+U on an augmented spinor meets `eigh(matrix_by_application, S)` to 8e-15. Still
 refused: the LDOS, the unfolding and the conductivity of any augmented run, the spiral (item 1). The
 numbers, the mutants and the tests are in `PLAN.md` P205.

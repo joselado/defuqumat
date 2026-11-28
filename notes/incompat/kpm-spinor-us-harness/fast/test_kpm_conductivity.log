@@ -1,0 +1,4 @@
+== test_kpm_conductivity at d3b2a176, 02:09:26
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/__init__.py
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spinor-us/defuqumat/scf/driver.py:7174: UserWarning: 1 of 3 k-points failed on the Cholesky route ([0]): either the factor of the subspace overlap was not finite, or it was and the Ritz vectors it gave were not S-orthonormal, which is the overlap at the round-off floor giving a spurious root. They are being re-solved with canonical orthogonalisation. A singular overlap here is usually a solve that stalled rather than a bad Hamiltonian -- check the step counts, and loosen ethr (conv_thr) before trusting the result
+19 passed, 3 warnings in 213.91s (0:03:33)
