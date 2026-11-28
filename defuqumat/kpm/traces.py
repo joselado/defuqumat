@@ -505,7 +505,7 @@ def run_kpm_ldos(system, pseudos, density, points, *,
         reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
         calculation, whole_grid=True, trace="ldos")
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval
-    points =np.atleast_2d(np.asarray(points, dtype=float))
+    points = np.atleast_2d(np.asarray(points, dtype=float))
     cell = calculation.system.cell
     # a spiral's basis rows are the doubled list, k + q/2 then k - q/2
     kset = calculation.basis_kpoints if calculation.spiral else calculation.system.kpoints

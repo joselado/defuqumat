@@ -360,7 +360,7 @@ def test_the_z_columns_of_the_spiral_pdos_are_the_up_and_down_orbitals():
     assert np.max(np.abs(vector.moments[1] - along_z.moments[0, down])) < 1e-13
 
 
-def test_what_a_spiral_kpm_trace_still_refuses(no_recursion):
+def test_what_a_spiral_kpm_trace_still_refuses(monkeypatch, no_recursion):
     """V15: each refusal by its phrase, before any recursion, and the guard fails closed."""
     from defuqumat.kpm import conductivity, dos, moments, traces
 
@@ -381,9 +381,13 @@ def test_what_a_spiral_kpm_trace_still_refuses(no_recursion):
             refused[trace]()
     with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
         dos.run_kpm_dos(calc.system, calc.pseudos, density, spin_resolved=True, **common)
-    with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
-        dos.spin_resolved_dos((h,), np.ones(4) / 4, 0.0, 1.0, 8, 1, 0, "jackson",
-                              np.zeros(1), None)
+    # ``spin_resolved_dos`` refuses before it reaches ``spin_moments``, which refuses too
+    with monkeypatch.context() as patch:
+        patch.setattr(moments, "spin_moments", lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("spin_resolved_dos reached spin_moments")))
+        with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
+            dos.spin_resolved_dos((h,), np.ones(4) / 4, 0.0, 1.0, 8, 1, 0, "jackson",
+                                  np.zeros(1), None)
     with pytest.raises(NotImplementedError, match="spin_resolved on a spin spiral"):
         moments.spin_moments(h, 0.0, 1.0, jax.random.PRNGKey(0), 8, 1)
     # the local axis of a direct call with neither the states nor the axes
