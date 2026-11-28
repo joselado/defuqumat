@@ -277,11 +277,12 @@ SPIRAL_LELFIELD_REFUSED = (
     "matrix")
 
 SPIRAL_REDUCED_KPOINTS_REFUSED = (
-    "a reduced k-set passed as kpoints= to a spin spiral is not implemented: its weights are "
-    "right only for the spiral's spin space group, and a set reduced by another rule (time "
-    "reversal, the crystal's point group) is accepted by the constructor and gives another "
-    "trace (0.31 of 212 states on a conical chain, the Fable read of P206). Pass the whole "
-    "grid, or no kpoints to use the run's own k-set")
+    "a reduced k-set passed as kpoints= to a nosym spin spiral is not implemented: a run "
+    "without symmetry has no spin space group to reduce by, and a set reduced by another rule "
+    "(time reversal, the crystal's point group) is accepted by the constructor and gives "
+    "another trace (0.31 of 212 states on a conical chain, the Fable read of P206). On a nosym "
+    "spiral pass the whole grid; on a symmetrised spiral pass its own spin-space-group wedge; "
+    "or pass no kpoints to use the run's own k-set")
 
 SPIRAL_META_REFUSED = (
     "the KPM traces of a spin spiral with a meta-GGA are not implemented: the term "
@@ -540,11 +541,11 @@ def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=N
     """
     if trace not in KPM_TRACES:
         raise ValueError(f"trace must be one of {KPM_TRACES}, got {trace!r}")
+    reduced_spiral = False
     if kpoints is not None and getattr(system, "spiral", False):
         from defuqumat.system.kpoints import is_reduced
 
-        if is_reduced(kpoints):
-            raise NotImplementedError(SPIRAL_REDUCED_KPOINTS_REFUSED)
+        reduced_spiral = bool(is_reduced(kpoints))
     import equinox as eqx
 
     from defuqumat.batching import resolve_k_batch
@@ -558,6 +559,10 @@ def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=N
         system = eqx.tree_at(lambda s: s.kpoints, system, for_spin(kpoints, system.nspin))
     if calculation is None:
         calculation = Calculation(system, pseudos, k_batch=k_batch)
+    if reduced_spiral and not calculation.use_symmetry:
+        # with symmetry the constructor checks the set against the spin space group's
+        # wedge point by point (``_require_a_spiral_wedge``); under ``nosym`` it does not
+        raise NotImplementedError(SPIRAL_REDUCED_KPOINTS_REFUSED)
     hamiltonians = fixed_density_hamiltonians(
         calculation, density, ns=ns, tau=tau, becsum=becsum, field=field,
         field_scale=field_scale)

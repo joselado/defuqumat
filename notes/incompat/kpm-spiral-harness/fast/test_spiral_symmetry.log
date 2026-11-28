@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+4.69s call     tests/unit/test_spiral_symmetry.py::test_an_augmented_or_hubbard_spiral_with_symmetry_is_refused
+4.30s call     tests/unit/test_spiral_symmetry.py::test_the_consumers_of_a_symmetrised_spiral_and_the_lspinorb_refusal
+1.13s call     tests/unit/test_spiral_symmetry.py::test_the_seed_is_invariant_under_four_scalars_and_not_otherwise[zigzag]
+11 passed in 15.18s

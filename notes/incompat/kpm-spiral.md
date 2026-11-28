@@ -820,6 +820,15 @@ reduced k-set on a spiral; the unwrapped ultrasoft spiral below the facade. The 
 weak (less than 5 per cent change of the noise here) and no fast test runs the projector velocity
 at `q != 0`.
 
+**The third read (Fable, of `85ff0fa2`; `review3/`).** The reduced-set refusal of the KPM
+`kpoints=` route refused a symmetrised spiral's own wedge (the zigzag at 4 Ry, 16 of 36 points),
+and the whole grid it advised is refused by the constructor, so `kpoints=` could not run on a
+symmetrised spiral; with the guard off the own wedge gives the run's trace to 0.0 and meets the
+whole grid to 1.8e-10. The refusal now applies under `nosym` only, after the `Calculation` is
+built; a fast assertion runs the own wedge through `kpm_setup`. The slow charges test also asserts
+the no-turn arm (1.7e-4, `> 1e-4`), since the rows exchanged would read the same at
+`q . tau = 0`.
+
 **The new tests on master `155070ef`** (`mutants/master-155070ef.log`, a throwaway worktree): 13 of
 the 14 fast tests and both retargeted tests fail; F2 passes there, since it calls `kpm_moments` below
 the guard.

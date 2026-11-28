@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-spiral/defuqumat/__init__.py
+list z [0.125, 0.375] is_reduced False covers_a_whole_grid False
+whole: weights [0.25, 0.25, 0.25, 0.25], mu_0 210.5000
+list: weights [0.5, 0.5], mu_0 210.5000
+the other half: weights [0.5, 0.5], mu_0 210.5000
+max |whole - list| over 16 moments: 7.855e-01 of mu_0 210.5
+max |whole - (list + other half)/2|: 3.553e-15
+route(kpoints=list) - dense trace of the list: 1.366e-13
+exit 0

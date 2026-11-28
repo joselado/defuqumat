@@ -230,16 +230,24 @@ def test_the_kpm_charges_of_a_spiral_are_its_states_weights():
         kpm = calc.get_kpm_pdos(n_moments=4096)
     charges = kpm.charges_at(level)  # (2, nproj)
     calculation = calc.calculation
-    components = atomic_projections(calculation, result.wavefunctions, components="spin")
     labels = [c for c in calculation_channels(calculation) if c.s_z > 0]
-    weights, _, _ = resolve_spin_axis(
-        components, labels, None, calculation.system.structure.nat, "local", spiral=True,
-        axes=laboratory_to_turned(kpm.spin_axes, calculation))
     below = (eigenvalues < level).astype(float)  # (nk, nbnd)
     k_weights = np.asarray(calculation.system.kpoints.weights)
-    reference = np.einsum("k,skpb,kb->sp", k_weights, np.asarray(weights), below)
+
+    def charges_of(rule=None):
+        components = atomic_projections(calculation, result.wavefunctions, components="spin",
+                                        _wrong_rule=rule)
+        weights, _, _ = resolve_spin_axis(
+            components, labels, None, calculation.system.structure.nat, "local",
+            spiral=True, axes=laboratory_to_turned(kpm.spin_axes, calculation))
+        return np.einsum("k,skpb,kb->sp", k_weights, np.asarray(weights), below)
+
+    reference = charges_of()
     assert np.max(np.abs(charges - reference)) < 5e-5
     assert np.max(np.abs(charges - reference[::-1])) > 1e-3
+    # the rows exchanged would read the same at q . tau = 0, so it does not hold the turn;
+    # P203's turn dropped does (the reviewer's 1.7e-4, the third Fable read of P206)
+    assert np.max(np.abs(charges - charges_of("no-turn"))) > 1e-4
 
 
 @pytest.mark.parametrize("dataset", ["h2", "si2"])

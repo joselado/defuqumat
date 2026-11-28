@@ -10270,7 +10270,9 @@ time reversal (`KPoints.automatic(..., rotations=identity)`, default `time_rever
 `_require_a_spiral_wedge` runs only under `use_symmetry` (`scf/driver.py` near 3236); its weights are
 not those of the spin space group, and the KPM DOS of `c2` missed the whole grid by 0.31 of 212
 (5e-14 on the planar h2, a null there; `kpm-spiral-harness/review2/probe_kset.log`). P206 refuses a
-reduced k-set on the KPM `kpoints=` route of a spiral (`SPIRAL_REDUCED_KPOINTS_REFUSED`, in
+reduced k-set on the KPM `kpoints=` route of a `nosym` spiral (`SPIRAL_REDUCED_KPOINTS_REFUSED`,
+after the fresh `Calculation` is built; a symmetrised spiral's own wedge runs, since the constructor
+checks it there, the third Fable read), in
 `kpm_setup`); the constructor and the other routes (`run_nscf`, `run_dos`, `run_pdos` with
 `kpoints=`) are not checked. **How to know it worked:** the constructor refuses a reduced k-set on a
 spiral that is not the spin space group's wedge, with a test on `c2`.

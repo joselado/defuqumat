@@ -774,6 +774,17 @@ def test_a_spiral_wedge_refuses_the_projected_trace(no_recursion):
                      n_random=1, fermi_energy=0.0, control_variate=False)):
         with pytest.raises(NotImplementedError, match="need the whole grid.*nosym"):
             call()
+    # its own spin-space-group wedge passed as kpoints= runs: the constructor checks it point
+    # by point under symmetry, and the reduced-set refusal is for a nosym spiral only (the
+    # third Fable read of P206: keyed on is_reduced alone it refused this, and the whole grid
+    # it advised is refused by the constructor, so kpoints= could not run here at all)
+    from defuqumat.kpm.dos import kpm_setup
+
+    moved, hamiltonians, _ = kpm_setup(calc.system, calc.pseudos, density,
+                                       kpoints=calc.system.kpoints, calculation=calc,
+                                       trace="dos")
+    assert moved.use_symmetry and moved.system.kpoints.nk == calc.system.kpoints.nk
+    assert len(hamiltonians) == 1
 
 
 # -- o2-us: the augmented spiral, refusals only -----------------------------------------
