@@ -316,7 +316,8 @@ bounds, and its numbers are inside the defaults (eta_2 0.0135 eV against 0.03).
   mapping"): **77.1 meV from chi0, 114.0 meV from the Wannier route, 68.6 meV from the two
   SCF energies.** So the chi0 route, which has no Wannier function in it, is 12 per cent above
   the energies, and the Wannier route 66 per cent. The dispersion inside one sublattice
-  differs even in sign, at a size of 5 to 30 meV against `X_12(0)` of 77 to 114. No factor of
+  differs too, at a size of 5 to 30 meV against `X_12(0)` of 77 to 114 (the next section says
+  which of it is beyond the noise). No factor of
   2, no sign and no transposition separates the two routes; what separates them is the
   definition of a site, which is the second assumption of the model (next section).
 - At 2x2x2 (`chi0_k2_n40_e60_r1.json`, Goldstone 0.0156): `X_12(0)` is 140.70 meV against
@@ -325,7 +326,42 @@ bounds, and its numbers are inside the defaults (eta_2 0.0135 eV against 0.03).
 
 ### The convergence of the chi0 side
 
-PENDING.
+At 2x2x2 (`runs/chi0_k2_*.json`, `--nowannier`), meV, the site energy in mRy:
+
+| nbnd | ecut_response (Ry) | r_m | Goldstone | M_a | X_12(0) | X_12(0, 1/2, 1/2) | X_11(q) - X_11(0) at (0,0,1/2), (0,1/2,1/2), (1/2,1/2,1/2) |
+|---|---|---|---|---|---|---|---|
+| 30 | 60 | 1.0 | 0.0254 | -927.40 | 144.48 | 166.94 | -87.5, -57.4, -32.6 |
+| 40 | 60 | 1.0 | 0.0156 | -927.40 | 140.70 | 163.12 | -86.4, -55.9, -32.7 |
+| 60 | 60 | 1.0 | 0.0083 | -927.40 | 141.33 | 164.92 | -87.2, -56.8, -32.7 |
+| 40 | 30 | 1.0 | 0.0380 | -927.40 | 145.11 | 129.06 | -88.6, -60.4, -31.1 |
+| 40 | 45 | 1.0 | 0.0193 | -927.40 | 119.98 | 177.79 | -100.5, -70.6, -34.9 |
+| 40 | 60 | 1.1 | 0.0156 | -932.04 | 139.05 | 161.89 | -82.2, -51.6, -32.4 |
+
+- **The bands are converged**: from 30 to 60 bands `X_12` moves by 2.7 per cent and the
+  differences on one sublattice by 1.5 meV, while the Goldstone residual falls from 0.025 to
+  0.008.
+- **The response sphere is not.** From 30 to 60 Ry `X_12(0)` reads 145.1, 120.0, 140.7, not
+  monotonic, a spread of 18 per cent of its value, and `X_12(0, 1/2, 1/2)` 129.1, 177.8, 163.1.
+  arXiv:2204.04169 needs about 73 Ry for 5 per cent; the dense grid of FeO at 240 Ry allows
+  more, and the cost per `q` grows as the square of the sphere.
+- **The radius is not the issue**: 10 per cent more on `r_m` moves `X_12(0)` by 1.2 per cent
+  and `M_a` by 0.5 per cent, as the plateau of arXiv:2204.04169 says.
+- **The measured tolerance of the chi0 route is therefore about 18 per cent**, set by the
+  sphere, carried as a relative spread from 2x2x2 to 4x4x4. At 4x4x4 the chi0 route gives
+  `X_12(0) = 77 +- 14` meV. The Wannier route's 114 meV is outside it, and so the check fails
+  the design's first tolerance (20 per cent of `max |J'|`) and its measured one. The energies'
+  68.6 meV is inside it.
+- The differences inside one sublattice move by 16 per cent of their size with the sphere,
+  not by their size. So at 4x4x4 the disagreement with the Wannier route at
+  `(1/4, 1/2, 3/4)`, -28.1 against +4.9 meV, is outside the noise, and at `(0, 0, 1/4)`, -8.3
+  against +8.6, it is at twice the noise.
+
+**The verdict of the check.** The chi0 route and the Wannier route agree on what the check can
+exclude without a tolerance: the sign, the pair convention (pairs once), the absence of a
+factor of 2, the conjugation and the site phase, and the site energies to 0.04 per cent. They
+disagree on the size of `J`, 77 +- 14 against 114 meV for `J'_12(0)`, beyond the measured
+tolerance of the chi0 route. The difference is in the definition of a site, measured in the
+next section.
 
 ### The closure in meV, the measured suspect
 
@@ -500,8 +536,10 @@ time, from the worktrees `w-soex1` to `w-soex6`.
   which moves `J_2` by 23 per cent and triples `d_S`, is accepted by every number; it is kept
   out by the default of `run_exchange` (projection only) and not by a refusal. Whether to refuse
   `num_iter > 0` by name is the caller's decision.
-- **The chi0 side.** The dispersion inside one sublattice disagrees between the routes even in
-  sign (5 to 30 meV). The convergence runs are below.
+- **The chi0 side.** The response sphere is not converged (an 18 per cent spread from 30 to 60
+  Ry, not monotonic); a run at 90 Ry or above, at 4x4x4, is what would turn the chi0 route into
+  a reference at the 5 per cent level. The dispersion inside one sublattice disagrees between
+  the routes (beyond the noise at one point of four).
 - **Ferromagnetic FeO**: Fe1 and Fe2 are equivalent by a translation the code's group does not
   hold (they are two species), and their first-shell couplings differ, 0.102 and 0.166 meV, and
   their site energies by 0.23 mRy. Not traced.
