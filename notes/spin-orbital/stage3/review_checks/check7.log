@@ -1,0 +1,18 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+  R = (1, -1, 0) is along the Cartesian direction [ 0.  -0.5  0.5]
+  R = (0, -1, 1) is along the Cartesian direction [ 0.5 -0.5  0. ]
+
+== A. bilinear orbital invariants under the four operations ==
+  bond (2, 2, (1, -1, 0)): star of 2, 3 invariants: ('2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)', '2-2 R=(1,-1,0): sin(th_i) sin(th_j)')
+  bond (2, 2, (0, -1, 1)): star of 1, 2 invariants: ('2-2 R=(0,-1,1): cos(th_i) cos(th_j)', '2-2 R=(0,-1,1): sin(th_i) sin(th_j)')
+
+== B. suggest_states on diamond, J1, B1, J2, J3, up to two cells ==
+  candidates: 5  unreachable: ('-1 [offset] -0.25 [0-1 R=(0,0,0): (e_i.e_j)^2] = 0',)  picked: 4  condition: 1.0487521924585066
+
+== C. the Ising suggestion with one existing state ==
+  parameters: 5  picked: 5  gains: [19.18 18.86 18.82 18.56  1.39]
+   rank with the existing state and the first 1 picks: 2
+   rank with the existing state and the first 2 picks: 3
+   rank with the existing state and the first 3 picks: 4
+   rank with the existing state and the first 4 picks: 5
+   rank with the existing state and the first 5 picks: 5

@@ -1,0 +1,23 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+
+== A. the turns of two orbital atoms under one operation ==
+  four: doublets of atom 0: (0, 1)  operations: 24
+  feo: max |W(atom 0) - W(other atom)| over the operations = 0.000; operations whose atom map is not an involution: 0
+  pair: max |W(atom 0) - W(other atom)| over the operations = 0.000; operations whose atom map is not an involution: 0
+  four: max |W(atom 0) - W(other atom)| over the operations = 2.000; operations whose atom map is not an involution: 14
+  bond (0, 1, (0, 0, 0)) length 0.5939696961966999
+  bond (0, 1, (0, 1, 1)) length 0.8202438661763952
+  bond (0, 0, (1, 0, 0)) length 1.0
+
+== B. invariance on 'four', the code as it is ==
+  columns 33, vanishing 17, dependent 32, max |row(X) - row(gX)| = 2.58e-15
+
+== C. the same with pa and pb exchanged ==
+  columns 34, vanishing 9, dependent 39, max |row(X) - row(gX)| = 4.07e-01
+
+== D. a generic group-averaged f on 'four' ==
+  (0, 1, (0, 0, 0)) p=0: 3 columns, rank 3, max residual 8.88e-16 (std of f 1.25e-01)
+  (0, 1, (0, 0, 0)) p=1: 5 columns, rank 5, max residual 5.08e-16 (std of f 6.37e-02)
+  (0, 1, (0, 1, 1)) p=0: 3 columns, rank 3, max residual 3.55e-15 (std of f 1.98e-01)
+  (0, 1, (0, 1, 1)) p=1: 5 columns, rank 5, max residual 5.50e-16 (std of f 1.41e-01)
