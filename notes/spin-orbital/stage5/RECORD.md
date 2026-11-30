@@ -68,10 +68,14 @@ corrected form.
    there. The home gauge is still tested, on a random model with five functions in other cells
    (`_CELLS` of `test_exchange.py`), and on silicon with a site one cell away.
 
-One more point is a finding rather than a correction: the norm of the spin splitting outside
-the onsite blocks, `n_off`, is a poor measure for a metal. On nickel it is about 1 (section
-"The metal"), while the closure says that the elements between atoms carry 7 per cent of the
-torque. The bound of 0.2 would refuse every metal. For a metal the closure is the number to read.
+Two findings go beyond corrections. **The second assumption of the model fails on the stand-in
+cell by more than the exchange**: the spin splitting of the Fe-O hopping, kept along `z`,
+carries -177 meV per Fe of the restoring torque, against `sum_j J_ij s_i s_j` = 108 meV
+(section "The closure in meV"), and the Wannier route gives 114 meV for the energy difference
+per Fe of the two orders where the chi0 route gives 77 and the SCF energies 68.6. And the norm
+`n_off` is a poor measure of it: 0.06 on FeO, 0.43 on nickel, where the closure in meV says
+22 meV against `J'(0)` = 138 meV. The closure in meV, beside `sum_j J_ij s_i s_j`, is the
+number to read.
 
 ## The sign of arXiv:2009.01910, traced
 
@@ -258,7 +262,9 @@ sublattice (three pairs per cell for each Fe) and six on the other one. The seco
   -17.97202, -17.97846, Richardson -17.98061 against -17.98060. The supercell reads the signs
   +1, +1 and +1, -1.
 - **Luttinger-Tisza.** a1g, AF: the largest eigenvalue of `J'(q)` is at `q = 0` with the
-  reference's vector, 107.64 meV, exact: the theorem finds the reference stable on this mesh.
+  reference's vector, 107.64 meV, exact: the bonds find the reference stable on this mesh.
+  The model's own energy does not: one Fe block turned alone lowers it (section "The closure
+  in meV").
   Ordered state: 110.38 meV at `q = (0, 1/2, 1/2)` against 100.24 at the reference, with an
   imbalanced vector, so a bound only. a1g, FM: 170.4 meV at `q = 0` with the antiparallel
   vector, against a reference of -168.6 meV: the theorem at the ferromagnetic state finds it
@@ -276,13 +282,75 @@ FeO a1g with its U under `nosym` and `noinv`, 2x2x2, `nbnd = 40`, `ecut_response
 channel, against the gate of 0.02, and 0.431 from the plane waves alone. So ultrasoft with the
 simplified U is admitted, and the check is read. (`runs/gate_b_af_k2_n40_e60.json`, 106 s.)
 
-### The site energies and the row sum
+### The site energies, the row sum and J at 4x4x4
 
-At 2x2x2, `M_a = int w_a B_xc m` plus the Hubbard term is -0.92740 Ry on both Fe. The row sum
-over the whole field, `-Omega beta_a^+ X_0 beta_full`, is 0.91895 Ry, which is `-M_a` to 0.9 per
-cent, the size of the Goldstone residual. PENDING: the Wannier side at 2x2x2.
+The a1g state under `nosym` and `noinv` (64 k-points), `nbnd = 40`, `ecut_response = 60` Ry,
+four points of the mesh (`runs/chi0_k4_n40_e60_r1.json`, 113 s for the SCF and about 280 s per
+`q` on one D22 core). The Wannier side is the recipe on the same SCF, at the default bounds
+(eta_2 0.0135 eV).
 
-PENDING: the comparison of `J'(q)` at 2x2x2 and at 4x4x4, the convergence runs.
+- **The Goldstone residual is 0.0152.** The site energies of the two routes agree:
+  `M_a` = -956.69 mRy from `int w_a B_xc m` plus the Hubbard term, against -957.06 mRy from
+  `Tr[Delta_a (rho_up - rho_dn)]/2`, 0.04 per cent. The row sum over the whole field is
+  947.93 mRy against `-M_a` = 956.69, 0.9 per cent, the size of the Goldstone residual.
+- **The conjugation is decided.** At `q = (0, 0, 1/4)`, `X_12` is `6.917 - 6.917i` meV on the
+  chi0 route and `19.116 - 19.116i` on the Wannier route: both have the phase `exp(-i pi/4)`,
+  which inversion about Fe1 with Fe2 at `(1/2, 1/2, 1/2)` requires. Without the conjugation
+  the chi0 route gives `6.917 + 6.917i`. At `q = 0` and at `(1/2, 1/2, 1/2)` the two cannot be
+  told apart.
+- **The sign and the pair convention agree; the size does not.**
+
+  | q | X_12, chi0 (meV) | X_12, Wannier | X_11(q) - X_11(0), chi0 | X_11(q) - X_11(0), Wannier |
+  |---|---|---|---|---|
+  | (0, 0, 0) | 77.10 | 114.03 | 0 | 0 |
+  | (0, 0, 1/4) | 6.92 - 6.92i | 19.12 - 19.12i | -8.31 | +8.58 |
+  | (1/4, 1/2, 3/4) | -0.18i | 0.00 | -28.14 | +4.93 |
+  | (1/2, 1/2, 1/2) | -0.15i | 0.00 | +2.01 | +7.29 |
+
+  `J'_12(0) = -X_12(0)` is the energy difference per Fe of the two orders (section "The
+  mapping"): **77.1 meV from chi0, 114.0 meV from the Wannier route, 68.6 meV from the two
+  SCF energies.** So the chi0 route, which has no Wannier function in it, is 12 per cent above
+  the energies, and the Wannier route 66 per cent. The dispersion inside one sublattice
+  differs even in sign, at a size of 5 to 30 meV against `X_12(0)` of 77 to 114. No factor of
+  2, no sign and no transposition separates the two routes; what separates them is the
+  definition of a site, which is the second assumption of the model (next section).
+- At 2x2x2 (`chi0_k2_n40_e60_r1.json`, Goldstone 0.0156): `X_12(0)` is 140.70 meV against
+  187.03 from the Wannier side, whose eta_2 is 0.125 eV there, so its bonds are not bonds of
+  the crystal; the site energies agree to 0.3 per cent (-927.40 and -930.41 mRy).
+
+### The convergence of the chi0 side
+
+PENDING.
+
+### The closure in meV, the measured suspect
+
+The closure fractions of the table above hide a number larger than the exchange. For the a1g
+state at 4x4x4 (`runs/checks_b_af_k4.json`), per Fe: `-M_a` = 13021.4 meV, the sites take
+13198.6 meV, the ligand blocks 0.00003 and the elements between atoms **-177.2 meV**.
+
+- **By the kind of pair**, the part between atoms is Fe-O -165.3, Fe-Fe across -14.4, Fe with
+  its own images -3.2, O-O across +1.6 and O with its own images +4.1 meV. So it is the spin
+  splitting of the Fe-O hopping, which the first pass keeps along `z`.
+- **Turning one Fe block alone lowers the energy of the model.** On the supercell of the real
+  hoppings (2304 states, the Fe1 block of the home cell turned, angles 0.08, 0.04, 0.02) the
+  curvature is -69.486, -69.519, -69.527 meV, Richardson -69.530, against `-M_a - X_aa(R=0)` =
+  -69.530 meV from the model. The bonds say `sum_j J_ij s_i s_j = +107.64` meV for the same
+  turn. The difference, 177.2 meV, is the part between atoms. So the theorem's bonds describe
+  a reference that is stable (Luttinger-Tisza at `q = 0`, exact), while the model's own energy
+  is not stable against one turned block: both statements hold, and they differ by the Fe-O
+  splitting.
+- **The chi0 route has the opposite remainder.** Its sites take `X_aa(0) + X_ab(0)` =
+  12777.6 meV at 4x4x4 against `-M_a` = 13016.4, so 238.8 meV below: the part of `B_xc m`
+  outside the spheres. The two routes leave out parts of the field of opposite sign and of the
+  size of the exchange.
+- **A probe that shares the splitting out** (`runs/run_vertex.py`, not a method of the
+  library): atom `a` turns `(P_a S + S P_a)/2` of the whole splitting `S = H_up - H_dn`, so that
+  the Fe-O splitting turns half with the Fe and half with the O, which stays along `z`.
+  `J'_12(0)` goes from -114.0 to **-93.7 meV**, `J_2` from -17.98 to -16.63 meV, and the
+  single-site curvature from -69.5 to +15.5 meV (the bonds: 89.5). So the splitting between
+  atoms accounts for about half of the gap between the Wannier route and the chi0 route.
+  This is a lead and not a result: the shared vertex is one choice among several, and the O
+  halves still do not turn.
 
 ## The mapping (step 6)
 
@@ -310,28 +378,131 @@ shells it is `-6 J_1a - 6 J_2`, `J_1a` the six antiparallel first neighbours.
 | the theorem at the AF reference, d + p frozen in the gap | 132.5 | |
 | the ordered state at the AF reference (no FM partner computed) | 109.5 | |
 
-So both references give more than the energy difference, by 1.66 and 2.47 times. This is not
-the two-site picture, where the energy difference lies between the two references (section 3
-of the design: -0.0574 and -0.0481 around -0.0524). Three things that the theorem leaves out
-and that are large here: the moment changes between the states (3.38 to 3.46 mu_B on the
-sites, 3.66 to 3.76 in the model); the O moment of the ferromagnet (0.23 mu_B in the model),
-which the first pass keeps along `z`; and the gap, which halves from AF to FM (1.77 to 0.80
-eV), so the ferromagnetic state is not a small turn of the antiferromagnetic one. The basis
-moves the theorem's number by 16 to 23 per cent (recipe, d + p, minimised), less than the gap
-to the energies. The chi0 route (next) is the measurement with no Wannier function in it.
+So both references give more than the energy difference, by 1.66 and 2.47 times, and the chi0
+route at the AF reference gives **77.1 meV**, 12 per cent above it. This is not the two-site
+picture, where the energy difference lies between the two references (section 3 of the
+design: -0.0574 and -0.0481 around -0.0524). The measured suspect is the second assumption of
+the model: the spin splitting of the Fe-O hopping stays along `z` when an Fe block turns
+(section "The closure in meV"). Sharing it out moves the AF number from 114.0 to 93.7 meV.
+What else enters the gap to the energies is not measured: the moments change between the
+states (3.38 to 3.46 mu_B on the sites, 3.66 to 3.76 in the model), the ferromagnet has an O
+moment (0.23 in the model), and its gap is half the antiferromagnet's (0.80 against 1.77
+eV), so it is not a small turn of the antiferromagnet. The basis moves the theorem's number
+by 16 to 23 per cent (recipe, d + p, minimised).
 
 ## The metal (step 7)
 
-PENDING.
+Fcc nickel of `benchmarks/ni-noldau-1k.in` (ultrasoft, LDA, 24 and 288 Ry, cold smearing 0.02
+Ry), the SCF on an 8x8x8 mesh under its group, Ni s, p and d Wannier functions, projection
+only, `num_bands = 16`, frozen to `E_F + 2` eV, no site symmetry (with 16 bands the outer window
+cuts a multiplet at Gamma). `runs/metal_k8.json`, D22, one core: the SCF 17 s, the two Wannier
+runs 51 s.
+
+- **The basis.** The occupied states are the run's to 4e-14 Ry on the mesh; `d_S` is 8.8e-5;
+  the model moment is 0.736. `n_off` is 0.433 (0.99 at 4x4x4): an itinerant splitting sits on
+  the s and p functions and between atoms. In meV: `-M_a` = 313.7, `X_aa(R=0)` = 153.5,
+  `J'(0) = sum_j J_0j` = 138.4, and the part between atoms is +21.7 meV, 16 per cent of
+  `J'(0)` (0.069 of `-M_a`). The bound of 0.2 of the design would refuse every metal, and
+  the closure in meV is the number to read.
+- `kmesh` equal to the Wannier mesh gives the direct sum to `1.1e-14` relative.
+- **J against the mesh of the sum** (the Wannier model of the 8x8x8 run, interpolated, the
+  level found again at the run's count; meV, shells at 2.425, 3.429, 4.200 and 4.849 A):
+
+  | sum mesh | J_1 | J_2 | J_3 | J_4 | model moment | time |
+  |---|---|---|---|---|---|---|
+  | 8^3 (the run's) | 6.088 | 0.291 | 0.992 | 0.327 | 0.736 | |
+  | 12^3 | 6.574 | 0.174 | 1.061 | 0.624 | 0.706 | 55 s |
+  | 16^3 | 6.330 | 0.079 | 0.945 | 0.489 | 0.685 | 166 s |
+  | 20^3 | 6.277 | 0.099 | 0.946 | 0.477 | 0.680 | 502 s |
+
+- **J against the width of the sum** (16^3, cold smearing, the level found again at the
+  run's count):
+
+  | width (Ry) | J_1 | J_2 | J_3 | J_4 | model moment |
+  |---|---|---|---|---|---|
+  | 0.005 | 6.663 | -0.056 | 0.802 | 0.506 | 0.691 |
+  | 0.01 | 6.439 | 0.031 | 0.821 | 0.396 | 0.678 |
+  | 0.02 (the run's) | 6.330 | 0.079 | 0.945 | 0.489 | 0.685 |
+  | 0.04 | 8.359 | 0.433 | 1.190 | -0.259 | 0.769 |
+
+- So `J_1` is converged in the mesh to about 1 per cent at 16^3 and 20^3 (6.33 and 6.28 meV),
+  and it moves by 5 per cent between the widths 0.005 and 0.02 Ry and by 32 per cent at 0.04
+  Ry. The further shells are small and move by more than their size. The model moment moves
+  too (0.74 to 0.68) when the count is held and the mesh is refined: the interpolated bands
+  are not the run's off the mesh, and the model is not self-consistent. The sum on 20^3 is the
+  limit of this implementation on one core (`N^2` in the number of points, 502 s); the energy
+  integral of the Green's function form is the way to larger meshes and is not built.
 
 ## Tests
 
-PENDING.
+Each file alone with `-m "not slow"` through `tools/local/py1.sh`:
+
+- `tests/unit/test_exchange.py`: 17 passed, 28 s (step 1 and step 2).
+- `tests/unit/test_exchange_workflow.py`: 14 passed, 23 s (step 3).
+- The Wannier files that `keep_states` and `hamiltonian_at` touch: `test_wannier.py` 21 passed
+  (52 s), `test_wannier_onsite.py` 17 passed (68 s).
+- `test_facade_documentation.py` 6 passed and `test_calculator.py::test_every_get_method_is_a_delegation`
+  passed. **The first passes for the wrong reason**: `get_exchange` is found in `README.md` and
+  in the guide only as a substring of `get_exchange_torque`. The README row and the guide
+  section of this stage are not written, and the test cannot tell.
+- `trap-check` on the diff: two real hits, fixed before the last commits. `spin_overlap` walked
+  the k axis with its own loop of `overlap_with`, and now goes through
+  `PlaneWaveStates.overlaps` (`map_k`); the identity overlap of FeO reads 2.0e-8 both ways.
+  The orbital table in the `"delta"` basis and the Luttinger-Tisza vector are not defined
+  inside a degenerate multiplet (rule D4): both now say so, and the result carries the
+  multiplicity of its maximum. Clean: `abs` (host NumPy, never differentiated; `d_S` is taken
+  on the sites only, so the forced zero of the O block never divides), `np.asarray` in a
+  differentiated path (none), the dtypes (host post-processing of a Wannier model, stated in
+  the module docstrings), the caller-built k-set of the band check (`fixed_density_states`
+  applies `for_spin`), the free energy (step 1), the index order (re-derived from the
+  docstring formula in `exchange_sum`, `orbital_table` and `spin_overlap`, and pinned by the
+  supercell, the spiral and the eigenvector tests), and the identity with one factor on both
+  sides (the closure is a guard only; the supercell check now decides `s_a s_b`).
 
 ## The slow files, not run
 
-PENDING.
+- `tests/regression/test_exchange_feo.py`: runs A and D, the basis numbers, the shells of the
+  a1g state and the supercell of the real hoppings on the second-shell bond (about 5 minutes
+  on one D22 core).
+- `tests/regression/test_exchange_chi0.py`: run F, the gate, the site energies of both routes
+  and the row sum (about 3 minutes).
+
+Their assertions were measured in `runs/run_exchange_feo.py b af --supercell --identity` and
+`runs/run_chi0.py --kmesh 2`; neither file was run through pytest.
+
+## Files
+
+`runs/` holds the harness (`feo5.py`, `run_state.py`, `run_gate.py`, `run_exchange_feo.py`,
+`run_chi0.py`, `run_checks.py`, `run_vertex.py`, `run_metal.py`), the local checks
+(`check_printed_sign.py`, `supercell_check.log`, `spiral_check.log`) and the JSON of every D22
+run. Everything on FeO and nickel ran on D22 through `slot.sh`, one thread, at most three at a
+time, from the worktrees `w-soex1` to `w-soex6`.
 
 ## What is open
 
-PENDING.
+- **The second assumption of the model.** The Fe-O splitting kept along `z` is -177 meV per Fe
+  of the torque and the measured suspect of the gap between the routes (114 against 77 meV).
+  The forms to try are a vertex that turns the splitting between atoms with them (the probe of
+  `run_vertex.py` takes half of the gap) or the plane-wave form with site weights as the
+  method rather than the check. This is a decision for the next reader, not built here.
+- **The bounds.** By the rule of the design only `eta_2` is in force. So the minimised basis,
+  which moves `J_2` by 23 per cent and triples `d_S`, is accepted by every number; it is kept
+  out by the default of `run_exchange` (projection only) and not by a refusal. Whether to refuse
+  `num_iter > 0` by name is the caller's decision.
+- **The chi0 side.** The dispersion inside one sublattice disagrees between the routes even in
+  sign (5 to 30 meV). The convergence runs are below.
+- **Ferromagnetic FeO**: Fe1 and Fe2 are equivalent by a translation the code's group does not
+  hold (they are two species), and their first-shell couplings differ, 0.102 and 0.166 meV, and
+  their site energies by 0.23 mRy. Not traced.
+- **The deliverables of step 8**: the `PLAN.md` section, the README row with its `QE` and `Elk`
+  ticks, the guide section with an executed snippet and its Limits, the notebook and the timing
+  statement. Without them `test_facade_documentation.py` passes only by a substring.
+- **The design's test against Stage 3**, the energy of a spiral from this result against the
+  design row of `energy_mapping` times the couplings, waits for the merge of Stage 3.
+- **Fixed occupations**: the path of one level in the gap (`_gap_middle`) runs only for a
+  fixed-occupation run whose two channels share a gap; it has no test.
+- **The metal**: the sum is `N^2` in the mesh, 502 s at 20^3 on one core. The energy integral of
+  the Green's function form would reach larger meshes. The model moment drifts with the mesh of
+  the sum (0.74 to 0.68).
+- **The printed sign** of arXiv:2009.01910: whether its code integrates from `E_F` down was not
+  checked.
