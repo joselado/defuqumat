@@ -12,8 +12,9 @@ last section but one.
 
 **The mixer history.** A per-atom turn must turn the stored inputs and residuals with the
 same rotation field, and under the default fit it must rebuild the fit vectors from the
-turned residuals. Dropping the history is the control arm. Keeping it unturned is worse
-than no turn at all with Anderson. The fixed point is the same for the three options, so
+turned residuals. Dropping the history is the control arm. Keeping it unturned is the
+slowest of the three in every Anderson row of the toy, and slower than the plain run in
+three rows of ten. The fixed point is the same for the three options, so
 the choice is only about the rate. On the toy the turned history with a turn at every
 iteration took 10 to 37 iterations where the plain Anderson run took 36 to 249.
 
@@ -132,11 +133,23 @@ $N_t\times n_{\rm grid}\times 8$ bytes on the host, which is the dense layout of
 the same counts, since its ligands carry no moment.
 
 **The band limit.** A product of a smooth weight and a density has Fourier components
-outside the dense sphere. The stopping test and the default fit read the dense set only, so
-such a component of the input would be invisible to both and would decay as
-$(1-\beta)^n$. So the turned density is projected on the dense sphere before it is used.
-After the projection $|\mathbf m|$ is kept to the size of the removed part, which the test
-below bounds.
+outside the dense sphere. The stopping test reads the dense list only (`scf_accuracy_split`
+transforms the residual with `gvectors.fft_index`, `scf/potential.py:211`, called with
+`basis.dense` at `scf/driver.py:10393`), and so does the default fit. So such a component
+of the input would be invisible to both and would decay as $(1-\beta)^n$. The turned
+magnetization is therefore projected on the sphere it lives on before it is used. The
+charge is not touched by a turn and is not projected. After the projection $|\mathbf m|$
+is kept to the size of the removed part, which the test below bounds.
+
+Which sphere depends on the run. Away from a spiral the three components are real fields
+on the resident dense list. On a spiral only the transverse pair changes under a phase
+turn, $m'_+\to e^{i\Phi(\mathbf r)}m'_+$ with $\Phi = \sum_aw_a\phi_a$, and the pair
+$m'_+ = m'_x + i\,m'_y$ is cut on the displaced sphere $\{\mathbf G: |\mathbf G-\mathbf
+q| < G_\rho\}$ where the run has one (`Calculation.spiral_dense`,
+`scf/driver.py:3155-3166`, built for an augmented run or a double grid). So the pair is
+transformed as one complex field and kept on the indices that `_spiral_pair_index`
+returns (`scf/driver.py:867-880`). Where the run has no displaced list that function
+returns the whole box, the pair is not cut anywhere, and nothing is projected.
 
 **`becsum` and `ns`.** These are quantities of one atom, so they turn rigidly. Atom $b$ of
 any species takes the rotation $R_b = e^{[\boldsymbol\Omega(\boldsymbol\tau_b)]_\times}$,
@@ -247,7 +260,11 @@ Block by block:
 
 **What it is, per functional.** For LSDA and `'kubler'`, for the onsite Hubbard energy and
 for a one-centre energy that is invariant under a spin rotation of its own atom, it is the
-exact gradient $-\partial E_{\rm HF}/\partial\boldsymbol\omega_a$. For `'grad_m'` the field
+exact gradient $-\partial E_{\rm HF}/\partial\boldsymbol\omega_a$. The one-centre
+energy of a gradient functional on the PAW spheres is not of that kind: it reads a fixed
+axis that does not turn (`_onecenter_torque`, `scf/driver.py:7989-7999`), so `ddd_paw` does
+not turn as a vector and the PAW share is a search direction there. Cell C below is of
+this kind. For `'grad_m'` the field
 does not turn rigidly under a rotation that varies in space, and the exact gradient differs
 by a term of the order of $|\nabla w_a|$ times the residual. There $\mathbf T_a$ is a search
 direction that vanishes with the residual. The exact gradient is one vector-Jacobian
@@ -363,7 +380,8 @@ leaves both.
 The reading. With Anderson a turned history is the fastest in seven of the ten rows and
 dropping in three, and both beat the plain run in every row, by 1.2 to 23. With Elk's
 mixer dropping resets every step length to its floor and costs a factor of 1.6 to 6
-against keeping them. A kept Anderson history is worse than the plain run in three of the four rows of the pair.
+against keeping them. A kept Anderson history is the slowest of the three in all ten rows, and slower than the
+plain run in three of the four rows of the pair.
 The softer the angle, the larger the gain: the pair with U doubled goes from 249 to 11. The turned
 history is sensitive to when the turns are taken: with turns held back until the residual
 is small it has outliers (128 and 479 iterations in the log), and dropping does not. So the
@@ -501,8 +519,11 @@ Each line is refused by name in `_refuse_turning_sites`, with the reason in the 
 - `nosource`: the field has no energy, so the argument of the gradient does not apply.
 - A meta-GGA: `tau` has a vector part that is not turned (the refusal of the global turn,
   `scf/driver.py:8315-8321`).
-- A Kubler gradient correction with a signed axis (`Calculation.quantization_axis` not
-  `None`): the axis is static and is right only for a texture that stays collinear.
+- A gradient functional under `'kubler'` with a signed axis: the axis is static and is
+  right only for a texture that stays collinear. `Calculation.quantization_axis` is set
+  whenever the starting moments are all parallel (`scf/driver.py:3351-3362`), also for
+  LSDA, which never reads it, so the guard tests the functional and the branch and not
+  the axis alone. A parallel start under LSDA is accepted.
 - A run with symmetry: `nosym = .true.` is required. The turning group of the global turn
   keeps the inversion, which maps one atom on another and would tie their turns.
 - `mixing_space = 'g'`: the stored density is the smooth sphere and the shell is rebuilt
@@ -533,7 +554,10 @@ coupling, which this version never takes.
   a safe argument in the branch not taken. No norm of $\boldsymbol\Omega$ appears, since
   the tests differentiate through $\boldsymbol\omega = 0$ (the trap of `abs` at a forced
   zero).
-- `project_on_dense_sphere(rho, gvectors)`: transform, zero outside the dense list, back.
+- `project_turned(calculation, rho)`: the projection of "The band limit". The three
+  magnetization components on `basis.dense.fft_index` away from a spiral; on a spiral the
+  complex pair on the first return value of `_spiral_pair_index(calculation)`, and the
+  charge and $m_z$ left as they are.
 - `turn_becsum(becsum, species_atoms, omega_at_atoms)` and `turn_ns(ns, slot_atoms,
   omega_at_atoms)`: per atom, with `rotate_texture` and `rotate_ns`.
 - `site_torques(weights, rho_in, rho_out, v_in, volume)`, `becsum_site_torques(...)`,
@@ -547,7 +571,10 @@ coupling, which this version never takes.
   prototype is `SiteStepper` in `turn_checks/toy.py` with `halve_on='overshoot'`,
   `start_rule='accuracy'` and `grow=True`. Its `steady` rule is not carried over. The
   table of the mixer history was made with `grow=False`, whose first steps are 0.05 rad in
-  the norm of the whole vector.
+  the norm of the whole vector. Where the prototype and this text differ, the text wins:
+  the prototype's radius floor is `trust / 64`, it has no reset when the set of active
+  atoms changes and no hysteresis of the mask, and it normalizes the fallback step by the
+  whole vector unless `grow` is set.
 - `turned_start(calculation, result, omegas)`: the turn applied to a result's density,
   `becsum` and `ns`, returned as the `starting_density`, `starting_becsum` and
   `starting_ns` of `run_scf`. It builds the displaced starts of the tests and of the
@@ -600,8 +627,11 @@ Without an SCF, in `tests/unit/test_site_turn.py`:
 - Equal turns of every atom are `rotate_texture` with `rotation_matrix`, to $10^{-13}$.
   Fails if the weights do not sum to one or if the rotation vectors are composed in an
   order.
-- The projection: the turned and projected density has no coefficient outside the dense
-  list, and the site moments move by less than a stated bound for a turn of 0.3 rad.
+- The projection: the turned and projected magnetization has no coefficient outside the
+  dense list, and the site moments move by less than a stated bound for a turn of 0.3 rad.
+  On a spiral with a displaced list the pair has no coefficient outside that list, and the
+  projection on the centred list, which is the wrong one, removes a part that the test
+  measures as the control.
 - Each block of the torque is the derivative of its pairing under the actual operation:
   `site_torques` against `jax.jvp` of $\boldsymbol\omega\mapsto\langle\mathbf B, $
   `turn_density`$(\Delta\mathbf m)\rangle$, and the same for `becsum` and `ns`, on random
@@ -633,7 +663,11 @@ With an SCF of a few iterations, in `tests/unit/test_site_turn_scf.py`:
   (`System.with_moments`, `system/builder.py:717`), three iterations give an input that is not
   self-consistent. From it, one iteration with `diago_thr_init = 1e-11` gives
   $\mathbf T_a$, and one iteration from each of `turned_start` at $\pm10^{-3}$ rad gives
-  `history[0]['total_energy']`, the Harris-Foulkes total. The central difference equals
+  `history[0]['total_energy']`, the Harris-Foulkes total. Every one-shot run passes
+  `starting_density`, `starting_becsum` and, with a U, `starting_ns`, and leaves
+  `mixing_fixed_ns` at zero: the first iteration replaces the input `ns` by `ns_adj` only
+  when neither a density nor an `ns` was given (`scf/driver.py:10562`), and with them the
+  total is the functional of the input that was passed. The central difference equals
   $-T_{a,c}$ for the two atoms and the two axes normal to the moment, to a bound set after
   the first run and expected near $10^{-4}$ of the torque. Fails on the sign, on the weight
   and on `m_out` used with a non-parallel field. The same test runs once under PBE with
@@ -681,7 +715,11 @@ $-111.1918049294$ Ry with 1.868 $\mu_B$ on each atom (P187), converged again wit
 at `conv_thr = 1e-11`. The start is the state held at 90 degrees by `'atomic fsm
 direction'` under Elk's mixer (arm A of `notes/sublattice-requests/adaptive.py`, 72
 iterations, $-111.1444926752$ Ry), released by `starting_from` into the same system without
-the constraint. All arms: `conv_thr = 1e-9`, at most 600 iterations.
+the constraint. A continuation from a held state into a free run is not a checked route
+(P212 records a refusal by the charge guard on one), so if it is refused the held result's
+density and `becsum` are passed as `starting_density` and `starting_becsum`. The script
+prints the angle of the start, which must read 90 degrees, before any arm runs. All arms:
+`conv_thr = 1e-9`, at most 600 iterations.
 
 - A0: plain, Anderson with the file's `mixing_beta = 0.3`. No count of this run is
   recorded. The file's header says the pair turns parallel, or loses its moment from a
@@ -701,8 +739,9 @@ symmetry between them, ultrasoft, LDA, $\mathbf q = \mathbf b_3/4$, `1 1 4`. Wit
 this chain has one solution (`notes/spin-orbital/stage0/RECORD.md`: the held run without
 the U stays on the free state). The reference is the free spiral converged with Anderson
 at `conv_thr = 1e-11`, with its relative phase $\phi^*$ in the turning frame. The start is
-`turned_start` of the reference with the phase of the second atom moved by 40 degrees. Arms
-B0 to B5 as A0 to A5, with `conv_thr = 1e-10`. The final relative phase is compared with
+`turned_start` of the reference with the phase of the second atom moved by 40 degrees. The
+script reads the relative phase of the start from its site moments and stops unless it is
+40 degrees from $\phi^*$. Arms B0 to B5 as A0 to A5, with `conv_thr = 1e-10`. The final relative phase is compared with
 $\phi^*$.
 
 **The decision.** For each cell, $n_{\rm plain}$ is the smaller count of the two plain arms
@@ -711,15 +750,17 @@ $n_{\rm plain}/n_{\rm turn}\ge 3$ on both cells, with the final energies within 
 Ry of the reference. The best arm then sets the defaults. If it does not win, it is
 recorded in `PLAN.md` as measured not to win, with the table, as P85 was.
 
-Three outcomes need a sentence each in the record. If the plain Anderson run of cell B
-reaches the reference in a few tens of iterations, the cell does not show the slow turn
-without a U, and the run that does is cell C below. If the ratio is above three in
+Three outcomes need a sentence each in the record. If the better plain arm of cell B
+reaches the reference in fewer than 60 iterations, the cell does not show the slow turn
+without a U and cannot show a factor of three. The spiral half of the decision then moves
+to cell C below, and until C has run the piece is recorded as kept on cell A alone, with
+the spiral open. Whether that is enough to merge it is the user's decision. If the ratio is above three in
 iterations and below it in Davidson steps, the cold start of the states is the cost, and
 turning the states is the next piece. If an arm with turns ends below the plain run's
 energy by more than $10^{-7}$ Ry, the plain run stopped on another stationary state and the
 two counts are not of the same task (see the first open point).
 
-**Cell C, after A and B, not part of the decision.** The same chain with
+**Cell C, after A and B, part of the decision only in the case above.** The same chain with
 `O.pbe-kjpaw.UPF`, `HUBBARD {ortho-atomic}`, `U O-2p 4.0`, at $\mathbf q = \mathbf b_3/4$ on
 its ordered branch, where Stage 0 measured 0.17 degrees per iteration and no converged free
 state in 800 iterations. It needs the PAW and the Hubbard share on a spiral, and the branch
@@ -729,8 +770,9 @@ is identified by the two lengths and the occupation eigenvalues.
 
 - **A run with turns follows the energy in the angles, and a plain run does not.** On the
   toy pair started 30 degrees apart, plain Anderson converged on the parallel state, which
-  is a maximum of the energy in the relative angle, and every run with turns went to the
-  antiparallel state, 0.014 lower in units of the hopping. So "the final energy against the
+  is a maximum of the energy in the relative angle, and every run with a dropped or a
+  turned history went to the antiparallel state, 0.014 lower in units of the hopping. A
+  kept history at `beta = 0.3` ended on the parallel state, as the plain run. So "the final energy against the
   plain run" can differ because the plain run stopped on a saddle. This is the situation of
   Stage 1.0. It is an observation of the toy and is not yet measured in the code.
 - The history: `'rotate'` against `'drop'` on the two cells. The toy does not settle it
