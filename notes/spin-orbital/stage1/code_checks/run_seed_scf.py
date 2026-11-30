@@ -6,7 +6,7 @@
     python -u run_seed_scf.py run full
     python -u run_seed_scf.py run warm <seed_scf_c.npz>
     python -u run_seed_scf.py run warm-newton <seed_scf_c.npz>
-    python -u run_seed_scf.py compare    # reads c, c3 and kept, prints the numbers
+    python -u run_seed_scf.py compare    # reads c, c3, kept and full, prints the numbers
 
 The functions are ``tests/regression/orbital_seed_checks.py``, which the slow
 test ``tests/regression/test_orbital_seed_scf.py`` also calls.
@@ -29,6 +29,6 @@ if sys.argv[1] == "run":
     print(kind, {k: v for k, v in data.items() if k not in ("ns", "seed")}, flush=True)
     print("order (tau of t2g, a1g-eg' element) per iron:", checks.order_summary(data), flush=True)
 else:
-    runs = {k: checks.load(HERE / f"seed_scf_{k}.npz") for k in ("c", "c3", "kept")}
-    for key, value in checks.compare(runs["c"], runs["c3"], runs["kept"]).items():
+    runs = {k: checks.load(HERE / f"seed_scf_{k}.npz") for k in ("c", "c3", "kept", "full")}
+    for key, value in checks.compare(runs["c"], runs["c3"], runs["kept"], runs["full"]).items():
         print(f"{key}: {value}", flush=True)

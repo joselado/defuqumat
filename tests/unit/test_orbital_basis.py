@@ -16,9 +16,13 @@ shares with the code it checks:
   spin flips, and the two wrong laws of CONVENTIONS.md (ii) fail there by more
   than 1.
 
-No SCF here except a short one on the AlAs cell of ``test_hubbard_seed.py``
-for the distance of a warm start (1e). The SCF-level checks of a seeded FeO
-run are left for the record of Stage 1.0.
+No SCF here except short ones on the AlAs cell of ``test_hubbard_seed.py``
+(the distance of a warm start, the warning of ``run_scf``). The SCF-level
+checks of seeded FeO runs are ``tests/regression/test_orbital_seed_scf.py``.
+The file builds about eight cells, so the compiled code is dropped after each
+test (``jax.clear_caches``); it runs under the 4 GB cap of ``tools/local/py1.sh``.
+The findings of the second read (``notes/spin-orbital/stage1/REVIEW-CODE.md``,
+F1 to F9) each have a test here that fails without the fix.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ import warnings
 from pathlib import Path
 from types import SimpleNamespace
 
+import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
@@ -65,9 +70,12 @@ from defuqumat.scf.driver import (
 )
 from defuqumat.system.builder import build_system
 from defuqumat.system.symmetry import (
-    atom_mapping,
     collinear_symmetries,
     magnetic_symmetries,
+    operation_key,
+    operation_keys,
+    require_group,
+    subgroup,
 )
 
 pytestmark = pytest.mark.unit
@@ -77,9 +85,35 @@ PSEUDO = ROOT / "tests" / "data" / "pseudo"
 FEO = (ROOT / "docs" / "figures" / "dft-plus-u_feo" / "feo.in").read_text()
 HCP = (ROOT / "tests" / "data" / "qe" / "co-hcp-anisotropy-sr.in").read_text()
 TETRAGONAL = (ROOT / "tests" / "data" / "qe" / "co-tetragonal-anisotropy-sr.in").read_text()
+SE = (ROOT / "tests" / "data" / "qe" / "se-trigonal.in").read_text()
+NI = (ROOT / "tests" / "data" / "qe" / "ni-ldau-noncol.in").read_text()
+RECORD = ROOT / "notes" / "spin-orbital" / "stage1"
 W = 5
 CUBIC = np.diag([1.0, 0.0, 0.0, 1.0, 0.0])     # the projector on (z2, x2-y2)
 FE = (2, 3)
+
+# Four like atoms on four <111> axes of a simple cubic cell (CONVENTIONS.md,
+# cell "four"): each site has C3v about its own axis, and the threefold axis
+# along [111] permutes three of them, so an atom map is a three-cycle.
+FOUR = """&control
+ calculation = 'scf'
+/
+&system
+ ibrav = 1, celldm(1) = 10.0, nat = 4, ntyp = 1, ecutwfc = 20,
+ occupations = 'smearing', degauss = 0.02
+/
+&electrons
+/
+ATOMIC_SPECIES
+ Fe 55.8 Fe.upf
+ATOMIC_POSITIONS {crystal}
+ Fe  0.21  0.21  0.21
+ Fe  0.21 -0.21 -0.21
+ Fe -0.21  0.21 -0.21
+ Fe -0.21 -0.21  0.21
+K_POINTS automatic
+ 2 2 2 0 0 0
+"""
 
 # Two like atoms at +-(u, u, u) in the rhombohedral cell of FeO: the sites are
 # related by inversion and each has C3v (CONVENTIONS.md, cell "pair").
@@ -108,6 +142,12 @@ K_POINTS automatic
 
 # ----------------------------------------------------------------------------
 # helpers
+
+
+@pytest.fixture(autouse=True)
+def _drop_compiled_code():
+    yield
+    jax.clear_caches()
 
 
 def _system(text):
@@ -342,8 +382,7 @@ def test_the_same_orbital_in_a_collinear_run_has_a_real_ns_and_no_tau_y():
     assert not np.iscomplexobj(ns)
     order = orbital_order(ns, _setup([0], noncolin=False), basis)[0]
     tau = order["majority"].tau[pair]
-    assert tau[1] == 0.0, "set, not computed"
-    assert abs(tau[0]) < 1e-14 and abs(tau[2]) < 1e-14
+    assert np.abs(tau).max() < 1e-14
     assert order["majority"].theta[pair] is None, "no angle at a forced zero"
 
 
@@ -471,8 +510,9 @@ def test_the_law_of_tau_with_time_reversal_and_its_two_wrong_forms():
     setup = _setup([0, 1], noncolin=True)
     symmetry = build_ns_symmetry(setup, pair.cell, pair.structure, group)
     rng = np.random.default_rng(17)
-    ns = np.asarray(symmetry.apply(jnp.asarray(_random_spinor(rng, 2))))
+    ns = _random_spinor(rng, 2)          # not averaged, so each image is another matrix
     images = np.asarray(symmetry.images(ns))
+    assert np.abs(images - ns[None]).max() > 1.0
     errors = _law_errors(basis, setup, ns, images, group.t_rev_array(), [0, 1])
     assert errors["det (-1)^t"] < 1e-12
     assert errors["det only"] > 1.0
@@ -600,17 +640,50 @@ def test_a_seed_that_the_group_does_not_keep_warns_and_its_group_keeps_it(
 
 def test_a_kept_set_that_is_not_a_group_is_refused(feo_basis):
     """The identity and one threefold rotation without its inverse are not a group."""
-    from defuqumat.hubbard.orbitals import _operation_keys, _require_closed
-
-    group = _system(FEO).symmetry_group(parent=True)
-    keys = _operation_keys(group)
-    _require_closed(keys)
+    keys = operation_keys(_system(FEO).symmetry_group(parent=True))
+    require_group(keys)
     identity = next(k for k, r in zip(keys, feo_basis.rotations)
                     if np.allclose(r, np.eye(3)))
     threefold = next(k for k, r in zip(keys, feo_basis.rotations)
                      if np.linalg.det(r) > 0 and abs(np.trace(r)) < 1e-8)
     with pytest.raises(ValueError, match="not a group"):
-        _require_closed([identity, threefold])
+        require_group([identity, threefold])
+    with pytest.raises(ValueError, match="not a group"):
+        _system(FEO).with_kept_operations([identity, threefold])
+
+
+@pytest.mark.parametrize("text", [HCP, SE], ids=["hcp Co", "trigonal Se"])
+def test_a_nonsymmorphic_group_with_thirds_is_a_group(text):
+    """REVIEW-CODE.md F1: translations of a third summed from rounded keys missed.
+
+    The full group of hcp Co (24 operations) and of trigonal Se (6, a screw
+    axis of a third) must pass the closure test, with the translations matched
+    modulo 1 to 1e-5.
+    """
+    group = _system(text).symmetry_group(parent=True)
+    assert not group.symmorphic
+    require_group(operation_keys(group))
+
+
+def test_the_group_of_a_seed_on_hcp_co_is_the_whole_group_or_a_true_subgroup():
+    """F1, F3 end to end: hcp Co with a U, its own start and an orbital seed."""
+    from defuqumat import Calculator
+
+    calc = Calculator.from_text(HCP + "HUBBARD atomic\nU Co-3d 3.0\n", PSEUDO,
+                                announce=False)
+    start = np.asarray(calc.calculation.starting_ns())
+    assert len(seed_operations(calc.calculation, start)) == 24
+    xy = np.zeros(W)
+    xy[4] = 1.0
+    seed = np.asarray(seed_occupations(
+        calc.calculation,
+        {atom: ([1.0] * 5, [1.0, 0, 0, 0, 0], complete_orbitals(xy)) for atom in (0, 1)}))
+    keys = seed_operations(calc.calculation, seed)
+    assert 1 < len(keys) < 24
+    require_group(keys)
+    child = calc.with_seed_group(seed)
+    assert child.calculation.symmetries.nsym == len(keys)
+    assert seed_residual(child.calculation, seed) < 1e-12
 
 
 def test_the_basis_from_a_calculation_and_the_order_of_its_copies(feo_calculation, feo_basis):
@@ -627,7 +700,8 @@ def test_the_basis_from_a_calculation_and_the_order_of_its_copies(feo_calculatio
     v = np.real(doublet_seed(feo_basis, 2, t2g, 0.0))
     seed = {atom: ([1.0] * 5, [1.0, 0, 0, 0, 0], complete_orbitals(v)) for atom in FE}
     ns = np.asarray(seed_occupations(calc, seed))
-    basis = OrbitalBasis.from_calculation(calc, ns=ns)
+    with pytest.warns(RuntimeWarning, match="the reference is not invariant"):
+        basis = OrbitalBasis.from_calculation(calc, ns=ns)
     first, second = basis.doublets(2)
     np.testing.assert_allclose(basis.vectors[2][first], feo_basis.vectors[2][eg], atol=1e-12)
     np.testing.assert_allclose(basis.vectors[2][second], feo_basis.vectors[2][t2g], atol=1e-12)
@@ -643,31 +717,211 @@ def test_the_basis_from_a_calculation_and_the_order_of_its_copies(feo_calculatio
 # 1b: the read-out of a whole ns
 
 
-def test_the_order_of_a_seeded_feo_matrix(feo_calculation, feo_basis):
-    """Fillings, tau and the block between the two Eg copies, per channel."""
-    calc = feo_calculation
+def test_the_order_of_the_recorded_feo_states(feo_calculation, feo_basis):
+    """The converged ns of the Stage 1.0 record at 2x2x2, read in the cubic basis.
+
+    The ordered states (c) and (d) have the same tau of the t2g-derived doublet
+    and differ in the sign of the element between a1g and its first vector,
+    +0.342 against -0.396 in this basis (the a1g vector here is -(xy+yz+zx)/sqrt3,
+    the opposite sign of the record's). The shared state (a) has 0.170 between
+    the two Eg copies. The same element on the two irons carries over by
+    ``transform_block`` (both are kept by every operation of FeO).
+    """
+    setup = feo_calculation.hubbard
     t2g, eg = feo_basis.doublets(2)
-    v = np.real(doublet_seed(feo_basis, 2, t2g, 2 * np.pi / 3))
-    seed = {atom: ([1.0] * 5, [1.0, 0, 0, 0, 0], complete_orbitals(v)) for atom in FE}
-    ns = np.asarray(seed_occupations(calc, seed))
-    order = orbital_order(ns, calc.hubbard, feo_basis)
+    a1g = next(k for k, m in enumerate(feo_basis.multiplets[2]) if m.dimension == 1)
+    read = {}
+    for state in "acd":
+        ns = np.load(RECORD / f"four_k2_{state}.npz")["ns"]
+        read[state] = orbital_order(ns, setup, feo_basis)
     for atom in FE:
-        minority = order[atom]["minority"]
-        assert minority.fillings[t2g] == pytest.approx(1.0, abs=1e-12)
-        assert sum(minority.fillings) == pytest.approx(1.0, abs=1e-12)
-        np.testing.assert_allclose(minority.tau[t2g],
-                                   (np.sin(2 * np.pi / 3), 0.0, np.cos(2 * np.pi / 3)),
-                                   atol=1e-12)
-        assert minority.theta[t2g] == pytest.approx(2 * np.pi / 3, abs=1e-12)
-        assert minority.between_copies == {(t2g, eg): pytest.approx(0.0, abs=1e-12)}
-        majority = order[atom]["majority"]
-        assert majority.fillings == pytest.approx((2.0, 2.0, 1.0), abs=1e-12)
-        assert majority.theta[t2g] is None
-    moments = tensor_moments(ns, calc.hubbard)
+        c, d, a = (read[x][atom]["minority"] for x in "cda")
+        assert c.tau[t2g] == pytest.approx((0.0, 0.0, 0.7057), abs=2e-4)
+        assert d.tau[t2g] == pytest.approx((0.0, 0.0, 0.6873), abs=2e-4)
+        assert c.blocks[(t2g, a1g)][0, 0] == pytest.approx(0.3421, abs=2e-4)
+        assert d.blocks[(t2g, a1g)][0, 0] == pytest.approx(-0.3957, abs=2e-4)
+        assert c.between_copies[(t2g, eg)] == pytest.approx(0.0312, abs=2e-4)
+        assert a.between_copies[(t2g, eg)] == pytest.approx(0.1703, abs=2e-4)
+        assert sum(c.fillings) == pytest.approx(np.trace(
+            np.load(RECORD / "four_k2_c.npz")["ns"][1 if atom == 2 else 0, FE.index(atom)]),
+            abs=1e-10)
+    moments = tensor_moments(np.load(RECORD / "four_k2_c.npz")["ns"], setup)
     odd = [w for label, w in moments[2].items() if label.k % 2]
     assert max(abs(w) for w in odd) < 1e-14, "a collinear shell carries no odd k"
     quadrupole = [w for label, w in moments[2].items() if label[:3] == (2, 1, 2)]
     assert max(abs(w) for w in quadrupole) > 1e-3, "it carries k = 2 with p = 1"
+
+
+def test_the_block_between_a_singlet_and_a_doublet_carries_the_character():
+    """F5 and F7: the cell "four", whose atom maps include three-cycles.
+
+    On a random ns, for every operation and site, the block between the a1
+    singlet and each doublet of the image is ``M1 N M2^T`` with the +-1 of the
+    singlet; without that sign the law fails by more than 1. The law of tau holds
+    on the same cell, where ``mapping[s, i]`` and its inverse differ.
+    """
+    four = _system(FOUR)
+    group = four.symmetry_group(parent=True)
+    atoms = [0, 1, 2, 3]
+    rng = np.random.default_rng(29)
+    reference = {atom: _random_collinear(rng, 1)[0, 0] for atom in atoms}
+    with pytest.warns(RuntimeWarning, match="the reference is not invariant"):
+        basis = OrbitalBasis.build(four, {a: 2 for a in atoms}, reference)
+    mapping = basis.mapping
+    assert any(int(mapping[s, mapping[s, 0]]) != 0 for s in range(group.nsym)), \
+        "an operation whose permutation is not its own inverse"
+    setup = _setup(atoms, noncolin=False)
+    symmetry = build_ns_symmetry(setup, four.cell, four.structure, group)
+    ns = _random_collinear(rng, 4)
+    images = np.asarray(symmetry.images(ns))
+    singlet = next(k for k, m in enumerate(basis.multiplets[0]) if m.dimension == 1)
+    signs = [basis.character(s, i, singlet) for s in range(group.nsym) for i in atoms]
+    assert signs.count(-1) > 0 and signs.count(1) > 0
+    law, wrong = 0.0, 0.0
+    for s in range(group.nsym):
+        for i in atoms:
+            j = int(mapping[s, i])
+            for k in basis.doublets(i):
+                n_i = basis.vectors[i][singlet].T @ ns[0, i] @ basis.vectors[i][k]
+                n_j = basis.vectors[j][singlet].T @ images[s][0, j] @ basis.vectors[j][k]
+                law = max(law, float(np.abs(
+                    n_j - basis.transform_block(n_i, s, i, singlet, k)).max()))
+                wrong = max(wrong, float(np.abs(
+                    n_j - n_i @ basis.operation(s, i, k).T).max()))
+    assert law < 1e-12
+    assert wrong > 1.0
+    errors = _law_errors(basis, setup, ns, images, group.t_rev_array(), atoms)
+    assert errors["det (-1)^t"] < 1e-12
+
+
+def test_the_first_vector_of_a_site_with_no_mirror_does_not_move_with_the_mixing(feo_basis):
+    """F6: FeO under its subgroup of order 6 with no reflection (E, i, C3, S6).
+
+    With X_cubic + lambda T, lambda from 1e-8 to 1e-4, the first vector of both
+    doublets stays put. The rule it replaced, "the first harmonic whose column
+    is above 1e-6", jumps by a threefold turn there (a step of 0.816).
+    """
+    system = _system(FEO)
+    group = system.symmetry_group(parent=True)
+    proper = [np.linalg.det(r) * r for r in feo_basis.rotations]
+    keep = [s for s, r in enumerate(proper) if abs(np.trace(r) - 3) < 1e-8
+            or abs(np.trace(r)) < 1e-8]
+    small = subgroup(group, keep)
+    assert small.nsym == 6
+    t = _trigonal()
+    firsts, old = [], []
+    for x in (1e-8, 1e-7, 1e-6, 1e-5, 1e-4):
+        basis = OrbitalBasis.build(system, {2: 2, 3: 2}, {2: CUBIC + x * t, 3: CUBIC + x * t},
+                                   group=small)
+        assert basis.frames[2].reflection is None
+        firsts.append([basis.vectors[2][k][:, 0] for k in basis.doublets(2)])
+        projector = [basis.vectors[2][k] @ basis.vectors[2][k].T for k in basis.doublets(2)]
+        old.append([p[:, int(np.flatnonzero(np.linalg.norm(p, axis=0) > 1e-6)[0])] for p in projector])
+    steps = [np.abs(a - b).max() for row in firsts[1:] for a, b in zip(row, firsts[0])]
+    assert max(steps) < 1e-3
+    olds = [np.abs(a / np.linalg.norm(a) - b / np.linalg.norm(b)).max()
+            for row in old[1:] for a, b in zip(row, old[0])]
+    assert max(olds) > 0.5, "the old rule would have jumped here"
+
+
+def test_a_complex_seed_that_the_kramers_average_removes_is_refused():
+    """F2: nonmagnetic spinor Ni with (xz + i yz)/sqrt2 in both spin channels.
+
+    The run averages ns with its Kramers partner, which no subgroup removes, so
+    ``seed_operations`` and ``with_seed_group`` refuse by name, and the warning
+    of ``run_scf`` names the average. A real orbital in both channels is kept.
+    """
+    from defuqumat import Calculator
+
+    calc = Calculator.from_text(
+        NI.replace("starting_magnetization(1) = 0.5", "starting_magnetization(1) = 0.0"),
+        PSEUDO, announce=False)
+    assert calc.calculation.hubbard_symmetry.kramers
+    c = np.zeros(W, complex)
+    c[1], c[2] = -1 / np.sqrt(2), -1j / np.sqrt(2)
+    seed = np.asarray(seed_occupations(
+        calc.calculation, {0: ([1.0, 0, 0, 0, 0], [1.0, 0, 0, 0, 0], complete_orbitals(c))}))
+    with pytest.raises(ValueError, match="Kramers partner"):
+        seed_operations(calc.calculation, seed)
+    with pytest.raises(ValueError, match="Kramers partner"):
+        calc.with_seed_group(seed)
+    with pytest.warns(RuntimeWarning, match="Kramers partner"):
+        _warn_if_the_ns_seed_is_not_symmetric(calc.calculation, seed)
+    real = np.asarray(seed_occupations(
+        calc.calculation,
+        {0: ([1.0, 0, 0, 0, 0], [1.0, 0, 0, 0, 0], complete_orbitals(np.sqrt(2) * np.real(c)))}))
+    assert len(seed_operations(calc.calculation, real)) > 1
+
+
+def test_a_spinor_vector_seed_is_the_occupation_matrix_of_its_states():
+    """F7: the spinor door of a complex seed, against occupation_matrix of explicit states.
+
+    Magnetic Ni along z: the five majority orbitals in spin up and the complex
+    orbital (xz + i yz)/sqrt2 in spin down. The conjugate orbital is another
+    matrix, so the order of the transpose is seen.
+    """
+    from defuqumat import Calculator
+
+    calc = Calculator.from_text(NI, PSEUDO, announce=False)
+    c = np.zeros(W, complex)
+    c[1], c[2] = -1 / np.sqrt(2), -1j / np.sqrt(2)
+    ns = np.asarray(seed_occupations(
+        calc.calculation, {0: ([1.0] * 5, [1.0, 0, 0, 0, 0], complete_orbitals(c))}))
+    states = [np.concatenate([np.eye(W)[m], np.zeros(W)]) for m in range(W)]
+    explicit = _spinor_ns(np.array(states + [np.concatenate([np.zeros(W), c])]))
+    conjugate = _spinor_ns(np.array(states + [np.concatenate([np.zeros(W), c.conj()])]))
+    assert np.abs(ns[:, :1, :W, :W] - explicit).max() < 1e-14
+    assert np.abs(ns[:, :1, :W, :W] - conjugate).max() > 0.5
+
+
+def test_each_guard_of_the_new_names_fires(feo_calculation, feo_basis):
+    """F8: every refusal of the new code, shown once."""
+    calc = feo_calculation
+    feo = _system(FEO)
+    # with_kept_operations: an operation that is not in the group
+    stranger = operation_key(np.eye(3, dtype=int), (0.5, 0.0, 0.0))
+    with pytest.raises(ValueError, match="not operations of this system's group"):
+        feo.with_kept_operations([stranger])
+    # no U
+    with pytest.raises(ValueError, match="needs a run with a Hubbard U"):
+        seed_operations(SimpleNamespace(system=feo, hubbard=None), np.zeros((2, 2, W, W)))
+    with pytest.raises(ValueError, match="needs a run with a Hubbard U"):
+        OrbitalBasis.from_calculation(SimpleNamespace(system=feo, hubbard=None))
+    # seed_occupations
+    with pytest.raises(ValueError, match="a seed is"):
+        seed_occupations(calc, {2: ([1.0] * 5,)})
+    with pytest.raises(ValueError, match="not orthonormal"):
+        seed_occupations(calc, {2: ([1.0], [0.0], 2 * np.eye(W)[:, :1])})
+    with pytest.raises(ValueError, match="columns of length 5"):
+        seed_occupations(calc, {2: ([1.0], [0.0], np.eye(4)[:, :1])})
+    with pytest.raises(ValueError, match="not orthonormal"):
+        complete_orbitals(np.ones(W))
+    # OrbitalBasis.build
+    hcp = _system(HCP)
+    with pytest.raises(ValueError, match="is carried onto"):
+        OrbitalBasis.build(hcp, {0: 2}, None)
+    with pytest.raises(ValueError, match="another l"):
+        OrbitalBasis.build(hcp, {0: 2, 1: 1}, None)
+    with pytest.raises(ValueError, match="no matrix for atoms"):
+        OrbitalBasis.build(feo, {2: 2, 3: 2}, {2: CUBIC})
+    with pytest.raises(ValueError, match="must be"):
+        OrbitalBasis.build(feo, {2: 2, 3: 2}, {2: CUBIC, 3: np.eye(3)})
+    with pytest.raises(ValueError, match="not a singlet"):
+        feo_basis.character(0, 2, feo_basis.doublets(2)[0])
+
+
+def test_a_kept_set_that_the_group_of_a_later_regime_lacks_is_said(feo_calculation, feo_basis):
+    """F9: four operations kept for a seed in d_z2, then the run becomes a spinor."""
+    eg = feo_basis.doublets(2)[1]
+    v = np.real(doublet_seed(feo_basis, 2, eg, 0.0))
+    seed = np.asarray(seed_occupations(
+        feo_calculation, {atom: ([1.0] * 5, [1.0, 0, 0, 0, 0], complete_orbitals(v))
+                          for atom in FE}))
+    keys = seed_operations(feo_calculation, seed)
+    kept = _system(FEO).with_kept_operations(keys)
+    assert kept.symmetry_group().nsym == 4
+    with pytest.warns(RuntimeWarning, match="not operations of this run's group"):
+        kept.with_spin(4).symmetry_group()
 
 
 def test_the_charge_quadrupole_is_named_by_its_own_label():
@@ -714,9 +968,18 @@ def test_a_warm_start_carries_its_distance_and_a_cold_start_does_not():
     moments = cold.tensor_moments[1]
     assert moments[MomentLabel((0, 0, 0, 0))] > 0
     assert max(abs(w) for label, w in moments.items() if label.p == 1) < 1e-14
-    warm = run_scf(system, pseudos, conv_thr=1e-8, starting_ns=cold.ns)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        warm = run_scf(system, pseudos, conv_thr=1e-8, starting_ns=cold.ns)
+    assert not [w for w in caught if "with_seed_group" in str(w.message)]
     assert set(warm.ns_distance_from_start) == {1}
-    assert warm.ns_distance_from_start[1] < 1e-4
+    assert warm.ns_distance_from_start[1] < 1e-4      # measured 2.0e-5
+    # One p orbital pushed: the cubic group does not keep it, and run_scf says so
+    # before iteration 1 (REVIEW-CODE.md F7: the wiring, not only the helper).
+    lopsided = np.asarray(cold.ns).copy()
+    lopsided[0, 0, 0, 0] += 0.2
+    with pytest.warns(RuntimeWarning, match="with_seed_group"):
+        run_scf(system, pseudos, conv_thr=1e-8, starting_ns=lopsided, max_iterations=1)
     moved = np.asarray(cold.ns).copy()
     moved[0, 0, :3, :3] += 0.05 * np.eye(3)     # kept by the cubic group, so no warning
     pushed = run_scf(system, pseudos, conv_thr=1e-8, starting_ns=moved)

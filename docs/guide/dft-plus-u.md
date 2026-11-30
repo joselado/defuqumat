@@ -249,8 +249,24 @@ atom 4: [[0.0, 0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0, 1.0]]
 ```
 
 The rows are the two spin channels, and each atom keeps its own majority channel.
-The orbitals are in the order of the real harmonics of `pw.x`, $z^2, xz, yz,
-x^2-y^2, xy$. You pass `seed` as `feo_u.get_scf(starting_ns=seed)`. After the run,
+The orbitals are in the order of the real harmonics of `pw.x`, $z^2, -xz, -yz,
+x^2-y^2, xy$: the two orbitals with $|m| = 1$ carry a minus sign.
+
+The group of `feo_u` has operations that move the $xz$ orbital, and the first
+iteration averages the matrix over them. So the seed would be lost, and
+`get_scf` warns about it. We build a calculator whose group keeps the seed:
+
+```python
+feo_seeded = feo_u.with_seed_group(seed)
+print(f"{feo_u.calculation.symmetries.nsym} operations, "
+      f"{feo_seeded.calculation.symmetries.nsym} of them keep the seed")
+```
+
+```
+12 operations, 4 of them keep the seed
+```
+
+You pass `seed` as `feo_seeded.get_scf(starting_ns=seed)`. After the run,
 `scf.hubbard_eigenvalues` gives the same numbers for the converged matrix. Two
 values near 0.5 then mean an electron shared by a pair of orbitals, and one value
 near 1 an electron in one orbital, which the traces of `hubbard_occupations`
@@ -483,7 +499,7 @@ occupations, as FeO shows above.
   with 6.0, and print the traces again. Does the minority shell lose electrons
   as $U$ grows, and does the moment of each iron, the difference of the two
   traces, grow with it?
-- **Seed the orbital order.** Run `feo_u.get_scf(starting_ns=seed)` with the
+- **Seed the orbital order.** Run `feo_seeded.get_scf(starting_ns=seed)` with the
   `seed` of this page, and print `scf.hubbard_eigenvalues`. Does the minority
   electron stay in one orbital, or does the symmetry of the cell share it
   again? Compare the total energy with the $-174.47156068$ Ry of the run above.

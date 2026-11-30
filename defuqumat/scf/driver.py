@@ -1633,14 +1633,20 @@ def _warn_if_the_ns_seed_is_not_symmetric(calculation, ns) -> None:
     residual = seed_residual(calculation, ns)
     if residual <= NS_SEED_RESIDUAL:
         return
+    count = calculation.symmetries.nsym if calculation.use_symmetry else 1
+    kramers = bool(getattr(calculation.hubbard_symmetry, "kramers", False))
+    extra = (
+        " This nonmagnetic spinor run also averages ns with its Kramers partner, "
+        "which no subgroup removes: a complex orbital (tau^y) needs a "
+        "magnetization, noinv = .true. or nosym = .true." if kramers else "")
     warnings.warn(
         f"the occupation matrix this run is starting from is not invariant under "
-        f"the {calculation.symmetries.nsym} symmetry operations the run will use: "
-        f"the average removes {residual:.2e} electrons (Frobenius norm, the "
-        f"largest atom). The first iteration averages that part away, so an "
-        f"orbital order seeded here is lost. Build the calculator whose group "
-        f"keeps the seed with Calculator.with_seed_group(ns), or run with "
-        f"nosym = .true.",
+        f"the average the run applies ({count} symmetry operations"
+        f"{', and the Kramers partner' if kramers else ''}): the average removes "
+        f"{residual:.2e} electrons (Frobenius norm, the largest atom). The first "
+        f"iteration averages that part away, so an orbital order seeded here is "
+        f"lost. Build the calculator whose group keeps the seed with "
+        f"Calculator.with_seed_group(ns), or run with nosym = .true.{extra}",
         RuntimeWarning,
         stacklevel=3,
     )
@@ -2322,7 +2328,9 @@ class SCFResult:
     #: seed in 3z2-r2 that left its orbital by 1.25. Read the orbital order of
     #: the result there (``orbital_order``). The start is the ``ns`` the first
     #: iteration was built from, so on a checkpoint resume it is the
-    #: checkpoint's, and the distance covers the resumed span only. ``None`` for
+    #: checkpoint's, and the distance covers the resumed span only. A run with
+    #: ``rotate_moments`` turns ``ns`` with the moments, so its distance holds
+    #: that turn as well as any change of the orbital state. ``None`` for
     #: a cold start from ``init_ns`` and for a run without a U.
     ns_distance_from_start: dict | None = None
     #: The converged projector occupations, one real ``(nspin_mag, nat_t, nh,
