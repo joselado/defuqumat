@@ -125,6 +125,22 @@ def test_a_basis_above_a_bound_is_refused_with_its_numbers(held):
     assert np.abs(r.closure.sum(axis=1) - 1.0).max() < 1e-8
 
 
+def test_the_interpolated_sum_on_the_wannier_mesh_is_the_direct_one(held):
+    """``kmesh`` equal to the Wannier mesh goes through the interpolation of ``H(R)`` with
+    its Wigner-Seitz images and finds the level again at the model's count: it must give
+    the direct sum's ``J`` to 1e-10 relative."""
+    calc, result, (up, down) = held
+    common = dict(fermi_energy=float(result.fermi_energy_up), degauss=calc.system.degauss,
+                  smearing=calc.system.smearing, max_overlap_distance=np.inf,
+                  max_offsite_splitting=np.inf, min_moment=0.0)
+    direct = exchange_from_wannier(up, down, **common)
+    again = exchange_from_wannier(up, down, kmesh=up.divisions, **common)
+    scale = np.abs(direct.couplings).max()
+    # measured: 0.0, the level found again to the bit (one sample)
+    assert np.abs(again.couplings - direct.couplings).max() < 1e-10 * scale
+    assert again.fermi_energy == pytest.approx(direct.fermi_energy, abs=1e-10)
+
+
 def test_two_fermi_levels_are_refused_by_the_facade(held):
     calc, _, _ = held
     with pytest.raises(NotImplementedError, match="two Fermi levels"):

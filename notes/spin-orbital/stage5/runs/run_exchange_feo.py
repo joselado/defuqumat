@@ -82,7 +82,7 @@ out["result"] = {
     "shells": [{"length_A": length * 0.529177210903, "mean_meV": mean * mev, "spread_meV": spread * mev,
                 "bonds": [(a, b, list(rr), j * mev, folded) for a, b, rr, _, _, j, folded in rows]}
                for length, mean, spread, rows in r.shells()[:6]],
-    "luttinger_tisza": {"q": lt.q, "value_meV": lt.value * mev, "is_exact": lt.is_exact,
+    "luttinger_tisza": {"q": lt.q, "value_meV": lt.value * mev, "is_exact": lt.is_exact, "spread": lt.spread, "vector": lt.vector,
                         "reference_meV": lt.reference * mev},
     "jq_mesh_meV": r.jq_mesh.real * mev,
 }

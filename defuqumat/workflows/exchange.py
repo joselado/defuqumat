@@ -86,7 +86,11 @@ class LuttingerTisza:
     ``q`` (crystal), ``value`` and ``vector`` (one complex amplitude per site, in the
     language of the moments: the reference state is ``signs`` at ``q = 0``). The energy
     per cell of any flat spiral is at least ``bound = -(n_s/2) value`` above ``E_0``;
-    it is reached only when every amplitude has the same modulus, ``is_exact``.
+    it is reached only when every amplitude has the same modulus, ``is_exact``, read as
+    ``spread`` (the largest minus the smallest modulus of the normalised vector) below
+    ``1e-3``: two sublattices that are equivalent only up to the noise of the two
+    Wannier runs (Fe1 and Fe2 of ferromagnetic FeO, whose couplings differ by 0.07 meV)
+    give a spread of that size, a real imbalance one of order 0.1.
     ``reference`` is ``s^T J'(0) s / n_s``: a ``value`` above it says that the
     theorem finds the reference unstable.
     """
@@ -97,6 +101,7 @@ class LuttingerTisza:
     is_exact: bool
     reference: float
     bound: float
+    spread: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -242,9 +247,10 @@ class ExchangeResult:
         s = np.asarray(self.signs, dtype=float)
         zero = int(np.argmin(np.linalg.norm(q - np.rint(q), axis=1)))
         reference = float((s @ self.jq(q[zero])[0] @ s).real / ns)
+        spread = float(moduli.max() - moduli.min())
         return LuttingerTisza(q=q[iq], value=float(values[iq, ib]), vector=vector,
-                              is_exact=bool(moduli.max() - moduli.min() < 1.0e-6),
-                              reference=reference, bound=-0.5 * ns * float(values[iq, ib]))
+                              is_exact=bool(spread < 1.0e-3), reference=reference,
+                              bound=-0.5 * ns * float(values[iq, ib]), spread=spread)
 
     # -- orbitals ---------------------------------------------------------------
 
@@ -489,7 +495,7 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
                           max_offsite_splitting=MAX_OFFSITE_SPLITTING,
                           max_occupied_mismatch=MAX_OCCUPIED_MISMATCH,
                           min_moment=MIN_MOMENT, direct_bands=None, kmesh=None,
-                          ligand_tol=0.1) -> ExchangeResult:
+                          sum_degauss=None, ligand_tol=0.1) -> ExchangeResult:
     """The exchange from the two channels' Wannier sets (``spin = 0`` and ``spin = 1``).
 
     Args:
@@ -505,6 +511,9 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
             (crystal points, ``(2, npts, nbnd)`` Ry from the lowest band), for ``eta_2``.
         kmesh: a finer mesh for the sum, through the interpolation of ``H^sigma(R)``,
             with the level found again at the model's electron count.
+        sum_degauss: another width (Ry) for the sum only, the level found again at the
+            electron count of the run's width; for the dependence of a metal's ``J`` on
+            the smearing, which leaves the Wannier model as it is.
         max_*, min_moment: the bounds (eV for the band distance, Ry for the occupied
             mismatch); a basis above one is :class:`ExchangeBasisError`.
     """
@@ -607,11 +616,13 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
             + "; ".join(failed) + ". Raise a bound by its keyword to accept the basis; the "
             "result then records the bounds in force")
 
-    if kmesh is None:
+    if kmesh is None and sum_degauss is None:
         model = check
     else:
         from defuqumat.workflows.wannier import uniform_mesh
 
+        kmesh = tuple(up.divisions) if kmesh is None else tuple(int(n) for n in kmesh)
+        width = degauss if sum_degauss is None else float(sum_degauss)
         fine = uniform_mesh(kmesh)
         hu_f = home_gauge(raw_mesh(up, fine), fine, up.function_cells)
         hd_f = home_gauge(raw_mesh(down, fine), fine, down.function_cells)
@@ -619,8 +630,8 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
                        + occupations(ed, fermi_energy, degauss, ngauss).sum()) / len(eu))
         level = fermi_level_for_count(np.stack([np.linalg.eigvalsh(hu_f),
                                                 np.linalg.eigvalsh(hd_f)]),
-                                      count, degauss, ngauss)
-        model = exchange_sum(hu_f, hd_f, fine, kmesh, blocks, level, degauss, ngauss,
+                                      count, width, ngauss)
+        model = exchange_sum(hu_f, hd_f, fine, kmesh, blocks, level, width, ngauss,
                              ligands=ligands)
 
     if np.any(np.sign(model.moments) != np.sign(check.moments)):

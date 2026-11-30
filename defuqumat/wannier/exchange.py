@@ -245,6 +245,8 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
     def t_of(cu_k, cd_kq, b, d):
         return np.einsum("kin,ij,kjm->knm", cu_k[:, b, :].conj(), d, cd_kq[:, b, :])
 
+    # c^up^+ Delta_a on the block does not depend on q: (nk, nw, n_a), once per site
+    left = [np.matmul(np.conj(np.swapaxes(cu[:, b, :], 1, 2)), d) for b, d in zip(blocks, deltas)]
     qgrid = kgrid.copy()
     x = np.zeros((nk, ns, ns), dtype=complex)
     for iq in range(nk):
@@ -254,8 +256,11 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
             kqs = kq[ks]
             f = _pair_kernel(eu[ks], ed[kqs], fu[ks], fd[kqs], fermi_energy, degauss, ngauss,
                              degenerate)
-            t = np.stack([t_of(cu[ks], cd[kqs], b, d) for b, d in zip(blocks, deltas)])
-            x[iq] += -0.5 / nk * np.einsum("knm,aknm,bknm->ab", f, t, t.conj())
+            t = [np.matmul(l[ks], cd[np.ix_(kqs, b)]) for l, b in zip(left, blocks)]
+            ft = [f * ti for ti in t]
+            for a in range(ns):
+                for b_ in range(ns):
+                    x[iq, a, b_] += -0.5 / nk * np.vdot(t[b_], ft[a])
 
     # The closure at q = 0: the sites, the ligand blocks, the elements between atoms.
     onsite = np.zeros((nw, nw), dtype=split.dtype)
