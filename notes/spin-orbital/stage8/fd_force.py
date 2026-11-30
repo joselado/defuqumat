@@ -10,6 +10,7 @@ displaced run starts from the centre's converged state (``with_positions``
 crosses density, becsum, ns and the states), and its ns distance says whether
 it stayed. Usage: fd_force.py m|b [h ...]
 """
+import os
 import sys
 import time
 
@@ -21,7 +22,8 @@ from stage8_common import (HERE, STAGE1, AXES, feo, load_orbitals, seed_per_iron
 label = sys.argv[1]
 steps = [float(x) for x in sys.argv[2:]] or [0.01, 0.02]
 orb = load_orbitals()
-CONV = 1e-11
+CONV = float(os.environ.get("FD_CONV", "1e-11"))
+TAG = os.environ.get("FD_TAG", "")
 
 calc = feo()
 if label == "b":
@@ -39,6 +41,10 @@ for a in range(4):
     print(f"   atom {a}: " + "  ".join(f"{k} {v[a]:+.4e}" for k, v in
                                      frame_report(forces).items()), flush=True)
 print(f"   -(F_O1 - F_O2).n = dE/dh predicted: {predicted:+.6e} Ry/bohr", flush=True)
+from feo_common import gap_report
+gap = gap_report(centre, nelec_per_spin=14)
+print(f"   gap {gap['gap_eV']:.3f} eV, {gap['n_fractional_occupations']} fractional "
+      f"occupations, conv_thr {CONV:g}", flush=True)
 
 positions = np.asarray(calc.system.structure.positions)
 out = {"label": label, "centre_energy": float(centre.total_energy),
@@ -65,4 +71,4 @@ for h in steps:
                             "difference": fd - predicted}
     print(f"   h = {h}: central difference {fd:+.6e}, force {predicted:+.6e}, "
           f"difference {fd - predicted:+.2e} Ry/bohr", flush=True)
-    save_json(f"{HERE}/fd_force_{label}.json", out)
+    save_json(f"{HERE}/fd_force_{label}{TAG}.json", out)

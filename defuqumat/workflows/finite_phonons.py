@@ -99,10 +99,12 @@ DISPLACEMENT = 0.02
 CONV_THR = 1.0e-11
 
 #: The largest ``||ns - ns_centre||_F`` per atom a displaced run may have, in
-#: electrons. A displacement of ``h`` moves a state that stays in its solution
-#: by an amount linear in ``h`` (``PLAN.md`` P214: 2e-3 per iron at 0.02 bohr
-#: on FeO), and one that leaves it by a fraction of an electron.
-MAX_NS_DISTANCE = 0.05
+#: electrons. A state that stays in its solution moves ``ns`` linearly in the
+#: displacement: on the ordered FeO state of ``PLAN.md`` P214, two O atoms moved
+#: by 0.01 and 0.02 bohr moved it by 0.018 and 0.038 per iron. Two solutions of
+#: that cell are 0.75 to 1.12 apart (Stage 1.0, ``notes/spin-orbital/stage1/
+#: FEO-MEASUREMENT.md``). The bound sits between the two.
+MAX_NS_DISTANCE = 0.2
 
 
 @dataclass
