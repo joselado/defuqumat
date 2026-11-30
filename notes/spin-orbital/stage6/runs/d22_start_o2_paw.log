@@ -1,0 +1,14 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 23:20:32 in /l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs: start_from.py o2_paw
+defuqumat: /l/ladovj1/w-sotr2/defuqumat/__init__.py
+o2_paw: SCF at q = 0.25: it=35 E=-80.6845291010 41s
+cold at q' = 0.31: it=42 E=-80.6835037426 33s
+   transport it= 19 converged=True E - E_cold = -9.547e-10 first dr2 = 6.78e-06 16s
+Traceback (most recent call last):
+  File "/l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs/start_from.py", line 44, in <module>
+    _, _, r, s = stage6.scf(TEXT(QP), **{k: v for k, v in start.items() if v is not None},
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs/stage6.py", line 110, in scf
+    result = run_scf(system, pseudos, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run_scf() got an unexpected keyword argument 'density'
+# exit 1 after 100 s

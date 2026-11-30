@@ -32816,9 +32816,11 @@ transport, and is the identity at the same `q` (the checkpoint resume).
 
 **What is outstanding.** The two-atom curvature on the oxygen chain is contaminated by the
 relaxed angle and its step-free ratio is in RECORD.md as far as D22 ran it. The driver's starting
-`ns` and `becsum` of a spiral are still laid without the turn: on the oxygen PAW chain the turned
-start reaches the same state in 29 iterations against 35, and the decision to change the default
-waits on the oxygen chain with a U (RECORD.md). A fast test of the `becsum` path through
+`ns` and `becsum` of a spiral are still laid without the turn. Measured on two atoms: on the oxygen
+PAW chain the turned start reaches the same state in 29 iterations against 35, on the chain with a
+U in 124 against 122, and the start with the other sign reaches another solution 6.05 mRy higher
+there. Making the turned start the default is recommended and left to the user, since on a cell
+with two solutions it can move a slow test to the other branch (RECORD.md). A fast test of the `becsum` path through
 `continued_state` on an SCF (an augmented spiral, about 40 s) is not written; the synthetic map
 test and the D22 runs cover it. The wavefunctions, the `tau` of a meta-GGA and the cut of `F m'_+`
 to the sphere of `q'` are not derived (TRANSPORT.md). A fresh-start `run_spiral_scan` does not

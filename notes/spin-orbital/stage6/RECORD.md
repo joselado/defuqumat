@@ -141,7 +141,7 @@ t = (3/45, 0, 10/24), 2 pi dq.t = 9 degrees:
 | cell | transported: E_moved - E_home (Ry) | copied |
 |---|---|---|
 | oxygen PAW | 1.1e-13 | 2.5e-4 |
-| oxygen PAW with U | (TRANSPORT_O2U) | |
+| oxygen PAW with U | not run through `frozen_spiral_landscape` (no free D22 slot in 33 min, `trans_o2_paw_u.log`) | |
 
 The script of TRANSPORT.md on the oxygen PAW chain with a U (`transport_checks/check_o2_paw_u.log`,
 D22, its own transport): transported 1.4e-14, `ns` copied 7.6e-3 Ry, `ns` with the other sign
@@ -210,12 +210,27 @@ frozen energy is below the converged one (D = -0.003).
 |---|---|---|---|
 | H + U (TRANSPORT.md, one atom) | 11 it, angle +12.2 deg | 10 it, angle 0.000 | 9 it, +33.3 |
 | O2 PAW, two atoms (D22) | 35 it, E = -80.6845291010, between 40.41 deg | 29 it, -80.6845291001, 40.46 | 37 it, -80.6845290999, 40.49 |
-| O2 PAW + U, two atoms (D22) | 400 it, not converged (mixing_beta 0.3) | (TURN_O2U) | |
+| O2 PAW + U, two atoms (D22, default mixing) | 122 it, E = -82.4263653708, between 3.76 deg | 124 it, -82.4263653810, 3.76 | 234 it, **-82.4203108507, between 13.10 deg: another solution, 6.05 mRy higher** |
 
 On the PAW chain the three starts reach one solution (the energies agree to 1.1e-9 Ry at
 `conv_thr = 1e-10` and the angle between the atoms to 0.08 degrees), and the turned start saves 6
 iterations of 35. With the turned start the two atoms end at -20.23 and +20.23 degrees, symmetric
-about the input direction, where the default ends at -23.0 and +17.4.
+about the input direction, where the default ends at -23.0 and +17.4. On the chain with a U the
+turned start and the default reach the same solution (1e-8 Ry, 3.76 degrees between the atoms) in
+124 and 122 iterations, and the start with the other sign, whose site objects are off by twice the
+angle of the default's (24 and 100 degrees against 12 and 50), reaches another solution 6.05 mRy
+higher with the atoms 13.1 degrees apart. (The first attempt at `mixing_beta = 0.3` converged
+neither of the first two arms in 400 iterations, `d22_turn_o2_paw_u_beta03.log`.)
+
+**What this says about the default.** The default start is consistent with the starting density
+only where q.x_a is zero; elsewhere its site objects are off by 2 pi q.x_a, half the error of the
+arm that changed the solution. On the two cells it reached the same solution as the turned start,
+in 35 against 29 and 122 against 124 iterations. So the turned start costs nothing measured and
+removes a start that contradicts itself, which is the argument for making it the default (in
+`Calculation.starting_ns` and `starting_becsum` of a spiral, `SpiralTransport` from q = 0 to q
+applied to the start). It is not done here: on cells with two solutions a new default can move a
+slow test to the other branch, so the change goes with the spiral slow files run, and it is a
+choice for the user.
 
 ## What is not done
 
