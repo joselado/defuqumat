@@ -4,7 +4,7 @@ Stage 2 of ``plans/spin-orbital-model.md``, checks 6 to 11 of
 ``notes/spin-orbital/stage2/DESIGN.md``. The runs and the numbers are
 ``held_orbital_checks.py``; the bounds below were measured on D22 at commit 6bb6dc04 by
 ``notes/spin-orbital/stage2/feo_held.py``, which writes the same records
-(``notes/spin-orbital/stage2/RECORD.md``). Fourteen FeO runs at 2x2x2 (and one release) under ``nosym``
+(``notes/spin-orbital/stage2/RECORD.md``). Twelve FeO runs at 2x2x2 and one release, 13 SCFs under ``nosym``
 (one under the group of its seed), 33 to 103 s each on one D22 core, so this file is
 slow. Each run is a new ``Calculation``, so the compiled code is dropped after each test
 and the records (not the states) are cached for the module.

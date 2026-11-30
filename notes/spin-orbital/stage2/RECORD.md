@@ -182,7 +182,27 @@ through `slot.sh`, three at a time. The seed is on the sheet of state (c): beta0
 degrees, with chi the one of theta/2 and theta/2 + 180 nearest to 0, 120 or 240. There
 are 15 SCFs: the 13 of the design, plus the two small steps of check 9.
 
-{{K2TABLE}}
+The 15 runs follow. The energy is measured from the free run, -174.533636707 Ry, and chi_m is given in -180 to 180 degrees.
+The seed of each run is on the sheet chi_m = theta/2 (the 150 degree run on chi = 255, that is -105). Every run stays on its seed's sheet: chi_m is theta/2 to 0.1 degrees,
+or theta/2 - 180 for 150. Every run is an insulator, with a gap of 1.50 to 1.53 eV on the mesh.
+
+| run | targets (deg) | lambda (Ry) | theta, Fe1 / Fe2 (deg) | abs tau | chi_m (deg) | E - E(free) (mRy) | penalty (Ry) | verdicts | it |
+|---|---|---|---|---|---|---|---|---|---|
+| free30 | free | - | 0.000 / 0.000 | 0.7057 | 0.00 / 0.00 | +0.0000 | - | - | 36 |
+| held30_l1 | 30,30 | 1.0 | 29.567 / 29.567 | 0.7101 | 14.85 / 14.85 | +2.0580 | 2.88e-05 | held, held | 33 |
+| held30_l1_release | free | - | 0.001 / 0.001 | 0.7057 | 0.00 / 0.00 | +0.0000 | - | - | 24 |
+| held20_l025 | 20,20 | 0.25 | 18.822 / 18.822 | 0.7059 | 9.43 / 9.43 | +0.8556 | 5.26e-05 | held, held | 29 |
+| held25_l025 | 25,25 | 0.25 | 23.555 / 23.555 | 0.7060 | 11.81 / 11.81 | +1.3273 | 7.92e-05 | held, held | 27 |
+| held30_l025 | 30,30 | 0.25 | 28.307 / 28.308 | 0.7063 | 14.20 / 14.20 | +1.8939 | 1.09e-04 | held, held | 29 |
+| held35_l025 | 35,35 | 0.25 | 33.084 / 33.084 | 0.7068 | 16.60 / 16.60 | +2.5498 | 1.40e-04 | held, held | 30 |
+| held40_l025 | 40,40 | 0.25 | 37.891 / 37.891 | 0.7080 | 19.03 / 19.03 | +3.2871 | 1.70e-04 | held, held | 30 |
+| held30_l4 | 30,30 | 4.0 | 29.891 / 29.891 | 0.7112 | 15.02 / 15.02 | +2.1014 | 7.34e-06 | held, held | 49 |
+| held30_25_l025 | 30,25 | 0.25 | 28.346 / 23.516 | 0.7059 | 14.22 / 11.78 | +1.6070 | 9.37e-05 | held, held | 28 |
+| held35_25_l025 | 35,25 | 0.25 | 33.158 / 23.479 | 0.7058 | 16.64 / 11.76 | +1.9243 | 1.08e-04 | held, held | 30 |
+| held30_0_l025 | 30,0 | 0.25 | 28.560 / -0.256 | 0.7075 | 14.36 / -0.17 | +0.8154 | 4.08e-05 | held, held | 34 |
+| held30_m30_l025 | 30,-30 | 0.25 | 28.826 / -28.826 | 0.7162 | 14.56 / -14.56 | +1.3738 | 5.38e-05 | held, held | 33 |
+| group30_l1 (group E, i) | 30,30 | 1.0 | 29.567 / 29.567 | 0.7102 | 14.85 / 14.85 | +2.0580 | 2.88e-05 | held, held | 30 |
+| held150_l1 | 150,150 | 1.0 | 149.567 / 149.567 | 0.7102 | -105.15 / -105.15 | +2.0579 | 2.89e-05 | held, held | 30 |
 
 ### Check 6: the constraint moves the state
 
@@ -196,8 +216,8 @@ Two converged copies of one state differ by 1e-4 to 9e-4 in the Stage 1.0 record
 this is far above them. The released run returns to theta = 1.5e-3 degrees and to the
 free energy within 5.8e-12 Ry. The release warning was printed.
 
-The measured slope at 30 degrees is -lambda tau_perp tau_par = 3.81 mRy per radian, and
-the miss is 0.43 degrees. DESIGN.md point 5 estimated about 5 mRy per radian and 0.6
+The measured slope at 30 degrees is -lambda tau_perp tau_par = 3.81 mRy per radian per
+iron, and the miss is 0.43 degrees. DESIGN.md point 5 estimated about 5 mRy per radian and 0.6
 degrees.
 
 ### Check 7: the slope at the measured tau is the energy
@@ -215,7 +235,9 @@ angles are 18.82, 23.56, 28.31, 33.08 and 37.89 degrees.
 So the identity holds to 0.26 to 0.31 per cent over steps of about 4.7 degrees. The
 model of the design gave 0.15 per cent at 4 degrees. The target step is off by 4 to 5.5
 per cent, so the bound of 1 per cent tells the two apart. The remaining 0.3 per cent is
-the trapezoid rule: dE per step grows by 15 per cent every 5 degrees.
+the trapezoid rule, and this was measured: on the same records, steps of 10 degrees
+(20, 30, 40) give 0.9897 and 0.9894, and one step of 20 degrees gives 0.9595. So the
+error grows by 3.5 and then 3.9 when the step doubles, close to the square of the step.
 
 ### Check 8: lambda
 
@@ -229,7 +251,10 @@ This is lambda = 0.25, 1 and 4 Ry at the target 30 degrees.
 
 So lambda tau_perp is constant to 3.8 per cent over a factor of 16, and the miss falls
 as 1/lambda (ratios 3.91 and 3.97). The energy differences match the sum to a ratio of
-0.99986 (0.25 to 1) and 0.99769 (1 to 4). Plain mixing at beta 0.3 converges at all
+0.99986 (0.25 to 1) and 0.99769 (1 to 4). The second step is 0.32 degrees, so its
+0.23 per cent is not the trapezoid rule. It is 1.0e-7 Ry of a dE of 4.3e-5, and it equals
+the first-order noise of point 7 of the review at lambda = 4: |g| times 1e-5 on two
+irons is 1.1e-7 Ry. The two irons also differ by 7.5e-6 in lambda tau_perp there. Plain mixing at beta 0.3 converges at all
 three. The iterations grow from 29 to 49, which is the cost of a stiff penalty. The
 design's model diverged at lambda = 2 under linear mixing, and the Broyden loop of the
 code does not.
@@ -250,10 +275,11 @@ terms of about 3e-4. The identity still holds to 0.7 per cent of it, which is 2e
 The target control does not separate there, since both irons carry the same relative
 error and it cancels. The large steps fail as a trapezoid fails.
 
-They also say some physics. (30, 0) is 1.08 mRy below (30, 30), close to the
-single-ion half of the 2.06 mRy that holding both irons costs. But (30, -30) is 0.52
-mRy below (30, 30), where a single-ion energy gives zero, because -30 is the mirror
-image of 30 on one iron. So the orbital orders of the two irons couple, and opposite
+They also say some physics. At lambda = 0.25, holding both irons at 30 costs 1.894 mRy
+against the free run, so a single-ion energy would put (30, 0) 0.947 mRy below (30, 30).
+It is 1.079 mRy below. And (30, -30) is 0.520 mRy below (30, 30), where a single-ion
+energy gives zero, because -30 is the mirror image of 30 on one iron (the operation
+C2'[1-10] keeps each iron and turns theta into -theta). So the orbital orders of the two irons couple, and opposite
 angles are favoured at 2x2x2. This coupling belongs to Stage 3, and its size is not
 converged in k.
 
@@ -295,8 +321,8 @@ the same seed: 33 at lambda = 1 against 36. Only lambda = 4 needs more (49).
 
 ### The slow file
 
-`tests/regression/test_feo_held_orbital.py` (6 tests) runs these 15 SCFs and asserts the
-bounds. Each bound sits beside its measured number. A floor is ten times the measured
+`tests/regression/test_feo_held_orbital.py` (6 tests) runs 13 of these SCFs: 12 runs and
+one release, all but (30, 0) and (30, -30). It asserts the bounds. Each bound sits beside its measured number. A floor is ten times the measured
 value. A ratio bound lies between the measured ratio and the control it must reject.
 Its six functions were called on the D22 records above, with `_run` replaced by a
 loader, and they pass. It was collected with `--collect-only` (6 tests) and not run
@@ -325,7 +351,7 @@ through pytest. The user runs it.
 
 ## The slow files this stage touches
 
-- `tests/regression/test_feo_held_orbital.py` is new: 15 FeO SCFs at 2x2x2, about 15
+- `tests/regression/test_feo_held_orbital.py` is new: 13 FeO SCFs at 2x2x2, about 12
   minutes on one core.
 - `tests/regression/test_ldau_flavours.py` uses `hubbard_potential`. Its collinear path
   is unchanged without a constraint.

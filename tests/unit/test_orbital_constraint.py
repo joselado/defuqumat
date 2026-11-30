@@ -439,3 +439,24 @@ def test_the_result_reports_the_penalty_beside_the_total(held):
     assert bare.ns_penalty_energy is None and bare.orbital_constraints == ()
     assert float(hubbard_energy(ns, coefficients_from_setup(held.hubbard))) == float(
         hubbard_energy(ns, coefficients_from_setup(bare.hubbard_setup)))
+
+
+def test_a_start_named_at_the_call_wins_over_the_inherited_seed(feo):
+    """``Calculator._seeded``: the parent's state crosses unless the call names a start.
+
+    ``run_scf`` refuses ``starting_from`` beside ``starting_ns``, so before Stage 2 a held
+    calculator derived from a converged parent raised on ``get_scf(starting_ns=...)``.
+    """
+    from defuqumat import Calculator
+
+    calc = Calculator(feo.system, feo.pseudos)
+    parent_state = object()
+    calc._seed, calc._seed_magnetization = parent_state, "auto"
+    inherited = calc._seeded({"conv_thr": 1e-9})
+    assert inherited["starting_from"] is parent_state
+    assert inherited["magnetization"] == "auto"
+    named = calc._seeded({"conv_thr": 1e-9, "starting_ns": np.zeros((2, 2, 5, 5))})
+    assert "starting_from" not in named and "magnetization" not in named
+    for name in ("starting_density", "starting_becsum", "starting_wavefunctions"):
+        assert "starting_from" not in calc._seeded({name: np.zeros(1)})
+    assert calc._seeded({"starting_ns": None})["starting_from"] is parent_state
