@@ -1,0 +1,73 @@
+# slot 3 cpu 10 d22-0161 2026-12-01 01:09:01 in /l/ladovj1/w-sosoc1/notes/spin-orbital/stage7: run_soc.py cplxP --kmesh 2 --axis 111 --ecut 45 540 --tag _c45r12
+defuqumat from /l/ladovj1/w-sosoc1/defuqumat/__init__.py
+basis multiplets Fe1: [(0, 2, 'doublet, copy 0 of 2'), (1, 2, 'doublet, copy 1 of 2'), (2, 1, 'singlet')] g_L: (-0.9999999999999948, -1.3580186957796426e-15) (-0.9999999999999948, -1.3580186957796426e-15)
+  Fe1: L.n of the seed for tau^y = +1: -1.0000, for -1: +1.0000
+  Fe2: L.n of the seed for tau^y = +1: +1.0000, for -1: -1.0000
+seed Fe1: axis [0.5774, 0.5774, 0.5774] L [0.5774, 0.5774, 0.5774] L.n +1.0000 <L.S> -0.5000
+seed Fe2: axis [-0.5774, -0.5774, -0.5774] L [-0.5774, -0.5774, -0.5774] L.n +1.0000 <L.S> -0.5000
+=== k2_111_cplxP_c45r12: setup 22 s, nk 8, cutoffs 45.0/540.0 Ry
+  memory_mode = memory  k_batch = 1  band_batch = 1  wfc_store = device  projectors = rebuild
+     ethr =  1.00E-02,  avg # of iterations =  2.0
+  iteration   1   E =    -573.27423293 Ry   accuracy = 8.50e-01   ethr = 1.00e-02   |drho| = 2.62e-01   m = (-0.0000,  0.0002, -0.0001) [ 7.7178] mu_B   |m|_site = 0.0004..3.5423   (dr2: charge 7.96e-01 + mag 4.18e-02)   becsum 1.42e+01/3.21e+00 mag (outside dr2)   |tau| = 4.58e-05 Ry/rad
+     ethr =  1.93E-03,  avg # of iterations =  3.2
+  iteration   2   E =    -573.15505050 Ry   accuracy = 8.91e-02   ethr = 1.93e-03   |drho| = 2.11e-01   m = (-0.0000,  0.0000, -0.0000) [ 7.4729] mu_B   |m|_site = 0.0003..3.4552   (dr2: charge 5.00e-02 + mag 1.96e-02)   becsum 1.25e+01/2.23e+00 mag (outside dr2)   |tau| = 3.72e-05 Ry/rad
+     ethr =  2.02E-04,  avg # of iterations =  3.6
+  iteration   3   E =    -573.17558629 Ry   accuracy = 3.41e-02   ethr = 2.02e-04   |drho| = 1.21e-01   m = (-0.0001,  0.0000,  0.0000) [ 7.4763] mu_B   |m|_site = 0.0002..3.4479   (dr2: charge 1.48e-02 + mag 9.82e-03)   becsum 8.99e+00/1.53e+00 mag (outside dr2)   |tau| = 3.18e-05 Ry/rad
+     ethr =  7.75E-05,  avg # of iterations =  2.1
+  iteration   4   E =    -573.19427593 Ry   accuracy = 5.61e-03   ethr = 7.75e-05   |drho| = 4.84e-02   m = (-0.0001,  0.0000,  0.0001) [ 7.4424] mu_B   |m|_site = 0.0002..3.4264   (dr2: charge 1.68e-03 + mag 1.58e-03)   becsum 3.47e+00/6.88e-01 mag (outside dr2)   |tau| = 2.95e-05 Ry/rad
+     ethr =  1.27E-05,  avg # of iterations =  3.9
+  iteration   5   E =    -573.20029966 Ry   accuracy = 1.16e-03   ethr = 1.27e-05   |drho| = 2.31e-02   m = (-0.0001,  0.0000,  0.0001) [ 7.4190] mu_B   |m|_site = 0.0000..3.4136   (dr2: charge 4.57e-04 + mag 1.58e-04)   becsum 4.02e-01/2.77e-01 mag (outside dr2)   |tau| = 3.34e-06 Ry/rad
+     ethr =  2.64E-06,  avg # of iterations =  3.0
+  iteration   6   E =    -573.20120920 Ry   accuracy = 6.39e-04   ethr = 2.64e-06   |drho| = 1.22e-02   m = (-0.0001,  0.0000,  0.0001) [ 7.4160] mu_B   |m|_site = 0.0000..3.4122   (dr2: charge 3.97e-04 + mag 3.79e-05)   becsum 3.69e-01/1.75e-01 mag (outside dr2)   |tau| = 1.70e-06 Ry/rad
+     ethr =  1.45E-06,  avg # of iterations =  2.0
+  iteration   7   E =    -573.20152073 Ry   accuracy = 1.48e-04   ethr = 1.45e-06   |drho| = 7.16e-03   m = (-0.0001,  0.0001,  0.0000) [ 7.4120] mu_B   |m|_site = 0.0000..3.4088   (dr2: charge 6.17e-05 + mag 1.61e-05)   becsum 1.76e-01/8.54e-02 mag (outside dr2)   |tau| = 1.56e-06 Ry/rad
+     ethr =  3.36E-07,  avg # of iterations =  2.4
+  iteration   8   E =    -573.20165869 Ry   accuracy = 6.93e-05   ethr = 3.36e-07   |drho| = 5.39e-03   m = (-0.0001,  0.0001,  0.0000) [ 7.4093] mu_B   |m|_site = 0.0000..3.4074   (dr2: charge 2.82e-05 + mag 1.04e-05)   becsum 1.48e-01/8.50e-02 mag (outside dr2)   |tau| = 6.02e-07 Ry/rad
+     ethr =  1.57E-07,  avg # of iterations =  3.0
+  iteration   9   E =    -573.20176369 Ry   accuracy = 3.44e-05   ethr = 1.57e-07   |drho| = 2.06e-03   m = (-0.0001,  0.0001,  0.0000) [ 7.4117] mu_B   |m|_site = 0.0000..3.4082   (dr2: charge 3.02e-05 + mag 1.96e-06)   becsum 7.26e-02/3.59e-02 mag (outside dr2)   |tau| = 3.88e-07 Ry/rad
+     ethr =  7.82E-08,  avg # of iterations =  3.0
+  iteration  10   E =    -573.20175911 Ry   accuracy = 1.95e-06   ethr = 7.82e-08   |drho| = 9.23e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4099] mu_B   |m|_site = 0.0000..3.4074   (dr2: charge 8.97e-07 + mag 4.62e-07)   becsum 5.42e-02/2.05e-02 mag (outside dr2)   |tau| = 3.87e-07 Ry/rad
+     ethr =  4.44E-09,  avg # of iterations =  3.9
+  iteration  11   E =    -573.20176151 Ry   accuracy = 3.79e-06   ethr = 4.44e-09   |drho| = 5.19e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4101] mu_B   |m|_site = 0.0000..3.4076   (dr2: charge 3.41e-06 + mag 1.24e-07)   becsum 3.34e-02/9.27e-03 mag (outside dr2)   |tau| = 1.69e-07 Ry/rad
+     ethr =  4.44E-09,  avg # of iterations =  3.0
+  iteration  12   E =    -573.20176104 Ry   accuracy = 1.48e-07   ethr = 4.44e-09   |drho| = 3.35e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4107] mu_B   |m|_site = 0.0000..3.4080   (dr2: charge 1.68e-08 + mag 4.43e-08)   becsum 9.46e-03/4.63e-03 mag (outside dr2)   |tau| = 1.72e-07 Ry/rad
+     ethr =  3.36E-10,  avg # of iterations =  3.4
+  iteration  13   E =    -573.20176120 Ry   accuracy = 1.01e-07   ethr = 3.36e-10   |drho| = 2.73e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4107] mu_B   |m|_site = 0.0000..3.4080   (dr2: charge 5.86e-09 + mag 3.47e-08)   becsum 8.70e-03/3.86e-03 mag (outside dr2)   |tau| = 1.85e-07 Ry/rad
+     ethr =  2.29E-10,  avg # of iterations =  2.9
+  iteration  14   E =    -573.20176138 Ry   accuracy = 7.73e-08   ethr = 2.29e-10   |drho| = 2.07e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4107] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 3.05e-08 + mag 1.86e-08)   becsum 2.87e-03/1.85e-03 mag (outside dr2)   |tau| = 1.64e-07 Ry/rad
+     ethr =  1.76E-10,  avg # of iterations =  2.0
+  iteration  15   E =    -573.20176149 Ry   accuracy = 2.31e-08   ethr = 1.76e-10   |drho| = 1.24e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4107] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 4.44e-09 + mag 7.15e-09)   becsum 2.35e-03/2.06e-03 mag (outside dr2)   |tau| = 1.48e-07 Ry/rad
+     ethr =  5.26E-11,  avg # of iterations =  2.4
+  iteration  16   E =    -573.20176152 Ry   accuracy = 1.43e-08   ethr = 5.26e-11   |drho| = 1.02e-04   m = (-0.0001,  0.0001,  0.0000) [ 7.4107] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 2.66e-09 + mag 3.68e-09)   becsum 2.29e-03/2.00e-03 mag (outside dr2)   |tau| = 1.39e-07 Ry/rad
+     ethr =  3.24E-11,  avg # of iterations =  1.8
+  iteration  17   E =    -573.20176154 Ry   accuracy = 8.80e-09   ethr = 3.24e-11   |drho| = 8.76e-05   m = (-0.0001,  0.0001,  0.0000) [ 7.4107] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 7.37e-10 + mag 2.10e-09)   becsum 2.16e-03/1.44e-03 mag (outside dr2)   |tau| = 1.34e-07 Ry/rad
+     ethr =  2.00E-11,  avg # of iterations =  2.0
+  iteration  18   E =    -573.20176155 Ry   accuracy = 4.55e-09   ethr = 2.00e-11   |drho| = 5.69e-05   m = (-0.0001,  0.0001,  0.0000) [ 7.4106] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 6.71e-10 + mag 8.58e-10)   becsum 6.49e-04/3.50e-04 mag (outside dr2)   |tau| = 1.29e-07 Ry/rad
+     ethr =  1.03E-11,  avg # of iterations =  2.5
+  iteration  19   E =    -573.20176156 Ry   accuracy = 2.55e-09   ethr = 1.03e-11   |drho| = 2.92e-05   m = (-0.0001,  0.0001,  0.0000) [ 7.4106] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 1.19e-09 + mag 3.43e-10)   becsum 7.98e-04/4.28e-04 mag (outside dr2)   |tau| = 1.08e-07 Ry/rad
+     ethr =  5.79E-12,  avg # of iterations =  2.0
+  iteration  20   E =    -573.20176157 Ry   accuracy = 5.11e-10   ethr = 5.79e-12   |drho| = 1.73e-05   m = (-0.0001,  0.0001,  0.0000) [ 7.4106] mu_B   |m|_site = 0.0000..3.4079   (dr2: charge 1.75e-10 + mag 1.03e-10)   becsum 7.84e-04/4.55e-04 mag (outside dr2)   |tau| = 1.05e-07 Ry/rad
+
+     Magnetic moment per site  (integrated on atomic sphere of radius R)
+     atom    1 O   (R = 1.6892 bohr) relative position :    0.2500   0.2500   0.2500
+       charge        :    5.905468
+       magnetization :   -0.000003  -0.000000  -0.000001   |m| = 0.000003 mu_B
+       direction     : theta =  105.041 deg   phi = -179.062 deg
+     atom    2 O   (R = 1.6892 bohr) relative position :    0.7500   0.7500   0.7500
+       charge        :    5.905470
+       magnetization :   -0.000003  -0.000000  -0.000001   |m| = 0.000003 mu_B
+       direction     : theta =  104.303 deg   phi = -179.132 deg
+     atom    3 Fe1 (R = 1.6892 bohr) relative position :    0.0000   0.0000   0.0000
+       charge        :   13.571133
+       magnetization :    1.967512   1.967652   1.967525   |m| = 3.407919 mu_B
+       direction     : theta =   54.736 deg   phi =   45.002 deg
+     atom    4 Fe2 (R = 1.6892 bohr) relative position :    0.5000   0.5000   0.5000
+       charge        :   13.571125
+       magnetization :   -1.967573  -1.967598  -1.967496   |m| = 3.407907 mu_B
+       direction     : theta =  125.263 deg   phi = -135.000 deg
+     sum over sites: m = (-0.000068, 0.000054, 0.000027)   sum |m| = 6.815832 mu_B
+k2_111_cplxP_c45r12: E = -573.201761565 Ry, 20 it, converged True (5.1e-10), gap 1.899 eV, wall 232 s, peak RSS 4710 MB
+  Fe1: S [0.9904, 0.9905, 0.9905] L [0.341, 0.341, 0.341] L.n +0.5907 S.n +1.7155 <L.S> -0.4467 Lz(tm) 0.34102800377963094 tau_min [0.0001, -0.8881, 0.0001] fill_min [1.031, 0.454, 0.07] dist 0.37641856893584547
+  Fe2: S [-0.9905, -0.9905, -0.9904] L [-0.341, -0.341, -0.341] L.n +0.5907 S.n +1.7155 <L.S> -0.4467 Lz(tm) -0.3410229357764488 tau_min [0.0001, 0.8881, -0.0002] fill_min [1.031, 0.454, 0.07] dist 0.3764201641163909
+done
+# exit 0 after 255 s

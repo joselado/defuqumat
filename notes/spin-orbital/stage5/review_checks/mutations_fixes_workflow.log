@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 310542 22:38:46 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/notes/spin-orbital/stage6/turn_checks -u check_step.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== home gauge with D and D^+ exchanged: killed by 1 (21 passed)
+      test_the_turned_blocks_are_the_onsite_blocks_of_the_sets
+
+== exchange_from_wannier without the home gauge: killed by 2 (20 passed)
+      test_the_interpolated_sum_on_the_wannier_mesh_is_the_direct_one
+      test_the_turned_blocks_are_the_onsite_blocks_of_the_sets

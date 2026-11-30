@@ -1,0 +1,5 @@
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+relaxed() with no cached state: 4 SCFs of the relaxation, step 1 from init_ns
+get_scf(starting_ns=seed), then relaxed() again: 0 new SCFs of a relaxation (0 means the first relaxation was returned)
+get_relax() at the same point: step 1 from the cached ns
+get_phonons(method='finite', starting_ns=seed): TypeError: defuqumat.scf.driver.run_scf() got multiple values for keyword argument 'starting_ns'

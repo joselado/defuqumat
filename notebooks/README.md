@@ -64,7 +64,7 @@ instead, which means the physics is selected in the input file rather than at th
 | An altermagnet: the operations that swap the two spin channels, and the spin splitting they fix | `use_spinflip = .true.` | [64](64_altermagnet.ipynb) |
 | The orbital order of a magnetic ion: which orbital its electron fills, the symmetry group that keeps a start, and the energy against the orbital angle | `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)` | [65](65_orbital_order.ipynb) |
 | The exchange of each bond from one magnetic state, by the force theorem, its $J(\mathbf q)$ and its orbitals | `calc.get_exchange(num_wann, projections)` | [66](66_exchange_force_theorem.ipynb) |
-| A spin-spiral scan that walks from one wavevector to the next, and the frozen-magnon energy of one spiral at other wavevectors with rigid moments | `calc.get_spiral_scan(q, warm_start=True)`, `calc.get_frozen_spiral_landscape(q)` | [67](67_frozen_spiral_landscape.ipynb) |
+| A spin-spiral scan that walks from one wavevector to the next, and the frozen-magnon energy of one spiral at other wavevectors with rigid moments | `calc.get_spiral_scan(q, warm_start=True)`, `calc.get_frozen_spiral_landscape(q)` | [68](68_frozen_spiral_landscape.ipynb) |
 | Spin-orbit split bands | `noncolin`, `lspinorb` | [08](08_spin_orbit_coupling.ipynb) |
 | Magnetism as a vector, fields, constrained moments | `nspin = 4`, `B_field` | [11](11_noncollinear_magnetism_and_fields.ipynb) |
 | A magnetic texture stated one atom at a time, and whether it survived | `STARTING_MOMENTS`, `with_moments()` | [43](43_magnetic_textures.ipynb) |
@@ -95,6 +95,7 @@ instead, which means the physics is selected in the input file rather than at th
 | Band velocities | `get_band_velocities()` | [19](19_linear_response.ipynb) |
 | Phonon frequencies at `Gamma` | `get_phonons()` | [20](20_phonons.ipynb) |
 | Phonon frequencies at any wavevector | `get_phonons_at_q()` | [20](20_phonons.ipynb) |
+| Phonon frequencies at `Gamma` from displaced crystals, also with a Hubbard U, and the force that an orbital order puts on the atoms | `get_phonons(method="finite")`, `get_forces()` | [67](67_lattice_under_orbital_order.ipynb) |
 | How long a phonon lives in a metal: its linewidth and its electron-phonon coupling `lambda` | `get_electron_phonon()` | [49](49_electron_phonon.ipynb) |
 | Raman tensors | `get_raman_tensors()` | [26](26_raman_and_infrared_spectra.ipynb) |
 | Raman and infrared activities per mode | `get_vibrational_spectrum()` | [26](26_raman_and_infrared_spectra.ipynb) |
@@ -215,7 +216,8 @@ want a number.
 | [`64_altermagnet.ipynb`](64_altermagnet.ipynb) | A rutile toy altermagnet with and without the operations that swap the spins: 16 against 8 operations and 3 against 4 k-points per spin, as in `pw.x`, the same energy, and up and down bands exchanged between the two diagonals of the square, split by up to 157 meV |
 | [`65_orbital_order.ipynb`](65_orbital_order.ipynb) | FeO with its minority electron in chosen orbitals: the local orbitals of the site ($a_{1g}$ and two $E_g$ doublets), $a_{1g}$ along the magnetic axis as the ground state on 12 operations, the orbital of another body diagonal 3.78 mRy higher on 4 operations (0.323 mRy on a 4x4x4 mesh), and the energy against the orbital angle held by a penalty, 6.674 mRy at 60 degrees against 2.063 on 4x4x4 |
 | [`66_exchange_force_theorem.ipynb`](66_exchange_force_theorem.ipynb) | The exchange of antiferromagnetic FeO from one state on a 4x4x4 mesh: the 180 degree bond $J_2 = -15.4$ meV carried by the $e_g$-like functions, $E_{FM} - E_{AF}$ of 86.0 meV per iron (bond vertex) and 114.0 (onsite vertex) against 68.6 from the two energies and 77 $\pm$ 14 from the static spin susceptibility, and $J(\mathbf q)$ for both vertices |
-| [`67_frozen_spiral_landscape.ipynb`](67_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 4e-12 Ry with 57 iterations against 89, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
+| [`67_lattice_under_orbital_order.ipynb`](67_lattice_under_orbital_order.ipynb) | Phonons at Gamma from displaced crystals: silicon at 516.82 against 516.85 cm$^{-1}$ from the linear response, then FeO with $U$, where an orbital order with different orbitals on the two irons puts a force of $4.0\times10^{-3}$ Ry/bohr on the oxygens along $[11\bar 2]$, which the threefold axis of the $a_{1g}$ state forbids, and the slope of the energy agrees with it |
+| [`68_frozen_spiral_landscape.ipynb`](68_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 4e-12 Ry with 57 iterations against 89, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
 
 ## Conventions
 
@@ -320,7 +322,7 @@ mesh, two seeded runs, the start of the walk and four held runs.
 `66` reads **178 s** on 2026-11-30, its first measurement, on one core of D22 (slot CPU 4,
 `OMP_NUM_THREADS=1`, CPU only, the compiled code partly cached): two SCFs of FeO on a 4x4x4
 mesh and the exchange with the two vertices, four Wannier sets.
-`67` reads **44 s** on 2026-11-30, its first measurement, on this workstation through
+`68` reads **44 s** on 2026-11-30, its first measurement, on this workstation through
 `tools/local/py1.sh` (one Python at a time, CPU only, the compiled code partly cached): one
 SCF, two scans of nine points and nine single iterations of the hydrogen chain.
 

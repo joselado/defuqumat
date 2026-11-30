@@ -797,4 +797,4 @@ The notebooks for this page are
 [14, spiral relaxation](https://github.com/joselado/defuqumat/blob/master/notebooks/14_spiral_relaxation.ipynb),
 [48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb)
 and
-[67, the frozen spiral landscape](https://github.com/joselado/defuqumat/blob/master/notebooks/67_frozen_spiral_landscape.ipynb).
+[68, the frozen spiral landscape](https://github.com/joselado/defuqumat/blob/master/notebooks/68_frozen_spiral_landscape.ipynb).

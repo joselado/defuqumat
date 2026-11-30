@@ -1329,7 +1329,7 @@ def continued_state(
     # the span would pass the shape check, but its coefficients sit on spheres
     # centred on ``k +- q/2`` and the target's on ``k +- q'/2``: whether they
     # land on the same plane waves is not checked (TRANSPORT.md), and every
-    # measurement of the transport (P214) started without them.
+    # measurement of the transport (P216) started without them.
     if wavefunctions and transfer.transport is None:
         span = promote_wavefunctions(result, calculation)
     return ContinuedState(

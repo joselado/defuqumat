@@ -105,7 +105,7 @@ for q, ec, ef in zip(q3, mry(cold.energies), mry(frozen.energies)):
 
 
     
-![png](67_frozen_spiral_landscape_files/67_frozen_spiral_landscape_5_0.png)
+![png](68_frozen_spiral_landscape_files/68_frozen_spiral_landscape_5_0.png)
     
 
 

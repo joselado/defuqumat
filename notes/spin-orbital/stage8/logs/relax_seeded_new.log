@@ -1,0 +1,6 @@
+# slot 4 cpu 5 d22-0161 2026-11-30 22:47:02 in /l/ladovj1/w-solat2/notes/spin-orbital/stage8: relax_ab.py seeded new
+defuqumat from /l/ladovj1/w-solat2/defuqumat/__init__.py
+step 1: E = -174.535060428 Ry, 40 it, max|F| 4.57e-03, a1g occ [0.3206, 0.9831], |a1g-E| [0.3802, 0.0171], moved None, wall 65 s
+step 2: E = -174.535100500 Ry, 15 it, max|F| 4.04e-03, a1g occ [0.3224, 0.9829], |a1g-E| [0.3813, 0.0219], moved [0.0033483808048562448, 0.006978851764347341], wall 92 s
+step 3: E = -174.535139453 Ry, 25 it, max|F| 3.53e-03, a1g occ [0.3272, 0.9826], |a1g-E| [0.3843, 0.028], moved [0.008306233369763893, 0.008861060618858753], wall 134 s
+# exit 0 after 145 s

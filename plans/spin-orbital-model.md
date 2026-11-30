@@ -458,7 +458,10 @@ Which one wins decides the anisotropy of the model, so the code must be able to 
   overlap that is not diagonal in spin covers. Record $\langle\mathbf L\rangle$ of the
   site, $\tau^y$, and the energy against the real order. It needs a fully relativistic
   dataset of the magnetic atom, and adding a file to `tests/data/pseudo/` is the user's
-  decision.
+  decision. **Done 2026-12-01** (`PLAN.md` P215, `notes/spin-orbital/stage7/RECORD-7A.md`)
+  with the Fe file already in the repository: nothing refuses, the complex order is
+  stationary, and it lies about 8 mRy above a1g for two irons, four times its first-order
+  spin-orbit gain; this Fe file needs `ecutrho` of 480 Ry or more for this difference.
 - 7b: the force theorem for the anisotropy with a $U$ (I131). The occupation matrix of
   the first run is turned with the moment (`rotate_ns` exists) and handed over. The
   relaxed route already works with a $U$ and is the check.

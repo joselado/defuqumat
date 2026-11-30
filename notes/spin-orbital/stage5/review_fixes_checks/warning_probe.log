@@ -1,0 +1,37 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+1. an insulator with a gap of 0.5 Ry (edges 0.3999 and 0.9006), 8 electrons, width 0.02, Methfessel-Paxton
+    level 0.891296, f in [-0.0355, 1.0000], count 8.000000000, 0.543 s per call
+    warning: ['the count of this smearing (ngauss = 1) reaches 8.0 electrons at 3 levels; ']
+1. an insulator with a gap of 0.5 Ry (edges 0.3999 and 0.9006), 8 electrons, width 0.02, cold
+    level 0.803490, f in [0.0000, 1.0000], count 8.000000000, 0.291 s per call
+    warning: none
+1. an insulator with a gap of 0.5 Ry (edges 0.3999 and 0.9006), 8 electrons, width 0.02, Gaussian
+    level 0.793277, f in [0.0000, 1.0000], count 8.000000000, 0.042 s per call
+    warning: none
+2. a dense metal, 18 functions on 512 points, 14.3 electrons, width 0.01, Methfessel-Paxton
+    level 0.595630, f in [-0.0355, 1.0355], count 14.300000000, 0.987 s per call
+    warning: none
+2. a dense metal, 18 functions on 512 points, 14.3 electrons, width 0.01, cold
+    level 0.595553, f in [0.0000, 1.0833], count 14.300000000, 0.694 s per call
+    warning: none
+3. width 0.01: 920 points, a step of 0.25 widths
+3. width 0.002: 3320 points, a step of 0.25 widths
+3. width 0.0005: 4001 points, a step of 0.77 widths
+4. the two levels of the unit test, 2 electrons, width 0.1, Methfessel-Paxton
+    level 0.213397, f in [-0.0051, 1.0051], count 2.000000000, 0.314 s per call
+    warning: ['the count of this smearing (ngauss = 1) reaches 2.0 electrons at 3 levels; ']
+4. the two levels of the unit test, 2 electrons, width 0.01, Methfessel-Paxton
+    level 0.291581, f in [0.0000, 1.0000], count 2.000000000, 0.263 s per call
+    warning: ['the count of this smearing (ngauss = 1) reaches 2.0 electrons at 3 levels; ']
+5. 18 functions on 1728 points, Methfessel-Paxton, width 0.01, with the scan
+    level 0.593101, f in [-0.0355, 1.0355], count 14.300000000, 3.607 s per call
+    warning: none
+   the same without the scan (the 200 bisection steps)
+    level 0.593101, f in [-0.0355, 1.0355], count 14.300000000, 0.678 s per call
+    warning: none
+   the scan costs 2.93 s of 3.61 s
+6. the insulator of 1, Methfessel-Paxton: the SCF's search gives 0.794082, f in [-6.95e-13, 1.000000], count 8.000000000
+6. the insulator of 1, cold: the SCF's search gives 0.794082, f in [0.00e+00, 1.000000], count 8.000000000
+6. the two levels of 4, width 0.1, Methfessel-Paxton: the SCF's search gives 0.150000, f in [-2.77e-02, 1.027651], count 2.000000000
+6. the two levels of 4, width 0.01, Methfessel-Paxton: the SCF's search gives 0.242541, f in [-7.22e-15, 1.000000], count 2.000000000
+6. the dense metal of 2, Methfessel-Paxton: the SCF's search gives 0.595630, f in [-3.55e-02, 1.035458], count 14.300000000

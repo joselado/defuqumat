@@ -1,0 +1,12 @@
+# slot 4 cpu 5 d22-0161 2026-11-30 22:32:28 in /l/ladovj1/w-solat2/notes/spin-orbital/stage8: fd_force.py b 0.02
+defuqumat from /l/ladovj1/w-solat2/defuqumat/__init__.py
+centre b: E = -174.5374169237 Ry, 22 it, 43 s
+   atom 0: [111] -6.3038e-07  [11-2] -1.3145e-06  [1-10] -6.9391e-07
+   atom 1: [111] +5.9618e-07  [11-2] +1.3501e-06  [1-10] +7.1891e-07
+   atom 2: [111] -1.3856e-07  [11-2] -5.8570e-08  [1-10] -2.0496e-08
+   atom 3: [111] +1.7276e-07  [11-2] +2.2959e-08  [1-10] -4.5068e-09
+   -(F_O1 - F_O2).n = dE/dh predicted: +2.664640e-06 Ry/bohr
+   h +0.020: E = -174.5374001256 Ry, 26 it, 39 s, |dns| {2: 0.035440873220282935, 3: 0.03522693788704154}
+   h -0.020: E = -174.5374001256 Ry, 26 it, 40 s, |dns| {2: 0.03513053615268062, 3: 0.03534259581214794}
+   h = 0.02: central difference +3.979039e-11, force +2.664640e-06, difference -2.66e-06 Ry/bohr
+# exit 0 after 125 s

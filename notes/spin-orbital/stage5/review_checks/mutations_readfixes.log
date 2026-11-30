@@ -1,0 +1,8 @@
+[py1] waiting for the python lock (held by: 366043 00:06:22 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice notes/spin-orbital/stage8/review/explicit_klist.py run)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== warning scan with the zeros of a gap counted: killed by 1 (35 passed)
+      test_the_level_of_an_insulator_under_overshooting_smearings
+
+== level by a bisection on the true count: killed by 1 (35 passed)
+      test_the_level_of_an_insulator_under_overshooting_smearings

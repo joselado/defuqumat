@@ -1,0 +1,16 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+passes   FeO with U, no constraint
+REFUSED  the same held by with_orbital_constraint: NotImplementedError: the exchange of a ground state held by a constraint on the occupation matrix (TE...
+   constraints of the released calculator: None
+passes   the held one released (without_orbital_constraints)
+passes   feo5.seeded((2, 2, 2), 'b', {'nosym': True, 'noinv': True}) with the recipe options
+passes   feo5.seeded((2, 2, 2), 'b', {'nosym': True}) with the recipe options
+passes   feo5.seeded((2, 2, 2), 'b', {}) with the recipe options
+passes   feo5.seeded state 'c', nosym
+REFUSED  num_iter = 200: ExchangeBasisError: num_iter = 200 minimises the spread of each channel apart: on FeO a minimised ba...
+passes   num_iter = 200 with accept_minimisation
+passes   num_iter = 0
+passes   engine_options = {} (no num_iter)
+REFUSED  num_iter = None: TypeError: int() argument must be a string, a bytes-like object or a real number, not 'None...
+passes   dis_num_iter = 50 (not refused, as the docstring says)

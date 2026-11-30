@@ -1,0 +1,8 @@
+defuqumat from the branch
+finite route 6 s, displaced atoms (0,), nks 8, max centre force 2.2e-08
+max |Phi - Phi_linear| 2.619e-05 Ry/bohr^2; optical 589.449 against 589.459; acoustic [6.278, 6.278, 6.278] against [5.236, 5.236, 5.236] cm^-1
+max |sum_b Phi_(a i)(b j)| = 8.378e-05 Ry/bohr^2 (linear response: 5.828e-05)
+defuqumat from the scratch copy with the mutation
+finite route 6 s, displaced atoms (0,), nks 8, max centre force 2.2e-08
+max |Phi - Phi_linear| 4.258e-05 Ry/bohr^2; optical 589.449 against 589.459; acoustic [-0.0, 0.0, 0.0] against [5.236, 5.236, 5.236] cm^-1
+max |sum_b Phi_(a i)(b j)| = 5.551e-17 Ry/bohr^2 (linear response: 5.828e-05)

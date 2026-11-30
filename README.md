@@ -453,7 +453,7 @@ how well a Heisenberg model describes the energy surface.
   wavevectors with one iteration each. This is the frozen-magnon energy with
   rigid moments. `calc.get_spiral_scan(wavevectors, warm_start=True)`,
   `calc.get_frozen_spiral_landscape(wavevectors)`, notebook
-  [67](notebooks/67_frozen_spiral_landscape.ipynb).
+  [68](notebooks/68_frozen_spiral_landscape.ipynb).
 - **Relaxing the spiral wavevector**. BFGS follows $\mathrm dE/\mathrm d\mathbf q$
   down to the pitch of the ground state. `calc.get_spiral_relaxation()`,
   notebook [14](notebooks/14_spiral_relaxation.ipynb).
@@ -892,6 +892,7 @@ task of the other code that it refers to.
 | **Dielectric constant** and **Born effective charges** | `calc.get_dielectric_tensor()`, `calc.get_born_charges()` | ✓ | ✓ |
 | **Phonons at $\Gamma$** | `calc.get_phonons()` | ✓ | ✓ |
 | **Phonons at $\mathbf q \neq 0$** | `calc.get_phonons_at_q(q)` | ✓ | ✓ |
+| **Phonons at $\Gamma$ by finite displacements**, from the forces of displaced ground states, so also with a Hubbard U | `calc.get_phonons(method='finite')` | ✓ | ✓ |
 | **Electron-phonon coupling**: phonon linewidths and $\lambda_{\mathbf q\nu}$ | `calc.get_electron_phonon(q)` | ✓ | (✓)¹⁸ |
 | **Raman tensors** | `calc.get_raman_tensors()` | (✓)¹⁰ | |
 | **Raman and infrared spectra** | `calc.get_vibrational_spectrum()` | ✓ | |

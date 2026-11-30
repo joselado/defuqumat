@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 375862 00:19:02 spin-orbital-lattice notes/spin-orbital/stage8/review/relax_distance.py)
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+spin-orbital-lattice/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PW but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+functional PW
+centre: E -174.5807688554, 54 it, converged True, 100 s
+exit 0

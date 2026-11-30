@@ -34,7 +34,8 @@ NOTEBOOKS = Path(__file__).resolve().parents[2] / "notebooks"
 #: Held to the whole skeleton. **This set only grows.** Add a notebook here in
 #: the same commit that rewrites it; never remove one to make a test pass.
 REWRITTEN = {
-    "67_frozen_spiral_landscape",
+    "67_lattice_under_orbital_order",
+    "68_frozen_spiral_landscape",
     "66_exchange_force_theorem",
     "65_orbital_order",
     "64_altermagnet",

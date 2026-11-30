@@ -10,8 +10,10 @@ vertex, the default; both are recorded in ``notes/spin-orbital/stage5/RECORD.md`
 both warn about the ligand share.
 
 Slow: one SCF, two Wannier runs and a band solve at 12 points through the facade, twice (one
-per vertex), two more Wannier runs, and 48 diagonalisations of the 2304-state supercell, about
-8 minutes on one D22 core and 1.5 GB.
+per vertex), two more Wannier runs, and the diagonalisations of the 2304-state supercell for
+two bonds and two vertices. The one-bond form took about 8 minutes on one D22 core and 1.5 GB;
+the second bond doubles the supercell part, so about 11 minutes is an estimate, not a
+measurement.
 """
 
 import sys
@@ -121,10 +123,17 @@ def test_the_shells_of_the_a1g_state(exchange):
 
 def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange, bond):
     """The mixed second difference of the Born-von Karman supercell built from the two
-    channels' hoppings, the moment signs read from the supercell, on the second-shell bond:
-    Richardson -17.98061 against the module's -17.98060 meV for the onsite turn, and
-    -15.446990 against -15.446989 for the bond turn (each Fe turns its onsite block, its Fe-O
-    elements whole and its Fe-Fe elements half)."""
+    channels' hoppings, the moment signs read from the supercell, on the second-shell bond
+    ``J_23(2,0,0)``: Richardson -17.98061 against the module's -17.98060 meV for the onsite
+    turn, and -15.446990 against -15.446989 for the bond turn (each Fe turns its onsite
+    block, its Fe-O elements whole and its Fe-Fe elements half); and on the first-shell bond
+    ``J_22(3,0,1)`` of one sublattice. The bound is that of check 5 of DECISION.md, 1e-4 meV.
+    Measured at the same angles (0.04, 0.02): the bond turn 1.0e-6 meV on the second shell
+    and 4.7e-6 meV on the first (RECORD.md, check 5), the onsite turn about 1e-5 meV on the
+    second shell (-17.98061 against -17.98060). The onsite turn on the first-shell bond was
+    never measured, so its pass under 1e-4 meV is not known in advance. The functions of an atom are read in the
+    cell ``R - t_m`` of ``function_cells``, as in the unit file, so that the check holds for
+    sites given in another cell (zero on this recipe)."""
     from defuqumat.scf.occupations import w1gauss, wgauss
 
     calc, _, options = feo_a1g
@@ -141,6 +150,7 @@ def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange, bond):
                 i2 = index[tuple((g1 + rv) % div)]
                 hsc[s, i1 * nw:(i1 + 1) * nw, i2 * nw:(i2 + 1) * nw] += m / deg
     atoms = np.asarray(up.function_atoms)
+    cells = np.asarray(up.function_cells)
     sigma, count = exchange.degauss, exchange.nelec * nk
 
     def level(e):
@@ -156,7 +166,8 @@ def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange, bond):
         return float(np.sum(np.asarray(wgauss(x, 0)) * e) + sigma * np.sum(np.asarray(w1gauss(x, 0))))
 
     def site(atom, cell):
-        return np.array([index[tuple(np.asarray(cell) % div)] * nw + m
+        """The atom in the cell ``R``: function ``m`` of it in the cell ``R - t_m``."""
+        return np.array([index[tuple((np.asarray(cell) - cells[m]) % div)] * nw + m
                          for m in np.flatnonzero(atoms == atom)])
 
     weight = np.where(np.tile(np.isin(atoms, (2, 3)), nk), 0.5, 1.0)
@@ -187,18 +198,19 @@ def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange, bond):
         return np.sign((np.einsum("in,n,in->", cu[idx].conj(), fu, cu[idx])
                         - np.einsum("in,n,in->", cd[idx].conj(), fd, cd[idx])).real)
 
-    a, b, cell = 2, 3, (2, 0, 0)          # Fe1 to Fe2 across O, the second shell
-    s1, s2 = sign(site(a, (0, 0, 0))), sign(site(b, cell))
-    assert (s1, s2) == (1.0, -1.0)
-    for vertex, result in (("onsite", exchange), ("bond", bond)):
-        values = []
-        for theta in (0.04, 0.02):
-            e = {(p, q): energy(np.linalg.eigvalsh(turned([site(a, (0, 0, 0)), site(b, cell)],
-                                                           [p * theta, q * theta], vertex)))
-                 for p in (1, -1) for q in (1, -1)}
-            values.append(-s1 * s2 * (e[1, 1] - e[1, -1] - e[-1, 1] + e[-1, -1])
-                          / (4 * theta ** 2))
-        richardson = (4 * values[1] - values[0]) / 3
-        ir = [tuple(g) for g in result.grid].index(cell)
-        module = result.couplings[ir, 0, 1]
-        assert abs(richardson - module) * MEV < 1e-3, vertex
+    # Fe1 to Fe2 across O, the second shell; Fe1 to Fe1, the first shell of one sublattice
+    for a, b, cell, signs in ((2, 3, (2, 0, 0), (1.0, -1.0)), (2, 2, (3, 0, 1), (1.0, 1.0))):
+        s1, s2 = sign(site(a, (0, 0, 0))), sign(site(b, cell))
+        assert (s1, s2) == signs
+        for vertex, result in (("onsite", exchange), ("bond", bond)):
+            values = []
+            for theta in (0.04, 0.02):
+                e = {(p, q): energy(np.linalg.eigvalsh(
+                    turned([site(a, (0, 0, 0)), site(b, cell)], [p * theta, q * theta], vertex)))
+                    for p in (1, -1) for q in (1, -1)}
+                values.append(-s1 * s2 * (e[1, 1] - e[1, -1] - e[-1, 1] + e[-1, -1])
+                              / (4 * theta ** 2))
+            richardson = (4 * values[1] - values[0]) / 3
+            ir = [tuple(g) for g in result.grid].index(cell)
+            module = result.couplings[ir, result.sites.index(a), result.sites.index(b)]
+            assert abs(richardson - module) * MEV < 1e-4, (vertex, a, b, cell)

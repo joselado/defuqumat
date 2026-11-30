@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice/defuqumat/__init__.py
+centre, from the seed: E = -174.5350604297 Ry, 47 it, |ns - ns_ref| 0.00e+00
+h = 0 from the centre: E = -174.5350604297 Ry, 1 it, |ns - ns_ref| 8.15e-07
+h = 0.01 from the centre: E = -174.5351348746 Ry, 30 it, |ns - ns_ref| 0.00e+00
+h = 0.01 from h = 0.005: E = -174.5351348746 Ry, 29 it, |ns - ns_ref| 3.50e-05
+dE (two starts at h = 0.01) = +1.27e-11 Ry

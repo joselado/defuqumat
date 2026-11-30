@@ -1,0 +1,33 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== columns: the old offset: killed by 1 (0 passed; test_exchange_workflow.py -k band_check)
+      test_the_band_check_reads_the_kept_bands_under_exclude_bands
+
+== the refusal of a held orbital order dropped: killed by 1 (0 passed; test_exchange_workflow.py -k held_orbital)
+      test_a_held_orbital_order_is_refused_before_the_scf
+
+== the num_iter refusal dropped from the guard: killed by 2 (0 passed; test_exchange_workflow.py -k minimisation)
+      test_a_minimisation_is_refused_by_name
+      test_a_minimisation_is_refused_before_the_scf
+
+== the guard ignores accept_minimisation: killed by 1 (1 passed; test_exchange_workflow.py -k minimisation)
+      test_a_minimisation_is_refused_before_the_scf
+
+== the smearing-name refusal dropped: killed by 1 (0 passed; test_exchange_workflow.py -k smearing_width)
+      test_a_smearing_width_with_no_name_is_refused
+
+== vertex 'onsite' for a result with no model: killed by 1 (0 passed; test_exchange_workflow.py -k no_vertex)
+      test_a_result_with_no_model_has_no_vertex
+
+== run_exchange: the group check at the top dropped: killed by 1 (0 passed; test_spin_flip_symmetry.py -k every_entry_point)
+      test_every_entry_point_behind_a_refused_method_refuses_a_direct_call
+
+== facade: the guard after the ground state: killed by 2 (0 passed; test_exchange_workflow.py -k before_the_scf)
+      test_a_minimisation_is_refused_before_the_scf
+      test_a_held_orbital_order_is_refused_before_the_scf
+
+== facade: engine_options not handed to the guard: killed by 1 (1 passed; test_exchange_workflow.py -k before_the_scf)
+      test_a_minimisation_is_refused_before_the_scf
+
+== facade: accept_minimisation not handed to the guard: killed by 1 (1 passed; test_exchange_workflow.py -k before_the_scf)
+      test_a_minimisation_is_refused_before_the_scf
