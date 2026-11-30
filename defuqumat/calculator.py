@@ -1568,18 +1568,7 @@ class Calculator:
         (:data:`~defuqumat.workflows.finite_phonons.CONV_THR`).
         """
         if method == "finite":
-            from defuqumat.workflows.finite_phonons import run_finite_phonons
-
-            result = self._ground_state("the finite-displacement phonons")
-            displaced = (self.calculation if not self.calculation.use_symmetry
-                         else self._derived(self.system.without_symmetry()).calculation)
-            shared = self._shared_scf_options(
-                withheld=("conv_thr",),
-                workflow="get_phonons(method='finite')",
-                named=options)
-            return run_finite_phonons(
-                self.system, self.pseudos, result, calculation=self.calculation,
-                displaced_calculation=displaced, **{**shared, **options})
+            return self._finite_phonons(options)
         if method not in (None, "linear"):
             raise ValueError(f"unknown phonon method {method!r}; expected None, "
                              "'linear' or 'finite'")
@@ -1592,6 +1581,25 @@ class Calculator:
             **self._defaults_for(dynamical_matrix, options,
                                  exclude=SCF_ONLY_OPTIONS),
         )
+
+    def _finite_phonons(self, options: dict):
+        """:func:`~defuqumat.workflows.finite_phonons.run_finite_phonons` on the cache.
+
+        The displaced runs use a calculator derived on ``system.without_symmetry()``
+        (this one's options), or this calculator's own ``Calculation`` when it
+        uses no symmetry, and the input's SCF settings but ``conv_thr``.
+        """
+        from defuqumat.workflows.finite_phonons import run_finite_phonons
+
+        result = self._ground_state("the finite-displacement phonons")
+        displaced = (self.calculation if not self.calculation.use_symmetry
+                     else self._derived(self.system.without_symmetry()).calculation)
+        shared = self._shared_scf_options(
+            withheld=("conv_thr",), workflow="get_phonons(method='finite')",
+            named=options)
+        return run_finite_phonons(
+            self.system, self.pseudos, result, calculation=self.calculation,
+            displaced_calculation=displaced, **{**shared, **options})
 
     def get_phonons_at_q(self, q=(0.0, 0.0, 0.0), **options):
         """The dynamical matrix at one wavevector ``q``, and its frequencies.
