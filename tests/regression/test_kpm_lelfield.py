@@ -1,0 +1,237 @@
+"""The KPM traces of a run with ``lelfield`` against identities too heavy for the fast gate (P207).
+
+Written and marked, never run by the session that wrote them (the user's rule of
+2026-10-16); the user runs them. The computation of each was run once at the lifted
+commit by a harness under ``notes/incompat/kpm-lelfield-harness/`` (named in each
+docstring with its log), and each bound is set from that number. The fast counterparts,
+the cells and the references are in ``tests/unit/test_kpm_lelfield.py``; this file
+reuses its helpers.
+"""
+
+from __future__ import annotations
+
+import sys
+import types
+import warnings
+from pathlib import Path
+
+import jax
+import numpy as np
+import pytest
+
+import defuqumat  # noqa: F401
+
+pytestmark = [pytest.mark.regression, pytest.mark.slow]
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "unit"))
+import test_kpm_lelfield as fast  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _clear_compiled():
+    yield
+    jax.clear_caches()
+
+
+def _calculator(name, conv_thr, swaps=()):
+    """A ``Calculator`` of ``tests/data/qe/<name>`` with ``swaps``, at its SCF."""
+    from defuqumat import Calculator
+
+    text = (fast.QE / name).read_text()
+    for old, new in swaps:
+        assert old in text, old
+        text = text.replace(old, new)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calculator = Calculator.from_text(text, pseudo_dir=str(fast.PSEUDO), conv_thr=conv_thr,
+                                          announce=False)
+        calculator.get_scf()
+    return calculator
+
+
+def _fixed_point_rows(calculator):
+    """Per channel: ``(V10, V10 with no term, V12, max |T'|)`` at the calculator's SCF.
+
+    ``T'`` is the term ``kpm_setup`` attaches (rebuilt from the result), ``H`` the dense
+    fixed-density matrix without it, ``P`` the projector on the SCF's occupied rows.
+    """
+    from defuqumat.kpm.dos import kpm_setup
+    from defuqumat.kpm.moments import live_mask
+    from defuqumat.workflows.nscf import fixed_density_hamiltonians
+
+    result = calculator.get_scf()
+    calc = calculator.calculation
+    _, attached, _ = kpm_setup(calc.system, calc.pseudos, result.density, calculation=calc,
+                               trace="dos", result=result)
+    bare = fixed_density_hamiltonians(calc, result.density)
+    eigenvalues = np.asarray(result.eigenvalues_by_spin)
+    states = np.asarray(result.wavefunctions)
+    rows = []
+    for s, (h, hb) in enumerate(zip(bare, attached)):
+        nocc = calc.berry_field.occupied(s)
+        mask = np.asarray(live_mask(h))
+        v10 = v10_0 = v12 = scale = 0.0
+        for ik in range(calc.system.kpoints.nk):
+            live = mask[ik]
+            m = np.asarray(h.matrix(ik))[np.ix_(live, live)]
+            t = np.asarray(hb.berry.matrix(ik))[np.ix_(live, live)]
+            psi = states[s, ik, :nocc][:, live].T
+            p = psi @ psi.conj().T
+            q = np.eye(p.shape[0]) - p
+            nb = eigenvalues.shape[-1]
+            v10 = max(v10, np.abs(np.linalg.eigvalsh(m + t)[:nb] - eigenvalues[s, ik]).max())
+            v10_0 = max(v10_0, np.abs(np.linalg.eigvalsh(m)[:nb] - eigenvalues[s, ik]).max())
+            v12 = max(v12, np.abs(t + q @ m @ p + p @ m @ q).max())
+            scale = max(scale, np.abs(t).max())
+        rows.append((float(v10), float(v10_0), float(v12), float(scale)))
+    return rows
+
+
+def test_the_kpm_charges_are_the_loewdin_charges_at_a_tight_scf(monkeypatch):
+    """S1 (V8): h2c at ``conv_thr = 1e-11``, N = 2048: the KPM charges below the gap are ``get_pdos()``'s.
+
+    ``exec_scf_rows-h2c-1e-11.log``: 1.475e-7 at N = 2048 (1.121e-6 at N = 1024, so the
+    count is part of the bound), the arm with no ``H_E`` 4.502e-2, and the field-induced
+    split 7.5269e-2 against -1.4713e-2 without the term. The bound 1e-6 is 7 times the
+    agreement.
+    """
+    import defuqumat.kpm.dos as kdos
+
+    calculator = _calculator(fast.H2C, 1e-11)
+    e = np.asarray(calculator.get_scf().eigenvalues)
+    mid = 0.5 * (e[:, 0].max() + e[:, 1].min())
+    lowdin = np.asarray(calculator.get_pdos().charges.charges)[:, 0]
+    charges = np.asarray(calculator.get_kpm_pdos(n_moments=2048).charges_at(mid))[0]
+    monkeypatch.setattr(kdos, "with_berry_terms", lambda calc, hs, result: hs)
+    bare = np.asarray(calculator.get_kpm_pdos(n_moments=2048).charges_at(mid))[0]
+    assert np.abs(charges - lowdin).max() < 1e-6
+    assert np.abs(bare - lowdin).max() > 1e-2
+    assert np.sign(charges[0] - charges[1]) == np.sign(lowdin[0] - lowdin[1])
+
+
+@pytest.mark.parametrize("cell, conv_thr, bounds", [
+    # (V10 bound, V10 no-term floor, V12 bound): measured, and the log
+    # exec_scf_rows-h2c-1e-11.log: V10 4.918e-7 (no term 1.821e-3), V12 1.563e-7 of 1.065e-2
+    pytest.param("h2c", 1e-11, (2e-6, 1e-3, 1e-6), id="h2c"),
+    # exec_scf_rows-h2c-s2-1e-11.log: V10 1.720e-7 / 1.219e-7 (no term 1.822e-3), V12 3.797e-8
+    # and 3.260e-8 of 1.065e-2 per channel
+    pytest.param("h2c-s2", 1e-11, (1e-6, 1e-3, 3e-7), id="nspin2"),
+    # exec_scf_rows-h4-12-1e-10.log: the 90-degree spinor chain at 12 Ry, absolute moment 3.71
+    # bohr magnetons: V12 4.630e-7 of 4.550e-4; V10 7.118e-6, and with no term 7.123e-6, so
+    # the eigenvalues cannot see this field (0.001 across the chain) at this conv_thr and the
+    # row holding the term is V12
+    pytest.param("h4-12", 1e-10, (5e-5, None, 5e-6), id="magnetized-spinor"),
+])
+def test_the_scf_states_are_eigenstates_of_h_plus_the_rebuilt_term(cell, conv_thr, bounds):
+    """S2 (V10, V12): at the SCF, ``H + T' = P H P + Q H Q`` and the SCF's eigenvalues are those of ``H + T'``.
+
+    ``T'`` is what ``kpm_setup`` attaches from the result. The magnetized spinor is
+    ``h-chain-90deg-lelfield.in`` at 12 Ry from scratch (at 8 Ry it converged
+    nonmagnetic, ``exec_scf_rows-h4-1e-10.log``, absolute moment 1.6e-4).
+    """
+    swaps = {"h2c": (fast.H2C, ()),
+             "h2c-s2": (fast.H2C, fast.CELLS["h2c-s2"][1:]),
+             "h4-12": ("h-chain-90deg-lelfield.in",
+                       (("ecutwfc = 25.0", "ecutwfc = 12.0"),
+                        (", startingwfc = 'file', startingpot = 'file'", "")))}
+    name, changes = swaps[cell]
+    calculator = _calculator(name, conv_thr, changes)
+    if cell == "h4-12":
+        result = calculator.get_scf()
+        m = np.asarray(result.density)
+        dv = float(calculator.calculation.system.cell.volume) / m[0].size
+        assert float(np.linalg.norm(m[1:], axis=0).sum() * dv) > 3.0  # 3.71: magnetized
+    v10_bound, floor, v12_bound = bounds
+    for v10, v10_0, v12, scale in _fixed_point_rows(calculator):
+        assert v10 < v10_bound
+        assert v12 < v12_bound
+        assert scale > 100 * v12  # the no-term arm of V12
+        if floor is not None:
+            assert v10_0 > floor
+
+
+def test_the_variate_stays_unbiased_under_the_field():
+    """S3 (V9): the stochastic trace with the control variate, 8 seeds at R = 4, N = 40, against the exact trace.
+
+    ``exec_v9.log``: over 32 samples the largest ``|mean - exact| / se`` over
+    ``n = 1 .. 39`` is 2.81 (at ``n = 1``), with mean 1.02, and ``mu_0`` deviates by
+    -6.1e-2 +- 1.9e-1 (the variate is unbiased on average only, P170). The bound is
+    P171's form, 4.5 standard errors. The run took 16 s here, so it stays slow.
+    """
+    from defuqumat.kpm.dos import run_kpm_dos
+
+    calc, density, _, stand_in = fast._cell("h2c")
+    deviations = []
+    for seed in range(8):
+        common = dict(calculation=calc, result=stand_in, n_moments=40, seed=seed,
+                      fermi_energy=0.0)
+        noisy = run_kpm_dos(calc.system, calc.pseudos, density, n_random=4,
+                            control_variate="auto", **common)
+        exact = run_kpm_dos(calc.system, calc.pseudos, density, trace="exact",
+                            control_variate=False, **common)
+        deviations.append(noisy.samples[0] - exact.samples[0, 0][None])
+    d = np.concatenate(deviations)
+    z = np.abs(d.mean(axis=0)[1:]) / (d.std(axis=0, ddof=1)[1:] / np.sqrt(d.shape[0]))
+    assert z.max() < 4.5
+
+
+@pytest.mark.parametrize("kind", ["us", "paw"])
+def test_an_augmented_run_takes_h_e_inside_the_symmetrized_operator(kind):
+    """F9 (V7): the PDOS of an ultrasoft and a PAW run with ``result=`` against ``eigh(H + H_E, S)``.
+
+    The route is ``S^(-1/2) (H + H_E) S^(-1/2)`` on the given start vectors
+    ``S^(-1/2) chi``. ``exec_numbers.log``, at 8 Ry and N = 16: 1.9e-14 (US) and 1.4e-14
+    (PAW) of 2, the term dropped 2.9e-3 in both. Moved here
+    from the fast file at 7.5 s and 8.9 s; its fold arm is the fast
+    ``test_the_fold_stays_off_with_h_e``.
+    """
+    from defuqumat.kpm.traces import run_kpm_pdos
+
+    calc, density, becsum, _, stand_in, with_term, without = fast._si_cube(kind)
+    out = run_kpm_pdos(calc.system, calc.pseudos, density, becsum=becsum, calculation=calc,
+                       result=stand_in, n_moments=fast.SI_N, fermi_energy=0.0)
+    reference = fast._si_pdos_reference(calc, with_term, out.centre, out.half_width, fast.SI_N)
+    dropped = fast._si_pdos_reference(calc, without, out.centre, out.half_width, fast.SI_N)
+    assert fast._gap(out.moments[0], reference) < 1e-10
+    assert fast._gap(dropped, reference) > 1e-3
+
+
+def test_a_spinor_with_spin_orbit_coupling_carries_h_e():
+    """F12 (V14): trigonal selenium with spin-orbit coupling, one string at 6 Ry, against the hand-built ``H_E``.
+
+    On a norm-conserving dataset the coupling is in ``dvan_so`` only, so the term is the
+    plain spinor one; this is the measurement that keeps the regime admitted. The SG15
+    dataset carries no atomic orbitals (no ``PP_CHI``), so the first-order row is the LDOS
+    at a point, with its three arms. ``exec_numbers.log`` (``ndim`` 290, 18 occupied
+    bands): ``berry.matrix`` against the hand-built term 2.3e-18 of 2.1e-3, the exact DOS
+    2.3e-13 of 281.5 (dropped 1.1e-3), the LDOS 2.4e-16 of 0.51 (dropped 8.2e-5, the other
+    sign 1.6e-4, ``a -> i a`` 7.9e-5). Moved here from the fast file at 8.7 s.
+    """
+    from defuqumat.kpm.dos import kpm_setup
+    from defuqumat.kpm.traces import run_kpm_ldos
+
+    calc, density, h, stand_in = fast._selenium()
+    assert calc.berry_field.spin_orbit and calc.berry_field.occupied() == 18
+    assert calc.system.lspinorb and not calc.system.domag
+    _, (attached,), _ = kpm_setup(calc.system, calc.pseudos, density, calculation=calc,
+                                  trace="dos", result=stand_in)
+    terms = fast._hand_terms(calc, stand_in)
+    for ik, m in enumerate(terms):
+        assert fast._gap(attached.berry.matrix(ik), m) < 1e-12
+    n = 16
+    dos = fast._exact_dos(calc, density, stand_in, n=n)
+    reference = fast._dos_moments(calc, h, terms, dos.centre, dos.half_width, n)
+    dropped = fast._dos_moments(calc, h, None, dos.centre, dos.half_width, n)
+    assert fast._gap(dos.samples[0, 0], reference) < 1e-9
+    assert fast._gap(dropped, reference) > 1e3 * fast._gap(dos.samples[0, 0], reference)
+    ldos = run_kpm_ldos(calc.system, calc.pseudos, density, [fast.POINT], calculation=calc,
+                        result=stand_in, n_moments=n, fermi_energy=0.0)
+    arms = {"dropped": None, "other sign": [-t for t in terms],
+            "a -> i a": fast._hand_terms(calc, stand_in, phase=1j)}
+    reference = fast._projected_moments(calc, h, terms, None, ldos.centre, ldos.half_width,
+                                        n)[1]
+    assert fast._gap(ldos.moments[0], reference) < 1e-11
+    for label, wrong in arms.items():
+        arm = fast._projected_moments(calc, h, wrong, None, ldos.centre, ldos.half_width, n)[1]
+        assert fast._gap(arm, reference) > 1e3 * fast._gap(ldos.moments[0], reference), label

@@ -50,6 +50,8 @@ QE = ROOT / "data" / "qe"
 H2C = "h2-dimer-chain-lelfield.in"
 N = 40
 POINT = np.array([0.1, 0.2, 0.3])
+#: The Si cube of the augmented tests: its cutoff and the moment count of its given vectors.
+SI_ECUT, SI_N = 8, 16
 
 TWO_STRINGS = """K_POINTS crystal
 8
@@ -240,7 +242,8 @@ def _projected_moments(calc, h, terms, orbitals, centre, half, n=N):
     for ik, w in enumerate(weights):
         e, v = _dense(calc, h, ik, None if terms is None else terms[ik])
         ch = _cheb(e, centre, half, n)
-        pdos = pdos + w * (np.abs(orbitals[ik].conj().T @ v) ** 2) @ ch
+        if orbitals is not None:
+            pdos = pdos + w * (np.abs(orbitals[ik].conj().T @ v) ** 2) @ ch
         ldos = ldos + w * _amplitudes(calc, v, ik) @ ch
     return pdos, ldos
 
@@ -345,9 +348,9 @@ def test_the_kpm_dos_carries_h_e():
     reference = _dos_moments(calc, h, _hand_terms(calc, stand_in), centre, half)
     dropped = _dos_moments(calc, h, None, centre, half)
     double = _dos_moments(calc, h, _hand_terms(calc, stand_in, efield=0.02), centre, half)
-    assert _gap(out.samples[0, 0], reference) < 1e-9  # 8.5e-13 of 366.5
+    assert _gap(out.samples[0, 0], reference) < 1e-9  # 1.5e-12 of 366.5
     arm = _gap(dropped, reference)
-    assert arm > 1e-3  # 1.0e-2
+    assert arm > 1e-3  # 1.07e-2, ratio 3.862 at twice the field
     assert 3.5 < _gap(dropped, double) / arm < 4.5
 
 
@@ -362,9 +365,9 @@ def test_h_e_is_the_hand_built_term(name):
     assert h.berry is not None
     hand = _hand_terms(calc, stand_in)
     scale = max(np.abs(m).max() for m in hand)
-    assert scale > 5e-3  # 9.2e-3 (h2c), 9.3e-3 (spinor): the no-term arm
+    assert scale > 5e-3  # 9.2e-3 (h2c), 1.07e-2 (spinor): the no-term arm
     for ik, m in enumerate(hand):
-        assert _gap(h.berry.matrix(ik), m) < 1e-12  # 7.8e-18, 1.1e-17
+        assert _gap(h.berry.matrix(ik), m) < 1e-12  # 7.8e-18, 9.3e-18 (spinor at 6 Ry)
 
 
 def test_the_projected_and_local_traces_carry_h_e():
@@ -388,10 +391,10 @@ def test_the_projected_and_local_traces_carry_h_e():
     for route, index, bound, floor in ((pdos, 0, 1e-11, 1e-2), (ldos, 1, 1e-11, 1e-4)):
         centre, half = route.centre, route.half_width
         reference = _projected_moments(calc, h, terms, orbitals, centre, half)[index]
-        assert _gap(route.moments[0], reference) < bound  # 1.5e-14 of 2, 5.3e-15 of 1.43
+        assert _gap(route.moments[0], reference) < bound  # 8.2e-15 of 2, 4.7e-15 of 1.43
         for label, wrong in arms.items():
             arm = _projected_moments(calc, h, wrong, orbitals, centre, half)[index]
-            # PDOS 5.2e-2, 1.08e-1, 5.4e-2; LDOS 3.4e-4, 7.0e-4, 3.5e-4
+            # PDOS 5.2e-2, 1.04e-1, 5.2e-2; LDOS 3.4e-4, 6.8e-4, 3.4e-4
             assert _gap(arm, reference) > floor, label
 
 
@@ -538,8 +541,8 @@ def test_the_spin_dos_of_a_spinor_carries_h_e():
         return total
 
     reference = spin_moments(_hand_terms(calc, stand_in))
-    assert _gap(out.spin_moments, reference) < 1e-10  # 3.8e-13 of 8.9
-    assert _gap(spin_moments(None), reference) > 1e-3  # 8.2e-3
+    assert _gap(out.spin_moments, reference) < 1e-10  # 9.1e-14 of 3.9 (6 Ry, N = 16)
+    assert _gap(spin_moments(None), reference) > 1e-3  # 4.4e-3
 
 
 # -- h2c-s2: nspin = 2, equal channels ----------------------------------------------
@@ -555,8 +558,8 @@ def test_each_channel_takes_its_own_term():
     for s, h in enumerate(hs):
         reference = _dos_moments(calc, h, terms[s], out.centre, out.half_width)
         exchanged = _dos_moments(calc, h, terms[1 - s], out.centre, out.half_width)
-        assert _gap(out.samples[s, 0], reference) < 1e-9  # 3.0e-13, 3.2e-13 of 183.2
-        assert _gap(exchanged, reference) > 2e-5  # 2.8e-4, 3.6e-4
+        assert _gap(out.samples[s, 0], reference) < 1e-9  # 9.9e-14, 1.4e-13 of 60.25 (6 Ry)
+        assert _gap(exchanged, reference) > 1e-4  # 4.5e-4, 4.8e-4
 
 
 @pytest.mark.parametrize("store", ["numpy", "jax"])
@@ -613,6 +616,7 @@ def test_a_field_run_traces_its_own_strings():
                                        route.half_width)[index]
         dropped = _projected_moments(calc, h, None, orbitals, route.centre,
                                      route.half_width)[index]
+        # PDOS 8.0e-15 of 2, dropped 5.5e-2; LDOS 7.3e-16 of 0.50, dropped 5.2e-4 (6 Ry)
         assert _gap(route.moments[0], reference) < 1e-11
         assert _gap(dropped, reference) > floor
     _exact_dos(calc, density, stand_in, n=8)
@@ -647,6 +651,147 @@ def test_with_no_field_nothing_is_needed_and_kpoints_runs():
     out = run_kpm_dos(calc.system, calc.pseudos, density, calculation=calc, kpoints=other,
                       trace="exact", n_moments=8, control_variate=False, fermi_energy=0.0)
     assert out.samples.shape == (1, 1, 8)
+
+
+# -- si1: one Si atom in a cube, ultrasoft and PAW, nspin = 1 -------------------------
+# F9 is in tests/regression/test_kpm_lelfield.py (7.5 s and 8.9 s); F10 stays here.
+
+SI_CUBE = """
+ &control
+    calculation='scf', lelfield=.true., gdir=3, nppstr=3, nberrycyc=2
+ /
+ &system
+    ibrav=1, celldm(1)=10.0, nat=1, ntyp=1, ecutwfc={ecut}, nbnd=6
+ /
+ &electrons
+    efield=0.002
+ /
+ATOMIC_SPECIES
+Si 28.0 {dataset}
+ATOMIC_POSITIONS bohr
+Si 0.3 -0.2 0.7
+K_POINTS crystal
+3
+0.0 0.0 0.0 1
+0.0 0.0 0.3333333333333333 1
+0.0 0.0 0.6666666666666666 1
+"""
+SI_DATASETS = {"us": "Si.pbe-n-rrkjus_psl.0.1.UPF", "paw": "Si.pbe-n-kjpaw_psl.0.1.UPF"}
+
+
+@functools.lru_cache(maxsize=2)
+def _si_cube(kind):
+    """``(calculation, density, becsum, H, stand_in, [(e, x)] with, [(e, x)] without)``.
+
+    The stand-in states are the six lowest generalised eigenvectors of ``(H, S)`` at the
+    starting density, ``S``-orthonormal. ``H_E`` there holds ``S u`` (``h_epsi_her_apply``'s
+    ``evct``), and there is no hand-built term on an augmented dataset, so the reference
+    ``eigh(H + H_E, S)`` shares ``S u`` and ``a`` with the route and holds the wrapper and
+    the order only (plan section 6).
+    """
+    import scipy.linalg
+
+    calc = _from_text(SI_CUBE.format(ecut=SI_ECUT, dataset=SI_DATASETS[kind]))
+    density = calc.starting_density()
+    becsum = calc.starting_becsum() if calc.is_paw else ()
+    (h,) = fixed_density_hamiltonians(calc, density, becsum=becsum)
+    nk = calc.system.kpoints.nk
+    blocks = []
+    for ik in range(nk):
+        live = _live(calc, ik)
+        blocks.append((live, np.asarray(h.matrix(ik))[np.ix_(live, live)],
+                       np.asarray(h.overlap_matrix(ik))[np.ix_(live, live)]))
+    states = np.zeros((1, nk, 6, h.ndim), complex)
+    for ik, (live, m, s) in enumerate(blocks):
+        states[0, ik][:, live] = scipy.linalg.eigh(m, s)[1][:, :6].T
+    stand_in = types.SimpleNamespace(wavefunctions=jnp.asarray(states))
+    term = calc.berry_field.term(stand_in.wavefunctions, 0, calc)
+
+    def spectra(with_term):
+        out = []
+        for ik, (live, m, s) in enumerate(blocks):
+            t = np.asarray(term.matrix(ik))[np.ix_(live, live)] if with_term else 0.0
+            e, x = scipy.linalg.eigh(m + t, s)
+            full = np.zeros((h.ndim, x.shape[1]), complex)
+            full[live] = x
+            out.append((e, full))
+        return out
+
+    return calc, density, becsum, h, stand_in, spectra(True), spectra(False)
+
+
+def _si_pdos_reference(calc, spectra, centre, half, n):
+    """``sum_k w_k |<chi|x_n>|^2 T_n(e_n)``, ``chi = atomic_orbitals`` (``S phi``), ``x_n`` ``S``-normalised (P204)."""
+    from defuqumat.projwfc.projections import atomic_orbitals
+
+    chi = np.asarray(atomic_orbitals(calc, "ortho-atomic"))
+    weights = np.asarray(calc.system.kpoints.weights)
+    return sum(w * (np.abs(chi[ik].conj().T @ x) ** 2) @ _cheb(e, centre, half, n)
+               for ik, ((e, x), w) in enumerate(zip(spectra, weights)))
+
+
+def test_the_fold_stays_off_with_h_e(monkeypatch):
+    """F10: ``symmetrized(fold=True)`` of ``H + H_E`` is the unfolded apply, and that is load-bearing.
+
+    The folded apply is ``K + V_loc + B D B^dagger`` and nothing else, so with the fold
+    forced on the term drops out exactly: its given-vector moments are those of the term
+    dropped (3.0e-14) and miss the reference by 3.4e-3 at 8 Ry and N = 16, where the
+    unfolded route meets it to 1.5e-14 (``exec_numbers.log``).
+    """
+    import defuqumat.kpm.overlap as kov
+    from defuqumat.kpm.bounds import spectral_interval
+    from defuqumat.kpm.dos import kpm_setup
+    from defuqumat.kpm.traces import _given_moments
+    from defuqumat.projwfc.projections import atomic_orbitals
+
+    calc, density, becsum, h, stand_in, with_term, without = _si_cube("us")
+    _, (attached,), _ = kpm_setup(calc.system, calc.pseudos, density, becsum=becsum,
+                                  calculation=calc, trace="pdos", result=stand_in,
+                                  symmetrize=True)
+    (bare,) = kov.symmetrized((h,), fold=True)
+    (wrapped,) = kov.symmetrized((attached.hamiltonian,), fold=True)
+    assert bare.is_folded and not wrapped.is_folded and not attached.is_folded
+    monkeypatch.setattr(kov, "_foldable", lambda hamiltonian: True)
+    (forced,) = kov.symmetrized((attached.hamiltonian,), fold=True)
+    assert forced.is_folded
+    centre, half, _ = spectral_interval((wrapped,), k_batch=None)
+    half = 1.05 * half
+    orbitals = jnp.swapaxes(atomic_orbitals(calc, "ortho-atomic"), 1, 2)
+    starts = kov.half_inverse_vectors(wrapped, orbitals, k_batch=None)
+    weights = np.asarray(calc.system.kpoints.weights)
+    route = _given_moments((wrapped,), starts, centre, half, SI_N, weights, None)[0]
+    folded = _given_moments((forced,), starts, centre, half, SI_N, weights, None)[0]
+    reference = _si_pdos_reference(calc, with_term, centre, half, SI_N)
+    dropped = _si_pdos_reference(calc, without, centre, half, SI_N)
+    assert _gap(route, reference) < 1e-10
+    assert _gap(folded, dropped) < 1e-10  # the fold drops H_E exactly
+    assert _gap(folded, reference) > 1e-3
+
+
+# -- se1: trigonal selenium with spin-orbit coupling, one string -----------------------
+# F12 is in tests/regression/test_kpm_lelfield.py (8.7 s); the cell is built here.
+
+
+@functools.lru_cache(maxsize=1)
+def _selenium():
+    """``(calculation, density, H, stand_in)``: ``se-trigonal-soc-lelfield.in`` on its first string, at 6 Ry.
+
+    A norm-conserving fully relativistic spinor with no magnetization, the one
+    spin-orbit regime ``lelfield`` admits; 18 occupied spinor bands. The stand-in holds the
+    20 lowest dense eigenvectors of ``H``.
+    """
+    text = (QE / "se-trigonal-soc-lelfield.in").read_text()
+    assert "ecutwfc = 20.0" in text
+    text = text.replace("ecutwfc = 20.0", "ecutwfc = 6.0")
+    text = text[:text.index("K_POINTS crystal")] + ONE_STRING
+    calc = _from_text(text)
+    density = calc.starting_density()
+    (h,) = fixed_density_hamiltonians(calc, density)
+    nk = calc.system.kpoints.nk
+    states = np.zeros((1, nk, 20, h.ndim), complex)
+    for ik in range(nk):
+        states[0, ik] = _dense(calc, h, ik)[1][:, :20].T
+    return calc, density, h, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
 
 
 # -- the SCF through the Calculator ---------------------------------------------------

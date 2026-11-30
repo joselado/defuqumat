@@ -5,7 +5,8 @@ Usage: exec_scf_rows.py <worktree> <cell> <conv_thr> [charges N ...]
   h2c     tests/data/qe/h2-dimer-chain-lelfield.in (nspin = 1, 12 Ry)
   h2c-s2  the same at nspin = 2, tot_magnetization = 0, a starting moment
   h4      tests/data/qe/h-chain-90deg-lelfield.in at 8 Ry, startingwfc/pot 'file' dropped:
-          the magnetized spinor of I85
+          the spinor chain of I85, which at 8 Ry converges nonmagnetic (absolute moment 1.6e-4)
+  h4-12   the same at 12 Ry, which converges magnetized (absolute moment 3.71 bohr magnetons)
 
 At the lifted commit, no patch on the route. The Hamiltonians are those of
 ``kpm_setup(..., result=result)``, which attaches ``H_E`` rebuilt from the result.
@@ -47,6 +48,9 @@ CELLS = {
     "h4": ("h-chain-90deg-lelfield.in",
            (("ecutwfc = 25.0", "ecutwfc = 8.0"),
             (", startingwfc = 'file', startingpot = 'file'", ""))),
+    "h4-12": ("h-chain-90deg-lelfield.in",
+              (("ecutwfc = 25.0", "ecutwfc = 12.0"),
+               (", startingwfc = 'file', startingpot = 'file'", ""))),
 }
 name, swaps = CELLS[cell]
 text = common.text_of(root, name, swaps)
@@ -61,8 +65,10 @@ print(common.stamp(), f"{cell} SCF at conv_thr {conv_thr:g}: {time.time() - t0:.
       f"npol {system.npol}, nocc {calc.berry_field.nocc}", flush=True)
 if system.nspin == 4:
     m = np.asarray(result.density)
-    print(common.stamp(), "magnetization |m| integrated per component:",
-          [float(np.abs(m[i]).sum()) for i in range(1, m.shape[0])], flush=True)
+    dv = float(system.cell.volume) / m[0].size
+    print(common.stamp(), "moment per cell (x, y, z) and absolute moment, bohr magnetons:",
+          [round(float(m[i].sum() * dv), 6) for i in range(1, m.shape[0])],
+          round(float(np.linalg.norm(m[1:], axis=0).sum() * dv), 6), flush=True)
 
 _, attached, _ = kdos.kpm_setup(system, calculator.pseudos, result.density, calculation=calc,
                                 trace="dos", result=result)
@@ -97,7 +103,7 @@ for s, (h, hb) in enumerate(zip(bare, attached)):
           f"(no term {v10_arm:.3e}); V12 |T' + QHP + PHQ| {v12:.3e} of max |T'| {scale:.3e}",
           flush=True)
 
-if cell != "h4":
+if not cell.startswith("h4"):
     t0 = time.time()
     out = calculator.get_kpm_dos(trace="exact", n_moments=40, control_variate=False)
     print(common.stamp(), f"get_kpm_dos exact N=40: {time.time() - t0:.1f} s", flush=True)

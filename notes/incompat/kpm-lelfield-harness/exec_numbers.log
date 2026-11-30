@@ -1,0 +1,19 @@
+[py1] waiting for the python lock (held by: 59517 11:55:58 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/notes/incompat/kpm-lelfield-harness exec_scf_rows.py /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield h4-12 1e-10)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] F1 h2c exact DOS N=40: 1.538e-12 of 366.5; dropped 1.071e-02, ratio at 2E 3.862; other sign 1.872e-12, a -> i a 1.418e-12 (blind)
+[t=6s] F2 h2c: berry.matrix vs hand 7.758e-18 of max |H_E| 9.213e-03
+[t=8s] F2 h2c-nc: berry.matrix vs hand 9.342e-18 of max |H_E| 1.074e-02
+[t=10s] F3 h2c PDOS: 8.216e-15 of 2; dropped 5.212e-02; other sign 1.039e-01; a -> i a 5.193e-02
+[t=10s] F3 h2c LDOS: 4.677e-15 of 1.432; dropped 3.403e-04; other sign 6.804e-04; a -> i a 3.402e-04
+[t=12s] F4 h2c-nc (6 Ry) spin DOS N=16: 9.054e-14 of 3.903; dropped 4.411e-03
+[t=14s] F5 h2c-s2 (6 Ry) channel 0: 9.948e-14 of 60.25; terms exchanged 4.478e-04
+[t=14s] F5 h2c-s2 (6 Ry) channel 1: 1.439e-13 of 60.25; terms exchanged 4.798e-04
+[t=17s] F14 h2c-two (6 Ry) PDOS: 7.994e-15 of 2; dropped 5.521e-02
+[t=17s] F14 h2c-two (6 Ry) LDOS: 7.286e-16 of 0.501; dropped 5.244e-04
+[t=24s] F9 si1-us (8 Ry) PDOS N=16: 1.887e-14 of 2; dropped 2.885e-03
+[t=27s] F9 si1-paw (8 Ry) PDOS N=16: 1.377e-14 of 2; dropped 2.885e-03
+[t=28s] F10 si1-us: unfolded 1.499e-14; fold forced vs reference 3.424e-03, fold forced vs the term dropped 2.959e-14
+[t=32s] F12 se (6 Ry, spin-orbit, nocc 18, ndim 290): berry.matrix vs hand 2.288e-18 of 2.127e-03
+[t=34s] F12 exact DOS N=16: 2.274e-13 of 281.5; dropped 1.057e-03
+[t=36s] F12 LDOS N=16: 2.446e-16 of 0.5101; dropped 8.185e-05; other sign 1.589e-04; a -> i a 7.946e-05
+[t=36s] done
