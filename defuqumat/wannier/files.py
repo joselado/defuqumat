@@ -209,12 +209,18 @@ def write_hr(path, irvec: np.ndarray, ndegen: np.ndarray, hr_ev: np.ndarray,
     ``irvec`` is ``(nR, 3)`` in lattice units, ``ndegen`` ``(nR,)`` and ``hr_ev``
     ``(nR, nw, nw)`` with ``hr_ev[r, m, n] = H_mn(R_r)`` in eV. The Fortran
     loops ``do i; do j; write ... j, i, ham_r(j, i, irpt)``, so the row index
-    runs fastest, and prints each value with ``F12.6``.
+    runs fastest, and prints each value with ``F12.6``. A value at or below
+    -9999.9999995 eV, or at or above 99999.9999995 eV, does not fit that field
+    (Fortran prints stars, and the file cannot be read back), so it is refused.
     """
     irvec = np.asarray(irvec, dtype=np.int64)
     ndegen = np.asarray(ndegen, dtype=np.int64)
     hr_ev = np.asarray(hr_ev)
     nr, nw, _ = hr_ev.shape
+    parts = np.concatenate([hr_ev.real.ravel(), hr_ev.imag.ravel()])
+    if parts.size and (parts.min() <= -9999.9999995 or parts.max() >= 99999.9999995):
+        raise ValueError(f"an element of H(R) ({parts.min():.6f} to {parts.max():.6f} eV) does "
+                         "not fit the F12.6 field of _hr.dat")
     lines = [f" {comment}", f"{nw:12d}", f"{nr:12d}"]
     for start in range(0, nr, 15):
         lines.append("".join(f"{int(d):5d}" for d in ndegen[start:start + 15]))

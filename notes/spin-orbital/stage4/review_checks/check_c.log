@@ -1,0 +1,31 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-local-h/defuqumat/__init__.py
+
+=== A. rotated(R) in terms of the code's D(R) ===
+   |rotated(R) - c D h_code D^T c^T|   = 2.4868996626378025e-14
+   |rotated(R) - c D^T h_code D c^T|   = 6.8602745795169024
+   |rotated(R) - D h D^T| (signs of the m = 1 pair forgotten) = 7.072211192126391
+   so rotated(R_g) is the law of NsSymmetry, n' = D_g n D_g^T, written on Wannier90's functions,
+   and the block on the orbitals carried by g, P_g Y_j, is rotated(R_g^T).
+
+=== B. the block on the code's harmonics under rotated() ===
+   cartesian d: |angular^T h angular, before - after| = 3.37728676201485e-14
+   trigonal d: |angular^T h angular, before - after| = 2.7791080044106723e-14
+
+=== C. the f shell of Wannier90 on the code's m = 0..6 ===
+[[ 1.  0.  0.  0.  0.  0.  0.]
+ [ 0. -1.  0.  0.  0.  0.  0.]
+ [ 0.  0. -1.  0.  0.  0.  0.]
+ [ 0.  0.  0.  1.  0.  0.  0.]
+ [ 0.  0.  0.  0.  1.  0.  0.]
+ [ 0.  0.  0.  0.  0. -1.  0.]
+ [ 0.  0.  0.  0.  0.  0. -1.]]
+
+=== D. pseudo-atomic orbitals ===
+   function_atoms (0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+   labels  ('4S:s', '3D:dz2', '3D:dxz', '3D:dyz', '3D:dx2-y2', '3D:dxy', '4P:pz', '4P:px', '4P:py') 
+   radial  (('pao', 0, 0), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 2), ('pao', 0, 2), ('pao', 0, 2))
+   rotated labels ('4S:s', '3D:dz2', '3D:dxz', '3D:dyz', '3D:dx2-y2', '3D:dxy', '4P:pz', '4P:px', '4P:py') 
+   rotated radial (('pao', 0, 0), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 1), ('pao', 0, 2), ('pao', 0, 2), ('pao', 0, 2))
+   |rotated(identity) - block| = 2.7533531010703882e-14
+   the d part of the rotated s+d+p block against the d block rotated alone: 4.440892098500626e-16
+   a test that selects the d functions by name.startswith('d') finds [] on pseudo-atomic labels

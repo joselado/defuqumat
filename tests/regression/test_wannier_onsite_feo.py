@@ -3,11 +3,13 @@
 FeO of the guide in its a1g state (seed (b) of
 ``notes/spin-orbital/stage1/FEO-MEASUREMENT.md``, the ground state), U = 4.3 eV, 4x4x4,
 the SCF under the seed's group (12 operations, D3d on each Fe). The recipe of
-``notes/spin-orbital/stage4/RECORD.md``: Fe s and d and O p trial orbitals at the images
-of the atoms nearest the origin, projection only (``num_iter = dis_num_iter = 0``), the
-outer window above the O 2s bands, the frozen window up to E_F + 2 eV. The measured
-numbers are ``run_onsite.py b sym --fes --froz 2.0`` (``onsite_b_sym_k4_f2_fes.json``),
-which makes the same calls.
+``notes/spin-orbital/stage4/RECORD.md``: Fe s and d and O p trial orbitals on the atoms as
+given, with ``guiding_centres=True``, projection only (``num_iter = dis_num_iter = 0``),
+the outer window above the O 2s bands, the frozen window up to E_F + 2 eV. The measured
+numbers are ``run_onsite.py b sym --fes --froz 2.0`` (``onsite_b_sym_k4_f2_fes.json``, the
+sites moved by hand to their images nearest the origin) and the same with ``--sites given
+--guide --quick`` (``onsite_b_sym_k4_f2_fes_given_guide.json``), whose spreads and d blocks
+agree with it to 3e-13 A^2 and 9e-15 eV.
 
 Slow: one SCF, one band solve and five Wannier runs at 64 k-points, about 4 minutes on
 one D22 core.
@@ -26,10 +28,9 @@ pytestmark = [pytest.mark.slow, pytest.mark.regression]
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGE1 = ROOT / "notes" / "spin-orbital" / "stage1"
-#: Fe1, Fe2 at the origin and its nearest image of (1/2, 1/2, 1/2); O at the nearest
-#: images of (1/4, 1/4, 1/4) and (3/4, 3/4, 3/4).
-PROJECTIONS = ["f=0,0,0:s;d", "f=-0.5,-0.5,0.5:s;d", "f=-0.75,0.25,0.25:p",
-               "f=-0.25,-0.25,0.75:p"]
+PROJECTIONS = ["Fe1:s;d", "Fe2:s;d", "O:p"]
+#: Projection only, the branch of Im ln M chosen around each trial site.
+ENGINE = dict(num_iter=0, dis_num_iter=0, guiding_centres=True)
 
 
 @pytest.fixture(scope="module")
@@ -73,7 +74,7 @@ def test_the_projected_d_block_is_a1g_plus_two_eg(feo_a1g, symmetry):
         w = calc.get_wannier(18, PROJECTIONS, spin=spin, num_bands=24,
                              dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + 2.0),
                              symmetry=symmetry,
-                             engine_options=dict(num_iter=0, dis_num_iter=0))
+                             engine_options=ENGINE)
         assert w.nsym == (12 if symmetry else 1) and w.symmetry_fallback is None
         assert max(w.spreads_angstrom2) < 3.0   # Fe s 1.97 and 2.06 A^2, the rest below 0.8
         for atom in (2, 3):
@@ -111,14 +112,14 @@ def test_the_band_distance_of_the_recipe(feo_a1g):
     direct = np.asarray(bands.eigenvalues_by_spin) * RY_TO_EV
     w = calc.get_wannier(18, PROJECTIONS, spin=0, num_bands=24, dis_win=(ef - 15.0, None),
                          dis_froz=(ef - 15.0, ef + 2.0),
-                         engine_options=dict(num_iter=0, dis_num_iter=0))
+                         engine_options=ENGINE)
     eta, _ = band_distance(direct[0][:, 2:20], w.bands_ev(points), ef, nu=2.0)
     assert eta < 0.03
 
 
 def _d_part(block):
     import dataclasses
-    keep = [i for i, name in enumerate(block.labels) if name.startswith("d")]
+    keep = [i for i, name in enumerate(block.labels) if name.split(":")[-1].startswith("d")]
     return dataclasses.replace(block, indices=tuple(block.indices[i] for i in keep),
                                labels=tuple(block.labels[i] for i in keep),
                                matrix=block.matrix[np.ix_(keep, keep)],

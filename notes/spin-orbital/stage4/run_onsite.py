@@ -12,6 +12,8 @@ A1g + 2Eg. Usage:
     [--froz E]               # top of the frozen window above E_F, eV, default 0.5
     [--fes]                  # Fe s functions beside Fe d and O p (18 functions)
     [--sites given]          # the atoms' own positions (default: the image nearest the origin)
+    [--guide]                # engine_options guiding_centres=True
+    [--quick]                # projection only with the site symmetry on, no isolated check
 
 Writes onsite_<state>_<mode>_k<N>.json and .npz beside itself.
 """
@@ -44,14 +46,17 @@ if "--froz" in args:
     froz = float(args[i + 1])
     args = args[:i] + args[i + 2:]
 fes = "--fes" in args
-args = [a for a in args if a != "--fes"]
+guide = "--guide" in args
+quick = "--quick" in args
+args = [a for a in args if a not in ("--fes", "--guide", "--quick")]
 sites = "near"
 if "--sites" in args:
     i = args.index("--sites")
     sites = args[i + 1]
     args = args[:i] + args[i + 2:]
 state, mode = args[0], args[1]
-tag = f"{state}_{mode}_k{kmesh}_f{froz:g}" + ("_fes" if fes else "") + ("" if sites == "near" else "_given")
+tag = (f"{state}_{mode}_k{kmesh}_f{froz:g}" + ("_fes" if fes else "")
+       + ("" if sites == "near" else "_given") + ("_guide" if guide else ""))
 orb = load_orbitals()
 vector = {"b": orb["a1g"], "c": orb["egp"]}[state]
 T = trigonal_basis(orb)          # columns a1g, eg'+, eg'-, eg+, eg- in the code's harmonics
@@ -136,7 +141,7 @@ print("bands", direct.shape, flush=True)
 def _d_part(block):
     """The d functions of an s+d block, as a block of their own."""
     import dataclasses
-    keep = [i for i, name in enumerate(block.labels) if name.startswith("d")]
+    keep = [i for i, name in enumerate(block.labels) if name.split(":")[-1].startswith("d")]
     return dataclasses.replace(block, indices=tuple(block.indices[i] for i in keep),
                                labels=tuple(block.labels[i] for i in keep),
                                matrix=block.matrix[np.ix_(keep, keep)],
@@ -180,7 +185,14 @@ def analyse(block, group_rot, kept_rot):
 
 rot = {a: (site_rotations(parent, a), site_rotations(kept, a)) for a in FE}
 variants = [("proj", dict(num_iter=0, dis_num_iter=0)), ("min", dict(num_iter=200, dis_num_iter=400))]
+if quick:
+    variants = variants[:1]
+if guide:
+    variants = [(n, dict(o, guiding_centres=True)) for n, o in variants]
 symflags = [True, False] if mode != "nosym" else [False]
+if quick:
+    symflags = symflags[:1]
+out["guiding_centres"] = guide
 blocks = {}
 for spin in (0, 1):
     for vname, opts in variants:
@@ -235,7 +247,7 @@ save()
 
 # The direct projection: an isolated set by index (O 2s excluded), projection only, no
 # disentanglement. The onsite block against the Loewdin projection built here from A and e.
-for spin in (0, 1):
+for spin in ((0, 1) if not quick else ()):
     key = f"s{spin}_iso"
     try:
         if fes:
@@ -286,4 +298,5 @@ for spin in (0, 1):
     out["runs"][key] = rec
     print(key, rec, flush=True)
     save()
+save()
 print("done", flush=True)
