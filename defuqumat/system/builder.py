@@ -827,6 +827,22 @@ class System(eqx.Module):
             ),
         )
 
+    def with_orbital_constraints(self, entries) -> "System":
+        """The same run with the orbital constraints ``entries`` on its Hubbard input.
+
+        ``entries`` are :func:`~defuqumat.hubbard.ftm.orbital_constraint_entries`'
+        ``(atom, spin, a, b, theta, penalty, length)``, which replace the ones
+        the system has; ``()`` releases every one. A constraint is a static
+        field of ``HubbardInput``, so the new system is a new ``Calculation``,
+        and every guard that reads ``calculation.hubbard.constraints`` (the
+        forces, the stress, the Newton solver) sees it
+        (``notes/spin-orbital/stage2/DESIGN.md`` point 5).
+        """
+        if self.hubbard is None:
+            raise ValueError("an orbital constraint needs a HUBBARD card")
+        hubbard = dataclasses.replace(self.hubbard, orbital_constraints=tuple(entries))
+        return dataclasses.replace(self, hubbard=hubbard)
+
     def _keep_operations(self, symmetries: Symmetries) -> Symmetries:
         """``symmetries`` cut to :attr:`kept_operations`, or unchanged with none.
 

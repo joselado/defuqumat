@@ -634,6 +634,40 @@ def _check_fields(result, calculation, transfer: _SpinTransfer) -> None:
         )
 
 
+def _orbital_holds(system) -> tuple:
+    """The atoms whose orbital order this system's Hubbard input holds, or ``()``."""
+    hubbard = getattr(system, "hubbard", None)
+    entries = getattr(hubbard, "orbital_constraints", ()) if hubbard is not None else ()
+    return tuple(sorted({int(entry[0]) for entry in entries}))
+
+
+def _check_orbital_release(result, calculation) -> None:
+    """Say so when an orbital constraint is released by a continuation.
+
+    The orbital counterpart of :func:`_check_fields`, said whatever the
+    magnetization does: the ``ns`` that crosses is the penalty's answer and not
+    the functional's, so the run starts on a state it may converge away from.
+    That is the point of ``Calculator.without_orbital_constraints()`` (hold,
+    converge, release, see whether the order survives), and it is said out loud
+    so that nobody reads the released run's energy as the held one's. A walk
+    from one target to another, with the atoms still held, is not a release.
+    """
+    system = getattr(result, "system", None)
+    if system is None:
+        return
+    released = sorted(set(_orbital_holds(system)) - set(_orbital_holds(calculation.system)))
+    if released:
+        warnings.warn(
+            f"the source run held the orbital order of atoms {released} with a "
+            "penalty on ns, and this run does not: the occupation matrix being "
+            "carried over is the penalty's rather than the functional's, so the "
+            "run starts on a state it may converge away from. That is how a "
+            "release is done, and the distance it moved is "
+            "SCFResult.ns_distance_from_start",
+            RuntimeWarning, stacklevel=3,
+        )
+
+
 def _check_grid(result, calculation) -> None:
     """The two runs must be the same *system*, differing only in its spin."""
     grid = tuple(calculation.basis.dense.grid)
@@ -1235,6 +1269,7 @@ def continued_state(
     if frame is not None:
         transfer = dataclasses.replace(transfer, frame=frame)
     _check_fields(result, calculation, transfer)
+    _check_orbital_release(result, calculation)
     span = None
     if wavefunctions:
         span = promote_wavefunctions(result, calculation)

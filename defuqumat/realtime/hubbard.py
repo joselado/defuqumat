@@ -84,6 +84,18 @@ class HubbardMotion(eqx.Module):
     @classmethod
     def build(cls, calculation, ns, s_max: float) -> "HubbardMotion":
         setup = calculation.hubbard
+        if getattr(setup, "constraints", None) is not None:
+            # The one door of every frozen propagation with a U: ``vns`` below
+            # comes from ``hubbard_terms``, which carries the penalty's
+            # potential, so it would be propagated as if it were physical
+            # (``notes/spin-orbital/stage2/DESIGN.md`` point 4).
+            raise NotImplementedError(
+                "real-time propagation of a ground state held by a constraint on "
+                "the occupation matrix (TENSOR_MOMENTS, or an orbital constraint) "
+                "is not implemented: the frozen Hubbard potential would carry the "
+                "penalty's potential, which is not part of the physical "
+                "Hamiltonian. Release the constraint "
+                "(Calculator.without_orbital_constraints()) and converge first")
         if setup.projectors not in MOVING_PROJECTORS:
             raise NotImplementedError(
                 f"real-time propagation with Hubbard_projectors = {setup.projectors!r} "

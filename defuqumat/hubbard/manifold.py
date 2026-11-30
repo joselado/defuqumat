@@ -197,6 +197,15 @@ class HubbardInput:
     #: ``tensor_moment_penalty``: the strength ``lambda`` of the quadratic
     #: penalty, in Ry per unit squared.
     tensor_moment_penalty: float = 1.0
+    #: Orbital constraints of a collinear run, one entry ``(atom, spin, a, b,
+    #: theta, penalty, length)`` per held doublet: ``spin`` 0, 1 or ``'sum'``,
+    #: ``a`` and ``b`` the two vectors of the doublet as tuples of ``2l + 1``
+    #: floats, ``theta`` the target angle in radians, ``penalty`` ``lambda`` in
+    #: Ry and ``length`` the target ``|tau|`` or ``None``. Built by
+    #: :func:`~defuqumat.hubbard.ftm.orbital_constraint_entries`
+    #: (``Calculator.with_orbital_constraint``); there is no card. The vectors
+    #: and not the basis are stored, so the input stays hashable.
+    orbital_constraints: tuple = ()
 
 
 @dataclass
@@ -436,12 +445,16 @@ def build_hubbard_setup(
     structure,
     pseudos: tuple[Pseudopotential, ...],
     noncolin: bool = False,
+    nspin: int | None = None,
 ) -> HubbardSetup | None:
     """Resolve a :class:`HubbardInput` against the structure and the datasets.
 
     ``None`` comes back when there is no correction to apply -- no card, or a
     card whose parameters are all zero -- which is what makes every call site's
-    "is there a U?" test a single ``is None``.
+    "is there a U?" test a single ``is None``. ``nspin`` reaches
+    :func:`~defuqumat.hubbard.ftm.build_constraints`, which refuses a
+    constraint at ``nspin = 1``; ``None`` (a caller that only sizes the setup)
+    does not test it.
     """
     if hubbard is None:
         return None
@@ -593,6 +606,8 @@ def build_hubbard_setup(
         getattr(hubbard, "tensor_moments", ()),
         getattr(hubbard, "tensor_moment_penalty", 1.0),
         names,
+        orbital=getattr(hubbard, "orbital_constraints", ()),
+        nspin=nspin,
     )
     return setup
 

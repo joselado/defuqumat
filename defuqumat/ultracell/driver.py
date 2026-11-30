@@ -617,6 +617,8 @@ def require_an_ultracell_regime(system, pseudos, basis) -> None:
                            "supercell at nspin = 1 only")
         if getattr(hubbard, "tensor_moments", ()):
             reasons.append("a TENSOR_MOMENTS constraint on the occupation matrix")
+        if getattr(hubbard, "orbital_constraints", ()):
+            reasons.append("an orbital constraint on the occupation matrix")
         if getattr(hubbard, "projectors", "atomic") != "atomic":
             reasons.append(f"{hubbard.projectors!r} projectors, measured with "
                            f"'atomic' only (a Lowdin-orthogonalised manifold "

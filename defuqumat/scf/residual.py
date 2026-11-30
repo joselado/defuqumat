@@ -1194,6 +1194,18 @@ def make_residual(calculation, nbnd: int, ethr: float, field=None) -> ScfResidua
 
     refuse_local_meta(getattr(calculation, "functional", None),
                       "a residual SCF solver (scf_solver other than 'mixing')")
+    if getattr(getattr(calculation, "hubbard", None), "constraints", None) is not None:
+        # Collinear and spinor alike: the residual's ``step`` builds ``v_ns``
+        # through ``hubbard_terms``, which carries the penalty, and nothing
+        # measured the Newton solve of E plus a penalty on ns against the
+        # mixing loop (``notes/spin-orbital/stage2/DESIGN.md`` point 4). This
+        # is also the guard the TENSOR_MOMENTS card lacked.
+        raise NotImplementedError(
+            "a constraint on the occupation matrix (TENSOR_MOMENTS, or an orbital "
+            "constraint) has no measured residual form here: the Newton solve of "
+            "the penalised functional was never checked against the mixing loop. "
+            "Use scf_solver = 'mixing'"
+        )
     system = calculation.system
     if field is None:
         field = calculation.magnetic_field

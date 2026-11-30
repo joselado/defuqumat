@@ -79,6 +79,7 @@ from defuqumat.hubbard.energy import (
     hubbard_potential,
     ns_ddot,
 )
+from defuqumat.hubbard.ftm import require_kept_targets
 from defuqumat.hubbard.manifold import build_hubbard_setup
 from defuqumat.hubbard.occupations import (
     adjust_ns,
@@ -2488,6 +2489,44 @@ class SCFResult:
         return orbital_order(self.ns, self.hubbard_setup, basis)
 
     @property
+    def ns_penalty_energy(self) -> float | None:
+        """The penalty of a constraint on ``ns`` at the final ``ns``, in Ry, or ``None``.
+
+        ``sum_c (lambda_c / 2) (w_c - t_c)^2`` of the orbital constraint of a
+        collinear run (``Calculator.with_orbital_constraint``) or of the
+        ``TENSOR_MOMENTS`` card of a spinor one. **It is not in**
+        :attr:`total_energy`: the one ``v_ns`` carries the penalty's potential and
+        ``deband`` removes it whole, so the total is ``E`` and the functional
+        the state is stationary for is ``total_energy + ns_penalty_energy``.
+        Not :attr:`constraint_energy`, which is the magnetic constraint's.
+        """
+        constraint = getattr(self.hubbard_setup, "constraints", None)
+        if self.ns is None or constraint is None:
+            return None
+        from defuqumat.hubbard.ftm import constraint_energy
+
+        return float(constraint_energy(jnp.asarray(self.ns), constraint))
+
+    @property
+    def orbital_constraints(self) -> tuple:
+        """One record per held doublet: the measured ``tau``, the slope and the verdict.
+
+        :class:`~defuqumat.hubbard.ftm.OrbitalConstraintRecord`, read on the
+        final :attr:`ns` (``notes/spin-orbital/stage2/DESIGN.md`` point 2). The
+        gradient ``(dE/dtau^z, dE/dtau^x) = -lambda tau_perp e_perp`` is the slope
+        of :attr:`total_energy` at the **measured** ``tau``, and ``verdict``
+        tells a held state from one on the opposite ray or at ``tau = 0``
+        (``'collapsed'``), which pays no penalty for any target. ``()`` without
+        an orbital constraint.
+        """
+        constraint = getattr(self.hubbard_setup, "constraints", None)
+        if self.ns is None or constraint is None:
+            return ()
+        from defuqumat.hubbard.ftm import orbital_constraint_records
+
+        return orbital_constraint_records(self.ns, constraint)
+
+    @property
     def eigenvalues_ev(self) -> np.ndarray:
         return self.eigenvalues * RY_TO_EV
 
@@ -3447,7 +3486,8 @@ class Calculation:
         # atomic orbitals. ``None`` -- the normal case -- costs nothing: the term
         # is absent from the Hamiltonian rather than added as a zero.
         self.hubbard = build_hubbard_setup(
-            system.hubbard, system.structure, self.pseudos, noncolin=self.noncolin
+            system.hubbard, system.structure, self.pseudos, noncolin=self.noncolin,
+            nspin=int(system.nspin),
         )
         self._setup_hubbard(use_symmetry)
 
@@ -3793,6 +3833,12 @@ class Calculation:
                 self.symmetries if use_symmetry else None, kramers=kramers,
             ) if use_symmetry or kramers else None
         )
+        # A collinear constraint on ``ns`` is evaluated on the averaged matrix,
+        # so the group must keep its target directions (modulo 2 pi, not only
+        # its penalty): otherwise the average takes a held state to tau = 0,
+        # which pays no penalty (``notes/spin-orbital/stage2/DESIGN.md`` point
+        # 3). Here, so it fires for every way a Calculation is built.
+        require_kept_targets(setup.constraints, self.hubbard_symmetry)
         self.wfcU = self._build_hubbard_projectors()
 
     def require_spin_diagonal_overlap(self, what: str) -> None:
@@ -8651,6 +8697,10 @@ def _refuse_robust(calculation, *, scf_solver, rotate_moments,
         reasons.append(f"scf_solver = {scf_solver!r} replaces the mixing loop")
     if mixing_beta_mag is not None:
         reasons.append("the mode sets the magnetization's step itself")
+    if getattr(getattr(calculation, "hubbard", None), "constraints", None) is not None:
+        reasons.append("a constraint on ns (TENSOR_MOMENTS or an orbital constraint) "
+                       "makes the fixed point that of E plus the penalty, and the "
+                       "merit is E alone")
     if reasons:
         raise NotImplementedError(
             "mixing_mode = 'robust' is refused here: " + "; ".join(reasons)

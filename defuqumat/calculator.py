@@ -982,6 +982,17 @@ class Calculator:
         """
         if self._seed is None or _has_checkpoint(merged.get("checkpoint_dir")):
             return merged
+        # **A start named at the call wins over the inherited one.** The
+        # parent's converged state is a default; a ``starting_ns`` (or density,
+        # becsum, wavefunctions) passed here is a choice, and ``run_scf`` refuses
+        # the two together as two states at once. A walk along a target of
+        # ``with_orbital_constraint`` takes the parent's state, and a seeded
+        # held run passes its own ``starting_ns`` (Stage 2 of
+        # ``plans/spin-orbital-model.md``).
+        if any(merged.get(name) is not None for name in (
+                "starting_density", "starting_becsum", "starting_ns",
+                "starting_wavefunctions")):
+            return merged
         seeded = dict(merged)
         seeded.setdefault("starting_from", self._seed)
         seeded.setdefault("magnetization", self._seed_magnetization)
@@ -3162,6 +3173,49 @@ class Calculator:
 
         keys = seed_operations(self.calculation, ns, threshold)
         return self._derived(self.system.with_kept_operations(keys))
+
+    def with_orbital_constraint(self, basis, targets, penalty=1.0,
+                                channel="minority", length=None) -> "Calculator":
+        """A calculator that holds the orbital order of a doublet on chosen atoms.
+
+        A collinear ``nspin = 2`` DFT+U run converges under the penalty
+        ``(lambda/2) tau_perp^2`` on the pseudospin ``tau`` of a doublet of
+        ``basis`` (an :class:`~defuqumat.hubbard.orbitals.OrbitalBasis`), which
+        holds the direction ``theta`` of ``tau`` and leaves ``|tau|`` free.
+        ``targets`` maps an atom to ``(doublet, theta)``, ``theta`` in radians;
+        ``penalty`` is ``lambda`` in Ry; ``channel`` is ``'minority'``,
+        ``'majority'``, ``'sum'`` or a spin index; ``length`` (a number or a map
+        per atom) adds a second row that holds ``|tau|`` too. A second call adds
+        atoms, and a repeated atom and doublet replaces its target.
+
+        The reported ``total_energy`` is ``E`` without the penalty;
+        ``SCFResult.ns_penalty_energy`` is the penalty and
+        ``SCFResult.orbital_constraints`` the measured ``tau``, the slope and the
+        verdict of each doublet. The converged state of this calculator crosses
+        as the starting point, which is what a walk along ``theta`` wants; a
+        ``starting_ns`` passed to ``get_scf`` wins over it. Build it on a
+        calculator whose group keeps the target (``with_seed_group``) or under
+        ``nosym``: another group is refused. The forces, the stress, the Newton
+        solver, ``mixing_mode = 'robust'`` and the real-time propagation refuse
+        a held state. See ``notes/spin-orbital/stage2/DESIGN.md``.
+        """
+        from defuqumat.hubbard.ftm import orbital_constraint_entries
+
+        hubbard = self.system.hubbard
+        entries = orbital_constraint_entries(
+            self.calculation, basis, targets, penalty=penalty, channel=channel,
+            length=length,
+            existing=() if hubbard is None else hubbard.orbital_constraints)
+        return self._derived(self.system.with_orbital_constraints(entries), seed=True)
+
+    def without_orbital_constraints(self) -> "Calculator":
+        """The same calculator with every orbital constraint released.
+
+        The held state crosses as the starting point, so the run says whether
+        the order survives without the penalty (``ns_distance_from_start``); the
+        continuation warns that the ``ns`` it carries is the penalty's.
+        """
+        return self._derived(self.system.with_orbital_constraints(()), seed=True)
 
     def _derived(self, system: System, *, seed: bool = False, scf=None,
                  magnetization: str = "auto", basis=None,
