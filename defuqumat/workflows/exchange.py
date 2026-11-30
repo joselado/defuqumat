@@ -179,7 +179,10 @@ class ExchangeResult:
         jq0 = self.jq_mesh[int(np.flatnonzero(~np.any(self.grid, axis=1))[0])].real
         s = np.asarray(self.signs, dtype=float)
         bonds = s * (jq0 @ s)
-        remainder = minus_m * (self.closure[:, 1] + self.closure[:, 2])
+        if self.model is not None:
+            remainder = self.model.closure[:, 1] + self.model.closure[:, 2]
+        else:
+            remainder = minus_m * (self.closure[:, 1] + self.closure[:, 2])
         return {"one_block": minus_m - self.self_term, "bonds": bonds,
                 "remainder": remainder}
 
@@ -322,7 +325,15 @@ class ExchangeResult:
     def write(self, path) -> None:
         """The bonds as a text table: atoms (1-based), R, vector (A), length (A), J (meV)."""
         lines = ["# J of E = E0 - sum_pairs J e_i.e_j, each pair once, unit vectors; meV",
-                 "# a b  R1 R2 R3  x y z (A)  length (A)  J (meV)  folded"]
+                 f"# vertex: {self.vertex}"]
+        if self.model is not None:
+            balance = self.torque_balance()
+            mev = RY_TO_EV * 1e3
+            for i, a in enumerate(self.sites):
+                lines.append(f"# atom {a + 1}: one block {balance['one_block'][i] * mev:.4f} = "
+                             f"sum_j J s s {balance['bonds'][i] * mev:.4f} + remainder "
+                             f"{balance['remainder'][i] * mev:.4f} meV")
+        lines.append("# a b  R1 R2 R3  x y z (A)  length (A)  J (meV)  folded")
         for a, b, r, v, length, j, folded in self.bond_rows:
             v = np.asarray(v) * BOHR_TO_ANGSTROM
             lines.append(f"{a + 1:3d} {b + 1:3d} {r[0]:4d} {r[1]:4d} {r[2]:4d} "
@@ -695,6 +706,7 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
         bounds={"band_distance": max_band_distance, "overlap_distance": max_overlap_distance,
                 "offsite_splitting": max_offsite_splitting,
                 "occupied_mismatch": max_occupied_mismatch, "min_moment": min_moment})
+    _warn_ligand_share(result)
     scale = max(float(np.abs(result.couplings).max()), 1.0e-300)
     if result.imaginary > MAX_IMAGINARY * scale:
         raise ExchangeBasisError(
@@ -702,6 +714,30 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
             "model carries an antisymmetric coupling, which a collinear run without "
             "spin-orbit coupling cannot; the two sets are not one spinor model")
     return result
+
+
+def _warn_ligand_share(result) -> None:
+    """Warn when the elements between a site and a ligand carry a part of the torque that is
+    not small against ``sum_j J s s``: there ``J`` depends on how they turn."""
+    share = result.model.ligand_share if result.model is not None else None
+    if share is None or not np.any(share):
+        return
+    bonds = result.torque_balance()["bonds"]
+    ratio = np.abs(share) / np.maximum(np.abs(bonds), 1.0e-300)
+    if ratio.max() < 0.1:
+        return
+    import warnings
+
+    mev = RY_TO_EV * 1.0e3
+    warnings.warn(
+        f"the ligand share of the torque, the elements of H_up - H_dn between a site and a "
+        f"ligand, is {np.round(share * mev, 1).tolist()} meV per site against "
+        f"sum_j J s s = {np.round(bonds * mev, 1).tolist()} meV, so J depends on how they "
+        f"turn (vertex = {result.vertex!r}). On FeO the onsite vertex gave J'_12(0) = 114, the "
+        "bond vertex 86, and the chi0 route of defuqumat.tddft.siteexchange 77 +- 14 meV, "
+        "with X_12 at (0, 0, 1/4) outside the window of the chi0 route: there the chi0 route "
+        "is the number of record and this one is for the orbital resolution "
+        "(notes/spin-orbital/stage5/RECORD.md, 'The vertex')", stacklevel=3)
 
 
 def _atom_positions(w) -> np.ndarray:

@@ -126,6 +126,14 @@ def test_a_basis_above_a_bound_is_refused_with_its_numbers(held):
     assert r.bounds["overlap_distance"] == np.inf
     assert np.all(r.overlap_distance > 0)
     assert np.abs(r.closure.sum(axis=1) - 1.0).max() < 1e-8
+    # silicon has no ligand: no ligand share and no warning about it
+    import warnings
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        exchange_from_wannier(up, down, fermi_energy=level, degauss=calc.system.degauss,
+                              smearing=calc.system.smearing, min_moment=0.0, max_band_distance=None)
+    assert not [w for w in caught if "ligand share" in str(w.message)]
+    assert not np.any(r.model.ligand_share)
     # one block turned alone = the bonds + what no site turns, identically, for both vertices
     assert r.vertex == "bond"
     for result in (r, exchange_from_wannier(up, down, fermi_energy=level, degauss=calc.system.degauss,

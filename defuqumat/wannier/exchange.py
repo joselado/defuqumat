@@ -207,6 +207,9 @@ class ExchangeSum:
     occupations: np.ndarray
     vertex: str = "onsite"
     weights: np.ndarray | None = None
+    #: ``X(V_a, S_ML)``: the part of the restoring torque of each site carried by the
+    #: elements of ``H_up - H_dn`` between a site and a ligand, at ``q = 0``.
+    ligand_share: np.ndarray | None = None
 
     @property
     def signs(self) -> np.ndarray:
@@ -319,6 +322,8 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
     for b in ligands:
         ligand_part[np.ix_(b, b)] = split[np.ix_(b, b)]
     closure = np.zeros((ns, 3))
+    ligand_share = np.zeros(ns)
+    site_ligand = (sites_mask[:, None] & ~sites_mask[None, :]) | (~sites_mask[:, None] & sites_mask[None, :])
     for start in range(0, nk, chunk):
         ks = slice(start, min(nk, start + chunk))
         f = _pair_kernel(eu[ks], ed[ks], fu[ks], fd[ks], fermi_energy, degauss, ngauss,
@@ -337,12 +342,15 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
         for p, op in enumerate(parts):
             top = np.einsum("kin,kij,kjm->knm", cu[ks].conj(), op, cd[ks])
             closure[:, p] += (-0.5 / nk * np.einsum("knm,aknm,knm->a", f, t, top.conj())).real
+        top = np.einsum("kin,kij,kjm->knm", cu[ks].conj(), full[ks] * site_ligand[None], cd[ks])
+        ligand_share += (-0.5 / nk * np.einsum("knm,aknm,knm->a", f, t, top.conj())).real
     return ExchangeSum(divisions=tuple(int(n) for n in div), qgrid=qgrid, x=x, moments=moments,
                        site_energy=site_energy, closure=closure, nelec=nelec,
                        fermi_energy=float(fermi_energy), degauss=float(degauss or 0.0),
                        ngauss=int(ngauss), blocks=blocks, deltas=deltas, kgrid=kgrid,
                        eigenvalues=np.stack([eu, ed]), eigenvectors=np.stack([cu, cd]),
-                       occupations=np.stack([fu, fd]), vertex=vertex, weights=weights)
+                       occupations=np.stack([fu, fd]), vertex=vertex, weights=weights,
+                       ligand_share=ligand_share)
 
 
 def block_moments(result: ExchangeSum, blocks) -> np.ndarray:

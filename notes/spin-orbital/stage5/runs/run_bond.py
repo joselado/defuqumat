@@ -48,8 +48,14 @@ up, down = (calc.get_wannier(18, projections(True), spin=s, keep_states=True, **
             for s in (0, 1))
 common = dict(fermi_energy=r.fermi_energy, degauss=r.degauss, smearing=r.smearing,
               max_band_distance=None)
-results = {"bond": exchange_from_wannier(up, down, vertex="bond", **common),
-           "onsite": exchange_from_wannier(up, down, vertex="onsite", **common)}
+import warnings
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    results = {"bond": exchange_from_wannier(up, down, vertex="bond", **common),
+               "onsite": exchange_from_wannier(up, down, vertex="onsite", **common)}
+out["warnings"] = [str(w.message) for w in caught]
+for w in caught:
+    print("warning:", str(w.message)[:200], flush=True)
 out["band_distance_eV"] = r.band_distance
 out["facade_matches"] = float(np.abs(r.couplings - results["bond"].couplings).max() * mev)
 qkeys = [tuple(np.round(p, 6)) for p in results["bond"].qpoints]
@@ -72,7 +78,9 @@ for name, res in results.items():
                  "site_energy_meV": res.site_energy * mev, "self_term_meV": res.self_term * mev,
                  "closure": res.closure,
                  "one_block_meV": balance["one_block"] * mev, "bonds_meV": balance["bonds"] * mev,
-                 "remainder_meV": balance["remainder"] * mev}
+                 "remainder_meV": balance["remainder"] * mev,
+                 "ligand_share_meV": res.model.ligand_share * mev}
+    print(name, "ligand share (meV)", res.model.ligand_share * mev, flush=True)
     print(name, {k: out[name][k] for k in ("Jprime_12_0_meV", "Jprime_11_0_meV", "one_block_meV",
                                              "bonds_meV", "remainder_meV")}, flush=True)
     print(name, "X", picks, flush=True)

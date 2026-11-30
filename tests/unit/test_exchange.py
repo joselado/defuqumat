@@ -432,6 +432,8 @@ def test_the_closure_and_the_imaginary_part(vertex):
     assert np.abs(result.closure[:, 1:]).max() > 1e-4
     if vertex == "bond":
         assert np.abs(result.closure[:, 2]).max() < np.abs(other.closure[:, 2]).max()
+    # the elements between a site and the ligand carry a part of the torque
+    assert np.abs(result.ligand_share).max() > 1e-4
 
     real, slices = _random_model(np.random.default_rng(11), [3, 2, 2], split=[3.0, 2.5, 0.2],
                                  real=True)
@@ -566,10 +568,14 @@ def test_the_spiral_energy_fixes_the_phase_of_jq(vertex):
         assert abs(richardson - predicted(-1)) > 1e-3
 
 
-def test_the_bonds_are_canonical_and_rebuild_jq():
+def test_the_bonds_are_canonical_and_rebuild_jq(tmp_path):
     """Each pair once, as ``sublattice_exchange`` writes it; ``J_ab(R) = J_ba(-R)``; the
-    bonds give ``J'(q)`` back on the mesh; the result's ``J`` is the signed one."""
-    result, _, _ = _result(_REAL_AF, _AF_SLICES, 2.5, 0.2, 0)
+    bonds give ``J'(q)`` back on the mesh; the result's ``J`` is the signed one; the table
+    names the vertex and gives the torque balance of each site."""
+    result, _, _ = _result(_REAL_AF, _AF_SLICES, 2.5, 0.2, 0, vertex="bond")
+    result.write(tmp_path / "bonds.txt")
+    text = (tmp_path / "bonds.txt").read_text()
+    assert "# vertex: bond" in text and text.count("remainder") == 2
     assert result.imaginary < 1e-14
     keys = [(a, b, r) for a, b, r, *_ in result.bonds()]
     assert len(keys) == len(set(keys))
