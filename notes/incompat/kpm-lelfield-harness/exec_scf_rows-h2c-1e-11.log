@@ -1,0 +1,9 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] h2c SCF at conv_thr 1e-11: 3.7 s, converged True, nk 4, nspin 1, npol 1, nocc 1
+[t=6s] channel 0: V10 dense H + T' vs SCF eigenvalues 4.918e-07 Ry (no term 1.821e-03); V12 |T' + QHP + PHQ| 1.563e-07 of max |T'| 1.065e-02
+[t=8s] get_kpm_dos exact N=40: 1.8 s
+[t=8s] channel 0: DOS vs PHP + QHQ 1.691e-12 of 366.5; no term 1.836e-02; other sign 7.121e-02
+[t=9s] mid-gap -0.24377 Ry; Löwdin s charges [1.002522907244666, 0.9272541345479078]
+[t=10s] S1 N = 1024 (0.7 s): KPM [1.002523063520397, 0.9272552552059286] |minus Löwdin| 1.121e-06; arm no H_E |minus Löwdin| 4.502e-02; split Löwdin 7.5269e-02, KPM 7.5268e-02, arm -1.4713e-02
+[t=12s] S1 N = 2048 (1.0 s): KPM [1.0025230547709165, 0.9272542468246364] |minus Löwdin| 1.475e-07; arm no H_E |minus Löwdin| 4.502e-02; split Löwdin 7.5269e-02, KPM 7.5269e-02, arm -1.4713e-02
+[t=12s] done

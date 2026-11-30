@@ -239,7 +239,7 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
 - **The `j`-resolved projected density of states** (P69): `projwfc.x` for a spinor band,
   resolved by `j` and `m_j` instead of by `m` — the regime every heavy-element run here
   advertises and had no orbital decomposition for.
-- **The kernel polynomial method** (P167 to P171, P174, P204, P205, P206, `defuqumat/kpm/`): the DOS,
+- **The kernel polynomial method** (P167 to P171, P174, P204, P205, P206, P207, `defuqumat/kpm/`): the DOS,
   PDOS, LDOS, unfolding and conductivity from Chebyshev moments, with no bands. On an ultrasoft or
   PAW dataset the moments are of `S^(-1/2) H S^(-1/2)` (`kpm/overlap.py`), and only the total and
   projected DOS run there; the projected trace starts from `S^(-1/2) chi`, since `atomic_orbitals`
@@ -259,12 +259,25 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   spiral refusal is per trace, an allowlist (`kpm/dos.py:SPIRAL_TRACES`), and the guard takes
   the trace name with no default. Refused on a spiral, by name: `spin_resolved` (the laboratory
   `Tr[sigma_x]` is zero at each k; the turned frame needs the two spheres aligned by Miller
-  index), the unfolding, an ultrasoft or PAW spiral (`S^(-1/2)` on two spheres), `lelfield` and
-  a meta-GGA (not checked; `lelfield` read from `Calculation.berry_field`, since the fixed-density
-  Hamiltonians never carry `h.berry`), the PDOS, LDOS and conductivity on a reduced k-set (a spiral
+  index), the unfolding, an ultrasoft or PAW spiral (`S^(-1/2)` on two spheres), a meta-GGA (not
+  checked), the PDOS, LDOS and conductivity on a reduced k-set (a spiral
   is not moved to another k-set), a reduced k-set passed as `kpoints=` to a `nosym` spiral (its weights are right only
   for the spin space group), an axis other than `z` on a noncollinear run that is not a spiral
   (not measured); the conductivity with DFT+U as for every regime.
+  **Under `lelfield` the traces carry the field's term `H_E`** (P207): `kpm_setup` rebuilds it
+  from `result.wavefunctions` (`with_berry_terms`; `get_kpm_dos`, `get_kpm_pdos` and
+  `get_kpm_ldos` pass `result`, a direct call without it is refused) and attaches it before the
+  overlap is folded in, so an augmented run's operator is `S^(-1/2) (H + H_E) S^(-1/2)` on the
+  unfolded apply. The DOS, the spin DOS, the PDOS and the LDOS run on every regime the SCF admits
+  under a field: `nspin = 1` and `2` (one term per channel), the spinor with a magnetization or
+  with spin-orbit coupling, ultrasoft and PAW at `nspin = 1`, and the norm-conserving spiral. At
+  the fixed point `H + H_E = P H P + Q H Q`, so above the gap the curves are `H` in the space
+  orthogonal to the polarized occupied states. The k-points are the run's own strings only:
+  every `kpoints=` is refused, and so is a calculation on another k-set than the field setup's
+  (`BerryFieldSetup.kcrystal`) or moved to another spiral `q` or cell (`spiral_q`, `length`);
+  the strings need not be a whole grid, but strings of unequal weights are refused for the PDOS,
+  the LDOS and the spin DOS. Refused under a field: the conductivity (the empty states of `Q H Q`
+  are not polarized by the field and no reference exists) and the unfolding, each at its door.
 - **The screened response and Born charges of a magnetic insulator** (P70): `nspin = 2`
   above `chi_0`. The LSDA kernel is **defined** to be zero at `|zeta| >= 1` (QE's
   `dmxc_lsda` does it on both branches), so what was refused as an analysis was a

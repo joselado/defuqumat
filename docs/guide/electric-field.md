@@ -493,6 +493,7 @@ bands of the string.
     | For a spin spiral, the force from a streamed store | Error | We did not check the force in chunks of k-points with the field on a spiral. |
     | The stress | Error | The field terms of the stress are not in `pw.x` either. |
     | `tefield` at the same time, gamma-only storage, every linear response, real-time propagation and the ultracell | Error | |
+    | The KPM traces, `get_kpm_dos`, `get_kpm_pdos` and `get_kpm_ldos` | Works | They carry the field's term, built from the SCF's own states, on the k-points of the SCF. The KPM conductivity and the unfolding give an error. |
 
     **The Berry-phase polarization**
 

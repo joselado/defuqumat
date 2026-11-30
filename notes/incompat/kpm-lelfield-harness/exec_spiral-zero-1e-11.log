@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 75908 12:37:50 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield -m pytest tests/unit/test_kpm_lelfield.py tests/unit/test_kpm_spiral.py::test_lelfield_and_a_meta_gga_are_refused_on_real_cells -q -p no:cacheprovider --durations=0)
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/lift/defuqumat/__init__.py
+[t=8s] spiral (efield 0.0) SCF at conv_thr 1e-11: 5.9 s, converged True, nk 12, nocc 1, gap 0.1136 Ry, mid -0.36910; absolute moment 0.9165 bohr magnetons
+[t=13s] V10 1.212e-04 Ry (no term 1.212e-04); V12 1.722e-07 of max |T'| 0.000e+00
+[t=20s] S5 N = 1024, spin_axis z (3.5 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499301], [0.499257]], |KPM - P203 weights| 2.083e-06; arm no H_E 2.083e-06; rows exchanged 4.543e-05
+[t=27s] S5 N = 1024, spin_axis local (default) (3.3 s), axes [[1.0, -0.0, 0.0]]: charges [[0.97147], [0.027088]], |KPM - P203 weights| 1.366e-05; arm no H_E 1.366e-05; rows exchanged 9.444e-01
+[t=40s] S5 N = 2048, spin_axis z (5.8 s), axes [[0.0, 0.0, 1.0]]: charges [[0.4993], [0.499257]], |KPM - P203 weights| 1.690e-06; arm no H_E 1.690e-06; rows exchanged 4.504e-05
+[t=51s] S5 N = 2048, spin_axis local (default) (5.7 s), axes [[1.0, -0.0, 0.0]]: charges [[0.971482], [0.027076]], |KPM - P203 weights| 1.079e-06; arm no H_E 1.079e-06; rows exchanged 9.444e-01
+[t=74s] S5 N = 4096, spin_axis z (11.3 s), axes [[0.0, 0.0, 1.0]]: charges [[0.4993], [0.499257]], |KPM - P203 weights| 1.575e-06; arm no H_E 1.575e-06; rows exchanged 4.492e-05
+[t=97s] S5 N = 4096, spin_axis local (default) (11.8 s), axes [[1.0, -0.0, 0.0]]: charges [[0.971483], [0.027074]], |KPM - P203 weights| 5.472e-07; arm no H_E 5.472e-07; rows exchanged 9.444e-01
+[t=97s] done

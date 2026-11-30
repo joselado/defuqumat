@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=7s] nspin 2 channels 2 nocc (1, 1) weights [0.25, 0.25, 0.25, 0.25]
+[t=7s] channel levels k=0 [-1.08552, 0.014506, 0.195769, 0.195769]
+[t=7s] channel levels k=0 [-0.920509, 0.058329, 0.271028, 0.271028]
+[t=11s] A channel 0: exact moments vs dense: |route - ref| 3.046e-13 of max |ref| 183.2; arm terms exchanged: 2.843e-04 (n=0,1,2: 0.0e+00 1.4e-14 1.0e-06); arm H_E dropped: 4.479e-03 (n=0,1,2: 0.0e+00 7.1e-15 2.1e-05)
+[t=11s] A channel 1: exact moments vs dense: |route - ref| 3.184e-13 of max |ref| 183.2; arm terms exchanged: 3.644e-04 (n=0,1,2: 0.0e+00 1.4e-14 1.0e-06); arm H_E dropped: 5.767e-03 (n=0,1,2: 0.0e+00 7.1e-15 2.2e-05)
+[t=11s] done

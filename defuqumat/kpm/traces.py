@@ -175,10 +175,22 @@ def whole_grid_calculation(calculation):
     weights or with equal ones, used to pass unchanged, and its weights summed
     an axial or per-orbital trace to a number the zone sum is not (audit
     2026-11-20 #11).
+
+    **Under an active ``lelfield``** the k-set is the run's own strings, and it
+    comes back as it is, whole grid or not (P207): it is ``nosym`` by force (the
+    builder sets it), so no group reduced it, it is the sampling the SCF used,
+    and no other k-set has a term ``H_E``. One with unequal weights is refused by
+    name (:data:`~defuqumat.kpm.dos.FIELD_UNEQUAL_WEIGHTS`); that is not a wedge
+    detector, since there is no wedge to detect.
     """
+    from defuqumat.kpm.dos import FIELD_UNEQUAL_WEIGHTS, field_is_active
     from defuqumat.system.kpoints import KPoints, covers_a_whole_grid, for_spin, is_reduced
 
     kpoints = calculation.system.kpoints
+    if field_is_active(calculation):
+        if is_reduced(kpoints):
+            raise NotImplementedError(FIELD_UNEQUAL_WEIGHTS)
+        return calculation
     if not is_reduced(kpoints) and (kpoints.grid is not None or covers_a_whole_grid(
             kpoints, calculation.system.cell)):
         return calculation
@@ -211,7 +223,7 @@ def _given_moments(hamiltonians, starts, centre, half, n_moments, weights, batch
 
 def _common(system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
             reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
-            calculation, whole_grid, *, trace, symmetrize=False):
+            calculation, whole_grid, *, trace, symmetrize=False, result=None):
     from defuqumat.workflows.nscf import threaded_calculation
 
     if n_moments is not None and n_moments % 2:
@@ -226,7 +238,7 @@ def _common(system, pseudos, density, broadening, n_moments, kernel, emin, emax,
         calculation = whole_grid_calculation(calculation)
     calculation, hamiltonians, batch = kpm_setup(
         system, pseudos, density, k_batch=k_batch, calculation=calculation,
-        symmetrize=symmetrize, trace=trace, **state)
+        symmetrize=symmetrize, trace=trace, result=result, **state)
     interval = interval_and_moments(hamiltonians, batch, 0, lanczos_steps, edge_margin, emin,
                                     emax, reference_energy, fermi_energy, broadening,
                                     n_moments, kernel)
@@ -262,6 +274,10 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
     (n +- a . s) / 2`` with P203's turned components, non-negative by
     construction (:func:`axis_start_vectors`). An axis other than ``z`` on a
     noncollinear run that is not a spiral is refused: not measured.
+
+    ``result`` also carries the states of an active ``lelfield``'s ``H_E``
+    (:func:`~defuqumat.kpm.dos.run_kpm_dos`); the k-points are then the run's
+    own strings, whole grid or not.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_kpm_pdos")
@@ -272,7 +288,7 @@ def run_kpm_pdos(system, pseudos, density, *, projectors: str = "ortho-atomic",
     calculation, hamiltonians, batch, interval = _common(
         system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
         reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
-        calculation, whole_grid=True, symmetrize=True, trace="pdos")
+        calculation, whole_grid=True, symmetrize=True, trace="pdos", result=result)
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval
     channels = calculation_channels(calculation)
     if not channels:
@@ -502,11 +518,14 @@ def run_kpm_ldos(system, pseudos, density, points, *,
                  delta_e: float = DEFAULT_DELTA_E, reference_energy=None,
                  lanczos_steps: int = LANCZOS_STEPS, edge_margin: float = EDGE_MARGIN,
                  fermi_energy=None, k_batch="default", ns=None, tau=None, becsum=(),
-                 field=None, field_scale=None, calculation=None) -> KPMLocalDOS:
+                 field=None, field_scale=None, calculation=None,
+                 result=None) -> KPMLocalDOS:
     """The local density of states at ``points`` (crystal coordinates, ``(np, 3)``), by Chebyshev moments.
 
     The other arguments are :func:`run_kpm_pdos`'. A wedge is replaced by the
     whole grid of the run: the LDOS at a point is not invariant under the group.
+    ``result`` carries the states of an active ``lelfield``'s ``H_E``
+    (:func:`~defuqumat.kpm.dos.run_kpm_dos`).
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_kpm_ldos")
@@ -514,7 +533,7 @@ def run_kpm_ldos(system, pseudos, density, points, *,
     calculation, hamiltonians, batch, interval = _common(
         system, pseudos, density, broadening, n_moments, kernel, emin, emax, delta_e,
         reference_energy, lanczos_steps, edge_margin, fermi_energy, k_batch, state,
-        calculation, whole_grid=True, trace="ldos")
+        calculation, whole_grid=True, trace="ldos", result=result)
     centre, half, emin, emax, reference_energy, n_moments, broadening = interval
     points = np.atleast_2d(np.asarray(points, dtype=float))
     cell = calculation.system.cell
@@ -625,6 +644,10 @@ def run_kpm_unfolded(system, pseudos, density, primitive_lattice, kpoints, *,
         calculation = Calculation(system, pseudos, k_batch=k_batch)
     if calculation.spiral:  # before ``at_kpoints``, which a spiral refuses for its basis
         raise NotImplementedError(SPIRAL_UNFOLDING_REFUSED)
+    from defuqumat.kpm.dos import FIELD_UNFOLDING_REFUSED, field_is_active
+
+    if field_is_active(calculation):  # before ``at_kpoints``, which keeps the old strings
+        raise NotImplementedError(FIELD_UNFOLDING_REFUSED)
     cell = calculation.system.cell
     matrix = supercell_matrix(np.asarray(cell.at), primitive_lattice)
     kpoints = np.atleast_2d(np.asarray(kpoints, dtype=float))

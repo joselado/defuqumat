@@ -1,0 +1,7 @@
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/head-64eab681/defuqumat/__init__.py
+[t=6s] spiral SCF conv_thr 1e-08: accuracy [1.59e-08, 7.99e-10], field active True
+[t=14s] N = 1024, spin_axis z: charges_at shape (1, 2), reference shape (2, 1); KPM [0.4992729, 0.4992801], reference [0.4992721, 0.4992798]; as the harness takes it |q - ref| 7.992e-06 (arm 1.065e-05); curve by curve 7.912e-07 (arm no H_E 3.447e-06)
+[t=20s] N = 1024, spin_axis local (default): charges_at shape (2, 1), reference shape (2, 1); KPM [0.9714617, 0.0270912], reference [0.9714676, 0.0270842]; as the harness takes it |q - ref| 7.032e-06 (arm 6.331e-06); curve by curve 7.032e-06 (arm no H_E 6.331e-06)
+[t=31s] N = 2048, spin_axis z: charges_at shape (1, 2), reference shape (2, 1); KPM [0.4992725, 0.4992797], reference [0.4992721, 0.4992798]; as the harness takes it |q - ref| 7.610e-06 (arm 1.027e-05); curve by curve 4.090e-07 (arm no H_E 3.064e-06)
+[t=43s] N = 2048, spin_axis local (default): charges_at shape (2, 1), reference shape (2, 1); KPM [0.9714735, 0.0270787], reference [0.9714676, 0.0270842]; as the harness takes it |q - ref| 5.840e-06 (arm 1.185e-05); curve by curve 5.840e-06 (arm no H_E 1.185e-05)
+done

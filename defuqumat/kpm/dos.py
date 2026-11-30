@@ -44,8 +44,39 @@ is a random vector of the basis and the recursion needs nothing else. The DOS
 runs on the spin space group's wedge with its weights, since the operations are
 unitary. Which other trace runs on a spiral is :data:`SPIRAL_TRACES`. Refused by
 name on a spiral: ``spin_resolved`` (:data:`SPIN_RESOLVED_SPIRAL`), an ultrasoft
-or PAW dataset (``S^(-1/2)`` on two spheres is not built), ``lelfield`` and a
-meta-GGA (neither checked against the dense matrix).
+or PAW dataset (``S^(-1/2)`` on two spheres is not built), a meta-GGA (not checked
+against the dense matrix). A norm-conserving spiral with ``lelfield`` runs since
+P207: its term gathers each spinor component on its own rows (I85).
+
+A run with ``lelfield`` (P207, ``notes/incompat/kpm-lelfield.md``): the SCF's
+states are eigenstates of ``H + H_E``, with ``H_E = sum_n |a_n><u_n| +
+|u_n><a_n|`` built from the occupied states on the strings, so the traces are of
+``H + H_E`` at the converged term, rebuilt from ``result.wavefunctions``
+(:func:`with_berry_terms`) and attached before the overlap is folded in. At the
+fixed point ``H + H_E = P H P + Q H Q``, ``P`` the projector on the occupied
+states: below the gap the curves are of the polarized crystal, and above it they
+are the bands of ``H`` in the space orthogonal to the polarized occupied states,
+which is what the SCF gives its empty bands under a field (the field does not act
+on the empty states themselves). The DOS, the spin DOS, the PDOS and the LDOS run,
+on the run's own k-points only, on every regime the SCF admits under a field (``nspin =
+1`` and ``2``, the spinor with a magnetization or with spin-orbit coupling, the
+norm-conserving spiral, ultrasoft and PAW at ``nspin = 1``). Refused by name: ``kpoints=`` (any set, the run's
+own list included), a calculation on another k-set than the field setup's
+(``BerryFieldSetup.kcrystal``), a call without ``result``, strings of unequal
+weights for a per-orbital or per-point trace, the conductivity (no reference for
+the Kubo-Greenwood sum between the polarized occupied states and the empty states
+of ``Q H Q``) and the unfolding (``H_E(k_p)`` needs states at ``k_p`` that only an
+SCF under the field gives). Memory: the term holds ``u`` and ``a``, ``2 nk nocc
+npol npwx`` complex, resident on the device for the whole trace, and its build
+holds about ``6 nk nocc npol npwx`` at its peak; on ``si8-lelfield.in`` at 20 Ry
+(``nk = 63``, ``nocc = 16``, ``npwx = 1602``) that is 52 MB resident in complex128 and
+about 155 MB at the build's peak. With the store
+on the device this is the occupied block the SCF already held. **With a streamed
+store on a card it is a deviation**: the SCF held ``k_batch`` rows of the term
+there, and the recursion takes the whole Hamiltonian as one argument, so all
+``nk`` rows are on the card; the host store's term is built a chunk at a time
+(``host_term``), so only the resident part grows. A term handed to the recursion a
+k-chunk at a time is not built. On a CPU host and device are one memory.
 """
 
 from __future__ import annotations
@@ -216,6 +247,12 @@ def kpm_moments(hamiltonians, weights, centre: float, half: float, n_moments: in
     estimate of ``sum_k w_k Tr T_n(H'(k))``, and 1 for the exact trace. The
     moments are checked against ``mu_0`` before they are returned
     (:func:`~defuqumat.kpm.guard.check_moments`).
+
+    It applies whatever the Hamiltonian carries: a ``lelfield`` run's ``H_E`` is
+    in the trace only if ``h.berry`` is set, which the entry points do from the
+    SCF's states (:func:`~defuqumat.kpm.dos.with_berry_terms`); a direct caller
+    handing in ``H`` without it gets the trace of ``H``, and no guard here can
+    see that (P207, D6).
     """
     if n_moments % 2:
         raise ValueError(f"n_moments must be even (the doubling trick), got {n_moments}")
@@ -270,12 +307,6 @@ SPIRAL_TRACE_REFUSED = (
     "velocity are written for one sphere per k-point, and a spiral's two spinor components "
     "live on two spheres, k + q/2 and k - q/2")
 
-SPIRAL_LELFIELD_REFUSED = (
-    "the KPM traces of a spin spiral with lelfield are not implemented: H_E couples "
-    "neighbouring k-points through the frozen states, which on a spiral run over the "
-    "doubled list k + q/2, k - q/2, and no KPM trace of it was checked against the dense "
-    "matrix")
-
 SPIRAL_REDUCED_KPOINTS_REFUSED = (
     "a reduced k-set passed as kpoints= to a nosym spin spiral is not implemented: a run "
     "without symmetry has no spin space group to reduce by, and a set reduced by another rule "
@@ -306,13 +337,171 @@ def carries_a_berry_field(calculation, hamiltonians) -> bool:
     return any(getattr(h, "berry", None) is not None for h in hamiltonians)
 
 
+#: The traces that carry ``lelfield``'s ``H_E`` (P207); the spin DOS rides on
+#: ``"dos"``. An allowlist, so any other trace under an active field is refused.
+FIELD_TRACES = frozenset({"dos", "pdos", "ldos"})
+
+FIELD_NEEDS_STATES = (
+    "the KPM traces of a run with lelfield carry the field's term H_E, which is built from "
+    "the SCF's occupied states on the strings: pass result=scf_result (Calculator."
+    "get_kpm_dos, get_kpm_pdos and get_kpm_ldos do). The spectrum without the field's term "
+    "is a different operator; for the zero-field spectrum run with efield = 0")
+
+FIELD_KPOINTS_REFUSED = (
+    "the KPM traces of a run with lelfield run on the k-points of the SCF only: H_E is built "
+    "from the occupied states on the run's own strings, so another k-set has no term. Pass "
+    "no kpoints")
+
+FIELD_MOVED_REFUSED = (
+    "the KPM traces of a run with lelfield need the calculation the SCF ran on: this one was "
+    "moved to another cell or another spiral wavevector (at_cell, at_strain, at_spiral_q) "
+    "and keeps the old field setup, whose strings, Miller gathers and |a_gdir| are of the old "
+    "basis, so H_E built from it is another operator. Pass the SCF's own calculation")
+
+FIELD_CONDUCTIVITY_REFUSED = (
+    "the KPM conductivity of a run with lelfield is not implemented: the field's term E . r "
+    "commutes with r and adds no velocity, but H_E at one k-point is built from the occupied "
+    "states only, so the empty states of H + H_E are those of H projected off the polarized "
+    "occupied bands and are not polarized by the field themselves. The Kubo-Greenwood sum "
+    "between the two is not the response of the polarized crystal to first order in the "
+    "field, and no reference for it was computed")
+
+FIELD_UNFOLDING_REFUSED = (
+    "the KPM unfolding of a run with lelfield is not implemented: the primitive points k_p "
+    "are not on the run's strings, and H_E(k_p) needs the occupied states at k_p and "
+    "k_p +- dk, which only an SCF under the field at those points gives")
+
+FIELD_UNEQUAL_WEIGHTS = (
+    "a run with lelfield traces its own strings, and these have unequal weights, so a "
+    "per-orbital, per-point or spin trace summed with them is not the zone sum; give every "
+    "string the same weight")
+
+#: The refusal of each trace that does not carry ``H_E``, by name.
+FIELD_TRACE_REFUSED = {"conductivity": FIELD_CONDUCTIVITY_REFUSED,
+                       "unfolded": FIELD_UNFOLDING_REFUSED}
+
+
+def field_is_active(calculation=None, system=None) -> bool:
+    """Whether ``lelfield`` is in force: from the calculation if there is one, else from the system.
+
+    ``Calculation.berry_field`` is the setup, ``active`` above ``NO_FIELD``;
+    ``System.berry_field`` is the input's ``(gdir, nppstr, efield, nberrycyc)``,
+    read at a door where no calculation exists yet.
+    """
+    from defuqumat.scf.berryfield import NO_FIELD
+
+    if calculation is not None:
+        field = getattr(calculation, "berry_field", None)
+        return field is not None and bool(field.active)
+    settings = getattr(system, "berry_field", None)
+    return settings is not None and abs(float(settings[2])) >= NO_FIELD
+
+
+def require_field_states(calculation, result, trace) -> None:
+    """Refuse a KPM trace under ``lelfield`` that cannot carry the SCF's ``H_E``, before any build.
+
+    Nothing is checked without an active field. Under one, in this order: a
+    trace outside :data:`FIELD_TRACES` (the conductivity and the unfolding, by
+    their own messages), a calculation on another k-set than the one the field setup was
+    built on (``BerryFieldSetup.kcrystal``, which sees a calculation moved with
+    ``at_kpoints``, since that copy keeps the old strings and gathers), a
+    calculation moved to another spiral ``q`` or another cell (``spiral_q`` and
+    ``length`` recorded on the setup, :data:`FIELD_MOVED_REFUSED`), no
+    ``result`` (:data:`FIELD_NEEDS_STATES`), and a ``result`` whose
+    ``wavefunctions`` are not ``(nchannel, nk, >= nocc, npol npwx)``.
+
+    The shape is all that is checked of ``result``. A result of the same shapes
+    from another density or another field value is the caller's boundary, as
+    are Hamiltonians handed to :func:`kpm_moments` without ``h.berry``.
+    """
+    if not field_is_active(calculation):
+        return
+    if trace not in FIELD_TRACES:
+        raise NotImplementedError(FIELD_TRACE_REFUSED.get(
+            trace, f"the KPM {trace} trace does not carry lelfield's H_E"))
+    field = calculation.berry_field
+    system = calculation.system
+    own = np.asarray(system.kpoints.crystal(system.cell), dtype=float)
+    built = None if field.kcrystal is None else np.asarray(field.kcrystal, dtype=float)
+    if (built is None or built.shape != own.shape
+            or float(np.abs(built - own).max(initial=0.0)) > 1e-10):
+        raise NotImplementedError(FIELD_KPOINTS_REFUSED)
+    # the basis the gathers were built on: the spiral wavevector and |a_gdir| (a move with
+    # at_spiral_q, at_cell or at_strain keeps the setup and the k-set, the Fable read of P207)
+    q_now = getattr(system, "spiral_q", None)
+    q_built = getattr(field, "spiral_q", None)
+    length = float(np.linalg.norm(np.asarray(system.cell.at)[field.gdir]))
+    if ((q_now is None) != (q_built is None)
+            or (q_now is not None and float(np.abs(np.asarray(q_now, dtype=float)
+                                                   - q_built).max()) > 1e-12)
+            or abs(length - field.length) > 1e-10 * max(1.0, field.length)):
+        raise NotImplementedError(FIELD_MOVED_REFUSED)
+    if result is None:
+        raise NotImplementedError(FIELD_NEEDS_STATES)
+    store = getattr(result, "wavefunctions", None)
+    if store is None:
+        raise ValueError("the result passed for lelfield's H_E carries no wavefunctions")
+    nchannel = 2 if system.nspin == 2 else 1
+    ndim = int(system.npol) * int(calculation.basis.planewaves.npwx)
+    shape = tuple(int(n) for n in store.shape)
+    expected = (nchannel, int(system.kpoints.nk), None, ndim)
+    if (len(shape) != 4 or shape[0] != nchannel or shape[1] != expected[1]
+            or shape[3] != ndim
+            or any(shape[2] < field.occupied(s) for s in range(nchannel))):
+        raise ValueError(
+            f"the result's wavefunctions are {shape}, and this run's H_E needs "
+            f"({nchannel}, {expected[1]}, nbnd >= "
+            f"{max(field.occupied(s) for s in range(nchannel))}, {ndim}): a result of another "
+            "run, spin regime or k-set")
+
+
+def with_berry_terms(calculation, hamiltonians, result):
+    """``hamiltonians`` with ``h.berry`` set from ``result``'s states, one term per channel.
+
+    The SCF loop's attachment (``scf/driver.py``, ``c_bands_efield``), done once:
+    the term is :meth:`~defuqumat.scf.berryfield.BerryFieldSetup.term` of the
+    converged states, which is the operator the SCF stopped under to its own
+    floor (``notes/incompat/kpm-lelfield.md``, D3). A device store is handed to
+    ``term`` as it is; a streamed host store (``scf/streaming.py:is_host_store``)
+    is built a chunk at a time by ``host_term`` and put on the device whole,
+    with no ``rows``, since the recursion walks the global ``ik``. Called
+    before ``symmetrized``, so an augmented run's operator is
+    ``S^(-1/2) (H + H_E) S^(-1/2)``. The term's dtype must be the
+    Hamiltonian's; a mismatch is an error, not a cast.
+    """
+    if not field_is_active(calculation):
+        return hamiltonians
+    import equinox as eqx
+
+    from defuqumat.scf.berryfield import BerryTerm
+    from defuqumat.scf.streaming import is_host_store
+
+    field = calculation.berry_field
+    store = result.wavefunctions
+    host = is_host_store(store)
+    out = []
+    for spin, hamiltonian in enumerate(hamiltonians):
+        if host:
+            u, a = field.host_term(store, spin)
+            term = BerryTerm(u=jnp.asarray(u), a=jnp.asarray(a))
+        else:
+            term = field.term(store, spin, calculation)
+        if term.u.dtype != hamiltonian.dtype:
+            raise ValueError(
+                f"lelfield's H_E is {term.u.dtype} and the Hamiltonian {hamiltonian.dtype}: "
+                "the states and the Hamiltonian must share one precision")
+        out.append(eqx.tree_at(lambda h: h.berry, hamiltonian, term,
+                               is_leaf=lambda x: x is None))
+    return tuple(out)
+
+
 def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
     """Refuse what the moments of ``H`` alone do not describe.
 
     ``trace`` is the name of the caller's trace (:data:`KPM_TRACES`), with no
     default, so a caller that forgets it fails closed. The regimes are tested in
-    the order a caller can act on: the half sphere, then a spin spiral (``lelfield``,
-    a meta-GGA, an ultrasoft or PAW dataset, a trace not yet measured on two
+    the order a caller can act on: the half sphere, then a spin spiral (a meta-GGA,
+    an ultrasoft or PAW dataset, a trace not yet measured on two
     spheres), then the overlap of any other run. An augmented spiral is told
     about the two spheres of its overlap, not about the ``S^(-1/2) H S^(-1/2)``
     the DOS folds in elsewhere.
@@ -326,8 +515,6 @@ def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
             "not a random vector of the basis. Use K_POINTS automatic 1 1 1 0 0 0"
         )
     if calculation.spiral:
-        if carries_a_berry_field(calculation, hamiltonians):
-            raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)
         if calculation.functional.is_meta:
             raise NotImplementedError(SPIRAL_META_REFUSED)
         if any(getattr(h, "has_overlap", False) for h in hamiltonians):
@@ -425,6 +612,7 @@ def run_kpm_dos(
     field=None,
     field_scale=None,
     calculation=None,
+    result=None,
 ) -> KPMDensityOfStates:
     """The density of states of a converged density, by Chebyshev moments.
 
@@ -471,9 +659,16 @@ def run_kpm_dos(
         ns, tau, becsum, field, field_scale: the rest of the converged state,
             as for :func:`~defuqumat.workflows.nscf.run_nscf`.
         calculation: the SCF's own, moved to ``kpoints`` if given.
+        result: the SCF's result, read for ``.wavefunctions`` only. Needed under
+            an active ``lelfield``, whose term ``H_E`` is built from the
+            occupied states (:func:`with_berry_terms`); the trace then runs on
+            the run's own k-points only, so ``kpoints`` is refused there.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_kpm_dos")
+    if kpoints is not None and field_is_active(calculation, system):
+        # at the door: spin_resolved moves the calculation and hands kpm_setup no kpoints
+        raise NotImplementedError(FIELD_KPOINTS_REFUSED)
     if spin_resolved:
         # at the door: the move below and the whole scalar KPM came before it (#27)
         door = calculation.system if calculation is not None else system
@@ -489,7 +684,8 @@ def run_kpm_dos(
             raise NotImplementedError(SPIN_RESOLVED_COUPLED_OVERLAP)
     setup = kpm_setup(system, pseudos, density, kpoints=kpoints, k_batch=k_batch, ns=ns,
                       tau=tau, becsum=becsum, field=field, field_scale=field_scale,
-                      calculation=calculation, symmetrize=True, trace="dos")
+                      calculation=calculation, symmetrize=True, trace="dos",
+                      result=result)
     calculation, hamiltonians, batch = setup
     (centre, half, emin, emax, reference_energy, n_moments,
      broadening) = interval_and_moments(hamiltonians, batch, seed, lanczos_steps, edge_margin,
@@ -531,16 +727,24 @@ def run_kpm_dos(
 
 def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=None, tau=None,
               becsum=(), field=None, field_scale=None, calculation=None, symmetrize=False,
-              trace):
+              trace, result=None):
     """``(calculation, hamiltonians, k_batch)`` at a fixed density, the KPM regimes checked.
 
     ``symmetrize`` replaces an augmented Hamiltonian by ``S^(-1/2) H S^(-1/2)``
     (:mod:`defuqumat.kpm.overlap`), which a trace of the spectrum alone can use;
     without it an ultrasoft or PAW dataset is refused. ``trace`` is the caller's
     name in :data:`KPM_TRACES`, with no default (:func:`require_a_kpm_regime`).
+
+    Under an active ``lelfield`` the Hamiltonians carry ``H_E`` built from
+    ``result.wavefunctions`` (:func:`with_berry_terms`), attached before the
+    overlap is folded in; what is refused is checked first, before any
+    Hamiltonian is built (:func:`require_field_states`), and ``kpoints`` is
+    refused before the calculation is moved or built.
     """
     if trace not in KPM_TRACES:
         raise ValueError(f"trace must be one of {KPM_TRACES}, got {trace!r}")
+    if kpoints is not None and field_is_active(calculation, system):
+        raise NotImplementedError(FIELD_KPOINTS_REFUSED)
     reduced_spiral = False
     if kpoints is not None and getattr(system, "spiral", False):
         from defuqumat.system.kpoints import is_reduced
@@ -563,9 +767,12 @@ def kpm_setup(system, pseudos, density, *, kpoints=None, k_batch="default", ns=N
         # with symmetry the constructor checks the set against the spin space group's
         # wedge point by point (``_require_a_spiral_wedge``); under ``nosym`` it does not
         raise NotImplementedError(SPIRAL_REDUCED_KPOINTS_REFUSED)
+    require_field_states(calculation, result, trace)
     hamiltonians = fixed_density_hamiltonians(
         calculation, density, ns=ns, tau=tau, becsum=becsum, field=field,
         field_scale=field_scale)
+    # before ``symmetrized``: an augmented run's operator is S^(-1/2) (H + H_E) S^(-1/2)
+    hamiltonians = with_berry_terms(calculation, hamiltonians, result)
     batch = resolve_k_batch(calculation.k_batch)
     if symmetrize and any(h.has_overlap for h in hamiltonians):
         from defuqumat.kpm.overlap import symmetrized

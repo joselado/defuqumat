@@ -112,6 +112,12 @@ def chebyshev_moments(hamiltonian, centre, half, key, n_steps: int, n_random: in
     and ignored otherwise; the stochastic key is folded with
     the k index, so the start vectors do not depend on how the k axis is
     chunked.
+
+    It applies whatever the Hamiltonian carries: a ``lelfield`` run's ``H_E`` is
+    in the trace only if ``h.berry`` is set, which the entry points do from the
+    SCF's states (:func:`~defuqumat.kpm.dos.with_berry_terms`); a direct caller
+    handing in ``H`` without it gets the trace of ``H``, and no guard here can
+    see that (P207, D6).
     """
     mask = live_mask(hamiltonian)
     dtype = hamiltonian.dtype

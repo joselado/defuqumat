@@ -1,0 +1,20 @@
+stage 1 | term not attached | DIES | facade_traces_the_scf or kpm_dos_carries or projected_and_local_traces_carry | 1 failed, 17 deselected in 6.96s
+stage 1 | channels' terms exchanged | DIES | each_channel | 1 failed, 19 deselected in 6.52s
+stage 1 | channel 0's states for every channel | DIES | each_channel | 1 failed, 19 deselected in 6.56s
+stage 1 | the other sign | DIES | facade_traces_the_scf or attached_term_is_the_scf or facade_projected or projected_and_local_traces_carry | 1 failed, 16 deselected in 6.73s
+stage 1 | the empty bands' rows | DIES | attached_term_is_the_scf | 1 failed, 19 deselected in 7.44s
+stage 1 | all nbnd rows in place of the occupied block | DIES | attached_term_is_the_scf | 1 failed, 19 deselected in 8.24s
+stage 1 | no result refusal | DIES | direct_call_without_states or hands_the_result | 1 failed, 18 deselected in 5.74s
+stage 1 | shape check removed | DIES | direct_call_without_states | 1 failed, 19 deselected in 4.87s
+stage 1 | fail closed by trace removed | DIES | direct_call_without_states | 1 failed, 19 deselected in 4.48s
+stage 1 | kpoints refusal at the door of run_kpm_dos removed | DIES | spin_trace_is_refused or another_k_set | 1 failed, 1 passed, 18 deselected in 7.21s
+stage 1 | kpoints refusal in kpm_setup removed | DIES | another_k_set | 1 failed, 19 deselected in 4.44s
+stage 1 | k-set recorded on the field setup not compared | DIES | another_k_set | 1 failed, 19 deselected in 4.45s
+stage 1 | unfolding refusal at the door removed | DIES | another_k_set | 1 failed, 19 deselected in 4.51s
+stage 1 | conductivity refusal left after kpm_setup | DIES | conductivity_refuses | 1 failed, 19 deselected in 6.40s
+stage 1 | unequal weights accepted | DIES | unequal_weights | 1 failed, 19 deselected in 6.62s
+stage 1 | get_kpm_dos does not pass result | DIES | hands_the_result | 1 failed, 19 deselected in 4.32s
+stage 1 | get_kpm_ldos does not pass result | DIES | hands_the_result | 1 failed, 19 deselected in 4.35s
+stage 1 | host branch: channel 0's term for every channel | DIES | host_store | 1 failed, 18 deselected in 5.06s
+stage 1 | host branch: a term of no states | DIES | host_store | 1 failed, 18 deselected in 5.09s
+survivors: none

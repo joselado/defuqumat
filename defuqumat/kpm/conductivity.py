@@ -124,10 +124,10 @@ def require_a_velocity(calculation, hamiltonians) -> None:
 
     # read from the calculation: no fixed-density Hamiltonian carries ``h.berry``,
     # so the test on the Hamiltonians alone never fired (the Fable read of P206)
+    from defuqumat.kpm.dos import FIELD_CONDUCTIVITY_REFUSED
+
     if carries_a_berry_field(calculation, hamiltonians):
-        raise NotImplementedError(
-            "the KPM conductivity does not carry lelfield's H_E term: it couples "
-            "neighbouring k-points and has no velocity at one k")
+        raise NotImplementedError(FIELD_CONDUCTIVITY_REFUSED)
     if calculation.is_hubbard:
         # The tangent of the Hubbard orbitals is built (``hubbard_terms`` at the
         # moved k), but no test has compared it with the band sum's.
@@ -779,6 +779,12 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
         from defuqumat.scf.driver import Calculation
 
         calculation = Calculation(system, pseudos, k_batch=k_batch)
+    from defuqumat.kpm.dos import FIELD_CONDUCTIVITY_REFUSED, field_is_active
+
+    # at the door, before the move to a whole grid and the KPM setup, which would
+    # ask a field run for result= or for the whole grid (P207)
+    if field_is_active(calculation):
+        raise NotImplementedError(FIELD_CONDUCTIVITY_REFUSED)
     # a velocity tensor on a wedge is not completed by its weights alone
     calculation = whole_grid_calculation(calculation)
     calculation, hamiltonians, batch = kpm_setup(

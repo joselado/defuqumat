@@ -1,0 +1,22 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=5s] hsp nk 12 nspin 4 npol 2 efield 0.001 nocc 1 fact (-0-0.004051423422706978j)
+[t=11s] npwx 284 ndim 568 live [538, 542, 542, 553, 545, 545, 568, 548, 548, 553, 545, 545] nkb 0
+[t=13s] lowest dense levels of H (k=0): [-0.505045, -0.386153, -0.016139, 0.000457]
+[t=15s] T spiral: run_kpm_dos refuses today: the KPM traces of a spin spiral with lelfield are not implemented: H_E couples neighbouring k-points through the frozen states, which on a spiral run over the d
+[t=58s] T run_kpm_dos today vs dense H (no H_E): |route - ref| 3.035e-11 of max |ref| 547.7
+[t=58s] T run_kpm_dos today vs dense H + H_E: |route - ref| 8.919e-05 of max |ref| 547.7
+[t=111s] A exact moments H + H_E vs dense matrix(ik): |route - ref| 3.035e-11 of max |ref| 547.7; arm H_E dropped: 5.655e-05 (n=0,1,2: 0.0e+00 1.4e-14 5.4e-07)
+[t=111s] B exact moments H + H_E vs hand-built H_E: |route - ref| 3.035e-11 of max |ref| 547.7
+[t=111s] B berry.matrix vs hand H_E: 4.337e-19 of max |H_E| 0.0006758
+[t=111s] C arm per order at E: 0.00e+00 1.42e-14 5.38e-07 2.66e-06 6.69e-06 1.13e-05 1.38e-05 1.12e-05
+[t=111s] C arm per order at 2E: 0.00e+00 2.84e-14 2.15e-06 1.06e-05 2.68e-05 4.53e-05 5.53e-05 4.47e-05
+[t=111s] C arm max at E 5.655e-05, at 2E 2.262e-04, ratio 4.000 (4 for second order, 2 for first)
+[t=112s] C occupied levels H + H_E vs H: 5.315e-06 Ry
+[t=151s] D k_batch = 1 vs whole axis, with H_E: |route - ref| 2.132e-14 of max |ref| 547.7
+[t=193s] E run_kpm_dos exact, patched: |route - ref| 3.035e-11 of max |ref| 547.7; arm H_E dropped: 8.919e-05 (n=0,1,2: 0.0e+00 5.7e-14 5.9e-07)
+[t=200s] E stochastic + variate, patched: mu_0 per sample [547.26, 547.386, 547.392, 547.638] exact 547.667 ; mean |mu_n - exact| n=1..5 9.96e-02 2.38e-01 2.60e-01 5.37e-01 7.57e-03
+[t=208s] E run_kpm_pdos, patched: |route - ref| 9.291e-15 of max |ref| 1; arm H_E dropped: 3.838e-05
+[t=214s] E run_kpm_ldos at (0.1, 0.2, 0.3), patched: |route - ref| 6.523e-16 of max |ref| 0.7606; arm H_E dropped: 1.140e-05 (n=0,1,2: 1.1e-16 9.5e-07 3.3e-06)
+[t=214s] F conductivity raises NotImplementedError the KPM conductivity does not carry lelfield's H_E term: it couples neighbouring k-points and has no velocity at one k
+[t=214s] F unfolded raises NotImplementedError the KPM unfolding of a spin spiral is not implemented: its subset is the plane waves k_p + G_p of the primitive cell, and on a spiral each spinor component carries k_p + q/2 or k_p - q/2, so the subset and what A(k_p, E) means need a conven
+[t=214s] done

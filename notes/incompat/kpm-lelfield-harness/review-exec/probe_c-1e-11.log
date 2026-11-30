@@ -1,0 +1,8 @@
+[py1] waiting for the python lock (held by: 73781 12:31:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield -m pytest tests/unit/test_kpm_lelfield.py tests/unit/test_kpm_spiral.py -q -p no:cacheprovider -k spiral_with_lelfield or lelfield_and_a_meta or fold_stays --durations=3)
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/head-64eab681/defuqumat/__init__.py
+[t=7s] spiral SCF conv_thr 1e-11: accuracy [7.99e-10, 3.40e-12], field active True
+[t=14s] N = 1024, spin_axis z: charges_at shape (1, 2), reference shape (2, 1); KPM [0.4992731, 0.4992798], reference [0.4992724, 0.4992795]; as the harness takes it |q - ref| 7.450e-06 (arm 1.011e-05); curve by curve 7.666e-07 (arm no H_E 3.422e-06)
+[t=21s] N = 1024, spin_axis local (default): charges_at shape (2, 1), reference shape (2, 1); KPM [0.9714634, 0.0270895], reference [0.9714747, 0.0270772]; as the harness takes it |q - ref| 1.226e-05 (arm 1.156e-05); curve by curve 1.226e-05 (arm no H_E 1.156e-05)
+[t=33s] N = 2048, spin_axis z: charges_at shape (1, 2), reference shape (2, 1); KPM [0.4992727, 0.4992794], reference [0.4992724, 0.4992795]; as the harness takes it |q - ref| 7.059e-06 (arm 9.714e-06); curve by curve 3.753e-07 (arm no H_E 3.030e-06)
+[t=45s] N = 2048, spin_axis local (default): charges_at shape (2, 1), reference shape (2, 1); KPM [0.9714752, 0.0270769], reference [0.9714747, 0.0270772]; as the harness takes it |q - ref| 5.874e-07 (arm 6.598e-06); curve by curve 5.874e-07 (arm no H_E 6.598e-06)
+done

@@ -211,7 +211,9 @@ from the tetrahedron method, as the `occupations` variable says.
   For the last two the code expands $S^{-1/2} H S^{-1/2}$, which has the eigenvalues of
   $H\psi = \epsilon S\psi$. For a spinor $S^{-1/2}$ is taken of the whole spinor,
   because spin-orbit coupling puts the overlap also between the two spin components.
-  It also works for a norm-conserving spin spiral, on the two spheres of its spinor.
+  It also works for a norm-conserving spin spiral, on the two spheres of its spinor. In a
+  finite electric field (`lelfield`) the code adds the term of the field, built from the
+  states of the SCF, so the DOS is that of the polarized crystal.
   `calc.get_kpm_dos()`, notebook
   [60](notebooks/60_kpm_density_of_states.ipynb).
 - **Projected, local and unfolded density of states by KPM**. The same expansion with

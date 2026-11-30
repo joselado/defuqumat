@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] R1 eigenstate stand-in, scales: DOS 366.5 PDOS 2 LDOS 1.432
+[t=6s] R1 arm [H_E dropped]: DOS 1.004e-02, PDOS 5.426e-02, LDOS 3.521e-04
+[t=6s] R1 arm [the sign of H_E]: DOS 6.963e-13, PDOS 1.084e-01, LDOS 6.995e-04
+[t=6s] R1 arm [a -> i a]: DOS 5.436e-13, PDOS 5.418e-02, LDOS 3.498e-04
+[t=6s] R2 rotated stand-in (theta 0.3): max |T| 5.162e-03; DOS arm dropped 9.072e-03 (n = 0, 1, 2: 0.0e+00 2.8e-14 5.1e-05), at 2E 3.570e-02, ratio 3.936; DOS sign arm 1.288e-05; PDOS sign arm 9.985e-02
+[t=8s] R2 exact KPM moments with the rotated term vs dense: 6.821e-13 of 366.5
+[t=10s] R3 conv_thr 1e-08 (SCF 2 s, 6 iterations): |T' + QHP + PHQ| 7.469e-06 of max |T'| 1.065e-02 (no term: 1.065e-02; the other sign: 2.130e-02); DOS moments of PHP + QHQ vs H + T' 1.629e-09 of 366.5, no term 1.532e-02, the other sign 5.997e-02
+[t=11s] R3 conv_thr 1e-11 (SCF 0 s, 8 iterations): |T' + QHP + PHQ| 1.563e-07 of max |T'| 1.065e-02 (no term: 1.065e-02; the other sign: 2.130e-02); DOS moments of PHP + QHQ vs H + T' 1.062e-12 of 366.5, no term 1.532e-02, the other sign 5.996e-02
+[t=18s] R4 wfc_store='stream', k_batch=1: type ndarray is numpy True shape (1, 4, 4, 196)
+[t=18s] R4 term(host store) runs; |a(term) - a(host_term)| 0.000e+00 of 1.262e-02, |u - u| 0.000e+00
+[t=18s] done

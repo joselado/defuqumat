@@ -1,0 +1,11 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=9s] paw nk 3 npwx 739 nkb 8 nocc 2 augmented True fact (-0-0.006752372371178296j)
+[t=10s] lowest generalised levels k=0: [-0.6769, -0.15359, -0.15353, -0.15347, 0.03041, 0.21758]
+[t=11s] W symmetrized(fold=True) with the term: SymmetrizedHamiltonian is_folded False | without the term: True
+[t=43s] C forced fold is_folded True
+[t=59s] A exact moments of S^-1/2 (H + H_E) S^-1/2 vs eigh(H + H_E, S): |route - ref| 2.046e-11 of max |ref| 1409; arm wrapper built before the term: 2.970e-02 (n=0,1,2: 2.0e-11 3.4e-13 4.2e-05); arm fold forced with the term: 2.970e-02 (n=0,1,2: 2.0e-11 3.4e-13 4.2e-05); arm dense H_E dropped: 2.970e-02 (n=0,1,2: 0.0e+00 0.0e+00 4.2e-05)
+[t=59s] C arm at E 2.970e-02, at 2E 1.181e-01, ratio 3.978
+[t=61s] C occupied levels H + H_E vs H: 3.538e-03 Ry
+[t=77s] E run_kpm_dos exact, patched: |route - ref| 2.046e-11 of max |ref| 1409; arm H_E dropped: 4.116e-02 (n=0,1,2: 0.0e+00 5.7e-14 4.6e-05)
+[t=80s] E run_kpm_pdos, patched: |route - ref| 2.992e-14 of max |ref| 2; arm H_E dropped: 2.297e-02
+[t=80s] done

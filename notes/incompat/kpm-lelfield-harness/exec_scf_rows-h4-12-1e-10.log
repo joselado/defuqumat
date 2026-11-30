@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=29s] h4-12 SCF at conv_thr 1e-10: 27.7 s, converged True, nk 3, nspin 4, npol 2, nocc 4
+[t=29s] moment per cell (x, y, z) and absolute moment, bohr magnetons: [-2.6e-05, 1e-06, 3e-06] 3.70709
+[t=253s] channel 0: V10 dense H + T' vs SCF eigenvalues 7.118e-06 Ry (no term 7.123e-06); V12 |T' + QHP + PHQ| 4.630e-07 of max |T'| 4.550e-04
+[t=253s] done

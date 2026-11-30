@@ -1,0 +1,53 @@
+[py1] waiting for the python lock (held by: 75553 12:36:04 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/notes/incompat/kpm-lelfield-harness exec_spiral.py /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/lift 1e-11 1024 2048 4096)
+.......................                                                  [100%]
+============================== slowest durations ===============================
+8.78s call     tests/unit/test_kpm_lelfield.py::test_the_fold_stays_off_with_h_e
+5.69s call     tests/unit/test_kpm_lelfield.py::test_a_field_run_traces_its_own_strings
+5.64s call     tests/unit/test_kpm_lelfield.py::test_the_spin_dos_of_a_spinor_carries_h_e
+4.84s setup    tests/unit/test_kpm_lelfield.py::test_the_facade_traces_the_scf_operator
+4.71s call     tests/unit/test_kpm_lelfield.py::test_each_channel_takes_its_own_term
+4.67s call     tests/unit/test_kpm_lelfield.py::test_the_projected_and_local_traces_carry_h_e
+4.49s call     tests/unit/test_kpm_lelfield.py::test_the_kpm_dos_carries_h_e
+3.90s call     tests/unit/test_kpm_lelfield.py::test_the_kpm_charges_are_the_loewdin_charges_under_the_field
+3.66s call     tests/unit/test_kpm_lelfield.py::test_the_facade_hands_the_result_to_every_field_trace
+3.46s call     tests/unit/test_kpm_spiral.py::test_lelfield_and_a_meta_gga_are_refused_on_real_cells
+3.16s call     tests/unit/test_kpm_lelfield.py::test_h_e_is_the_hand_built_term[h2c-nc]
+3.10s call     tests/unit/test_kpm_lelfield.py::test_the_facade_projected_and_local_traces_at_the_scf
+3.01s call     tests/unit/test_kpm_lelfield.py::test_a_host_store_gives_the_same_term[numpy]
+3.01s call     tests/unit/test_kpm_lelfield.py::test_a_spiral_with_lelfield_stays_refused
+2.92s call     tests/unit/test_kpm_lelfield.py::test_strings_of_unequal_weights_are_refused_for_a_per_orbital_trace
+2.87s call     tests/unit/test_kpm_lelfield.py::test_the_facade_traces_the_scf_operator
+2.68s call     tests/unit/test_kpm_lelfield.py::test_with_no_field_nothing_is_needed_and_kpoints_runs
+2.59s call     tests/unit/test_kpm_lelfield.py::test_kpoints_with_the_spin_trace_is_refused_at_the_door
+2.16s call     tests/unit/test_kpm_lelfield.py::test_the_conductivity_refuses_a_field_at_its_door
+1.23s call     tests/unit/test_kpm_lelfield.py::test_a_host_store_gives_the_same_term[jax]
+0.94s call     tests/unit/test_kpm_lelfield.py::test_the_attached_term_is_the_scf_fixed_point
+0.85s call     tests/unit/test_kpm_lelfield.py::test_h_e_is_the_hand_built_term[h2c]
+0.57s teardown tests/unit/test_kpm_lelfield.py::test_the_fold_stays_off_with_h_e
+0.51s teardown tests/unit/test_kpm_lelfield.py::test_the_facade_traces_the_scf_operator
+0.41s call     tests/unit/test_kpm_lelfield.py::test_another_k_set_a_moved_calculation_and_the_unfolding_are_refused
+0.35s teardown tests/unit/test_kpm_spiral.py::test_lelfield_and_a_meta_gga_are_refused_on_real_cells
+0.35s teardown tests/unit/test_kpm_lelfield.py::test_a_field_run_traces_its_own_strings
+0.34s teardown tests/unit/test_kpm_lelfield.py::test_h_e_is_the_hand_built_term[h2c-nc]
+0.34s call     tests/unit/test_kpm_lelfield.py::test_a_direct_call_without_states_is_refused
+0.25s teardown tests/unit/test_kpm_lelfield.py::test_each_channel_takes_its_own_term
+0.24s teardown tests/unit/test_kpm_lelfield.py::test_the_facade_hands_the_result_to_every_field_trace
+0.24s teardown tests/unit/test_kpm_lelfield.py::test_a_spiral_with_lelfield_stays_refused
+0.22s teardown tests/unit/test_kpm_lelfield.py::test_a_host_store_gives_the_same_term[jax]
+0.21s teardown tests/unit/test_kpm_lelfield.py::test_strings_of_unequal_weights_are_refused_for_a_per_orbital_trace
+0.21s teardown tests/unit/test_kpm_lelfield.py::test_with_no_field_nothing_is_needed_and_kpoints_runs
+0.20s teardown tests/unit/test_kpm_lelfield.py::test_the_spin_dos_of_a_spinor_carries_h_e
+0.20s teardown tests/unit/test_kpm_lelfield.py::test_the_projected_and_local_traces_carry_h_e
+0.20s teardown tests/unit/test_kpm_lelfield.py::test_the_kpm_charges_are_the_loewdin_charges_under_the_field
+0.19s teardown tests/unit/test_kpm_lelfield.py::test_kpoints_with_the_spin_trace_is_refused_at_the_door
+0.17s teardown tests/unit/test_kpm_lelfield.py::test_the_facade_projected_and_local_traces_at_the_scf
+0.16s teardown tests/unit/test_kpm_lelfield.py::test_a_host_store_gives_the_same_term[numpy]
+0.15s teardown tests/unit/test_kpm_lelfield.py::test_the_conductivity_refuses_a_field_at_its_door
+0.13s teardown tests/unit/test_kpm_lelfield.py::test_the_kpm_dos_carries_h_e
+0.07s teardown tests/unit/test_kpm_lelfield.py::test_the_attached_term_is_the_scf_fixed_point
+0.06s teardown tests/unit/test_kpm_lelfield.py::test_h_e_is_the_hand_built_term[h2c]
+0.04s teardown tests/unit/test_kpm_lelfield.py::test_another_k_set_a_moved_calculation_and_the_unfolding_are_refused
+0.02s teardown tests/unit/test_kpm_lelfield.py::test_a_direct_call_without_states_is_refused
+
+(22 durations < 0.005s hidden.  Use -vv to show these durations.)
+23 passed in 86.67s (0:01:26)

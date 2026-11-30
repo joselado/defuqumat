@@ -1192,6 +1192,7 @@ class Calculator:
         # an insulator with fixed occupations has no Fermi level, only its top band
         options.setdefault("fermi_energy", result.fermi_energy
                            if result.fermi_energy is not None else result.homo)
+        options.setdefault("result", result)  # lelfield's H_E, from the SCF's states
         return run_kpm_dos(self.system, self.pseudos, result.density,
                            calculation=self.calculation,
                            **self._call_options(run_kpm_dos, result, options,
@@ -1209,7 +1210,8 @@ class Calculator:
         result = self._ground_state("a KPM projected density of states")
         options.setdefault("fermi_energy", result.fermi_energy
                            if result.fermi_energy is not None else result.homo)
-        options.setdefault("result", result)  # a spiral's local axes, from its own states
+        # a spiral's local axes and lelfield's H_E, from the SCF's own states
+        options.setdefault("result", result)
         return run_kpm_pdos(self.system, self.pseudos, result.density,
                             calculation=self.calculation,
                             **self._call_options(run_kpm_pdos, result, options,
@@ -1226,6 +1228,7 @@ class Calculator:
         result = self._ground_state("a KPM local density of states")
         options.setdefault("fermi_energy", result.fermi_energy
                            if result.fermi_energy is not None else result.homo)
+        options.setdefault("result", result)  # lelfield's H_E, from the SCF's states
         return run_kpm_ldos(self.system, self.pseudos, result.density, points,
                             calculation=self.calculation,
                             **self._call_options(run_kpm_ldos, result, options,

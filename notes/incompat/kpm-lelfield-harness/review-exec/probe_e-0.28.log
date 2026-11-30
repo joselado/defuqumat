@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=8s] efield 0.001, q = 0.28 b3, npwx moved 284 built 284: {'moved with at_spiral_q': (-0.8978903493321183, -6.9469598924342885e-06, True, 7), 'built at q': (-0.8978904196607143, -7.087620559280735e-06, True, 7)}
+    total energy moved - built 7.033e-08 Ry; field energy -6.946960e-06 against -7.087621e-06 Ry
+[t=10s] efield 0.0, q = 0.28 b3, npwx moved 284 built 284: {'moved with at_spiral_q': (-0.8978868759431864, 0.0, True, 7), 'built at q': (-0.8978868759431864, 0.0, True, 7)}
+    total energy moved - built 0.000e+00 Ry; field energy 0.000000e+00 against 0.000000e+00 Ry
+done

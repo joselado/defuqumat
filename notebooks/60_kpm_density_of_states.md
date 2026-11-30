@@ -116,6 +116,8 @@ for n in (kpm.n_moments, 400, 100):
 
      1212 moments: broadening 0.136 eV, peak 4.74 states/eV
       400 moments: broadening 0.413 eV, peak 2.48 states/eV
+
+
       100 moments: broadening 1.668 eV, peak 1.55 states/eV
 
 
@@ -171,6 +173,84 @@ print(f'PAW: {d.count_at(top + 0.02):.3f} +- {d.count_error_at(top + 0.02):.3f} 
 The count is 8 within its error of 0.001, the four valence bands with their spin. The
 error is much smaller than the 0.25 above, because here `get_kpm_dos` uses the atomic
 orbitals by default, as in the previous section.
+
+## In a finite electric field
+
+What does an electric field do to the states of an insulator? It pushes the charge of the
+occupied states along the field, and this charge transfer is the polarization. A crystal
+in a finite field is computed with the Berry phase (`lelfield`), as in `pw.x`. Then the
+states solve $(H + H_E)\,u_n = \varepsilon_n u_n$, where $H_E$ is the term of the field. It
+is built from the occupied states at the two neighbouring k-points of each string along
+the field. The KPM traces of such a run use the same $H + H_E$, built from the states of
+the SCF, so the curves below the gap are those of the polarized crystal.
+
+We take a chain of hydrogen dimers along $z$, with bonds of 1.5 and 2.5 bohr, and a field of
+0.01 Ry a.u. along the chain. Without the field the two atoms hold the same charge, by
+inversion. In the field the charge moves from one atom to the other. We compare the charge
+of each atom below the gap from the KPM PDOS with the Löwdin charge of `get_pdos()`, which
+projects the states of the SCF themselves.
+
+
+
+```python
+bohr = 0.529177210903  # angstrom
+pdos, charges = {}, {}
+for efield in (0.0, 0.01):
+    field = ({'control': {'lelfield': True}, 'electrons': {'efield_cart(3)': efield}}
+             if efield else {'system': {'nosym': True}})
+    chain = Calculator.from_keywords(
+        lattice=[[8 * bohr, 0, 0], [0, 8 * bohr, 0], [0, 0, 4 * bohr]],
+        atoms=[('H', (0, 0, 0)), ('H', (0, 0, 0.375))], pseudos={'H': 'H.pz-vbc.UPF'},
+        pseudo_dir='../tests/data/pseudo', ecut=163.3, kmesh=(1, 1, 4), nbands=4,
+        qe={**field, 'electrons': {**field.get('electrons', {}), 'conv_thr': 1e-10}})
+    e = np.asarray(chain.get_scf().eigenvalues)
+    mid = 0.5 * (e[:, 0].max() + e[:, 1].min())
+    pdos[efield] = chain.get_kpm_pdos(n_moments=2048)
+    kpm = pdos[efield].charges_at(mid)[0]
+    loewdin = np.asarray(chain.get_pdos().charges.charges)[:, 0]
+    charges[efield] = kpm
+    print(f'efield {efield}: KPM charges {np.round(kpm, 6)}, Löwdin {np.round(loewdin, 6)}')
+
+```
+
+    efield 0.0: KPM charges [0.964912 0.964908], Löwdin [0.964912 0.964908]
+
+
+    efield 0.01: KPM charges [1.002523 0.927254], Löwdin [1.002524 0.927253]
+
+
+Without the field the two atoms hold the same charge. With the field the KPM charges
+split by 0.075 electrons, and they agree with the Löwdin charges to about one part in a
+million, the precision of the SCF. The figure shows where in energy the charge moves: the
+PDOS of atom 1 minus that of atom 2.
+
+
+
+```python
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for efield, style in ((0.0, '--'), (0.01, '-')):
+    d = pdos[efield]
+    ax.plot(d.energies * ev, (d.select(atom=0) - d.select(atom=1)) / ev, style,
+            label=f'efield {efield}')
+ax.axvline(mid * ev, color='gray', lw=0.8)
+ax.set_xlim(-13, 6); ax.set_xlabel('E (eV)'); ax.set_ylabel('atom 1 - atom 2 (states / eV)')
+ax.legend(); plt.tight_layout()
+
+```
+
+
+    
+![png](60_kpm_density_of_states_files/60_kpm_density_of_states_16_0.png)
+    
+
+
+Without the field the difference is zero everywhere, by inversion. With the field it is
+positive below the gap (the grey line is mid-gap): the occupied band moves weight to atom 1,
+and most at its top, near -6 eV, where its states are closest to the gap. Above the gap the
+first empty band, near -1 eV, carries the opposite difference. Each orbital holds the same
+total weight over the whole spectrum, so what the occupied band gains on atom 1 the empty band
+loses there. This is the polarization of the chain, seen state by state.
+
 
 ## When to use it
 

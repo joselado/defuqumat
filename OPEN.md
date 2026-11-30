@@ -10252,9 +10252,18 @@ tests pass, with the bound of the charges set from a measurement at two broadeni
 `tests/data/qe/h-chain-spiral-offset.in` (the atom at `q . tau = 0.075`, 12 Ry), against P203's
 weights of the SCF states below the gap at `E* = -0.4426` Ry, the reviewer's 5.6e-6 at N = 4096 with
 the rows exchanged at 3.2e-3; the bound is 5e-5. Still not run by a session.
+*Added 2026-11-30 (P207):* a measurement of the comparison with no field, on
+`h-chain-spiral-lelfield.in` at 8 Ry with `efield = 0` at `conv_thr = 1e-11`, the atom at the origin
+(so the turn by `q . tau` is a null): the KPM charges below mid-gap against P203's weights of the
+SCF's states read 2.1e-6, 1.7e-6, 1.6e-6 along `z` and 1.4e-5, 1.1e-6, 5.5e-7 along the local axis
+at N = 1024, 2048, 4096 (`notes/incompat/kpm-lelfield-harness/exec_spiral-zero-1e-11.log`; the
+`-broadcast` log beside it is an earlier run whose `z` row compared shapes `(1, 2)` and `(2, 1)`).
+The slow tests of this item are still not run.
 
-**6. The KPM DOS, PDOS and LDOS of a run with `lelfield` that is not a spiral [open 2026-11-28,
-seen in the Fable read of P206, older than the branch].** The fixed-density Hamiltonians never
+**6. The KPM DOS, PDOS and LDOS of a run with `lelfield` that is not a spiral [closed 2026-11-30 in
+P207: option 3, `H_E` rebuilt from the SCF's states and attached in `kpm_setup`, the spiral included;
+the conductivity, the unfolding and every `kpoints=` refused by name; seen in the Fable read of
+P206, older than the branch].** The fixed-density Hamiltonians never
 carry `H_E` (`h.berry` is attached only in the SCF loop, `scf/driver.py` near 10096 and 10121), so
 `run_kpm_dos`, `run_kpm_pdos` and `run_kpm_ldos` of a plain noncollinear or collinear run with
 `lelfield` give the spectrum of `H` without `H_E`, with no error. P206 refuses it on a spiral and,
@@ -10263,6 +10272,79 @@ for the conductivity, on every run (`kpm/dos.py:carries_a_berry_field`). What is
 under an active field (the second is one line in `require_a_kpm_regime`, left to the user because a
 zero-field spectrum may be what a caller wants). **How to know it worked:** the exact moments of a
 `lelfield` run meet the dense `matrix(ik)` with `berry.matrix`, or the call is refused by name.
+
+**Fix log, 2026-11-30 (P207, branch `kpm-lelfield`, plan and record `notes/incompat/kpm-lelfield.md`,
+its last section the fix log).** The user chose option 3 of the brief: build `H_E` into the KPM
+traces. `kpm/dos.py:kpm_setup` takes `result=` and, under an active field, rebuilds the term from
+`result.wavefunctions` (`with_berry_terms`: `BerryFieldSetup.term` on a device store, `host_term`
+on a streamed one) and attaches it before `symmetrized`, so an augmented run's operator is
+`S^(-1/2) (H + H_E) S^(-1/2)`. `get_kpm_dos` and `get_kpm_ldos` pass `result` as `get_kpm_pdos`
+did. `require_field_states` refuses first, before any Hamiltonian: another trace, a calculation on
+another k-set than `BerryFieldSetup.kcrystal` (new, set in `build`), no `result`, a result of
+another shape. `kpoints=` is refused at the door of `run_kpm_dos` and in `kpm_setup`, the
+conductivity and the unfolding at their doors, and strings of unequal weights in
+`whole_grid_calculation`, which under a field returns the run's own strings whole grid or not. The
+check that shares no code of `berryfield.py`: at h2c's SCF the KPM charges below the gap meet the
+Löwdin charges of `get_pdos()` to 1.5e-7 (`conv_thr = 1e-11`, N = 2048) where the trace without
+`H_E` misses by 4.5e-2 with the field-induced charge transfer of the wrong sign, and
+`H + H_E = P H P + Q H Q` holds to the SCF's floor (7.5e-6 at `conv_thr = 1e-8`, 1.6e-7 at 1e-11,
+of 1.07e-2). The numbers, the refusals, the mutants and the tests are in `PLAN.md` P207.
+
+Recorded follow-ups of P207, each not built:
+- The fold with `S^(-1/2) H_E S^(-1/2)` as a low-rank term on an augmented run (`H_E` has rank
+  `2 nocc` per k): under a field the trace takes the unfolded apply (`_foldable`), measured on
+  `si8-paw-lelfield.in` in `PLAN.md` P207's timing.
+- The term handed to the recursion a k-chunk at a time for a streamed store on a card: today all
+  `nk` rows of `u` and `a` are resident on the device for the whole trace (`kpm/dos.py`'s docstring,
+  D7 of the plan).
+- The KPM supercell identity of a spiral with a field (the spiral's PDOS against the 90-degree
+  supercell's with its own `H_E`): not required by the review, not done.
+- The KPM conductivity under a field: the empty states of `H + H_E` are those of `Q H Q`, not
+  polarized by the field, and no reference for the Kubo-Greenwood sum between them and the
+  polarized occupied states was computed; whether `pw.x` or Elk has an optical response under a
+  finite field was not looked up.
+
+**9. The NSCF, the DOS, the band structure and `get_pdos(grid=)` of a run with `lelfield` drop
+`H_E` [open 2026-11-30, measured while planning P207; the user's decision of 2026-11-30: an item
+only, no code, warning or test in P207].** `run_bands`, `run_nscf` and `run_dos` (always an NSCF,
+`workflows/dos.py`) build their Hamiltonians through `workflows/nscf.py:fixed_density_hamiltonians`,
+which never attaches `h.berry`. Measured on the dimerized hydrogen chain
+`tests/data/qe/h2-dimer-chain-lelfield.in` at its SCF (`notes/incompat/kpm-lelfield-harness/
+probe_scf-h2c-*.log`): `get_nscf()`, `get_dos()` and `get_bands()` on the SCF's own k-list solve `H`
+without `H_E`, every level 1.8e-3 Ry off `result.eigenvalues` at `conv_thr = 1e-11` (1.9e-3 at 1e-8)
+and 1.4e-13 from the dense `H` alone, with no error and no warning; 1.8e-3 Ry is the whole Stark
+effect on the occupied band there. The spinor (`h2c-nc`, which converged nonmagnetic) reads the
+same 1.8e-3. `get_pdos()` without `grid` projects the SCF's own states, eigenstates of `H + H_E`,
+and is right (0.0). `get_pdos(grid=...)` goes through `run_nscf` and so drops the term as well
+(read in `workflows/pdos.py`, not run). A band path has no strings through its points, so `H_E` cannot
+be built there at all. **Not inventoried** (the Fable review of the P207 plan, finding 23): every
+other consumer of a fixed-density Hamiltonian that does not call `scf/sawtooth.py:refuse_berry_field`
+or `refuse_sawtooth`. The linear response, the stress, the real-time propagation, the ultracell and
+the transport refuse a Berry field already; `get_band_projections`, the band-sum optical
+conductivity, and the Wannier and topology workflows were not read. **The choice is the user's**,
+one of:
+- attach `H_E` on the run's own k-list (`get_nscf()`, `get_dos()` on the SCF's grid, as P207 does
+  for the KPM) and refuse every other k-set, a band path included: the SCF's spectrum where it
+  exists and an error elsewhere;
+- refuse every fixed-density route under an active field: one guard, and no NSCF of a field run;
+- warn and run as today: the spectrum of the polarized density without the field's own term,
+  labelled as such.
+**How to know it worked:** on h2c at its SCF, `get_nscf()` meets `result.eigenvalues` to the SCF's
+floor (4.9e-7 Ry at `conv_thr = 1e-11`), or the call is refused, or it warns, by the user's choice.
+
+**10. A calculation moved with `at_spiral_q`, `at_cell` or `at_strain` keeps the `lelfield` setup of
+the old basis [open 2026-11-30, the Fable read of P207, older than the branch].** `Calculation.
+berry_field` is built only in the constructor (`scf/driver.py` near 3345) and every mover is a
+`copy.copy`, so the moved calculation keeps the strings, the Miller gathers and `|a_gdir|` of the
+old basis. P207 refuses it in the KPM traces (`kpm/dos.py:FIELD_MOVED_REFUSED`, from `spiral_q` and
+`length` recorded on the setup). The SCF has the same defect: on the spiral of I85 at 8 Ry moved to
+`q = 0.28 b3` against a calculation built there, the field's energy is -6.947e-6 against -7.088e-6
+Ry (2 per cent) and the total energy 7.0e-8 Ry apart, converged with no error (bit-identical at
+`efield = 0`); at `q = 0.3 b3`, where `npwx` changes, the moved SCF stops on a reshape `TypeError`,
+also at `efield = 0` (`notes/incompat/kpm-lelfield-harness/review-exec/probe_e*.log`).
+`workflows/spiral.py:run_spiral_scan` has no Berry-field refusal (read, not run). What is missing:
+the movers rebuild `berry_field` from `system.berry_field`, or refuse it. **How to know it
+worked:** the moved SCF meets the one built at the new `q` to its floor, with the field on.
 
 **7. A k-set reduced by another rule, handed to a spin spiral [open 2026-11-28, from the Fable
 read of P206, older than the branch].** `Calculation` accepts on a `nosym` spiral a k-set halved by

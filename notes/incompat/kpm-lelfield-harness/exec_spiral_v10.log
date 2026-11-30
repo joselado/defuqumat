@@ -1,0 +1,4 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=13s] efield 0.0, conv_thr 1e-11, active False: V10 with no term 1.212e-04 Ry; per band max [8.9e-07, 4.83e-06, 2.25e-06, 0.00012119]; iterations 10
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=10s] efield 0.001, conv_thr 1e-11, active True: V10 with no term 1.177e-04 Ry; per band max [4.9e-06, 1.265e-05, 4.05e-06, 0.00011768]; iterations 8

@@ -1,0 +1,19 @@
+[py1] waiting for the python lock (held by: 71953 12:26:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield -m pytest tests/unit/test_kpm_lelfield.py -q -p no:cacheprovider --durations=0)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+bounds of the fast file at conv_thr 1e-8: F0a 2e-8, F0b 5e-5, F0c PDOS 5e-5, LDOS 1e-6, F0d 5e-5
+[t=6s] conv_thr 1e-08 beta 0.5: 6 iterations, accuracy at the last three [5.04e-06, 3.98e-08, 1.39e-09]; F0b V12 7.469e-06; F0a DOS 1.629e-09; F0c PDOS 8.797e-06, LDOS 1.501e-07; F0d |KPM - Loewdin| 6.949e-06
+[t=7s] conv_thr 1e-08 beta 0.2: 8 iterations, accuracy at the last three [2.11e-07, 1.18e-08, 2.56e-11]; F0b V12 7.761e-07; F0a DOS 1.762e-11; F0c PDOS 1.157e-06, LDOS 1.251e-08; F0d |KPM - Loewdin| 9.251e-07
+[t=8s] conv_thr 1e-08 beta 0.3: 7 iterations, accuracy at the last three [5.38e-07, 2.72e-08, 2.97e-09]; F0b V12 1.145e-05; F0a DOS 3.326e-09; F0c PDOS 1.274e-05, LDOS 2.918e-07; F0d |KPM - Loewdin| 1.086e-05
+[t=9s] conv_thr 1e-08 beta 0.4: 6 iterations, accuracy at the last three [2.36e-05, 2.04e-07, 5.40e-09]; F0b V12 1.517e-05; F0a DOS 6.502e-09; F0c PDOS 1.576e-05, LDOS 3.123e-07; F0d |KPM - Loewdin| 1.222e-05
+[t=9s] conv_thr 1e-08 beta 0.6: 6 iterations, accuracy at the last three [8.41e-07, 1.95e-08, 3.02e-10]; F0b V12 3.359e-06; F0a DOS 3.511e-10; F0c PDOS 4.317e-06, LDOS 6.694e-08; F0d |KPM - Loewdin| 3.431e-06
+[t=10s] conv_thr 1e-08 beta 0.7: 5 iterations, accuracy at the last three [1.03e-05, 7.90e-08, 8.50e-09]; F0b V12 2.036e-05; F0a DOS 1.113e-08; F0c PDOS 1.542e-05, LDOS 4.591e-07; F0d |KPM - Loewdin| 1.097e-05
+[t=11s] conv_thr 1e-08 beta 0.8: 4 iterations, accuracy at the last three [1.35e-04, 4.12e-06, 8.40e-09]; F0b V12 8.767e-06; F0a DOS 2.358e-09; F0c PDOS 3.908e-06, LDOS 1.212e-07; F0d |KPM - Loewdin| 2.876e-06
+[t=11s] conv_thr 1e-06 beta 0.5: 5 iterations, accuracy at the last three [3.58e-05, 5.04e-06, 3.98e-08]; F0b V12 3.417e-05; F0a DOS 2.802e-08; F0c PDOS 5.876e-05, LDOS 7.334e-07
+[t=12s] conv_thr 1e-07 beta 0.5: 5 iterations, accuracy at the last three [3.58e-05, 5.04e-06, 3.98e-08]; F0b V12 3.417e-05; F0a DOS 2.802e-08; F0c PDOS 5.876e-05, LDOS 7.334e-07
+[t=12s] conv_thr 3e-08 beta 0.5: 6 iterations, accuracy at the last three [5.04e-06, 3.98e-08, 1.39e-09]; F0b V12 7.469e-06; F0a DOS 1.629e-09; F0c PDOS 8.797e-06, LDOS 1.501e-07
+[t=13s] conv_thr 2e-08 beta 0.5: 6 iterations, accuracy at the last three [5.04e-06, 3.98e-08, 1.39e-09]; F0b V12 7.469e-06; F0a DOS 1.629e-09; F0c PDOS 8.797e-06, LDOS 1.501e-07
+[t=13s] conv_thr 5e-09 beta 0.5: 6 iterations, accuracy at the last three [5.04e-06, 3.98e-08, 1.39e-09]; F0b V12 7.469e-06; F0a DOS 1.629e-09; F0c PDOS 8.797e-06, LDOS 1.501e-07
+[t=14s] conv_thr 1e-09 beta 0.5: 7 iterations, accuracy at the last three [3.98e-08, 1.39e-09, 1.72e-11]; F0b V12 8.367e-07; F0a DOS 1.805e-11; F0c PDOS 6.646e-07, LDOS 1.848e-08
+[t=14s] conv_thr 1e-10 beta 0.5: 7 iterations, accuracy at the last three [3.98e-08, 1.39e-09, 1.72e-11]; F0b V12 8.367e-07; F0a DOS 1.805e-11; F0c PDOS 6.646e-07, LDOS 1.848e-08
+[t=15s] conv_thr 1e-11 beta 0.5: 8 iterations, accuracy at the last three [1.39e-09, 1.72e-11, 1.08e-12]; F0b V12 1.563e-07; F0a DOS 9.939e-13; F0c PDOS 1.899e-07, LDOS 2.867e-09
+done

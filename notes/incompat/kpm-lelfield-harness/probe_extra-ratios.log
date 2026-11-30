@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] h2c PDOS arm at E 5.271e-02, at 2E 1.054e-01, ratio 1.999 (2 for first order, 4 for second)
+[t=6s] h2c LDOS arm at E 3.449e-04, at 2E 6.946e-04, ratio 2.014 (2 for first order, 4 for second)
+[t=9s] h2c-nc PDOS arm at E 2.587e-02, at 2E 5.166e-02, ratio 1.997 (2 for first order, 4 for second)
+[t=9s] h2c-nc LDOS arm at E 3.383e-04, at 2E 6.834e-04, ratio 2.020 (2 for first order, 4 for second)
+[t=26s] hsp PDOS arm at E 2.518e-05, at 2E 1.007e-04, ratio 4.000 (2 for first order, 4 for second)
+[t=26s] hsp LDOS arm at E 1.092e-05, at 2E 2.182e-05, ratio 1.998 (2 for first order, 4 for second)
+[t=26s] done
