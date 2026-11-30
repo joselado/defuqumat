@@ -300,8 +300,10 @@ terms of each bond, $(\mathbf e_i\cdot\mathbf e_j)^p$, orbital terms of the angl
 $\theta_i$ of each ion (the pseudospin of a doublet, see the page on
 [DFT+U](dft-plus-u.md)), and products of the two. We fit such a model with
 `energy_mapping` of `defuqumat.workflows.mapping`. It takes states, each a
-supercell with one unit vector per magnetic atom or a flat spiral, with its
-energy and, if you give them, one orbital angle per atom. The model is:
+supercell with one unit vector per magnetic atom (`SupercellState`) or a flat
+spiral in the turning frame of the spiral code (`SpiralState`, with its slopes
+$dE/d\mathbf q$ if you have them), with its energy and, if you give them, one
+orbital angle per atom. The model is:
 
 $$
 E = E_0 - \sum_k c_k\, I_k ,

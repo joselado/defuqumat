@@ -1,0 +1,23 @@
+# slot 1 cpu 6 <d22> 2026-11-30 19:52:14 in <d22>/w-soall-docs/.: <d22>/review/soall-docs/guide_dftu2.py
+# defuqumat from <d22>/w-soall-docs/defuqumat/__init__.py
+# shared state -174.47156068 Ry, 22 it, 18 s
+# ---- snippet 1
+0 2 [[0.0, 0.408, 0.408, 0.0, 0.816], [0.0, 0.707, -0.707, 0.0, 0.0]]
+1 2 [[1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0]]
+2 1 [[0.0, 0.577, 0.577, 0.0, -0.577]]
+fillings [1.086, 0.627, 0.133]
+tau of eg' [0.0, 0.0, 0.0]
+# ---- snippet 2
+a1g: 12 operations, E = -174.53741692 Ry, fillings [0.208, 0.582, 0.984], a1g-eg' +0.000
+#   12 it, 9 s
+eg': 4 operations, E = -174.53363671 Ry, fillings [0.913, 0.587, 0.271], a1g-eg' +0.342
+#   27 it, 23 s
+E(eg') - E(a1g) = 3.780 mRy
+# ---- snippet 3
+#   free -174.5336367066 Ry, 27 it, 26 s
+atom 2: theta = 29.566 deg, held, slope +3.819 mRy/rad
+atom 3: theta = 29.566 deg, held, slope +3.820 mRy/rad
+E - E(free) = +2.058 mRy, penalty 2.89e-05 Ry
+#   held -174.5315788296 Ry, 25 it, 21 s; distance from start {2: 0.2858361194602055, 3: 0.2858636591884954}
+# total 97 s
+# exit 0 after 99 s

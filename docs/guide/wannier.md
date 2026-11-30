@@ -820,7 +820,8 @@ is its majority channel. In the minority channel the occupied level at
 $-1.878$ eV is $a_{1g}$, with the one minority electron, and the two pairs at 1.357
 and 2.109 eV are the two doublets $E_g$. This is the splitting
 $A_{1g} + 2E_g$ that the site group $D_{3d}$ allows. The last level is the $s$
-function. `w.onsite(atom)` takes the atom index from 0, and the block holds the
+function. `w.onsite(atom)` takes the atom index from 0 and returns an
+`OnsiteBlock`, which holds the
 labels, the matrix in Ry and in eV (`matrix_ev`), the levels (`eigenvalues_ev`), and
 `angular`, the expansion of each function on the real harmonics of the code, so the
 block can be compared with the occupation matrix of DFT+U. `w.write_hr(path)` writes

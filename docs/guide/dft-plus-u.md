@@ -394,6 +394,16 @@ $4\times4\times4$ it does not converge. Two states with the same $\tau$ can
 differ in the sign of the block between $a_{1g}$ and the doublet, so read the
 blocks, not only $\tau$.
 
+Two more read-outs say whether a run kept its seed. `scf.ns_distance_from_start`
+gives, for each atom, the distance between the occupation matrix the run started
+from and the one it ended with, so a warm start that left its solution shows a
+large number. And a seed on a symmetric line stays on it under the group that
+keeps it, so a seeded run can end at a saddle. To check this, run the same seed
+under `nosym` and read its matrix under the group of the seed with
+`broken_symmetry(seeded.calculation, scf_nosym.ns)` of `defuqumat.hubbard.orbitals`.
+For the $e_g'$ seed of FeO the residual is $1.4\times10^{-5}$, so the state keeps
+the group of its seed, and the two runs agree to $1.6\times10^{-10}$ Ry.
+
 ### Holding the angle
 
 The seeds give the states that the SCF keeps by itself. To get the energy
