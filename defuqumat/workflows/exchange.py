@@ -95,9 +95,8 @@ class LuttingerTisza:
     per cell of any flat spiral is at least ``bound = -(n_s/2) value`` above ``E_0``;
     it is reached only when every amplitude has the same modulus, ``is_exact``, read as
     ``spread`` (the largest minus the smallest modulus of the normalised vector) below
-    ``1e-3``: two sublattices that are equivalent only up to the noise of the two
-    Wannier runs (Fe1 and Fe2 of ferromagnetic FeO, whose couplings differ by 0.07 meV)
-    give a spread of that size, a real imbalance one of order 0.1. ``multiplicity`` is
+    ``1e-3``, so that two sublattices equal up to a small numerical difference count as
+    equal; the spread is on the result to judge by. ``multiplicity`` is
     the degeneracy of the largest eigenvalue at its ``q`` (to ``1e-8`` relative); above
     one, ``vector`` is one member of the multiplet and another combination may have
     equal moduli, so ``is_exact = False`` is then not a statement about the multiplet.
@@ -540,6 +539,11 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
 
     _same_mesh(up, down)
     up.same_functions_as(down)
+    if direct_bands is None and max_band_distance is not None:
+        raise ValueError(
+            "eta_2 off the mesh is the bound in force, and no direct bands were given to "
+            "measure it; pass direct_bands (run_exchange: band_check_points > 0), or lift the "
+            "bound by name with max_band_distance=None")
     if up.spin == down.spin:
         raise ValueError("the two sets are of the same channel; pass spin = 0 and spin = 1")
     if up.spin == 1:
@@ -618,7 +622,7 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
         failed.append(f"the occupied states of the model are not the run's on the mesh "
                       f"({mismatch:.2e} Ry against {max_occupied_mismatch:.0e}): the frozen "
                       "window does not hold them")
-    if direct_bands is not None and max(eta) > max_band_distance:
+    if direct_bands is not None and max_band_distance is not None and max(eta) > max_band_distance:
         failed.append(f"eta_2 off the mesh {eta[0]:.4f}, {eta[1]:.4f} eV against "
                       f"{max_band_distance} eV")
     if max_overlap_distance is not None and distance.max() > max_overlap_distance:

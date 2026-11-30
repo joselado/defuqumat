@@ -108,7 +108,8 @@ if "--supercell" in args or "--identity" in args or kfine:
     if kfine:
         t0 = time.time()
         fine = exchange_from_wannier(*sets, fermi_energy=r.fermi_energy, degauss=r.degauss,
-                                     smearing=r.smearing, kmesh=(kfine,) * 3, **{
+                                     smearing=r.smearing, kmesh=(kfine,) * 3,
+                                     max_band_distance=None, **{
                                          key: v for key, v in loose.items()
                                          if key != "max_band_distance"})
         out[f"kfine_{kfine}"] = {

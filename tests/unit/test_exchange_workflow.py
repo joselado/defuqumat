@@ -83,14 +83,15 @@ def test_a_site_with_no_moment_is_refused(unpolarized):
     with pytest.raises(ValueError, match="min_moment"):
         exchange_from_wannier(up, down, fermi_energy=result.fermi_energy,
                               degauss=calc.system.degauss, smearing=calc.system.smearing,
-                              sites=[0, 1])
+                              sites=[0, 1], max_band_distance=None)
 
 
 def test_the_sets_must_be_the_two_channels_with_their_states(unpolarized):
     calc, result, (up, down) = unpolarized
     with pytest.raises(ValueError, match="same channel"):
         exchange_from_wannier(up, up, fermi_energy=result.fermi_energy,
-                              degauss=calc.system.degauss, smearing=calc.system.smearing)
+                              degauss=calc.system.degauss, smearing=calc.system.smearing,
+                              max_band_distance=None)
     bare = calc.get_wannier(8, PROJECTIONS, spin=1, num_bands=8,
                             engine_options=dict(num_iter=0))
     with pytest.raises(ValueError, match="keep_states"):
@@ -115,11 +116,13 @@ def test_a_basis_above_a_bound_is_refused_with_its_numbers(held):
     with pytest.raises(ExchangeBasisError, match="overlap of the up and the down"):
         exchange_from_wannier(up, down, fermi_energy=level, degauss=calc.system.degauss,
                               smearing=calc.system.smearing, max_overlap_distance=0.0,
-                              max_offsite_splitting=np.inf, min_moment=0.0)
+                              max_offsite_splitting=np.inf, min_moment=0.0,
+                              max_band_distance=None)
     # the moment check comes first, so the bound is reached only with it relaxed
     r = exchange_from_wannier(up, down, fermi_energy=level, degauss=calc.system.degauss,
                               smearing=calc.system.smearing, max_overlap_distance=np.inf,
-                              max_offsite_splitting=np.inf, min_moment=0.0)
+                              max_offsite_splitting=np.inf, min_moment=0.0,
+                              max_band_distance=None)
     assert r.bounds["overlap_distance"] == np.inf
     assert np.all(r.overlap_distance > 0)
     assert np.abs(r.closure.sum(axis=1) - 1.0).max() < 1e-8
@@ -132,13 +135,23 @@ def test_the_interpolated_sum_on_the_wannier_mesh_is_the_direct_one(held):
     calc, result, (up, down) = held
     common = dict(fermi_energy=float(result.fermi_energy_up), degauss=calc.system.degauss,
                   smearing=calc.system.smearing, max_overlap_distance=np.inf,
-                  max_offsite_splitting=np.inf, min_moment=0.0)
+                  max_offsite_splitting=np.inf, min_moment=0.0, max_band_distance=None)
     direct = exchange_from_wannier(up, down, **common)
     again = exchange_from_wannier(up, down, kmesh=up.divisions, **common)
     scale = np.abs(direct.couplings).max()
     # measured: 0.0, the level found again to the bit (one sample)
     assert np.abs(again.couplings - direct.couplings).max() < 1e-10 * scale
     assert again.fermi_energy == pytest.approx(direct.fermi_energy, abs=1e-10)
+
+
+def test_the_band_distance_is_not_skipped_silently(held):
+    """eta_2 is the bound in force: without direct bands the call is refused unless the
+    bound is lifted by name."""
+    calc, result, (up, down) = held
+    with pytest.raises(ValueError, match="max_band_distance=None"):
+        exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
+                              degauss=calc.system.degauss, smearing=calc.system.smearing,
+                              min_moment=0.0)
 
 
 def test_two_fermi_levels_are_refused_by_the_facade(held):

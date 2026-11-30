@@ -72,5 +72,5 @@ def test_the_gate_the_site_energies_and_the_row_sum(feo_whole_grid):
     w = calc.get_exchange(18, ["Fe1:s;d", "Fe2:s;d", "O:p"], num_bands=24,
                           dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + 2.0),
                           engine_options=dict(num_iter=0, dis_num_iter=0, guiding_centres=True),
-                          band_check_points=0, max_band_distance=np.inf)
+                          band_check_points=0, max_band_distance=None)
     assert np.allclose(w.site_energy, energies, rtol=0.01)

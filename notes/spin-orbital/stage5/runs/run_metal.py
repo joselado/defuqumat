@@ -31,12 +31,13 @@ k = opt("--kmesh", 8, int)
 fine = [int(x) for x in opt("--fine", "12,16,20", str).split(",") if x]
 widths = [float(x) for x in opt("--widths", "0.005,0.01,0.04", str).split(",") if x]
 wfine = opt("--wfine", 16, int)
+tag = opt("--tag", "", str)
 mev = RY_TO_EV * 1e3
 out = {"kmesh": k}
 
 
 def save():
-    dump(os.path.join(HERE, f"metal_k{k}.json"), out)
+    dump(os.path.join(HERE, f"metal_k{k}{tag}.json"), out)
 
 
 calc = Calculator.from_keywords(
@@ -60,8 +61,8 @@ options = dict(num_bands=16, dis_froz=(ef - 20.0, ef + 2.0), symmetry=False,
 t0 = time.time()
 sets = [calc.get_wannier(9, lines, spin=s, keep_states=True, **options) for s in (0, 1)]
 out["wannier_wall"] = time.time() - t0
-loose = dict(max_overlap_distance=np.inf, max_offsite_splitting=np.inf,
-             max_occupied_mismatch=np.inf)
+loose = dict(max_overlap_distance=None, max_offsite_splitting=None,
+             max_occupied_mismatch=np.inf, max_band_distance=None)
 common = dict(fermi_energy=float(scf.fermi_energy), degauss=float(calc.system.degauss),
               smearing=calc.system.smearing, **loose)
 
@@ -72,7 +73,9 @@ def shells(r):
 
 
 direct = exchange_from_wannier(*sets, **common)
-out["direct"] = {"moments": direct.moments, "overlap_distance": direct.overlap_distance,
+out["direct"] = {"moments": direct.moments, "site_energy_meV": direct.site_energy * mev,
+                 "self_term_meV": direct.self_term * mev,
+                 "jq0_meV": direct.jq_mesh[0].real * mev, "overlap_distance": direct.overlap_distance,
                  "offsite_splitting": direct.offsite_splitting, "closure": direct.closure,
                  "occupied_mismatch": direct.occupied_mismatch, "shells": shells(direct)}
 print("direct", out["direct"], flush=True)
