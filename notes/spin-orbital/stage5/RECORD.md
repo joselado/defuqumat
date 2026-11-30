@@ -480,14 +480,135 @@ runs 51 s.
   limit of this implementation on one core (`N^2` in the number of points, 502 s); the energy
   integral of the Green's function form is the way to larger meshes and is not built.
 
+## The vertex
+
+`DECISION.md` asked which elements of `H_up - H_dn` an atom turns. We now use the bond vertex
+by default: an atom turns its onsite block, every element between it and a ligand, and half
+of every element between it and another site. Between Bloch states this is
+`V_a(k, k+q) = P_a S(k+q) W + W S(k) P_a`, with `W = P_L + P_M/2`. `vertex="onsite"` stays,
+since it is the convention of arXiv:2009.01910 and 1710.07533. The windows below are the
+decision's, and I did not move any of them after seeing the result.
+
+### The library and its checks
+
+- The supercell mixed second difference now turns the same elements in real space. It runs
+  on the eight cases of step 1, for both vertices, and agrees with the module to 1e-7 in the
+  unit of the model. The pairs with `R != 0` see where `S(k+q)` sits.
+- The toy ring of `decision_checks/toy_vertex.py` is a fast test. At `eps = -0.04` and
+  `+0.04` it gives the decision's `J'_12(0)` to 2e-6: exact -17.390, onsite -22.113 and
+  -11.029, bond -17.927 and -18.477, all in 1e-3. In Bloch form the module gives the
+  real-space bonds of the ring to 1e-12. The two O of the ring are made different, so that
+  the two first Fe-Fe bonds differ by more than 1e-4. The spiral test at a general `q` passes
+  for both vertices.
+- The closure now has three parts: what the sites turn, the ligand onsite blocks, and the
+  rest. Under the bond vertex the rest is the elements between two ligands. It still sums to
+  `-M_a` to 1e-10. `ExchangeResult.torque_balance()` gives, per site, the one-block
+  curvature, `sum_j J s s` and the remainder, and `write()` prints them in meV.
+- `ExchangeSum.ligand_share` is `X(V_a, S_ML)`, the part of the torque carried by the
+  elements between a site and a ligand. When it is a tenth of `sum_j J s s` or more, the
+  result warns and names the chi0 route as the number of record.
+- The orbital table of the bond vertex is labelled by the index on the atom
+  (`contraction="site"`). It sums to `X_ab(R)` to 1e-12, with and without a rotation.
+  `"up"` and `"down"` are refused there, because they belong to the onsite block.
+
+### FeO, the a1g state, antiferromagnetic, 4x4x4, the recipe
+
+`runs/bond_b_af_recipe.json` is the run on D22, one core, 147 s. The onsite column comes from
+the same Wannier sets.
+
+| | bond vertex | onsite vertex | chi0 route |
+|---|---|---|---|
+| `J'_12(0)` (meV) | **-86.04** | -114.03 | 77.1 +- 14 in modulus |
+| `X_12(0,0,1/4)` (meV) | 10.912 - 10.912i, modulus **15.43** | 19.116 - 19.116i, 27.03 | 6.917 - 6.917i, 9.78 |
+| `J_1`, other sublattice, bonds | +1.407 | -0.549 | |
+| `J_1`, same sublattice, bonds | +1.035 | +0.306 | |
+| `J_2`, bonds | -15.447 | -17.981 | |
+| two-shell fit (`decision_checks/shells.py`), `J_1` other / `J_2` | +1.71 / -16.05 | -0.06 / -18.95 | +2.97 / -15.82 |
+| one block (meV per Fe) | +89.117 | -69.530 | |
+| `sum_j J s s` | 84.137 | 107.641 | |
+| remainder | 4.980 | -177.172 | |
+| ligand share `X(V_a, S_ML)` | -151.0 | -165.3 | |
+
+The checks of "The numbers that decide":
+
+1. `|J'_12(0)|` = 86.04 meV, inside 63 to 91. **Pass**, near the upper edge. The forecast was
+   70 to 78.
+2. `|X_12(0,0,1/4)|` = 15.43 meV, outside 6.3 to 13.3. **Fail.** The fitted `J_1` of the
+   other sublattice is +1.71 meV, inside +1 to +5, and the bond itself is +1.41 meV.
+3. The one-block curvature is +89.117 meV, so it is positive. It equals `sum_j J s s` plus
+   the remainder, 84.137 + 4.980, to 1e-8 relative. **Pass.** The remainder is 5.0 meV per
+   Fe, close to the 5.7 meV of the pair table.
+4. The minimised basis (no site group, `num_iter=200`, `runs/bond_b_af_min.json`) gives
+   `J'_12(0)` = -98.75 meV, which is 14.8 per cent from the recipe. Its `J_2` is -17.08 and
+   -17.10 meV, which is 10.6 per cent. Both are **between 10 and 15 per cent**. Under the
+   onsite vertex the same pair of bases gave 23 per cent. The remainder of the minimised
+   basis is 8.1 meV per Fe.
+5. The supercell of the real hoppings with the bond turn matches the module. For the
+   second-shell bond Fe1-Fe2 at (2,0,0), Richardson gives -15.446990 and the module -15.446989
+   meV, 1.0e-6 apart. For the first-shell bond Fe1-Fe1 at (3,0,1) it gives 1.035406 against
+   1.035401, 4.7e-6 apart. The one-block curvature is 89.11722 against 89.11722. **Pass**,
+   under 1e-4 meV.
+
+### The verdict
+
+Check 2 fails, so the result fails. As the decision says, the chi0 route becomes the method
+of record on FeO. The bond vertex closes most of the gap to it: `J'_12(0)` goes from 114.0 to
+86.0 meV against 77.1, and the first shell of the other sublattice changes sign to the side
+of chi0. But the dispersion between `q = 0` and `(0,0,1/4)` is still 1.6 times that of
+chi0, so the Wannier `J(q)` is not a controlled number on this oxide. What does not change
+is the size of the ligand share. It is -151 meV per Fe against 84 meV of bonds, so `J`
+depends on how the Fe-O elements turn. The toy says that the error of the bond vertex is of
+second order in the tail. On FeO it is not small, because the tail is not small.
+
+What I changed in the library:
+
+- The Wannier route is kept for the orbital resolution. On FeO it warns, with the ligand
+  share in meV, and it names the chi0 route (`defuqumat.tddft.siteexchange`) as the number of
+  record. On nickel and on silicon there is no ligand, so there is no warning. The fast test
+  checks that silicon does not warn, and the run on D22 shows the warning firing on FeO.
+- `vertex="bond"` stays the default, because it is the better of the two vertices on every
+  check above. The chi0 route is not behind `Calculator.get_exchange`, and making it the
+  method of record behind the facade is not built.
+- **The minimised basis.** Check 4 is between 10 and 15 per cent, so `num_iter > 0` stays
+  refused by name, with `accept_minimisation=True` to accept it. We record the spread of 15
+  per cent as the basis tolerance of the recipe. `dis_num_iter > 0` was not measured and is
+  not refused.
+- **The bounds.** The overlap distance and the off-site norm stay reported and unbounded. The
+  remainder is reported in meV against `sum_j J s s`, with no bound yet.
+
+### The other states with the bond vertex
+
+| state | `J'_12(0)` bond / onsite (meV) | one block | `sum_j J s s` | remainder |
+|---|---|---|---|---|
+| a1g AF, recipe | -86.04 / -114.03 | +89.12 | 84.14 | 4.98 |
+| a1g AF, minimised | -98.75 / -140.31 | +106.09 | 97.96 | 8.13 |
+| ordered state AF (`c`) | -88.27 / -109.53 | +87.61 | 83.54 | 4.07 |
+| a1g FM | -150.88 / -169.52 | -90.71 | -148.89 | +58.19 |
+
+- **The mapping.** For the energy difference per Fe the theorem now gives 86.0 meV at the AF
+  reference and 150.9 meV at the FM one, against 68.6 meV from the two SCF energies. Before,
+  it gave 114.0 and 169.5. The ferromagnet has its own splitting on the O (0.0415 Ry), which
+  the bond vertex leaves along `z`. Its remainder is +58 meV against 149 meV of bonds, which
+  is the candidate for refusal. The antiferromagnet's remainder is 5.0 meV against 84, a
+  ratio of 0.06, and the ferromagnet's is 0.39. That is a factor of 6.6 between the two, so
+  the rule of the design would put a bound between them. I did not set one, because one
+  accepted and one refused value is not yet a rule.
+- **Nickel** (8x8x8, the sum on 16x16x16, `runs/metal_k8_bond.json`). There is no ligand, so
+  every element between atoms is shared, and the closure is (1, 0, 0) exactly. `J'(0)` goes
+  from 138.4 to 166.8 meV. `J_1` goes from 6.09 to 7.95 meV on the run's mesh and from 6.33
+  to 8.33 meV on 16^3. Nickel has no independent number here, so which of the two is closer
+  to the truth is not measured.
+
 ## Tests
 
 Each file alone with `-m "not slow"` through `tools/local/py1.sh`:
 
-- `tests/unit/test_exchange.py`: 17 passed, 28 s (step 1 and step 2).
-- `tests/unit/test_exchange_workflow.py`: 14 passed, 23 s (step 3).
+- `tests/unit/test_exchange.py`: 29 passed, 55 s. These are step 1 and step 2, with the
+  supercell, the closure and the spiral run for both vertices, plus the toy ring.
+- `tests/unit/test_exchange_workflow.py`: 15 passed, 23 s. These are step 3, the refusal of
+  `num_iter > 0`, the torque balance and no ligand warning on silicon.
 - The Wannier files that `keep_states` and `hamiltonian_at` touch: `test_wannier.py` 21 passed
-  (52 s), `test_wannier_onsite.py` 17 passed (68 s).
+  (49 s), `test_wannier_onsite.py` 17 passed (59 s). These are the reruns after the vertex.
 - `test_facade_documentation.py` 6 passed and `test_calculator.py::test_every_get_method_is_a_delegation`
   passed. **The first passes for the wrong reason**: `get_exchange` is found in `README.md` and
   in the guide only as a substring of `get_exchange_torque`. The README row and the guide
@@ -520,22 +641,24 @@ Their assertions were measured in `runs/run_exchange_feo.py b af --supercell --i
 ## Files
 
 `runs/` holds the harness (`feo5.py`, `run_state.py`, `run_gate.py`, `run_exchange_feo.py`,
-`run_chi0.py`, `run_checks.py`, `run_vertex.py`, `run_metal.py`), the local checks
+`run_chi0.py`, `run_checks.py`, `run_vertex.py`, `run_metal.py`, and `run_bond.py` for the
+vertex), the local checks
 (`check_printed_sign.py`, `supercell_check.log`, `spiral_check.log`) and the JSON of every D22
 run. Everything on FeO and nickel ran on D22 through `slot.sh`, one thread, at most three at a
-time, from the worktrees `w-soex1` to `w-soex6`.
+time, from the worktrees `w-soex1` to `w-soex8`.
 
 ## What is open
 
-- **The second assumption of the model.** The Fe-O splitting kept along `z` is -177 meV per Fe
-  of the torque and the measured suspect of the gap between the routes (114 against 77 meV).
-  The forms to try are a vertex that turns the splitting between atoms with them (the probe of
-  `run_vertex.py` takes half of the gap) or the plane-wave form with site weights as the
-  method rather than the check. This is a decision for the next reader, not built here.
-- **The bounds.** By the rule of the design only `eta_2` is in force. So the minimised basis,
-  which moves `J_2` by 23 per cent and triples `d_S`, is accepted by every number; it is kept
-  out by the default of `run_exchange` (projection only) and not by a refusal. Whether to refuse
-  `num_iter > 0` by name is the caller's decision.
+- **The vertex on an oxide.** The bond vertex passes four of the five checks and fails the
+  dispersion: `|X_12(0,0,1/4)|` is 15.4 meV against the window of 6.3 to 13.3. So on FeO the
+  chi0 route is the number of record, and the Wannier route is for the orbital resolution
+  (section "The vertex"). The next form to build is the one of "What this does not settle"
+  in `DECISION.md`: the site operator of the plane-wave code taken between the Wannier states.
+  It gives the exact site vertex, with no ligand share.
+- **The basis tolerance** is 15 per cent between the recipe and the minimised basis under the
+  bond vertex. `num_iter > 0` is refused by name.
+- **No bound on the remainder.** We have one accepted value (AF, 0.06 of the bonds) and one
+  candidate for refusal (FM, 0.39).
 - **The chi0 side.** The response sphere is not converged (an 18 per cent spread from 30 to 60
   Ry, not monotonic); a run at 90 Ry or above, at 4x4x4, is what would turn the chi0 route into
   a reference at the 5 per cent level. The dispersion inside one sublattice disagrees between
