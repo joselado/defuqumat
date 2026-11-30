@@ -345,8 +345,8 @@ q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen
 The walk gives the energies of the cold scan to $4\times10^{-12}$ Ry, inside the stop
 of `conv_thr`, with 6 iterations per point instead of 9 or 10. Most of this gain comes
 from starting at a converged state at all. A copy of the old state also takes 6 or 7
-iterations here, but its first density is 60 times farther from self-consistency than
-the carried one. `ns_distances` says how far `ns` moved from the carried start, about
+iterations here, but the estimated error of its first density, `dr2`, is 60 times
+larger than that of the carried one. `ns_distances` says how far `ns` moved from the carried start, about
 $2\times10^{-3}$ here. A run that leaves its solution moves `ns` by a fraction of an
 electron, so this number tells you if the walk stayed on one solution.
 
