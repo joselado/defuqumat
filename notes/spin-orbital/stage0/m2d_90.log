@@ -1,0 +1,8 @@
+# slot 4 cpu 5 d22-0161 2026-11-30 17:20:47 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0: m2d.py 90
+defuqumat: /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+[free q=0.25 anderson] converged=True it=122 E=-82.4263653708 E-Eewald=-55.5726105664 angles=[3.9125, 7.6722] |m|=[1.67475, 1.67482] mz=[8e-06, 8e-06] dr2=9.89e-11 becsum=3.90e-05 218s peakRSS=2109MB
+    occupation eigenvalues {0: [0.0209, 0.483, 0.5118, 0.994, 0.9946, 0.9986], 1: [0.0209, 0.4831, 0.5117, 0.994, 0.9946, 0.9986]} charge 12.00000000
+[held phi=90.0 lambda=0.2] converged=True it=1056 E=-82.4527990190 E-Eewald=-55.5990442146 angles=[0.0, 90.0] |m|=[1.60776, 1.58571] mz=[-0.0, 0.0] dr2=9.95e-11 becsum=3.95e-05 1883s peakRSS=2186MB
+    occupation eigenvalues {0: [0.0318, 0.0563, 0.9133, 0.9842, 0.9929, 0.9987], 1: [0.0245, 0.0913, 0.945, 0.9802, 0.9907, 0.9982]} charge 12.00000000
+result {"phi": 90.0, "energy": -82.4527990189531, "torque": -0.007133842021505101, "measured": 89.99997269659961, "angles": [1.039544253096134e-06, 89.99997373614387], "lengths": [1.6077615595189043, 1.5857136195681965], "iterations": 1056, "converged": true, "dr2": 9.948616525781662e-11, "occupations": {"0": [0.0318, 0.0563, 0.9133, 0.9842, 0.9929, 0.9987], "1": [0.0245, 0.0913, 0.945, 0.9802, 0.9907, 0.9982]}, "charge": 11.999999999999998, "seconds": 1882.9002602100372}
+# exit 0 after 2103 s

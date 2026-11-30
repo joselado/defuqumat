@@ -1,0 +1,9 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 15:58:06 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0: m12.py free-row
+defuqumat: /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+[free q=0.25 anderson] converged=True it=122 E=-82.4263653708 E-Eewald=-55.5726105664 angles=[3.9125, 7.6722] |m|=[1.67475, 1.67482] mz=[8e-06, 8e-06] dr2=9.89e-11 becsum=3.90e-05 182s peakRSS=2103MB
+    occupation eigenvalues {0: [0.0209, 0.483, 0.5118, 0.994, 0.9946, 0.9986], 1: [0.0209, 0.4831, 0.5117, 0.994, 0.9946, 0.9986]} charge 12.00000000
+[free q=0.25 elk 0.2] converged=False it=800 E=-82.4679565175 E-Eewald=-55.6142017132 angles=[-95.448, 109.9491] |m|=[1.54398, 1.54093] mz=[2e-06, -2e-06] dr2=9.06e-08 becsum=1.13e-03 1494s peakRSS=2110MB
+    occupation eigenvalues {0: [0.0266, 0.0597, 0.9508, 0.975, 0.9909, 0.998], 1: [0.0306, 0.0586, 0.9499, 0.9795, 0.9911, 0.9973]} charge 12.00000220
+stationary angle phi* = 205.3971 deg (free, converged=False)
+the free start did not converge; stopping
+# exit 0 after 1678 s

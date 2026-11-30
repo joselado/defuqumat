@@ -1,0 +1,10 @@
+[py1] waiting for the python lock (held by: 193766 16:25:50 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping notes/spin-orbital/stage3/review_checks/check4_mutations.py)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model/defuqumat/__init__.py
+  prim ++      q=0.0 phi_turning=   0.0000 E/cell=-82.4435924660 conv=True it=408 moments=[1.6847, 1.7406]
+  prim +-      q=0.0 phi_turning= 180.0000 E/cell=-82.4667603447 conv=True it=205 moments=[1.5735, -1.5734]
+  double ++--  q=0.5 phi_turning=  76.1538 E/cell=-82.4497529031 conv=True it=571 moments=[1.7201, 1.5934, -1.7201, -1.5934]
+  double +--+  q=0.5 phi_turning= 256.1538 E/cell=-82.4672959985 conv=True it=753 moments=[1.5649, -1.627, -1.5649, 1.627]
+bonds per shell [1, 1, 1]
+E0 = -82.4568504281 Ry; J1 (A-B, 3.85 bohr) = -138.4753 meV, J2 (A-B, 4.36 bohr) = -19.1323 meV, J3 (A-A and B-B, 5.2 bohr) = -22.7762 meV; residual 1.74e-14 Ry
+free q=1/2 spiral at 75.875 deg, sense +1: predicted -82.4497530070, computed -82.4497535494, difference +0.0074 meV
+free q=1/2 spiral at 75.875 deg, sense -1: predicted -82.4662713400, computed -82.4497535494, difference -224.7360 meV
