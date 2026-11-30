@@ -15,10 +15,13 @@ Two atoms, both off the origin: ``2 pi q.tau`` is 12.1 degrees for atom A and
    conjugate by twice that. A free SCF at q' from the atomic start lands on
    another branch (B - A = -95 degrees against +53), which the first run of
    this script showed; it is printed as a control.
-3. The common translation, as the code does it: the same cell with both atoms
-   moved by a grid vector t. The turning-frame density must be the rolled one
-   and every ``M_+`` the old one times ``exp(-2 pi i q.t)``, up to one global
-   rotation alpha common to all of them.
+3. A branch control, NOT a test of the translation. The same cell with both
+   atoms moved by a grid vector t, converged from the atomic start. If the SCF
+   found the same state, the density would be the rolled one and every ``M_+``
+   the old one times ``exp(-2 pi i q.t)``. It does not: this chain has two
+   solutions 3.1 mRy apart at q = b3/4 and the moved cell lands on the other
+   one (E lower by 3.1e-3 Ry, residual 78 degrees). So a translation check
+   must start from the moved state, which is ``check_translation_paw.py``.
 
 The SCF is about 30 s and 1.2 GB here (``probe_cost.py o2us``).
 """
@@ -116,7 +119,7 @@ if __name__ == "__main__":
     _, _, rows_f = analyse(system, free, qp)
     print(f"turning-frame angle B - A of the free run: {wrap(rows_f[1][0] - rows_f[0][0]):+.3f} deg")
 
-    print("\n===== 3. the common translation by a grid vector =====")
+    print("\n===== 3. branch control: the moved cell from the atomic start =====")
     shape = ma.shape
     step = np.array([3, 0, 2])
     t_crystal = step / np.array(shape)

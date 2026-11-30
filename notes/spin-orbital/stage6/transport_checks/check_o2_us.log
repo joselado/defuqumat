@@ -47,7 +47,7 @@ SCF at q3 = 0.31: converged=True it=39 |m|=2.6158 E=-63.0581007348 22s
        slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.9670
 turning-frame angle B - A of the free run: -94.991 deg
 
-===== 3. the common translation by a grid vector =====
+===== 3. branch control: the moved cell from the atomic start (same run, heading renamed afterwards) =====
 SCF at q3 = 0.25: converged=True it=52 |m|=2.6196 E=-63.0586983784 29s
 E moved - E = -3.08e-03 Ry; charge and m_z against the rolled ones: 3.24e-02; m'_+ against exp(i alpha) rolled: 6.13e-01, alpha = -0.2445 deg
    atom 0: arg[M_+(moved) / M_+] - alpha = +70.6435 deg; -2 pi q.t = -7.5000 (residual +78.1435); zero (residual +70.6435); +2 pi q.t (residual +63.1435); |M_+(moved)| / |M_+| - 1 = +5.3e-02

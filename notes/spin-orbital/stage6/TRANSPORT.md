@@ -158,7 +158,8 @@ inside the augmentation sphere, where $F$ is the plane wave of the atom.
 In crystal coordinates $\mathbf q\cdot\boldsymbol\tau_a=2\pi\sum_i q_i x_i$, with $q_i$ the
 `spiral_q` and $x_i$ the stored position of the atom, not folded into the cell. A folded
 position puts $e^{i\mathbf q\cdot\mathbf R}$ on the site objects, the trap that
-`projwfc/projections.py:711` already names.
+`projwfc/projections.py:711` already names (measured below: 3.9e-3 Ry for one atom stored
+one lattice vector away).
 
 ## The convention table
 
@@ -197,7 +198,9 @@ $F$ in the place of the plane wave.
 
 The copy and the transport are different things for the two kinds of object. For the
 density the copy is the state at frozen periodic parts $U$, which is what `dE/dq` holds
-(`forces/spiral.py`), and the transport adds the twist inside each atom. For `becsum` and
+(`forces/spiral.py`), and the transport adds the twist inside each atom. This holds for the
+part of the density that comes from $|U|^2$; the augmentation part is built from `becsum`
+with the displaced table, and at frozen $U$ it takes the transported form by itself. For `becsum` and
 `ns` the copy is not the frozen-$U$ value: at frozen $U$ the projectors move to the new
 spheres and the spin-flip product turns by $e^{-i\delta\mathbf q\cdot\boldsymbol\tau_a}$
 already at zeroth order in the size of the atom. So a copied `becsum` or `ns` is off by the
@@ -287,8 +290,12 @@ for the two-oxygen ultrasoft chain).
 **The offset hydrogen chain is not magnetic at its own wavevector.**
 `tests/data/qe/h-chain-spiral-offset.in` at `spiral_q(3) = 0.25` converges to a state
 without a moment: the absolute magnetization is 3.4e-3 at `conv_thr = 1e-9` and 3.1e-5 at
-1e-13, and it vanishes in the same way at $q=0$ and $q=0.1$ (`probe_moment.log`). It has a moment of 0.55 and
-0.59 $\mu_B$ at $q=0.4$ and $q=0.5$. With `U H-1s` of 3 eV (`HUBBARD {ortho-atomic}`) it
+1e-13, and it vanishes in the same way at $q=0$ and $q=0.1$ (`probe_moment.log`). It has a
+moment of 0.55 and 0.59 $\mu_B$ at $q=0.4$ and $q=0.5$. This is not the atomic start
+missing a magnetic branch: walked down from the magnetic state of $q=0.40$, each SCF
+started from the one before, the moment goes 0.546, 0.498, 0.425, 0.259 at $q=0.40$, 0.36,
+0.32, 0.28 and 1.0e-5 at $q=0.25$, with the energy of the cold run to ten digits
+(`probe_moment_walk.log`). With `U H-1s` of 3 eV (`HUBBARD {ortho-atomic}`) it
 has 0.91 to 1.00 $\mu_B$ at every $q$, and it has an `ns`. The dataset is norm-conserving,
 so there is no `becsum` on this cell in any case. The checks below use the plain file at
 $q=0.40\to0.46$ and the file with the U at $q=0.25\to0.31$. Each SCF takes 2 to 8 s.
@@ -325,9 +332,15 @@ and it is self-consistent.
 | density rolled, $M_+e^{-2\pi i\,\mathbf q\cdot\mathbf t}$ | -1.09e-10 | 4.5e-10 |
 | density rolled, $M_+$ copied | -1.62e-3 | 1.0e-4 |
 | density rolled, $M_+e^{+2\pi i\,\mathbf q\cdot\mathbf t}$ | -5.80e-3 | 3.6e-4 |
+| atom B stored at $\boldsymbol\tau_B+\mathbf a_3$, $M_+^B e^{-2\pi i\,\mathbf q\cdot\mathbf a_3}$ | -1.09e-10 | 4.5e-10 |
+| atom B stored at $\boldsymbol\tau_B+\mathbf a_3$, $M_+^B$ copied | -3.92e-3 | 3.3e-4 |
+| atom B stored at $\boldsymbol\tau_B+\mathbf a_3$, $M_+^B e^{+2\pi i\,\mathbf q\cdot\mathbf a_3}$ | -7.82e-3 | 8.1e-4 |
 
-Here $2\pi\,\mathbf q\cdot\mathbf t$ is 37.5 degrees. This is the same statement as the site
-identity, read from the energy functional and to ten digits.
+Here $2\pi\,\mathbf q\cdot\mathbf t$ is 37.5 degrees and $2\pi\,\mathbf q\cdot\mathbf a_3$ is 90.
+This is the same statement as the site identity, read from the energy functional and to
+ten digits. The last three rows (part A2, `check_translation_paw_A2.log`) move one atom by a
+lattice vector with the density as it is: the site phase follows the stored position, and a
+folded position is the "copied" row.
 
 **The twist inside the atom and the distance to the converged state**
 (`check_h_chain.py`). The slope of $\arg m'_+$ against $2\pi\,\mathbf q\cdot\mathbf d$
@@ -369,7 +382,11 @@ when the second run starts from the first. So we compare $M_+$ in the frame of e
 $M_+\,e^{+i\mathbf q\cdot\boldsymbol\tau_a}e^{-i\varphi'_a}$, which a rigid moment leaves
 alone. The transported $M_+$ is 2.6e-2 of $|M_+|$ from the converged one on both atoms, the
 copy 5.3e-2 on A and 2.2e-1 on B, the other sign 1.0e-1 and 4.3e-1. The copy is worse on B
-because $2\pi\,\delta\mathbf q\cdot\mathbf x_B$ is 12.0 degrees against 2.9 on A.
+because $2\pi\,\delta\mathbf q\cdot\mathbf x_B$ is 12.0 degrees against 2.9 on A. Part 3 of
+that script is a branch control and not a test of the translation: the same cell with the
+atoms moved by a grid vector, converged from the atomic start, lands on the other solution
+of this chain (3.1 mRy lower), so its $M_+$ is 78 degrees from the moved one. A translation
+check has to start from the moved state, which the PAW script does.
 
 **The frozen energy at q', home cell against moved cell, PAW**
 (`check_translation_paw.py`, part B). The state of $q=0.25$ is carried to $q'=0.31$ in the
@@ -395,8 +412,8 @@ energies of the first iteration `total_energy` is. It orders the arms the same w
 **The oxygen chain with a U** is the cell of Stage 0, `notes/spin-orbital/stage0/chain.py`:
 `o2-chain-spiral-us.in` with `O.pbe-kjpaw.UPF` and `HUBBARD {ortho-atomic}`, `U O-2p 4.0`.
 `check_o2_paw_u.py` does the site identity, the moved state and the frozen energy on it with
-`ns`, and with `held` the references under the direction constraint. It was written and
-not run: its free SCF took 122 iterations and 182 s on D22 (`stage0/m1_freerow.log`), and a
+`ns`, and with `held` the references under the direction constraint. It was written,
+imported and its helpers were called on the moved cell, and its SCF was not run: its free SCF took 122 iterations and 182 s on D22 (`stage0/m1_freerow.log`), and a
 constrained one 12 to 31 minutes.
 
 ## The common translation
@@ -467,12 +484,14 @@ r-\boldsymbol\tau_a)}$ for a rigid atom, and the two factors of the transport, w
 signs. Its reference to `_spiral_frame` is to a docstring that had not been measured for
 `ns`; it is measured now.
 
-It is wrong about the test. `h-chain-spiral-offset.in` at its wavevector has no moment, has
+It is wrong about the test. `h-chain-spiral-offset.in` at its wavevector $q=0.25$ has no
+moment (from the atomic start and walked down from the magnetic state of $q=0.40$), has
 no `becsum` and no `ns`, and with one atom per cell the atomic phase of the density is a
 global rotation. The cell "where $\mathbf q\cdot\boldsymbol\tau$ is not zero" sees the
 atomic phase only through a site object. The tests that can fail are the file with `U
 H-1s` (for `ns`), the two-oxygen chain with an ultrasoft or PAW dataset (for `becsum`), and
-the plain file at $q\ge0.4$ for the twist of the density.
+the plain file at a wavevector where it has a moment ($q\ge0.28$, used here at 0.40) for
+the twist of the density.
 
 It is incomplete in four places.
 

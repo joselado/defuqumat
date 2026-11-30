@@ -10,6 +10,13 @@ A. At the same q. If ``becsum`` is the laboratory value of the atom at its store
    is already self-consistent: the energy is the converged one and the first
    ``dr2`` is at the floor. The arms copy ``M_+`` or turn it the other way.
 
+A2. One atom moved by a lattice vector, at the same q (``A2`` on the command
+   line runs this part alone; its log is ``check_translation_paw_A2.log``). Atom
+   B is stored at ``tau_B + a3``. The density does not change, and if the site
+   phase uses the stored position, ``M_+`` of atom B is the old one times
+   ``exp(-2 pi i q.a3)``, 90 degrees at q = b3/4. The arm copies ``M_+``, which
+   is what a folded position would give.
+
 B. At q' = q + dq, the frozen energy of Stage 6b in small. The state is carried
    to q' in the home cell (density times F, ``M_+ exp(-2 pi i dq.tau_a)``) and
    in the moved cell (from the moved state, with ``tau_a + t``). The one-iteration
@@ -37,10 +44,12 @@ Q, QP = 0.25, 0.31
 SIGMA = 1.0
 
 
-def text_at(q3, shift=None):
+def text_at(q3, shift=None, atoms=(0, 1)):
     text = BASE.replace("spiral_q(3) = 0.25", f"spiral_q(3) = {q3!r}")
     if shift is not None:
-        for old, new in zip(POSITIONS, POSITIONS + shift):
+        moved = POSITIONS.copy()
+        moved[list(atoms)] += shift
+        for old, new in zip(POSITIONS, moved):
             before = " O {:.10f} {:.10f} {:.10f}".format(*old)
             assert before in text
             text = text.replace(before, " O {:.10f} {:.10f} {:.10f}".format(*new))
@@ -89,6 +98,22 @@ if __name__ == "__main__":
     print(f"t = {t} crystal, 2 pi q.t = {np.degrees(qt):.3f} deg, "
           f"2 pi dq.t = {np.degrees(TWO_PI * float(dq @ t)):.3f} deg")
 
+    parts = [p for p in sys.argv[1:] if p in ("A", "A2", "B")] or ["A", "A2", "B"]
+    if "A2" in parts:
+        print("\n===== A2. atom B stored one lattice vector away, same q, one iteration =====",
+              flush=True)
+        a3 = np.array([0.0, 0.0, 1.0])
+        qr = TWO_PI * float(q @ a3)
+        print(f"2 pi q.a3 = {np.degrees(qr):.3f} deg")
+        for name, angle in (("M_+ of B exp(-2 pi i q.a3)", -qr), ("M_+ of B copied", 0.0),
+                            ("M_+ of B exp(+2 pi i q.a3)", +qr)):
+            r, s = one_iteration(text_at(Q, a3 @ at, atoms=(1,)), density,
+                                 turned(becsum, [0.0, angle]))
+            print(f"   {name:28s} E - E_scf = {r.total_energy - a.total_energy:+.3e} "
+                  f"dr2 = {r.accuracy:.2e} {s:.0f}s", flush=True)
+    if "A" not in parts and "B" not in parts:
+        raise SystemExit
+
     print("\n===== A. the moved state at the same q, one iteration =====", flush=True)
     r, s = one_iteration(text_at(Q), density, becsum)
     print(f"   home cell, the converged state itself:   E - E_scf = {r.total_energy - a.total_energy:+.3e} "
@@ -99,7 +124,7 @@ if __name__ == "__main__":
         print(f"   moved cell, {name:22s} E - E_scf = {r.total_energy - a.total_energy:+.3e} "
               f"dr2 = {r.accuracy:.2e} {s:.0f}s", flush=True)
 
-    if "A" in sys.argv[1:]:
+    if "B" not in parts:
         raise SystemExit
 
     print("\n===== B. the frozen energy at q', home cell against moved cell =====", flush=True)
