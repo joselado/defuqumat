@@ -15,3 +15,11 @@ zero there. Prediction for the complex seed with the moment in the plane:
   below it, and L.n would be positive. That is the reading that would refute the picture.
 - The a1g state with the moment in the plane: within a few tenths of a mRy of the a1g state
   along [111], since a1g has no first-order orbital moment.
+
+## The 4x4x4 mesh at 45/360 Ry, predicted before its cplxP run had printed (2026-12-01 00:16)
+
+If the mesh and cutoff errors of E(cplxP) - E(a1g) add, the 4x4x4 value at 45/360 Ry is the
+4x4x4 value at 30/240 Ry plus the cutoff shift at 2x2x2: 27.100 + (14.093 - 31.017) =
++10.18 mRy. With the shift from 45/360 to 60/480 at 2x2x2 (-1.751 mRy) added, the estimate at
+4x4x4 and 60/480 Ry is +8.43 mRy. A direct 4x4x4 value at 45/360 Ry far from 10.2 mRy (say by
+more than 1 mRy) means the two errors do not add, and then only the direct number stands.
