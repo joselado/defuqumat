@@ -141,6 +141,12 @@ def control_corrections(hamiltonian, orbitals, key, centre, half, n_moments, n_r
     ``orbitals`` is ``(nk, r, ndim)``; ``key`` is the channel's key, the one
     :func:`~defuqumat.kpm.moments.chebyshev_moments` folds with ``ik``; ``cut`` is
     ``E_cut`` in Ry. Returns also the Ritz values, ``(nk, r)``, for the record.
+
+    It applies whatever the Hamiltonian carries: a ``lelfield`` run's ``H_E`` is
+    in the trace only if ``h.berry`` is set, which the entry points do from the
+    SCF's states (:func:`~defuqumat.kpm.dos.with_berry_terms`); a direct caller
+    handing in ``H`` without it gets the trace of ``H``, and no guard here can
+    see that (P207, D6).
     """
     top = centre + half
     cut_centre, cut_half = 0.5 * (top + cut), 0.5 * (top - cut)

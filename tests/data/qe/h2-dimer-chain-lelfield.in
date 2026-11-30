@@ -1,6 +1,6 @@
-! P207 plan probe cell, chosen for cost: a dimerized hydrogen chain along z (bonds 1.5 and
-! 2.5 bohr), nspin = 1, fixed occupations (one occupied band), lelfield along the chain
-! (gdir = 3) on one string of nppstr = 4 points. 8 x 8 bohr across, 4 bohr along, 12 Ry.
+! P207 test cell (tests/unit/test_kpm_lelfield.py), chosen for cost: a dimerized hydrogen chain
+! along z (bonds 1.5 and 2.5 bohr), nspin = 1, fixed occupations (one occupied band), lelfield
+! along the chain (gdir = 3) on one string of nppstr = 4 points. 8 x 8 bohr across, 4 along, 12 Ry.
  &control
     calculation = 'scf', lelfield = .true., gdir = 3, nppstr = 4, nberrycyc = 3
  /

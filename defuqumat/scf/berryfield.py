@@ -325,6 +325,13 @@ class BerryFieldSetup:
     #: ``lspinorb``: the field with spin-orbit coupling is measured against
     #: ``pw.x`` on the whole store in memory only, so a streamed store refuses it.
     spin_orbit: bool = False
+    #: ``(nk, 3)``: the crystal coordinates of the k-set the strings, the
+    #: neighbours and the Miller gathers were built on. ``Calculation.at_kpoints``
+    #: is a shallow copy that keeps this setup, so a consumer that builds ``H_E``
+    #: outside the SCF loop compares it with its own k-set first
+    #: (:func:`~defuqumat.kpm.dos.require_field_states`, P207). ``None`` for a
+    #: setup that does not say which k-set it belongs to.
+    kcrystal: np.ndarray | None = None
 
     @classmethod
     def build(cls, calculation, settings):
@@ -405,6 +412,7 @@ class BerryFieldSetup:
             length=float(np.linalg.norm(at[gdir])),
             charges=np.asarray(calculation.charges, dtype=float),
             spin_orbit=bool(system.lspinorb),
+            kcrystal=kcrystal.copy(),
         )
 
     # --- the operator ---------------------------------------------------------

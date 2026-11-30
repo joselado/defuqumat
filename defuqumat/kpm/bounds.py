@@ -94,6 +94,12 @@ def spectral_interval(hamiltonians, seed: int = 0, steps: int = LANCZOS_STEPS,
 
     Of every channel. ``lowest`` is the lowest Ritz value before the widening,
     the estimate of the bottom of the bands.
+
+    It applies whatever the Hamiltonian carries: a ``lelfield`` run's ``H_E`` is
+    in the trace only if ``h.berry`` is set, which the entry points do from the
+    SCF's states (:func:`~defuqumat.kpm.dos.with_berry_terms`); a direct caller
+    handing in ``H`` without it gets the trace of ``H``, and no guard here can
+    see that (P207, D6).
     """
     low, high = np.inf, -np.inf
     error_low, error_high = 0.0, 0.0

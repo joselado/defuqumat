@@ -500,7 +500,7 @@ def test_lelfield_and_a_meta_gga_are_refused_on_real_cells(no_recursion):
             call()
     plain = _from_text(_with_field(_text(*CELLS["h2-plain"])))
     assert not plain.spiral and plain.berry_field.active
-    with pytest.raises(NotImplementedError, match="does not carry lelfield's H_E"):
+    with pytest.raises(NotImplementedError, match="conductivity of a run with lelfield"):
         conductivity.run_kpm_conductivity(plain.system, plain.pseudos,
                                           plain.starting_density(), calculation=plain,
                                           n_moments=8, n_random=1, fermi_energy=0.0,
