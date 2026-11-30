@@ -354,9 +354,10 @@ The last two columns compare the frozen energies with the converged ones. Most o
 $E(\mathbf q) - E(0.25)$ is the slope, and the frozen energy has the slope right for
 any start, because the Harris-Foulkes energy is stationary. What the rigid moments
 change is the curvature, the spin stiffness. On this chain the frozen curvature is
-1.45 to 1.49 times the converged one. The frozen state keeps the moment of
-$q = 0.25$, while the converged moment goes from 0.93 to 0.82 $\mu_B$ along the
-scan, and we have not taken the excess apart further. With the state copied
+1.45 to 1.49 times the converged one, measured around $q = 0.31$. The frozen
+state keeps the moment of the state it starts from, while the converged moment goes
+from 0.93 to 0.82 $\mu_B$ along the scan, and we have not taken the excess apart
+further. With the state copied
 instead of carried, the curvature comes out 9 times too large for this position of the
 atom, and the error depends on where the atom sits in the cell. So the frozen landscape
 is a quick estimate of the stiffness of a magnet with rigid moments, and a full scan is
@@ -647,6 +648,7 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | `get_frozen_spiral_landscape(wavevectors)` | Works | One iteration at each wavevector, at `diago_thr_init = 1e-10`. The energy is the Harris-Foulkes energy of the carried state. |
     | `get_frozen_spiral_landscape` after a run under a field or with a constrained moment | Error | The energy of the field is not in the total, so one iteration is right only to first order. Converge the state without it. |
     | `get_frozen_spiral_landscape` with `mixing_mode='robust'` | Error | Its last rung mixes the Hamiltonian and has no Harris-Foulkes term. |
+    | `get_spiral_scan(wavevectors, checkpoint_dir=...)`, one directory for every point | Works, with the state copied | A checkpoint does not record its $\mathbf q$, so the point after it starts from a copy, as before. Use `warm_start=True` to carry the state. |
 
     **Mixing and solvers**
 
@@ -772,8 +774,8 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | The KPM traces of a spiral on two hydrogen chains, one with a conical moment and a moment turned out of the $xz$ plane, and on a chain of two silicon atoms | The dense matrix of the spiral at the same density, diagonalised | The exact DOS moments agree to $1\times10^{-13}$ of 212 states. The moments of the projected curves along given axes agree to $3\times10^{-15}$ with the projections that `get_pdos()` makes, taken on the same states. We have not yet compared `get_kpm_pdos()` with `get_pdos()` after an SCF. The local DOS at a point agrees to $4\times10^{-16}$, and the conductivity moments to $2\times10^{-12}$ of $10^3$. Each wrong rule misses by about $10^{-2}$ or more. Before the code was written, we measured the DOS against the four-cell supercell to $2\times10^{-11}$ of 848 states. |
     | A spiral state carried from $q = 0.25$ to $0.31$ with rigid moments, on the hydrogen chain with $U = 3$ eV | The converged state at $0.31$ | The transverse density is $8\times10^{-3}$ of its norm away and `ns[1]` $3\times10^{-3}$. The copy is $4\times10^{-2}$ and $6\times10^{-2}$ away, and the conjugate phase twice that. |
     | `ns` carried on the oxygen chain with $U = 4$ eV on O-2p, two correlated atoms with `ortho-atomic` projectors | The state moved by a grid vector, one iteration | The moved state is self-consistent to $1\times10^{-10}$ Ry with the phase of the atom position, and $5\times10^{-2}$ Ry off with `ns` copied. |
-    | The frozen energy at $q'$ under a common translation of the atoms, oxygen PAW chain with and without $U$ | The home cell | $1\times10^{-13}$ Ry and below. With the state copied, $2.5\times10^{-4}$ Ry and $7.6\times10^{-3}$ Ry with $U$. |
-    | The frozen energy of one H atom in a 12 bohr cube, $|dq|$ up to 0.25 | The converged energy at each $q'$ | $1.7\times10^{-6}$ Ry at 40 Ry. The copy is off by $1.25\times10^{-2}\,dq^2$ Ry, $8\times10^{-4}$ Ry at $dq = 0.25$. |
+    | The frozen energy at $q'$ under a common translation of the atoms, oxygen PAW chain with and without $U$ | The home cell | $1\times10^{-13}$ Ry and below. With the state copied, $2.5\times10^{-4}$ Ry, and $7.4\times10^{-3}$ Ry with $U$. |
+    | The frozen energy of one H atom in a 12 bohr cube, $\lvert dq\rvert$ up to 0.25 | The converged energy at each $q'$ | $1.7\times10^{-6}$ Ry at 40 Ry. The copy is off by $1.25\times10^{-2}\,dq^2$ Ry, $8\times10^{-4}$ Ry at $dq = 0.25$. |
     | The frozen curvature on the hydrogen chain with $U = 3$ eV, at 12 and 40 Ry | The curvature from $dE/dq$ at the converged states | 1.45 to 1.49 times the converged one. The copy gives 9 to 12 times. Without the $U$, 1.2 to 1.3, and the copy 1.7 to 1.9. |
     | The walking scan on the hydrogen chain with $U = 3$ eV, seven points, walked up and down | The cold scan, and a cold scan from another starting moment | All agree to $6\times10^{-12}$ Ry at `conv_thr = 1e-11`. |
     | The site angular momenta of the oxygen chain, ultrasoft and PAW | The four-cell supercell, turned onto each cell | $6\times10^{-11}$, of moments of 0.4 to 0.6. With symmetry, against the whole k-mesh: $2\times10^{-10}$, where the rule of a normal magnetic crystal misses by the whole moment. |

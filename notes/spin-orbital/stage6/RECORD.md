@@ -46,21 +46,28 @@ between the atoms (11.4 degrees for dq = 0.06 on the oxygen chain, TRANSPORT.md)
   under a field or a constraint and for the `'robust'` modes). `Calculator.get_frozen_spiral_landscape`.
 - `paw/gradient.py:281`: the docstring said `e^{+i q.tau}`; it is `e^{-i q.tau}` on `M_+`.
 
-## The fast tests and what they kill
+## The tests and what they kill
 
-`tests/unit/test_spiral_transport.py`, nine tests, 56 s on this workstation. Mutants run by hand
-(`sed` on the module, the file run, the module restored):
+`tests/unit/test_spiral_transport.py`: seven fast tests, 8 s on this workstation (the synthetic
+maps of `becsum` and `ns`, the identity at dq = 0, the properties of `F`, the isolated atom,
+`continued_state` on a stand-in result, the guards of the frozen landscape), and four slow ones that
+run an SCF of the hydrogen chain with a U (`starting_from` against the converged state at q', the
+frozen energy under a common translation, the walking scan, the frozen energy at q' = q), 56 s
+together when they were first run, each passed once. Mutants run by hand on the fast set (`sed` on
+the module, the fast tests run, the module restored):
 
-| mutant | tests that fail |
+| mutant | fast tests that fail |
 |---|---|
-| `ns[1]` times `exp(+i theta)` | the synthetic `ns` test, `starting_from`, the translation |
+| `ns[1]` times `exp(+i theta)` | the synthetic `ns` test, `continued_state` on a stand-in |
 | `becsum` turned by `+theta` | the synthetic `becsum` test |
-| `continued_state` copies (no transport) | `starting_from` |
-| `F` conjugate (`sign = -1` by default) | the isolated atom, `starting_from` |
-| the phase of `F` from the origin, not the atom | the factor, the isolated atom, `starting_from`, the translation |
+| `continued_state` copies (no transport) | `continued_state` on a stand-in |
+| the density not transported in `continued_state` | `continued_state` on a stand-in |
+| `F` conjugate (`sign = -1` by default) | the isolated atom |
+| the phase of `F` from the origin, not the atom | the factor, the isolated atom |
 
-The `becsum` path through `continued_state` is covered only by the synthetic map test and by the
-slow-cost oxygen runs below; a fast SCF test of an augmented spiral would cost about 40 s.
+On the first form of the file, with all eleven in the gate, the same mutants also failed the SCF
+tests (`starting_from`, the translation). The `becsum` path through `continued_state` on an SCF is
+the slow file `tests/regression/test_spiral_transport_augmented.py`, written and not run.
 
 ## Which energy `run_scf(max_iterations=1)` returns (the open point of TRANSPORT.md)
 
@@ -144,7 +151,7 @@ t = (3/45, 0, 10/24), 2 pi dq.t = 9 degrees:
 | oxygen PAW with U | not run through `frozen_spiral_landscape` (no free D22 slot in 33 min, `trans_o2_paw_u.log`) | |
 
 The script of TRANSPORT.md on the oxygen PAW chain with a U (`transport_checks/check_o2_paw_u.log`,
-D22, its own transport): transported 1.4e-14, `ns` copied 7.6e-3 Ry, `ns` with the other sign
+D22, its own transport, not the facade): transported 1.4e-14, all copied 7.4e-3, `ns` copied 7.6e-3 Ry, `ns` with the other sign
 3.0e-2, for 2 pi dq.t = 9 degrees. The same script's site identity on two atoms of the
 `ortho-atomic` U: `arg tr ns[1]` minus the turning-frame angle at the atom is -12.038 and -50.271
 degrees against -2 pi q.x_a = -12.115 and -50.192 (0.08 degrees off), and the moved state at the
@@ -238,7 +245,7 @@ choice for the user.
   the turned start reaches the same state with 6 fewer iterations of 35; on the oxygen chain with a
   U the first attempt at `mixing_beta = 0.3` did not converge in 400 iterations from either start
   (both 10 mRy above the converged state, `turn_o2_paw_u_beta03.log`), and the rerun with the
-  default mixing is in the table above when D22 finished it. A new default moves the start of
+  default mixing is in the table above. A new default moves the start of
   every augmented or DFT+U spiral with q.x_a not zero, on cells with two solutions, so it is a
   decision with the slow spiral files run, not taken here.
 - A fast SCF test of `becsum` through `continued_state` (about 40 s); the slow file
@@ -259,3 +266,5 @@ choice for the user.
   passed and one failure that is not this branch's,
   `test_spin_flip_symmetry.py::test_every_entry_point_behind_a_refused_method_refuses_a_direct_call`
   on `workflows.exchange.run_exchange` (P213), which reads its `pseudos` before the spin-flip guard.
+  It passes in the main checkout at `0adb9318` (the merge of `spin-orbital-review5`, the fixed P213),
+  and `frozen_spiral_landscape` called with the spin-flip system of that test refuses by name.
