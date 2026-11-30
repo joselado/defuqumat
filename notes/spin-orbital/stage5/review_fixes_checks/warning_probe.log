@@ -1,4 +1,3 @@
-[py1] waiting for the python lock (held by: 336200 23:35:10 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice -m pytest -q -m not slow -p no:cacheprovider tests/unit/test_calculator.py)
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
 1. an insulator with a gap of 0.5 Ry (edges 0.3999 and 0.9006), 8 electrons, width 0.02, Methfessel-Paxton
     level 0.891296, f in [-0.0355, 1.0000], count 8.000000000, 0.543 s per call

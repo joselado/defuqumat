@@ -110,6 +110,11 @@ MUTATIONS = {
         SUM, UNIT, "smearing_whose", "    if crossings > 1:", "    if crossings > 3:"),
     "the warning: zeros of the gap kept in the sign list": (
         SUM, UNIT, "smearing_whose", "    signed = side[side != 0]", "    signed = side"),
+    # a mutant that changes a comment only: the baseline of the selection of the group check
+    "no change (the baseline of the group check)": (
+        FLOW, "test_spin_flip_symmetry.py", "every_entry_point",
+        "    # the group first, before a Calculation is built (test_spin_flip_symmetry's rule)",
+        "    # the group first, before a Calculation is built"),
     # the facade
     "facade: the guard after the ground state": (CALC, WORK, "before_the_scf", GUARD_OLD, GUARD_AFTER),
     "facade: engine_options not handed to the guard": (

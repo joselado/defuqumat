@@ -1,4 +1,3 @@
-[py1] waiting for the python lock (held by: 324592 23:08:16 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/turn cprobe.py /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn)
 defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
 
 the bands on the mesh, up channel, eV from the lowest (18 bands):

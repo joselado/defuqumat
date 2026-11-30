@@ -6,8 +6,9 @@ reading Opus), read-only on the code. It covers `git diff b6bfec66..spin-orbital
 `defuqumat/calculator.py` and the four test files. `defuqumat/tddft/siteexchange.py` has no
 change in the diff.
 
-The outcome. Every fix does what its finding asks, and no number of record moves. I found
-nothing that should block the merge. The open question of the fix log has an answer: the
+The outcome. Each fix does what its finding asks, with two reservations (the basis of the
+new test of finding 2, and `_gap_middle`), and no number of record moves. I found nothing
+that should block the merge. The open question of the fix log has an answer: the
 antisymmetric part on held silicon under `exclude_bands` is noise of the eigensolver. The
 projection matrix of that basis lacks rank at every mesh point, and the Löwdin step takes
 the missing directions from the noise. It is not a defect of `exclude_bands`, and the bound
@@ -15,6 +16,14 @@ is right to refuse that basis. The findings are that test (its basis is noise, a
 that the bound accepts exists), `_gap_middle` (it can take occupations that are not the
 run's, with no message), the level that the Methfessel-Paxton bisection keeps after it
 warns, four mutations that the new tests do not see, and smaller points.
+
+What I would do with them. Before the merge, and cheap: move the test of finding 2 to the
+basis measured here, without the monkeypatch, and correct the three texts that say the
+cause was not established (the comment of the test, the fix log, `PLAN.md` P213). After
+the merge: the guard on the rank of the projection, `_gap_middle` with the counts of each
+channel, the level by the routine of the SCF, and a stand-in test of the columns. For the
+user: the two slow files, `tests/regression/test_exchange_chi0.py` and
+`tests/regression/test_exchange_feo.py`, which were edited and never run.
 
 How the read was sequenced. I read the findings of `REVIEW.md` and the diff first, and
 formed the list of checks and the hypotheses on the antisymmetric part before I opened the
@@ -38,14 +47,17 @@ The scripts and their logs are in `review_fixes_checks/`. They run with
 - `refusal_probe.py` (`.log`): the guard on calculators that are built and never run.
 - `old_new_ab.py` (`.log`): the sum, the result object and the level of `b6bfec66` against
   the branch, bit for bit, on a random model.
-- `mutations_fixes2.py` (`mutations_fixes2_unit.log`, `_workflow.log`, `_whole.log`): 25
-  mutations that the fix log did not run, `defuqumat/calculator.py` included.
+- `eta_offmesh.py` (`.log`): $\eta_2$ at 12 random points for bands 5 to 12 and for the
+  control, and the guard on fixed occupations with a held moment.
+- `mutations_fixes2.py` (`mutations_fixes2_unit.log`, `_workflow.log`, `_whole.log`,
+  `_group.log`): 25 mutations that the fix log did not run, `defuqumat/calculator.py`
+  included, and one mutant that changes a comment only, as a baseline.
 - `fast_workflow.log`, `fast_unit.log`: the two fast files with their durations.
-- `chunk1.sh` to `chunk3.sh`: how the mutations and the fast files were grouped, each
+- `chunk1.sh` to `chunk4.sh`: how the mutations and the fast files were grouped, each
   group under one acquisition of the lock.
 
 `antisym_lowdin.py` reads `antisym_probe.npz`, which the probe writes and which is not
-committed (400 kB).
+committed (400 kB). The lines of the lock wrapper were removed from two logs.
 
 ## What I checked and found right
 
@@ -73,20 +85,37 @@ Each line is a statement of the code with its evidence.
   `without_orbital_constraints()` has `constraints = None` and passes. The four recipes of
   the runs of record (`feo5.seeded`, states b and c, with the seed group, under `nosym`,
   under `nosym` and `noinv`) pass with the recipe options. So no run of record is refused.
-- **The two refusals fire before the SCF.** Three mutations of `Calculator.get_exchange`
-  are each killed: the guard after the ground state (by both new tests), `engine_options`
-  not handed to the guard, and `accept_minimisation` not handed to it. Two mutations of the
-  guard are killed too: the `num_iter` refusal dropped, and `accept_minimisation` ignored.
+- **Of the four new refusals, two fire before the SCF: a held orbital order and `num_iter >
+  0`.** Three mutations of `Calculator.get_exchange` are each killed: the guard after the
+  ground state (by both new tests), `engine_options` not handed to the guard, and
+  `accept_minimisation` not handed to it. Three mutations of the guard are killed too: the
+  refusal of a held state dropped, the `num_iter` refusal dropped, and
+  `accept_minimisation` ignored (`mutations_fixes2_workflow.log`). The other two are not
+  before the SCF. The smearing name is refused in `exchange_from_wannier`, which a direct
+  caller reaches with sets in hand; the facade cannot reach it (next line). An excluded
+  band among the kept ones is refused in `_gap_middle`, after the SCF and after the two
+  Wannier runs (finding 2).
 - **A width with no smearing name refuses nothing that ran.** `System.smearing` defaults to
   `"gaussian"` (`system/builder.py:130`), so `run_exchange` never passes `None` with a
-  width. A direct call with `smearing=None` died before with an `AttributeError`.
+  width. A direct call with `smearing=None` died before with an `AttributeError`. The
+  refusal dropped is killed by `test_a_smearing_width_with_no_name_is_refused`.
+- **The smaller fixes of findings 7 and 8.** The warning of the ligand share
+  (`workflows/exchange.py:755-773`) now has the share, the bonds and the vertex of the run
+  and no number of FeO, and `test_the_ligand_share_warns` still passes (the unit file, 35
+  passed). `vertex` is `None` with no model, and the mutation back to `"onsite"` is killed.
+  The memory line holds by arithmetic: $64\times28\times760$ complex numbers are 21.8 MB
+  a set, 43.6 MB for the two, and 40 MB of projectors a set is 52 projectors
+  ($64\times760\times52\times16$ bytes $= 40.5$ MB); I did not count the projectors of
+  the two datasets. `_EV_WINDOW` is gone from the package and `_WIDTHS_ABOVE_LEVEL` is
+  used once (`:534`).
 - **The band check accepts `k_batch`.** `fixed_density_states` has `k_batch` in its
   signature with the default `"default"` (`workflows/nscf.py:109`), which is also the default
   of `run_exchange`, and with no calculation given it builds its own at that value
   (`:225`).
 - **The group check at the top of `run_exchange`** is killed by
   `test_spin_flip_symmetry.py::test_every_entry_point_behind_a_refused_method_refuses_a_direct_call`
-  when dropped.
+  when dropped, and the same selection passes under a mutant that changes a comment only
+  (`mutations_fixes2_group.log`).
 - **The test of the signs can fail on each half.** Without $s_a s_b$ on $J(\mathbf R)$ only,
   and on $J(\mathbf q)$ only, both cases of
   `test_the_result_object_carries_the_signs_of_an_antiparallel_pair` fail. Its bound of
@@ -202,7 +231,10 @@ The correction has three parts.
 - **The test.** Take a basis that the bound accepts, with no monkeypatch:
   `exclude_bands=(1, 2, 3, 4)`, `num_bands=10` (bands 5 to 14, both cuts open at every mesh
   point, by 0.18 and 0.28 Ry at least), the same eight sp3 functions, `dis_froz=(None, E_F +
-  3.5 eV)`, `engine_options=dict(num_iter=0, dis_num_iter=0)`. Measured
+  3.5 eV)` with $E_F$ the up level (`result.fermi_energy_up`, 6.8617 eV), `symmetry=False`,
+  `engine_options=dict(num_iter=0, dis_num_iter=0)`, and the call of the test as it is
+  (`fermi_energy=result.fermi_energy_up`, the direct bands of 18 bands at the mesh points,
+  `max_band_distance=1e-3`, `sites=[0, 1]`, `**_OPEN`). Measured
   (`finding2_wellposed.log`, one sample): $\eta_2 = 8.0\times10^{-15}$ and
   $4.9\times10^{-15}$ eV, 6.81 and 7.09 eV with the old columns, the occupied mismatch
   $1.2\times10^{-15}$ Ry, and $\max|\mathrm{Im}\,J|/\max|J| = 1.5\times10^{-9}$ against the
@@ -210,11 +242,14 @@ The correction has three parts.
 - **A guard where the cause is.** `overlap_project` and `dis_project` throw the singular
   values away (`Z, _, Vh`). Keep the smallest ratio $s_\mathrm{min}/s_\mathrm{max}$ over the
   mesh on `WannierFunctions`, and refuse in `exchange_from_wannier` (which is projection
-  only) when it is below $10^{-6}$, with the mesh point, the number, and the sentence that
-  the site-symmetry path already has: the kept bands carry an irrep that the trial
+  only) when it is below a threshold, with the mesh point, the number, and the sentence
+  that the site-symmetry path already has: the kept bands carry an irrep that the trial
   orbitals do not, or more often than they do. Here the two populations are $2\times10^{-7}$
-  and below against $1.3\times10^{-2}$ and above, so $10^{-6}$ (the
-  `INTERTWINER_RANK_TOLERANCE` of `wannier/sitesym.py`) separates them. A refusal inside
+  and below against $1.3\times10^{-2}$ and above. The null values are the noise of the
+  solve, read here at a `conv_thr` of $10^{-10}$ and $10^{-7}$; the fixture `unpolarized`
+  solves one channel at $10^{-6}$, where they would be larger. So $10^{-6}$ is not safe
+  for a loose solve, and $10^{-4}$ still leaves two orders under the smallest true value.
+  The guard needs a test that shows it firing, and bands 5 to 12 are that test. A refusal inside
   `overlap_project` itself would also stop a run that goes on to minimise (`num_iter >
   0`), which starts from that gauge and may leave it; whether a minimisation repairs such
   a start was not looked at. A warning from `run_wannier` when `num_iter = 0` would serve
@@ -253,13 +288,21 @@ The evidence is `gap_middle_probe.log`, four stand-in sets, no SCF.
   the run fills 5 up and 3 down bands (`spin_electron_counts(8, 2) = (5.0, 3.0)`). With a
   spin splitting smaller than the gap, the pooled level fills 4 and 4. That is the
   constrained moment, which the message names and the guard does not refuse for fixed
-  occupations (`:503` asks for `occupations == "smearing"`). No refusal, and the sum would
-  run on occupations that are not those of the state that made $H^\uparrow - H^\downarrow$.
+  occupations (`:503` asks for `occupations == "smearing"`). A silicon calculator with
+  `occupations = "fixed"` and `tot_magnetization = 2`, built and never run, passes
+  `require_an_exchange_regime` (`eta_offmesh.log`), so `get_exchange` reaches this
+  function with a held moment. No refusal, and the sum would run on occupations that are
+  not those of the state that made $H^\uparrow - H^\downarrow$.
 - **An excluded band below the set that is empty in one channel.** Eight electrons at a
   moment of 4 (6 up, 2 down), bands 1 to 3 excluded: band 3 of the down channel is empty.
   The run holds three kept up states and no kept down state per point, so a level between
   5.1 and 6.0. The count takes two electrons away per excluded band and returns 4.55, with
   two up states below it.
+
+The refusal that the fix added, an excluded band among the kept ones, belongs here too.
+It needs only `exclude_bands`, `num_bands` and the occupations of the system, and it fires
+after the SCF and after the two Wannier runs (`:878-882`). It also refuses a selection
+that ran before the fix, where the band was counted as occupied without a check.
 
 None of this touches a number of record: FeO and nickel run with a smearing, and the fix
 log says that no run reaches this function. The fix made it better than it was (an
@@ -270,7 +313,8 @@ The correction is to use the counts that the run used. For fixed occupations at 
 `spin_electron_counts(nelec, tot_magnetization)` gives $n_\uparrow$ and $n_\downarrow$.
 Refuse a count that is not whole. With $n_\sigma$ in hand the filling of every excluded
 band is known (band $b$ is full when $b \le n_\sigma$), so the refusal of an excluded band
-among the kept ones is no longer needed. Then one level exists exactly when the highest
+among the kept ones is no longer needed (if it stays, it belongs in
+`require_an_exchange_regime`, before the SCF). Then one level exists exactly when the highest
 occupied kept state of both channels, over the mesh, is below the lowest empty one; take
 the middle, and refuse otherwise with the message of the constrained moment. For
 tetrahedra there is no $n_\sigma$: refuse when the number of states below the pooled level
@@ -324,7 +368,7 @@ The detection is sound, as the section above says. Three things remain.
 |---|---|
 | `tests/unit/test_exchange_workflow.py:246-264`, `tests/unit/test_exchange.py:857-872` | missing test |
 
-Of the 25 mutations of `mutations_fixes2.py`, 20 are killed, one survives as it should
+Of the 25 mutations of `mutations_fixes2.py` (the baseline apart), 20 are killed, one survives as it should
 (Fermi-Dirac scanned too, which changes a cost only), and four survive that should not.
 Three of them are on the band check. Each was run against the whole of
 `test_exchange_workflow.py` (22 passed each, `mutations_fixes2_whole.log`); the unit file
@@ -385,10 +429,6 @@ estimate).
 
 ### 6. Smaller points
 
-- `workflows/exchange.py:878-882`: the refusal of an excluded band among the kept ones
-  needs only `exclude_bands`, `num_bands` and the occupations of the system, and it fires
-  after the SCF and after the two Wannier runs. With the correction of finding 2 it goes
-  away; otherwise it belongs in `require_an_exchange_regime`. Guard order.
 - `workflows/exchange.py:518`: `int(options.get("num_iter", 0))` on
   `engine_options=dict(num_iter=None)` is a `TypeError` (`refusal_probe.log`). The old
   code had the same `int()` after the SCF, so this is not new. Nit.
@@ -405,16 +445,20 @@ estimate).
 ## What was not verified
 
 - **The gate and the suite** were not run. The two fast files were run, each alone, and
-  `test_spin_flip_symmetry.py -k every_entry_point` under one mutation.
+  `test_spin_flip_symmetry.py -k every_entry_point` under one mutation and its baseline.
 - **The two slow files** were not run (finding 5), and FeO was not run in any form. That
   the numbers of record do not move rests on the reading of the diff and on the bitwise
   comparison of the sum on a random model.
 - **The guard of finding 1 was not written or tried.** The threshold of $10^{-6}$ rests on
   silicon alone: the singular values of the FeO projection (24 bands, 18 functions) were
   not read. The FeO runs of record have $\max|\mathrm{Im}\,J|$ of $5\times10^{-9}$ to
-  $2\times10^{-8}$ meV in their run files, so they do not have this problem. Whether
-  $\eta_2$ off the mesh also refuses a basis that lacks rank was not measured; the test
-  takes its direct bands at the mesh points, where it cannot.
+  $2\times10^{-8}$ meV in their run files, so they do not have this problem.
+- **Whether $\eta_2$ off the mesh also refuses a basis that lacks rank** is not decided,
+  so I cannot say whether the guard is needed or only helpful. At 12 random points
+  (`eta_offmesh.log`) bands 5 to 12 read 1.12 and 0.93 eV, and the default bound of 0.03
+  eV refuses them. The control, bands 1 to 8, reads 0.29 and 0.28 eV on this mesh of 2 and
+  is refused too, so the mesh is too coarse to separate the two. The test takes its
+  direct bands at the mesh points, where $\eta_2$ cannot see the gauge.
 - **The disentangled route with a projection that lacks rank** was not produced.
   `dis_project` has the same step ($U = Z_{[:, :n]} V^\dagger$), so I expect the same; the
   two disentangled cases of the probe have full rank.
