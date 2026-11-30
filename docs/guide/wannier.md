@@ -16,7 +16,7 @@ do after a `pw.x` run, here in one call.
 | **What we compute** | The Wannier functions of a set of bands: their centres, their spreads $\Omega = \Omega_I + \Omega_D + \Omega_{OD}$, the hoppings $H_{mn}(\mathbf R)$, and the bands interpolated at any k-point |
 | **What measures it** | A Wannier function is a choice of phases, so it is not measured itself. ARPES and quantum oscillations measure the bands that the model interpolates. The sum of the centres of the occupied functions is the electronic polarization, whose changes a ferroelectric hysteresis loop measures. For the occupied bands of an insulator, $\Omega_I$ is fixed by the optical absorption, through a sum rule. |
 | **Where it appears** | The bonds of covalent semiconductors (Si, diamond), the polarization and Born charges of ferroelectrics (BaTiO$_3$), the $d$-orbital models of transition-metal oxides (SrVO$_3$), the obstruction in topological insulators (Bi$_2$Se$_3$) |
-| **The calls** | `calc.get_wannier(num_wann, projections)`, with `projections="auto"` or `"scdm"` to let the code choose, then `w.bands_ev(k)`, `w.hoppings` and `w.write_w90(prefix)` |
+| **The calls** | `calc.get_wannier(num_wann, projections)`, with `projections="auto"` or `"scdm"` to let the code choose, then `w.bands_ev(k)`, `w.hoppings` and `w.write_w90(prefix)`, and for one atom `w.onsite(atom)`, `w.onsite(atom).rotated(frame)` and `w.write_hr(path)` |
 
 ## How do Bloch states make one localized orbital?
 
@@ -763,6 +763,108 @@ symmetry, and the symmetric one has 4.43 Å$^2$. With the default frozen window 
 symmetry cannot be kept for chromium, and the code runs without it (see the section
 "Without choosing the orbitals").
 
+## The crystal field of a correlated shell
+
+How do the neighbours of an ion split its five $d$ levels? The block of the
+Wannier Hamiltonian at $\mathbf R = 0$ on the functions of one atom answers this.
+Its eigenvalues are the levels of the shell in the crystal field, and its
+off-diagonal elements say how the field mixes the orbitals. A model of one ion with
+the full Coulomb interaction and spin-orbit coupling starts from this block, and a
+model of the lattice starts from the hoppings between such blocks.
+
+Here we take antiferromagnetic FeO in the state with the minority electron of each
+iron in $a_{1g}$, the ground state of the page on [DFT+U](dft-plus-u.md) (`feo` and
+`feo_u` are defined there). At `nspin = 2` one set of Wannier functions is one spin
+channel, so we make one set per channel with the same trial orbitals. We take
+projection only (`num_iter=0`, `dis_num_iter=0`), which keeps the symmetry of the
+site. We put the $s$ orbitals of iron beside its $d$ orbitals, so that the frozen
+window can reach 2 eV above the Fermi level, and the $p$ orbitals of oxygen.
+`guiding_centres=True` keeps each centre near its own trial site:
+
+```python
+from defuqumat.hubbard import seed_occupations
+from defuqumat.hubbard.orbitals import complete_orbitals
+
+a1g = np.array([0, 1, 1, 0, -1]) / np.sqrt(3)        # -(xy + yz + zx)/sqrt3, the code's harmonics
+
+
+def minority_in_a1g(calc):
+    return seed_occupations(calc.calculation, {
+        atom: (np.ones(5), [1, 0, 0, 0, 0], complete_orbitals(a1g)) for atom in (2, 3)})
+
+
+feo_a1g = feo_u.with_seed_group(minority_in_a1g(feo_u))
+scf = feo_a1g.get_scf(starting_ns=minority_in_a1g(feo_a1g))
+ef = scf.fermi_energy * RY_TO_EV
+blocks = {}
+for spin in (0, 1):
+    w = feo_a1g.get_wannier(18, ["Fe1:s;d", "Fe2:s;d", "O:p"], spin=spin, num_bands=24,
+                            dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + 2.0),
+                            engine_options=dict(num_iter=0, dis_num_iter=0,
+                                                guiding_centres=True))
+    blocks[spin] = w.onsite(2)               # the s and d functions of Fe1
+    print(f"spin {spin}:", np.round(blocks[spin].eigenvalues_ev - ef, 3).tolist())
+    if spin == 0:
+        w.write_hr("feo_up_hr.dat")
+print("labels", list(blocks[0].labels))
+```
+
+```
+spin 0: [-5.841, -5.841, -4.678, -4.678, -4.333, 5.104]
+spin 1: [-1.878, 1.357, 1.357, 2.109, 2.109, 5.949]
+labels ['s', 'dz2', 'dxz', 'dyz', 'dx2-y2', 'dxy']
+```
+
+The levels are in eV from the Fermi level, and Fe1 has its moment up, so spin 0
+is its majority channel. In the minority channel the occupied level at
+$-1.878$ eV is $a_{1g}$, with the one minority electron, and the two pairs at 1.357
+and 2.109 eV are the two doublets $E_g$. This is the splitting
+$A_{1g} + 2E_g$ that the site group $D_{3d}$ allows. The last level is the $s$
+function. `w.onsite(atom)` takes the atom index from 0, and the block holds the
+labels, the matrix in Ry and in eV (`matrix_ev`), the levels (`eigenvalues_ev`), and
+`angular`, the expansion of each function on the real harmonics of the code, so the
+block can be compared with the occupation matrix of DFT+U. `w.write_hr(path)` writes
+the hoppings as the `_hr.dat` file of Wannier90, in eV.
+
+The labels are those of Wannier90 in the axes of the cube, where the three
+$t_{2g}$ functions mix. In the axes of the site, with $z$ along the threefold axis
+$[111]$, the block is simpler. `rotated(frame)` gives it there, with the rows of
+`frame` the local $x$, $y$ and $z$:
+
+```python
+frame = np.array([[1, -1, 0] / np.sqrt(2), [1, 1, -2] / np.sqrt(6), [1, 1, 1] / np.sqrt(3)])
+local = blocks[1].rotated(frame)
+h = local.matrix_ev - ef * np.eye(len(local.labels))    # eV from the Fermi level
+for label, row in zip(local.labels, h.real):
+    print(f"{label:12s}", " ".join(f"{x:+7.3f}" for x in row))
+```
+
+```
+s             +5.947  +0.108  -0.000  +0.000  -0.000  -0.000
+dz2           +0.108  -1.877  +0.000  +0.000  +0.000  -0.000
+dxz           -0.000  +0.000  +2.090  -0.000  +0.000  -0.117
+dyz           +0.000  +0.000  -0.000  +2.090  -0.117  +0.000
+dx2-y2        -0.000  +0.000  +0.000  -0.117  +1.376  +0.000
+dxy           -0.000  -0.000  -0.117  +0.000  +0.000  +1.376
+```
+
+In the local axes $d_{z^2}$ is $a_{1g}$. It does not mix with the other $d$
+functions, only with $s$, which has the same symmetry. The pairs
+$(d_{xz}, d_{yz})$ and $(d_{x^2-y^2}, d_{xy})$ are the two copies of $E_g$, and
+they mix by $-0.117$ eV, which the site group allows. So the doublets of the
+block are mixtures of the two copies, and we compare them with the orbitals of
+the page on DFT+U by their blocks, not by single vectors.
+
+This snippet runs on the $2\times2\times2$ mesh of the page on DFT+U, so its
+levels are not converged. On a $4\times4\times4$ mesh the same recipe gives a band
+distance of 0.0135 eV from the bands of the SCF, and each doublet is degenerate
+to $3\times10^{-10}$ eV. The levels change by 0.03 to 0.25 eV when you add or
+leave out the $s$ functions, move the frozen window or minimise the spread, so a
+model built on them should say which recipe it used. In the state where the
+minority electron fills the orbital of another body diagonal, the lowest minority
+level is about $-0.37\,a_{1g} + 0.93\,e_g'$, the orbital that the occupation
+matrix of DFT+U shows for that state.
+
 ## What the model leaves out
 
 A Wannier model is as good as the bands it was built from, and only on them. Three
@@ -796,6 +898,10 @@ are not mixed with others, as the figure of silicon shows.
       `w.symmetry_fallback` keeps the reason. `symmetry=True` gives an error instead.
     - **Sites in Å.** A site given as `c=x,y,z` is Cartesian in Å, as in a `.win` file
       of Wannier90. Before the audit of 2026-11-20 the code read it in bohr.
+    - **An onsite block is one channel, in local axes without spinors.** At
+      `nspin = 2`, `w.onsite(atom)` is the block of the channel of `w`, and the
+      other channel is another run. `rotated(frame)` gives an error for spinors and
+      for a shell that is not whole.
 
 ??? note "All the limits of Wannier functions, as tables"
 
@@ -824,6 +930,19 @@ are not mixed with others, as the figure of silicon shows.
     | A site given as `c=x,y,z` | Cartesian in Å | This is the unit of a `.win` file of Wannier90, so the `.win` that `write_w90` writes gives `wannier90.x` the same site. Before the audit of 2026-11-20 the code read it in bohr, so an older call with a nonzero `c=` site now puts the orbital at another point. The same holds for `trials=` of the Landau levels. |
     | A first line `ang` or `bohr` in the list | Error | |
     | `zona` | In 1/bohr | This is how `pw2wannier90.x` reads it. The user guide of Wannier90 writes it in 1/Å. The default, 1, is the same number in both codes. |
+    | A trial site far from the origin, with $\lvert\mathbf b\cdot\boldsymbol\tau\rvert \ge \pi$ for a neighbour $\mathbf b$ of the mesh, without `guiding_centres` | Warning | The spread formula of Wannier90 then puts the centre at the wrong image, in `wannier90.x` as here (on FeO a spread of 24.4 against 0.89 Å$^2$). Pass `engine_options=dict(guiding_centres=True)`, or move the site to its image nearest the origin. |
+
+    **The onsite block and `_hr.dat`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | `w.onsite(atom)` with an index that is not an atom of the cell, or an atom with no function | Error | The index starts at 0. |
+    | `w.onsite(atom)` on SCDM functions | Error | SCDM functions have no trial orbitals, so they belong to no atom. |
+    | `rotated(frame)` on a shell that is not whole ($t_{2g}$ alone), with a frame that is left-handed, not orthonormal or not $3\times3$, or on spinors | Error | A spinor block needs a rotation in spin beside the one in space. |
+    | The two channels at `nspin = 2` with `projections="auto"` | Can keep different orbitals | `w_up.same_functions_as(w_down)` gives an error at the first function that differs, and the run warns when a semicore shell was cut on one channel alone. |
+    | `write_hr` with a value that does not fit the format `F12.6` of Wannier90 | Error | |
+    | The `_wsvec.dat` file | Not written | A reader of `_hr.dat` alone interpolates without `use_ws_distance`, as with the `_hr.dat` of Wannier90. |
+    | A minimisation (`num_iter > 0`) for an onsite block | Works | Without the site symmetry it breaks the symmetry of the block by 4 to 54 meV on FeO, and it turns the two channels apart. Projection only keeps the symmetry to $10^{-10}$ eV. |
     | The minimisation | Runs in NumPy on the host | On silicon with twelve bands it takes 2 s, about four times `wannier90.x`. |
 
     **The automatic orbitals, `projections="auto"`**
@@ -977,6 +1096,16 @@ in the note below.
     the spread to $5 \times 10^{-7}$ Å$^2$. So the SCDM model is fixed only up to this
     choice of tied points.
 
+    For the onsite block and `_hr.dat`:
+
+    | What we checked | Against | Agreement |
+    |---|---|---|
+    | `rotated(frame)` for $d$ in the axes of the cube and of a trigonal site, and for $sp^3$ | The functions of Wannier90 written as polynomials and integrated on the sphere, with a generic rotation | Below $10^{-12}$. The transposed rotation misses by more than 0.1. |
+    | `write_hr` on the silicon matrices of the tests | The `_hr.dat` of `wannier90.x` 3.1.0 on the same matrices | The same 5962 lines, R-vectors and degeneracies. The values agree to $7\times10^{-6}$ eV, the distance between the two minimisations. Read back, the file gives the hoppings to $5\times10^{-7}$ eV. |
+    | `w.onsite(atom)` for a projection-only set | The block built by hand from $A$ and the eigenvalues, with another algorithm for the orthonormal rotation | $10^{-13}$ Ry on silicon, below $5\times10^{-12}$ eV on FeO. |
+    | `get_wannier` at `nspin = 2` with a $U$, on silicon held at a moment of 0.4 | The SCF eigenvalues, k-point by k-point | $3\times10^{-6}$ Ry. Without the occupation matrix of the run it misses by 0.28 Ry. |
+    | The onsite block of FeO in the $a_{1g}$ state, $4\times4\times4$ | The 12 operations of the site | Each doublet degenerate to $3\times10^{-10}$ eV. Fe1 in one channel equals Fe2 in the other to $2\times10^{-5}$ eV, as the antiferromagnetic order requires. |
+
 ## Things to try
 
 - **A denser Wannier mesh.** In the snippet of the section on $sp^3$ orbitals, change
@@ -993,6 +1122,9 @@ in the note below.
   warning, runs without the symmetry and has `w.nsym` equal to 1. Do the four centres
   still move to the bond centres, with the same spread of 0.5873 Å$^2$, or does the
   minimisation stop at another minimum?
+- **Minimise the functions of FeO.** In the snippet of the crystal field, set
+  `num_iter=200, dis_num_iter=400`. Do the two doublets of the minority channel stay
+  degenerate, and how far do the levels move from the projection-only ones?
 
 The notebooks for this page are
 [58, Wannier functions of silicon](https://github.com/joselado/defuqumat/blob/master/notebooks/58_wannier_functions.ipynb)

@@ -840,6 +840,8 @@ task of the other code that it refers to.
 | **Band gaps with vacuum**, the local Tran-Blaha potential | `input_dft = 'lmbj'` | | |
 | **DFT+U**, Dudarev's and Liechtenstein's functionals | `HUBBARD` card | ✓ | ✓ |
 | **Tensor moments of the correlated shell** | `TENSOR_MOMENTS` card | | ✓ |
+| **The orbital order of a correlated shell** in the local orbitals of the site, and a start with the electrons in chosen orbitals, on the group that keeps them | `scf.orbital_order(basis)`, `seed_occupations(...)`, `calc.with_seed_group(ns)` | (✓)²⁴ | (✓)²⁴ |
+| **An orbital order held in a collinear run**, and its energy against the angle | `calc.with_orbital_constraint(basis, targets)` | | (✓)²⁵ |
 | **Around-mean-field double counting** | `hubbard_double_counting = 'amf'` | | ✓ |
 | **Slater integrals from the orbital** | `hubbard_slater = 'yukawa'` | | ✓ |
 | **Van der Waals dispersion**, Grimme's D2 | `vdw_corr = 'grimme-d2'` | ✓ | |
@@ -863,6 +865,7 @@ task of the other code that it refers to.
 | **Spin spirals** at any wavevector | `spiral_q` | | ✓ |
 | **Relaxing the spiral wavevector** | `calc.get_spiral_relaxation()` | | |
 | **$E(\mathbf q)$ and the Heisenberg exchange constants** | `calc.get_spiral_scan(wavevectors)` | | |
+| **A model of spins and orbitals fitted to the energies of many states**, with the terms the symmetry of each bond allows | `energy_mapping(states, ...)` | | |
 | **Dzyaloshinskii-Moriya energy of a spin spiral**, spin-orbit coupling to first order | `calc.get_spiral_spin_orbit_energy()` | | |
 | **Orbital, spin and total angular momentum on each atom** | `calc.get_angular_momenta()` | (✓)⁵ | ✓ |
 | **Orbital magnetization of the cell** | `calc.get_orbital_magnetization()` | ✓ | ⁶ |
@@ -890,6 +893,7 @@ task of the other code that it refers to.
 | **Quantum metric** of the occupied bands, the localization tensor and the spread $\Omega_I$ | `calc.get_quantum_metric()` | ²¹ | |
 | **Maximally localized Wannier functions**, disentanglement and Wannier-interpolated bands | `calc.get_wannier(num_wann, projections)`, `calc.get_wannier()` for the automatic set, `calc.get_wannier(projections="scdm")` | (✓)²² | (✓)²² |
 | **Wannier functions with the symmetry of the crystal**, the site symmetry of Wannier90, also with a frozen window and the automatic set, by default wherever the input allows it | `calc.get_wannier(...)`, `symmetry=True` to require it, `symmetry=False` to turn it off | (✓)²³ | |
+| **The onsite block of a shell on Wannier functions**, the crystal field, in local axes, and Wannier90's `_hr.dat` | `w.onsite(atom)`, `w.onsite(atom).rotated(frame)`, `w.write_hr(path)` | | |
 | **$\mathbb{Z}_2$ invariants** in 2D and 3D | `calc.get_z2()`, `calc.get_z2_3d()` | | |
 | **Berry-phase polarization** | `calc.get_polarization()` | ✓ | ✓ |
 | **Magnetoelectric tensor** | `calc.get_magnetoelectric_tensor()` | | ✓ |

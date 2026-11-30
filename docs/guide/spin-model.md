@@ -14,7 +14,7 @@ fails.
 | **What we compute** | The exchange $J_{ij}$ from the energy $E(\mathbf q)$ of spin spirals, the anisotropy $K$ from the energy against the direction of the moment, and the Dzyaloshinskii-Moriya vector from the first-order spin-orbit energy of a spiral |
 | **What measures it** | Inelastic neutron scattering gives $J_{ij}$ from the magnon dispersion and $K$ from its gap. Torque magnetometry and ferromagnetic resonance give $K$. Neutron diffraction and spin-polarized STM give the pitch and the sense of a spiral, which depend on $\mathbf D$ and $J$. |
 | **Where it appears** | Insulators with local moments (EuO, CrI$_3$, NiI$_2$), chiral magnets (MnSi), and with less accuracy band magnets (Fe, Ni) |
-| **The calls** | `calc.get_spiral_scan(wavevectors)` with `heisenberg_exchange`, `scalar.get_anisotropy(spinor)`, `scalar.get_torque(spinor)`, `calc.get_spiral_spin_orbit_energy()`, and `calc.get_magnon_dispersion(qpoints, frequencies)` as the check |
+| **The calls** | `calc.get_spiral_scan(wavevectors)` with `heisenberg_exchange`, `scalar.get_anisotropy(spinor)`, `scalar.get_torque(spinor)`, `calc.get_spiral_spin_orbit_energy()`, `energy_mapping(states, ...)` for a model of spins and orbitals, and `calc.get_magnon_dispersion(qpoints, frequencies)` as the check |
 
 ## Three terms for moments that only turn
 
@@ -290,6 +290,129 @@ at X gives 9 meV. One coupling cannot give all three, so nickel is not a
 first-neighbour Heisenberg magnet. It needs couplings to further neighbours, and
 the Stoner continuum of the figure of that page is not in any spin model.
 
+## Spins and orbitals in one fit
+
+What changes when each ion also has an orbital to choose? In a magnet with an
+orbital degeneracy, the exchange between two spins depends on which orbitals the
+two ions fill. An orbital order also breaks the symmetry of the site, so the
+bonds of one shell are no longer equivalent. So the model needs more terms: spin
+terms of each bond, $(\mathbf e_i\cdot\mathbf e_j)^p$, orbital terms of the angle
+$\theta_i$ of each ion (the pseudospin of a doublet, see the page on
+[DFT+U](dft-plus-u.md)), and products of the two. We fit such a model with
+`energy_mapping` of `defuqumat.workflows.mapping`. It takes states, each a
+supercell with one unit vector per magnetic atom or a flat spiral, with its
+energy and, if you give them, one orbital angle per atom. The model is:
+
+$$
+E = E_0 - \sum_k c_k\, I_k ,
+$$
+
+where $I_k$ is one term summed over all the bonds that the symmetry group makes
+equivalent to a chosen one. The code builds these sums from the group, keeps
+only the combinations that the group allows, and names the ones that are zero.
+So the coefficient of $\mathbf e_i\cdot\mathbf e_j$ is the $J$ of this page,
+with each pair counted once.
+
+We start with spins only. Our test chain of two oxygen atoms per cell, with a
+PAW dataset and $U = 4$ eV on the $2p$ shell, has a magnetic state whose four
+collinear cells we computed: both moments up, the two opposite, and the same two
+in a cell doubled along the chain. The chain has two atoms per cell, A and B,
+and three shells: A-B in one cell, A-B across the cell boundary, and the bond
+along the chain. If we give the bonds A-A and B-B along the chain as two terms,
+the four states cannot tell them apart, and the fit says so:
+
+```python
+from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
+from defuqumat.workflows.mapping import BondTerm, SupercellState, energy_mapping, MappingRankError
+
+bohr = 0.529177210903          # angstrom
+chain = Calculator.from_keywords(
+    lattice=bohr * np.diag([9.0, 9.0, 5.2]),
+    atoms=[("O", (0.0, 0.0, 0.7 / 5.2)), ("O", (3.0 / 9.0, 1.0 / 9.0, 2.9 / 5.2))],
+    pseudos={"O": "O.pz-kjpaw.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=25.0 * RY_TO_EV, kmesh=(1, 1, 4))
+cell, structure = chain.system.cell, chain.system.structure
+
+double = np.diag([1, 1, 2])            # two cells along the chain
+states = [                             # energies of the whole supercell, Ry
+    SupercellState.collinear(np.eye(3), [[1, 1]], energy=-82.4435924660),
+    SupercellState.collinear(np.eye(3), [[1, -1]], energy=-82.4667603447),
+    SupercellState.collinear(double, [[1, 1], [-1, -1]], energy=2 * -82.4497529031),
+    SupercellState.collinear(double, [[1, -1], [-1, 1]], energy=2 * -82.4672959985),
+]
+bonds = [(0, 1, (0, 0, 0)), (0, 1, (0, 0, -1)), (0, 0, (0, 0, 1)), (1, 1, (0, 0, 1))]
+try:
+    energy_mapping(states, cell, structure, [0, 1], [BondTerm(b) for b in bonds])
+except MappingRankError as error:
+    print(error)
+```
+
+```
+the states do not separate these terms: on every state +1 [0-0 R=(0,0,1): (e_i.e_j)] -1 [1-1 R=(0,0,1): (e_i.e_j)] = 0. There are 4 rows for 5 parameters
+```
+
+The chain only fixes the geometry here, and the energies are those of our
+SCF runs. The message is the combination of terms that has the same value on
+every state. So we drop the B-B bond, and the A-A term then holds both:
+
+```python
+fit = energy_mapping(states, cell, structure, [0, 1], [BondTerm(b) for b in bonds[:3]])
+for name, value in zip(fit.names, fit.parameters):
+    if name != "offset":
+        print(f"{name:28s} {value * RY_TO_EV * 1e3:+8.2f} meV")
+print(f"condition number {fit.condition:.2f}, states unpredictable without themselves "
+      f"{list(fit.unpredictable)}")
+```
+
+```
+0-1 R=(0,0,0): (e_i.e_j)      -138.48 meV
+0-1 R=(0,0,-1): (e_i.e_j)      -19.13 meV
+0-0 R=(0,0,1): (e_i.e_j)       -22.78 meV
+condition number 1.00, states unpredictable without themselves [0, 1, 2, 3]
+```
+
+These are the numbers that `sublattice_exchange` gives on the same four
+energies. Four states fix four numbers exactly, so the fit itself checks
+nothing, and no state can be predicted by the others. A fifth state is the
+check. A free spiral of the same chain at $q = b_3/2$, a separate SCF, is
+predicted by these three couplings to 0.0074 meV.
+
+Now the orbitals. Which orbital terms does the group of FeO allow? We take
+`feo_u` and the basis of the page on DFT+U, and we ask for the single-ion terms of
+orders 1 to 3 on one iron and the bilinear orbital term of a bond between two
+irons in the (111) plane:
+
+```python
+from defuqumat.hubbard.orbitals import OrbitalBasis
+from defuqumat.workflows.mapping import MappingModel, SiteTerm
+
+eg = np.diag([1.0, 0, 0, 1.0, 0])
+basis = OrbitalBasis.from_calculation(feo_u, reference={2: eg, 3: eg})
+
+terms = [SiteTerm(2, 1), SiteTerm(2, 2), SiteTerm(2, 3),
+         BondTerm((2, 2, (1, -1, 0)), spin=0, orbital=(1, 1))]
+model = MappingModel(feo_u.system.cell, feo_u.system.structure, [2, 3], terms,
+                     basis=basis, doublet=0)
+print("kept:", [inv.name for inv in model.invariants])
+print("zero by symmetry:", list(model.vanishing))
+```
+
+```
+kept: ['site 2: cos(3 th)', '2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)']
+zero by symmetry: ['site 2: cos(th)', 'site 2: sin(th)', 'site 2: cos(2 th)', 'site 2: sin(2 th)', 'site 2: sin(3 th)']
+```
+
+For one ion, the terms of order 1 and 2 are zero, and of order 3 only
+$\cos3\theta$ is left. This is the term of the curve $E(\theta)$ on the page on
+DFT+U. For the bond, two of the four products of $(\cos\theta_i, \sin\theta_i)$
+and $(\cos\theta_j, \sin\theta_j)$ are independent. You can take them as
+$\boldsymbol\tau_i\cdot\boldsymbol\tau_j$ and one form that depends on the
+direction of the bond. The other two products are combinations of the two kept
+ones, and `model.dependent` lists them. You then pass states with orbital angles
+(`SupercellState(..., orbitals=...)`) to `energy_mapping` with the same terms.
+`suggest_states` proposes collinear supercells that fix a given set of terms.
+
 ## What a spin model leaves out
 
 The mapping assumes moments of fixed length that only turn, so three things
@@ -311,6 +434,10 @@ calculation with the model, which the code does not do.
     - **A fit is a function, not a method of the calculator.**
       `heisenberg_exchange` and `sublattice_exchange` are in
       `defuqumat.workflows.spiral`, and you call them on the result of a scan.
+      `energy_mapping` is in `defuqumat.workflows.mapping`, and you give it the
+      energies of your runs.
+    - **The model of spins and orbitals is isotropic in spin.** It has no
+      spin-orbit term, and the orbital labels are real angles $\theta$ only.
     - **The scan starts at $\mathbf q = 0$.** `heisenberg_exchange` measures
       the energies from the first point of the scan, and the model is zero only
       at $\mathbf q = 0$.
@@ -331,6 +458,11 @@ calculation with the model, which the code does not do.
     | $\mathbf D$ | `get_spiral_spin_orbit_energy`, which gives $\mathbf V(\mathbf q)$ | It is a sum over the bonds, so a single $\mathbf D_{ij}$ needs several $\mathbf q$ and a fit that you do yourself. It gives an error for an ultrasoft or PAW dataset and with DFT+U. |
     | The anisotropy of a spiral, the part of the spin-orbit energy that is even in $\mathbf q$ | Not in the code | It starts at second order in the coupling. |
     | Couplings of four spins | Not in the code | They are in the miss of the fit. |
+    | A model with orbital terms, biquadratic terms $(\mathbf e_i\cdot\mathbf e_j)^2$, and bonds of one shell told apart by direction | `energy_mapping`, with `BondTerm`, `SiteTerm`, an `OrbitalBasis` for the angles and `suggest_states` for the states | You compute the states yourself. The model has no spin-orbit term, no single-ion spin anisotropy and no Dzyaloshinskii-Moriya term. |
+    | States that do not separate two terms | Error (`MappingRankError`) | The message names the combination. Add states, or drop one term. |
+    | A complex orbital label ($\tau^y$), an orbital order above 1 for an Ising label, Ising angles without a basis, a constant term, an operation that the `OrbitalBasis` does not have, a set of operations that is not a group, `slope_sigma` without `energy_sigma` | Error | |
+    | Ising labels $\pm1$ whose two orbital states no operation of the site exchanges | Works, with a warning | The model adds a single-ion term and the bond terms odd in the labels, and it needs the state with both labels reversed. |
+    | Four states for four parameters | Works, with no error bars | The fit is exact and checks nothing. Every state is listed in `fit.unpredictable`. |
     | The magnons of a spiral, or magnons with spin-orbit coupling | Not in the code | |
     | The ordering temperature, domain walls, spin dynamics | Not in the code | These need a calculation with the spin model itself. |
 
@@ -344,6 +476,11 @@ calculation with the model, which the code does not do.
 - **Turn the spiral the other way.** Change `"spiral_q(3)": 0.25` to `-0.25`
   for the nickel chain. The page about spin spirals says that $\mathbf V$
   changes sign. What does this mean for the $\mathbf D$ that you get from it?
+- **Split the bonds of FeO by an orbital order.** In the snippet of FeO, pass
+  `symmetries=` with the 4 operations of `feo_u.with_seed_group(seed)` for the
+  $e_g'$ seed of the page on DFT+U (`seeded.calculation.symmetries`). Does the
+  bond in the (111) plane get more independent terms when the order breaks the
+  threefold axis?
 
 The notebooks for this page are
 [12, spin spirals](https://github.com/joselado/defuqumat/blob/master/notebooks/12_spin_spirals.ipynb),
