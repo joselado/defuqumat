@@ -92,7 +92,10 @@ One solution in this range: the walks up and down and the second seed give the c
 1e-11 between two widths). `ns_distance_from_start` is 1.2e-3 to 2.0e-3 per point. The gain in
 iterations is the warm start's, not the transport's: the copy walk takes 46. What the transport
 changes is the first `dr2`: `runs/start_from.py h_u` from q = 0.25 to 0.31, 4.59e-6 against
-2.65e-4 for the copy, 6 against 7 iterations, both at the cold energy to 3e-12 Ry.
+2.65e-4 for the copy, 6 against 7 iterations, both at the cold energy to 3e-12 Ry. On the oxygen
+PAW chain (`start_from.py o2_paw`, D22, `start_o2_paw2.log`) the same: 19 iterations from the
+transport and 20 from the copy against 42 cold, the first `dr2` 6.8e-6 against 4.65e-5, both at the
+cold energy to 1e-9 Ry (the first try of that script failed on a key name, `start_o2_paw.log`).
 
 **Oxygen PAW chain, two solutions** (`walk.py o2`, D22, `walk_o2.log`), q = 0.25 to 0.37, five
 points, `conv_thr = 1e-10`: cold 212 iterations, warm up 109, copy up 110, warm down 114. The
@@ -171,10 +174,16 @@ Checked at 40 Ry, where the steps are smaller: the literal ratio comes to the st
 | H + U, 0.31, 40 Ry | 0.08 | 0.0313 | 1.487 | 11.83 | 1.539 | 12.98 |
 | H, no U, 0.43, 12 Ry | 0.02 | 0.0473 | 1.214 | 1.71 | 0.970 | 0.90 |
 | H, no U, 0.43, 12 Ry | 0.04 | 0.0414 | 1.306 | 1.87 | 0.437 | -0.60 |
-| O2 PAW, 0.31, 25 Ry (two atoms, contaminated) | 0.02 | (CURV_O2) | | | 0.999 | 0.996 |
-| O2 PAW, 0.31, 25 Ry (two atoms, contaminated) | 0.04 | | | | 0.987 | 0.963 |
+| O2 PAW, 0.31, 25 Ry (two atoms, contaminated) | 0.02 | -0.0018 | 4.37 | 10.6 | 0.999 | 0.996 |
+| O2 PAW, 0.31, 25 Ry (two atoms, contaminated) | 0.04 | +0.0147 | 0.57 | -0.21 | 0.987 | 0.963 |
 
-K in Ry per (reciprocal lattice unit)^2 along b3. The energy slope agrees with the gradients
+K in Ry per (reciprocal lattice unit)^2 along b3. On the oxygen chain the converged curvature
+from the gradients changes sign between the two dq (`curv_o2_paw2.log`), and the energies step by
+1.5 mRy between q = 0.31 and 0.33 where the gradients say 0.09 mRy, so q0 = 0.31 sits near an
+inflection on a coarse basis and the ratio is not defined there. What is defined is D: the
+transport's second-order error is -0.0030 and -0.0032 (mean of the two sides, at dq = 0.02 and
+0.04), the copy's -0.0086 and -0.0089, a third of it, with two atoms whose relative angle relaxes
+in the converged reference. The energy slope agrees with the gradients
 (H + U at 40 Ry: -0.01401 against a mean of -0.01383; at 12 Ry -0.01746 against -0.01635, the 7
 per cent being the steps).
 
