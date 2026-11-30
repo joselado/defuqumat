@@ -770,10 +770,11 @@ Wannier Hamiltonian at $\mathbf R = 0$ on the functions of one atom answers this
 Its eigenvalues are the levels of the shell in the crystal field, and its
 off-diagonal elements say how the field mixes the orbitals. A model of one ion with
 the full Coulomb interaction and spin-orbit coupling starts from this block, and a
-model of the lattice starts from the hoppings between such blocks.
+model of the lattice starts from the hoppings between such blocks. In a run with
+$U$ the block also holds the Hubbard potential, as we see below.
 
 Here we take antiferromagnetic FeO in the state with the minority electron of each
-iron in $a_{1g}$, the ground state of the page on [DFT+U](dft-plus-u.md) (`feo` and
+iron in $a_{1g}$, the lowest state we found on the page on [DFT+U](dft-plus-u.md) (`feo` and
 `feo_u` are defined there). At `nspin = 2` one set of Wannier functions is one spin
 channel, so we make one set per channel with the same trial orbitals. We take
 projection only (`num_iter=0`, `dis_num_iter=0`), which keeps the symmetry of the
@@ -820,7 +821,19 @@ is its majority channel. In the minority channel the occupied level at
 $-1.878$ eV is $a_{1g}$, with the one minority electron, and the two pairs at 1.357
 and 2.109 eV are the two doublets $E_g$. This is the splitting
 $A_{1g} + 2E_g$ that the site group $D_{3d}$ allows. The last level is the $s$
-function. `w.onsite(atom)` takes the atom index from 0 and returns an
+function.
+
+Is this the crystal field of the oxygen neighbours? Only in part. The block is
+the mean-field Hamiltonian of the ordered DFT+U state, so it also holds the
+Hubbard potential $U(\tfrac12 - n)$ of each orbital. In the minority channel
+$a_{1g}$ holds 0.984 of an electron and each orbital of the doublets 0.1 to 0.3,
+so this potential puts $a_{1g}$ 3.0 to 3.8 eV below them, which is most of the
+3.24 eV between $-1.878$ and 1.357 eV. In the majority channel, where every orbital
+is full, $a_{1g}$ is instead 0.35 eV above the upper doublet. So a model of one
+ion with the full Coulomb interaction must remove this term first, or it counts
+$U$ twice.
+
+`w.onsite(atom)` takes the atom index from 0 and returns an
 `OnsiteBlock`, which holds the
 labels, the matrix in Ry and in eV (`matrix_ev`), the levels (`eigenvalues_ev`), and
 `angular`, the expansion of each function on the real harmonics of the code, so the
@@ -864,7 +877,8 @@ leave out the $s$ functions, move the frozen window or minimise the spread, so a
 model built on them should say which recipe it used. In the state where the
 minority electron fills the orbital of another body diagonal, the functions of
 Fe $d$ and O $p$ alone, frozen to 0.5 eV above the Fermi level, give a lowest
-minority level of about $-0.37\,a_{1g} + 0.93\,e_g'$. This is the orbital that
+minority level of about $+0.37\,a_{1g} + 0.93\,e_g'$, with the `a1g` vector of
+the snippet. This is the orbital that
 the occupation matrix of DFT+U shows for that state.
 
 ## What the model leaves out

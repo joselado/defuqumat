@@ -13,7 +13,7 @@ bohr = 0.529177210903          # angstrom
 chain = Calculator.from_keywords(
     lattice=bohr * np.diag([9.0, 9.0, 5.2]),
     atoms=[("O", (0.0, 0.0, 0.7 / 5.2)), ("O", (3.0 / 9.0, 1.0 / 9.0, 2.9 / 5.2))],
-    pseudos={"O": "O.pz-kjpaw.UPF"}, pseudo_dir="tests/data/pseudo",
+    pseudos={"O": "O.pbe-kjpaw.UPF"}, pseudo_dir="tests/data/pseudo",
     ecut=25.0 * RY_TO_EV, kmesh=(1, 1, 4))
 cell, structure = chain.system.cell, chain.system.structure
 

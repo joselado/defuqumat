@@ -292,8 +292,9 @@ $$
 $$
 
 meaning that a real orbital order is a point on a circle with the angle
-$\theta$. A complex orbital gives a third component $\tau^y$, which carries an
-orbital moment, and a collinear run cannot hold it. The threefold axis turns
+$\theta$. A complex orbital gives a third component $\tau^y$. In the doublet $e_g'$ it
+carries an orbital moment along the threefold axis, and a collinear run cannot
+hold it. The threefold axis turns
 $\theta$ by 120 degrees, and a mirror of the site sends $\theta$ to $-\theta$. So
 the first term that the site allows in the energy of one ion is
 $\cos 3\theta$, and $\theta$ and $\theta + 180$ degrees are not equivalent.
@@ -374,23 +375,25 @@ E(eg') - E(a1g) = 3.780 mRy
 ```
 
 The $a_{1g}$ seed keeps all 12 operations, and the run fills $a_{1g}$ with 0.984
-of an electron. It is an insulator with a gap of 1.70 eV, and it is 65.9 mRy
+of an electron. It is an insulator (a gap of 1.70 eV, not printed here), and it is 65.9 mRy
 below the shared metallic state of the first run. The $e_g'$ seed keeps 4
-operations. Its run holds the electron in $e_g'$, with $\tau^z = 0.706$, but it
+operations. Its run holds the electron in $e_g'$, with $\tau^z = 0.706$ (notebook
+65 prints it), but it
 also mixes in $a_{1g}$: the element between $a_{1g}$ and the first orbital of
 $e_g'$ is 0.342. The orbital it fills is close to the $a_{1g}$-type orbital of
 another body diagonal, $[11\bar1]$. The cell is cubic in its geometry, and only
 the magnetic order singles out $[111]$, so this difference says how much the
 magnetic order prefers the orbital along its own axis. Both are insulators, and
-the $a_{1g}$ state is the lower one.
+the $a_{1g}$ state is the lower one. It is the lowest of the states we tried,
+which are real orbitals in a collinear run in the undistorted cell.
 
 The difference of 3.78 mRy is far from converged in the k-mesh. With the same
 seeds it is 0.390 mRy on a $3\times3\times3$ mesh, 0.323 mRy on
 $4\times4\times4$ and 0.335 mRy on $6\times6\times6$. So the
-$2\times2\times2$ mesh of this page makes it about twelve times too large. A seed
-in the cubic pair ($3z^2 - r^2$) does not keep its orbital: on $2\times2\times2$
-it ends in the $xy$ orbital, 18.75 mRy above $a_{1g}$, and on
-$4\times4\times4$ it does not converge. Two states with the same $\tau$ can
+$2\times2\times2$ mesh of this page makes it more than ten times too large. A
+seed in the cubic pair ($3z^2 - r^2$) gives no converged state of its own: on
+$2\times2\times2$ it ends in the $xy$ orbital, 18.75 mRy above $a_{1g}$, and on
+$4\times4\times4$ it keeps its orbital but does not converge. Two states with the same $\tau$ can
 differ in the sign of the block between $a_{1g}$ and the doublet, so read the
 blocks, not only $\tau$.
 
@@ -453,7 +456,9 @@ On a $4\times4\times4$ mesh, with both irons at one angle, $E(\theta)$ has its
 minimum at 0 and its maximum at 60 degrees, and it repeats every 120 degrees. A
 fit gives $E = a + b\cos3\theta + c\cos6\theta$ with $b = -1.021$ mRy and
 $c = +0.087$ mRy. The fit to the energies alone predicts the slopes of the runs
-to 0.12 mRy/rad, against slopes of up to 3.1 mRy/rad. This curve is not the
+to 0.12 mRy/rad, against slopes of up to 3.1 mRy/rad. These energies and slopes
+are for the two irons together, where the snippet above prints the slope of each
+iron. This curve is not the
 energy of one ion. The orbital orders of the two irons also couple: two irons on
 two different body diagonals, $(\theta_1, \theta_2) = (0, 120)$ degrees, cost
 0.369 mRy more than both on one diagonal. To separate the single-ion term from
@@ -713,7 +718,7 @@ occupations, as FeO shows above.
     | A band calculation on the converged density, $\tau$ and occupation matrix | The SCF eigenvalues | It gives them back to 1e-8 Ry. Without the occupation matrix it misses them by 0.34 Ry, so this check sees the Hubbard term. |
     | The same checks on a PAW dataset and at `nspin = 2` | | Made, with the same result. |
     | The sign of $\tau^y$, on tetragonal Co with $(\lvert xz\rangle + i\lvert yz\rangle)/\sqrt2$ in a spinor run | $\langle L_z\rangle$ of the site and the tensor moment $w^{101}$ | $\tau = (0, +1, 0)$ and $\langle L_z\rangle = +1$ to $10^{-12}$. |
-    | $(\tau^z, \tau^x)$ of the cubic pair of FeO | The quadrupole $(\langle 3z^2 - 1\rangle, -\sqrt3\langle x^2 - y^2\rangle)$ of the orbital by a quadrature on the sphere | $10^{-10}$ at nine angles. |
+    | $(\tau^z, \tau^x)$ of the cubic pair of FeO | The quadrupole $(\langle 3z^2 - 1\rangle, -\sqrt3\langle x^2 - y^2\rangle)$ of the orbital by a quadrature on the sphere, normalised | $10^{-10}$ at nine angles. |
     | The turn of $\theta$ under the 12 operations of FeO | The orbital turned in space and projected again by quadrature, with no $D$ matrix | $10^{-12}$. The same with the wrong turn fails. |
     | Two seeds of FeO related by the threefold axis ($2\times2\times2$) | Each other | The energies agree to $4.1\times10^{-10}$ Ry, and $\theta$ differs by 240 degrees to $5\times10^{-6}$ rad. |
     | The $e_g'$ seed on the 4 operations that keep it | The same seed under `nosym` | The energy agrees to $1.6\times10^{-10}$ Ry. |

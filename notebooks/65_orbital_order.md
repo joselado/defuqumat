@@ -15,7 +15,8 @@ meaning that a real orbital order is a point on a circle with the angle $\theta$
 In this notebook we read the orbital order of a DFT+U run in the local orbitals of the site,
 we start two runs with the electron in chosen orbitals, and we hold the angle $\theta$ to get
 the energy $E(\theta)$. The answer on a $2\times2\times2$ mesh: the electron in $a_{1g}$ along
-$[111]$ is the ground state, an insulator. The electron in the $a_{1g}$-type orbital of
+$[111]$ is the lowest of the states we tried (real orbitals, in the undistorted cell), an
+insulator. The electron in the $a_{1g}$-type orbital of
 another body diagonal is a second insulating solution, 3.78 mRy higher. On finer meshes the
 difference is 0.323 mRy ($4\times4\times4$) and 0.335 mRy ($6\times6\times6$). So the coarse
 mesh makes this difference more than ten times too large, and we use it here only because it is
@@ -122,12 +123,14 @@ The reported total energy has no penalty in it. A penalty does not reach its tar
 read the angle that the run reached, not the target. At $\lambda = 1$ Ry it misses by about
 0.4 degrees.
 
-The angles away from 0, 120 and 240 degrees are kept only by the inversion, so this walk runs on
+The angles away from the multiples of 60 degrees are kept only by the inversion, so this walk runs on
 a calculator with the group of a seed at 30 degrees (2 operations). We start from the state at
 $\theta = 0$, and each held run starts from the one before. At 60 degrees the order sits on
 the mirror line of the site, where the two ways of mixing in $a_{1g}$ meet. There we start
 from the orbital at 60 degrees itself, `doublet_seed(basis, atom, 0, 60 degrees)`, as the runs
-on the $4\times4\times4$ mesh did.
+on the $4\times4\times4$ mesh did. A walk in steps of 5 degrees from 45 degrees reaches the
+same state, while a single step from 45 to 60 degrees ends on another held state 0.56 mRy
+higher, so near 60 degrees small steps or this seed are needed.
 
 
 ```python

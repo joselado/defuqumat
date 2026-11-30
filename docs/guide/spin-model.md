@@ -332,7 +332,7 @@ bohr = 0.529177210903          # angstrom
 chain = Calculator.from_keywords(
     lattice=bohr * np.diag([9.0, 9.0, 5.2]),
     atoms=[("O", (0.0, 0.0, 0.7 / 5.2)), ("O", (3.0 / 9.0, 1.0 / 9.0, 2.9 / 5.2))],
-    pseudos={"O": "O.pz-kjpaw.UPF"}, pseudo_dir="tests/data/pseudo",
+    pseudos={"O": "O.pbe-kjpaw.UPF"}, pseudo_dir="tests/data/pseudo",
     ecut=25.0 * RY_TO_EV, kmesh=(1, 1, 4))
 cell, structure = chain.system.cell, chain.system.structure
 
@@ -378,9 +378,11 @@ These are the numbers that `sublattice_exchange` gives on the same four
 energies. Four states fix four numbers exactly, so the fit itself checks
 nothing, and no state can be predicted by the others. A fifth state is the
 check. A free spiral of the same chain at $q = b_3/2$, a separate SCF, is
-predicted by these three couplings to 0.0074 meV. That spiral sits 0.28 degrees
-from a collinear state of the fit, so it checks the frame and the sense of the
-angle of the spiral, not the Heisenberg form itself.
+predicted by these three couplings to 0.0074 meV, where the opposite sense of
+the angle would miss by 225 meV. That spiral relaxes to 0.28 degrees from the
+third state of the fit, so it checks the frame and the sense of the angle of the
+spiral, not the couplings. The pseudopotential of the snippet only builds the
+cell, and the energies are those of our runs with it and the $U$.
 
 Now the orbitals. Which orbital terms does the group of FeO allow? We take
 `feo_u` and the basis of the page on DFT+U, and we ask for the single-ion terms of
