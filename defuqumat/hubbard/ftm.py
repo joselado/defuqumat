@@ -94,8 +94,8 @@ HELD_ANGLE = 5.0 * 3.141592653589793 / 180.0
 #: below which a doublet is ``'collapsed'``. ``|tau| <= Tr N`` for a positive
 #: block, so this is the fraction of the doublet's electrons that the order
 #: carries, a floor tied to the doublet and not to ``THETA_THRESHOLD`` (which
-#: decides only when an angle is printed). The held FeO states carry 0.8 to 1;
-#: the a1g state of the Stage 1.0 record, which holds nothing, 3e-7.
+#: decides only when an angle is printed). The held FeO states carry 0.77 to
+#: 0.83; the a1g state of the Stage 1.0 record, which holds nothing, 1e-6.
 COLLAPSED_POLARIZATION = 0.05
 
 
@@ -281,6 +281,15 @@ def _spinor_constraints(setup, entries, penalty, names):
     )
 
 
+def _plain(entry):
+    """An orbital entry in plain Python values, so that no array sits in a static field."""
+    atom, spin, a, b, theta, lam, length = entry[:7]
+    role = entry[7] if len(entry) > 7 else None
+    return (int(atom), spin if spin == "sum" else int(spin),
+            tuple(float(x) for x in a), tuple(float(x) for x in b), float(theta),
+            float(lam), None if length is None else float(length), role)
+
+
 def _collinear_constraints(setup, entries, penalty, names, orbital):
     ldmx, nslot = setup.ldmx, len(setup.atoms)
     gammas, slots, targets, penalties, scales, labels = [], [], [], [], [], []
@@ -377,7 +386,7 @@ def _collinear_constraints(setup, entries, penalty, names, orbital):
         direction=direction,
         slot=tuple(int(x) for x in slots),
         labels=tuple(labels),
-        orbital=tuple(orbital),
+        orbital=tuple(_plain(entry) for entry in orbital),
     )
 
 

@@ -236,7 +236,7 @@ or theta/2 - 180 for 150. Every run is an insulator, with a gap of 1.50 to 1.53 
 
 The free run from the 30 degree seed goes back to the diagonal at 0. It ends at theta =
 3e-4 degrees and E = -174.533636707 Ry, which is state (c) of the Stage 1.0 record to
-1e-10. The run held at 30 degrees with lambda = 1 Ry ends `held` at theta = 29.567
+6.8e-10 Ry, the floor of that record at `conv_thr = 1e-9`. The run held at 30 degrees with lambda = 1 Ry ends `held` at theta = 29.567
 degrees on both irons, a miss of 0.433 degrees. Its chi_m is 14.85 degrees, so it stays
 on the sheet of its seed (theta/2 = 14.78). It is 2.058 mRy above the free run, with a
 penalty of 2.88e-5 Ry. Released, it moves 0.286 per iron (`ns_distance_from_start`).
@@ -340,7 +340,9 @@ of a1g[1-11]) ends at theta = 149.5666 and chi_m = 254.85 degrees, which is the 
 Both gaps are the first-order term of point 7 of the review. Each pair of runs differs
 in tau by 1e-5 to 3e-5, and sum (g1+g2)/2 . dtau (with the tau of the 150 degree run
 turned back by 120 degrees) is 4.77e-9 and -7.57e-9 Ry. What is left is 2.2e-11 and
-1.9e-11 Ry. So the group route and the covariance hold at the floor of the free runs.
+1.9e-11 Ry. So the covariance holds at the floor of the free runs. The group arm says
+only that a run under `with_seed_group` starts and converges: E and i average nothing
+here (see "After the second read", F2).
 
 ### Cost
 
@@ -401,7 +403,8 @@ What this says:
   0.097. A direction alone holds a state that keeps a valley in |tau|, as the cubic
   picture of the design expected.
 - **E(theta, theta) has its minimum on the diagonal and its maximum on the rim.** E(60)
-  - E(0) = 2.063 mRy for the two irons, so about 1.03 mRy per iron. E(120) = E(0) to
+  - E(0) = 2.063 mRy for the two irons. Half of it is not the energy of one iron: the
+  coupling of the irons enters the diagonal too (REVIEW.md, "The physics at 4x4x4"). E(120) = E(0) to
   4.5e-10 Ry (the period). The slope is zero at 0 and at 60 to 5e-6 Ry/rad, as the mirror
   through each of them requires. It is largest near 35 degrees, at 3.1 mRy per radian
   for the two irons.
@@ -468,31 +471,152 @@ onto one model. They are at one spin pattern, the antiferromagnet of the guide, 
 one mesh. 4x4x4 and 6x6x6 agree to 0.012 mRy for (c) minus (b) in the Stage 1.0 record,
 and the valley was not repeated at 6x6x6.
 
+## After the second read
+
+A Fable agent read the code and the bounds (`REVIEW.md`, `review_checks/`, commit
+`d3f4bf43`). It found no bug in the functional, the potential, the reported total, the
+slope or `require_kept_targets` (6840 cases against the group average). The findings and
+what was done, in the commits after `d3f4bf43`:
+
+- **F1, the verdict.** `'held'` was every state with |tau| above 1e-3 and tau_par >= 0.
+  It now also needs the miss below `HELD_ANGLE` (5 degrees, 2.4 times the largest miss
+  measured), the polarization of the doublet |tau| / Tr N above `COLLAPSED_POLARIZATION`
+  (0.05) in place of the print threshold of tau, and the held channel still the one the
+  entry asked for. Two verdicts were added: `'off target'` and `'channel flipped'`. An
+  entry stores the channel it asked for as an eighth field. The verdicts of all 27 held
+  runs were recomputed from their stored `ns` with the new code, after checking that
+  tau matches the JSON to 4e-16. None changes. The largest miss is 2.1 degrees at
+  2x2x2 and 0.13 at 4x4x4, and the polarization is 0.77 to 0.83 (the a1g state of
+  Stage 1, which holds nothing, has 1e-6). So the 4x4x4 fit, which now filters on the
+  recomputed verdict, is unchanged: a = 0.9431, b = -1.0210, c = +0.0869 mRy. Unit
+  tests cover each verdict: (c) against a target of 30 is off target, 89 degrees off
+  target, 91 opposite ray, |tau| = 2e-3 collapsed, a flipped trace channel flipped.
+- **F2, a group that acts under an active penalty.** The group arm of check 11 (E and i
+  on the 30 degree seed) averages nothing, since both irons sit on inversion centres. It
+  is now described as a check that the run starts and converges. The cheaper of the two
+  runs the reviewer proposed was made on D22. That is FeO at 2x2x2 with a length row
+  (target 0, |tau| held at 0.8, lambda = 1 Ry) under the group of its seed (four
+  operations, with the mirror C2'[1-10] acting on the doublet, and 6 k-points of 8),
+  against `nosym`. Both end `held` at |tau| = 0.79294, so the length penalty pulls
+  (lambda (|tau| - 0.8) = -0.0071). The totals differ by 1.92e-8 Ry, and after
+  sum g . dtau by 4.4e-12 Ry. The slow file asserts 2e-7 and 5e-11. A fast unit test now
+  runs the guard on the cell "pair" under `use_spinflip`, where operations carry one held
+  atom and its channel onto the other. Over 7 x 7 targets and every subgroup of one or
+  two generators, the guard passes exactly when the group average keeps tau on the rim
+  and on both sheets. The hcp Co run, with two Co exchanged in an SCF, was not made.
+- **F3, the collinear card.**
+  - A row of it was held in an SCF on D22: (2,0,2)_0 of Fe1, FeO at 2x2x2 under `nosym`,
+    seeded at state (c), `tensor_moment_penalty = 20`, target the free value plus 0.05
+    (card units). The moment went from -0.14906 to -0.09937 against a target of -0.09906,
+    which is 99.4 per cent of the shift, in 37 iterations. Both irons stayed on (c). The
+    total rose by 1.58e-5 Ry, and the trapezoid from the free state (slope 0) to the held
+    one (slope lambda (w - t)) gives 1.54e-5.
+  - A first try with a shift of 0.3, which flips the sign of the quadrupole, reached
+    99.9 per cent of its target but did not converge in 300 iterations (6.5e-10). The
+    unheld Fe2 moved to tau = -0.30, and the state lies 123 mRy above. It is recorded in
+    `runs/after_card_0.3.json`, and the slow file uses 0.05.
+  - The guard now names the card when the rows are card rows. It says that a card line
+    sets one target on every atom of its species, and it gives nosym or separate
+    species as the ways out. A unit test matches that text on (2,0,2)_0 under the group
+    of FeO. The guide says which moments a collinear run holds and the sign of
+    (0,1,1)_0 (minus the spin moment, now pinned by a unit test). Its Limits row no
+    longer calls every collinear card an error.
+  - `scope.md` and the incompatibility list were not touched.
+- **F4, tests that could not fail.** `reversed_ratio` (minus the ratio) is gone. Checks
+  7 and 9 now assert three estimates against dE:
+  - the record's gradient;
+  - a gradient rebuilt in the helper from tau, theta_0 and lambda, which does not read
+    the record's gradient;
+  - the slope at fixed length times the step of the measured angle. Its sign comes from
+    tau_perp alone, and it reads 0.9984 to 1.0045. A potential that pushed the wrong way
+    would read negative.
+
+  The target control is still asserted, with a comment that it measures the miss and not
+  the code. `require_kept_targets(constraint, None)` is gone from the unit file.
+- **F6, the new branch of `_seeded`.** A named start that drops the inherited state now
+  warns, and `get_scf` says so. On D22, `run_named_start` ran the free run, derived a
+  held calculator from it and passed `starting_ns`. The warning was printed, and the run
+  landed on `k2_held30_l1` bit for bit (dE 0.0). The slow file runs it.
+- **F7, the bounds.** `FROZEN` is now 1e-11, and the comment of `TURN` gives 1.6e-5 and
+  8.5e-5.
+- **F8, the lambda residual.** It is not explained, and two causes are now excluded.
+  - Convergence: the pair at 1 and 4 Ry rerun at `conv_thr = 1e-13` gives a residual of
+    -1.30e-7 Ry, against -1.00e-7 at 1e-11.
+  - Noise in g: at 1e-13 the two irons agree in tau_perp to 1.6e-7.
+  - A route that shares no gradient was tried: Hellmann-Feynman in lambda,
+    dF/dlambda = sum tau_perp^2 / 2. It misses by -1.8e-7 Ry, a size set by
+    interpolating lambda tau_perp across the interval, so it does not decide.
+  - The docstring of `with_orbital_constraint` now says that 0.25 to 1 Ry is the range
+    where the slope was measured clean.
+- **F9.**
+  - The merge of entries now respects the channel: the same doublet in the other channel
+    is a second row, and a `'sum'` row replaces both.
+  - A numpy channel is stored as an `int`, and a boolean one is refused.
+  - Q is compared on the span of the rows and their images (side at most 2 nfix) and
+    not as a dense matrix.
+  - `sizing.py` and `piezo.py` pass `nspin`.
+  - The two read-outs say how `load_state` treats them.
+- **F10.** The real-time door (`_require_a_hubbard_regime`) refuses a held state first,
+  and a unit test reaches it through `require_a_realtime_regime` on the ultrasoft FeO.
+- **F5.** As the reviewer says, `GROUP_FIRST` cannot tell two nearby states of one
+  branch apart. The record no longer claims the group route from it.
+
+- **One more fix, found while rerunning.** Entries built by hand with numpy scalars put an
+  array into a static field (equinox warned). `build_constraints` now stores every entry
+  in plain Python values.
+
+The fast files were rerun after these fixes, each alone with `-m "not slow"` under
+`py1.sh`, and all pass:
+
+| file | passed |
+|---|---|
+| `test_orbital_constraint.py` | 27, with no warning |
+| `test_hubbard.py` | 35 |
+| `test_hubbard_full.py` | 39 |
+| `test_hubbard_spinor.py` | 19 |
+| `test_keywords.py` | 42 |
+| `test_realtime_hubbard.py` | 10 |
+| `test_sibling_refusals.py` | 39 |
+| `test_tensor_moments.py` | 19 |
+| `test_orbital_basis.py` | 34 |
+| `test_calculator.py` | 52 |
+| `test_continuation_machinery.py` | 21, with 53 skipped for the missing QE tree |
+| `test_residual_solver_refusals.py` | 3 |
+| `test_scf_restart.py` | 36 |
+| `test_hubbard_seed.py` | 6 |
+| `test_seed_symmetry.py` | 4 |
+| `test_sizing.py` | 23 |
+
+The slow file now runs 19 SCFs: the 13 before, the two length runs, a free run from the
+seed at 0 and the card run, and the named start (two SCFs). Its functions were called on the
+D22 records and pass. The card test was checked by hand, since the old free record has no
+`ns` field (records now carry it). It was not run through pytest.
+
 ## What is open
 
-- **The second read by Fable** of the physics code and of the bounds (DESIGN.md step
-  6) was not done in this session.
+- **The second read by Fable** was done afterwards (`REVIEW.md`). F8 is still open
+  (see "After the second read"), and so is the hcp Co run of F2.
 - **The deliverables of DESIGN.md step 8** were not built in this stage: the `PLAN.md`
   section, the README row with its `QE` and `Elk` ticks, the guide section in
   `docs/guide/dft-plus-u.md` with an executed snippet and its Limits rows, the notebook
   and the timing. The task did not ask for them. The numbers for them are here.
 - **`require_kept_targets` does not test the spinor `TENSOR_MOMENTS` card.** A spinor
   run under a group that does not keep its moment is not refused, as before this stage.
-- **The channel swap of `NsSymmetry.images` under `use_spinflip`** was not run with a
-  constraint. FeO has no operation that swaps the channels.
+- **The channel swap of `NsSymmetry.images` under `use_spinflip`** is tested by the guard
+  on the cell "pair" without an SCF. No SCF ran with it under a constraint, because FeO
+  has no operation that swaps the channels.
 - **The large-step limit of check 9** says that E(theta_A, theta_B) has to be sampled at
   steps of about 5 degrees for the identity to hold to 1 per cent at 2x2x2.
 - **A held total is reproducible to about lambda tau_perp times the noise of tau_perp.**
   At lambda = 1 and conv_thr = 1e-11 that noise is 4e-7 to 1e-6, so the total moves by
   2e-9 to 5e-9 Ry per iron. An energy difference below 1e-7 Ry between held states needs
   the first-order term, as check 11 does.
-- **The collinear `TENSOR_MOMENTS` card was lifted and never run in an SCF.** Its labels
-  build, and their refusals fire in the unit tests. No SCF held a card moment in a
-  collinear run. The bookkeeping of the `lift-a-refusal` skill is not done either:
-  `.claude/rules/scope.md`, the incompatibility list, and the guide's Limits row for a
-  fixed tensor moment in a collinear run, which is now stale.
+- **The collinear `TENSOR_MOMENTS` card has one SCF behind it**: the quadrupole of Fe1,
+  moved to its target (see F3). It has no identity against the spinor route of the same
+  line, which the reviewer proposed on the spinor test cell. `.claude/rules/scope.md`
+  and the incompatibility list are not updated. The guide's Limits row is.
 - **The slow file never ran several targets in one process.** Each D22 run was its own
-  process, and the slow file builds 12 calculations in one. The fast gate
+  process, and the slow file builds about 40 calculations in one. The fast gate
   (`tools/test-fast.sh`) was not run. The touched files were run alone, as listed above.
 - **The guide shows `with_seed_group`** (`docs/guide/dft-plus-u.md`). The two new
   calculator methods are not in the guide, which is part of the deliverables above.

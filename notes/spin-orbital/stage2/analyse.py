@@ -122,8 +122,16 @@ if __name__ == "__main__":
     main()
 
 
+NEW = {}
+
+
 def valley():
-    """E(theta, theta) at 4x4x4 with the measured angles and slopes, and the off-diagonal points."""
+    """E(theta, theta) at 4x4x4 with the measured angles and slopes, and the off-diagonal points.
+
+    A point enters the fit when the verdict recomputed with the current code
+    (:func:`new_verdicts`) is ``'held'`` on both irons.
+    """
+    NEW.update(new_verdicts("k4_held"))
     base = load("k4_held0")
     if base is None:
         return
@@ -147,7 +155,10 @@ def valley():
               f"{c[2]['verdict']}, {c[3]['verdict']} | "
               + " / ".join("none" if x is None else f"{x:.1f}" for x in chis)
               + f" | {gap:.3f} | {run['iterations']} | {run['wall_s']:.0f} |")
-        if t <= 60 and all(c[a]["verdict"] == "held" for a in c):
+        verdict_now = NEW.get(f"k4_held{t}")
+        held_now = (all(r.verdict == "held" for r in verdict_now[0]) if verdict_now
+                    else all(c[a]["verdict"] == "held" for a in c))
+        if t <= 60 and held_now:
             rows.append((np.radians(np.mean(thetas)), run["energy_Ry"] - e0, slope))
     if len(rows) >= 3:
         theta = np.array([r[0] for r in rows])
@@ -185,6 +196,57 @@ def valley():
               + " / ".join("none" if run['sheet'][str(x)]['chi_m_deg'] is None
                            else f"{run['sheet'][str(x)]['chi_m_deg']:.1f}" for x in sorted(c))
               + f" | {gap:.3f} | {run['iterations']} |")
+
+
+
+
+def new_verdicts(prefix):
+    """The records of every held run recomputed from its stored ns with the current code.
+
+    REVIEW.md F1: the verdict now tests the miss, the polarization of the doublet and the
+    channel. The basis is the cubic one of the harness, rebuilt on the cell of the guide;
+    tau is compared with the JSON record first, so a different basis would show.
+    """
+    from types import SimpleNamespace
+
+    from defuqumat.hubbard.ftm import build_constraints, orbital_constraint_records
+    from defuqumat.hubbard.orbitals import OrbitalBasis
+    from defuqumat.io.pwin import parse_pw_input
+    from defuqumat.system.builder import build_system
+
+    root = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+    system = build_system(parse_pw_input(open(os.path.join(
+        root, "docs", "figures", "dft-plus-u_feo", "feo.in")).read()))
+    cubic = np.diag([1.0, 0.0, 0.0, 1.0, 0.0])
+    basis = OrbitalBasis.build(system, {2: 2, 3: 2}, {2: cubic, 3: cubic})
+    setup = SimpleNamespace(noncolin=False, ldmx=5, atoms=(2, 3), ldims=(5, 5))
+    out = {}
+    for name in sorted(f[:-5] for f in os.listdir(RUNS)
+                       if f.startswith(prefix) and f.endswith(".json")):
+        run = load(name)
+        if not run.get("constraints") or not os.path.exists(os.path.join(RUNS, name + ".npz")):
+            continue
+        ns = np.load(os.path.join(RUNS, name + ".npz"))["ns"]
+        entries = []
+        for r in run["constraints"]:
+            a, b = basis.doublet_vectors(int(r["atom"]), 0).T
+            entries.append((int(r["atom"]), r["spin"], tuple(a), tuple(b), r["theta_target"],
+                            r["penalty"], r["length_target"], "minority"))
+        constraint = build_constraints(setup, (), 1.0, [], orbital=tuple(entries), nspin=2)
+        records = orbital_constraint_records(ns, constraint)
+        gap = max(float(np.abs(np.array(r.tau) - np.array(o["tau"])).max())
+                  for r, o in zip(records, run["constraints"]))
+        out[name] = (records, [o["verdict"] for o in run["constraints"]], gap)
+    return out
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[2] == "verdicts":
+    print("\n| run | verdict before | verdict now | miss (deg) | polarization | tau against the JSON |")
+    print("|---|---|---|---|---|---|")
+    for name, (now, old, gap) in new_verdicts(sys.argv[1]).items():
+        print(f"| {name} | {', '.join(old)} | {', '.join(r.verdict for r in now)} | "
+              + ", ".join("none" if r.miss is None else f"{np.degrees(r.miss):+.3f}" for r in now)
+              + " | " + ", ".join(f"{r.polarization:.3f}" for r in now) + f" | {gap:.1e} |")
 
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "k4":

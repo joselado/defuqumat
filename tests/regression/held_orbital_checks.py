@@ -110,6 +110,7 @@ def record(calc, result, basis, **extra):
         "constraints": [dict(r.__dict__) for r in result.orbital_constraints],
         "sheet": sheet(result.ns, calc.calculation.hubbard, basis),
         "ns_distance_from_start": result.ns_distance_from_start,
+        "ns": np.asarray(result.ns).tolist(),
     }
     rec.update(extra)
     return rec
@@ -201,17 +202,55 @@ def _by_atom(rec):
     return {int(r["atom"]): r for r in rec["constraints"]}
 
 
+def _gradient(r):
+    """``-lambda tau_perp e_perp`` (and the length row's term), rebuilt from tau, theta_0, lambda.
+
+    Written here from the definition and not read from the record's ``gradient``.
+    """
+    theta0, lam = r["theta_target"], r["penalty"]
+    e_par = np.array([np.cos(theta0), np.sin(theta0)])
+    e_perp = np.array([-np.sin(theta0), np.cos(theta0)])
+    tau = np.array(r["tau"])
+    g = -lam * (tau @ e_perp) * e_perp
+    if r.get("length_target") is not None:
+        g = g - lam * (tau @ e_par - r["length_target"]) * e_par
+    return g
+
+
+def _angular_slope(r):
+    """``dE/dtheta`` at fixed ``|tau|``, ``-lambda tau_perp tau_par``, from tau alone."""
+    theta0 = r["theta_target"]
+    tau = np.array(r["tau"])
+    return -r["penalty"] * (tau @ np.array([-np.sin(theta0), np.cos(theta0)])) * (
+        tau @ np.array([np.cos(theta0), np.sin(theta0)]))
+
+
 def pair(r1, r2):
-    """``(dE, sum (g1+g2)/2 . dtau, the same with the target step, reversed)`` in Ry."""
+    """The energy step of two held states against four estimates of it, in Ry.
+
+    ``dE``; ``measured``, sum over the irons of ``(g1 + g2)/2 . dtau`` with the
+    record's gradient; ``independent``, the same with the gradient rebuilt from tau,
+    theta_0 and lambda (:func:`_gradient`); ``angular``, the slope at fixed length times
+    the step of the **measured** angle, which drops the radial part and whose sign comes
+    from tau_perp alone, so that a potential pushing the wrong way (tau_perp of the
+    other sign) reads negative; ``targets``, the same slope times the step of the
+    targets, the control the design says is wrong at first order in the miss.
+    """
     d_e = r2["energy_Ry"] - r1["energy_Ry"]
     c1, c2 = _by_atom(r1), _by_atom(r2)
-    measured = targets = 0.0
+    measured = independent = angular = targets = 0.0
     for atom in c1:
-        g1, g2 = np.array(c1[atom]["gradient"]), np.array(c2[atom]["gradient"])
-        measured += 0.5 * (g1 + g2) @ (np.array(c2[atom]["tau"]) - np.array(c1[atom]["tau"]))
-        targets += 0.5 * (c1[atom]["slope_theta"] + c2[atom]["slope_theta"]) * (
-            c2[atom]["theta_target"] - c1[atom]["theta_target"])
-    return d_e, measured, targets, -measured
+        a, b = c1[atom], c2[atom]
+        step = np.array(b["tau"]) - np.array(a["tau"])
+        measured += 0.5 * (np.array(a["gradient"]) + np.array(b["gradient"])) @ step
+        independent += 0.5 * (_gradient(a) + _gradient(b)) @ step
+        turn = np.arctan2(b["tau"][1], b["tau"][0]) - np.arctan2(a["tau"][1], a["tau"][0])
+        turn = (turn + np.pi) % (2 * np.pi) - np.pi
+        angular += 0.5 * (_angular_slope(a) + _angular_slope(b)) * turn
+        targets += 0.5 * (a["slope_theta"] + b["slope_theta"]) * (
+            b["theta_target"] - a["theta_target"])
+    return {"dE": d_e, "measured": measured, "independent": independent,
+            "angular": angular, "targets": targets}
 
 
 def check_moves(free, held):
@@ -239,9 +278,11 @@ def check_chain(chain):
     """Checks 7 to 9: the ratio of the measured-tau sum to dE for each neighbouring pair."""
     out = []
     for r1, r2 in zip(chain, chain[1:]):
-        d_e, measured, targets, reversed_ = pair(r1, r2)
-        out.append({"dE": d_e, "ratio": measured / d_e, "target_ratio": targets / d_e,
-                    "reversed_ratio": reversed_ / d_e})
+        p = pair(r1, r2)
+        out.append({"dE": p["dE"], "ratio": p["measured"] / p["dE"],
+                    "independent_ratio": p["independent"] / p["dE"],
+                    "angular_ratio": p["angular"] / p["dE"],
+                    "target_ratio": p["targets"] / p["dE"]})
     return out
 
 

@@ -3213,6 +3213,13 @@ class Calculator:
         ``nosym``: another group is refused. The forces, the stress, the Newton
         solver, ``mixing_mode = 'robust'`` and the real-time propagation refuse
         a held state. See ``notes/spin-orbital/stage2/DESIGN.md``.
+
+        The slope of the record was measured on FeO for ``penalty`` from 0.25 to 4
+        Ry. Between 0.25 and 1 Ry it gives the energy step to 1.4e-4 of it; between
+        1 and 4 Ry a residual of 0.23 per cent remains that tightening ``conv_thr``
+        to 1e-13 does not remove and that is not explained
+        (``notes/spin-orbital/stage2/RECORD.md``). Use 0.25 to 1 Ry where the slope
+        matters.
         """
         from defuqumat.hubbard.ftm import orbital_constraint_entries
 
