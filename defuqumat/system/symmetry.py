@@ -39,7 +39,8 @@ from defuqumat.system.structure import Structure
 if TYPE_CHECKING:  # only for annotations: importing it eagerly makes a cycle,
     from defuqumat.basis.gvectors import GVectors  # basis -> system -> basis
 
-__all__ = ["Symmetries", "lattice_point_group", "find_symmetries", "is_supercell",
+__all__ = ["Symmetries", "lattice_point_group", "operation_key", "operation_keys",
+           "find_operation", "compose_operations", "require_group", "subgroup", "find_symmetries", "is_supercell",
            "symmetrize_density", "symmetry_maps", "apply_symmetry_maps",
            "atom_mapping", "cartesian_rotations", "spin_rotations",
            "symmetrize_vector", "symmetrize_matrix", "symmetrize_atom_tensor",
@@ -700,6 +701,93 @@ def require_no_spin_flip(system, what: str) -> None:
             "operations as ordinary ones, without the swap of the two "
             "channels. Run with use_spinflip = .false., which drops those "
             "operations and costs only k-points")
+
+
+def operation_key(rotation, translation, t_rev=0, flipped=0) -> tuple:
+    """A hashable record of one operation: crystal rotation, translation, flags.
+
+    The translation is folded into ``[0, 1)`` and kept as it is, **not
+    rounded**: two keys are compared by :func:`find_operation`, with the
+    tolerance of the symmetry search, because a translation of a third summed
+    from rounded parts lands one step of the rounding away from the group's
+    (``notes/spin-orbital/stage1/REVIEW-CODE.md``, F1: the full group of hcp Co
+    and of trigonal Se read as "not a group" that way).
+    """
+    r = tuple(tuple(int(x) for x in row) for row in np.asarray(rotation))
+    t = tuple(float(x) % 1.0 for x in np.asarray(translation, dtype=float))
+    return (r, t, int(t_rev), int(flipped))
+
+
+def operation_keys(symmetries: Symmetries) -> list:
+    """:func:`operation_key` of every operation of a group, in its order."""
+    t_rev = symmetries.t_rev_array()
+    flips = symmetries.spin_flip_array()
+    return [operation_key(symmetries.rotations[s], symmetries.translations[s],
+                          t_rev[s], flips[s]) for s in range(symmetries.nsym)]
+
+
+def find_operation(keys, key, tolerance: float = _POSITION_TOLERANCE):
+    """The index of ``key`` in ``keys``, or ``None``.
+
+    The rotation and the two flags must be equal, and the translations equal
+    modulo a lattice vector to ``tolerance`` (the difference folded to
+    ``[-1/2, 1/2)``), which is the tolerance :func:`find_symmetries` accepted
+    the operation with.
+    """
+    rotation, translation, t_rev, flipped = key
+    t = np.asarray(translation, dtype=float)
+    for index, (r, other, rev, flip) in enumerate(keys):
+        if r != rotation or rev != t_rev or flip != flipped:
+            continue
+        difference = t - np.asarray(other, dtype=float)
+        difference -= np.rint(difference)
+        if np.all(np.abs(difference) < tolerance):
+            return index
+    return None
+
+
+def compose_operations(first, second) -> tuple:
+    """The key of ``first`` after ``second``, in the convention ``c' = c R + t``.
+
+    A crystal position moves as :func:`atom_mapping` moves it, ``c R + t``, so
+    ``c -> (c R2 + t2) R1 + t1``: the rotation is ``R2 R1``, the translation
+    ``t2 R1 + t1``, and the flags add modulo two.
+    """
+    r1, t1, rev1, flip1 = first
+    r2, t2, rev2, flip2 = second
+    a1 = np.array(r1)
+    return operation_key(np.array(r2) @ a1, np.array(t2) @ a1 + np.array(t1),
+                         (rev1 + rev2) % 2, (flip1 + flip2) % 2)
+
+
+def require_group(keys, tolerance: float = _POSITION_TOLERANCE) -> None:
+    """Refuse a set of operations that is not closed under composition.
+
+    A k-set reduced with a set that is not a group is not a wedge, and no
+    average completes a sum over it.
+    """
+    keys = list(keys)
+    for first in keys:
+        for second in keys:
+            if find_operation(keys, compose_operations(first, second), tolerance) is None:
+                raise ValueError(
+                    f"the {len(keys)} operations are not a group: a product of two "
+                    "of them is not among them")
+
+
+def subgroup(symmetries: Symmetries, indices) -> Symmetries:
+    """The operations ``indices`` of ``symmetries``, with their flags."""
+    indices = [int(i) for i in indices]
+    t_rev = symmetries.t_rev_array()
+    flips = symmetries.spin_flip_array()
+    return Symmetries(
+        rotations=tuple(symmetries.rotations[s] for s in indices),
+        translations=tuple(symmetries.translations[s] for s in indices),
+        time_reversed=(tuple(int(t_rev[s]) for s in indices)
+                       if symmetries.time_reversed else ()),
+        spin_flipped=(tuple(int(flips[s]) for s in indices)
+                      if symmetries.spin_flipped else ()),
+    )
 
 
 def orientation_free_symmetries(symmetries: Symmetries) -> Symmetries:

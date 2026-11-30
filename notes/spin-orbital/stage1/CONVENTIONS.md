@@ -468,8 +468,14 @@ both spins, with $X_{g(i)} = D_g X_i D_g^T$ for every operation.
   the normalized column of largest norm of $\frac12 P\,(1 + D_\sigma)$. Sign: its largest
   component in absolute value is positive, and among components within 1e-8 of the largest
   the first in the harmonic order decides. If the site has no such reflection, $a$ is the
-  normalized column of $P$ of the first harmonic whose column has a norm above 1e-6, with
-  the same sign rule.
+  normalized column of $P$ of the largest norm, the first in the harmonic order among the
+  columns within 1e-8 of the largest, with the same sign rule. *(2026-11-30: this replaced
+  "the column of the first harmonic whose column has a norm above 1e-6" after the review of
+  the code, `REVIEW-CODE.md` F6. The column of $d_{z^2}$ in the projector of the t2g-derived
+  copy has a norm equal to the mixing of the reference, so the old rule turned $a$ by a
+  threefold rotation when that mixing crossed 1e-6, and $\theta$ of a fixed state by 120
+  degrees. The columns a threefold axis permutes have equal norms exactly, so the new choice
+  does not move.)*
 - *The named rotation $g_0$* of the site: among the operations whose block on every doublet
   has determinant $+1$ and $|\mathrm{trace}| < 2 - 10^{-6}$, keep those whose
   counterclockwise axis is sign-normalized (this drops the inverse of each); then the

@@ -59,7 +59,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from math import sqrt
 
+import warnings
+
 import numpy as np
+
+from defuqumat.system.symmetry import (
+    find_operation,
+    operation_keys,
+    require_group,
+)
 
 __all__ = [
     "ChannelOrder",
@@ -298,6 +306,10 @@ class OrbitalBasis:
       space that only its projector depends on.
     * ``operations[atom]``: ``(nsym, ndoublet, 2, 2)``, ``O_g`` of every doublet
       from the atom to ``mapping[g, atom]`` (S5).
+    * ``representations[atom][k]``: ``(nsym, d, d)``, ``V_{g(i)}^T D_g V_i`` of every
+      multiplet ``k``; for a singlet the ``+-1`` character of the operation, which
+      the sign rule of the vectors makes ``-1`` on some operations that carry one
+      site to another (REVIEW-CODE.md F5). :meth:`transform_block` uses it.
     * ``g_l[atom]``: per doublet, ``<L . n_g0> / tau^y``, the orbital moment of the
       state ``tau^y = +1`` along the axis of ``g0`` (zero for a doublet whose
       ``tau^y`` is an octupole).
@@ -311,6 +323,7 @@ class OrbitalBasis:
     vectors: dict
     frames: dict
     operations: dict
+    representations: dict
     g_l: dict
     reference: dict
     reference_residual: float
@@ -362,6 +375,7 @@ class OrbitalBasis:
         averaged, residual = _average_reference(reference, atoms, ls, dmats, mapping)
 
         multiplets, vectors, frames, operations, g_ls = {}, {}, {}, {}, {}
+        representations = {}
         done = set()
         for representative in atoms:
             if representative in done:
@@ -413,13 +427,26 @@ class OrbitalBasis:
                         "reference is not invariant, or the doublets of two sites "
                         "were ordered differently")
             operations[atom] = o
+            representations[atom] = [
+                np.stack([vectors[int(mapping[s, atom])][k].T @ d[s] @ vectors[atom][k]
+                          for s in range(nsym)])
+                for k in range(len(multiplets[atom]))]
+        if residual > 1e-3:
+            warnings.warn(
+                f"the reference is not invariant under the {nsym} operations: the "
+                f"group average removed {residual:.3e} (Frobenius norm, the largest "
+                "atom), so the multiplets are those of the average. With the ns of "
+                "one state as the reference, another state of the cell gets other "
+                "copies; read every state of a cell in one basis",
+                RuntimeWarning, stacklevel=2)
         return cls(
             atoms=atoms, ls=dict(ls), multiplets=multiplets, vectors=vectors,
-            frames=frames, operations=operations, g_l=g_ls,
+            frames=frames, operations=operations, representations=representations,
+            g_l=g_ls,
             reference=averaged if averaged is not None else {},
             reference_residual=residual, gap=float(gap), mapping=mapping,
             rotations=rotations, translations=tuple(group.translations),
-            operation_keys=tuple(_operation_keys(group)),
+            operation_keys=tuple(operation_keys(group)),
             time_reversed=np.asarray(group.t_rev_array()),
             spin_flipped=np.asarray(group.spin_flip_array()), _d=dmats,
         )
@@ -429,7 +456,13 @@ class OrbitalBasis:
                          gap: float = DEFAULT_GAP) -> "OrbitalBasis":
         """The basis of the correlated atoms of a ``Calculation``, ``Calculator`` or ``SCFResult``.
 
-        Given an ``SCFResult``, its own ``ns`` is the default reference.
+        **The reference is named by the caller, never taken from the result
+        silently** (REVIEW-CODE.md F4). The copies of a representation are
+        ordered by the eigenvalue of the reference, so a basis built on the
+        ``ns`` of each state would give the same index to different orbitals in
+        two states of one cell. Build one basis per cell, from one stated
+        reference (the ``ns`` of one run, or a fixed matrix such as the cubic
+        projector), and read every state in it.
 
         The reference is, in this order: ``reference`` (``{atom: X}``) if given;
         else the spin sum of ``ns`` (collinear ``ns[0] + ns[1]``, or ``2 ns[0]``
@@ -440,8 +473,6 @@ class OrbitalBasis:
         """
         if hasattr(calculation, "hubbard_setup"):          # an SCFResult
             setup = calculation.hubbard_setup
-            if ns is None and reference is None:
-                ns = calculation.ns
         else:
             calculation = getattr(calculation, "calculation", calculation)
             setup = getattr(calculation, "hubbard", None)
@@ -501,6 +532,25 @@ class OrbitalBasis:
         sign = det * (-1.0 if self.time_reversed[s] else 1.0)
         return np.array([sn * tz + det * c * tx, sign * ty, c * tz - det * sn * tx])
 
+    def transform_block(self, block, s: int, atom: int, k1: int, k2: int) -> np.ndarray:
+        """The block between multiplets ``k1`` and ``k2`` of the image under ``s``.
+
+        ``M1 N M2^T`` with ``M`` of :attr:`representations`, at
+        ``mapping[s, atom]``: the ``+-1`` of a singlet is part of the law, so the
+        sign of the element between a1g and a doublet carries from one site to
+        another (REVIEW-CODE.md F5). Collinear: the same channel, or the other
+        one on a spin flip.
+        """
+        m1 = self.representations[atom][k1][s]
+        m2 = self.representations[atom][k2][s]
+        return m1 @ np.asarray(block) @ m2.T
+
+    def character(self, s: int, atom: int, singlet: int) -> int:
+        """The ``+-1`` of a singlet under operation ``s``, from ``atom`` to its image."""
+        if self.multiplets[atom][singlet].dimension != 1:
+            raise ValueError(f"multiplet {singlet} of atom {atom} is not a singlet")
+        return int(round(float(self.representations[atom][singlet][s][0, 0])))
+
     def has_circle(self, atom: int, doublet: int, group=None) -> bool:
         """Whether ``(tau^z, tau^x)`` of the doublet is a circle under the site group.
 
@@ -511,11 +561,11 @@ class OrbitalBasis:
         ``2 alpha = 180`` degrees, so ``tau^z`` and ``tau^x`` are then two
         separate one-dimensional quantities with no circle.
         """
-        keep = None if group is None else set(_operation_keys(group))
+        keep = None if group is None else operation_keys(group)
         for s in range(len(self.rotations)):
             if self.mapping[s, atom] != atom:
                 continue
-            if keep is not None and self.operation_keys[s] not in keep:
+            if keep is not None and find_operation(keep, self.operation_keys[s]) is None:
                 continue
             det, alpha = self.turn(s, atom, doublet)
             twice = (2 * alpha) % (2 * np.pi)
@@ -723,7 +773,13 @@ def _name_vectors(projectors, labels, dmats, rotations, site):
                 q = 0.5 * p @ (np.eye(len(p)) + dmats[reflection])
                 a = q[:, int(np.argmax(np.linalg.norm(q, axis=0)))]
             else:
-                a = p[:, int(np.flatnonzero(np.linalg.norm(p, axis=0) > _KEY)[0])]
+                # REVIEW-CODE.md F6: the column of the largest norm, the first
+                # within 1e-8. The columns a threefold axis permutes have equal
+                # norms exactly, so a mixing of the reference does not move the
+                # choice; "the first column above 1e-6" jumped by a threefold
+                # turn when the column of d_z2 crossed 1e-6 (1e-7 to 1e-5).
+                norms = np.linalg.norm(p, axis=0)
+                a = p[:, int(np.flatnonzero(norms >= norms.max() - _DEGENERATE)[0])]
             a = _sign_rule(a / np.linalg.norm(a))
             da = dmats[turn] @ a
             b = da - (a @ da) * a
@@ -754,20 +810,6 @@ def _orbital_moments(columns, labels, l, frame) -> tuple:
         if m.is_doublet:
             out.append(float(-np.imag(v[:, 0] @ ln @ v[:, 1])))
     return tuple(out)
-
-
-def _operation_key(rotation, translation, t_rev=0, flipped=0) -> tuple:
-    """A hashable key of one operation: crystal rotation, folded translation, flags."""
-    r = tuple(tuple(int(x) for x in row) for row in np.asarray(rotation))
-    t = tuple(round(float(x) % 1.0, 6) % 1.0 for x in translation)
-    return (r, t, int(t_rev), int(flipped))
-
-
-def _operation_keys(group) -> list:
-    t_rev = group.t_rev_array()
-    flips = group.spin_flip_array()
-    return [_operation_key(group.rotations[s], group.translations[s], t_rev[s], flips[s])
-            for s in range(group.nsym)]
 
 
 # ----------------------------------------------------------------------------
@@ -919,12 +961,14 @@ def seed_operations(calculation, ns, threshold: float = 1e-6) -> tuple:
     the whole ``ns`` (atoms move) through
     :meth:`~defuqumat.hubbard.occupations.NsSymmetry.images`, with the channel
     swap of a spin flip and the joint transpose of ``t_rev``. Returns the kept
-    operations as hashable keys (crystal rotation, folded translation,
-    ``t_rev``, spin flip) for
+    operations as keys (:func:`~defuqumat.system.symmetry.operation_key`) for
     :meth:`~defuqumat.system.builder.System.with_kept_operations`.
 
-    The kept set is checked to be a group (:func:`_require_closed`): every
-    product of two kept operations is kept. With an exact seed the stabiliser
+    The kept set is checked to be a group
+    (:func:`~defuqumat.system.symmetry.require_group`, translations matched
+    modulo 1 to 1e-5): every product of two kept operations is kept. A
+    nonmagnetic spinor run whose Kramers average does not keep the seed is
+    refused by name (REVIEW-CODE.md F2). With an exact seed the stabiliser
     is always one, but a converged ``ns`` with a loose ``threshold`` can keep an
     operation and not its inverse, and a k-set reduced with such a set is wrong.
     """
@@ -937,7 +981,7 @@ def seed_operations(calculation, ns, threshold: float = 1e-6) -> tuple:
         raise ValueError("a seed group needs a run with a Hubbard U")
     group = _parent_group(system)
     symmetry = build_ns_symmetry(setup, system.cell, system.structure, group)
-    keys = _operation_keys(group)
+    keys = operation_keys(group)
     values = np.asarray(ns)
     if symmetry is None:
         return tuple(keys)
@@ -945,33 +989,24 @@ def seed_operations(calculation, ns, threshold: float = 1e-6) -> tuple:
     residuals = np.array([float(np.linalg.norm(images[s] - values))
                           for s in range(group.nsym)])
     kept = tuple(keys[s] for s in range(group.nsym) if residuals[s] <= threshold)
-    _require_closed(kept)
+    require_group(kept)
+    if getattr(calculation.hubbard_symmetry, "kramers", False):
+        from defuqumat.hubbard.occupations import NsSymmetry
+
+        partner = 0.5 * (values + np.asarray(NsSymmetry.kramers_image(values)))
+        lost = max(float(np.linalg.norm(partner[:, slot] - values[:, slot]))
+                   for slot in range(values.shape[1]))
+        if lost > threshold:
+            raise ValueError(
+                f"this nonmagnetic spinor run averages ns with its Kramers partner "
+                f"(its k-set is halved by time reversal), and that average removes "
+                f"{lost:.3e} electrons from the seed (the largest atom): the part of "
+                "a complex orbital, tau^y and its orbital moment, that is not odd "
+                "in the spin. The average is not an operation of the group, so no "
+                "subgroup keeps the seed. Run with a magnetization (a starting "
+                "moment on the atom), with noinv = .true. or with nosym = .true., "
+                "each of which switches the average off")
     return kept
-
-
-def _compose(first, second) -> tuple:
-    """The key of ``first`` after ``second``, in the crystal convention ``x' = x R + t``.
-
-    ``x -> (x R2 + t2) R1 + t1``, so the rotation is ``R2 R1`` and the
-    translation ``t2 R1 + t1``; the flags add modulo two.
-    """
-    r1, t1, rev1, flip1 = first
-    r2, t2, rev2, flip2 = second
-    a1, a2 = np.array(r1), np.array(r2)
-    translation = np.array(t2) @ a1 + np.array(t1)
-    return _operation_key(a2 @ a1, translation, (rev1 + rev2) % 2, (flip1 + flip2) % 2)
-
-
-def _require_closed(keys) -> None:
-    """Refuse a set of operations that is not closed under composition."""
-    kept = set(keys)
-    for first in keys:
-        for second in keys:
-            if _compose(first, second) not in kept:
-                raise ValueError(
-                    f"the {len(keys)} operations kept are not a group: a product "
-                    "of two of them is not among them. Lower the threshold, or "
-                    "seed an exact matrix rather than a converged one")
 
 
 def broken_symmetry(calculation, ns, threshold: float = 1e-3) -> tuple[float, str]:

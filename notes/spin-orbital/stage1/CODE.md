@@ -280,3 +280,83 @@ No real hit.
   three copies of one representation, a shell of odd `l`, and a cubic site.
   `Calculator.with_seed_group` is not in `CHILDREN` of `test_checkpoint_scope.py`, because that
   parent has no U.
+
+## After the review (2026-11-30)
+
+The second read is `REVIEW-CODE.md` (findings F1 to F11, scripts in `review_checks/`). The
+fixes are in `3f3f99b3` and after. `tests/unit/test_orbital_basis.py` now has 34 tests.
+
+- **F1, F3 (fixed).** An operation key keeps its translation unrounded, folded into
+  `[0, 1)`. Keys are matched modulo 1 at 1e-5, which is the tolerance of the symmetry search
+  (`system/symmetry.py`: `operation_key`, `operation_keys`, `find_operation`,
+  `compose_operations`, `require_group`, `subgroup`). The full groups of hcp Co (24
+  operations) and trigonal Se (6, a screw axis) pass the closure test. On hcp Co with a U,
+  `seed_operations` keeps all 24 operations for the start of the run. A seed in `xy` keeps a
+  true subgroup, and `with_seed_group` accepts it.
+- **F2 (fixed).** `seed_operations`, and so `with_seed_group`, refuses by name a seed that the
+  Kramers average of a nonmagnetic spinor run removes. The message names the three regimes
+  that switch the average off: a magnetization, `noinv` and `nosym`. They are the conditions
+  read in `Calculation` (`kramers` needs `not domag`, `not noinv` and a halved k-set). The
+  warning of `run_scf` adds the same sentence when the average is on, and it now counts the
+  operations in force, not the parent group. The test is nonmagnetic spinor Ni with
+  `(xz + i yz)/sqrt2` in both channels. A real orbital is accepted there.
+- **F4 (fixed, one basis per cell).** `from_calculation(result)` no longer takes the `ns` of
+  the result as the reference. The caller names the reference: the `ns` of one stated run, or
+  a fixed matrix. Then every state of the cell is read in that one basis, so a copy index
+  names the same orbitals in every state, and two states compare. The other option was to
+  carry the reference in the result and warn on a mismatch. It would still give each state
+  its own copies, so two states would not compare. `build` also warns when the group average
+  removes more than 1e-3 from the reference. That is the case of an ordered state's `ns` used
+  as the reference: the copies are then those of its average.
+- **F5 (fixed).** `OrbitalBasis.representations[atom][k]` is `V_{g(i)}^T D_g V_i` for every
+  multiplet, the `+-1` character for a singlet. `character` and `transform_block` use it. On
+  the cell "four" (three-cycles in the atom map), the block law between the a1 singlet and
+  each doublet holds to 1e-12. Without the character it fails by more than 1. The recorded
+  states of Stage 1.0 are read in a fast test: (c) +0.342, (d) -0.396, (a) 0.170 between
+  the copies.
+- **F6 (fixed).** The first vector of a site with no mirror is now the column of the largest
+  norm, the first within 1e-8. `CONVENTIONS.md` S4 says so, with a dated line. On FeO under
+  its mirrorless subgroup of order 6, the first vector of both doublets stays put from
+  `lambda = 1e-8` to 1e-4. The old rule jumps by more than 0.5 there, and the test checks
+  that too.
+- **F7 (fixed).**
+  - The warning of `run_scf` itself is asserted on AlAs: one p orbital pushed by 0.2, with
+    `max_iterations = 1`. The warm start asserts no such warning.
+  - The spinor vector seed is checked against `occupation_matrix` of explicit states
+    (magnetic Ni) to 1e-14, and the conjugate orbital differs by more than 0.5.
+  - The law of `tau` is checked on "four".
+  - The time-reversal law now runs on a random `ns`, not an averaged one.
+  - The test that read a seed back in its own basis is gone, replaced by the recorded states.
+  - The assertion "set, not computed" is gone.
+- **F8 (fixed).** One test shows each refusal. They are: an operation that is not in the
+  group; no U, in `seed_operations` and in `from_calculation`; a seed of the wrong form; seed
+  orbitals that are not orthonormal or have the wrong length; `complete_orbitals`; an atom
+  carried outside the basis; an atom of another `l`; a missing reference; a reference of the
+  wrong shape; `character` of a doublet. The three refusals of a non-invariant reference
+  inside `build` cannot fire through `build`, which averages first. They stay as internal
+  checks, and the user-facing report is the warning of F4.
+- **F9 (fixed).** `with_kept_operations` refuses a set that is not a group, at the F1
+  tolerance. `_keep_operations` warns when a kept operation has no partner in the group of
+  the moment: the FeO seed group, then `with_spin(4)`.
+- **F10 (fixed).** The seed of the guide goes through `feo_u.with_seed_group(seed)`. The
+  snippet was rerun on D22 at `3f3f99b3` (8 s, no SCF). It prints the same eigenvalues as
+  before and "12 operations, 4 of them keep the seed", which is now in the page. The page also gives the harmonics
+  with their two minus signs. The field comment of `ns_distance_from_start` says that a run
+  with `rotate_moments` turns `ns`. The other points of F10 are read and need no change.
+- **F11.**
+  - The slow file has new bounds, set from the runs at `3f3f99b3`. Those runs gave the
+    numbers of `c285f398` to the last digit: (c) -174.5336367066 Ry, (c3) at 4.1e-10 Ry,
+    the kept run at 1.6e-10 Ry with 4 operations and 6 k-points. Each bound is at most ten
+    times the measured number, with its reason in a comment.
+  - The slow file now also runs (c) under the 12 operations and asserts the warning of
+    `run_scf`. That run warned, converged in 22 iterations to the shared state (a)
+    (-174.4715606969 Ry, 6.9e-9 from the record), and kept no orbital order. The three runs
+    whose group keeps their seed did not warn.
+  - Its four test functions were called on the D22 outputs, with no SCF, and passed. The
+    file was not run through pytest.
+  - The complex `.at[].set` in `NsSymmetry.images` is kept. It runs once per seed on the
+    host side, outside the SCF loop, so it is not on a GPU hot path.
+  - `System` imports the public names of `system/symmetry.py`.
+  - The test file drops the compiled code after each test.
+  - "Frozen" on `OrbitalBasis` protects the fields, not the content of its dictionaries;
+    this is left as is.
