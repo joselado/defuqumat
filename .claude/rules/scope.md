@@ -142,6 +142,14 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   card, whose parameters are **in eV** and are converted at the input boundary. The energy
   is written down and `v_ns` is `jax.grad` of it; `v_hubbard` is transcribed as a test, and
   `force_hub` is *not* transcribed at all — it is `jax.grad` through moving projectors.
+  **A collinear run holds an orbital order** (P209): the `p = 0` rows of even `k` and
+  `(0,1,1)_0` of a `TENSOR_MOMENTS` card, and the pseudospin direction of an `OrbitalBasis`
+  doublet (`Calculator.with_orbital_constraint`), as one penalty on `sum_s Tr(Gamma_s n_s)`
+  added by the collinear branch of `hubbard_potential`, its energy outside the reported
+  total. Refused: odd `k` with `p = 0`, spin-flip blocks, `nspin = 1`, a target the group
+  in force does not keep (`require_kept_targets`), and with a held state the Newton solver,
+  `'robust'` mixing, forces, stress, the ultracell, the transverse susceptibility and the
+  real-time propagation.
 - **Continuing one run from another** (P23, `defuqumat/scf/continuation.py` and
   `System.with_spin`): `run_scf(starting_from=result)` across a
   change of spin regime. A promotion is *decompose, decide what `m` should be, recompose*;
