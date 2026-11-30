@@ -1,0 +1,6 @@
+gap 6.264; X in 1e-3 of the energy unit; pairs Fe1(0)-Fe2(0), Fe1(0)-Fe2(-1), Fe1(0)-Fe1(1)
+onsite real space          11.211761     9.090627     0.038570
+onsite Bloch, placement A    11.211761     9.090627     0.038570   max difference 3.08e-13
+bond real space           9.103791     7.471540     0.031131
+bond Bloch, placement A     9.103791     7.471540     0.031131   max difference 1.17e-13
+bond Bloch, placement B     8.429472     8.256689   -38.907245   max difference 3.89e+01
