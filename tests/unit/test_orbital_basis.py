@@ -396,6 +396,31 @@ def test_tau_z_and_tau_x_are_the_quadrupole_of_the_shell(feo_basis):
 # the law of tau under the operations (S5, S7)
 
 
+def test_the_turn_of_tau_is_the_turn_of_the_orbital_in_space(feo_basis):
+    """O_g against psi(R^-1 r) projected on the harmonics by quadrature.
+
+    The image of an orbital under an operation is ``psi(R^-1 r)``; its
+    coefficients are found here by a quadrature over the sphere, with no D
+    matrix, and its tau is compared with ``transform_tau`` for all 12
+    operations of FeO and both doublets, on a complex orbital so that tau^y is
+    tested too.
+    """
+    points, weights = _sphere()
+    y = _harmonics(points)
+    rng = np.random.default_rng(23)
+    c = rng.normal(size=W) + 1j * rng.normal(size=W)
+    c /= np.linalg.norm(c)
+    for s, rotation in enumerate(feo_basis.rotations):
+        psi = _harmonics(points @ np.linalg.inv(rotation).T) @ c        # psi(R^-1 r)
+        image = np.einsum("p,pm,p->m", weights, y, psi)
+        assert np.linalg.norm(image) == pytest.approx(1.0, abs=1e-12)
+        for k in feo_basis.doublets(2):
+            tau = feo_basis.pseudospin(ns_block_from_orbitals(c, [1.0]), 2, k)
+            moved = feo_basis.pseudospin(ns_block_from_orbitals(image, [1.0]), 2, k)
+            np.testing.assert_allclose(moved, feo_basis.transform_tau(tau, s, 2, k),
+                                       atol=1e-12)
+
+
 def test_the_images_average_to_the_group_average(feo_calculation):
     calc = feo_calculation
     group = calc.system.symmetry_group(parent=True)

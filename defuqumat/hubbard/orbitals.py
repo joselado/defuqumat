@@ -63,6 +63,7 @@ import numpy as np
 
 __all__ = [
     "ChannelOrder",
+    "broken_symmetry",
     "Multiplet",
     "OrbitalBasis",
     "SiteFrame",
@@ -257,8 +258,20 @@ class ChannelOrder:
     ``sqrt(tau_x^2 + tau_z^2)`` is below :data:`THETA_THRESHOLD`.
     ``between_copies[(k1, k2)]`` is the Frobenius norm of the block of the
     channel between two copies of one representation, which a per-doublet
-    ``tau`` misses. ``axis`` is the unit spin axis of the channel's atom (a
-    spinor run) or ``None``.
+    ``tau`` misses. ``blocks[(k1, k2)]``, ``k1 < k2``, is the block itself
+    between **any** two multiplets, ``V_k1^T n V_k2`` in the code's layout, so a
+    ``(1, 2)`` array between a singlet and a doublet. ``axis`` is the unit spin
+    axis of the channel's atom (a spinor run) or ``None``.
+
+    **Why the blocks are there.** On FeO the two ordered states of the
+    Stage 1.0 record (``notes/spin-orbital/stage1/FEO-MEASUREMENT.md``, (c) and
+    (d)) have the same ``tau`` of the t2g-derived doublet, ``tau_z`` of about
+    +0.7 and ``tau_x = 0``, and differ only in the sign of the element between
+    a1g and the first vector ``a`` of that doublet, 15 mRy apart at 2x2x2. That
+    element is ``blocks[(a1g, eg')][0, 0]``. Its sign is fixed by the sign rule
+    of the singlet vector and of ``a`` (S4): here the a1g vector is
+    ``-(xy + yz + zx)/sqrt3``, the opposite of the record's, so the element
+    reads with the opposite sign to the record's (+0.342 for (c)).
     """
 
     fillings: tuple
@@ -266,6 +279,7 @@ class ChannelOrder:
     theta: dict
     between_copies: dict
     axis: tuple | None = None
+    blocks: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True, eq=False)
@@ -510,6 +524,24 @@ class OrbitalBasis:
             ldim = v.shape[0]
             out.append(float(np.real(np.trace(v.T @ n[:ldim, :ldim] @ v))))
         return tuple(out)
+
+    def blocks(self, block, atom: int) -> dict:
+        """``{(k1, k2): V_k1^T n V_k2}`` for every pair ``k1 < k2`` of multiplets of ``atom``.
+
+        The block of an orbital matrix in the code's layout between two
+        multiplets. Under an operation it transforms as ``O1 N O2^T``, with the
+        ``O`` of each multiplet (``+-1`` on a singlet). Between two
+        multiplets of larger dimension than two its entries depend on the basis
+        inside them (rule D4); its norm does not.
+        """
+        n = np.asarray(block)
+        vectors = self.vectors[atom]
+        out = {}
+        for k1 in range(len(vectors)):
+            for k2 in range(k1 + 1, len(vectors)):
+                ldim = vectors[k1].shape[0]
+                out[(k1, k2)] = vectors[k1].T @ n[:ldim, :ldim] @ vectors[k2]
+        return out
 
     def between_copies(self, block, atom: int) -> dict:
         """``{(k1, k2): ||V_k1^T n V_k2||_F}`` for every pair of copies of one representation."""
@@ -832,7 +864,8 @@ def orbital_order(ns, setup, basis: OrbitalBasis) -> dict:
                              if planar > THETA_THRESHOLD else None)
             out[atom][name] = ChannelOrder(
                 fillings=basis.fillings(block, atom), tau=taus, theta=thetas,
-                between_copies=basis.between_copies(block, atom), axis=axis)
+                between_copies=basis.between_copies(block, atom), axis=axis,
+                blocks=basis.blocks(block, atom))
     return out
 
 
@@ -909,3 +942,21 @@ def seed_operations(calculation, ns, threshold: float = 1e-6) -> tuple:
             "the operations that keep the seed one by one do not keep it on "
             "average; the kept set is not closed")
     return tuple(keys[s] for s in kept)
+
+
+def broken_symmetry(calculation, ns, threshold: float = 1e-3) -> tuple[float, str]:
+    """``(residual, verdict)`` of a converged ``ns`` under the group of ``calculation``.
+
+    For the comparison of a seeded run with the group that keeps its seed
+    against the same seed under ``nosym`` (``plans/spin-orbital-model.md`` 1d):
+    a seed on a symmetric line stays on it under that group, so the symmetric
+    run can end at a saddle while the ``nosym`` run goes lower. Pass the
+    calculation **with the kept group** and the ``ns`` of the ``nosym`` run; a
+    ``nosym`` calculation has no group and gives 0 on anything. Above
+    ``threshold`` the verdict is ``"the state broke more symmetry than its
+    seed"``, which is physics and not a failure of the code.
+    """
+    residual = seed_residual(calculation, ns)
+    verdict = ("the state broke more symmetry than its seed" if residual > threshold
+               else "the state keeps the group of its seed")
+    return residual, verdict

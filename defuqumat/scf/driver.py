@@ -2312,9 +2312,15 @@ class SCFResult:
     #: handed in (``starting_ns=``, ``starting_from=``, a point of a scan that
     #: continues the one before, a checkpoint resume), over the packed blocks of
     #: each correlated atom (:func:`~defuqumat.hubbard.orbitals.ns_distances`).
-    #: It says whether a warm start stayed in the solution it was started in: a
-    #: run that left it moves its ``ns`` by a fraction of an electron, far above
-    #: the drift of a converged state. The start is the ``ns`` the first
+    #: It says whether a **continuation from a converged state** stayed in its
+    #: solution: a warm restart of the AlAs cell of the tests moves its ``ns`` by
+    #: less than 1e-4, and a run that left its solution moves it by a fraction of
+    #: an electron. **From a raw seed it is no such test**, since a seed of
+    #: fillings 0 and 1 is far from any converged matrix: on FeO at 2x2x2 (the
+    #: Stage 1.0 record) the seeds that stayed moved by 0.44 (a1g) and 0.73
+    #: (the ordered state c) per iron, the run without a seed by 0.57, and the
+    #: seed in 3z2-r2 that left its orbital by 1.25. Read the orbital order of
+    #: the result there (``orbital_order``). The start is the ``ns`` the first
     #: iteration was built from, so on a checkpoint resume it is the
     #: checkpoint's, and the distance covers the resumed span only. ``None`` for
     #: a cold start from ``init_ns`` and for a run without a U.
