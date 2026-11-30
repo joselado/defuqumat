@@ -598,6 +598,47 @@ def test_a_seed_that_the_group_does_not_keep_warns_and_its_group_keeps_it(
         _system(FEO.replace("nspin=2,", "nspin=2, nosym=.true.,")).with_kept_operations(keys)
 
 
+def test_a_kept_set_that_is_not_a_group_is_refused(feo_basis):
+    """The identity and one threefold rotation without its inverse are not a group."""
+    from defuqumat.hubbard.orbitals import _operation_keys, _require_closed
+
+    group = _system(FEO).symmetry_group(parent=True)
+    keys = _operation_keys(group)
+    _require_closed(keys)
+    identity = next(k for k, r in zip(keys, feo_basis.rotations)
+                    if np.allclose(r, np.eye(3)))
+    threefold = next(k for k, r in zip(keys, feo_basis.rotations)
+                     if np.linalg.det(r) > 0 and abs(np.trace(r)) < 1e-8)
+    with pytest.raises(ValueError, match="not a group"):
+        _require_closed([identity, threefold])
+
+
+def test_the_basis_from_a_calculation_and_the_order_of_its_copies(feo_calculation, feo_basis):
+    """``from_calculation`` takes the spin sum of a stated ns as the reference.
+
+    The copies are ordered by the reference, lowest first, so with an ns as the
+    reference the order follows the occupation: the eg'+ seed fills the
+    t2g-derived copy, which then comes second, while with the cubic reference
+    (the projector on eg) it comes first. A diagonal Hund's-rule ns does not
+    split the copies, and no ns at all is refused.
+    """
+    calc = feo_calculation
+    t2g, eg = feo_basis.doublets(2)
+    v = np.real(doublet_seed(feo_basis, 2, t2g, 0.0))
+    seed = {atom: ([1.0] * 5, [1.0, 0, 0, 0, 0], complete_orbitals(v)) for atom in FE}
+    ns = np.asarray(seed_occupations(calc, seed))
+    basis = OrbitalBasis.from_calculation(calc, ns=ns)
+    first, second = basis.doublets(2)
+    np.testing.assert_allclose(basis.vectors[2][first], feo_basis.vectors[2][eg], atol=1e-12)
+    np.testing.assert_allclose(basis.vectors[2][second], feo_basis.vectors[2][t2g], atol=1e-12)
+    assert basis.multiplets[2][second].reference - basis.multiplets[2][first].reference \
+        == pytest.approx(0.5, abs=1e-12)
+    with pytest.raises(ValueError, match="closer than the gap"):
+        OrbitalBasis.from_calculation(calc, ns=calc.starting_ns())
+    with pytest.raises(ValueError, match="a reference is needed"):
+        OrbitalBasis.from_calculation(calc)
+
+
 # ----------------------------------------------------------------------------
 # 1b: the read-out of a whole ns
 
@@ -663,6 +704,16 @@ def test_a_warm_start_carries_its_distance_and_a_cold_start_does_not():
     pseudos = tuple(read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species)
     cold = run_scf(system, pseudos, conv_thr=1e-8)
     assert cold.ns_distance_from_start is None
+    # The front doors of 1a and 1b on a result: nspin = 1 and a p shell, which
+    # is one triplet at the Td site, so there is no doublet and no reference.
+    basis = OrbitalBasis.from_calculation(cold)
+    assert [m.dimension for m in basis.multiplets[1]] == [3]
+    order = cold.orbital_order(basis)[1]
+    assert set(order) == {"each"}
+    assert order["each"].fillings[0] == pytest.approx(cold.hubbard_occupations[1][0], abs=1e-12)
+    moments = cold.tensor_moments[1]
+    assert moments[MomentLabel((0, 0, 0, 0))] > 0
+    assert max(abs(w) for label, w in moments.items() if label.p == 1) < 1e-14
     warm = run_scf(system, pseudos, conv_thr=1e-8, starting_ns=cold.ns)
     assert set(warm.ns_distance_from_start) == {1}
     assert warm.ns_distance_from_start[1] < 1e-4

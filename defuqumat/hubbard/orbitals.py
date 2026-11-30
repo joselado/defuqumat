@@ -427,7 +427,9 @@ class OrbitalBasis:
     @classmethod
     def from_calculation(cls, calculation, ns=None, reference=None,
                          gap: float = DEFAULT_GAP) -> "OrbitalBasis":
-        """The basis of the correlated atoms of a ``Calculation``, ``System`` or ``Calculator``.
+        """The basis of the correlated atoms of a ``Calculation``, ``Calculator`` or ``SCFResult``.
+
+        Given an ``SCFResult``, its own ``ns`` is the default reference.
 
         The reference is, in this order: ``reference`` (``{atom: X}``) if given;
         else the spin sum of ``ns`` (collinear ``ns[0] + ns[1]``, or ``2 ns[0]``
@@ -436,8 +438,13 @@ class OrbitalBasis:
         occupation matrix of a stated run, for example ``result.ns``. With
         neither, a site with a repeated representation refuses by name.
         """
-        calculation = getattr(calculation, "calculation", calculation)
-        setup = getattr(calculation, "hubbard", None)
+        if hasattr(calculation, "hubbard_setup"):          # an SCFResult
+            setup = calculation.hubbard_setup
+            if ns is None and reference is None:
+                ns = calculation.ns
+        else:
+            calculation = getattr(calculation, "calculation", calculation)
+            setup = getattr(calculation, "hubbard", None)
         if setup is None:
             raise ValueError("OrbitalBasis.from_calculation needs a run with a Hubbard U")
         system = calculation.system
@@ -916,8 +923,10 @@ def seed_operations(calculation, ns, threshold: float = 1e-6) -> tuple:
     ``t_rev``, spin flip) for
     :meth:`~defuqumat.system.builder.System.with_kept_operations`.
 
-    The kept set is checked: the average over it leaves ``ns`` within
-    ``threshold``, which it does for a set closed under composition.
+    The kept set is checked to be a group (:func:`_require_closed`): every
+    product of two kept operations is kept. With an exact seed the stabiliser
+    is always one, but a converged ``ns`` with a loose ``threshold`` can keep an
+    operation and not its inverse, and a k-set reduced with such a set is wrong.
     """
     from defuqumat.hubbard.occupations import build_ns_symmetry
 
@@ -935,13 +944,34 @@ def seed_operations(calculation, ns, threshold: float = 1e-6) -> tuple:
     images = np.asarray(symmetry.images(values))
     residuals = np.array([float(np.linalg.norm(images[s] - values))
                           for s in range(group.nsym)])
-    kept = [s for s in range(group.nsym) if residuals[s] <= threshold]
-    average = images[kept].mean(axis=0)
-    if float(np.linalg.norm(average - values)) > threshold:
-        raise ValueError(
-            "the operations that keep the seed one by one do not keep it on "
-            "average; the kept set is not closed")
-    return tuple(keys[s] for s in kept)
+    kept = tuple(keys[s] for s in range(group.nsym) if residuals[s] <= threshold)
+    _require_closed(kept)
+    return kept
+
+
+def _compose(first, second) -> tuple:
+    """The key of ``first`` after ``second``, in the crystal convention ``x' = x R + t``.
+
+    ``x -> (x R2 + t2) R1 + t1``, so the rotation is ``R2 R1`` and the
+    translation ``t2 R1 + t1``; the flags add modulo two.
+    """
+    r1, t1, rev1, flip1 = first
+    r2, t2, rev2, flip2 = second
+    a1, a2 = np.array(r1), np.array(r2)
+    translation = np.array(t2) @ a1 + np.array(t1)
+    return _operation_key(a2 @ a1, translation, (rev1 + rev2) % 2, (flip1 + flip2) % 2)
+
+
+def _require_closed(keys) -> None:
+    """Refuse a set of operations that is not closed under composition."""
+    kept = set(keys)
+    for first in keys:
+        for second in keys:
+            if _compose(first, second) not in kept:
+                raise ValueError(
+                    f"the {len(keys)} operations kept are not a group: a product "
+                    "of two of them is not among them. Lower the threshold, or "
+                    "seed an exact matrix rather than a converged one")
 
 
 def broken_symmetry(calculation, ns, threshold: float = 1e-3) -> tuple[float, str]:

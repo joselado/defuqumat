@@ -81,19 +81,44 @@ def seed_ns(calculation, vector):
         calculation, {atom: ([1.0] * 5, [1.0, 0.0, 0.0, 0.0, 0.0], orbitals) for atom in FE}))
 
 
-def run(kind: str, out: Path | None = None) -> dict:
-    """One of the three runs; returns (and saves) its energy, ``ns`` and counts."""
+def run(kind: str, out: Path | None = None, start_ns=None) -> dict:
+    """One run; returns (and saves) its energy, ``ns`` and counts.
+
+    ``kind`` is one of the three above, or:
+
+    * ``full``: the seed of ``c`` under the twelve operations, which do not keep
+      it, so ``run_scf`` warns and the first iteration averages the order away;
+    * ``warm``: ``nosym`` from the converged ``ns`` of ``c`` (``start_ns``), the
+      mixing loop, which should stay (1e);
+    * ``warm-newton``: the same with the Newton-Krylov solver (40 steps), which
+      from the raw seed of ``c`` walked to the state (d) of the record.
+    """
+    import warnings
+
     nosym, symmetric = calculators()
     basis = basis_of(nosym)
     start = time.time()
+    options = {}
     if kind == "kept":
         seed = seed_ns(symmetric.calculation, seed_vector(basis))
         calc = symmetric.with_seed_group(seed)
         seed = seed_ns(calc.calculation, seed_vector(basis))
+    elif kind == "full":
+        calc = symmetric
+        seed = seed_ns(calc.calculation, seed_vector(basis))
+    elif kind in ("warm", "warm-newton"):
+        calc = nosym
+        seed = np.asarray(start_ns)
+        if kind == "warm-newton":
+            options = {"scf_solver": "newton-krylov",
+                       "scf_solver_options": {"max_iterations": 40}}
     else:
         calc = nosym
         seed = seed_ns(calc.calculation, seed_vector(basis, image=(kind == "c3")))
-    result = calc.get_scf(starting_ns=seed)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = calc.get_scf(starting_ns=seed, **options)
+    warned = any("with_seed_group" in str(w.message) for w in caught)
     data = {
         "energy": float(result.total_energy), "ns": np.asarray(result.ns),
         "seed": seed, "iterations": int(result.iterations),
@@ -101,6 +126,7 @@ def run(kind: str, out: Path | None = None) -> dict:
         "nsym": int(calc.calculation.symmetries.nsym if calc.calculation.use_symmetry else 1),
         "nk": int(calc.system.kpoints.nk), "seconds": time.time() - start,
         "distance": np.array([result.ns_distance_from_start[a] for a in FE]),
+        "warned": warned,
     }
     if out is not None:
         np.savez(out, **data)
@@ -157,3 +183,17 @@ def compare(c: dict, c3: dict, kept: dict) -> dict:
 def load(path) -> dict:
     with np.load(path) as handle:
         return {k: handle[k] for k in handle.files}
+
+
+def order_summary(data: dict) -> dict:
+    """The minority t2g pseudospin and the a1g to eg' element of each iron, in this basis."""
+    from defuqumat.hubbard.orbitals import orbital_order
+
+    nosym, _ = calculators()
+    basis = basis_of(nosym)
+    t2g = basis.doublets(2)[0]
+    a1g = next(k for k, m in enumerate(basis.multiplets[2]) if m.dimension == 1)
+    order = orbital_order(data["ns"], nosym.calculation.hubbard, basis)
+    return {atom: (tuple(round(x, 4) for x in order[atom]["minority"].tau[t2g]),
+                   round(float(order[atom]["minority"].blocks[(t2g, a1g)][0, 0]), 4))
+            for atom in FE}
