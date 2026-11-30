@@ -435,3 +435,156 @@ def test_the_orbital_tables_sum_to_the_coupling():
     rotated = {c: orbital_table(r, 0, 1, R, c, rotations) for c in ("up", "down")}
     assert np.abs(rotated["up"] - rotated["down"]).max() < 1e-12
     assert abs(rotated["up"].sum() - x[ir, 0, 1]) < 1e-12
+
+
+# ---------------------------------------------------------------------------------------
+# the result object
+
+_REAL, _REAL_SLICES = _random_model(np.random.default_rng(11), [3, 2, 2], split=[3.0, 2.5, 0.2],
+                                    real=True)
+_REAL_AF_UP, _ = _random_model(np.random.default_rng(13), _AF_ATOMS, split=[3.0, -3.0, 0.0],
+                               offsite_split=0.0, real=True)
+_REAL_AF = [_REAL_AF_UP[0], {r: m[np.ix_(_PERM, _PERM)] for r, m in _REAL_AF_UP[0].items()}]
+
+
+def _turned_with_azimuth(hsc, sites, angles, azimuths):
+    """The blocks of ``sites`` turned by a polar angle with an azimuth: ``B sigma_z`` goes to
+    ``B (cos t sigma_z + sin t (cos p sigma_x + sin p sigma_y))``."""
+    n = hsc.shape[1]
+    full = np.zeros((2 * n, 2 * n), dtype=complex)
+    full[:n, :n], full[n:, n:] = hsc[0], hsc[1]
+    for idx, t, p in zip(sites, angles, azimuths):
+        b = 0.5 * (hsc[0][np.ix_(idx, idx)] - hsc[1][np.ix_(idx, idx)])
+        full[np.ix_(idx, idx)] += (np.cos(t) - 1.0) * b
+        full[np.ix_(n + idx, n + idx)] -= (np.cos(t) - 1.0) * b
+        full[np.ix_(idx, n + idx)] += np.sin(t) * np.exp(-1j * p) * b
+        full[np.ix_(n + idx, idx)] += np.sin(t) * np.exp(1j * p) * b
+    return full
+
+
+def _result(h, slices, nelec, sigma, ngauss, cells=None, sites=(0, 1)):
+    from defuqumat.workflows.exchange import exchange_result
+
+    kpoints, _ = _mesh(DIV)
+    nk = len(kpoints)
+    cells = np.zeros((sum(len(s) for s in slices), 3), dtype=int) if cells is None else cells
+    raw = _raw(h, cells)
+    hk = _bloch(raw, kpoints)
+    home = [home_gauge(hk[s], kpoints, cells) for s in range(2)]
+    e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
+    mu = _level(e_all, nelec * nk, sigma, ngauss)
+    model = exchange_sum(home[0], home[1], kpoints, DIV, [slices[s] for s in sites], mu, sigma, ngauss)
+    positions = np.array([[0.0, 0.0, 0.0], [0.3, 0.2, 0.45]])
+    lattice = np.array([[1.0, 0.1, 0.0], [0.0, 1.3, 0.2], [0.1, 0.0, 1.7]])
+    return exchange_result(model, sites, positions, lattice), raw, mu
+
+
+def test_the_spiral_energy_fixes_the_phase_of_jq():
+    """A spiral of small polar angles on the supercell, every site turned with the azimuth
+    ``2 pi q.R + phi_a``: its second-order energy per cell is ``(1/2) sum_ab t_a t_b
+    [-delta_ab M_a - Re(exp(i (phi_b - phi_a)) X_ab(q))]`` with ``X = S (J' + self) S``
+    from :meth:`jq`, at a generic ``q`` with ``a != b``; the conjugate phase misses."""
+    result, raw, mu = _result(_REAL, _REAL_SLICES, 3.5, 0.15, 0)
+    assert result.imaginary < 1e-14
+    kpoints, grid = _mesh(DIV)
+    nk = len(kpoints)
+    hsc, index, nw = _supercell(raw)
+    e0 = _energy(np.linalg.eigvalsh(_turned_with_azimuth(hsc, [], [], [])), 3.5 * nk, 0.15, 0)
+    s = result.signs
+    m = result.site_energy
+    for q in (np.array([1 / 3, 0.0, 0.5]), np.array([1 / 3, 0.5, 0.5])):
+        iq = [tuple(g) for g in result.qpoints.round(6)].index(tuple(q.round(6)))
+        assert np.abs(result.jq(q)[0] - result.jq_mesh[iq]).max() < 1e-12
+        jq = result.jq(q)[0] + np.diag(result.self_term)
+        x = np.einsum("a,b,ab->ab", s, s, jq)
+        phi = np.array([0.3, 1.9])
+        amp = np.array([1.0, -0.6])
+        sites, azimuths, polar = [], [], []
+        for g in grid:
+            for a in range(2):
+                sites.append(index[tuple(g)] * nw + _REAL_SLICES[a])
+                azimuths.append(2 * np.pi * (g @ q) + phi[a])
+                polar.append(amp[a])
+
+        def predicted(sign):
+            return 0.5 * sum(amp[a] * amp[b] * (-(a == b) * m[a]
+                                                - (np.exp(sign * 1j * (phi[b] - phi[a])) * x[a, b]).real)
+                             for a in range(2) for b in range(2))
+
+        values = []
+        for t in (0.02, 0.01):
+            levels = np.linalg.eigvalsh(_turned_with_azimuth(hsc, sites, t * np.array(polar), azimuths))
+            values.append((_energy(levels, 3.5 * nk, 0.15, 0) - e0) / (nk * t * t))
+        richardson = (4 * values[1] - values[0]) / 3
+        assert abs(richardson - predicted(+1)) < 2e-6, (q, richardson, predicted(+1))
+        assert abs(richardson - predicted(-1)) > 1e-3
+
+
+def test_the_bonds_are_canonical_and_rebuild_jq():
+    """Each pair once, as ``sublattice_exchange`` writes it; ``J_ab(R) = J_ba(-R)``; the
+    bonds give ``J'(q)`` back on the mesh; the result's ``J`` is the signed one."""
+    result, _, _ = _result(_REAL_AF, _AF_SLICES, 2.5, 0.2, 0)
+    assert result.imaginary < 1e-14
+    keys = [(a, b, r) for a, b, r, *_ in result.bonds()]
+    assert len(keys) == len(set(keys))
+    for a, b, r in keys:
+        assert (a, b, r) <= (b, a, tuple(-x for x in r))
+    assert np.abs(result.jq(result.qpoints) - result.jq_mesh).max() < 1e-12
+    for g in result.grid:
+        ir = [tuple(x) for x in result.grid].index(tuple(g))
+        jr = [tuple(x) for x in result.grid].index(tuple((-g) % np.asarray(DIV)))
+        assert np.abs(result.couplings[ir] - result.couplings[jr].T).max() < 1e-12
+    assert tuple(result.signs) == (1.0, -1.0)
+    shells = result.shells()
+    assert sum(len(rows) for *_, rows in shells) == len(keys)
+    assert np.all(np.diff([length for length, *_ in shells]) > 0)
+
+
+def _synthetic(xq, divisions, signs, positions, lattice):
+    """An ExchangeSum holding a given X(q) (for the closed forms), no model behind it."""
+    from defuqumat.wannier.exchange import ExchangeSum, mesh_grid
+    from defuqumat.workflows.exchange import exchange_result
+    from defuqumat.workflows.wannier import uniform_mesh
+
+    q = uniform_mesh(divisions)
+    grid = mesh_grid(q, divisions)
+    x = np.array([xq(k) for k in q])
+    ns = len(signs)
+    model = ExchangeSum(divisions=tuple(divisions), qgrid=grid, x=x,
+                        moments=np.asarray(signs, dtype=float), site_energy=np.ones(ns),
+                        closure=np.zeros((ns, 3)), nelec=0.0, fermi_energy=0.0, degauss=0.0,
+                        ngauss=0, blocks=(), deltas=(), kgrid=grid, eigenvalues=None,
+                        eigenvectors=None, occupations=None)
+    return exchange_result(model, tuple(range(ns)), positions, lattice)
+
+
+def test_a_nearest_neighbour_lattice_and_luttinger_tisza():
+    """A simple cubic lattice with a first-neighbour ``J``: ``J'(q) = 2 J sum cos(2 pi q_i)``
+    between the mesh points too, six bonds of one shell, and the Luttinger-Tisza wavevector
+    at Gamma (J > 0) or at R (J < 0), exact for one sublattice."""
+    for j in (0.002, -0.003):
+        r = _synthetic(lambda q: np.array([[0.5 + 2 * j * np.cos(2 * np.pi * q).sum()]]),
+                       (4, 4, 4), [1.0], np.zeros((1, 3)), np.eye(3) * 5.0)
+        assert r.self_term[0] == pytest.approx(0.5, abs=1e-14)
+        shells = r.shells()
+        assert len(shells[0][3]) == 3            # three canonical pairs, six neighbours
+        assert shells[0][1] == pytest.approx(j, abs=1e-14)
+        off = np.array([[0.13, 0.31, 0.07], [0.4, 0.1, 0.27]])
+        assert np.abs(r.jq(off)[:, 0, 0] - 2 * j * np.cos(2 * np.pi * off).sum(axis=1)).max() < 1e-14
+        lt = r.luttinger_tisza()
+        assert lt.is_exact
+        assert lt.value == pytest.approx(6 * abs(j), abs=1e-14)
+        expected = np.zeros(3) if j > 0 else np.full(3, 0.5)
+        assert np.allclose(lt.q, expected)
+
+
+def test_two_sublattices_with_unequal_weights_are_a_bound():
+    """Two sublattices whose largest eigenvector has unequal moduli: ``is_exact`` is False."""
+    def x(q):
+        c = np.cos(2 * np.pi * q).sum()
+        return np.array([[0.004 * c, 0.001], [0.001, -0.002 * c]])
+
+    r = _synthetic(x, (2, 2, 2), [1.0, 1.0], np.array([[0, 0, 0], [0.5, 0.5, 0.5]]), np.eye(3))
+    lt = r.luttinger_tisza()
+    assert not lt.is_exact
+    assert lt.bound == pytest.approx(-lt.value, abs=1e-15)

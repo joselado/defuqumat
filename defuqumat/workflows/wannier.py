@@ -188,6 +188,12 @@ class WannierFunctions:
     function_cells: np.ndarray | None = field(default=None, repr=False)
     #: The species symbol of each atom of the cell, for the labels.
     atom_symbols: tuple = ()
+    #: ``keep_states=True`` only: the :class:`~defuqumat.topology.states.PlaneWaveStates`
+    #: of the solved bands (``solved_bands`` of them, the excluded ones included), with
+    #: their projections, for an overlap between two sets (the up and the down channel
+    #: of :func:`~defuqumat.workflows.exchange.spin_overlap`). ``N_k n_solve n_pw``
+    #: complex numbers plus the projectors of an augmented dataset.
+    states: object = field(default=None, repr=False)
 
     @property
     def omega_total(self) -> float:
@@ -391,6 +397,7 @@ def run_wannier(
     conv_thr: float = 1.0e-10,
     k_batch="default",
     calculation=None,
+    keep_states: bool = False,
 ) -> WannierFunctions:
     """Maximally localized Wannier functions of ``num_bands`` bands.
 
@@ -468,6 +475,9 @@ def run_wannier(
         becsum, ns, tau, field, field_scale: the converged state that cannot be
             rebuilt from the density.
         conv_thr: the fixed-density solve's threshold.
+        keep_states: keep the solved states on the result (``.states``), for an
+            overlap with another set; off by default, since they are the largest
+            array of the run.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_wannier")
@@ -630,6 +640,7 @@ def run_wannier(
     # entangled with the bands above it by construction.
     source = dataclasses.replace(source, gap_tol=0.0)
     states = source.states(points, keep_projectors=True)
+    kept_states = states if keep_states else None
     all_energies = np.asarray(states.energies, dtype=float)  # (nk, nsolve + 4) Ry
     k_batch_m = None if k_batch == "default" else k_batch
 
@@ -813,7 +824,7 @@ def run_wannier(
         spin=spin, mmn=mmn, amn=amn, nnlist=kmesh.nnlist, nncell=kmesh.nncell,
         ws_shifts=shifts, excluded_bands=excluded, solved_bands=nsolve, site_symmetry=sym,
         nsym=nsym, symmetry_fallback=fallback, spinors=spinors,
-        trial=() if scdm else tuple(trial), atom_symbols=tuple(symbols),
+        trial=() if scdm else tuple(trial), atom_symbols=tuple(symbols), states=kept_states,
         **_function_sites(() if scdm else trial, crystal, num_wann), **extra)
 
 

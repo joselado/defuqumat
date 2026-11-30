@@ -71,7 +71,7 @@ import numpy as np
 
 from defuqumat.scf.occupations import w0gauss, wgauss
 
-__all__ = ["DEGENERACY_TOL", "ExchangeSum", "exchange_sum", "home_gauge", "mesh_grid",
+__all__ = ["DEGENERACY_TOL", "ExchangeSum", "block_moments", "exchange_sum", "home_gauge", "mesh_grid",
            "real_space", "orbital_table", "occupations", "fermi_level_for_count"]
 
 #: Ry. A pair closer than this takes ``df/de`` at its mean energy, as
@@ -280,6 +280,20 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
                        ngauss=int(ngauss), blocks=blocks, deltas=deltas, kgrid=kgrid,
                        eigenvalues=np.stack([eu, ed]), eigenvectors=np.stack([cu, cd]),
                        occupations=np.stack([fu, fd]))
+
+
+def block_moments(result: ExchangeSum, blocks) -> np.ndarray:
+    """``Tr (rho^up - rho^dn)`` of the model on each index set of ``blocks``."""
+    cu, cd = result.eigenvectors
+    fu, fd = result.occupations
+    nk = cu.shape[0]
+    out = []
+    for b in blocks:
+        b = np.asarray(b, dtype=np.int64)
+        up = np.einsum("kin,kn,kin->", cu[:, b, :].conj(), fu, cu[:, b, :]).real / nk
+        dn = np.einsum("kin,kn,kin->", cd[:, b, :].conj(), fd, cd[:, b, :]).real / nk
+        out.append(up - dn)
+    return np.array(out)
 
 
 def real_space(x, qgrid, divisions) -> np.ndarray:
