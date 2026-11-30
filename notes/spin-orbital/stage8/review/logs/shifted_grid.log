@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 367988 00:09:53 spin-orbital-review5 notes/spin-orbital/stage5/review_checks/mutations.py columns: a contiguous slice from the first kept band of the model columns: below dropped no rank guard)
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+4x4x4 shift (1, 1, 1): 10 k-points with symmetry, displaced runs on 64
+   linear optical 506.6916, finite 506.7240 cm^-1, max |dPhi| 4.662e-05 Ry/bohr^2, max centre force 9.324e-04 Ry/bohr
+4x4x4 shift (0, 0, 0): 8 k-points with symmetry, displaced runs on 64
+   linear optical 516.8506, finite 516.8208 cm^-1, max |dPhi| 4.117e-05 Ry/bohr^2, max centre force 2.766e-08 Ry/bohr
+exit 0
