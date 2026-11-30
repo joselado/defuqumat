@@ -39,7 +39,8 @@ if __name__ == "__main__":
         warnings.simplefilter("ignore")
         state = continued_state(a, Calculation(system, pseudos), wavefunctions=False)
     assert state.transport is not None
-    arms = {"transport": dict(starting_from=state), "copy": stage6.copied(a)}
+    arms = {"transport": dict(starting_from=state),
+            "copy": {f"starting_{k}": v for k, v in stage6.copied(a).items()}}
     for name, start in arms.items():
         _, _, r, s = stage6.scf(TEXT(QP), **{k: v for k, v in start.items() if v is not None},
                                 **OPTIONS)

@@ -114,7 +114,31 @@ def translate():
     print(f"   copied       E_home = {home_c:.10f}  E_moved - E_home = {moved_c - home_c:+.3e}")
 
 
+def gradient(text, result):
+    """``dE/dq_3`` (Ry, lattice units) at a converged state: a frozen sphere, no basis steps."""
+    from defuqumat.forces.spiral import compute_spiral_gradient
+    from defuqumat.scf.driver import Calculation
+
+    system, pseudos = stage6.build(text)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return float(np.asarray(compute_spiral_gradient(Calculation(system, pseudos),
+                                                        result).gradient)[2])
+
+
 def curvature():
+    """The ratio, two ways.
+
+    The second differences of the energies carry the steps of the plane-wave
+    basis, which is built again at each q, and on the oxygen chain at 25 Ry these
+    steps are larger than the curvature (measured: E(q0 + 0.02) - E(q0) = 1.69
+    mRy and E(q0 + 0.04) - E(q0) = 0.77 mRy). The frozen energy at q' is taken in
+    the basis of q', so the steps cancel in D(q') = [E_frozen - E_conv](q') / dq^2,
+    and with E = E0 + g dq + K dq^2 / 2 on both sides, K_frozen = K_conv + D(+) +
+    D(-). K_conv is taken from the gradients dE/dq at the converged states of q0 +- dq,
+    which are evaluated at a frozen sphere and have no steps. So
+    R = 1 + [D(+) + D(-)] / K_conv is the ratio free of the basis steps.
+    """
     q0 = {"h_u": 0.31, "h_plain": 0.43, "o2_paw": 0.31}[CELL]
     _, _, a, s = stage6.scf(TEXT(q0), **OPTIONS)
     print(f"{CELL}: SCF at q0 = {q0}: it={a.iterations} "
@@ -122,7 +146,10 @@ def curvature():
           flush=True)
     for dq in (0.02, 0.04):
         qs = [q0 - dq, q0 + dq]
-        conv = [converged_from(TEXT, a, q).total_energy for q in qs]
+        states = [converged_from(TEXT, a, q) for q in qs]
+        conv = [r.total_energy for r in states]
+        g = [gradient(TEXT(q), r) for q, r in zip(qs, states)]
+        k_grad = (g[1] - g[0]) / (2.0 * dq)
         f = frozen(TEXT(q0), a, qs)
         c = copy_arm(TEXT, a, qs)
         second = lambda e: (e[0] + e[1] - 2.0 * a.total_energy) / dq**2   # noqa: E731
@@ -137,6 +164,10 @@ def curvature():
         print(f"   R frozen = {kf / kc:.3f}   R copy = {kk / kc:.3f}")
         print(f"   first difference (Ry): converged {first(conv):+.5f} frozen {first(f.energies):+.5f} "
               f"copy {first(c):+.5f}")
+        d = [(f.energies[i] - conv[i]) / dq**2 for i in (0, 1)]
+        dc = [(c[i] - conv[i]) / dq**2 for i in (0, 1)]
+        print(f"   gradients dE/dq3 at q0 -+ dq: {g[0]:+.6f} {g[1]:+.6f}  K_conv from them = {k_grad:+.5f}")
+        print(f"   R without the basis steps: frozen {1.0 + sum(d) / k_grad:.3f}  copy {1.0 + sum(dc) / k_grad:.3f}")
         print(f"   [E_frozen - E_conv] / dq^2 at q0 -+ dq: "
               f"{(f.energies[0] - conv[0]) / dq**2:+.5f} {(f.energies[1] - conv[1]) / dq**2:+.5f}; "
               f"copy {(c[0] - conv[0]) / dq**2:+.5f} {(c[1] - conv[1]) / dq**2:+.5f}", flush=True)

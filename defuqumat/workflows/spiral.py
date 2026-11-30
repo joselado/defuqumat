@@ -559,9 +559,13 @@ def frozen_spiral_landscape(
         calculation = base.at_spiral_q(q, widths=widths)
         state = continued_state(result, calculation, magnetization="carry",
                                 wavefunctions=False)
-        point = run_scf(calculation.system, pseudos, calculation=calculation,
-                        starting_from=state, conv_thr=1.0e-300, max_iterations=1,
-                        diago_thr_init=float(diago_thr_init), **scf_options)
+        with warnings.catch_warnings():
+            # One iteration that does not converge is what was asked for; any
+            # other warning of the run still reaches the caller.
+            warnings.filterwarnings("ignore", message="the SCF stopped without converging")
+            point = run_scf(calculation.system, pseudos, calculation=calculation,
+                            starting_from=state, conv_thr=1.0e-300, max_iterations=1,
+                            diago_thr_init=float(diago_thr_init), **scf_options)
         state = None
         if "harris_correction" not in point.energy_terms:
             raise RuntimeError(

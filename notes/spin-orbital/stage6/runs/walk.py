@@ -61,7 +61,7 @@ def copy_walk(text, wavevectors):
     for q in wavevectors:
         calc = base.at_spiral_q(q, widths=widths)
         given = {} if previous is None else {
-            k: v for k, v in stage6.copied(previous).items() if v is not None}
+            f"starting_{k}": v for k, v in stage6.copied(previous).items() if v is not None}
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             previous = run_scf(calc.system, pseudos, calculation=calc, **given, **OPTIONS)
