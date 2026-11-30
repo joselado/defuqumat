@@ -115,7 +115,7 @@ transposed layout of the packed `ns` cannot read as a sign. The `abs`, `hypot` a
 
 ## The unit checks (no SCF)
 
-`tests/unit/test_orbital_constraint.py`: 22 tests, 30.6 s under `py1.sh`, all passing.
+`tests/unit/test_orbital_constraint.py`: 23 tests, 27.6 s under `py1.sh`, all passing.
 FeO of the guide is built as a `Calculation` and never run, and the stored `ns` of the
 Stage 1.0 record is read.
 
@@ -156,6 +156,10 @@ Stage 1.0 record is read.
   - The release warns, and a walk or a held-to-held continuation does not.
   - `SCFResult.ns_penalty_energy` equals `collinear_constraint_energy` and the sum over
     its records to 1e-13. It is `None`, with no records, without a constraint.
+  - `Calculator._seeded` passes the parent's state when the call names no start, and
+    drops it when the call names `starting_ns`, a density, `becsum` or wavefunctions
+    (point 1 of the review). The D22 runs never exercised this, because each held run
+    came from a parent with no SCF.
 
 The existing files of the functions touched, each alone with `-m "not slow"` under
 `py1.sh`, all pass:
@@ -171,6 +175,22 @@ The existing files of the functions touched, each alone with `-m "not slow"` und
 | `test_tensor_moments.py` | 19 |
 | `test_orbital_basis.py` | 34 |
 | `test_calculator.py` | 52 |
+
+The files that reach `_seeded`, `continued_state` and `make_residual` were run the same
+way, and they pass too:
+
+| file | passed | skipped |
+|---|---|---|
+| `test_continuation_machinery.py` | 21 | 53, all because the worktree has no QE tree |
+| `test_residual_solver_refusals.py` | 3 | |
+| `test_residual_spinor_u.py` | 9 | |
+| `test_residual_fields.py` | 38 | |
+| `test_scf_restart.py` | 36 | 6 |
+| `test_textured_seeding.py` | 2 | |
+| `test_unreachable_combinations.py` | 21 | |
+| `test_checkpoint_scope.py` | 18 | |
+| `test_hubbard_seed.py` | 6 | |
+| `test_seed_symmetry.py` | 4 | |
 
 No test asserted the old blanket refusal of a collinear `TENSOR_MOMENTS` card.
 
@@ -325,10 +345,117 @@ the same seed: 33 at lambda = 1 against 36. Only lambda = 4 needs more (49).
 one release, all but (30, 0) and (30, -30). It asserts the bounds. Each bound sits beside its measured number. A floor is ten times the measured
 value. A ratio bound lies between the measured ratio and the control it must reject.
 Its six functions were called on the D22 records above, with `_run` replaced by a
-loader, and they pass. It was collected with `--collect-only` (6 tests) and not run
-through pytest. The user runs it.
+loader, and they pass. Its runner, `held_orbital_checks.run`, is a copy of the harness,
+so it was run once as a plain script on D22 from a second worktree at `94bebdb9`
+(`/l/ladovj1/w-spin-orbital-constraint-v2`). For the held run at 30 degrees with its
+release and frozen energy, it reproduces the harness records bit for bit: energy, tau,
+release energy and release distance equal, and frozen minus total -1.7e-13 Ry.
+The group route (E and i) reproduces its record bit for bit too, with nsym = 2, and
+its check against the nosym record gives the same 4.75e-9 and -2.2e-11 Ry.
+The file was collected with `--collect-only` (6 tests) and not run through
+pytest. The user runs it.
 
-{{K4}}
+## E(theta) at 4x4x4 (D22)
+
+These are the 14 runs of DESIGN.md point 6. FeO is at 4x4x4 (64 k-points) under
+`nosym`, with lambda = 1 Ry, `conv_thr = 1e-10`, plain mixing at beta 0.3, and one D22
+core per run, three at a time. The seed of each angle is on the sheet of the rule, and
+on the rim (60, 180 degrees) it is `doublet_seed`. The energy is measured from the run
+held at 0, which is state (c) of the Stage 1.0 record at 4x4x4. That run gives
+-174.572704801 Ry, 1.9e-10 Ry from the record's (c) at `conv_thr = 1e-9`. |m| is the norm of
+the block between a1g and the doublet. It is zero on the rim, where the two sheets meet
+and chi_m has no meaning.
+
+### Along the valley, both irons at one angle
+
+| target (deg) | theta measured, Fe1 / Fe2 (deg) | abs tau | abs m | E - E(0) (mRy) | dE/dtheta, both irons (mRy/rad) | lambda tau_perp | verdict | chi_m (deg) | gap (eV) | it | wall (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | -0.000 / -0.000 | 0.7661 | 0.3087 | +0.0000 | +0.0054 | -3.62e-06 | held, held | 360.0 / 360.0 | 1.659 | 33 | 170 |
+| 10 | 9.944 / 9.944 | 0.7706 | 0.3045 | +0.1019 | +1.1611 | -7.56e-04 | held, held | 5.1 / 5.1 | 1.663 | 32 | 298 |
+| 20 | 19.897 / 19.897 | 0.7838 | 0.2913 | +0.3965 | +2.2081 | -1.41e-03 | held, held | 10.1 / 10.1 | 1.650 | 35 | 329 |
+| 30 | 29.870 / 29.870 | 0.8082 | 0.2636 | +0.8508 | +2.9530 | -1.83e-03 | held, held | 15.3 / 15.3 | 1.637 | 45 | 272 |
+| 40 | 39.876 / 39.876 | 0.8442 | 0.2112 | +1.3899 | +3.0847 | -1.83e-03 | held, held | 20.8 / 20.8 | 1.641 | 45 | 467 |
+| 50 | 49.922 / 49.922 | 0.8835 | 0.1223 | +1.8654 | +2.1237 | -1.20e-03 | held, held | 27.1 / 27.1 | 1.585 | 71 | 678 |
+| 60 | 60.000 / 60.000 | 0.9021 | 0.0053 | +2.0629 | -0.0011 | +2.32e-07 | held, held | 119.9 / 120.3 | 1.550 | 19 | 90 |
+| 120 | 120.000 / 120.000 | 0.7663 | 0.3085 | -0.0000 | -0.0000 | -1.49e-06 | held, held | 240.0 / 240.0 | 1.660 | 33 | 307 |
+
+What this says:
+
+- **Every point is `held` on both irons, and on the sheet of its seed.** The miss is at
+  most 0.13 degrees. chi_m is theta/2 to 0.4 degrees up to 30, 0.8 at 40 and 2.1 at 50,
+  where |m| has fallen to 0.12. The run at 60 is on the rim (|m| = 0.005), so it enters
+  the fit: there the two sheets are one point.
+- **The state does not slide to a1g[111].** |tau| grows from 0.766 at the diagonal to
+  0.902 at the rim, and the a1g filling of the minority channel falls from 0.222 to
+  0.097. A direction alone holds a state that keeps a valley in |tau|, as the cubic
+  picture of the design expected.
+- **E(theta, theta) has its minimum on the diagonal and its maximum on the rim.** E(60)
+  - E(0) = 2.063 mRy for the two irons, so about 1.03 mRy per iron. E(120) = E(0) to
+  4.5e-10 Ry (the period). The slope is zero at 0 and at 60 to 5e-6 Ry/rad, as the mirror
+  through each of them requires. It is largest near 35 degrees, at 3.1 mRy per radian
+  for the two irons.
+- **The fit.** Fitted to the seven energies and the seven slopes at once,
+  E = a + b cos 3 theta + c cos 6 theta gives:
+
+  `fit E = a + b cos 3theta + c cos 6theta to 7 energies and slopes: a = +0.9431, b = -1.0210, c = +0.0869 mRy; largest residual 0.1279 (mRy or mRy/rad)`
+
+  `the same fitted to the energies alone: a = +0.9430, b = -1.0224, c = +0.0874 mRy; its slopes against the measured ones: largest gap 0.1232 mRy/rad`
+
+  So the cos 3 theta of the plan carries the curve, with a cos 6 theta of 8.5 per cent
+  of it. The fit to the energies alone predicts the measured slopes to 0.12 mRy per
+  radian, against slopes of up to 3.1. So the energies and the slopes are consistent
+  with each other at that level.
+- **The slope identity at 10 degree steps.** The ratio of sum (g1+g2)/2 . dtau to dE is
+  0.983, 0.983, 0.980, 0.972, 0.964 and 0.960 from 0 to 60. That is the size of the trapezoid error
+  on a curve that turns over within 60 degrees, about (3h)^2/12 = 2.3 per cent for h = 10
+  degrees. At lambda = 1 the miss is 0.05 to 0.13 degrees, so the target step gives
+  nearly the same number (0.94 to 1.00). This mesh does not test the identity, and the
+  2x2x2 protocol does.
+- **The cost of a point** is 170 to 680 s on one D22 core, for 19 to 71 iterations. The
+  run at 50 degrees, near the rim, is the slowest.
+
+### Off the diagonal: the two irons at two angles
+
+| targets (deg) | theta measured, Fe1 / Fe2 | abs tau, Fe1 / Fe2 | abs m | E - E(0) (mRy) | slope_theta per iron (mRy/rad) | verdicts | chi_m | gap (eV) | it |
+|---|---|---|---|---|---|---|---|---|---|
+| (0, 120) | -0.004 / 120.004 | 0.7903 / 0.7903 | 0.2822 / 0.2822 | +0.3692 | +0.0394 / -0.0394 | held, held | 0.0 / 240.0 | 1.688 | 41 |
+| (0, 240) | 0.004 / -120.004 | 0.7904 / 0.7904 | 0.2820 / 0.2820 | +0.3692 | -0.0397 / +0.0398 | held, held | 360.0 / 120.0 | 1.688 | 37 |
+| (0, 60) | -0.068 / 59.975 | 0.7420 / 0.9014 | 0.3313 / 0.0268 | +0.8220 | +0.6559 / +0.3583 | held, held | 360.0 / 40.4 | 1.547 | 41 |
+| (60, 180) | 60.023 / 179.977 | 0.8890 / 0.8890 | 0.1037 / 0.1037 | +1.0743 | -0.3127 / +0.3155 | held, held | 207.6 / 272.4 | 1.548 | 34 |
+| (30, 150) | 29.965 / 149.948 | 0.8681 / 0.7994 | 0.1569 / 0.2746 | +0.6953 | +0.4640 / +0.5791 | held, held | 16.0 / 255.3 | 1.623 | 101 |
+| (30, 270) | 29.948 / -90.035 | 0.7992 / 0.8684 | 0.2748 / 0.1563 | +0.6953 | +0.5805 / +0.4647 | held, held | 15.3 / 136.0 | 1.623 | 87 |
+
+What this says:
+
+- **The two iron orbital orders couple.** With a single-ion energy, (0, 120) and
+  (0, 240) would equal (0, 0), since 120 and 240 are diagonals as 0 is. They are 0.369
+  mRy above it. So two irons on different diagonals cost 0.37 mRy at 4x4x4, and the
+  ferro-orbital diagonal order is the lower one. The two points agree with each other
+  to 3.4e-10 Ry, as the mirror C2'[1-10] that takes 120 to 240 on one iron requires.
+- (0, 60) is 0.822 mRy above (0, 0), where half of (60, 60) would be 1.031. So moving
+  one iron to the rim costs 0.21 mRy less when the other stays on the diagonal.
+- At (60, 180) both irons sit on the rim. The run left the rim on both irons
+  (|m| = 0.10, |tau| = 0.889) and took the sheets chi = 210 and 270. Its energy, 1.074
+  mRy, is far below (60, 60) at 2.063. A rim seed is on no sheet, so this point is
+  recorded and not compared along a sheet.
+- (30, 150) and (30, 270) are 0.695 mRy above (0, 0), and they equal each other to
+  1.3e-9 Ry with |tau| swapped between the irons (0.868 and 0.799). The two are related
+  by the translation that swaps the irons and their spins, followed by the turn of 240
+  degrees: (30, 150) goes to (150, 30) and then to (30, 270). Under nosym the code uses
+  no such operation, so this is an independent check of two held runs. Both stay on the
+  sheets of their seeds (chi_m 16.0 and 255.3 against 15 and 255, 15.3 and 136.0
+  against 15 and 135). A single-ion energy puts them at the energy of (30, 30), since
+  150 is the threefold image of 30, and they are 0.156 mRy below it. With (0, 120)
+  above (0, 0) by 0.369, the coupling of the two iron orbital orders changes sign with
+  the angle, and a model of Stage 3 needs more than one term for it.
+- (30, 150) and (30, 270) took 101 and 87 iterations, against 33 to 45 for the
+  diagonal points. Plain mixing at beta 0.3 hovered near an accuracy of 5e-7 for about
+  30 iterations before it went down.
+
+These numbers are the input of Stage 3, which maps E(theta_A, theta_B) at fixed spins
+onto one model. They are at one spin pattern, the antiferromagnet of the guide, and at
+one mesh. 4x4x4 and 6x6x6 agree to 0.012 mRy for (c) minus (b) in the Stage 1.0 record,
+and the valley was not repeated at 6x6x6.
 
 ## What is open
 
@@ -347,7 +474,13 @@ through pytest. The user runs it.
 - **A held total is reproducible to about lambda tau_perp times 1e-5.** That is 5e-9 Ry
   at lambda = 1 and conv_thr = 1e-11. An energy difference below 1e-7 Ry between held
   states needs the first-order term, as check 11 does.
-- **The slow file and the 4x4x4 runs are listed for the user**, below.
+- **E(theta_A, theta_B) at 4x4x4 is one spin pattern and one mesh.** The valley was not
+  repeated at 6x6x6. The off-diagonal points say that the coupling of the two iron
+  orbital orders changes sign with the angle: +0.369 mRy at (0, 120) and -0.156 mRy at
+  (30, 150). How to map it is Stage 3.
+- **DESIGN.md said the 4x4x4 runs were to be proposed and not started.** The task asked
+  for them on D22, so they were run (14 runs, 90 to 914 s each).
+- **The slow file is listed for the user**, below.
 
 ## The slow files this stage touches
 

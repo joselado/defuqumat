@@ -129,8 +129,8 @@ def valley():
         return
     e0 = base["energy_Ry"]
     rows = []
-    print("\n| target (deg) | theta measured, Fe1 / Fe2 (deg) | E - E(0) (mRy) | dE/dtheta, both irons (mRy/rad) | lambda tau_perp | verdict | chi_m (deg) | gap (eV) | it | wall (s) |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    print("\n| target (deg) | theta measured, Fe1 / Fe2 (deg) | abs tau | abs m | E - E(0) (mRy) | dE/dtheta, both irons (mRy/rad) | lambda tau_perp | verdict | chi_m (deg) | gap (eV) | it | wall (s) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for t in (0, 10, 20, 30, 40, 50, 60, 120):
         run = load(f"k4_held{t}")
         if run is None:
@@ -140,7 +140,9 @@ def valley():
         slope = sum(c[a]["slope_theta"] for a in c)
         gap = run["gap"]["gap_eV"] if isinstance(run["gap"], dict) else float("nan")
         chis = [run["sheet"][str(a)]["chi_m_deg"] for a in sorted(c)]
-        print(f"| {t} | {thetas[0]:.3f} / {thetas[1]:.3f} | {1e3 * (run['energy_Ry'] - e0):+.4f} | "
+        sh = run["sheet"]["2"]
+        print(f"| {t} | {thetas[0]:.3f} / {thetas[1]:.3f} | {sh['length']:.4f} | "
+              f"{float(np.hypot(*sh['m'])):.4f} | {1e3 * (run['energy_Ry'] - e0):+.4f} | "
               f"{1e3 * slope:+.4f} | {c[2]['penalty'] * c[2]['tau_perp']:+.2e} | "
               f"{c[2]['verdict']}, {c[3]['verdict']} | "
               + " / ".join("none" if x is None else f"{x:.1f}" for x in chis)
@@ -166,8 +168,8 @@ def valley():
         print(f"the same fitted to the energies alone: a = {1e3 * only[0]:+.4f}, "
               f"b = {1e3 * only[1]:+.4f}, c = {1e3 * only[2]:+.4f} mRy; its slopes against the "
               f"measured ones: largest gap {1e3 * np.abs(design[len(rows):] @ only - slope).max():.4f} mRy/rad")
-    print("\n| targets (deg) | theta measured, Fe1 / Fe2 | E - E(0) (mRy) | slope_theta per iron (mRy/rad) | verdicts | chi_m | gap (eV) | it |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("\n| targets (deg) | theta measured, Fe1 / Fe2 | abs tau, Fe1 / Fe2 | abs m | E - E(0) (mRy) | slope_theta per iron (mRy/rad) | verdicts | chi_m | gap (eV) | it |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for a, b in ((0, 120), (0, 240), (0, 60), (60, 180), (30, 150), (30, 270)):
         run = load(f"k4_held{a}_{b}")
         if run is None:
@@ -175,6 +177,8 @@ def valley():
         c = records(run)
         gap = run["gap"]["gap_eV"] if isinstance(run["gap"], dict) else float("nan")
         print(f"| ({a}, {b}) | " + " / ".join(f"{np.degrees(c[x]['theta']):.3f}" for x in sorted(c))
+              + " | " + " / ".join(f"{c[x]['length']:.4f}" for x in sorted(c))
+              + " | " + " / ".join(f"{float(np.hypot(*run['sheet'][str(x)]['m'])):.4f}" for x in sorted(c))
               + f" | {1e3 * (run['energy_Ry'] - e0):+.4f} | "
               + " / ".join(f"{1e3 * c[x]['slope_theta']:+.4f}" for x in sorted(c))
               + " | " + ", ".join(c[x]["verdict"] for x in sorted(c)) + " | "
