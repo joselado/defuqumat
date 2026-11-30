@@ -111,9 +111,14 @@ def _from_text(text):
 
 
 def _live(calc, ik):
-    """The live block of a state at ``ik``, by hand from the basis' mask rows."""
-    mask = np.asarray(calc.basis.planewaves.mask)[ik]
-    return np.concatenate([mask] * int(calc.system.npol))
+    """The live block of a state at ``ik``, by hand from the basis' mask rows.
+
+    A spin spiral's down component lives on row ``nk + ik`` (the sphere of ``k - q/2``).
+    """
+    mask = np.asarray(calc.basis.planewaves.mask)
+    if getattr(calc, "spiral", False):
+        return np.concatenate([mask[ik], mask[calc.system.kpoints.nk + ik]])
+    return np.concatenate([mask[ik]] * int(calc.system.npol))
 
 
 def _dense(calc, h, ik, extra=None):
@@ -146,13 +151,15 @@ def _cell(name):
     return calc, density, hs, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
 
 
-def _hand_parts(calc, u, efield=None):
+def _hand_parts(calc, u, efield=None, up_rows_only=False):
     """``[(u_k, a_k)]``: ``H_E``'s two blocks at each k from states ``u`` ``(nk, nocc, ndim)``, numpy only.
 
     Written from ``h_epsi_her_set.f90``'s formulas with no code of
     ``scf/berryfield.py``: the neighbours from the crystal coordinates, the Miller
     matching from a dictionary on each row's indices, ``M``, its inverse, the duals
-    ``e_m = sum_n |nb_n> (M^-1)_nm`` and ``a = fact (e- - e+)``.
+    ``e_m = sum_n |nb_n> (M^-1)_nm`` and ``a = fact (e- - e+)``. On a spin spiral each
+    component is gathered on its own rows, ``ik`` and ``nk + ik``; ``up_rows_only``
+    gathers both on the up rows, the I85 control.
     """
     system = calc.system
     cell = system.cell
@@ -178,11 +185,17 @@ def _hand_parts(calc, u, efield=None):
                 return jk, np.round(shift).astype(int)
         raise AssertionError("no neighbour on the string")
 
+    spiral = bool(getattr(calc, "spiral", False)) and not up_rows_only
+
+    def row(ik, c):
+        return ik + c * nk if spiral else ik
+
     def gathered(ik, jk, shift):
         out = np.zeros((u.shape[1], npol * npwx), dtype=complex)
         for c in range(npol):
-            for ig in np.flatnonzero(mask[ik]):
-                jg = tables[jk].get(tuple(int(x) for x in miller[indices[ik, ig]] + shift))
+            here, there = row(ik, c), row(jk, c)
+            for ig in np.flatnonzero(mask[here]):
+                jg = tables[there].get(tuple(int(x) for x in miller[indices[here, ig]] + shift))
                 if jg is not None:
                     out[:, c * npwx + ig] = u[jk][:, c * npwx + jg]
         return out
@@ -205,10 +218,10 @@ def _matrix(here, a, phase=1.0):
     return np.einsum("ng,nh->gh", a, here.conj()) + np.einsum("ng,nh->gh", here, a.conj())
 
 
-def _hand_terms(calc, stand_in, spin=0, efield=None, phase=1.0):
+def _hand_terms(calc, stand_in, spin=0, efield=None, phase=1.0, up_rows_only=False):
     nocc = calc.berry_field.occupied(spin)
     u = np.asarray(stand_in.wavefunctions)[spin, :, :nocc]
-    return [_matrix(here, a, phase) for here, a in _hand_parts(calc, u, efield)]
+    return [_matrix(here, a, phase) for here, a in _hand_parts(calc, u, efield, up_rows_only)]
 
 
 def _cheb(e, centre, half, n=N):
@@ -792,6 +805,87 @@ def _selenium():
     for ik in range(nk):
         states[0, ik] = _dense(calc, h, ik)[1][:, :20].T
     return calc, density, h, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
+
+
+# -- c2: the conical spin spiral with the field along q -------------------------------
+
+
+def test_a_spiral_with_lelfield():
+    """F11, V2, V3: the conical spiral ``c2`` of P206 with ``efield_cart(3) = 0.01`` along ``q``.
+
+    One string of 4 along ``z``, ``dk = b3/4 = q``, at the starting density with
+    stand-in states. The attached term is the hand-built one, whose gather puts each
+    spinor component on its own rows (``ik`` and ``nk + ik``); the I85 control, both
+    components on the up rows, misses the matrix by 1.1e-1 (``probe_extra-c2field.log``).
+    The PDOS along ``z`` and along two given axes meets the dense states of ``H`` plus the
+    hand-built term, with the term dropped as the arm (3.3e-1 and 3.1e-1). Not the spiral
+    of I85 (``hsp``), whose PDOS arm is second order (plan section 2.2).
+    """
+    from defuqumat.kpm.dos import kpm_setup
+    from defuqumat.kpm.traces import axis_start_vectors, run_kpm_pdos
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
+    from defuqumat.workflows.pdos import laboratory_to_turned
+
+    text = (QE / "h2-chain-spiral-cone.in").read_text()
+    for old, new in (("calculation = 'scf'", "calculation = 'scf'\n    lelfield = .true."),
+                     ("mixing_beta = 0.3", "mixing_beta = 0.3\n    efield_cart(3) = 0.01"),
+                     ("occupations = 'smearing', smearing = 'gaussian', degauss = 0.10",
+                      "occupations = 'fixed'"), ("    nbnd = 8\n", "")):
+        assert old in text, old
+        text = text.replace(old, new)
+    calc = _from_text(text)
+    assert calc.spiral and calc.berry_field.active
+    density = calc.starting_density()
+    (h,) = fixed_density_hamiltonians(calc, density)
+    nk = calc.system.kpoints.nk
+    states = np.zeros((1, nk, 4, h.ndim), complex)
+    for ik in range(nk):
+        states[0, ik] = _dense(calc, h, ik)[1][:, :4].T
+    stand_in = types.SimpleNamespace(wavefunctions=jnp.asarray(states))
+    _, (attached,), _ = kpm_setup(calc.system, calc.pseudos, density, calculation=calc,
+                                  trace="dos", result=stand_in)
+    terms = _hand_terms(calc, stand_in)
+    control = _hand_terms(calc, stand_in, up_rows_only=True)
+    for ik in range(nk):
+        assert _gap(attached.berry.matrix(ik), terms[ik]) < 1e-12  # 3.0e-17 of 6.4e-2
+    assert max(_gap(attached.berry.matrix(ik), control[ik]) for ik in range(nk)) > 1e-2
+    axes = np.array([[1.0, 0.0, 0.0], [0.3, 0.8, -0.52]])
+    axes /= np.linalg.norm(axes, axis=1)[:, None]
+    orbitals = jnp.swapaxes(atomic_orbitals(calc), 1, 2)  # (nk, r, ndim)
+    channels = calculation_channels(calc)
+    common = dict(calculation=calc, result=stand_in, n_moments=N, fermi_energy=0.0)
+    for label, options in (("z", dict(spin_axis="z")),
+                           ("axes", dict(spin_axis="local", axes=axes))):
+        pdos = run_kpm_pdos(calc.system, calc.pseudos, density, **options, **common)
+        if label == "z":
+            starts, route = orbitals, pdos.moments[0]
+        else:
+            starts, _ = axis_start_vectors(calc, orbitals, channels,
+                                           laboratory_to_turned(axes, calc))
+            route = pdos.moments.reshape(-1, N)
+        vectors = np.swapaxes(np.asarray(starts), 1, 2)  # (nk, ndim, r)
+        reference = _projected_moments(calc, h, terms, vectors, pdos.centre,
+                                       pdos.half_width)[0]
+        dropped = _projected_moments(calc, h, None, vectors, pdos.centre, pdos.half_width)[0]
+        assert _gap(route, reference) < 1e-11, label  # 6.8e-15, 5.6e-15 of 1
+        assert _gap(dropped, reference) > 1e-1, label  # 3.3e-1, 3.1e-1
+    # the DOS and the LDOS run too; the point vector is P206's, on each component's row
+    from defuqumat.kpm.traces import point_vectors, run_kpm_ldos
+
+    dos = _exact_dos(calc, density, stand_in, n=16)
+    reference = _dos_moments(calc, h, terms, dos.centre, dos.half_width, 16)
+    assert _gap(dos.samples[0, 0], reference) < 1e-9
+    assert _gap(_dos_moments(calc, h, None, dos.centre, dos.half_width, 16), reference) > 1e-4
+    ldos = run_kpm_ldos(calc.system, calc.pseudos, density, [POINT], **common)
+    cell = calc.system.cell
+    vectors = np.swapaxes(np.asarray(point_vectors(
+        h, np.asarray(calc.basis_kpoints.crystal(cell)), [POINT], float(cell.volume))), 1, 2)
+    reference = _projected_moments(calc, h, terms, vectors, ldos.centre, ldos.half_width)[0]
+    dropped = _projected_moments(calc, h, None, vectors, ldos.centre, ldos.half_width)[0]
+    route = ldos.moments[0]
+    reference, dropped = reference[:1] + reference[1:], dropped[:1] + dropped[1:]
+    assert _gap(route, reference) < 1e-11
+    assert _gap(dropped, reference) > 1e3 * _gap(route, reference)
 
 
 # -- the SCF through the Calculator ---------------------------------------------------

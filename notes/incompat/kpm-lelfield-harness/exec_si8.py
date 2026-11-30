@@ -35,7 +35,7 @@ from defuqumat.workflows.nscf import fixed_density_hamiltonians  # noqa: E402
 
 text = common.text_of(root, f"si8-{kind}-lelfield.in",
                       (("ecutwfc = 20.0, ecutrho = 160.0",
-                        f"ecutwfc = {ecut}, ecutrho = {ecutrho}"),))
+                        f"ecutwfc = {ecut}, ecutrho = {ecutrho}, nbnd = 20"),))
 calculator = Calculator.from_text(text, pseudo_dir=str(root / "tests" / "data" / "pseudo"),
                                   conv_thr=conv_thr)
 t0 = time.time()

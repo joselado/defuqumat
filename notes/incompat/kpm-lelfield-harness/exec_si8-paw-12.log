@@ -1,0 +1,10 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=27s] si8-paw at 12.0/96.0 Ry, SCF at conv_thr 1e-08: 25.1 s, converged True, nk 10, npwx 768, nocc 16
+[t=29s] R residual |(H + T') u - e S u| 7.905e-06; no term 3.777e-03
+[t=29s] gap 0.02872 Ry, mid-gap 0.50888
+[t=30s] Löwdin charge per atom [3.96332, 3.963325, 3.963316, 3.963317, 3.964846, 3.964853, 3.964848, 3.964843]
+[t=181s] Q N = 1024 (83.7 s, broadening 0.0133 Ry): |KPM - Löwdin| per atom 1.876e-03; arm no H_E 3.150e-03
+[t=852s] Q N = 4096 (402.7 s, broadening 0.0033 Ry): |KPM - Löwdin| per atom 3.163e-05; arm no H_E 1.305e-03
+[t=887s] T get_kpm_dos N = 400, R = 8, with the term (unfolded): 16.2 s (second call)
+[t=912s] T get_kpm_dos N = 400, R = 8, field-free operator (folded): 11.5 s (second call)
+[t=912s] done

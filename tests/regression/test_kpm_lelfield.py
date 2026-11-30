@@ -176,6 +176,58 @@ def test_the_variate_stays_unbiased_under_the_field():
     assert z.max() < 4.5
 
 
+def test_an_augmented_lelfield_run_at_its_scf(monkeypatch):
+    """S4: ``si8-paw-lelfield.in`` at 12/96 Ry (``nbnd = 20``, ``conv_thr = 1e-8``), at its SCF, end to end.
+
+    The first augmented check of P207 at an SCF (the Si cube's stand-in states cut its
+    ``p`` shell). ``exec_si8-paw-12.log``: the residual ``|(H + T') u - e S u|`` of the
+    SCF's occupied states 7.9e-6 (no term 3.8e-3); ``get_kpm_pdos(n_moments=4096)``'s
+    charge per atom below mid-gap (gap 0.0287 Ry, broadening 0.0033 Ry) against the Löwdin
+    charges of ``get_pdos()`` 3.2e-5, with no ``H_E`` 1.3e-3; at N = 1024 (0.0133 Ry,
+    wider than half the gap) the same read 1.9e-3 and 3.2e-3, so the count is part of the
+    bound. Bounds: residual 5e-5, charges 1e-4 (three times), the arm above 5e-4.
+    """
+    import defuqumat.kpm.dos as kdos
+    from defuqumat.kpm.moments import live_mask
+    from defuqumat.workflows.nscf import fixed_density_hamiltonians
+
+    calculator = _calculator("si8-paw-lelfield.in", 1e-8, (
+        ("ecutwfc = 20.0, ecutrho = 160.0", "ecutwfc = 12.0, ecutrho = 96.0, nbnd = 20"),))
+    result = calculator.get_scf()
+    calc = calculator.calculation
+    (h,) = fixed_density_hamiltonians(calc, result.density, becsum=result.becsum)
+    (attached,) = kdos.with_berry_terms(calc, (h,), result)
+    states = np.asarray(result.wavefunctions)
+    e = np.asarray(result.eigenvalues)
+    nocc = calc.berry_field.occupied()
+    mask = np.asarray(live_mask(h))
+    worst = worst0 = 0.0
+    for ik in range(calc.system.kpoints.nk):
+        live = mask[ik]
+        m = np.asarray(h.matrix(ik))[np.ix_(live, live)]
+        overlap = np.asarray(h.overlap_matrix(ik))[np.ix_(live, live)]
+        t = np.asarray(attached.berry.matrix(ik))[np.ix_(live, live)]
+        u = states[0, ik, :nocc][:, live].T
+        su = (overlap @ u) * e[ik, :nocc][None]
+        worst = max(worst, np.abs((m + t) @ u - su).max())
+        worst0 = max(worst0, np.abs(m @ u - su).max())
+    assert worst < 5e-5
+    assert worst0 > 1e-3
+    mid = 0.5 * (e[:, nocc - 1].max() + e[:, nocc].min())
+    lowdin = np.asarray(calculator.get_pdos().charges.charges).sum(axis=1)
+
+    def per_atom(kpm):
+        q = kpm.charges_at(mid)[0]
+        return np.array([sum(x for x, c in zip(q, kpm.channels) if c.atom == a)
+                         for a in range(calc.system.structure.nat)])
+
+    charges = per_atom(calculator.get_kpm_pdos(n_moments=4096))
+    monkeypatch.setattr(kdos, "with_berry_terms", lambda c, hs, r: hs)
+    bare = per_atom(calculator.get_kpm_pdos(n_moments=4096))
+    assert np.abs(charges - lowdin).max() < 1e-4
+    assert np.abs(bare - lowdin).max() > 5e-4
+
+
 @pytest.mark.parametrize("kind", ["us", "paw"])
 def test_an_augmented_run_takes_h_e_inside_the_symmetrized_operator(kind):
     """F9 (V7): the PDOS of an ultrasoft and a PAW run with ``result=`` against ``eigh(H + H_E, S)``.
