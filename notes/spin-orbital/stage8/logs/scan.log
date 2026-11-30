@@ -1,0 +1,24 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 23:08:04 in /l/ladovj1/w-solat3/notes/spin-orbital/stage8: scan_terms.py
+defuqumat from /l/ladovj1/w-solat3/defuqumat/__init__.py
+h -0.040: E -174.5346717659, dE/dh -1.149335e-02, 42 it, 78 s
+h -0.030: E -174.5347828392, dE/dh -1.061729e-02, 34 it, 64 s
+h -0.020: E -174.5348835238, dE/dh -9.740009e-03, 31 it, 64 s
+h -0.010: E -174.5349755913, dE/dh -8.859946e-03, 29 it, 55 s
+h -0.005: E -174.5350191944, dE/dh -8.419440e-03, 27 it, 51 s
+h +0.000: E -174.5350604297, dE/dh -7.979385e-03, 47 it, 3 s
+h +0.005: E -174.5350989623, dE/dh -7.537499e-03, 27 it, 52 s
+h +0.010: E -174.5351348746, dE/dh -7.095917e-03, 29 it, 57 s
+h +0.020: E -174.5352028986, dE/dh -6.213263e-03, 37 it, 73 s
+h +0.030: E -174.5352607631, dE/dh -5.335263e-03, 38 it, 76 s
+h +0.040: E -174.5353098321, dE/dh -4.467845e-03, 42 it, 78 s
+[-0.040, -0.030]: dE -1.1107e-04, trapezoid -1.1055e-04, difference -5.20e-07  terms one-electron +4.224e-03 hartree -1.943e-03 xc -3.883e-05 ewald -2.260e-03 hubbard -9.322e-05 smearing -3.657e-18
+[-0.030, -0.020]: dE -1.0068e-04, trapezoid -1.0179e-04, difference +1.10e-06  terms one-electron +3.049e-03 hartree -1.323e-03 xc -1.035e-04 ewald -1.614e-03 hubbard -1.087e-04 smearing -4.512e-18
+[-0.020, -0.010]: dE -9.2068e-05, trapezoid -9.3000e-05, difference +9.32e-07  terms one-electron +1.874e-03 hartree -7.028e-04 xc -1.699e-04 ewald -9.686e-04 hubbard -1.244e-04 smearing -7.244e-18
+[-0.010, -0.005]: dE -4.3603e-05, trapezoid -4.3198e-05, difference -4.05e-07  terms one-electron +4.951e-04 hartree -1.171e-04 xc -1.112e-04 ewald -2.422e-04 hubbard -6.834e-05 smearing -6.359e-18
+[-0.005, +0.000]: dE -4.1235e-05, trapezoid -4.0997e-05, difference -2.38e-07  terms one-electron +2.012e-04 hartree +3.927e-05 xc -1.282e-04 ewald -8.072e-05 hubbard -7.282e-05 smearing -8.623e-18
+[+0.000, +0.005]: dE -3.8533e-05, trapezoid -3.8792e-05, difference +2.60e-07  terms one-electron -9.315e-05 hartree +1.953e-04 xc -1.445e-04 ewald +8.072e-05 hubbard -7.691e-05 smearing -1.338e-17
+[+0.005, +0.010]: dE -3.5912e-05, trapezoid -3.6584e-05, difference +6.71e-07  terms one-electron -3.881e-04 hartree +3.547e-04 xc -1.624e-04 ewald +2.422e-04 hubbard -8.217e-05 smearing -3.076e-17
+[+0.010, +0.020]: dE -6.8024e-05, trapezoid -6.6546e-05, difference -1.48e-06  terms one-electron -1.662e-03 hartree +1.187e-03 xc -3.824e-04 ewald +9.686e-04 hubbard -1.793e-04 smearing -1.920e-16
+[+0.020, +0.030]: dE -5.7864e-05, trapezoid -5.7743e-05, difference -1.22e-07  terms one-electron -2.846e-03 hartree +1.838e-03 xc -4.598e-04 ewald +1.614e-03 hubbard -2.039e-04 smearing -4.655e-16
+[+0.030, +0.040]: dE -4.9069e-05, trapezoid -4.9016e-05, difference -5.35e-08  terms one-electron -4.035e-03 hartree +2.509e-03 xc -5.480e-04 ewald +2.260e-03 hubbard -2.351e-04 smearing -9.779e-16
+# exit 0 after 745 s

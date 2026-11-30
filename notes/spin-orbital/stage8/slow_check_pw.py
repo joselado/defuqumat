@@ -5,6 +5,8 @@ tests/regression/test_finite_phonons.py, with functional="sla+pw", run as a
 script. Perdew-Zunger has a step at r_s = 1 that makes E(h) a staircase
 (REVIEW.md), so the slow test moves to Perdew-Wang and its bound is set here.
 """
+import os
+
 import numpy as np
 
 import defuqumat
@@ -31,7 +33,7 @@ def feo():
         hubbard={"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}},
         qe={"system": {"starting_magnetization(2)": 0.5, "starting_magnetization(3)": -0.5,
                        "hubbard_occ(2,1)": 6.0, "hubbard_occ(3,1)": 6.0, "nosym": True},
-            "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3, "conv_thr": 1e-11}})
+            "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3, "conv_thr": float(os.environ.get("CHECK_CONV", "1e-11"))}})
 
 
 for state, first in (("m", EGP), ("b", A1G)):

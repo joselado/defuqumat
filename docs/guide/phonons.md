@@ -341,10 +341,12 @@ one atom of each set of atoms that the symmetry of the run relates, and fills
 the other rows with the symmetry. This silicon has no symmetry (`nosym`), so
 both atoms move, in three directions and two signs, which gives 12 runs. With
 the 48 operations of the diamond lattice the code moves one atom and needs 6
-runs. Every displaced run uses the k-points of the crystal under `nosym` and
-the same FFT grid, because a displaced crystal has less symmetry than the
-undisplaced one, and it starts from the converged state of the undisplaced
-crystal.
+runs. A displaced crystal has less symmetry than the undisplaced one, so the
+displaced runs use no symmetry. They sum the same k-points as the undisplaced
+run, all the images of its k-points under its symmetry, and they share one FFT
+grid. Each starts from the converged state of the undisplaced crystal. Before
+the first displaced run, the code checks that the undisplaced crystal on these
+k-points has the same forces and the same `ns` as the run you started from.
 
 The acoustic residue is a small number, and here it is below what this route
 can resolve. A force has an error from the SCF threshold, and the matrix
@@ -703,6 +705,9 @@ we compute in a metal is only the decay into electron-hole pairs.
     | A displaced run with a $U$ whose occupation matrix moved more than `max_ns_distance` (0.2 per atom) from the undisplaced one | Error | The run converged to another orbital state, so the difference of the forces is not a derivative. Take a smaller `displacement`. |
     | A ground state that did not converge | Error | The displaced runs start from it. |
     | `displaced_calculation=` that uses symmetry | Error | A displaced crystal has less symmetry, so the displaced runs need `nosym`. |
+    | The undisplaced crystal on the k-points of the displaced runs has other forces (above $10^{-4}$ Ry/bohr) or another `ns` (above `max_ns_distance`) than the run you started from | Error | The displaced runs would describe another state or another sampling. If the reference was converged loosely, converge it tighter. |
+    | `starting_ns` or another start given to `get_phonons(method="finite")` | Error | The displaced runs start from the converged state. Seed that state with `get_scf(starting_ns=...)`. |
+    | A shifted k-mesh or a list of k-points | Works | The displaced runs sum all the images of these points under the symmetry, as the undisplaced run does. |
     | The acoustic sum rule | Not imposed | `acoustic_sum_rule=True` imposes it. |
     | `use_spinflip`, or k-point pools (`DEFUQUMAT_POOLS`) | Error | Not measured with this route. |
 
