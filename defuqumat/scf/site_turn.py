@@ -443,7 +443,7 @@ class SiteStepper:
 
 
 def refuse_turning_sites(calculation, *, mixing_mode, scf_solver, mixing_space,
-                         rotate_moments, pools, atoms) -> tuple:
+                         rotate_moments, pools, atoms, history="rotate") -> tuple:
     """Every regime ``turn_sites`` does not take, by name; returns the turned atoms.
 
     ``TURN-DESIGN.md``, "Guards", one clause each. ``atoms`` is ``True`` (the atoms
@@ -451,6 +451,10 @@ def refuse_turning_sites(calculation, *, mixing_mode, scf_solver, mixing_space,
     """
     from defuqumat.scf.solvers import get_scf_solver
 
+    if str(history).lower() not in SITE_TURN_HISTORIES:
+        raise ValueError(
+            f"site_turn_history = {history!r}; it takes "
+            f"{', '.join(repr(h) for h in SITE_TURN_HISTORIES)}")
     system = calculation.system
     if not calculation.noncolin or calculation.nspin_mag != 4:
         raise ValueError(

@@ -9468,16 +9468,12 @@ def run_scf(
 
     turned_atoms = ()
     if turn_sites is not False and turn_sites is not None:
-        from defuqumat.scf.site_turn import SITE_TURN_HISTORIES, refuse_turning_sites
+        from defuqumat.scf.site_turn import refuse_turning_sites
 
         turned_atoms = refuse_turning_sites(
             calculation, mixing_mode=mixing_mode, scf_solver=scf_solver,
             mixing_space=mixing_space, rotate_moments=rotate_moments, pools=pools,
-            atoms=turn_sites)
-        if str(site_turn_history).lower() not in SITE_TURN_HISTORIES:
-            raise ValueError(
-                f"site_turn_history = {site_turn_history!r}; it takes "
-                f"{', '.join(repr(h) for h in SITE_TURN_HISTORIES)}")
+            atoms=turn_sites, history=site_turn_history)
         site_turn_history = str(site_turn_history).lower()
 
     started_at = time.time()

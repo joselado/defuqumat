@@ -407,6 +407,7 @@ def test_the_plain_case_is_admitted_and_names_its_atoms():
     ({}, dict(scf_solver="newton-krylov"), NotImplementedError, "residual solver"),
     ({}, dict(mixing_space="g"), NotImplementedError, "mixing_space"),
     ({}, dict(pools=SimpleNamespace(size=2)), NotImplementedError, "pools"),
+    ({}, dict(history="keep"), ValueError, "site_turn_history"),
 ])
 def test_every_refusal_fires_by_name(calc, over, error, match):
     with pytest.raises(error, match=match):
@@ -476,3 +477,18 @@ def test_the_projected_gradient_masks_a_small_moment():
     assert largest < 1.0
     _, _, none, _ = projected_gradient(torques, m, None, 10.0)
     assert not none.any()
+
+
+def test_run_scf_reaches_the_guard_before_the_loop():
+    """The wiring: ``run_scf(turn_sites=True)`` on one hydrogen atom refuses by name.
+
+    The cheapest noncollinear cell, with one atom; nothing is diagonalised.
+    """
+    from defuqumat.pseudo import read_upf
+    from defuqumat.scf.driver import run_scf
+
+    system = _system("h-atom-noncolin.in")
+    pseudos = tuple(read_upf(DATA.parent / "pseudo" / s.pseudo_file)
+                    for s in system.structure.species)
+    with pytest.raises(ValueError, match="at least two turned atoms"):
+        run_scf(system, pseudos, turn_sites=True, max_iterations=1)
