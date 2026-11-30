@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 376554 00:27:31 spin-orbital-review5 -m pytest -q -p no:cacheprovider -m not slow -rf --durations=6 tests/unit/test_exchange_workflow.py)
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+a1g: the test's vector [0.0, -0.5774, -0.5774, 0.0, 0.5774], the harness's [0.0, -0.5774, -0.5774, -0.0, 0.5774], |overlap| 1.000000
+egp: the test's vector [0.0, 0.4082, 0.4082, 0.0, 0.8165], the harness's [-0.0, 0.4082, 0.4082, -0.0, 0.8165], |overlap| 1.000000
+shapes (2, 2, 5, 5) (2, 2, 5, 5)
+max |ns_test - ns_harness| = 8.882e-16
+   spin 0 slot 0: trace test 5.000 harness 5.000, max difference 8.88e-16
+   spin 0 slot 1: trace test 1.000 harness 1.000, max difference 6.66e-16
+   spin 1 slot 0: trace test 1.000 harness 1.000, max difference 5.55e-16
+   spin 1 slot 1: trace test 5.000 harness 5.000, max difference 4.44e-16
+exit 0

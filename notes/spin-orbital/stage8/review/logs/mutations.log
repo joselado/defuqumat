@@ -19,3 +19,5 @@ V2 ns not carried between vc steps: SURVIVED (22 s) 3 passed in 17.84s
 C1 get_relax ignores the cached ns: KILLED (15 s) 1 failed, 1 passed in 11.65s  tests/unit/test_relax_carries_ns.py::test_get_relax_starts_from_a_cached_seeded_state
 C2 get_relax takes the ns of an unconverged cache: SURVIVED (22 s) 3 passed in 17.80s  
 exit 0
+[py1] waiting for the python lock (held by: 383094 00:28:43 spin-orbital-review5 -m pytest -q -p no:cacheprovider -m not slow -rf --durations=6 tests/unit/test_exchange.py)
+R4 the caller's seed handed to every step: KILLED (14 s) 1 failed in 10.28s  tests/unit/test_relax_carries_ns.py::test_each_later_step_starts_from_the_last_converged_ns

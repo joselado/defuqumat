@@ -53,6 +53,8 @@ MUTATIONS = [
     ("R1 ns not carried to the next step", RL, RX,
      "        ns = result.ns\n        # **After** the extrapolation",
      "        ns = ns\n        # **After** the extrapolation"),
+    ("R4 the caller's seed handed to every step", RL, RX,
+     "            starting_ns=ns,\n", "            starting_ns=starting_ns,\n"),
     ("R2 a resumed run keeps the caller's seed", RL, RX,
      '        starting_ns = getattr(resumed_state, "ns", None)\n', "        pass\n"),
     ("R3 the orbital order never recorded", RL, RX,

@@ -3,8 +3,8 @@
 For each file: the step residues ``dE - trapezoid`` between neighbouring points
 (what ``OPEN.md`` item 8 lists), the residual of a degree-4 polynomial through
 each energy term and through the pattern force, and, where the scan recorded
-it, the same residual of the branch energy ``R(h)`` of Perdew-Zunger beside the
-total's. No SCF. Usage: analyse_scan.py file.json [...]
+it, ``E(h) - E(0)`` minus the integral of the force beside the energy of the
+grid points that crossed ``rs = 1`` since the centre. No SCF. Usage: analyse_scan.py file.json [...]
 """
 import json
 import sys
@@ -33,6 +33,22 @@ for name in sys.argv[1:]:
         force = slope[np.isclose(h, 0.0)][0]
         print(f"   h = {h0:.3f}: central difference - force = "
               f"{(plus - minus) / (2 * h0) - force:+.2e} Ry/bohr")
+    if "branch_membership" in points[0]:
+        # E(h) - E(0) minus the integral of the pattern force from the centre,
+        # beside the energy of the points that crossed rs = 1 since the centre.
+        centre = int(np.argmin(np.abs(h)))
+        cumulative = np.concatenate([[0.0], np.cumsum(steps)])
+        cumulative = cumulative - cumulative[centre]
+        crossed = np.array([p["branch_membership"] for p in points])
+        print("E(h) - E(0) - integral of the force, beside the points that crossed rs = 1:")
+        for i, p in enumerate(points):
+            print(f"   h {p['h']:+.3f}: {cumulative[i]:+.3e}   crossed {crossed[i]:+.3e}   "
+                  f"left over {cumulative[i] - crossed[i]:+.2e}   (+{p['n_entered']} "
+                  f"-{p['n_left']} points)")
+        left_over = np.diff(cumulative - crossed)
+        print(f"   step residues after the crossed points are taken out: "
+              + " ".join(f"{s:+.2e}" for s in left_over)
+              + f"; largest {np.abs(left_over).max():.2e}")
     if len(points) >= 7:
         print("residual of a degree-4 fit, max over the points:")
         for key in list(points[0]["terms"]) + ["total", "slope", "branch"]:

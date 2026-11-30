@@ -30,12 +30,13 @@ The scripts and their logs are in `review/` and `review/logs/`:
 
 - `explicit_klist.py`, `explicit_klist_control.py`, `shifted_grid.py`: finding 1, the two
   routes on silicon for five k-sets.
-- `mutations.py`: 19 textual mutations of the new code, each run against the fast file that
+- `mutations.py`: 20 textual mutations of the new code, each run against the fast file that
   covers its module, on a scratch copy of the package.
 - `relax_distance.py`: the numbers behind the bounds of `test_relax_carries_ns.py`, and the
   opt-out of the cached start.
 - `slow_test_seed.py`: whether the slow test seeds the state that the harness measured.
-- `pz_branch_scan.py`, `analyse_scan.py`, `force_terms.py`: the rough part of the energy.
+- `pz_branch_scan.py`, `analyse_scan.py`: the rough part of the energy. `force_terms.py`:
+  the pattern force of state m term by term.
 
 They run with `PYTHONPATH=<worktree>` through `tools/local/py1.sh`. The silicon and AlAs
 scripts ran on the workstation (two-atom cells of the size of the fast tests), the FeO scans
@@ -43,7 +44,7 @@ on D22 and, while its pool was full, on the workstation.
 
 ## What I checked and found right
 
-- **The formula and its sign** (`finite_phonons.py:296`). `row[i] = -(F(+h) - F(-h)) / 2h`
+- **The formula and its sign** (`finite_phonons.py:304`). `row[i] = -(F(+h) - F(-h)) / 2h`
   is $\Phi_{(a i)(b j)} = -\partial F_{b j}/\partial u_{a i}$, with $F = -\partial E/\partial
   u$ as `compute_forces` returns it. The mutation with the other sign is killed. The cubic
   term of the unit test's model checks that the difference is central.
@@ -77,12 +78,16 @@ on D22 and, while its pool was full, on the workstation.
   `init_ns` runs once. So a later ionic step of `pw.x` builds its first Hamiltonian from the
   last converged `ns`, which is what `relax.py:638` and `:759` now do. The mutations that
   drop the carry or hand the seed to every step are killed.
+- **The seed of the slow test.** `tests/regression/test_finite_phonons.py` was written from
+  the runs and not run. Its seed of state m (`seed_occupations` with `complete_orbitals` of
+  the two vectors it writes out) is the harness's `seed_per_iron` to 9e-16
+  (`slow_test_seed.log`), and notebook 67 executes the same construction and prints the
+  numbers of the record.
 - **The checkpoint holds `ns`** (`scf/checkpoint.py:103`), so `relax.py:597` reads the last
   converged matrix on a resume, as the docstring says. No fast test runs a resume.
 - **The opt-out of the cached start.** `get_relax(starting_ns=None)` starts step 1 from
   `init_ns`, and `get_relax()` after a `get_scf` starts it from the cached `ns`
   (`relax_distance.log`).
-- **The slow test seeds the measured state.** See finding 8.
 
 ## Findings, ranked, with a correction each
 
@@ -164,7 +169,8 @@ says otherwise. `run_pwscf.f90:294-298`, in the branch `ions_status == 1`:
 it. Its header says that it "was written for the final SCF after vc-relax", because the
 state "might be different ... from that simply obtained from the superposition of free
 ions". The file is written at the end of every SCF (`electrons.f90:1259`, `write_scf`,
-`io_rho_xml.f90:82`) unless `disk_io` is `'none'`, and `close_files` does not delete it. So
+`io_rho_xml.f90:82`) unless `disk_io` is `'minimal'` or `'none'`, and `close_files` does
+not delete it. So
 the final SCF of `pw.x` starts from the last converged `ns`, as this branch now does. The
 one place where `pw.x` restarts from `init_ns` is a step with the basis rebuilt
 (`treinit_gvecs`, `run_pwscf.f90:313`), which has no `read_ns`.
@@ -178,7 +184,7 @@ expectation reversed: the two codes should now agree in the state of the final S
 
 `tests/unit/test_finite_phonons.py` replaces the SCF by a model (`forces_at`), so `_centre`,
 `_displaced_forces`, `_twin_calculation` and `Calculator._finite_phonons` are not executed
-by the gate. Of the 19 mutations (`review/logs/mutations.log`), 8 are killed and 11 survive:
+by the gate. Of the 20 mutations (`review/logs/mutations.log`), 9 are killed and 11 survive:
 
 | mutation | fast tests |
 |---|---|
@@ -187,6 +193,7 @@ by the gate. Of the 19 mutations (`review/logs/mutations.log`), 8 are killed and
 | the `ns` guard ten times looser | killed |
 | the sum rule never imposed | killed |
 | `ns` not carried to the next ionic step | killed |
+| the caller's seed handed to every ionic step (the old behaviour) | killed |
 | the distance not recorded on the step | killed |
 | the final SCF of a vc-relax from `init_ns` | killed |
 | `get_relax` ignores the cached `ns` | killed |
@@ -202,9 +209,9 @@ by the gate. Of the 19 mutations (`review/logs/mutations.log`), 8 are killed and
 | `ns` not carried between the steps of a vc-relax | survives |
 | `get_relax` takes the `ns` of an unconverged cache | survives |
 
-The slow file would not kill the third survivor group either: the forces after `sumfor`
-move the matrix by about the acoustic residue, 2.6e-5 Ry/bohr$^2$, against a bound of 1e-4,
-and the frequency check reads the optical modes only.
+The slow file would not kill the first survivor either: the forces after `sumfor` move the
+matrix by about the acoustic residue, 2.6e-5 Ry/bohr$^2$, against a bound of 1e-4, and the
+frequency check reads the optical modes only.
 
 Correction. One fast test with real SCFs on the silicon of row three of finding 1 (12 Ry,
 unshifted 2x2x2, with symmetry; 7 SCFs of a two-atom cell): `displaced_atoms == (0,)`,
@@ -241,20 +248,22 @@ of the slow test were both taken this way, so they are consistent with each othe
 that carry the test are the two `assert_array_equal`, and they are tight. A bound of 1e-3
 would say what the comment says ("started next to its answer").
 
-### 8. The slow check of 8a was written from the runs and not run
+### 8. The check of 8a can be ten times sharper, and its control is not a check
 
-`slow_test_seed.py` compares its seed with the harness's (no SCF); the result is in the
-section "What was not verified". The bound of state m (3e-5 at $h = 0.02$, measured 4.4e-6)
-is honest for the Perdew-Zunger datasets, where the scatter of the central difference
-reaches 1.6e-5 at other steps. The control on state b cannot fail as a check of "the force
-is the derivative": both sides are zero by symmetry, so it only says that b kept its
-symmetry. It should be named as that.
+The bound of state m in the slow file (3e-5 Ry/bohr at $h = 0.02$, measured 4.4e-6) is
+honest for these datasets, where the central difference scatters by up to 1.6e-5 from step
+to step. The scatter is the branch of the Perdew-Zunger correlation (the section "The rough
+part of the energy"). With `functional="sla+pw"` on the same cell the central difference
+meets the force to 1.0e-6 to 1.4e-6 Ry/bohr at every step, so the same test with that
+keyword can carry a bound of 3e-6. The control on state b cannot fail as a check of "the
+force is the derivative of the energy": both sides are zero by symmetry, so it says only
+that b kept its symmetry, and the test should name it as that.
 
 ### 9. Smaller points
 
 - `scan_terms.json` and `logs/scan.log`, which `OPEN.md` item 8 and P214 cite, are not in
-  the commit. They are on D22 (`/l/ladovj1/w-solat3/notes/spin-orbital/stage8/`,
-  `/l/ladovj1/review/solat/scan.log`). A copy of the json is in `review/`.
+  the commit. They were on D22 only (the machine's notes file says where). A copy of the
+  json is `review/scan_terms_author.json`, and `pz_branch_scan.py pz` repeats the scan.
 - `ns_adj`: in `pw.x` the condition is `first .AND. starting_pot == 'atomic'`
   (`electrons.f90:799`), with `first = (iter == 1)`, so `starting_ns_eigenvalue` is imposed
   again at the first iteration of every ionic step. Here it is imposed on a cold start
@@ -324,13 +333,144 @@ forbidden in the symmetric state b and exist only because of the order, and the
 $[11\bar 2]$ one needs the broken threefold axis. The comparison with the central
 difference of the energy is a check that could have failed, since m is a self-consistent
 state and the displaced runs stayed in it (`ns` moved by 0.009 to 0.08). The limit is its
-sharpness, see the next section: with these datasets the energy has a rough part, so the
-check excludes an error of the force above about 1.6e-5 Ry/bohr, 0.2 per cent of it.
+sharpness. With these datasets the energy has a rough part, so the check of the record
+excludes an error of the force above about 1.6e-5 Ry/bohr, 0.2 per cent of it. The next
+section removes the rough part and brings this to 1.0e-6 Ry/bohr, 0.013 per cent.
 
-## The rough part of the energy (`OPEN.md` item 8)
+What the check does not test is the Hubbard term of the force by itself. The derivative of
+each term of the frozen energy along the pattern (`force_terms.py`, `review/logs/
+force_terms.log`, state m, Ry/bohr): Hartree +2.814e-2, local $-4.415$e-2, nonlocal
++2.918e-2, XC $-1.415$e-2, the overlap term $-7.14$e-3, Hubbard +1.32e-4, Ewald zero (4.8e-14,
+by the symmetry of the pattern), and their sum $-7.979385$e-3, the pattern force of
+`get_forces`. So the force of the order on an oxygen is carried by the electrostatic and
+nonlocal terms, which follow the density of the ordered orbital. The Hubbard term, which
+is there only because the ultrasoft overlap of the oxygen acts on the iron's atomic
+orbital, is 1.7 per cent of it. The check of the record would not see an error of 10 per
+cent in that term (1.3e-5), and the Perdew-Wang version sees one above about 1 per cent.
+The Hubbard force on the correlated atom itself is not tested here at all, since the
+irons have no force in m. It belongs to the phase that validated the DFT+U forces, which I
+did not read again.
 
-TO BE COMPLETED
+## The rough part of the energy (`OPEN.md` Part XXXVIII item 8)
+
+The question. The energies of the displaced runs of state m miss the integral of the pattern
+force by up to 1.5e-6 Ry between neighbouring points, with no pattern in $h$, and the same
+energies come back at a tighter threshold and from another start. So $E(h)$ has a part that
+the force does not see. Is a term of the force missing, with a $U$ on ultrasoft datasets?
+
+No. The cause is the correlation of these datasets. `pz_correlation` (`xc/lda.py`, QE's
+`pz`) is two expressions that meet at $r_s = 1$, an expansion for high density and a Pade
+form for low density, and they do not have the same value there. For an unpolarised density
+the energy per electron is $-0.1192000$ Ry just inside and $-0.1192641$ Ry just outside, a
+jump of 6.41e-5 Ry, and it is smaller for a polarised one. $r_s = 1$ is a density of
+$n_1 = 3/4\pi = 0.2387$ bohr$^{-3}$. The total density of FeO, with the core charge, is
+above it near every atom: 16262 of the 125000 points of the dense grid at the centre. When
+the atoms move, grid points cross this surface, and each crossing moves the energy by
+$n_1 \times$ jump $\times\, dV$, about 3.4e-8 Ry with $dV = 2.2\times 10^{-3}$ bohr$^3$. So
+$E(h)$ is a staircase. The force is a derivative at a fixed set of points and has no term
+for a step, and the SCF has none either, since the potential is the derivative of each
+expression. `pw.x` has the same two expressions and the same test `rs < 1`
+(`XClib/qe_funct_corr_lda_lsda.f90:49`), so this is a property of the functional on a grid,
+and not of this code or of its forces.
+
+Three measurements. Each could have read otherwise.
+
+**Which term is rough** (`review/logs/analyse_scan_author.log`, no SCF). A polynomial of
+degree 4 through the eleven points of the author's scan leaves 2.8e-12 Ry in the Ewald
+term, 3.6e-7 to 1.1e-6 Ry in each of the one-electron, Hartree, XC and Hubbard terms, and
+6.1e-7 Ry in their sum. The rough parts of the terms do not cancel in the sum. A state that
+is a little off its minimum would move the terms at first order and the sum at second
+order, so this is not a state effect: the functional itself has the steps.
+
+**The same scan with a correlation that is one expression** (`pz_branch_scan.py pw`,
+`review/logs/analyse_scan_pw_local.log`; `functional="sla+pw"`, Perdew-Wang, on the same
+datasets; seven points from $-0.02$ to $0.02$ bohr, `conv_thr = 1e-12`, on the workstation).
+State m is found again ($E = -174.5807688554$ Ry). The energy steps miss the trapezoid of
+the forces by at most 6.0e-9 Ry, where the Perdew-Zunger scan misses by 2.4e-7 to 1.5e-6 Ry
+on the same six intervals. The total energy fits a polynomial of degree 4 to 1.1e-10 Ry.
+
+| $h$ (bohr) | central difference minus force, Perdew-Zunger (Ry/bohr) | the same, Perdew-Wang |
+|---|---|---|
+| 0.005 | +2.6e-6 | +1.02e-6 |
+| 0.01 | +1.52e-5 | +1.11e-6 |
+| 0.02 | $-5.0$e-6 | +1.35e-6 |
+| 0.03 | +1.40e-5 | not run |
+| 0.04 | +3.6e-6 | not run |
+
+**The count of the points, with no parameter** (`pz_branch_scan.py pz` on D22,
+`review/logs/analyse_scan_pz.log`; the eleven points of the author's scan, whose energies
+it repeats to every printed digit). At each $h$ the script takes the grid points that are
+inside $r_s = 1$ now and were not at the centre, and the ones that left, and adds $n_1\,dV$
+times the jump at each, at its own polarisation, with a plus for the first and a minus for
+the second. If the branch is the cause, this number is $E(h) - E(0)$ minus the integral of
+the pattern force.
+
+| $h$ (bohr) | $E(h) - E(0) - \int F$ (Ry) | the points that crossed (Ry) | points in, out | left over (Ry) |
+|---|---|---|---|---|
+| $-0.04$ | $-8.71$e-7 | $-9.03$e-7 | 142, 168 | +3.1e-8 |
+| $-0.03$ | $-1.391$e-6 | $-1.417$e-6 | 90, 132 | +2.6e-8 |
+| $-0.02$ | $-2.89$e-7 | $-3.01$e-7 | 64, 72 | +1.1e-8 |
+| $-0.01$ | +6.43e-7 | +6.43e-7 | 36, 16 | +1.3e-10 |
+| $-0.005$ | +2.38e-7 | +2.39e-7 | 8, 0 | $-7.5$e-10 |
+| 0.005 | +2.60e-7 | +2.64e-7 | 12, 4 | $-4.0$e-9 |
+| 0.01 | +9.31e-7 | +9.40e-7 | 48, 20 | $-9.0$e-9 |
+| 0.02 | $-5.47$e-7 | $-5.40$e-7 | 64, 80 | $-7.7$e-9 |
+| 0.03 | $-6.69$e-7 | $-6.73$e-7 | 100, 120 | +4.3e-9 |
+| 0.04 | $-7.23$e-7 | $-7.46$e-7 | 158, 180 | +2.3e-8 |
+
+The two columns agree at every point to less than the energy of one grid point. With the
+crossed points taken out, the ten energy steps miss the trapezoid of the forces by at most
+1.9e-8 Ry, where they missed by up to 1.5e-6.
+
+The bottom line. The force of the orbital order is the derivative of the energy, and the
+check of Stage 8a is now 0.013 per cent and not 0.2: with Perdew-Wang the central
+difference meets the pattern force to 1.0e-6 Ry/bohr at $h = 0.005$, with a smooth growth
+in $h$. What is left, 1.0e-6 Ry/bohr, is of the size that the same combination of forces
+reads in state b, where the symmetry makes it zero (2.0e-6 to 2.7e-6 in the record and in
+notebook 67). I did not look for its cause.
+
+What follows from it.
+
+- `OPEN.md` item 8 can be closed with this cause. The two runs it asks for (state b, a
+  cell without a $U$) are not needed: the staircase is there for any cell whose density
+  crosses $n_1$, with or without a $U$. Silicon's valence density should stay below it (it
+  has no core charge in this dataset), which I did not measure.
+- The finite phonons are not touched, since they take differences of forces.
+- A finite difference of the energy on a Perdew-Zunger dataset has a floor of about
+  $10^{-6}$ Ry over $2h$ in a cell of this size. A check that needs less should set
+  `functional="sla+pw"` (finding 8), or take a PBE dataset, whose correlation is built on
+  Perdew-Wang. This is worth a line in `.claude/skills/trap-check/traps.md`: a rough energy
+  under a smooth force is the branch of a functional, before it is a missing force term.
+- The staircase also has a mean slope in principle (the surface $r_s = 1$ moves with the
+  atoms), which no force holds, here or in `pw.x`. In this scan it is not visible: the
+  crossed points give no trend over $\pm 0.04$ bohr beyond their scatter.
 
 ## What was not verified
 
-TO BE COMPLETED
+- **The slow files.** None was run, by the rule: `tests/regression/test_finite_phonons.py`
+  and the relaxation files that P214 lists.
+- **Finding 2 has no measured case.** I have no cell where the centre on the twin leaves the
+  reference's solution. It is read from the code.
+- **The fill of an orbit of more than two atoms, with real forces.** Every measured fill is
+  an orbit of two (silicon, the oxygens of FeO), where an operation and its inverse map the
+  pair the same way. The model of the unit test is made symmetric with the same routine
+  that fills, so it cannot see a wrong convention of the atom map. A cell with an orbit of
+  three or more on a closed grid, against its own `nosym` run with every atom moved, is the
+  check.
+- **The vc-relax with a $U$ against `pw.x`.** Decision 1 is read in the source of `pw.x`
+  7.5. No pair of runs was made.
+- **A resumed relaxation with a $U$.** Read in the code (`checkpoint.py` stores `ns`), not
+  run.
+- **The FeO spectra of the record**, their acoustic modes at $-17$ to $-3$ cm$^{-1}$, and
+  the timing pair. Not repeated, and the cause of the acoustic modes was not looked for.
+  The grid of those runs is unshifted, so finding 1 does not touch them, and their centre
+  forces are 6.6e-7 and 1.8e-6 Ry/bohr.
+- **A spinor, a spiral, PAW, `lelfield`** through the finite route: not run, as the record
+  says.
+- **The guide section and notebook 67** were read once and not checked line by line. They
+  do not hold the sentence of finding 3.
+- **The 1.0e-6 Ry/bohr** that is left between the central difference and the force with
+  Perdew-Wang.
+- **The Perdew-Wang scan beyond $\pm 0.02$ bohr.** The seven points ran on the workstation.
+- The D22 worktree that the FeO scans ran on (`w-solat3`) is at `394607f7`, not at the head.
+  The difference in `defuqumat/` is the facade helper, the spin-flip guard and comments.

@@ -8,9 +8,10 @@ energy by ``n1 * jump * dV``, and the force, a derivative, does not see it.
 The scan of ``scan_terms.py`` (state m of FeO, O1 by +h n and O2 by -h n, every
 run from the centre) with two functionals: ``pz`` (the datasets' own) and
 ``sla+pw`` (Perdew-Wang, one expression for every rs). At each point: the
-energy, the pattern force, the number of dense-grid points with ``rs < 1`` and
-``R(h) = dV * n1 * sum_i jump(zeta_i)`` over those points, which is the part of
-the energy that the branch adds. Usage: pz_branch_scan.py pz|pw [h ...]; SCAN_TAG is added to the name of the output
+energy, the pattern force, the number of dense-grid points with ``rs < 1``, and
+the energy that the points which crossed ``rs = 1`` since the centre add,
+``dV * n1 * (sum_entered jump - sum_left jump)``. If the branch is the cause,
+this number is ``E(h) - E(0)`` minus the integral of the pattern force. Usage: pz_branch_scan.py pz|pw [h ...]; SCAN_TAG is added to the name of the output
 """
 import json
 import os
@@ -54,8 +55,8 @@ def feo():
         **extra)
 
 
-def branch_record(child, result):
-    """Points with rs < 1, and the energy the branch adds there."""
+def grid_fields(child, result):
+    """On the dense grid: the mask ``rs < 1`` and the jump of the correlation at ``rs = 1``."""
     import jax.numpy as jnp
     calculation = child.calculation
     rho = np.real(np.asarray(result.density))
@@ -71,19 +72,38 @@ def branch_record(child, result):
     if core is not None:
         total = total + np.real(np.asarray(core))
     inside = total > N1
-    zeta = np.clip(moment[inside] / total[inside], -1.0, 1.0)
+    zeta = np.clip(moment / np.where(np.abs(total) > 1e-10, total, 1.0), -1.0, 1.0)
     f = calculation.functional
     n = np.full(zeta.shape, N1)
     # Correlation alone: the exchange is one expression, and it has no jump.
     high = np.asarray(f.correlation_spin(jnp.asarray(n * (1 + 1e-9)), jnp.asarray(zeta)))
     low = np.asarray(f.correlation_spin(jnp.asarray(n * (1 - 1e-9)), jnp.asarray(zeta)))
-    jump = high - low
-    return {"n_inside": int(inside.sum()), "n_grid": int(total.size), "dv": dv,
-            "density_is_pair": bool(pair), "electrons": as_pair if pair else as_total,
-            "branch_energy": float(dv * N1 * jump.sum()),
-            "mean_jump": float(jump.mean()) if jump.size else 0.0,
-            "mean_abs_zeta_inside": float(np.abs(zeta).mean()) if zeta.size else 0.0,
-            "has_core": core is not None}
+    return {"inside": inside, "jump": high - low, "zeta": zeta, "dv": dv, "pair": pair,
+            "electrons": as_pair if pair else as_total, "has_core": core is not None}
+
+
+def branch_record(fields, centre_fields):
+    """Points with ``rs < 1``, and the energy the branch adds there.
+
+    ``branch_energy`` is ``dV n1 sum_inside jump``. ``branch_membership`` is the
+    part of its change from the centre that comes from points that crossed
+    ``rs = 1``: the points that entered, minus the points that left. This is
+    the part that a derivative at a fixed set of points does not see.
+    """
+    inside, jump, dv = fields["inside"], fields["jump"], fields["dv"]
+    inside0, jump0 = centre_fields["inside"], centre_fields["jump"]
+    entered = inside & ~inside0
+    left = inside0 & ~inside
+    membership = dv * N1 * (jump[entered].sum() - jump0[left].sum())
+    return {"n_inside": int(inside.sum()), "n_grid": int(inside.size), "dv": dv,
+            "density_is_pair": bool(fields["pair"]), "electrons": fields["electrons"],
+            "branch_energy": float(dv * N1 * jump[inside].sum()),
+            "branch_membership": float(membership),
+            "n_entered": int(entered.sum()), "n_left": int(left.sum()),
+            "mean_jump": float(jump[inside].mean()) if inside.any() else 0.0,
+            "mean_abs_zeta_inside": float(np.abs(fields["zeta"][inside]).mean())
+            if inside.any() else 0.0,
+            "has_core": fields["has_core"]}
 
 
 orb = load_orbitals()
@@ -96,6 +116,7 @@ centre = calc.get_scf(starting_ns=seed, conv_thr=1e-12, max_iterations=300)
 print(f"centre: E {centre.total_energy:.10f}, {centre.iterations} it, converged "
       f"{centre.converged}, {time.time() - t0:.0f} s", flush=True)
 positions = np.asarray(calc.system.structure.positions)
+centre_fields = grid_fields(calc, centre)
 points = []
 for h in points_h:
     t = time.time()
@@ -114,16 +135,17 @@ for h in points_h:
               "terms": {k: float(v) for k, v in result.energy_terms.items()},
               "ns_from_centre": float(np.linalg.norm(np.asarray(result.ns)
                                                      - np.asarray(centre.ns)))}
-    record.update(branch_record(child, result))
+    record.update(branch_record(grid_fields(child, result), centre_fields))
     points.append(record)
     print(f"h {h:+.3f}: E {record['energy']:.10f}, dE/dh {slope:+.9e}, "
-          f"{record['iterations']} it, inside {record['n_inside']}, branch "
-          f"{record['branch_energy']:.9e}, {time.time() - t:.0f} s", flush=True)
+          f"{record['iterations']} it, inside {record['n_inside']} (+{record['n_entered']} "
+          f"-{record['n_left']}), branch {record['branch_energy']:.9e}, crossed "
+          f"{record['branch_membership']:+.3e}, {time.time() - t:.0f} s", flush=True)
     json.dump(points, open(f"{HERE}/pz_branch_scan_{label}{TAG}.json", "w"), indent=1)
 for a, b in zip(points[:-1], points[1:]):
     de = b["energy"] - a["energy"]
     trap = 0.5 * (a["slope"] + b["slope"]) * (b["h"] - a["h"])
-    db = b["branch_energy"] - a["branch_energy"]
+    db = b["branch_membership"] - a["branch_membership"]
     print(f"[{a['h']:+.3f}, {b['h']:+.3f}]: dE {de:+.6e}, trapezoid {trap:+.6e}, "
-          f"difference {de - trap:+.2e}, branch step {db:+.3e}, inside "
+          f"difference {de - trap:+.2e}, points that crossed rs = 1 give {db:+.2e}, inside "
           f"{b['n_inside'] - a['n_inside']:+d}", flush=True)
