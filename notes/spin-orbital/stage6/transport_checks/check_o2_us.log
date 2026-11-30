@@ -1,0 +1,54 @@
+[py1] waiting for the python lock (held by: 303078 22:18:43 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice -m pytest -q tests/unit/test_relax_carries_ns.py -p no:cacheprovider --durations=5)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+===== 1. the site identity =====
+SCF at q3 = 0.25: converged=True it=49 |m|=2.4577 E=-63.0556220065 33s
+   site identity at q3 = 0.25 (degrees); tau crystal z = [0.13461538 0.55769231]
+   atom 0, sigma 0.5: phi' = -25.975; arg tr M_+ - phi' = -15.183; -2 pi q.tau = -12.115 (residual -3.068); +2 pi q.tau (residual -27.298); zero (residual -15.183)
+   atom 0, sigma 1.0: phi' = -26.178; arg tr M_+ - phi' = -14.981; -2 pi q.tau = -12.115 (residual -2.865); +2 pi q.tau (residual -27.096); zero (residual -14.981)
+       phase of the elements of M_+ above 5% of the largest, modulo 180, about the trace: max 12.80 deg (16 elements)
+       slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.8865
+   atom 1, sigma 0.5: phi' = +26.754; arg tr M_+ - phi' = -47.125; -2 pi q.tau = -50.192 (residual +3.067); +2 pi q.tau (residual -97.317); zero (residual -47.125)
+   atom 1, sigma 1.0: phi' = +26.956; arg tr M_+ - phi' = -47.327; -2 pi q.tau = -50.192 (residual +2.865); +2 pi q.tau (residual -97.519); zero (residual -47.327)
+       phase of the elements of M_+ above 5% of the largest, modulo 180, about the trace: max 12.81 deg (16 elements)
+       slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.8865
+
+===== 2. q -> q', the SCF at q' started from the state at q =====
+SCF at q3 = 0.31: converged=True it=19 |m|=2.3987 E=-63.0545436751 12s
+   site identity at q3 = 0.31 (degrees); tau crystal z = [0.13461538 0.55769231]
+   atom 0, sigma 0.5: phi' = -31.706; arg tr M_+ - phi' = -17.930; -2 pi q.tau = -15.023 (residual -2.907); +2 pi q.tau (residual -32.953); zero (residual -17.930)
+   atom 0, sigma 1.0: phi' = -31.899; arg tr M_+ - phi' = -17.737; -2 pi q.tau = -15.023 (residual -2.714); +2 pi q.tau (residual -32.760); zero (residual -17.737)
+       phase of the elements of M_+ above 5% of the largest, modulo 180, about the trace: max 12.64 deg (16 elements)
+       slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.9207
+   atom 1, sigma 0.5: phi' = +32.484; arg tr M_+ - phi' = -59.331; -2 pi q.tau = -62.238 (residual +2.907); +2 pi q.tau (residual -121.570); zero (residual -59.331)
+   atom 1, sigma 1.0: phi' = +32.677; arg tr M_+ - phi' = -59.524; -2 pi q.tau = -62.238 (residual +2.714); +2 pi q.tau (residual -121.763); zero (residual -59.524)
+       phase of the elements of M_+ above 5% of the largest, modulo 180, about the trace: max 12.64 deg (16 elements)
+       slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.9208
+turning-frame angle B - A: +53.134 deg at q, +64.576 deg at q' (free: it relaxes); 2 pi dq.(tau_B - tau_A) = +9.138 deg
+   atom 0: slope of arg[m'_+(q') conj(m'_+(q))] against 2 pi dq.d inside 1 bohr: +1.0605
+   atom 0: M_+ transported against the converged one at q', in the atom's frame: 2.640e-02 of |M_+|
+   atom 0: M_+ copied      against the converged one at q', in the atom's frame: 5.341e-02 of |M_+|
+   atom 0: M_+ conjugate   against the converged one at q', in the atom's frame: 1.011e-01 of |M_+|
+       2 pi dq.tau = 2.908 deg
+   atom 1: slope of arg[m'_+(q') conj(m'_+(q))] against 2 pi dq.d inside 1 bohr: +1.0610
+   atom 1: M_+ transported against the converged one at q', in the atom's frame: 2.644e-02 of |M_+|
+   atom 1: M_+ copied      against the converged one at q', in the atom's frame: 2.173e-01 of |M_+|
+   atom 1: M_+ conjugate   against the converged one at q', in the atom's frame: 4.255e-01 of |M_+|
+       2 pi dq.tau = 12.046 deg
+control, a free SCF at q' from the atomic start:
+SCF at q3 = 0.31: converged=True it=39 |m|=2.6158 E=-63.0581007348 22s
+   site identity at q3 = 0.31 (degrees); tau crystal z = [0.13461538 0.55769231]
+   atom 0, sigma 0.5: phi' = +47.287; arg tr M_+ - phi' = -11.911; -2 pi q.tau = -15.023 (residual +3.112); +2 pi q.tau (residual -26.934); zero (residual -11.911)
+   atom 0, sigma 1.0: phi' = +47.486; arg tr M_+ - phi' = -12.110; -2 pi q.tau = -15.023 (residual +2.913); +2 pi q.tau (residual -27.133); zero (residual -12.110)
+       phase of the elements of M_+ above 5% of the largest, modulo 180, about the trace: max 26.08 deg (12 elements)
+       slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.9666
+   atom 1, sigma 0.5: phi' = -47.306; arg tr M_+ - phi' = -65.351; -2 pi q.tau = -62.238 (residual -3.113); +2 pi q.tau (residual -127.590); zero (residual -65.351)
+   atom 1, sigma 1.0: phi' = -47.505; arg tr M_+ - phi' = -65.152; -2 pi q.tau = -62.238 (residual -2.914); +2 pi q.tau (residual -127.391); zero (residual -65.152)
+       phase of the elements of M_+ above 5% of the largest, modulo 180, about the trace: max 26.08 deg (12 elements)
+       slope of arg m'_+ against 2 pi q.d inside 1 bohr: +0.9670
+turning-frame angle B - A of the free run: -94.991 deg
+
+===== 3. the common translation by a grid vector =====
+SCF at q3 = 0.25: converged=True it=52 |m|=2.6196 E=-63.0586983784 29s
+E moved - E = -3.08e-03 Ry; charge and m_z against the rolled ones: 3.24e-02; m'_+ against exp(i alpha) rolled: 6.13e-01, alpha = -0.2445 deg
+   atom 0: arg[M_+(moved) / M_+] - alpha = +70.6435 deg; -2 pi q.t = -7.5000 (residual +78.1435); zero (residual +70.6435); +2 pi q.t (residual +63.1435); |M_+(moved)| / |M_+| - 1 = +5.3e-02
+   atom 1: arg[M_+(moved) / M_+] - alpha = -85.6544 deg; -2 pi q.t = -7.5000 (residual -78.1544); zero (residual -85.6544); +2 pi q.t (residual -93.1544); |M_+(moved)| / |M_+| - 1 = +5.3e-02
