@@ -16,8 +16,9 @@ solution, norm-conserving, a few seconds):
 * every step carries ``ns``, ``ns_distance_from_start`` and, given a basis,
   the orbital order; step 2 moved ``ns`` by little, since it started next to
   its answer;
-* a variable-cell relaxation hands it over too, into its final SCF from
-  scratch (where ``pw.x``'s ``reset_gvectors`` calls ``init_ns`` again);
+* a variable-cell relaxation hands it over too, from step to step and into
+  its final SCF from scratch, as ``pw.x`` does with ``read_ns`` after
+  ``reset_gvectors`` (``run_pwscf.f90:294-298``);
 * ``Calculator.get_relax`` starts the first step from a cached seeded state.
 
 The FeO measurement, where a later step from ``init_ns`` leaves the ordered
@@ -60,39 +61,78 @@ def _watch(monkeypatch, module):
 
 
 def test_each_later_step_starts_from_the_last_converged_ns(pseudo_dir, monkeypatch):
+    from defuqumat.hubbard.orbitals import OrbitalBasis
+
     calc = _alas(pseudo_dir)
     seed = np.array(calc.calculation.starting_ns())
     seed[:, 0] *= 0.9                    # a seed that is not init_ns
+    # Under nosym the three 4p orbitals are three copies of one singlet, so the
+    # reference that orders them is named.
+    basis = OrbitalBasis.from_calculation(calc.calculation,
+                                          reference={1: np.diag([1.0, 2.0, 3.0])})
     seen = _watch(monkeypatch, relax_module)
-    relax = calc.get_relax(nstep=2, starting_ns=seed)
+    relax = calc.get_relax(nstep=2, starting_ns=seed, orbital_basis=basis)
     assert len(seen) == 2
     np.testing.assert_array_equal(seen[0][0], seed)
     np.testing.assert_array_equal(seen[1][0], seen[0][1])
     first, second = relax.steps
     np.testing.assert_array_equal(first.ns, seen[0][1])
     assert first.ns_distance_from_start is not None
-    assert second.orbital_order is None
-    # Started next to its answer: a step of 0.01 alat moves ns by little.
-    assert max(second.ns_distance_from_start.values()) < 0.02
+    # The order read in the one basis on every step: the As 4p triplet holds
+    # the three electrons of each channel.
+    assert set(second.orbital_order) == {1} and set(first.orbital_order) == {1}
+    # Started next to its answer: measured 1.2e-4 (REVIEW.md of Stage 8).
+    assert max(second.ns_distance_from_start.values()) < 1e-3
     assert max(second.ns_distance_from_start.values()) < max(
         first.ns_distance_from_start.values())
 
 
 def test_get_relax_starts_from_a_cached_seeded_state(pseudo_dir, monkeypatch):
+    from defuqumat.calculator import _same_start
+
     calc = _alas(pseudo_dir)
     seed = np.array(calc.calculation.starting_ns()) * 0.9
     scf = calc.get_scf(starting_ns=seed)
     seen = _watch(monkeypatch, relax_module)
     calc.get_relax(nstep=1)
     np.testing.assert_array_equal(seen[0][0], np.asarray(scf.ns))
+    # The start is in the key relaxed() compares: another cached state is
+    # another relaxation, and the same state is the same one.
+    assert _same_start(calc._relax_start({})["starting_ns"], calc._relax_start_ns)
+    calc.get_scf(starting_ns=seed * 0.95)
+    assert not _same_start(calc._relax_start({})["starting_ns"], calc._relax_start_ns)
+    # starting_ns=None is the cold start, and an unconverged cache is no start.
+    calc.get_relax(nstep=1, starting_ns=None)
+    assert seen[-1][0] is None
+    calc.get_scf(max_iterations=1)
+    assert not calc.scf_result.converged
+    calc.get_relax(nstep=1)
+    assert seen[-1][0] is None
 
 
 def test_a_variable_cell_relaxation_hands_ns_to_its_final_scf(pseudo_dir, monkeypatch):
     calc = _alas(pseudo_dir, calculation="vc-relax")
     seen = _watch(monkeypatch, vc_module)
-    result = calc.get_relax(variable_cell=True, nstep=1, final_scf=True)
-    assert len(seen) == 2
-    # Step 1 from init_ns (no seed, no cached state), the final SCF from step 1.
+    result = calc.get_relax(variable_cell=True, nstep=2, final_scf=True)
+    assert len(seen) == 3
+    # Step 1 from init_ns (no seed, no cached state), step 2 from step 1, the
+    # final SCF from step 2.
     assert seen[0][0] is None
     np.testing.assert_array_equal(seen[1][0], seen[0][1])
+    np.testing.assert_array_equal(seen[2][0], seen[1][1])
     assert result.scf.ns_distance_from_start is not None
+
+
+def test_a_resumed_relaxation_starts_from_the_checkpoint_ns(pseudo_dir, monkeypatch, tmp_path):
+    """The resumed step takes the ``ns`` of the last converged step, never the caller's seed again."""
+    calc = _alas(pseudo_dir)
+    seed = np.array(calc.calculation.starting_ns()) * 0.9
+    seen = _watch(monkeypatch, relax_module)
+    relax_module.run_relax(calc.system, calc.pseudos, nstep=1, starting_ns=seed,
+                           checkpoint_dir=tmp_path, conv_thr=1e-9)
+    relax_module.run_relax(calc.system, calc.pseudos, nstep=2, starting_ns=seed,
+                           checkpoint_dir=tmp_path, conv_thr=1e-9)
+    assert len(seen) == 2
+    np.testing.assert_array_equal(seen[0][0], seed)
+    np.testing.assert_allclose(seen[1][0], seen[0][1], atol=1e-14)
+    assert np.abs(seen[1][0] - seed).max() > 1e-3

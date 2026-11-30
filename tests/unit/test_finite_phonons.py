@@ -190,3 +190,109 @@ def test_a_group_that_swaps_the_spins_is_refused_before_anything_is_read():
     system = system_from_file(Path(__file__).parents[1] / "data" / "qe" / "rutile-h-spinflip.in")
     with pytest.raises(NotImplementedError, match="use_spinflip"):
         run_finite_phonons(system, None, None, calculation=SimpleNamespace(system=system))
+
+
+# ----------------------------------------------------------------------
+# the real route, with SCFs, on two-atom silicon at 12 Ry
+# ----------------------------------------------------------------------
+
+def _silicon(pseudo_dir, *, shift=(0, 0, 0), nosym=False):
+    from defuqumat.units import RY_TO_EV
+
+    qe = {"electrons": {"conv_thr": 1e-12}}
+    if nosym:
+        qe["system"] = {"nosym": True}
+    return Calculator.from_keywords(
+        lattice="fcc", a=10.20 * 0.529177210903,
+        atoms=[("Si", (0, 0, 0)), ("Si", (0.25, 0.25, 0.25))],
+        pseudos={"Si": "Si.pz-vbc.UPF"}, pseudo_dir=str(pseudo_dir),
+        ecut=12.0 * RY_TO_EV, kmesh=(2, 2, 2), kshift=shift, qe=qe, announce=False)
+
+
+def test_the_real_route_takes_the_forces_before_sumfor(pseudo_dir):
+    """One atom moved, 6 SCFs on the 8 points of the star, against the linear response.
+
+    The sum over the force index is not zero: the forces are differenced
+    before their net force is removed (8.4e-5 measured; 5.6e-17 with the
+    corrected forces, the sum rule applied silently).
+    """
+    calc = _silicon(pseudo_dir)
+    calc.get_scf()
+    finite = calc.get_phonons(method="finite")
+    linear = calc.get_phonons()
+    assert finite.displaced_atoms == (0,) and finite.nks == 8
+    assert np.abs(finite.centre_forces).max() < 1e-6
+    assert np.abs(finite.matrix - linear.matrix).max() < 1e-4
+    assert np.abs(finite.matrix.sum(axis=2)).max() > 1e-7
+
+
+def test_a_shifted_grid_is_sampled_on_its_star(pseudo_dir):
+    """The shifted 2x2x2 grid of fcc: 8 raw points, a star of 32 (REVIEW.md finding 1).
+
+    On the raw grid the twin was another crystal: a force of 2.0e-3 Ry/bohr at
+    the symmetric positions and the matrix 2.0e-3 from the linear response.
+    """
+    calc = _silicon(pseudo_dir, shift=(1, 1, 1))
+    star = calc.system.without_symmetry().kpoints
+    assert len(np.asarray(star.weights)) == 32
+    np.testing.assert_allclose(np.sum(star.weights), np.sum(calc.system.kpoints.weights))
+    calc.get_scf()
+    finite = calc.get_phonons(method="finite")
+    linear = calc.get_phonons()
+    assert finite.nks == 32 and np.abs(finite.centre_forces).max() < 1e-6
+    assert np.abs(finite.matrix - linear.matrix).max() < 1e-4
+
+
+def test_a_twin_on_another_k_set_is_refused_at_the_centre(pseudo_dir):
+    """The guard of the centre fires on the raw shifted grid, the defect it is there for."""
+    calc = _silicon(pseudo_dir, shift=(1, 1, 1))
+    calc.get_scf()
+    raw = _silicon(pseudo_dir, shift=(1, 1, 1), nosym=True).calculation
+    assert len(np.asarray(raw.system.kpoints.weights)) == 8
+    with pytest.raises(RuntimeError, match="differ from the reference"):
+        run_finite_phonons(calc.system, calc.pseudos, calc.scf_result,
+                           calculation=calc.calculation, displaced_calculation=raw,
+                           conv_thr=1e-12)
+
+
+def test_a_displaced_calculation_with_symmetry_is_refused(pseudo_dir):
+    calc = _silicon(pseudo_dir)
+    calc.get_scf()
+    with pytest.raises(ValueError, match="uses symmetry"):
+        run_finite_phonons(calc.system, calc.pseudos, calc.scf_result,
+                           calculation=calc.calculation,
+                           displaced_calculation=calc.calculation)
+
+
+def test_a_named_start_is_refused(pseudo_dir):
+    calc = _silicon(pseudo_dir)
+    calc.get_scf()
+    with pytest.raises(ValueError, match="starts from the reference state"):
+        calc.get_phonons(method="finite", starting_ns=None)
+
+
+def test_the_hermitisation_and_its_measure(pseudo_dir):
+    """An antisymmetric part of the forces is measured by ``asymmetry`` and removed."""
+    calc = _calculator(pseudo_dir, nosym=True)
+    calculation = calc.calculation
+    phi = _model(_calculator(pseudo_dir).calculation, seed=4)
+    skew = np.zeros_like(phi)
+    skew[0, 0, 1, 1], skew[1, 1, 0, 0] = 1e-3, -1e-3
+    positions0 = np.asarray(calculation.system.structure.positions)
+    phonons = run_finite_phonons(calc.system, calc.pseudos, _Converged(),
+                                 calculation=calculation,
+                                 forces_at=_harmonic(phi + skew, positions0))
+    assert abs(phonons.asymmetry - 2e-3) < 1e-9
+    np.testing.assert_allclose(phonons.matrix, phi, atol=1e-12)
+
+
+def test_without_symmetry_drops_the_kept_operations(pseudo_dir):
+    from defuqumat.system.symmetry import operation_keys
+
+    system = _calculator(pseudo_dir).system
+    group = system.symmetry_group(parent=True)
+    first = [i for i, r in enumerate(group.rotation_array()) if (r == np.eye(3)).all()][0]
+    kept = system.with_kept_operations((operation_keys(group)[first],))
+    assert kept.kept_operations
+    whole = kept.without_symmetry()
+    assert whole.nosym and whole.kept_operations == ()

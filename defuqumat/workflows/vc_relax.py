@@ -244,15 +244,20 @@ def run_vc_relax(
             and the only one that is variational in its own cell.
         starting_ns: the occupation matrix of the first step's SCF. Every later
             step starts from the previous step's converged ``ns``, as
-            :func:`~defuqumat.workflows.relax.run_relax` says. **So do a step
-            with the basis rebuilt and the final SCF**, where ``pw.x``'s
-            ``reset_gvectors`` sets ``starting_pot = 'atomic'`` and ``potinit``
-            calls ``init_ns`` again: ``ns`` is the occupation of the atomic
-            projectors and does not live on the plane-wave basis, so nothing
-            stops it crossing, and a final SCF restarted from ``init_ns`` can
-            land in another solution of the +U functional than the one the
-            relaxation followed, which makes its energy that of another state.
-            Its ``ns_distance_from_start`` says whether it stayed.
+            :func:`~defuqumat.workflows.relax.run_relax` says. **So does the
+            final SCF, as in** ``pw.x``: its ``reset_gvectors`` runs
+            ``potinit`` and ``init_ns``, and then ``read_ns``
+            (``run_pwscf.f90:294-298``, ``write_ns.f90:785``) overwrites
+            ``rho%ns`` with the last converged matrix, "written for the final
+            SCF after vc-relax". **A step with the basis rebuilt**
+            (``treinit_gvectors``) **also starts from the last** ``ns``, and
+            there ``pw.x`` (``run_pwscf.f90:313``, no ``read_ns``) restarts
+            from ``init_ns``: a deliberate difference, since ``ns`` is the
+            occupation of the atomic projectors and does not live on the
+            plane-wave basis, and a step restarted from ``init_ns`` can land
+            in another solution of the +U functional, so the relaxation would
+            follow two energy surfaces. Each SCF's ``ns_distance_from_start``
+            says whether it stayed.
         orbital_basis: as :func:`~defuqumat.workflows.relax.run_relax` takes it.
 
     The other thresholds mean what they mean in a ``pw.x`` input, and all three

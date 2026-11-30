@@ -602,6 +602,8 @@ class Calculator:
         self._scf_options: dict | None = None
         self._relax = None
         self._relax_options = None
+        #: The ``ns`` step 1 of the cached relaxation started from, or ``None``.
+        self._relax_start_ns = None
         self._relax_variable_cell = False
         #: The last ultracell, and the options that filled it. One slot, for
         #: :meth:`get_scf`'s reason: what it holds is the frozen states.
@@ -1382,21 +1384,30 @@ class Calculator:
         (``get_scf(starting_ns=...)``) is the solution the relaxation should
         follow, and the first step otherwise restarts from ``init_ns``. Every
         later step starts from the step before (``PLAN.md`` P214).
+        ``starting_ns=None`` asks for the cold start of ``pw.x`` (``init_ns``).
         """
         run = _relax_entry_point(variable_cell)
         merged = self._defaults_for(run, options)
-        start = {}
-        if ("starting_ns" not in merged and self._scf is not None
-                and self._scf.converged and self._scf.ns is not None):
-            start["starting_ns"] = self._scf.ns
+        start = self._relax_start(merged)
         self._relax = self._relax_options = None
         self._relax = run(self.system, self.pseudos,
                           calculation=self.calculation, **merged, **start)
         self._relax_variable_cell = variable_cell
         # The key, for :meth:`relaxed`'s cache test. ``get_relax`` itself always
-        # reruns, so this is the only thing that reads it.
+        # reruns, so this is the only thing that reads it. The start is in it,
+        # since a later ``get_scf(starting_ns=...)`` changes what step 1 starts
+        # from (``REVIEW.md`` of Stage 8, finding 5).
         self._relax_options = merged
+        self._relax_start_ns = start.get("starting_ns")
         return self._relax
+
+    def _relax_start(self, merged: dict) -> dict:
+        """``{"starting_ns": ns}`` of a cached converged DFT+U state, unless the call names one."""
+        ns = getattr(self._scf, "ns", None)
+        if ("starting_ns" not in merged and ns is not None
+                and getattr(self._scf, "converged", False)):
+            return {"starting_ns": ns}
+        return {}
 
     def relaxed(self, variable_cell: bool = False, **options) -> "Calculator":
         """A new calculator at the relaxed geometry, with its SCF cached.
@@ -1439,9 +1450,11 @@ class Calculator:
         # carrying the default relaxation's residual forces, where the acoustic
         # sum rule is an atom-sum identity and blind to exactly that.
         merged = self._defaults_for(_relax_entry_point(variable_cell), options)
+        start = self._relax_start(merged).get("starting_ns")
         if (self._relax is None
                 or self._relax_variable_cell != variable_cell
-                or not _same_options(merged, self._relax_options)):
+                or not _same_options(merged, self._relax_options)
+                or not _same_start(start, self._relax_start_ns)):
             self.get_relax(variable_cell=variable_cell, **options)
         result = self._relax
         if not result.converged:
@@ -1589,7 +1602,7 @@ class Calculator:
         (this one's options), or this calculator's own ``Calculation`` when it
         uses no symmetry, and the input's SCF settings but ``conv_thr``.
         """
-        from defuqumat.workflows.finite_phonons import run_finite_phonons
+        from defuqumat.workflows.finite_phonons import CONV_THR, run_finite_phonons
 
         result = self._ground_state("the finite-displacement phonons")
         displaced = (self.calculation if not self.calculation.use_symmetry
@@ -1597,6 +1610,9 @@ class Calculator:
         shared = self._shared_scf_options(
             withheld=("conv_thr",), workflow="get_phonons(method='finite')",
             named=options)
+        # The route's threshold, or the input's where that is tighter.
+        if "conv_thr" not in options and "conv_thr" in self.defaults:
+            shared["conv_thr"] = min(float(self.defaults["conv_thr"]), CONV_THR)
         return run_finite_phonons(
             self.system, self.pseudos, result, calculation=self.calculation,
             displaced_calculation=displaced, **{**shared, **options})
@@ -3560,6 +3576,14 @@ def _relax_entry_point(variable_cell: bool):
     else:
         from defuqumat.workflows.relax import run_relax as run
     return run
+
+
+def _same_start(new, old) -> bool:
+    """Whether two starting ``ns`` of a relaxation are the same, by value."""
+    if new is None or old is None:
+        return new is None and old is None
+    new, old = np.asarray(new), np.asarray(old)
+    return new.shape == old.shape and bool(np.array_equal(new, old))
 
 
 def _same_options(new: dict, old: dict | None) -> bool:

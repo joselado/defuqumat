@@ -828,28 +828,43 @@ class System(eqx.Module):
         )
 
     def without_symmetry(self) -> "System":
-        """The same run under ``nosym``, k-points rebuilt on the whole grid.
+        """The same run under ``nosym``, on the star of its own k-points.
 
         What a set of displaced runs needs (:mod:`defuqumat.workflows.
         finite_phonons`): a displaced crystal has a smaller group than the one
-        the k-set was reduced with, and under ``nosym`` every displacement is
-        sampled on the same whole grid (:meth:`_respin_kpoints`; ``nosym`` here
-        keeps every point, ``k`` and ``-k`` both). The filter of
-        :meth:`with_kept_operations` is dropped with the group it filtered.
+        the k-set was reduced with, so the displaced runs use no symmetry, and
+        they must still sum the k-points that this run sums. A run with symmetry
+        sums its wedge and averages over its group, which is the sum over the
+        **star** of the wedge (:func:`~defuqumat.system.kpoints.star_of`), so
+        that is the set built here, under :meth:`symmetry_group` (the filter of
+        :meth:`with_kept_operations` applied) with time reversal and ``t_rev``
+        as :meth:`grid_symmetry` gives them. For a grid the group maps onto
+        itself the star is the grid; for a shifted grid that the group does not
+        keep, or a list of special points, it is not, and the raw grid sampled
+        another crystal (``notes/spin-orbital/stage8/REVIEW.md`` finding 1:
+        shifted 2x2x2 silicon at 527.55 against 525.76 cm^-1). The filter is
+        dropped with the group. A band path is refused, a Gamma-only set kept.
         The FFT grid of a ``Calculation`` built on this can differ from the
         symmetric one, since ``basis/builder.py`` takes ``fft_fact = (1, 1, 1)``
         under ``nosym``.
         """
+        from defuqumat.system.kpoints import star_of
+
         if self.nosym:
             return self
+        kpoints = self.kpoints
+        if kpoints.path_length is not None:
+            raise ValueError("without_symmetry: a band path is not a k-set to sum")
         replaced = dataclasses.replace(self, nosym=True, kept_operations=())
-        return dataclasses.replace(
-            replaced,
-            kpoints=replaced._respin_kpoints(
-                self.nspin, self.starting_magnetization, self.angle1,
-                self.angle2,
-            ),
-        )
+        if kpoints.gamma_only:
+            return replaced
+        rotations, time_reversal, t_rev = self.grid_symmetry()
+        points, weights = star_of(
+            np.asarray(kpoints.crystal(self.cell)), np.asarray(kpoints.weights),
+            rotations, time_reversal=time_reversal, t_rev=t_rev)
+        star = KPoints.from_crystal(points, weights, self.cell,
+                                    precision=kpoints.precision)
+        return dataclasses.replace(replaced, kpoints=kpoints_for_spin(star, self.nspin))
 
     def with_orbital_constraints(self, entries) -> "System":
         """The same run with the orbital constraints ``entries`` on its Hubbard input.

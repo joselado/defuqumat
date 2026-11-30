@@ -13,21 +13,28 @@ supercell route of phonopy and of Elk's ``task = 200``, at one cell and
 ``q = 0``; ``PHonon/FD/`` in QE 7.5 is the same idea driven from outside
 ``pw.x``.
 
-**One k-set for every displaced run.** A displaced crystal has a smaller group
-than the one a k-set was reduced with, so the displaced runs are made on the
-undisplaced crystal's grid under ``nosym`` (:meth:`~defuqumat.system.builder.
-System.without_symmetry`), every one through
+**One k-set for every displaced run, and it is the reference's.** A displaced
+crystal has a smaller group than the one a k-set was reduced with, so the
+displaced runs are made under ``nosym``, every one through
 :meth:`~defuqumat.scf.driver.Calculation.at_positions` of one ``Calculation``.
-They then share the k-points, the plane-wave sphere and the FFT grid, so a
-difference of two forces holds no change of the discretisation. The other
-choice, each run reduced with its own displaced group, is the same sum on a
-symmetric grid in exact arithmetic, and costs fewer k-points per run; it was
-not taken because the FFT grid follows the group (``fft_fact``) and would
-change between runs. When the undisplaced run itself uses no symmetry its
-``Calculation`` is the one used, and its ground state is the centre.
-Otherwise one more SCF, the undisplaced crystal on the ``nosym`` set, is the
-centre: the displaced runs start from it, and its forces are reported
-(:attr:`FinitePhonons.centre_forces`), which a central difference cancels.
+They share the k-points, the plane-wave sphere and the FFT grid, so a
+difference of two forces holds no change of the discretisation. The k-points
+are the **star** of the reference run's own under the reference's group
+(:meth:`~defuqumat.system.builder.System.without_symmetry`), since a run with
+symmetry sums its wedge and averages over the group, which is the sum over
+that star. For a grid the group maps onto itself the star is the grid; for a
+shifted grid or a list of special points it is not, and the raw grid, which
+this module took until ``REVIEW.md`` finding 1, sampled another crystal
+(silicon, shifted 2x2x2: 527.55 against 525.76 cm^-1 from the linear
+response, and a force of 2.0e-3 Ry/bohr at the symmetric positions). The
+other choice, each run reduced with its own displaced group, was not taken
+because the FFT grid follows the group (``fft_fact``) and would change between
+runs. When the reference run itself uses no symmetry its ``Calculation`` is
+the one used, and its ground state is the centre. Otherwise one more SCF, the
+undisplaced crystal on the star, is the centre: the displaced runs start from
+it, its forces are on the result (:attr:`FinitePhonons.centre_forces`), and
+it is compared with the reference, in ``ns`` and in the forces, before any
+displaced run is made.
 
 **Each displaced run starts from the centre's state**: the density moved with
 the atoms as a relaxation moves it (``'atomic'``,
@@ -85,6 +92,7 @@ from defuqumat.workflows.relax import (_carries_states, _extrapolate,
                                        _next_step_options, _randomized)
 
 __all__ = ["FinitePhonons", "DisplacedRun", "DISPLACEMENT", "MAX_NS_DISTANCE",
+           "MAX_CENTRE_FORCE_CHANGE", "NAMED_STARTS",
            "CONV_THR", "run_finite_phonons", "representatives",
            "assemble_force_constants"]
 
@@ -107,6 +115,18 @@ CONV_THR = 1.0e-11
 #: that cell are 0.75 to 1.12 apart (Stage 1.0, ``notes/spin-orbital/stage1/
 #: FEO-MEASUREMENT.md``). The bound sits between the two.
 MAX_NS_DISTANCE = 0.2
+
+#: The largest change of a force between the reference run and the centre on
+#: the ``nosym`` k-set, in Ry/bohr. Both are the same crystal on the same
+#: k-points, so they differ by the SCF thresholds: 2.2e-8 on silicon at 1e-12,
+#: against 2.0e-3 for the raw shifted grid that sampled another set. 1e-4
+#: leaves room for a reference converged at the default ``conv_thr``.
+MAX_CENTRE_FORCE_CHANGE = 1.0e-4
+
+#: The starts a caller cannot name: the displaced runs start from the reference
+#: state (the centre), and a start named here would go to every one of them.
+NAMED_STARTS = ("starting_ns", "starting_density", "starting_becsum",
+                "starting_wavefunctions", "starting_from")
 
 
 @dataclass
@@ -252,6 +272,12 @@ def run_finite_phonons(
         scf_options: the displaced SCFs' other options.
     """
     _require_a_finite_regime(calculation, reference)
+    named = [name for name in NAMED_STARTS if name in scf_options]
+    if named:
+        raise ValueError(
+            f"get_phonons(method='finite') does not take {', '.join(named)}: every "
+            f"displaced run starts from the reference state. Seed the reference "
+            f"instead, get_scf(starting_ns=...), and then ask for the phonons")
     structure = calculation.system.structure
     nat = structure.nat
     chosen, sizes = representatives(calculation)
@@ -265,7 +291,7 @@ def run_finite_phonons(
             conv_thr=conv_thr, force_method=force_method, nbnd=nbnd,
             mixing_mode=mixing_mode, mixing_beta=mixing_beta,
             diagonalization=diagonalization, k_batch=k_batch, verbose=verbose,
-            scf_options=scf_options)
+            scf_options=scf_options, max_ns_distance=max_ns_distance)
         forces_at = _displaced_forces(
             pseudos, twin, centre, conv_thr=conv_thr, force_method=force_method,
             nbnd=nbnd, mixing_mode=mixing_mode, mixing_beta=mixing_beta,
@@ -336,7 +362,7 @@ def _twin_calculation(system, pseudos, calculation, displaced_calculation,
 
 def _centre(system, pseudos, reference, calculation, displaced_calculation, *,
             conv_thr, force_method, nbnd, mixing_mode, mixing_beta,
-            diagonalization, k_batch, verbose, scf_options):
+            diagonalization, k_batch, verbose, scf_options, max_ns_distance):
     """The undisplaced state on the displaced runs' k-set, and its forces."""
     twin = _twin_calculation(system, pseudos, calculation, displaced_calculation,
                              diagonalization, k_batch)
@@ -357,8 +383,46 @@ def _centre(system, pseudos, reference, calculation, displaced_calculation, *,
                          starting_ns=reference.ns, verbose=verbose, **scf_options)
         centre.require_converged("the centre of the finite displacements")
     forces = np.asarray(compute_forces(twin, centre, method=force_method).forces)
+    if twin is not calculation:
+        _require_the_reference_state(calculation, reference, centre, forces,
+                                     force_method, max_ns_distance)
     nks = int(np.asarray(twin.system.kpoints.weights).shape[0])
     return twin, centre, forces, float(centre.total_energy), nks
+
+
+def _require_the_reference_state(calculation, reference, centre, forces,
+                                 force_method, max_ns_distance):
+    """The centre on the twin is the reference state, or the route stops.
+
+    Two readings, both cheap beside the displaced runs. With a U, the centre's
+    ``ns`` against the reference's, with the bound of every displaced run: a
+    centre that left the reference's DFT+U solution would make every
+    displaced run a difference about another state, and the group average
+    would then fill the matrix with the group of a state the twin no longer
+    has. And the forces: the twin is the reference crystal on the star of the
+    reference's k-points, so its forces are the reference's to the SCF
+    threshold. A twin on another k-set (a shifted grid sampled raw, the
+    defect of ``REVIEW.md`` finding 1) read 2.0e-3 Ry/bohr on silicon at its
+    symmetric positions; the star reads 2.2e-8 (``PLAN.md`` P214).
+    """
+    distance = centre.ns_distance_from_start
+    if distance and max(distance.values()) > max_ns_distance:
+        raise RuntimeError(
+            f"the centre of the finite displacements, the reference crystal on the "
+            f"nosym k-set, moved the occupation matrix by "
+            f"{max(distance.values()):.3g} from the reference state's, above "
+            f"max_ns_distance = {max_ns_distance:g}: it converged to another "
+            f"solution of the DFT+U functional than the one the phonons were asked "
+            f"for. Run the reference without symmetry, so that it is the centre")
+    reference_forces = np.asarray(
+        compute_forces(calculation, reference, method=force_method).forces)
+    change = float(np.abs(forces - reference_forces).max())
+    if change > MAX_CENTRE_FORCE_CHANGE:
+        raise RuntimeError(
+            f"the forces of the centre on the nosym k-set differ from the reference "
+            f"run's by {change:.2e} Ry/bohr, above {MAX_CENTRE_FORCE_CHANGE:g}: the "
+            f"displaced runs would sample another crystal than the reference. If the "
+            f"reference was converged loosely, converge it tighter (conv_thr)")
 
 
 def _displaced_forces(pseudos, twin, centre, *, conv_thr, force_method, nbnd,
