@@ -15,4 +15,4 @@ defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/wo
 [t=904s] E run_kpm_dos exact, patched: |route - ref| 1.214e-10 of max |ref| 2191; arm H_E dropped: 3.802e-04 (n=0,1,2: 0.0e+00 1.1e-13 2.6e-06)
 [t=909s] E stochastic + variate, patched: mu_0 per sample [2190.972, 2188.328, 2189.324, 2189.734] exact 2190.667 ; mean |mu_n - exact| n=1..5 6.68e-01 1.92e-01 1.50e+00 6.96e-01 1.32e+00
 [t=942s] E run_kpm_pdos, patched: |route - ref| 1.529e-14 of max |ref| 1; arm H_E dropped: 3.529e-05
-[stopped at t~1500s by the probe's own 'timeout 1500' (exit 143): the LDOS and spin_resolved rows of h4 were not reached; h2c-nc carries the spinor rows]
+[stopped at about 1520 s, exit 143, when the Bash tool's time limit ended the command; the LDOS row, which needs about a minute after the PDOS row, had not printed in the ten minutes before, so the 4 GB cap may have been slowing it (reclaim); the cause is not verified. h2c-nc carries the spinor LDOS and spin rows]

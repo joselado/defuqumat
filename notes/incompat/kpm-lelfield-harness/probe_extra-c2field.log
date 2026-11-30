@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=5s] c2field nk 4 gdir 2 nppstr 4 efield 0.01 nocc 2 spiral_q [0.0, 0.0, 0.25] strings [[0, 1, 2, 3]]
+[t=7s] berry.matrix vs hand H_E, own rows: 2.964e-17 of 0.06368
+[t=7s] berry.matrix vs hand H_E, up rows for both (the I85 control): 1.106e-01 of 0.06368
+[t=11s] PDOS along z, patched, vs dense H + H_E: |route - ref| 6.828e-15 of max |ref| 1; arm H_E dropped: 3.328e-01
+[t=12s] PDOS along axes, patched, vs dense H + H_E: |route - ref| 5.634e-15 of max |ref| 1; arm H_E dropped: 3.102e-01
+[t=12s] done

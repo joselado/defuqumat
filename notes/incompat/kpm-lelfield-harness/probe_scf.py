@@ -1,6 +1,6 @@
 """P207 probe 2: the converged term after an SCF, and the sibling (bands, NSCF, DOS, PDOS).
 
-Usage: probe_scf.py <worktree> <cell> <conv_thr> [efield]     cell in {h2c, h4}
+Usage: probe_scf.py <worktree> <cell> <conv_thr> [efield]     cell in {h2c, h2c-nc, h4}
 
 One SCF through the Calculator. ``BerryFieldSetup.term`` is wrapped to keep the last
 term the loop built (the one the final diagonalisation ran under, ``nberrycyc``-th
@@ -34,6 +34,9 @@ from defuqumat.workflows.nscf import fixed_density_hamiltonians  # noqa: E402
 
 CELLS = {
     "h2c": ("h2-dimer-chain-lelfield.in", [], "efield = 0.01"),
+    "h2c-nc": ("h2-dimer-chain-lelfield.in",
+               [("nosym = .true.", "nosym = .true.\n    noncolin = .true., "
+                 "starting_magnetization(1) = 0.5, angle1(1) = 90.0")], "efield = 0.01"),
     "h4": ("h-chain-90deg-lelfield.in",
            [("ecutwfc = 25.0", "ecutwfc = 8.0"),
             (", startingwfc = 'file', startingpot = 'file'", "")], "efield = 0.001"),

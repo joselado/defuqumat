@@ -4,7 +4,8 @@
 goes to a Fable reviewer before any code (section 11 holds the questions).** This is `OPEN.md` Part
 XXXVI item 6, option 3 of the brief (`notes/incompat/kpm-lelfield-brief.md`): build `H_E` into the
 fixed-density Hamiltonians of the KPM traces. Every number in section 3 was measured on this
-workstation by the harness `kpm-lelfield-harness/` (eight scripts, a log beside each run); numbers
+workstation by the harness `kpm-lelfield-harness/` (nine scripts and `common.py`, a log beside each
+run, `runall.sh` the queue); numbers
 tagged **expected** are the executor's to measure.
 
 The central claim, in four sentences. The KPM engine already carries `H_E` once it is attached:
@@ -122,9 +123,14 @@ Two facts fix the size of every arm in this plan.
   state `j` has `<u|j> = 0`. So the DOS moments move at second order in the field. Measured: the arm
   "H_E dropped" grows by 3.908 (h2c) and 4.000 (h4) when the field doubles.
 
-The projected and local traces are not traces over the whole space, so they move at first order: the
-PDOS arm is 5.2e-2 of 2 on h2c where the DOS arm is 1.0e-2 of 366, and the LDOS arm has a nonzero
-`mu_1` (2.7e-5), which the DOS cannot have. This is the physics one expects: the field polarizes the
+The projected and local traces are not traces over the whole space, so they can move at first
+order. Measured by the field-doubling ratio of their arms on the reference side
+(`probe_extra.py ratios`): the PDOS 1.999 and the LDOS 2.014 on h2c, 1.997 and 2.020 on h2c-nc, the
+LDOS 1.998 on hsp, so first order; but **the PDOS of hsp is 4.000, second order**, since there the
+one atom sits on the chain's axis and the field is across it, so an orbital's weight is even in the
+field. The PDOS arm on h2c is 5.2e-2 of 2 where the DOS arm is 1.0e-2 of 366. So a PDOS check is
+first order only on a cell whose orbitals the field polarizes at first order; F11 uses `c2` with the
+field along the chain for that reason (section 3). This is the physics one expects: the field polarizes the
 charge at first order (the LDOS and the orbital weights move) and shifts the levels at second order
 (the Stark shift, 1.4e-3 Ry on the occupied level of h2c at `efield = 0.01`).
 
@@ -202,8 +208,10 @@ hand-built `H_E` of `common.hand_term` (own string neighbours, own Miller matchi
 | F: `run_kpm_conductivity` | refuses ("does not carry lelfield's H_E term") | the same | | |
 | F: `run_kpm_unfolded` (the cell as its own primitive, `k_p = 0`) | **runs, no `H_E`, no error** | the same | | |
 
-The h4 run was stopped at 1500 s by the probe's own `timeout` (exit 143) before its LDOS and spin
-rows; h2c-nc carries those for a spinor.
+The h4 run ended at about 1520 s with exit 143, when the Bash tool's time limit stopped the command,
+before its LDOS and spin rows. The LDOS row needs about a minute after the PDOS row and had not printed
+in the ten minutes before, so the 4 GB cap may have been slowing it; the cause is not verified. h2c-nc
+carries the LDOS and spin rows for a spinor.
 
 **`probe_spin2.py`** (h2c at `nspin = 2`, one term per channel from that channel's states):
 
@@ -224,8 +232,10 @@ rows; h2c-nc carries those for a spinor.
 
 The two Si datasets (`psl 0.1`, rrkjus and kjpaw) give the same generalised spectrum on this cell
 to every printed digit, while their projector tables differ (`check_paw.log`: `sum |D|` 23.19 against
-18.35, `sum |qq|` 2.66 against 2.06). So the PAW row checks the PAW wiring (the starting `becsum`, the
-`ddd_paw` path) and the attachment, and it is not a second, independent number for the term. The 2.0e-11
+18.35, `sum |qq|` 2.66 against 2.06). The PAW one-centre path is live there: with `becsum` zeroed the
+lowest PAW level at `k = 0` moves from -0.676896 to -0.688735 Ry (1.2e-2). So the PAW row checks that
+the attachment survives the PAW Hamiltonian, and it does not add an independent number on the term:
+the two rows would agree even if PAW took a different code path that gave the same spectrum. The 2.0e-11
 is the `mu_0` of the generalised dense count (the arms' `n = 0` entries carry it), not the term.
 
 **`probe_scf.py`** (h2c, an SCF through the `Calculator`, `nberrycyc = 3`; `T_last` the last term the
@@ -309,8 +319,32 @@ section 7 (S1).
 | E: `run_kpm_ldos`, patched (the doubled point vector of P206) | 6.5e-16 of 0.76 | 1.1e-5 |
 | F: conductivity, unfolding | refused (the field's message; the spiral's unfolding message) | |
 
+The hsp field is across the chain (`gdir = 1`, as in I85). The field **along `q`** is the case of
+`tests/unit/test_kpm_spiral.py:478`, the conical chain `c2` with `efield_cart(3)` on its 1 x 1 x 4
+grid, so one string of 4 along `z` with `dk = b3/4 = q` (`probe_extra.py c2field`, at
+`efield_cart(3) = 0.01`, fixed occupations, the starting density):
+
+| check | c2field | arm |
+|---|---|---|
+| `berry.matrix` against the hand-built term, own rows | 3.0e-17 of 6.4e-2 | both components on the up rows: **1.1e-1** |
+| `run_kpm_pdos(spin_axis="z")`, patched, guard bypassed, against the dense states of `H + H_E` | 6.8e-15 of 1 | `H_E` dropped: 3.3e-1 |
+| `run_kpm_pdos(spin_axis="local", axes=...)` (two given axes, P206's start vectors `v_+-`) | 5.6e-15 of 1 | `H_E` dropped: 3.1e-1 |
+
 So on a norm-conserving spiral the attachment is the same one line, the term's per-component gather
-is already right (I85), and the trace meets both references to round-off.
+is already right (I85) with the field across and along `q`, and the trace meets both references to
+round-off. Not run: the spiral's `local` axes taken from an SCF result (`local_axes(calculation,
+result, ...)`), which is OPEN XXXVI.5's path and was never run for any spiral.
+
+**`probe_extra.py v9`** (h2c, `H_E` attached, the variate on `"auto"`, 8 seeds at R = 4, N = 40, each
+seed against the exact moments at its own interval): over the 32 samples the largest
+`|mean deviation| / standard error` over `n = 1 .. 39` is 2.65 (at `n = 15`) and the mean of the 39 is
+0.98; `mu_0` deviates by 3.4e-2 +- 1.8e-1. So the variate stays unbiased with the term attached at
+this sample size.
+
+**`probe_scf.py h2c-nc`** (the spinor at its SCF, `conv_thr = 1e-10`, which converged nonmagnetic):
+`|T' - T_last|` 1.9e-9 of 1.1e-2; the dense `H + T'` against the SCF's eigenvalues 3.7e-6 Ry, with no
+term 1.8e-3; `get_nscf`, `get_dos` and `get_bands` 1.8e-3 off the SCF and 1.0e-12 from `H` alone,
+`get_pdos()` 0.0. So the spinor result's states give the converged term as the collinear ones do.
 
 ---
 
@@ -349,8 +383,8 @@ produces one (B3, B7).
 **D4. Each trace.**
 
 - **DOS** (exact, stochastic, the variate): in. The variate's Ritz pairs are of `H + H_E` (it applies
-  the same Hamiltonian), measured unbiased in shape (section 3); its unbiasedness under the field is
-  V9.
+  the same Hamiltonian); unbiased with the term attached at 8 seeds x 4 vectors (V9, 2.65 standard
+  errors at worst over 39 moments).
 - **PDOS** (`z`, and on a spiral `local`): in.
 - **LDOS**: in (norm-conserving, as for every run).
 - **`spin_resolved`**: in, on a spinor (measured on h2c-nc).
@@ -372,14 +406,19 @@ produces one (B3, B7).
   with the old strings on the new k-set (section 3).
 - **A wedge**: none can arise (B8). `whole_grid_calculation` returns the calculation for every
   whole-grid string list and raises its `ValueError` on the two-string lists of the Si8 US and PAW
-  inputs; question 2 of section 11.
+  inputs; question 2 of section 11. **So on every committed ultrasoft or PAW `lelfield` input only
+  the DOS runs unless question 2 goes to (b)**, and the DOS is the second-order trace (section 2.2):
+  the end-to-end augmented check S4 is then a weak one, and the strong augmented checks are V7 on the
+  Si cube.
 
 **D5. The spiral** (I85): lifted for the traces a norm-conserving spiral runs (P206's
 `SPIRAL_TRACES` minus the conductivity, which the field refuses anyway), by removing the
 `SPIRAL_LELFIELD_REFUSED` branch of `require_a_kpm_regime`; the meta-GGA refusal on a spiral stays.
 Measured at round-off against the dense matrix and against a hand-built term whose own per-component
-gather is not the code's (section 3), with the I85 control (both components on the up rows) at
-5.1e-4 on the matrix. The supercell identity at the KPM level (the spiral's trace with `H_E` against
+gather is not the code's (section 3), with the field across the chain (hsp) and along `q` (`c2`), and
+with the I85 control (both components on the up rows) at 5.1e-4 (hsp) and 1.1e-1 (`c2`) on the matrix.
+The PDOS along given axes is measured (`c2`, 5.6e-15); the default `local` axes from an SCF result are
+not, since that path (OPEN XXXVI.5) has never been run for any spiral, so S5 is **expected**. The supercell identity at the KPM level (the spiral's trace with `H_E` against
 the 90-degree supercell's with its own `H_E`, at one set of states) is not measured; question 1 of
 section 11.
 
@@ -446,14 +485,14 @@ or LDOS row, whose arm is first order.
 |---|---|---|---|---|
 | V1 | exact DOS moments of `H + H_E` against the dense `matrix(ik)` | h2c, h2c-nc, nspin 2 | `H_E` dropped 1.0e-2, 7.3e-3, 4.5e-3; ratio at twice the field 3.908, 3.924 | 8.5e-13, 1.1e-12, 3.0e-13 |
 | V2 | the same against a hand-built `H_E` (shares the states only), and the matrices elementwise | h2c, h2c-nc, hsp | for hsp both components on the up rows: 5.1e-4 on the matrix | 7.9e-13 / 7.8e-18; 1.1e-12 / 1.1e-17; 3.0e-11 / 4.3e-19 |
-| V3 | PDOS moments against `|<phi|psi_n>|^2` of the dense states of `H + H_E` | h2c, h2c-nc, hsp | `H_E` dropped 5.2e-2, 2.5e-2, 3.8e-5 | 1.5e-14, 8.6e-15, 9.3e-15 |
+| V3 | PDOS moments against `|<phi|psi_n>|^2` of the dense states of `H + H_E` (along given axes on `c2`) | h2c, h2c-nc, hsp, `c2` with the field along `q` | `H_E` dropped 5.2e-2, 2.5e-2, 3.8e-5 (second order on hsp), 3.3e-1 (`z`) and 3.1e-1 (axes) | 1.5e-14, 8.6e-15, 9.3e-15, 6.8e-15, 5.6e-15 |
 | V4 | LDOS moments at one point | h2c, h2c-nc, hsp | 3.4e-4, 3.3e-4, 1.1e-5 (`mu_1` nonzero) | 5.3e-15, 3.7e-15, 6.5e-16 |
 | V5 | `spin_resolved` against `<psi_n|sigma|psi_n>` | h2c-nc | 8.2e-3 | 3.8e-13 |
 | V6 | one term per channel | h2c, `nspin = 2` | terms exchanged 2.8e-4, 3.6e-4 | 3.0e-13, 3.2e-13 |
 | V7 | `S^(-1/2) (H + H_E) S^(-1/2)` against `eigh(H + H_E, S)`; the PDOS against `|<chi|x_n>|^2` | si1-us, si1-paw | the wrapper before the term 2.97e-2; the fold forced 2.97e-2; PDOS `H_E` dropped 2.3e-2 | 2.0e-11 (the generalised count's `mu_0`), PDOS 5.4e-14, 3.0e-14 |
 | V8 | **the charges below the gap against the Löwdin charges of `get_pdos()` at the SCF** (shares no machinery with `matrix` or a dense solve) | h2c at its SCF | no `H_E`: 4.5e-2, and the field-induced split with the wrong sign (-1.47e-2 against 7.53e-2) | 1.5e-7 at `conv_thr = 1e-11`, 7.0e-6 at 1e-8 (the SCF's floor) |
-| V9 | the stochastic trace with the variate is unbiased under the field: 8 seeds at R = 4, N = 40, the mean of each moment within 4.5 standard errors of the exact trace (P171's form) | h2c | each seed with its own interval | expected within 4.5 se |
-| V10 | the SCF's eigenvalues are eigenvalues of `H + T'` at the converged term | h2c at two `conv_thr` | no term: 1.8e-3 Ry at both | 3.0e-5, 4.9e-7 (the field-free floor 9.1e-7) |
+| V9 | the stochastic trace with the variate is unbiased under the field: 8 seeds at R = 4, N = 40, the mean of each moment within 4.5 standard errors of the exact trace (P171's form) | h2c | each seed with its own interval | measured 2.65 se at worst, mean 0.98 |
+| V10 | the SCF's eigenvalues are eigenvalues of `H + T'` at the converged term | h2c at two `conv_thr`, h2c-nc | no term: 1.8e-3 Ry at both | 3.0e-5, 4.9e-7 (the field-free floor 9.1e-7); spinor 3.7e-6 at 1e-10 |
 | V11 | each refusal fires, and fires first: no `result`, a foreign `result`, `kpoints=` another set, the unfolding, the conductivity; and `kpoints=` the run's own list runs | h2c | a patched `kpm_moments` that fails, so a refused call costs no recursion | |
 
 ---
@@ -485,8 +524,9 @@ lowest cutoff that keeps the arm above 1e6 times the agreement.
   vectors, with both arms.
 - F10 `test_the_fold_stays_off_with_h_e` (si1-us): `symmetrized(fold=True)` of `H + H_E` is unfolded,
   and the mutant order (term attached after `symmetrized`) misses by the 2.97e-2 of V7.
-- F11 `test_a_spiral_with_lelfield` (hsp at a lower cutoff, `efield = 0.01` to lift the arm): V2 and
-  V3 on the spiral, with the up-rows control on the reference side.
+- F11 `test_a_spiral_with_lelfield` (`c2` with `efield_cart(3) = 0.01`, the cell of the retargeted
+  test, 6 Ry): V2 (the matrix, with the up-rows control at 1.1e-1) and V3 along `z` and along given
+  axes (arms 3.3e-1, 3.1e-1). Not hsp: its PDOS arm is second order (section 2.2).
 
 The stand-in result of F1 to F11 is a small dataclass with `wavefunctions` from the dense states
 (P206's form for its axes, `test_kpm_spiral.py`), so no fast test runs an SCF.
@@ -502,11 +542,13 @@ The stand-in result of F1 to F11 is a small dataclass with `wavefunctions` from 
   no-`H_E` arm asserted above 1e-2. Measured 30 s here with three moment counts; one count is about
   15 s, so it may fit the fast set; the executor times it.
 - S2 V10 on h2c and on `h-chain-90deg-lelfield.in` (the SCF's eigenvalues and the dense `H + T'`).
-- S3 V9, the variate's unbiasedness under the field.
+- S3 V9, the variate's unbiasedness under the field, at 8 seeds (measured 8 s here, so it may be
+  fast; the executor times it).
 - S4 `get_kpm_dos` and `get_kpm_pdos` of `si8-paw-lelfield.in` at its SCF end to end (subject to
   question 2), with the timing of D7.
 - S5 the spiral end to end: `get_kpm_pdos()` of `h-chain-spiral-lelfield.in` at its SCF, its charges
-  against `get_pdos()`'s (V8's form).
+  against `get_pdos()`'s (V8's form), **expected**: it rests on the `local` axes from a result, OPEN
+  XXXVI.5's unrun path.
 
 ---
 
