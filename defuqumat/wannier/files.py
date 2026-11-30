@@ -14,6 +14,12 @@ Conventions, all 1-indexed in the files:
   index running fastest, ``M_mn(k, b) = <u_mk|u_n,k+b>`` with ``k + b = k2 + G``.
 - ``.amn``: a comment, ``num_bands num_kpts num_proj``, then ``m n k Re Im``.
 - ``.eig``: ``n k e_nk`` in eV.
+- ``_hr.dat`` (``hamiltonian_write_hr``, ``src/hamiltonian.F90``; user guide,
+  section "seedname_hr.dat"): a header line, ``num_wann``, ``nrpts``, the
+  ``nrpts`` degeneracies 15 to a line (``15I5``), then per ``R`` and per pair a
+  line ``R1 R2 R3 m n Re Im`` (``5I5,2F12.6``) in eV, with the *first* index
+  ``m`` running fastest and the value ``H_mn(R) = <w_m0|H|w_nR>``, Wannier90's
+  ``ham_r(m, n, irpt)``.
 - ``.dmn`` (site symmetry, ``compute_dmn``): a comment, ``num_bands nsym nkptirr
   num_kpts``, then ``ik2ir``, ``ir2ik``, ``kptsym`` per irreducible point, then
   the ``num_wann^2`` entries of each ``D(g, k)`` and the ``num_bands^2`` of each
@@ -30,8 +36,8 @@ import re
 
 import numpy as np
 
-__all__ = ["read_eig", "read_amn", "read_mmn", "read_dmn", "write_eig", "write_amn",
-           "write_mmn", "write_dmn"]
+__all__ = ["read_eig", "read_amn", "read_mmn", "read_dmn", "read_hr", "write_eig",
+           "write_amn", "write_mmn", "write_dmn", "write_hr"]
 
 
 def _open(path):
@@ -194,3 +200,49 @@ def write_dmn(path, ik2ir, ir2ik, kptsym, d_matrix_wann, d_matrix_band,
                     f.write("\n")
                     for z in block[:, :, isym, ir].ravel(order="F"):
                         f.write(f" ({z.real:18.10E},{z.imag:18.10E})\n")
+
+
+def write_hr(path, irvec: np.ndarray, ndegen: np.ndarray, hr_ev: np.ndarray,
+             comment: str = "written by defuqumat") -> None:
+    """Write ``seedname_hr.dat`` as ``hamiltonian_write_hr`` does.
+
+    ``irvec`` is ``(nR, 3)`` in lattice units, ``ndegen`` ``(nR,)`` and ``hr_ev``
+    ``(nR, nw, nw)`` with ``hr_ev[r, m, n] = H_mn(R_r)`` in eV. The Fortran
+    loops ``do i; do j; write ... j, i, ham_r(j, i, irpt)``, so the row index
+    runs fastest, and prints each value with ``F12.6``.
+    """
+    irvec = np.asarray(irvec, dtype=np.int64)
+    ndegen = np.asarray(ndegen, dtype=np.int64)
+    hr_ev = np.asarray(hr_ev)
+    nr, nw, _ = hr_ev.shape
+    lines = [f" {comment}", f"{nw:12d}", f"{nr:12d}"]
+    for start in range(0, nr, 15):
+        lines.append("".join(f"{int(d):5d}" for d in ndegen[start:start + 15]))
+    for r in range(nr):
+        head = "".join(f"{int(x):5d}" for x in irvec[r])
+        for n in range(nw):
+            for m in range(nw):
+                z = hr_ev[r, m, n]
+                lines.append(f"{head}{m + 1:5d}{n + 1:5d}{z.real:12.6f}{z.imag:12.6f}")
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def read_hr(path):
+    """``(irvec, ndegen, hr_ev)`` of a ``seedname_hr.dat``, in the layout of :func:`write_hr`."""
+    with _open(path) as f:
+        f.readline()
+        nw = int(f.readline().split()[0])
+        nr = int(f.readline().split()[0])
+        ndegen = []
+        while len(ndegen) < nr:
+            ndegen += [int(x) for x in f.readline().split()]
+        irvec = np.zeros((nr, 3), dtype=np.int64)
+        hr = np.zeros((nr, nw, nw), dtype=complex)
+        for r in range(nr):
+            for _ in range(nw * nw):
+                fields = f.readline().split()
+                irvec[r] = [int(x) for x in fields[:3]]
+                m, n = int(fields[3]) - 1, int(fields[4]) - 1
+                hr[r, m, n] = float(fields[5]) + 1j * float(fields[6])
+    return irvec, np.array(ndegen, dtype=np.int64), hr

@@ -66,7 +66,8 @@ from defuqumat.system.symmetry import (
     magnetization_signs,
 )
 
-__all__ = ["BecsumSymmetry", "build_becsum_symmetry", "harmonic_rotations"]
+__all__ = ["BecsumSymmetry", "build_becsum_symmetry", "harmonic_rotation_matrices",
+           "harmonic_rotations"]
 
 
 def harmonic_rotations(cell, symmetries: Symmetries, lmax: int) -> list:
@@ -82,7 +83,17 @@ def harmonic_rotations(cell, symmetries: Symmetries, lmax: int) -> list:
 
     Returns one ``(nsym, 2l+1, 2l+1)`` array per ``l`` from 0 to ``lmax``.
     """
-    rotations = cartesian_rotations(cell, symmetries)
+    return harmonic_rotation_matrices(cartesian_rotations(cell, symmetries), lmax)
+
+
+def harmonic_rotation_matrices(rotations, lmax: int) -> list:
+    """:func:`harmonic_rotations` for any cartesian ``(n, 3, 3)`` rotations.
+
+    The same fit, ``Y_lm(R r) = sum_m' D^l[m, m'] Y_lm'(r)``, for rotations
+    that need not be operations of a crystal (a local frame, for instance).
+    Returns one ``(n, 2l+1, 2l+1)`` array per ``l`` from 0 to ``lmax``.
+    """
+    rotations = np.asarray(rotations, dtype=float)
     directions = _spread_directions(max(4 * lmax + 2, 8))
     reference = np.asarray(real_spherical_harmonics(jnp.asarray(directions), lmax))
 

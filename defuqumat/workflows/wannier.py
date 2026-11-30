@@ -178,6 +178,16 @@ class WannierFunctions:
     #: Whether the states were spinors (``noncolin``): each function is then a
     #: two-component spinor, and ``write_w90`` writes ``spinors = .true.``.
     spinors: bool = False
+    #: The trial orbital of each function (given lines or pseudo-atomic
+    #: orbitals; empty for SCDM), with its ``l``, ``mr``, frame and radial part.
+    trial: tuple = field(default=(), repr=False)
+    #: The atom (0-based) on whose site each function's trial orbital sits, -1
+    #: for a site that is not an atom, and the lattice vector from that atom to
+    #: the site, ``(num_wann, 3)``.
+    function_atoms: tuple = ()
+    function_cells: np.ndarray | None = field(default=None, repr=False)
+    #: The species symbol of each atom of the cell, for the labels.
+    atom_symbols: tuple = ()
 
     @property
     def omega_total(self) -> float:
@@ -209,6 +219,64 @@ class WannierFunctions:
 
     def bands_ev(self, kpoints) -> np.ndarray:
         return self.bands(kpoints) * RY_TO_EV
+
+    def onsite(self, atom: int):
+        """The ``R = 0`` block of ``H`` on the functions of ``atom`` (0-based).
+
+        An :class:`~defuqumat.wannier.onsite.OnsiteBlock`: the functions whose
+        trial orbitals sit on that atom, in the order of the set, their orbital
+        names, and ``H_mn = <w_m|H|w_n>`` in Ry with both functions on the atom
+        (``H_mn(R)`` at ``R = t_m - t_n`` when a site was given in another cell).
+        At ``nspin = 2`` it is the block of this set's channel, :attr:`spin`;
+        the other channel is the other run. ``.rotated(frame)`` gives it in
+        local axes.
+        """
+        from defuqumat.wannier.onsite import (
+            OnsiteBlock,
+            angular_expansion,
+            function_names,
+            radial_keys,
+        )
+
+        if not self.trial:
+            raise ValueError("an onsite block needs the trial orbital of each function, to know "
+                             "which atom it belongs to; SCDM functions have none")
+        atoms = np.asarray(self.function_atoms)
+        indices = [int(n) for n in np.flatnonzero(atoms == int(atom))]
+        if not indices:
+            have = sorted({int(a) for a in atoms if a >= 0})
+            raise ValueError(f"no Wannier function has its trial orbital on atom {atom} "
+                             f"(0-based); the atoms with functions are {have}")
+        cells = np.asarray(self.function_cells)
+        n = len(indices)
+        matrix = np.zeros((n, n), dtype=self.hoppings.dtype)
+        for i, m in enumerate(indices):
+            for j, k in enumerate(indices):
+                r = cells[m] - cells[k]
+                hit = np.flatnonzero(np.all(self.rvectors == r, axis=1))
+                if len(hit) != 1:
+                    raise ValueError(f"the lattice vector {r.tolist()} between the sites of "
+                                     f"functions {m} and {k} is not among the R-vectors")
+                matrix[i, j] = self.hoppings[hit[0], m, k]
+        trial = [self.trial[m] for m in indices]
+        names = function_names(trial)
+        angular = angular_expansion(trial)
+        return OnsiteBlock(atom=int(atom), symbol=self.atom_symbols[int(atom)], spin=self.spin,
+                           indices=tuple(indices), labels=names, matrix=matrix,
+                           angular=angular, radial=radial_keys(trial), spinors=self.spinors)
+
+    def write_hr(self, path) -> None:
+        """Write ``H(R)`` as Wannier90's ``seedname_hr.dat``, in eV.
+
+        The vectors and their degeneracies are :attr:`rvectors` and
+        :attr:`degeneracy`, Wannier90's Wigner-Seitz set, and the file holds
+        ``H(R)`` without the ``use_ws_distance`` images (Wannier90 writes those
+        to ``seedname_wsvec.dat``, which is not written here), as Wannier90's
+        own ``_hr.dat`` does. At ``nspin = 2`` it is this set's channel.
+        """
+        from defuqumat.wannier import files
+
+        files.write_hr(path, self.rvectors, self.degeneracy, self.hoppings * RY_TO_EV)
 
     def write_w90(self, prefix, projections=(), atoms=(), extra: dict | None = None) -> None:
         """Write ``prefix.mmn``, ``.amn``, ``.eig`` and a ``.win`` for ``wannier90.x``.
@@ -690,7 +758,24 @@ def run_wannier(
         converged=result.converged and result.dis_converged, iterations=result.iterations,
         spin=spin, mmn=mmn, amn=amn, nnlist=kmesh.nnlist, nncell=kmesh.nncell,
         ws_shifts=shifts, excluded_bands=excluded, solved_bands=nsolve, site_symmetry=sym,
-        nsym=nsym, symmetry_fallback=fallback, spinors=spinors, **extra)
+        nsym=nsym, symmetry_fallback=fallback, spinors=spinors,
+        trial=() if scdm else tuple(trial), atom_symbols=tuple(symbols),
+        **_function_sites(() if scdm else trial, crystal, num_wann), **extra)
+
+
+def _function_sites(trial, crystal: np.ndarray, num_wann: int) -> dict:
+    """The atom of each function's trial site, and the lattice vector to it."""
+    atoms = np.full(num_wann, -1, dtype=np.int64)
+    cells = np.zeros((num_wann, 3), dtype=np.int64)
+    for n, p in enumerate(trial):
+        site = np.asarray(p.site_frac, dtype=float)
+        candidates = [int(p.atom)] if hasattr(p, "atom") else range(len(crystal))
+        for a in candidates:
+            d = site - crystal[a]
+            if np.abs(d - np.rint(d)).max() < 1.0e-5:
+                atoms[n], cells[n] = a, np.rint(d).astype(np.int64)
+                break
+    return dict(function_atoms=tuple(int(a) for a in atoms), function_cells=cells)
 
 
 def _symmetry_data(system, states, trial, num_bands, points, symmetrize_eps, bands=None):
