@@ -1,0 +1,4 @@
+# slot 2 cpu 8 d22-0161 2026-11-30 14:53:05 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0: nio.py spiral
+defuqumat: /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+[nio spiral] converged=True it=12 E/cell=-470.2483196253 (E-Eewald)/cell=-230.9167650811 moments=[[1.4746, 0.0, 0.0], [0.0047, -0.0, 0.0]] 114s peakRSS=3603MB
+# exit 0 after 116 s

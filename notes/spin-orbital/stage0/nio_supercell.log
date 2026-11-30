@@ -1,0 +1,4 @@
+# slot 2 cpu 8 d22-0161 2026-11-30 14:56:30 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0: nio.py supercell
+defuqumat: /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+[nio supercell] converged=True it=14 E/cell=-470.2483196251 (E-Eewald)/cell=-230.9167650809 moments=[[1.5701, -0.0, -0.0], [-1.5701, 0.0, -0.0], [-0.0, -0.0, -0.0], [0.0, -0.0, -0.0]] 191s peakRSS=4358MB
+# exit 0 after 193 s

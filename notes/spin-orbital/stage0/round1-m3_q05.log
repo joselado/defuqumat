@@ -1,0 +1,17 @@
+# slot 2 cpu 8 d22-0161 2026-11-30 14:28:28 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0: m3_spiral.py 0.5 76.1538 121.1538 166.1538 211.1538 256.1538
+defuqumat: /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+[free q=0.5] converged=False it=200 E=-82.3999643474 E-Eewald=-55.5462095430 angles=[-20.6279, 41.4087] |m|=[1.56092, 1.56103] mz=[-2.3e-05, -9e-06] 324s peakRSS=2315MB
+[q=0.5 phi=76.1538] converged=False it=400 E=-82.4501171880 E-Eewald=-55.5963623836 angles=[0.8505, 76.9715] |m|=[1.61336, 1.46994] mz=[-0.0, -0.0] 594s peakRSS=2343MB
+Traceback (most recent call last):
+  File "/l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0/m3_spiral.py", line 38, in <module>
+    result = run_scf(system, pseudos, starting_from=previous, **OPTIONS)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-spin-orbital/defuqumat/scf/driver.py", line 9110, in run_scf
+    else continued_state(starting_from, calculation,
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-spin-orbital/defuqumat/scf/continuation.py", line 1232, in continued_state
+    _check_grid(result, calculation)
+  File "/l/ladovj1/w-spin-orbital/defuqumat/scf/continuation.py", line 720, in _check_grid
+    raise ValueError(
+ValueError: the source density integrates to 11.999959 electrons and this run wants 12.0. The cell and the grid match, so what differs is the pseudopotential: one of the two datasets carries a different z_valence, and a continuation carries a density rather than renormalising one. Drop starting_from to begin from the atomic superposition, or use the dataset the source ran with
+# exit 1 after 921 s
