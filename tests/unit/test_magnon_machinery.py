@@ -144,6 +144,48 @@ def test_a_negative_cutoff_is_refused():
         spin_response_sphere(calculation, -1.0)
 
 
+def _wavevectors(calculation, ecut, q, centre):
+    """The set of ``q + G`` of a sphere, in crystal coordinates, rounded."""
+    sphere = spin_response_sphere(calculation, ecut, q=q, centre=centre)
+    points = np.asarray(sphere.miller, dtype=float) + np.asarray(q, dtype=float)
+    return {tuple(row) for row in np.round(points, 9)}
+
+
+def test_a_sphere_centred_at_q_is_periodic_in_q():
+    """``|q+G|^2 <= ecut`` holds the same ``q + G`` at ``q`` and at ``q - G0``.
+
+    That is what keeps a truncated ``X_ab(q)`` periodic, and with it the zeros
+    that symmetry forces at ``2q = G0`` (FeO, ``PLAN.md`` P213: 2.7e-8 meV on
+    this sphere against 24 meV on the default one at 30 Ry). The default sphere
+    ``|G|^2 <= ecut`` does not have the property, which is checked too, so the
+    test can tell the two apart.
+    """
+    calculation = _calculation("h-chain-afm.in")
+    q = np.array([0.0, 0.0, 0.5])
+    shifted = q - np.array([0.0, 0.0, 1.0])
+    centred = _wavevectors(calculation, 4.0, q, "q")
+    assert centred == _wavevectors(calculation, 4.0, shifted, "q")
+    assert _wavevectors(calculation, 4.0, q, "gamma") != _wavevectors(
+        calculation, 4.0, shifted, "gamma"
+    )
+    # And the centred set is closed under q + G -> -(q + G), the reality at 2q = G0.
+    assert centred == {tuple(np.round(-np.asarray(p), 9) + 0.0) for p in centred}
+
+
+def test_a_centred_sphere_beyond_the_smooth_set_is_refused():
+    calculation = _calculation("h-chain-afm.in")
+    edge = float(np.max(np.asarray(
+        calculation.basis.smooth.kinetic(calculation.system.cell))))
+    # The default sphere takes the whole smooth set; the centred one would need more.
+    spin_response_sphere(calculation, edge)
+    with pytest.raises(ValueError, match="beyond the smooth set"):
+        spin_response_sphere(calculation, edge, q=(0.0, 0.0, 0.5), centre="q")
+    with pytest.raises(ValueError, match="needs q"):
+        spin_response_sphere(calculation, 4.0, centre="q")
+    with pytest.raises(ValueError, match="'gamma' or 'q'"):
+        spin_response_sphere(calculation, 4.0, centre="k")
+
+
 # --- the kernel matrix --------------------------------------------------------
 
 
