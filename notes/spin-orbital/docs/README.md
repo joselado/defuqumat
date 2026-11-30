@@ -12,3 +12,8 @@ workstation under `py1.sh`, with no SCF). Paths on the remote machine are writte
   degrees ended off the rim (`PLAN.md` P209); the committed notebook seeds the rim instead
   (146 s).
 - `diag_rim.py`, `diag_rim.log`: the walk in 5-degree steps near the rim and the rim seed.
+- `try_things.py`, `try_things.log`: the three new "Things to try" run once. One iron held at 30
+  degrees costs +0.851 mRy (both irons +2.058) and the free iron moves to -5.08 degrees; the
+  in-plane bond keeps 2 invariants under the 12 operations and 3 under the 4 of the `e_g'` seed;
+  the minimised Wannier set keeps the doublets degenerate and moves the minority levels by 0.02
+  to 0.32 eV.

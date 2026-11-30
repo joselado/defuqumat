@@ -378,7 +378,9 @@ These are the numbers that `sublattice_exchange` gives on the same four
 energies. Four states fix four numbers exactly, so the fit itself checks
 nothing, and no state can be predicted by the others. A fifth state is the
 check. A free spiral of the same chain at $q = b_3/2$, a separate SCF, is
-predicted by these three couplings to 0.0074 meV.
+predicted by these three couplings to 0.0074 meV. That spiral sits 0.28 degrees
+from a collinear state of the fit, so it checks the frame and the sense of the
+angle of the spiral, not the Heisenberg form itself.
 
 Now the orbitals. Which orbital terms does the group of FeO allow? We take
 `feo_u` and the basis of the page on DFT+U, and we ask for the single-ion terms of
@@ -478,11 +480,12 @@ calculation with the model, which the code does not do.
 - **Turn the spiral the other way.** Change `"spiral_q(3)": 0.25` to `-0.25`
   for the nickel chain. The page about spin spirals says that $\mathbf V$
   changes sign. What does this mean for the $\mathbf D$ that you get from it?
-- **Split the bonds of FeO by an orbital order.** In the snippet of FeO, pass
-  `symmetries=` with the 4 operations of `feo_u.with_seed_group(seed)` for the
-  $e_g'$ seed of the page on DFT+U (`seeded.calculation.symmetries`). Does the
-  bond in the (111) plane get more independent terms when the order breaks the
-  threefold axis?
+- **Split the bonds of FeO by an orbital order.** With `minority_in` and
+  `orbitals` of the page on DFT+U, take the group of the $e_g'$ seed,
+  `group = feo_u.with_seed_group(minority_in(feo_u, orbitals["eg'"])).calculation.symmetries`,
+  and pass `symmetries=group` to `MappingModel` in the snippet of FeO. The group
+  has 4 operations. Does the bond in the (111) plane get more independent terms
+  when the order breaks the threefold axis?
 
 The notebooks for this page are
 [12, spin spirals](https://github.com/joselado/defuqumat/blob/master/notebooks/12_spin_spirals.ipynb),

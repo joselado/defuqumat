@@ -530,7 +530,9 @@ A collinear run (`nspin = 2`) can hold fewer moments. These are the moments with
 $p = 0$ and even $k$, and the spin moment $w^{011}_0$ along $z$. The other moments
 are zero in a collinear run or need a spin flip, so they give an error. Note the
 sign of $w^{011}_0$: it is minus the spin moment, so a shell with more up electrons
-has a negative $w^{011}_0$. A card line sets the same target on every atom of its
+has a negative $w^{011}_0$. `scf.tensor_moments` gives all the tensor moments of
+every atom with a $U$ after a run, collinear or spinor, so you can read the value
+of a moment before you fix it. A card line sets the same target on every atom of its
 species. The symmetry group must keep that target, so a quadrupole moment usually
 needs `nosym = .true.`.
 

@@ -862,9 +862,10 @@ distance of 0.0135 eV from the bands of the SCF, and each doublet is degenerate
 to $3\times10^{-10}$ eV. The levels change by 0.03 to 0.25 eV when you add or
 leave out the $s$ functions, move the frozen window or minimise the spread, so a
 model built on them should say which recipe it used. In the state where the
-minority electron fills the orbital of another body diagonal, the lowest minority
-level is about $-0.37\,a_{1g} + 0.93\,e_g'$, the orbital that the occupation
-matrix of DFT+U shows for that state.
+minority electron fills the orbital of another body diagonal, the functions of
+Fe $d$ and O $p$ alone, frozen to 0.5 eV above the Fermi level, give a lowest
+minority level of about $-0.37\,a_{1g} + 0.93\,e_g'$. This is the orbital that
+the occupation matrix of DFT+U shows for that state.
 
 ## What the model leaves out
 

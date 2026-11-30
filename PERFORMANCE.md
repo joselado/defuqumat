@@ -12067,8 +12067,8 @@ from the records `notes/spin-orbital/stage1/CODE.md` and `stage2/RECORD.md`:
 The penalty adds one `(2, ldmx, ldmx)` contraction to the Hubbard potential and no array beyond
 `ns`; a held run costs the iterations a stiff penalty adds (49 against 33 at 4 Ry). The read-out
 (`orbital_order`), the seed group (`with_seed_group`) and the mapping (`energy_mapping`) are host
-NumPy: the guide's mapping snippets, with the FeO `Calculation` built for its basis, ran in seconds
-on this workstation. The guide's snippets of 2026-11-30 at `8c294c69` on D22, warm cache: the seeded
+NumPy and were not timed; the mapping's 30 fast tests take 76 s under `py1.sh`, most of it in the
+test on the cell "four". The guide's snippets of 2026-11-30 at `8c294c69` on D22, warm cache: the seeded
 a1g run 9 s (12 iterations, 12 operations), the `e_g'+` run 23 s (27 iterations, 4 operations), the
 held run at 30 degrees from the converged free state 21 s (25 iterations); the a1g SCF before the
 onsite block 16 s and each channel's projection-only Wannier set (18 functions, 24 bands) 3 to 6 s.
