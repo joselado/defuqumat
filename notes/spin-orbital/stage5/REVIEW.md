@@ -635,7 +635,10 @@ round: `tests/unit/test_exchange.py` 36 passed (62 s) and `tests/unit/test_excha
   (the insulator of the read): Methfessel-Paxton warns at three levels and the level is in
   the gap with no negative occupation, cold is quiet. On `75e4ce11`: the smallest
   occupation `-0.03545762353172776`. The mutation back to a bisection on the true count is
-  killed by it.
+  killed by it. This changes the level of the `kmesh` and `sum_degauss` path only; the
+  direct sum of every FeO number of record takes the run's level. The nickel numbers on
+  finer meshes (cold smearing, where the record found the run's level to 1.1e-14) were not
+  run again.
 - **4. The four surviving mutations.** The column choice is `_direct_columns(w, e_mesh)`,
   and `test_the_columns_of_the_direct_solve` checks it on stand-in sets with an excluded band
   among the columns, with `below > 0`, and with a count that changes with k (on `75e4ce11`:
