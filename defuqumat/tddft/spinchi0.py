@@ -127,10 +127,31 @@ class SpinSphere(eqx.Module):
         return self.fft_index.shape[0]
 
 
-def spin_response_sphere(calculation, ecut: float) -> SpinSphere:
-    """The G-vectors inside ``ecut`` (Ry), ``G = 0`` first."""
+def spin_response_sphere(calculation, ecut: float, q=None, centre: str = "gamma") -> SpinSphere:
+    """The G-vectors inside ``ecut`` (Ry), ``G = 0`` first.
+
+    ``centre="gamma"`` (the default) keeps ``|G|^2 <= ecut``, the same set at every ``q``.
+    ``centre="q"`` keeps ``|q + G|^2 <= ecut`` instead, ``q`` in crystal coordinates: the
+    set of wavevectors ``q + G`` is then the same at ``q`` and at ``q - G0``, so a
+    truncated sum is periodic in ``q``, which the default is not. ``G = 0`` is first only
+    under the default.
+    """
     gvectors = calculation.basis.smooth
-    g2 = np.asarray(gvectors.kinetic(calculation.system.cell))
+    cell = calculation.system.cell
+    g2 = np.asarray(gvectors.kinetic(cell))
+    if centre not in ("gamma", "q"):
+        raise ValueError(f"centre is 'gamma' or 'q', got {centre!r}")
+    if centre == "q":
+        if q is None:
+            raise ValueError("a sphere centred at -q needs q")
+        qcart = np.asarray(q, dtype=float).reshape(3) @ np.asarray(cell.bg)
+        reach = (np.sqrt(max(ecut, 0.0)) + float(np.linalg.norm(qcart))) ** 2
+        if reach > float(np.max(g2)):
+            raise ValueError(
+                f"the sphere |q+G|^2 <= {ecut} Ry needs G-vectors up to {reach:.1f} Ry, "
+                f"beyond the smooth set ({float(np.max(g2)):.1f} Ry)"
+            )
+        g2 = np.sum((np.asarray(gvectors.cartesian(cell)) + qcart) ** 2, axis=1)
     if ecut < 0.0:
         raise ValueError(
             f"the response cutoff cannot be negative, got {ecut}: it selects "
@@ -616,6 +637,7 @@ def transverse_response(
     broadening: float,
     flip: bool = False,
     k_batch: int | None | str = "default",
+    sphere_centre: str = "gamma",
 ) -> SpinChiZero:
     """``X_0^{+-}(q, omega)`` over a response sphere and a frequency grid.
 
@@ -635,6 +657,8 @@ def transverse_response(
         flip: exchange the two spin channels, giving ``X^{-+}``. Which of the
             two carries the magnon at positive ``omega`` depends on the
             majority direction, and the cheap way to find out is to look.
+        sphere_centre: ``"gamma"`` keeps ``|G|^2 <= ecut_response``, ``"q"`` keeps
+            ``|q + G|^2 <= ecut_response`` (:func:`spin_response_sphere`).
     """
     require_a_transverse_regime(calculation)
     calculation, wavefunctions = unfold_gamma_states(calculation, wavefunctions)
@@ -678,7 +702,7 @@ def transverse_response(
         # A spinor band's ``part`` component, or the channel's states as they are.
         return states[..., part * npwx:(part + 1) * npwx] if spinor else states
 
-    sphere = spin_response_sphere(calculation, ecut_response)
+    sphere = spin_response_sphere(calculation, ecut_response, q=q, centre=sphere_centre)
     precision = calculation.system.cell.precision
     index, umklapp = commensurate_shift(calculation, q)
 
