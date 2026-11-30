@@ -1,0 +1,91 @@
+{
+ "energy_Ry": -174.53157875408886,
+ "iterations": 33,
+ "converged": true,
+ "ns_penalty_energy": 2.8846767831221864e-05,
+ "constraints": [
+  {
+   "atom": 2,
+   "spin": 1,
+   "is_minority": true,
+   "theta_target": 0.5235987755982988,
+   "penalty": 1.0,
+   "length_target": null,
+   "tau": [
+    0.617662690234099,
+    0.3504059282726047
+   ],
+   "length": 0.7101348558378263,
+   "theta": 0.5160354786297525,
+   "tau_par": 0.7101145448488706,
+   "tau_perp": -0.005370909596305928,
+   "gradient": [
+    -0.0026854547981529637,
+    0.0046513441518305585
+   ],
+   "slope_theta": 0.0038139610234052164,
+   "slope_length": -4.0621396984741754e-05,
+   "potential": 0.005370909596305928,
+   "penalty_energy": 1.4423334945845555e-05,
+   "verdict": "held",
+   "miss": -0.007563296968546407,
+   "polarization": 0.7790230985283314,
+   "role": "minority"
+  },
+  {
+   "atom": 3,
+   "spin": 0,
+   "is_minority": true,
+   "theta_target": 0.5235987755982988,
+   "penalty": 1.0,
+   "length_target": null,
+   "tau": [
+    0.6176891179809143,
+    0.35042116528320016
+   ],
+   "length": 0.7101653607086703,
+   "theta": 0.5160357778362926,
+   "tau_par": 0.7101450504542751,
+   "tau_perp": -0.005370927831460148,
+   "gradient": [
+    -0.0026854639157300737,
+    0.004651359943937354
+   ],
+   "slope_theta": 0.0038141378158585374,
+   "slope_length": -4.061992793054185e-05,
+   "potential": 0.005370927831460148,
+   "penalty_energy": 1.4423432885376605e-05,
+   "verdict": "held",
+   "miss": -0.007562997762006418,
+   "polarization": 0.7790315078715968,
+   "role": "minority"
+  }
+ ],
+ "sheet": {
+  "2": {
+   "tau": [
+    0.617662690234099,
+    0.3504059282726048
+   ],
+   "theta_deg": 29.566655004498212,
+   "chi_m_deg": 14.849411679958834
+  },
+  "3": {
+   "tau": [
+    0.6176891179809143,
+    0.3504211652832003
+   ],
+   "theta_deg": 29.566672147770163,
+   "chi_m_deg": 14.849568369335518
+  }
+ },
+ "ns_distance_from_start": {
+  "2": 0.44402434446616457,
+  "3": 0.44402448390479077
+ },
+ "lam": 1.0,
+ "warned": [
+  "get_scf was given starting_ns, so the converged state this calculator inherited from the one it was derived from (its density, becsum, ns and wavefunctions, and the magnetization mode) is not used: the run starts from the atomic density with what was named. Drop the argument to continue from the inherited state"
+ ],
+ "wall_s": 65.06464505195618
+}

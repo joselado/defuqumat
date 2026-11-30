@@ -369,7 +369,20 @@ def hubbard_potential(ns: jnp.ndarray, coefficients) -> jnp.ndarray:
 
             potential = potential + jax.grad(constraint_energy)(ns, constraint)
         return potential
-    return jax.grad(_per_channel_energy)(ns, coefficients)
+    potential = jax.grad(_per_channel_energy)(ns, coefficients)
+    constraint = coefficients.get("constraints")
+    if constraint is not None:
+        # The collinear constraint (Stage 2, ``notes/spin-orbital/stage2/DESIGN.md``):
+        # ``lambda_c (w_c - t_c) Gamma_c`` at ``[spin, slot_c]``, real and
+        # symmetric, so ``HubbardTerm.vns`` stays a real symmetric matrix. Its
+        # energy stays out of ``eth``, and ``deband`` removes ``sum(ns * v_ns)``
+        # with this term in it, so the total is ``E`` and not ``E + penalty``.
+        # ``nspin = 1`` never gets here (``build_constraints`` refuses it),
+        # since the per-channel energy is half the reported one there.
+        from defuqumat.hubbard.ftm import collinear_constraint_energy
+
+        potential = potential + jax.grad(collinear_constraint_energy)(ns, constraint)
+    return potential
 
 
 def qe_hubbard_potential(ns: np.ndarray, setup) -> np.ndarray:

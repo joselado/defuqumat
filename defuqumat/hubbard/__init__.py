@@ -57,6 +57,7 @@ from defuqumat.hubbard.occupations import (
     adjust_ns,
     build_ns_symmetry,
     initial_ns,
+    ns_block_from_orbitals,
     occupation_eigenvalues,
     seed_occupations,
     ns_shape,
@@ -64,6 +65,13 @@ from defuqumat.hubbard.occupations import (
     projections,
     spin_averaged_ns,
     uniform_ns,
+)
+from defuqumat.hubbard.orbitals import (
+    OrbitalBasis,
+    complete_orbitals,
+    doublet_seed,
+    orbital_order,
+    seed_operations,
 )
 from defuqumat.hubbard.operator import HubbardTerm, block_potential
 from defuqumat.hubbard.ftm import build_constraints, measured_moments
@@ -108,6 +116,12 @@ __all__ = [
     "initial_ns",
     "occupation_eigenvalues",
     "seed_occupations",
+    "ns_block_from_orbitals",
+    "OrbitalBasis",
+    "complete_orbitals",
+    "doublet_seed",
+    "orbital_order",
+    "seed_operations",
     "manifold_radial",
     "measured_moments",
     "moment_labels",

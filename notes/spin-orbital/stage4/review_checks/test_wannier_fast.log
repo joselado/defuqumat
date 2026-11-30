@@ -1,0 +1,9 @@
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/unit/test_wannier.py::test_a_window_above_the_lowest_band_is_wannier90s
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-local-h/tests/unit/test_wannier.py:57: UserWarning: the spread did not converge in num_iter = 1000 steps (conv_window = 3)
+    return run_engine(mmn, amn, eig, kmesh, nw, options)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+21 passed, 1 warning in 49.83s
+exit 0

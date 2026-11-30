@@ -1,0 +1,8 @@
+b | a1g | E -174.571032 | it 12 conv True | nk 27 | gap 1.763 eV count-gap 1.763 frac 0 | res 5.63e-06 2.85e-05 | dist seed [0.398, 0.398]
+   Fe atom 2: majority [0.9964, 0.9964, 0.998, 0.9998, 0.9998]  minority [0.0977, 0.0977, 0.2642, 0.2642, 0.9911]
+   minority trigonal diag [0.9911, 0.0988, 0.0988, 0.2631, 0.2631] |a1g-E| 0.0000 |eg'-eg| 0.0193 eg'eg block [[0.0137, 0.0], [-0.0, -0.0137]] a1g-E row [-0.0, 0.0, -0.0, 0.0] top [-1.0, 0.0, -0.0, 0.0, -0.0] overlap seed 0.9999999999855878
+   eg' doublet tau: tau_z -0.0000 tau_x +0.0000, filling 0.1976; wall 39 s
+c | eg' (2xy-yz-zx)/sqrt6 | E -174.570641 | it 39 conv True | nk 27 | gap 1.686 eV count-gap 1.686 frac 0 | res 7.00e-01 7.00e-01 | dist seed [0.661, 0.661]
+   Fe atom 2: majority [0.9963, 0.9964, 0.9987, 0.9998, 0.9999]  minority [0.0963, 0.098, 0.2626, 0.2665, 0.9881]
+   minority trigonal diag [0.2356, 0.8494, 0.0987, 0.2621, 0.2658] |a1g-E| 0.3229 |eg'-eg| 0.0181 eg'eg block [[-0.0145, -0.0], [0.0, 0.0109]] a1g-E row [-0.3222, 0.0, 0.0211, 0.0] top [-0.3941, 0.9186, -0.0, -0.0298, -0.0] overlap seed 0.9185648323970445
+   eg' doublet tau: tau_z +0.7506 tau_x -0.0000, filling 0.9481; wall 100 s

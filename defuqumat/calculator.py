@@ -894,6 +894,13 @@ class Calculator:
         leaves no cache behind, which is the honest state anyway: what was
         cached is no longer what this calculator is set up for.
 
+        **A start named at the call replaces the whole inherited state.** A
+        derived calculator crosses its parent's converged density, ``becsum``,
+        ``ns`` and wavefunctions as ``starting_from``. A ``starting_ns`` (or
+        density, ``becsum``, wavefunctions) passed here drops all of it, and the
+        run starts from the atomic density with what was named, with a
+        ``RuntimeWarning`` that says so (``run_scf`` refuses the two together).
+
         **A checkpoint in ``checkpoint_dir`` beats the inherited seed**, which
         is the same rule :func:`~defuqumat.scf.driver.run_scf` states for a seed
         the caller passed and for the same reason: the checkpoint is strictly
@@ -981,6 +988,25 @@ class Calculator:
         SCF, from a mid-run state at that.
         """
         if self._seed is None or _has_checkpoint(merged.get("checkpoint_dir")):
+            return merged
+        # **A start named at the call wins over the inherited one.** The
+        # parent's converged state is a default; a ``starting_ns`` (or density,
+        # becsum, wavefunctions) passed here is a choice, and ``run_scf`` refuses
+        # the two together as two states at once. A walk along a target of
+        # ``with_orbital_constraint`` takes the parent's state, and a seeded
+        # held run passes its own ``starting_ns`` (Stage 2 of
+        # ``plans/spin-orbital-model.md``).
+        named = [name for name in ("starting_density", "starting_becsum", "starting_ns",
+                                   "starting_wavefunctions")
+                 if merged.get(name) is not None]
+        if named:
+            warnings.warn(
+                f"get_scf was given {', '.join(named)}, so the converged state this "
+                "calculator inherited from the one it was derived from (its density, "
+                "becsum, ns and wavefunctions, and the magnetization mode) is not "
+                "used: the run starts from the atomic density with what was named. "
+                "Drop the argument to continue from the inherited state",
+                RuntimeWarning, stacklevel=3)
             return merged
         seeded = dict(merged)
         seeded.setdefault("starting_from", self._seed)
@@ -1787,8 +1813,11 @@ class Calculator:
         density matrix at Gamma (``pw2wannier90``'s ``scdm_proj``), with
         ``scdm_mu`` and ``scdm_sigma`` from the erfc fit of the projectability
         when they are not given. The result carries the centres and spreads, the hoppings
-        ``H_mn(R)`` and the interpolated bands (``.bands(kpoints)``), and
-        writes the matrices for ``wannier90.x`` (``.write_w90(prefix)``).
+        ``H_mn(R)`` and the interpolated bands (``.bands(kpoints)``), the
+        onsite block of one atom (``.onsite(atom)``, and ``.rotated(frame)`` on
+        it for local axes), and writes the matrices for ``wannier90.x``
+        (``.write_w90(prefix)``) and ``H(R)`` as ``_hr.dat`` (``.write_hr(path)``).
+        At ``nspin = 2`` each call is one channel, ``spin = 0`` or ``1``.
         The space group of the run is imposed (Wannier90's ``site_symmetry``)
         whenever the input allows it, and ``.write_w90`` then also writes the
         ``.dmn`` file: ``symmetry=None``, the default, otherwise runs without it
@@ -1811,6 +1840,33 @@ class Calculator:
             num_wann=num_wann, projections=projections,
             calculation=self.calculation,
             **self._call_options(run_wannier, result, options,
+                                 exclude=SCF_ONLY_OPTIONS)
+        )
+
+    def get_exchange(self, num_wann, projections, **options):
+        """The exchange ``J_ij`` of a collinear state, by the magnetic force theorem.
+
+        The two spin channels are wannierised on the same ``projections``
+        (projection only by default), and ``J`` is the second derivative of the
+        band energy when the exchange fields of two atoms turn: by default each
+        atom's onsite block of ``H_up - H_dn``, its elements to the ligands and
+        half of those to other sites (``vertex="bond"``; ``"onsite"`` turns the
+        block alone). The convention is ``E = E_0 - sum_pairs J e_i.e_j``
+        with unit vectors and each pair once, so a positive ``J`` is
+        ferromagnetic. The result has the bonds (``.bonds()``, ``.shells()``),
+        ``J(q)`` (``.jq(points)``, ``.along(path)``), the Luttinger-Tisza bound
+        and the orbital tables, and the numbers that accept the basis. The
+        windows are in eV as for :meth:`get_wannier`.
+        """
+        from defuqumat.workflows.exchange import require_an_exchange_regime, run_exchange
+
+        require_an_exchange_regime(self.calculation, projections)  # before the SCF
+        result = self._ground_state("the exchange")
+        return run_exchange(
+            self.system, self.pseudos, result.density,
+            num_wann=num_wann, projections=projections,
+            fermi_energy=result.fermi_energy, calculation=self.calculation,
+            **self._call_options(run_exchange, result, options,
                                  exclude=SCF_ONLY_OPTIONS)
         )
 
@@ -3139,6 +3195,79 @@ class Calculator:
         and only the sampling has.
         """
         return self._derived(self.system.with_turning_moments(turning), seed=True)
+
+    def with_seed_group(self, ns, threshold: float = 1e-6) -> "Calculator":
+        """A calculator whose group keeps the starting occupation matrix ``ns``.
+
+        The group of a run is fixed when the ``System`` is built, before any
+        seed exists, and an orbital order the group does not keep is averaged
+        away at the first iteration (``run_scf`` warns about that). This keeps
+        the operations ``g`` of the parent group with ``||g ns - ns|| <=
+        threshold`` (:func:`~defuqumat.hubbard.orbitals.seed_operations`) and
+        rebuilds the k-points with them
+        (:meth:`~defuqumat.system.builder.System.with_kept_operations`). Build
+        the seed again on the new calculator (``seed_occupations(new.calculation,
+        ...)``) and pass it as ``starting_ns``. Nothing crosses as a seed from
+        this calculator's converged state, since the run starts from ``ns``.
+
+        A seed on a symmetric line stays on it under the group that keeps it, so
+        a seeded run can end at a saddle; compare with ``nosym`` and read the
+        residual of that run's ``ns`` under the kept group.
+        """
+        from defuqumat.hubbard.orbitals import seed_operations
+
+        keys = seed_operations(self.calculation, ns, threshold)
+        return self._derived(self.system.with_kept_operations(keys))
+
+    def with_orbital_constraint(self, basis, targets, penalty=1.0,
+                                channel="minority", length=None) -> "Calculator":
+        """A calculator that holds the orbital order of a doublet on chosen atoms.
+
+        A collinear ``nspin = 2`` DFT+U run converges under the penalty
+        ``(lambda/2) tau_perp^2`` on the pseudospin ``tau`` of a doublet of
+        ``basis`` (an :class:`~defuqumat.hubbard.orbitals.OrbitalBasis`), which
+        holds the direction ``theta`` of ``tau`` and leaves ``|tau|`` free.
+        ``targets`` maps an atom to ``(doublet, theta)``, ``theta`` in radians;
+        ``penalty`` is ``lambda`` in Ry; ``channel`` is ``'minority'``,
+        ``'majority'``, ``'sum'`` or a spin index; ``length`` (a number or a map
+        per atom) adds a second row that holds ``|tau|`` too. A second call adds
+        atoms, and a repeated atom and doublet replaces its target.
+
+        The reported ``total_energy`` is ``E`` without the penalty;
+        ``SCFResult.ns_penalty_energy`` is the penalty and
+        ``SCFResult.orbital_constraints`` the measured ``tau``, the slope and the
+        verdict of each doublet. The converged state of this calculator crosses
+        as the starting point, which is what a walk along ``theta`` wants; a
+        ``starting_ns`` passed to ``get_scf`` wins over it. Build it on a
+        calculator whose group keeps the target (``with_seed_group``) or under
+        ``nosym``: another group is refused. The forces, the stress, the Newton
+        solver, ``mixing_mode = 'robust'`` and the real-time propagation refuse
+        a held state. See ``notes/spin-orbital/stage2/DESIGN.md``.
+
+        The slope of the record was measured on FeO for ``penalty`` from 0.25 to 4
+        Ry. Between 0.25 and 1 Ry it gives the energy step to 1.4e-4 of it; between
+        1 and 4 Ry a residual of 0.23 per cent remains that tightening ``conv_thr``
+        to 1e-13 does not remove and that is not explained
+        (``notes/spin-orbital/stage2/RECORD.md``). Use 0.25 to 1 Ry where the slope
+        matters.
+        """
+        from defuqumat.hubbard.ftm import orbital_constraint_entries
+
+        hubbard = self.system.hubbard
+        entries = orbital_constraint_entries(
+            self.calculation, basis, targets, penalty=penalty, channel=channel,
+            length=length,
+            existing=() if hubbard is None else hubbard.orbital_constraints)
+        return self._derived(self.system.with_orbital_constraints(entries), seed=True)
+
+    def without_orbital_constraints(self) -> "Calculator":
+        """The same calculator with every orbital constraint released.
+
+        The held state crosses as the starting point, so the run says whether
+        the order survives without the penalty (``ns_distance_from_start``); the
+        continuation warns that the ``ns`` it carries is the penalty's.
+        """
+        return self._derived(self.system.with_orbital_constraints(()), seed=True)
 
     def _derived(self, system: System, *, seed: bool = False, scf=None,
                  magnetization: str = "auto", basis=None,

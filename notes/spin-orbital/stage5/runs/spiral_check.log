@@ -1,0 +1,3 @@
+q = [0. 0. 0.]: per cell -0.06455966 -0.06474589 -0.06479279, Richardson -0.06480842; predicted -0.06480845; conjugate phase -0.06480845
+q = [0.3333 0.     0.5   ]: per cell -0.05852300 -0.05797050 -0.05783282, Richardson -0.05778693; predicted -0.05778697; conjugate phase -0.05309967
+q = [0.3333 0.5    0.5   ]: per cell +0.03409428 +0.03416103 +0.03417771, Richardson +0.03418327; predicted +0.03418327; conjugate phase +0.02453267

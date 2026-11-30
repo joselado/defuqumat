@@ -60,6 +60,7 @@ __all__ = [
     "build_ns_symmetry",
     "initial_ns",
     "initial_ns_noncollinear",
+    "ns_block_from_orbitals",
     "ns_components",
     "ns_shape",
     "occupation_matrix",
@@ -251,26 +252,64 @@ class NsSymmetry:
         return jnp.stack([transposed[3], -transposed[2], -transposed[1],
                           transposed[0]])
 
+    def _gathered(self, ns, sources, slots, ldim):
+        """``(ncomp, nsym, ngroup, ldim, ldim)``: the source block of every image.
+
+        The gather of the atom index through the inverse permutation, with the
+        channel swap of a spin flip and the joint transpose of ``t_rev`` -- the
+        part of the law that :meth:`_spatial_average` and :meth:`images` share.
+        """
+        block = ns[:, slots, :ldim, :ldim]  # (ncomp, ngroup, ldim, ldim)
+        gathered = block[:, sources]  # (ncomp, nsym, ngroup, ldim, ldim)
+        if self.spin is None:
+            if self.spin_flipped is not None:
+                # ``new_ns.f90:168``: ``is2 = 3 - is`` on an operation
+                # with ``t_rev = 1`` under ``colin_mag = 2``, the other
+                # channel's matrix on the image atom.
+                mask = self.spin_flipped.reshape(1, -1, 1, 1, 1)
+                gathered = jnp.where(mask, gathered[::-1], gathered)
+            return gathered
+        return self._time_reverse(gathered)
+
+    def images(self, ns: jnp.ndarray) -> jnp.ndarray:
+        """``(nsym,) + ns.shape``: the whole ``ns`` carried by each operation alone.
+
+        The law of :meth:`_spatial_average` with the sum over the group left
+        out: ``images[s]`` is ``ns'[z', s(i)] = D_s ns[z, i] D_s^T`` on every
+        correlated atom, with ``z' = 1 - z`` on a spin-flipped operation, and
+        for a spinor the spin factor and the ``t_rev`` transpose. Its mean over
+        the group is :meth:`_spatial_average`. What it is for: the operations of
+        a group that keep a seed (:func:`defuqumat.hubbard.orbitals.seed_operations`,
+        CONVENTIONS.md S7). The Kramers average is not an operation of the
+        group and is not applied.
+        """
+        ns = jnp.asarray(ns)
+        out = jnp.zeros((self.nsym,) + ns.shape, dtype=ns.dtype)
+        for operator, sources, slots, ldim in zip(
+            self.operators, self.sources, self.slots, self.ldims
+        ):
+            gathered = self._gathered(ns, sources, slots, ldim)
+            if self.spin is None:
+                each = jnp.einsum("sikjl,zsnkl->sznij", operator, gathered)
+            else:
+                each = jnp.einsum(
+                    "szw,sikjl,wsnkl->sznij",
+                    self.spin.astype(gathered.dtype), operator, gathered)
+            out = out.at[:, :, slots, :ldim, :ldim].set(each.astype(out.dtype))
+        return out
+
     def _spatial_average(self, ns: jnp.ndarray) -> jnp.ndarray:
         """The average over the spatial operations, with their ``t_rev``."""
         out = jnp.zeros_like(ns)
         for operator, sources, slots, ldim in zip(
             self.operators, self.sources, self.slots, self.ldims
         ):
-            block = ns[:, slots, :ldim, :ldim]  # (ncomp, ngroup, ldim, ldim)
-            gathered = block[:, sources]  # (ncomp, nsym, ngroup, ldim, ldim)
+            gathered = self._gathered(ns, sources, slots, ldim)
             if self.spin is None:
-                if self.spin_flipped is not None:
-                    # ``new_ns.f90:168``: ``is2 = 3 - is`` on an operation
-                    # with ``t_rev = 1`` under ``colin_mag = 2``, the other
-                    # channel's matrix on the image atom.
-                    mask = self.spin_flipped.reshape(1, -1, 1, 1, 1)
-                    gathered = jnp.where(mask, gathered[::-1], gathered)
                 averaged = jnp.einsum(
                     "sikjl,zsnkl->znij", operator, gathered
                 ) / self.nsym
             else:
-                gathered = self._time_reverse(gathered)
                 # The leading axis is the spin pair ``(s1, s2)`` packed as
                 # ``2 s1 + s2``, and ``spin[s]`` is ``conj(S_s) x S_s`` on it --
                 # the two indices of a density matrix, the first of which is
@@ -791,16 +830,70 @@ def occupation_eigenvalues(ns, setup) -> dict:
     return out
 
 
+def ns_block_from_orbitals(vectors, fillings) -> np.ndarray:
+    """``sum_k f_k conj(v_k) v_k^T``: the ``ns`` block of filled orbitals.
+
+    **The one place the orbital transpose of a seed is written.** ``vectors``
+    is ``(ldim, norb)``, column ``k`` holding ``v_m = <Y_m|psi_k>`` on the
+    code's real harmonics, and ``fillings`` is ``(norb,)``. The density matrix
+    of the orbitals is ``rho = sum f v v^dagger``, and :func:`occupation_matrix`
+    stores ``rho^T`` (it puts the conjugated projection on the first index), so
+    the block is ``conj(v) v^T``. For a real ``v`` the two are the same; for a
+    complex orbital the other order seeds ``tau^y`` and ``<L>`` with the
+    opposite sign (CONVENTIONS.md (iv), S8).
+    """
+    v = np.asarray(vectors)
+    f = np.asarray(fillings, dtype=float)
+    if v.ndim == 1:
+        v = v[:, None]
+    return np.einsum("k,ak,bk->ab", f, np.conj(v), v)
+
+
+def _orthonormal_orbitals(vectors, ldim, atom) -> np.ndarray:
+    """``vectors`` as ``(ldim, norb)`` columns, refused unless orthonormal."""
+    v = np.asarray(vectors)
+    if v.ndim == 1:
+        v = v[:, None]
+    if v.shape[0] != ldim or v.shape[1] > ldim:
+        raise ValueError(
+            f"atom {atom}: the orbitals are columns of length {ldim}, one "
+            f"coefficient per real harmonic of its l = {(ldim - 1) // 2} shell; "
+            f"got {np.shape(vectors)}")
+    gram = np.conj(v).T @ v
+    if np.abs(gram - np.eye(v.shape[1])).max() > 1e-10:
+        raise ValueError(f"atom {atom}: the seed orbitals are not orthonormal")
+    return v
+
+
 def seed_occupations(calculation, seeds, base=None) -> jnp.ndarray:
     """A starting ``ns`` with chosen orbital occupations on chosen atoms.
 
     ``seeds`` maps an atom index (from 0, the keys of
-    ``SCFResult.hubbard_occupations``) to ``(majority, minority)``, two
-    sequences of ``ldim`` occupations between 0 and 1, in the order of the real
-    harmonics of the manifold (QE's order: for ``d``, ``z2, xz, yz, x2-y2,
-    xy``). The matrix of that atom becomes diagonal in that basis, with the
-    majority occupations on the atom's spin axis and the minority ones against
-    it. Every other atom keeps ``base``, which defaults to
+    ``SCFResult.hubbard_occupations``) to ``(majority, minority)`` or to
+    ``(majority, minority, vectors)``.
+
+    * **Two entries**: two sequences of ``ldim`` occupations between 0 and 1,
+      in the order of the real harmonics of the manifold. For ``d`` that is
+      ``(z2, -xz, -yz, x2-y2, xy)`` against the Cartesian functions: the two
+      members of the ``m = 1`` pair carry a minus sign (CONVENTIONS.md (i)),
+      which a diagonal seed does not see. The matrix of that atom becomes
+      diagonal in that basis.
+    * **Three entries**: ``vectors`` is an orthonormal set of orbitals, an
+      ``(ldim, norb)`` array whose column ``k`` holds the coefficients
+      ``<Y_m|psi_k>`` on the code's harmonics, and ``majority``/``minority`` are
+      ``norb`` fillings, one per orbital. The block is
+      :func:`ns_block_from_orbitals` of each channel. The orbitals may be complex
+      (:func:`~defuqumat.hubbard.orbitals.doublet_seed`, a complex orbital along
+      ``tau^y``), and **a complex orbital in a collinear run is refused by
+      name**: the collinear occupation matrix is real (``new_ns`` keeps
+      ``DBLE``), so its imaginary part would be dropped and the seed would be
+      another state. The test is on the block, whose imaginary part is above
+      1e-12, so a global phase on a real orbital passes.
+      :func:`~defuqumat.hubbard.orbitals.complete_orbitals` completes a set to
+      the whole shell.
+
+    The majority occupations go on the atom's spin axis and the minority ones
+    against it. Every other atom keeps ``base``, which defaults to
     ``calculation.starting_ns()``. Pass the result as ``starting_ns`` to
     ``run_scf`` or ``Calculator.get_scf``.
 
@@ -814,7 +907,11 @@ def seed_occupations(calculation, seeds, base=None) -> jnp.ndarray:
     This is the matrix the first Hubbard potential is built from, so it decides
     which of several DFT+U solutions the run finds: on FeO-like cells the
     symmetric start shares the minority electron over a degenerate pair, and a
-    seed with it in one orbital finds an ordered state lower in energy.
+    seed with it in one orbital finds an ordered state lower in energy. **The
+    group of the run is not the seed's**: a seed that the group does not keep is
+    averaged at the first iteration, and ``run_scf`` warns about it
+    (:func:`~defuqumat.hubbard.orbitals.seed_residual`).
+    ``Calculator.with_seed_group`` gives the calculator whose group keeps it.
     """
     setup = calculation.hubbard
     if setup is None:
@@ -830,34 +927,61 @@ def seed_occupations(calculation, seeds, base=None) -> jnp.ndarray:
         raise ValueError(
             f"atoms {sorted(unknown)} carry no Hubbard U; the atoms with one are "
             f"{list(setup.atoms)}")
-    if ns.shape[0] == 4:
+    spinor = ns.shape[0] == 4
+    if spinor:
         total, moment = (np.array(x) for x in spinor_ns_components(ns))
-    for atom, (majority, minority) in seeds.items():
+    for atom, seed in seeds.items():
         slot = setup.atoms.index(atom)
         ldim = setup.ldims[slot]
+        if len(seed) == 3:
+            majority, minority, vectors = seed
+            vectors = _orthonormal_orbitals(vectors, ldim, atom)
+            norb = vectors.shape[1]
+        elif len(seed) == 2:
+            majority, minority = seed
+            vectors, norb = np.eye(ldim), ldim
+        else:
+            raise ValueError(
+                f"atom {atom}: a seed is (majority, minority) or (majority, "
+                "minority, vectors)")
         majority = np.asarray(majority, dtype=float)
         minority = np.asarray(minority, dtype=float)
-        if majority.shape != (ldim,) or minority.shape != (ldim,):
+        if majority.shape != (norb,) or minority.shape != (norb,):
+            what = (f"one per orbital of its l = {(ldim - 1) // 2} shell"
+                    if len(seed) == 2 else "one per seed orbital")
             raise ValueError(
-                f"atom {atom}: give {ldim} majority and {ldim} minority "
-                f"occupations, one per orbital of its l = {(ldim - 1) // 2} shell")
+                f"atom {atom}: give {norb} majority and {norb} minority "
+                f"occupations, {what}")
         if np.any((majority < 0) | (majority > 1) | (minority < 0) | (minority > 1)):
             raise ValueError(f"atom {atom}: occupations must lie between 0 and 1")
-        if ns.shape[0] == 4:
-            trace = np.real(np.trace(moment[:, slot], axis1=-2, axis2=-1))
-            length = np.linalg.norm(trace)
-            axis = trace / length if length > 1e-12 else np.array([0.0, 0.0, 1.0])
+        major = ns_block_from_orbitals(vectors, majority)
+        minor = ns_block_from_orbitals(vectors, minority)
+        if spinor:
+            axis_trace = np.real(np.trace(moment[:, slot], axis1=-2, axis2=-1))
+            length = np.linalg.norm(axis_trace)
+            axis = axis_trace / length if length > 1e-12 else np.array([0.0, 0.0, 1.0])
+            if not np.iscomplexobj(total):
+                total = total.astype(complex)
+                moment = moment.astype(complex)
             total[slot] = 0.0
             moment[:, slot] = 0.0
-            index = np.arange(ldim)
-            total[slot, index, index] = majority + minority
-            moment[:, slot, index, index] = axis[:, None] * (majority - minority)
+            total[slot, :ldim, :ldim] = major + minor
+            moment[:, slot, :ldim, :ldim] = axis[:, None, None] * (major - minor)
         else:
+            imaginary = max(float(np.abs(np.imag(major)).max()),
+                            float(np.abs(np.imag(minor)).max()))
+            if imaginary > 1e-12:
+                raise ValueError(
+                    f"atom {atom}: a complex orbital in a collinear run (the "
+                    f"imaginary part of its block is {imaginary:.3e}). The "
+                    "collinear occupation matrix is real, so its imaginary part, "
+                    "tau^y and the orbital moment, would be dropped and the run "
+                    "would start from another state. Use a spinor run "
+                    "(noncolin = .true.) for a complex orbital")
             up = np.trace(ns[0, slot]).real >= np.trace(ns[1, slot]).real
             ns[:, slot] = 0.0
-            index = np.arange(ldim)
-            ns[0 if up else 1, slot, index, index] = majority
-            ns[1 if up else 0, slot, index, index] = minority
-    if ns.shape[0] == 4:
+            ns[0 if up else 1, slot, :ldim, :ldim] = np.real(major)
+            ns[1 if up else 0, slot, :ldim, :ldim] = np.real(minor)
+    if spinor:
         return spinor_ns_from_components(total, moment)
     return jnp.asarray(ns)

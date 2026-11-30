@@ -1,0 +1,22 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-exchange/defuqumat/__init__.py
+closed form                     -0.0574162679
+state sum, prefactor -1/2       -0.0574162679
+(1/2pi) Im integral, retarded G -0.0574162679
+d2E/dtheta2 at step 0.2         -0.0571673133   error +2.49e-04
+d2E/dtheta2 at step 0.1         -0.0573538903   error +6.24e-05
+d2E/dtheta2 at step 0.05        -0.0574006648   error +1.56e-05
+d2E/dtheta2 at step 0.025       -0.0574123666   error +3.90e-06
+E(pi) - E(0)                    -0.1048349393  exact -0.1048349393
+2 J                             -0.1148325359
+[E(pi) - E(0)] / (2 J)          0.912938   (8.71 per cent below)
+expansion: 1 - 4t^2/Delta^2 * (1 + 1/4) = 0.911111
+
+antiferromagnetic reference
+moment signs                    [ 1. -1.]
+state sum as it stands          +0.0481112833
+times s_1 s_2                   -0.0481112833
+closed form -(Dt)^2/(8 a^1.5)   -0.0481112833
+-d2E/dgamma2 at pi, step 0.1    -0.0480805103
+-d2E/dgamma2 at pi, step 0.05   -0.0481035899
+-d2E/dgamma2 at pi, step 0.025  -0.0481093599
+J of the mapping, [E(pi) - E(0)]/2 = -0.0524174696; theorem at the ferromagnetic state -0.0574162679, at the antiferromagnetic state -0.0481112833

@@ -1,0 +1,24 @@
+# slot 0 cpu 4 <d22> 2026-11-30 20:06:24 in <d22>/w-soall-docs/.: <d22>/review/soall-docs/try_things.py
+# defuqumat from <d22>/w-soall-docs/defuqumat/__init__.py
+# shared state -174.47156068 Ry, 22 it, 18 s
+# ---- snippet 1
+0 2 [[0.0, 0.408, 0.408, 0.0, 0.816], [0.0, 0.707, -0.707, 0.0, 0.0]]
+1 2 [[1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0]]
+2 1 [[0.0, 0.577, 0.577, 0.0, -0.577]]
+fillings [1.086, 0.627, 0.133]
+tau of eg' [0.0, 0.0, 0.0]
+# ---- snippet 2
+a1g: 12 operations, E = -174.53741692 Ry, fillings [0.208, 0.582, 0.984], a1g-eg' +0.000
+#   12 it, 9 s
+eg': 4 operations, E = -174.53363671 Ry, fillings [0.913, 0.587, 0.271], a1g-eg' +0.342
+#   27 it, 23 s
+E(eg') - E(a1g) = 3.780 mRy
+# ---- try: one iron held
+one iron: E - E(free) = +0.851 mRy, theta2 = 29.645, theta3 = -5.080064466663541
+# ---- try: mapping under the seed group
+full: ['2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)']
+seed group: 4 ['2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)', '2-2 R=(1,-1,0): sin(th_i) sin(th_j)']
+# ---- try: minimised Wannier
+(0, 0) [-1.8782, 1.357, 1.357, 2.109, 2.109, 5.949]
+(200, 400) [-1.8575, 1.4198, 1.4198, 2.2114, 2.2114, 5.6289]
+# exit 0 after 123 s

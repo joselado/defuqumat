@@ -1,0 +1,39 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-local-h/defuqumat/__init__.py
+
+=== A. _hr.dat against wannier90.x ===
+   R-vectors and degeneracies equal: True
+   max |ours - Wannier90| = 6.773424078510004e-06 eV (record 7.0e-6, bound 3e-5)
+   H_28(-1,1,0): ours -2.224461156406999  Wannier90 -2.224463 ; H_82: 0.09626
+   ours against Wannier90 transposed: 2.320722924860514 eV (record 2.32)
+
+=== C. the saved FeO blocks of the recommended recipe ===
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-local-h/defuqumat/__init__.py
+   the a1g vector of Stage 1 in the code's harmonics: [ 0.      -0.57735 -0.57735 -0.       0.57735]
+   --- onsite_b_sym_k4_f2_fes
+      spin 0 atom 2: levels [4.8911 4.8911 6.0405 6.0405 6.472 ]  (12 site operations)
+      spin 0 atom 3: levels [ 8.8561 12.1883 12.1883 12.9335 12.9335]  (12 site operations)
+      spin 1 atom 2: levels [ 8.8561 12.1883 12.1883 12.9335 12.9335]  (12 site operations)
+      spin 1 atom 3: levels [4.8911 4.8911 6.0405 6.0405 6.472 ]  (12 site operations)
+      proj_sym: residual under D3d through rotated 1.41e-10 eV; second smallest gap 1.35e-10 eV; a1g singlet 8.11e-12 eV; the same with the signs forgotten (smallest) 0.545 eV; partner 1.94e-05 eV; max |Im| 1.4e-10 eV
+      proj_free: residual under D3d through rotated 2.79e-10 eV; second smallest gap 3.10e-10 eV; a1g singlet 2.20e-10 eV; the same with the signs forgotten (smallest) 0.545 eV; partner 1.94e-05 eV; max |Im| 1.5e-10 eV
+   --- onsite_c_sym_k4_f2_fes
+      proj_sym: residual under D3d through rotated 2.44e+00 eV; second smallest gap 7.29e-02 eV; a1g singlet 1.31e+00 eV; the same with the signs forgotten (smallest) 0.080 eV; partner 3.19e-05 eV; max |Im| 2.8e-10 eV
+      proj_free: residual under D3d through rotated 2.44e+00 eV; second smallest gap 7.29e-02 eV; a1g singlet 1.31e+00 eV; the same with the signs forgotten (smallest) 0.080 eV; partner 3.19e-05 eV; max |Im| 1.5e-10 eV
+   majority Fe, levels proj [4.891 4.891 6.04  6.04  6.472], min sym [4.941 4.941 6.263 6.263 6.721], largest shift 0.249 eV
+   minority Fe, levels proj [ 8.856 12.188 12.188 12.933 12.933], min sym [ 9.024 12.232 12.232 13.007 13.007], largest shift 0.168 eV
+   majority Fe, d block: |s + d + p frozen to 2 eV - d + p frozen to 0.5 eV| = 0.0269 eV
+   minority Fe, d block: |s + d + p frozen to 2 eV - d + p frozen to 0.5 eV| = 0.1306 eV
+
+=== D. the Slater integrals ===
+   F0, F2, F4 (eV): [6.    0.    8.624 0.    6.296 0.    0.   ]  record: 6.000, 8.624, 6.296
+
+=== B and E. the magnet ===
+   B: smallest singular value of A: 7.800890558759412e-06 at k = [0.       0.666667 0.333333] ; the next one there: 0.5008525242009915
+      number of k-points with a singular value below 1e-3: 12 of 27
+      SCF levels 7 to 10 at that k (eV): [12.6077 13.1873 13.5178 14.0462]
+      interpolation on the mesh against the set's own eigenvalues: 2.1316282072803006e-14 eV (8 functions, isolated by index)
+      the same for the four bond functions: 9.592326932761353e-14 eV (record 8e-14)
+   E: the second atom at its own site, and at the image (1.25, 1.25, 1.25)
+      own site          : spreads of atom 1 (A^2) [2.799 2.789 2.799 2.798]; centre of its first function (crystal) [0.185 0.446 0.185]; cells [0, 0, 0]; onsite levels (eV) [1.9915 6.9391 6.9583 6.9601]
+      far image         : spreads of atom 1 (A^2) [22.699 19.282 22.694 22.706]; centre of its first function (crystal) [0.601 0.196 0.601]; cells [1, 1, 1]; onsite levels (eV) [1.9915 6.9391 6.9583 6.9601]
+      far image, guiding: spreads of atom 1 (A^2) [2.799 2.789 2.799 2.798]; centre of its first function (crystal) [1.185 1.446 1.185]; cells [1, 1, 1]; onsite levels (eV) [1.9915 6.9391 6.9583 6.9601]

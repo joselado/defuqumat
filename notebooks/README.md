@@ -62,6 +62,8 @@ instead, which means the physics is selected in the input file rather than at th
 |---|---|---|
 | A collinear magnetic moment | `nspin = 2` | [07](07_spin_polarization.ipynb) |
 | An altermagnet: the operations that swap the two spin channels, and the spin splitting they fix | `use_spinflip = .true.` | [64](64_altermagnet.ipynb) |
+| The orbital order of a magnetic ion: which orbital its electron fills, the symmetry group that keeps a start, and the energy against the orbital angle | `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)` | [65](65_orbital_order.ipynb) |
+| The exchange of each bond from one magnetic state, by the force theorem, its $J(\mathbf q)$ and its orbitals | `calc.get_exchange(num_wann, projections)` | [66](66_exchange_force_theorem.ipynb) |
 | Spin-orbit split bands | `noncolin`, `lspinorb` | [08](08_spin_orbit_coupling.ipynb) |
 | Magnetism as a vector, fields, constrained moments | `nspin = 4`, `B_field` | [11](11_noncollinear_magnetism_and_fields.ipynb) |
 | A magnetic texture stated one atom at a time, and whether it survived | `STARTING_MOMENTS`, `with_moments()` | [43](43_magnetic_textures.ipynb) |
@@ -210,6 +212,8 @@ want a number.
 | [`61_kpm_unfolding.ipynb`](61_kpm_unfolding.ipynb) | The spectral function of a perfect Si8 supercell and of one with a vacancy, unfolded to the fcc path L-G-X by the kernel polynomial method with no supercell band: the perfect cell gives back the bands of the two-atom cell with a weight of 4.000, 3.995 and 4.006 below the Fermi level, and the vacancy moves weight into flat localized states (1.79 at Gamma) |
 | [`62_kpm_optical_conductivity.ipynb`](62_kpm_optical_conductivity.ipynb) | The optical conductivity of a perfect Si8 supercell and of one with a vacancy, by the kernel polynomial method with no band: with Lorentzian transitions the KPM curve holds 98 per cent of the weight of the sum over 56 bands between 1.5 and 6 eV, with a peak 6 per cent higher (the line shape of the kernel), and the vacancy starts the absorption near 1 eV instead of 2 eV, with twenty times the weight between 0.5 and 1.8 eV |
 | [`64_altermagnet.ipynb`](64_altermagnet.ipynb) | A rutile toy altermagnet with and without the operations that swap the spins: 16 against 8 operations and 3 against 4 k-points per spin, as in `pw.x`, the same energy, and up and down bands exchanged between the two diagonals of the square, split by up to 157 meV |
+| [`65_orbital_order.ipynb`](65_orbital_order.ipynb) | FeO with its minority electron in chosen orbitals: the local orbitals of the site ($a_{1g}$ and two $E_g$ doublets), $a_{1g}$ along the magnetic axis as the ground state on 12 operations, the orbital of another body diagonal 3.78 mRy higher on 4 operations (0.323 mRy on a 4x4x4 mesh), and the energy against the orbital angle held by a penalty, 6.674 mRy at 60 degrees against 2.063 on 4x4x4 |
+| [`66_exchange_force_theorem.ipynb`](66_exchange_force_theorem.ipynb) | The exchange of antiferromagnetic FeO from one state on a 4x4x4 mesh: the 180 degree bond $J_2 = -15.4$ meV carried by the $e_g$-like functions, $E_{FM} - E_{AF}$ of 86.0 meV per iron (bond vertex) and 114.0 (onsite vertex) against 68.6 from the two energies and 77 $\pm$ 14 from the static spin susceptibility, and $J(\mathbf q)$ for both vertices |
 
 ## Conventions
 
@@ -308,6 +312,12 @@ on D22 (cores 8 to 13) against 30 before, and the 45 s is one added cell: the PB
 helix under both gradient corrections, the first taking 119 iterations.
 `64` reads 75 s on 2026-11-25 on this workstation (cores 4 to 7), with the fast gate running
 on cores 0 to 3.
+`65` reads **146 s** on 2026-11-30, its first measurement, on one core of D22 (slot CPU 4,
+`OMP_NUM_THREADS=1`, CPU only, the compiled code partly cached): seven SCFs of FeO on a 2x2x2
+mesh, two seeded runs, the start of the walk and four held runs.
+`66` reads **178 s** on 2026-11-30, its first measurement, on one core of D22 (slot CPU 4,
+`OMP_NUM_THREADS=1`, CPU only, the compiled code partly cached): two SCFs of FeO on a 4x4x4
+mesh and the exchange with the two vertices, four Wannier sets.
 
 | | s | | s | | s | | s |
 |---|---|---|---|---|---|---|---|

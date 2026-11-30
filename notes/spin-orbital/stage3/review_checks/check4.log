@@ -1,0 +1,202 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 23.41s
+### M0 no change: exit 0
+F..FF..F.........FFF...                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_the_design_row_is_the_cluster_sum_and_the_fit_recovers_the_couplings
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_sublattice_exchange_on_its_own_inputs
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_heisenberg_exchange_times_m_squared
+FAILED tests/unit/test_mapping.py::test_the_four_state_ising_form_names_the_single_ion_term_and_the_reversed_state_fixes_it
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[feo]
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[pair]
+FAILED tests/unit/test_mapping.py::test_two_spirals_with_slopes_fix_four_parameters_and_the_sign_of_a_slope_matters
+7 failed, 16 passed, 1 warning in 14.86s
+### M1 bond weight 1 in place of 1/|stab|: exit 1
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 22.74s
+### M2 pull-backs of the two ends exchanged: exit 0
+FFFF..............FF...                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_the_design_row_is_the_cluster_sum_and_the_fit_recovers_the_couplings
+FAILED tests/unit/test_mapping.py::test_a_commensurate_spiral_and_its_supercell_have_the_same_row
+FAILED tests/unit/test_mapping.py::test_the_slopes_are_the_derivative_of_the_spiral_row
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_sublattice_exchange_on_its_own_inputs
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[pair]
+FAILED tests/unit/test_mapping.py::test_two_spirals_with_slopes_fix_four_parameters_and_the_sign_of_a_slope_matters
+6 failed, 17 passed, 1 warning in 20.22s
+### M3 spiral angle with + 2 pi q.s: exit 1
+FF.F.............FFF...                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_the_design_row_is_the_cluster_sum_and_the_fit_recovers_the_couplings
+FAILED tests/unit/test_mapping.py::test_a_commensurate_spiral_and_its_supercell_have_the_same_row
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_sublattice_exchange_on_its_own_inputs
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[feo]
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[pair]
+FAILED tests/unit/test_mapping.py::test_two_spirals_with_slopes_fix_four_parameters_and_the_sign_of_a_slope_matters
+6 failed, 17 passed, 1 warning in 15.03s
+### M4 spiral in the cell frame (no tau in the separation): exit 1
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 24.46s
+### M5 residual variance over the number of rows, no degrees of freedom: exit 0
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 26.40s
+### M6 stated-sigma errors without the square root: exit 0
+.......F...............                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_the_four_state_ising_form_names_the_single_ion_term_and_the_reversed_state_fixes_it
+1 failed, 22 passed, 1 warning in 26.58s
+### M7 site weight 1 in place of 1/|site group|: exit 1
+F..FF..F.........FFF...                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_the_design_row_is_the_cluster_sum_and_the_fit_recovers_the_couplings
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_sublattice_exchange_on_its_own_inputs
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_heisenberg_exchange_times_m_squared
+FAILED tests/unit/test_mapping.py::test_the_four_state_ising_form_names_the_single_ion_term_and_the_reversed_state_fixes_it
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[feo]
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[pair]
+FAILED tests/unit/test_mapping.py::test_two_spirals_with_slopes_fix_four_parameters_and_the_sign_of_a_slope_matters
+7 failed, 16 passed, 1 warning in 18.94s
+### M8 stabiliser of the directed bond: exit 1
+F..FF.......FF.F.FFF...                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_the_design_row_is_the_cluster_sum_and_the_fit_recovers_the_couplings
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_sublattice_exchange_on_its_own_inputs
+FAILED tests/unit/test_mapping.py::test_the_same_j_as_heisenberg_exchange_times_m_squared
+FAILED tests/unit/test_mapping.py::test_the_bilinear_orbital_invariants_match_a_character_count[pair-atoms1-bond1-3]
+FAILED tests/unit/test_mapping.py::test_the_bilinear_orbital_invariants_match_a_character_count[feo-atoms2-bond2-2]
+FAILED tests/unit/test_mapping.py::test_the_bilinear_orbital_invariants_match_a_character_count[feo-atoms4-bond4-2]
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[feo]
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[pair]
+FAILED tests/unit/test_mapping.py::test_two_spirals_with_slopes_fix_four_parameters_and_the_sign_of_a_slope_matters
+9 failed, 14 passed, 1 warning in 17.33s
+### M9 lattice vector turned with the transpose: exit 1
+.................FF....                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[feo]
+FAILED tests/unit/test_mapping.py::test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered[pair]
+2 failed, 21 passed, 1 warning in 20.93s
+### M10 spiral: the label of the first end at the second: exit 1
+......F................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_errors_are_none_when_the_states_equal_the_parameters_and_loo_matches_the_hat_matrix
+1 failed, 22 passed, 1 warning in 29.22s
+### M11 loo predicts with the full fit: exit 1
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 22.63s
+### M12 slope rows not removed in the leave-one-out: exit 0
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 24.78s
+### M13 slope_sigma ignored (slope rows weighted as energies): exit 0
+........F..............                                                  [100%]
+=============================== warnings summary ===============================
+../../../../../../../../unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309
+  /u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/_pytest/config/__init__.py:1309: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; jaxtyping
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_mapping.py::test_ising_labels_related_by_a_site_mirror_have_no_single_ion_term
+1 failed, 22 passed, 1 warning in 22.87s
+### M14 Ising: an operation to a third state kept as +1: exit 1
+
+SUMMARY
+  green  M0 no change
+  red    M1 bond weight 1 in place of 1/|stab|
+  green  M2 pull-backs of the two ends exchanged
+  red    M3 spiral angle with + 2 pi q.s
+  red    M4 spiral in the cell frame (no tau in the separation)
+  green  M5 residual variance over the number of rows, no degrees of freedom
+  green  M6 stated-sigma errors without the square root
+  red    M7 site weight 1 in place of 1/|site group|
+  red    M8 stabiliser of the directed bond
+  red    M9 lattice vector turned with the transpose
+  red    M10 spiral: the label of the first end at the second
+  red    M11 loo predicts with the full fit
+  green  M12 slope rows not removed in the leave-one-out
+  green  M13 slope_sigma ignored (slope rows weighted as energies)
+  red    M14 Ising: an operation to a third state kept as +1

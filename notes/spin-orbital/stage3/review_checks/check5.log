@@ -1,0 +1,37 @@
+[py1] waiting for the python lock (held by: 197935 16:35:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping notes/spin-orbital/stage3/review_checks/check2_star_sum_without_transform_tau.py)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+columns: ('offset', '2-3 R=(-1,0,0): (e_i.e_j)', '2-3 R=(-1,0,0): (e_i.e_j) cos(th_i)', '2-3 R=(-1,0,0): (e_i.e_j) cos(th_j)')
+design:
+ [[ 1.00000000e+00 -6.00000000e+00  5.55111512e-17 -1.11022302e-16]
+ [ 1.00000000e+00 -6.00000000e+00  4.44089210e-16 -1.11022302e-16]
+ [ 1.00000000e+00 -6.00000000e+00 -2.49800181e-16  6.10622664e-16]
+ [ 1.00000000e+00 -6.00000000e+00 -1.66533454e-16 -1.11022302e-16]
+ [ 1.00000000e+00  6.00000000e+00  5.55111512e-17  3.46944695e-16]
+ [ 1.00000000e+00  6.00000000e+00 -1.11022302e-16  5.55111512e-17]
+ [ 1.00000000e+00  6.00000000e+00 -4.16333634e-16  4.44089210e-16]
+ [ 1.00000000e+00  6.00000000e+00  5.55111512e-17  2.77555756e-16]]
+accepted. parameters: [-4.99999994e+00  3.99994201e-03 -1.75243185e-19 -5.43740416e-19]
+errors    : [7.25769603e-07 1.05357489e-07 2.89219408e+09 2.78236255e+09]
+condition : 2.718757968442408
+loo errors: [ 1.67631233e-06 -5.48924012e-07 -2.68623670e-06  1.55884838e-06 -1.60493607e-06  1.85495532e-06 -4.89160504e-07  2.39141252e-07]  unpredictable: ()
+column norms: [2.82842712e+00 1.69705627e+01 6.94444280e-16 8.98633644e-16]
+what the fit should say: the two orbital columns are zero on every state
+  residue x     1: norms 6.9e-16, 9.0e-16; lstsq rank 2; coefficients of the two columns -1.752e-19, -5.437e-19
+  residue x    10: norms 6.9e-15, 9.0e-15; lstsq rank 2; coefficients of the two columns -3.672e-18, +4.120e-18
+  residue x    30: norms 2.1e-14, 2.7e-14; lstsq rank 2; coefficients of the two columns -1.141e-17, +1.716e-17
+  residue x   100: norms 6.9e-14, 9.0e-14; lstsq rank 4; coefficients of the two columns -2.452e+07, -5.287e+07
+  residue x  1000: norms 6.9e-13, 9.0e-13; lstsq rank 4; coefficients of the two columns -2.524e+06, -5.298e+06
+the same design with the two columns set to exactly zero: ['[2-3 R=(-1,0,0): (e_i.e_j) cos(th_i)] is zero on every state', '[2-3 R=(-1,0,0): (e_i.e_j) cos(th_j)] is zero on every state']
+
+suggest_states(orbitals=[0.4, 1.7]): unreachable = ('-1 [2-3 R=(-1,0,0): (e_i.e_j) cos(th_i)] +0.05872 [2-3 R=(-1,0,0): (e_i.e_j) cos(th_j)] = 0', '-0.7838 [2-3 R=(-1,0,0): (e_i.e_j) cos(th_i)] +1 [2-3 R=(-1,0,0): (e_i.e_j) cos(th_j)] = 0')
+   picked 2 states, condition 1.0000000000000013
+   their rows:
+ [[ 1.00000000e+00 -6.00000000e+00  5.55111512e-17  3.88578059e-16]
+ [ 1.00000000e+00  6.00000000e+00 -5.55111512e-17 -3.88578059e-16]]
+
+columns: ('offset', '2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)')
+column norms on 10 spirals: [3.16227766e+00 4.74341649e+00 1.58421194e-16]
+max |cc column + 3/2|: 6.661338147750939e-16  max |cs column|: 8.326672684688674e-17
+  refusal: the states do not separate these terms: on every state +0.3095 [offset] +0.2064 [2-2 R=(1,-1,0): cos(th_i) cos(th_j)] +1 [2-2 R=(1,-1,0): cos(th_i) sin(th_j)] = 0
+  refusal: the states do not separate these terms: on every state +1 [offset] +0.6667 [2-2 R=(1,-1,0): cos(th_i) cos(th_j)] +0.3736 [2-2 R=(1,-1,0): cos(th_i) sin(th_j)] = 0
+  refusal: the states do not separate these terms: on every state +0.3774 [offset] +0.2516 [2-2 R=(1,-1,0): cos(th_i) cos(th_j)] +1 [2-2 R=(1,-1,0): cos(th_i) sin(th_j)] = 0

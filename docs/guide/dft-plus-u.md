@@ -9,10 +9,10 @@ it does to the occupations and to the density of states.
 
 | | In short |
 |---|---|
-| **What we compute** | The Hubbard energy $E_U$, the occupation matrix $n^{I\sigma}$ of a localized shell and its eigenvalues, and the bands and the density of states with $U$ |
+| **What we compute** | The Hubbard energy $E_U$, the occupation matrix $n^{I\sigma}$ of a localized shell and its eigenvalues, the orbital order of the shell in the local orbitals of the site, and the bands and the density of states with $U$ |
 | **What measures it** | Photoemission and inverse photoemission give the occupied and the empty $d$ states, so the gap between them. Optical absorption gives the gap. Neutron diffraction gives the moment. |
 | **Where it appears** | The monoxides of the $3d$ metals (MnO, FeO, CoO, NiO), the parent compounds of the cuprates (La$_2$CuO$_4$), oxides of the $f$ elements (UO$_2$) |
-| **The calls** | `Calculator.from_keywords(..., hubbard={"U": {"Fe-3d": 4.3}})`, `calc.get_scf()`, `seed_occupations(...)`, `occupation_eigenvalues(...)` |
+| **The calls** | `Calculator.from_keywords(..., hubbard={"U": {"Fe-3d": 4.3}})`, `calc.get_scf()`, `seed_occupations(...)`, `occupation_eigenvalues(...)`, `OrbitalBasis.from_calculation(...)`, `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)` |
 
 ## What does a local functional miss?
 
@@ -249,13 +249,221 @@ atom 4: [[0.0, 0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0, 1.0]]
 ```
 
 The rows are the two spin channels, and each atom keeps its own majority channel.
-The orbitals are in the order of the real harmonics of `pw.x`, $z^2, xz, yz,
-x^2-y^2, xy$. You pass `seed` as `feo_u.get_scf(starting_ns=seed)`. After the run,
+The orbitals are in the order of the real harmonics of `pw.x`, $z^2, -xz, -yz,
+x^2-y^2, xy$: the two orbitals with $|m| = 1$ carry a minus sign.
+
+The group of `feo_u` has operations that move the $xz$ orbital, and the first
+iteration averages the matrix over them. So the seed would be lost, and
+`get_scf` warns about it. We build a calculator whose group keeps the seed:
+
+```python
+feo_seeded = feo_u.with_seed_group(seed)
+print(f"{feo_u.calculation.symmetries.nsym} operations, "
+      f"{feo_seeded.calculation.symmetries.nsym} of them keep the seed")
+```
+
+```
+12 operations, 4 of them keep the seed
+```
+
+You pass `seed` as `feo_seeded.get_scf(starting_ns=seed)`. After the run,
 `scf.hubbard_eigenvalues` gives the same numbers for the converged matrix. Two
 values near 0.5 then mean an electron shared by a pair of orbitals, and one value
 near 1 an electron in one orbital, which the traces of `hubbard_occupations`
 cannot tell apart. In a spinor run each atom gives the $2(2l+1)$ eigenvalues of
 its whole matrix, as `pw.x` prints them.
+
+## Which orbital does the electron fill?
+
+The seed above puts the minority electron in one orbital. Which orbital does the
+converged run keep, and how do we read it? Each iron in this cell sits on a site
+with a threefold axis along the body diagonal $[111]$ of the cube, which is also
+the axis of the antiferromagnetic order. The site group is $D_{3d}$, and the $d$
+shell splits into one singlet $a_{1g}$ and two doublets $E_g$, the pair that
+comes from $t_{2g}$ and the cubic pair $3z^2 - r^2$, $x^2 - y^2$. With one
+electron in a doublet the ion has a second degree of freedom beside its spin,
+which orbital of the doublet is filled. This is an orbital order, and you can
+think of it as a pseudospin $\boldsymbol\tau$ of the doublet. For two real
+orbitals $|a\rangle$ and $|b\rangle$ of the doublet it is:
+
+$$
+\tau^z = n_{aa} - n_{bb}, \qquad \tau^x = 2\,n_{ab}, \qquad
+\theta = \operatorname{atan2}(\tau^x, \tau^z) ,
+$$
+
+meaning that a real orbital order is a point on a circle with the angle
+$\theta$. A complex orbital gives a third component $\tau^y$. In the doublet $e_g'$ it
+carries an orbital moment along the threefold axis, and a collinear run cannot
+hold it. The threefold axis turns
+$\theta$ by 120 degrees, and a mirror of the site sends $\theta$ to $-\theta$. So
+the first term that the site allows in the energy of one ion is
+$\cos 3\theta$, and $\theta$ and $\theta + 180$ degrees are not equivalent.
+
+We build the local orbitals of the site with `OrbitalBasis`. The two doublets
+have the same symmetry, so the group alone does not say which pair is which. We
+name them with a reference matrix, here the projector on the cubic pair:
+
+```python
+from defuqumat.hubbard.orbitals import OrbitalBasis
+
+eg = np.diag([1.0, 0, 0, 1.0, 0])      # the projector on 3z2-r2 and x2-y2
+basis = OrbitalBasis.from_calculation(feo_u, reference={2: eg, 3: eg})
+for m in basis.multiplets[2]:
+    print(m.index, m.dimension, (np.round(basis.vectors[2][m.index].T, 3) + 0.0).tolist())
+
+order = scf.orbital_order(basis)[2]["minority"]
+print("fillings", np.round(order.fillings, 3).tolist())
+print("tau of eg'", (np.round(order.tau[0], 3) + 0.0).tolist())
+```
+
+```
+0 2 [[0.0, 0.408, 0.408, 0.0, 0.816], [0.0, 0.707, -0.707, 0.0, 0.0]]
+1 2 [[1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0]]
+2 1 [[0.0, 0.577, 0.577, 0.0, -0.577]]
+fillings [1.086, 0.627, 0.133]
+tau of eg' [0.0, 0.0, 0.0]
+```
+
+The vectors are in the order $z^2, -xz, -yz, x^2-y^2, xy$. Multiplet 0 is the
+doublet from $t_{2g}$, $(2xy - xz - yz)/\sqrt6$ and $(yz - xz)/\sqrt2$, which we
+call $e_g'$. Multiplet 1 is the cubic pair, and multiplet 2 is
+$a_{1g} = -(xy + yz + zx)/\sqrt3$. `scf.orbital_order(basis)` gives, for each atom
+and each spin channel along the moment of the atom, the filling of each
+multiplet, $(\tau^x, \tau^y, \tau^z)$ of each doublet, and the blocks between the
+multiplets. In the shared state of the run above the minority electron is spread
+over both doublets and $a_{1g}$, and $\tau$ is zero, so there is no orbital
+order.
+
+### Two seeds, and the group of each
+
+We now start the minority electron of both irons in one orbital. We take two
+orbitals: $a_{1g}$, and the first orbital of $e_g'$, which is the point
+$\theta = 0$ of its circle (`doublet_seed`). Each seed runs on a calculator
+whose group keeps it, as above:
+
+```python
+from defuqumat.hubbard import seed_occupations
+from defuqumat.hubbard.orbitals import complete_orbitals, doublet_seed
+
+
+def minority_in(calc, orbital):
+    """A seed with the minority electron of each iron in orbital(atom)."""
+    return seed_occupations(calc.calculation, {
+        atom: (np.ones(5), [1, 0, 0, 0, 0], complete_orbitals(orbital(atom)))
+        for atom in (2, 3)})
+
+
+orbitals = {"a1g": lambda atom: basis.vectors[atom][2][:, 0],
+            "eg'": lambda atom: np.real(doublet_seed(basis, atom, 0, 0.0))}
+energy = {}
+for name, orbital in orbitals.items():
+    seeded = feo_u.with_seed_group(minority_in(feo_u, orbital))
+    result = seeded.get_scf(starting_ns=minority_in(seeded, orbital))
+    energy[name] = result.total_energy
+    order = result.orbital_order(basis)[2]["minority"]
+    print(f"{name}: {seeded.calculation.symmetries.nsym} operations, "
+          f"E = {result.total_energy:.8f} Ry, fillings {np.round(order.fillings, 3).tolist()}, "
+          f"a1g-eg' {order.blocks[(0, 2)][0, 0]:+.3f}")
+difference = (energy["eg'"] - energy["a1g"]) * 1e3
+print(f"E(eg') - E(a1g) = {difference:.3f} mRy")
+```
+
+```
+a1g: 12 operations, E = -174.53741692 Ry, fillings [0.208, 0.582, 0.984], a1g-eg' +0.000
+eg': 4 operations, E = -174.53363671 Ry, fillings [0.913, 0.587, 0.271], a1g-eg' +0.342
+E(eg') - E(a1g) = 3.780 mRy
+```
+
+The $a_{1g}$ seed keeps all 12 operations, and the run fills $a_{1g}$ with 0.984
+of an electron. It is an insulator (a gap of 1.70 eV, not printed here), and it is 65.9 mRy
+below the shared metallic state of the first run. The $e_g'$ seed keeps 4
+operations. Its run holds the electron in $e_g'$, with $\tau^z = 0.706$ (notebook
+65 prints it), but it
+also mixes in $a_{1g}$: the element between $a_{1g}$ and the first orbital of
+$e_g'$ is 0.342. The orbital it fills is close to the $a_{1g}$-type orbital of
+another body diagonal, $[11\bar1]$. The cell is cubic in its geometry, and only
+the magnetic order singles out $[111]$, so this difference says how much the
+magnetic order prefers the orbital along its own axis. Both are insulators, and
+the $a_{1g}$ state is the lower one. It is the lowest of the states we tried,
+which are real orbitals in a collinear run in the undistorted cell.
+
+The difference of 3.78 mRy is far from converged in the k-mesh. With the same
+seeds it is 0.390 mRy on a $3\times3\times3$ mesh, 0.323 mRy on
+$4\times4\times4$ and 0.335 mRy on $6\times6\times6$. So the
+$2\times2\times2$ mesh of this page makes it more than ten times too large. A
+seed in the cubic pair ($3z^2 - r^2$) gives no converged state of its own: on
+$2\times2\times2$ it ends in the $xy$ orbital, 18.75 mRy above $a_{1g}$, and on
+$4\times4\times4$ it keeps its orbital but does not converge. Two states with the same $\tau$ can
+differ in the sign of the block between $a_{1g}$ and the doublet, so read the
+blocks, not only $\tau$.
+
+Two more read-outs say whether a run kept its seed. `scf.ns_distance_from_start`
+gives, for each atom, the distance between the occupation matrix the run started
+from and the one it ended with, so a warm start that left its solution shows a
+large number. And a seed on a symmetric line stays on it under the group that
+keeps it, so a seeded run can end at a saddle. To check this, run the same seed
+under `nosym` and read its matrix under the group of the seed with
+`broken_symmetry(seeded.calculation, scf_nosym.ns)` of `defuqumat.hubbard.orbitals`.
+For the $e_g'$ seed of FeO the residual is $1.4\times10^{-5}$, so the state keeps
+the group of its seed, and the two runs agree to $1.6\times10^{-10}$ Ry.
+
+### Holding the angle
+
+The seeds give the states that the SCF keeps by itself. To get the energy
+$E(\theta)$ between them, we hold the angle. A penalty on the part of $\tau$
+perpendicular to a target direction holds $\theta$ and leaves the length
+$|\tau|$ free:
+
+$$
+F = E + \frac{\lambda}{2}\,\tau_\perp^2, \qquad
+\frac{dE}{d\theta} = -\lambda\,\tau_\perp\,\tau_\parallel ,
+$$
+
+meaning that the reported total energy $E$ has no penalty in it, and that the
+slope of $E$ is taken at the angle the run reached, not at the target. A penalty
+does not reach its target, and a larger $\lambda$ misses less. Here we hold both
+irons at 30 degrees with $\lambda = 1$ Ry. The run starts from the converged
+$e_g'$ state at $\theta = 0$. Its group must keep the target, so we use `nosym`:
+
+```python
+feo_free = feo({"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}}, nosym=True)
+free = feo_free.get_scf(starting_ns=minority_in(feo_free, orbitals["eg'"]))
+held = feo_free.with_orbital_constraint(
+    basis, {2: (0, np.radians(30.0)), 3: (0, np.radians(30.0))}, penalty=1.0)
+result = held.get_scf()
+for r in result.orbital_constraints:
+    print(f"atom {r.atom}: theta = {np.degrees(r.theta):.3f} deg, {r.verdict}, "
+          f"slope {r.slope_theta * 1e3:+.3f} mRy/rad")
+print(f"E - E(free) = {(result.total_energy - free.total_energy) * 1e3:+.3f} mRy, "
+      f"penalty {result.ns_penalty_energy:.2e} Ry")
+```
+
+```
+atom 2: theta = 29.566 deg, held, slope +3.819 mRy/rad
+atom 3: theta = 29.566 deg, held, slope +3.820 mRy/rad
+E - E(free) = +2.058 mRy, penalty 2.89e-05 Ry
+```
+
+`with_orbital_constraint(basis, targets, penalty)` takes, for each atom, the
+doublet and the target angle in radians. `result.orbital_constraints` gives, for
+each held doublet, the angle reached, the slope and a verdict: `held`, `off
+target`, `opposite ray`, `collapsed` (the doublet lost its order and pays no
+penalty) or `channel flipped`. Here the run misses the target by 0.43 degrees,
+and the energy is 2.058 mRy above the free state. `held.without_orbital_constraints()`
+releases the order, and the run then goes back to $\theta = 0$.
+
+On a $4\times4\times4$ mesh, with both irons at one angle, $E(\theta)$ has its
+minimum at 0 and its maximum at 60 degrees, and it repeats every 120 degrees. A
+fit gives $E = a + b\cos3\theta + c\cos6\theta$ with $b = -1.021$ mRy and
+$c = +0.087$ mRy. The fit to the energies alone predicts the slopes of the runs
+to 0.12 mRy/rad, against slopes of up to 3.1 mRy/rad. These energies and slopes
+are for the two irons together, where the snippet above prints the slope of each
+iron. This curve is not the
+energy of one ion. The orbital orders of the two irons also couple: two irons on
+two different body diagonals, $(\theta_1, \theta_2) = (0, 120)$ degrees, cost
+0.369 mRy more than both on one diagonal. To separate the single-ion term from
+the coupling you fit a model of many states, as on the page
+[from DFT to a spin model](spin-model.md).
 
 ## The full interaction, and the double counting
 
@@ -322,6 +530,16 @@ TENSOR_MOMENTS
 The constraint is a quadratic penalty with strength `tensor_moment_penalty`, so the
 moment approaches its target as the penalty grows and does not reach it. The energy
 of the penalty is not part of the reported total energy.
+
+A collinear run (`nspin = 2`) can hold fewer moments. These are the moments with
+$p = 0$ and even $k$, and the spin moment $w^{011}_0$ along $z$. The other moments
+are zero in a collinear run or need a spin flip, so they give an error. Note the
+sign of $w^{011}_0$: it is minus the spin moment, so a shell with more up electrons
+has a negative $w^{011}_0$. `scf.tensor_moments` gives all the tensor moments of
+every atom with a $U$ after a run, collinear or spinor, so you can read the value
+of a moment before you fix it. A card line sets the same target on every atom of its
+species. The symmetry group must keep that target, so a quadrupole moment usually
+needs `nosym = .true.`.
 
 ## DFT+U with the Tran-Blaha potential
 
@@ -396,6 +614,12 @@ occupations, as FeO shows above.
       degenerate orbitals stays shared, as in the FeO of this page. You break
       the degeneracy with `starting_ns_eigenvalue`, with `starting_ns` or with a
       lower symmetry.
+    - **A seed needs a group that keeps it.** The run averages the occupation
+      matrix over its group at the first iteration, and it warns when this moves
+      the seed. Use `calc.with_seed_group(seed)` or `nosym`.
+    - **A held orbital order is collinear and has no forces.** It needs
+      `nspin = 2`, a group that keeps the targets, and the mixing loop. Forces,
+      stress, the Newton solver and the real-time propagation give an error.
     - **Only one manifold with a $U$ for each species.** The intersite $V$, a
       second manifold on the same species and the orbital-resolved form give an
       error.
@@ -440,11 +664,28 @@ occupations, as FeO shows above.
 
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
-    | A fixed tensor moment in a collinear run | Error | It needs a spinor run, because in a collinear run it reduces to the fixed spin moment that `constrained_magnetization` already gives. |
+    | A fixed tensor moment in a collinear run, other than $p = 0$ with even $k$ or $w^{011}_0$ | Error | The other moments are zero in a collinear run or need a spin flip, so they need a spinor run. |
     | The forces, the stress and the gradient in the spiral wavevector with a fixed tensor moment | Error | The energy of the penalty is not in the total energy, so the converged state is not a stationary point of the energy we differentiate, and the force would miss the derivative of the penalty. |
     | `tstress = .true.` in the input with a fixed tensor moment | Warning, and `scf.stress` is `None` | |
     | The forces with a constrained moment (`constrained_magnetization`) | Error | For the same reason. |
     | `starting_ns_eigenvalue` with `scf_solver='newton-krylov'` | Error | `pw.x` applies it once, to the occupation matrix of the first iteration of the mixing loop, and the Newton solver has no such iteration. You can run the request with the mixing loop and give that result to the Newton solver with `starting_from`, or give the occupation matrix you want with `starting_ns`. |
+
+    **Orbital order, seeds and held orbitals**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A seed that the group of the run moves by more than $10^{-3}$ | Warning before the first iteration | The first iteration averages that part away. Build the calculator with `calc.with_seed_group(seed)`, or use `nosym`. |
+    | `with_seed_group` on a calculator with `nosym` | Error | A `nosym` run has no group to reduce. |
+    | `with_seed_group` with a seed that the Kramers average of a nonmagnetic spinor run removes | Error | The message names the three ways out: a magnetization, `noinv` or `nosym`. |
+    | A complex orbital (a seed with $\tau^y$) in a collinear run | Error | The collinear occupation matrix is real. A complex orbital needs a spinor run. |
+    | An `OrbitalBasis` whose two copies of one representation are closer than `gap` ($10^{-3}$) in the reference, or a repeated representation with no reference | Error | Give a reference that splits them, such as the projector on the cubic pair of this page. |
+    | A pseudospin, a `doublet_seed` or a held order of a multiplet that is not a doublet | Error | |
+    | A reference that the average over the group changes by more than $10^{-3}$ | Warning | The basis is then that of the averaged reference. Use one reference for every state of a cell, so that the index of a copy names the same orbitals in each. |
+    | A held orbital order at `nspin = 1` or in a spinor run | Error | The penalty is built for a collinear `nspin = 2` run. A spinor run holds a moment with the `TENSOR_MOMENTS` card. |
+    | Targets that the group of the run does not keep | Error | An operation that turns a target would average the held state away. Use `with_seed_group` with a seed at the target, or `nosym`. |
+    | Two targets on one doublet of one atom and one channel | Error | Give one target per doublet. A second call of `with_orbital_constraint` replaces the target. |
+    | A held orbital order with forces, stress, the Newton solver, `mixing_mode = 'robust'`, the ultracell, the transverse susceptibility or the real-time propagation | Error | The penalty is not in the total energy, as for a fixed tensor moment. The Newton solver with a penalty on the occupation matrix has not been checked. |
+    | The slope of a held order at a penalty above 1 Ry | Works, with a residual of 0.23 per cent between 1 and 4 Ry that we cannot explain | Use 0.25 to 1 Ry where the slope matters. |
 
     **`hubbard_slater = 'yukawa'`**
 
@@ -476,6 +717,15 @@ occupations, as FeO shows above.
     | The mixing loop with `tb09` and a $U$ | The Newton-Krylov solver | They land on the same state, as close as they do without $U$. |
     | A band calculation on the converged density, $\tau$ and occupation matrix | The SCF eigenvalues | It gives them back to 1e-8 Ry. Without the occupation matrix it misses them by 0.34 Ry, so this check sees the Hubbard term. |
     | The same checks on a PAW dataset and at `nspin = 2` | | Made, with the same result. |
+    | The sign of $\tau^y$, on tetragonal Co with $(\lvert xz\rangle + i\lvert yz\rangle)/\sqrt2$ in a spinor run | $\langle L_z\rangle$ of the site and the tensor moment $w^{101}$ | $\tau = (0, +1, 0)$ and $\langle L_z\rangle = +1$ to $10^{-12}$. |
+    | $(\tau^z, \tau^x)$ of the cubic pair of FeO | The quadrupole $(\langle 3z^2 - 1\rangle, -\sqrt3\langle x^2 - y^2\rangle)$ of the orbital by a quadrature on the sphere, normalised | $10^{-10}$ at nine angles. |
+    | The turn of $\theta$ under the 12 operations of FeO | The orbital turned in space and projected again by quadrature, with no $D$ matrix | $10^{-12}$. The same with the wrong turn fails. |
+    | Two seeds of FeO related by the threefold axis ($2\times2\times2$) | Each other | The energies agree to $4.1\times10^{-10}$ Ry, and $\theta$ differs by 240 degrees to $5\times10^{-6}$ rad. |
+    | The $e_g'$ seed on the 4 operations that keep it | The same seed under `nosym` | The energy agrees to $1.6\times10^{-10}$ Ry. |
+    | The $e_g'$ seed under all 12 operations | | The run warned and converged to the shared metallic state, 65.9 mRy above $a_{1g}$, with no order left. |
+    | The slope $-\lambda\tau_\perp\tau_\parallel$ of a held order ($2\times2\times2$, 0.25 Ry) | The energy difference of two held runs 5 degrees apart | Ratios 0.9969 to 0.9974. Using the target angles in place of the angles reached gives 1.040 to 1.055. |
+    | The penalty is not in the total energy | The energy of the free functional at the held state | $10^{-12}$ Ry. A penalty in the total would show at $10^{-4}$. |
+    | A held state released | The free run | Back to $\theta = 0$ and to the free energy within $6\times10^{-12}$ Ry. |
 
 ## Things to try
 
@@ -483,10 +733,15 @@ occupations, as FeO shows above.
   with 6.0, and print the traces again. Does the minority shell lose electrons
   as $U$ grows, and does the moment of each iron, the difference of the two
   traces, grow with it?
-- **Seed the orbital order.** Run `feo_u.get_scf(starting_ns=seed)` with the
+- **Seed the orbital order.** Run `feo_seeded.get_scf(starting_ns=seed)` with the
   `seed` of this page, and print `scf.hubbard_eigenvalues`. Does the minority
   electron stay in one orbital, or does the symmetry of the cell share it
   again? Compare the total energy with the $-174.47156068$ Ry of the run above.
+- **Hold the order on one iron only.** In the snippet that holds the angle, give
+  a target to atom 2 alone, `{2: (0, np.radians(30.0))}`. Is the energy half of
+  the 2.058 mRy of both irons, or do the two irons couple?
 
-The notebook for this page is
-[13, DFT+U](https://github.com/joselado/defuqumat/blob/master/notebooks/13_dft_plus_u.ipynb).
+The notebooks for this page are
+[13, DFT+U](https://github.com/joselado/defuqumat/blob/master/notebooks/13_dft_plus_u.ipynb)
+and
+[65, the orbital order of FeO](https://github.com/joselado/defuqumat/blob/master/notebooks/65_orbital_order.ipynb).

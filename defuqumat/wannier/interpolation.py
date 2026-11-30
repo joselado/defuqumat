@@ -32,7 +32,8 @@ import numpy as np
 
 from defuqumat.wannier.ws_vectors import wigner_seitz_vectors
 
-__all__ = ["wannier_hamiltonian", "ws_distance_shifts", "interpolate", "band_distance"]
+__all__ = ["wannier_hamiltonian", "ws_distance_shifts", "interpolate", "hamiltonian_at",
+           "band_distance"]
 
 _WS_DISTANCE_TOL = 1.0e-5
 _WS_SEARCH = (2, 2, 2)
@@ -110,6 +111,12 @@ def ws_distance_shifts(irvec: np.ndarray, centres: np.ndarray, mp_grid,
 
 def interpolate(kpt_frac: np.ndarray, irvec, ndegen, hr, shifted=None, count=None):
     """``(nk, nw)`` eigenvalues and ``(nk, nw, nw)`` eigenvectors at ``kpt_frac``."""
+    return np.linalg.eigh(hamiltonian_at(kpt_frac, irvec, ndegen, hr, shifted, count))
+
+
+def hamiltonian_at(kpt_frac: np.ndarray, irvec, ndegen, hr, shifted=None, count=None):
+    """``(nk, nw, nw)``: ``H(k)`` at ``kpt_frac``, Hermitian, the matrix
+    :func:`interpolate` diagonalises."""
     kpt_frac = np.atleast_2d(np.asarray(kpt_frac, dtype=float))
     if shifted is None:
         phase = np.exp(2j * np.pi * (kpt_frac @ irvec.T)) / ndegen[None, :]
@@ -122,8 +129,7 @@ def interpolate(kpt_frac: np.ndarray, irvec, ndegen, hr, shifted=None, count=Non
         weighted = weight * hr[..., None]
         hk = np.stack([np.einsum("rmnd,rmnd->mn", np.exp(2j * np.pi * (shifted @ k)), weighted)
                        for k in kpt_frac])
-    hk = 0.5 * (hk + np.conj(np.swapaxes(hk, 1, 2)))
-    return np.linalg.eigh(hk)
+    return 0.5 * (hk + np.conj(np.swapaxes(hk, 1, 2)))
 
 
 def band_distance(direct: np.ndarray, interpolated: np.ndarray, fermi: float, nu: float = 2.0,

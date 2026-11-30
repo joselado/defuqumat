@@ -1,0 +1,108 @@
+# slot 4 cpu 5 d22-0161 2026-11-30 14:29:04 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage1: run_hold.py b c d --modes newton
+defuqumat from /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+=== b newton
+  memory_mode = memory  k_batch = 1  band_batch = 1  wfc_store = device  projectors = rebuild
+  newton   1   accuracy = 1.57e-02   lambda = 1.000   F evaluations =   10   jvps =    4   13.4s
+  newton   2   accuracy = 1.74e-05   lambda = 1.000   F evaluations =   21   jvps =    9   14.1s
+  newton   3   accuracy = 3.58e-06   lambda = 1.000   F evaluations =   30   jvps =   13   10.4s
+  newton   4   accuracy = 3.08e-08   lambda = 1.000   F evaluations =   39   jvps =   17   10.0s
+  newton   5   accuracy = 6.89e-10   lambda = 1.000   F evaluations =   48   jvps =   21   9.3s
+     ethr =  2.46E-12,  avg # of iterations =  1.0
+  iteration   1   E =    -174.53741692 Ry   accuracy = 6.88e-10   ethr = 2.46e-12   |drho| = 5.74e-06   m =  0.0000 ( 7.3148) mu_B   |m|_site = 0.0000..3.3517   (dr2: charge 6.01e-10 + mag 2.27e-11)   becsum 2.33e-03/8.77e-04 mag (outside dr2)
+
+     Magnetic moment per site  (integrated on atomic sphere of radius R)
+     atom    1 O   (R = 1.6892 bohr) relative position :    0.2500   0.2500   0.2500
+       charge        :    5.852859
+       magnetization :    0.000001 mu_B
+     atom    2 O   (R = 1.6892 bohr) relative position :    0.7500   0.7500   0.7500
+       charge        :    5.852864
+       magnetization :    0.000002 mu_B
+     atom    3 Fe1 (R = 1.6892 bohr) relative position :    0.0000   0.0000   0.0000
+       charge        :    5.687069
+       magnetization :    3.351681 mu_B
+     atom    4 Fe2 (R = 1.6892 bohr) relative position :    0.5000   0.5000   0.5000
+       charge        :    5.687067
+       magnetization :   -3.351684 mu_B
+     sum over sites: m = (0.000001)   sum |m| = 6.703368 mu_B
+b newton: E = -174.537416923 Ry, 1 it, conv True, dE vs plain 7.787e-10, |ns - plain| [0.0003034967411397863, 0.0002692755930142316], |ns - seed| [0.4387472293814626, 0.4387452370243357], newton {'converged': True, 'outer_iterations': 5, 'F_evaluations': 48, 'jvps': 21, 'accuracy': 6.885643424859892e-10}, wall 82 s
+=== c newton
+  memory_mode = memory  k_batch = 1  band_batch = 1  wfc_store = device  projectors = rebuild
+  newton   1   accuracy = 1.82e-02   lambda = 1.000   F evaluations =   10   jvps =    4   12.3s
+  newton   2   accuracy = 9.22e-02   lambda = 1.000   F evaluations =   47   jvps =   22   45.7s
+  newton   3   accuracy = 7.63e-04   lambda = 1.000   F evaluations =   56   jvps =   26   11.9s
+  newton   4   accuracy = 1.81e-04   lambda = 1.000   F evaluations =   65   jvps =   30   10.6s
+  newton   5   accuracy = 1.05e-04   lambda = 0.250   F evaluations =   88   jvps =   40   34.0s
+  newton   6   accuracy = 8.20e-05   lambda = 0.125   F evaluations =  112   jvps =   50   36.1s
+  newton   7   accuracy = 6.38e-05   lambda = 0.125   F evaluations =  136   jvps =   60   36.2s
+  newton   8   accuracy = 4.98e-05   lambda = 0.125   F evaluations =  160   jvps =   70   35.8s
+  newton   9   accuracy = 3.89e-05   lambda = 0.125   F evaluations =  184   jvps =   80   35.5s
+  newton  10   accuracy = 1.31e-05   lambda = 1.000   F evaluations =  205   jvps =   90   25.3s
+  newton  11   accuracy = 7.30e-07   lambda = 1.000   F evaluations =  214   jvps =   94   9.9s
+  newton  12   accuracy = 2.74e-08   lambda = 1.000   F evaluations =  233   jvps =  103   22.1s
+  newton  13   accuracy = 1.83e-08   lambda = 1.000   F evaluations =  240   jvps =  106   6.7s
+  newton  14   accuracy = 1.04e-08   lambda = 0.250   F evaluations =  279   jvps =  124   47.3s
+  newton  15   accuracy = 8.08e-09   lambda = 0.125   F evaluations =  303   jvps =  134   29.0s
+  newton  16   accuracy = 6.26e-09   lambda = 0.125   F evaluations =  327   jvps =  144   28.8s
+  newton  17   accuracy = 4.85e-09   lambda = 0.125   F evaluations =  351   jvps =  154   28.8s
+  newton  18   accuracy = 3.77e-09   lambda = 0.125   F evaluations =  375   jvps =  164   28.7s
+  newton  19   accuracy = 2.94e-09   lambda = 0.125   F evaluations =  399   jvps =  174   28.7s
+  newton  20   accuracy = 2.29e-09   lambda = 0.125   F evaluations =  423   jvps =  184   28.5s
+  newton  21   accuracy = 2.30e-11   lambda = 1.000   F evaluations =  444   jvps =  194   23.4s
+     ethr =  1.00E-13,  avg # of iterations =  2.4
+  iteration   1   E =    -174.51866687 Ry   accuracy = 2.32e-11   ethr = 1.00e-13   |drho| = 2.64e-06   m =  0.0000 ( 7.2702) mu_B   |m|_site = 0.0000..3.3295   (dr2: charge 1.42e-11 + mag 3.17e-12)   becsum 2.33e-03/1.72e-03 mag (outside dr2)
+
+     Magnetic moment per site  (integrated on atomic sphere of radius R)
+     atom    1 O   (R = 1.6892 bohr) relative position :    0.2500   0.2500   0.2500
+       charge        :    5.856841
+       magnetization :   -0.000000 mu_B
+     atom    2 O   (R = 1.6892 bohr) relative position :    0.7500   0.7500   0.7500
+       charge        :    5.856843
+       magnetization :   -0.000000 mu_B
+     atom    3 Fe1 (R = 1.6892 bohr) relative position :    0.0000   0.0000   0.0000
+       charge        :    5.697008
+       magnetization :    3.329455 mu_B
+     atom    4 Fe2 (R = 1.6892 bohr) relative position :    0.5000   0.5000   0.5000
+       charge        :    5.697009
+       magnetization :   -3.329455 mu_B
+     sum over sites: m = (0.000000)   sum |m| = 6.658910 mu_B
+c newton: E = -174.518666875 Ry, 1 it, conv True, dE vs plain 1.497e-02, |ns - plain| [1.0493677605614644, 1.0493469405016713], |ns - seed| [0.7998759675178171, 0.7998927054872078], newton {'converged': True, 'outer_iterations': 21, 'F_evaluations': 444, 'jvps': 194, 'accuracy': 2.297092309255963e-11}, wall 577 s
+=== d newton
+  memory_mode = memory  k_batch = 1  band_batch = 1  wfc_store = device  projectors = rebuild
+  newton   1   accuracy = 4.23e-01   lambda = 1.000   F evaluations =   14   jvps =    6   16.9s
+  newton   2   accuracy = 4.33e-02   lambda = 1.000   F evaluations =   29   jvps =   13   19.3s
+  newton   3   accuracy = 5.86e-02   lambda = 0.500   F evaluations =  101   jvps =   48   91.5s
+  newton   4   accuracy = 2.81e-02   lambda = 0.250   F evaluations =  140   jvps =   66   55.2s
+  newton   5   accuracy = 2.76e-02   lambda = 0.250   F evaluations =  175   jvps =   82   50.5s
+  newton   6   accuracy = 1.04e-02   lambda = 1.000   F evaluations =  200   jvps =   94   30.5s
+  newton   7   accuracy = 5.75e-04   lambda = 1.000   F evaluations =  211   jvps =   99   13.5s
+  newton   8   accuracy = 7.75e-04   lambda = 0.250   F evaluations =  266   jvps =  125   61.6s
+  newton   9   accuracy = 3.51e-03   lambda = 0.125   F evaluations =  336   jvps =  158   95.9s
+  newton  10   accuracy = 1.37e-04   lambda = 1.000   F evaluations =  347   jvps =  163   13.0s
+  newton  11   accuracy = 5.87e-05   lambda = 0.500   F evaluations =  367   jvps =  172   27.4s
+  newton  12   accuracy = 1.01e-05   lambda = 1.000   F evaluations =  392   jvps =  184   29.9s
+  newton  13   accuracy = 5.18e-07   lambda = 1.000   F evaluations =  399   jvps =  187   7.4s
+  newton  14   accuracy = 1.86e-09   lambda = 1.000   F evaluations =  426   jvps =  200   31.2s
+  newton  15   accuracy = 1.18e-09   lambda = 1.000   F evaluations =  433   jvps =  203   6.4s
+  newton  16   accuracy = 2.67e-12   lambda = 1.000   F evaluations =  460   jvps =  216   30.2s
+     ethr =  1.00E-13,  avg # of iterations =  1.2
+  iteration   1   ethr was too large; diagonalising again at 1.00e-13
+     ethr =  1.00E-13,  avg # of iterations =  1.0
+  iteration   1   E =    -174.51866687 Ry   accuracy = 2.67e-12   ethr = 1.00e-13   |drho| = 9.41e-07   m =  0.0000 ( 7.2702) mu_B   |m|_site = 0.0000..3.3295   (dr2: charge 2.01e-12 + mag 1.53e-13)   becsum 5.49e-04/2.67e-04 mag (outside dr2)
+
+     Magnetic moment per site  (integrated on atomic sphere of radius R)
+     atom    1 O   (R = 1.6892 bohr) relative position :    0.2500   0.2500   0.2500
+       charge        :    5.856841
+       magnetization :    0.000000 mu_B
+     atom    2 O   (R = 1.6892 bohr) relative position :    0.7500   0.7500   0.7500
+       charge        :    5.856842
+       magnetization :    0.000000 mu_B
+     atom    3 Fe1 (R = 1.6892 bohr) relative position :    0.0000   0.0000   0.0000
+       charge        :    5.697008
+       magnetization :    3.329455 mu_B
+     atom    4 Fe2 (R = 1.6892 bohr) relative position :    0.5000   0.5000   0.5000
+       charge        :    5.697008
+       magnetization :   -3.329456 mu_B
+     sum over sites: m = (-0.000000)   sum |m| = 6.658911 mu_B
+d newton: E = -174.518666875 Ry, 1 it, conv True, dE vs plain 2.720e-10, |ns - plain| [7.771571525725482e-05, 0.0001821004296066957], |ns - seed| [1.2471238182045483, 1.2471238635576336], newton {'converged': True, 'outer_iterations': 16, 'F_evaluations': 460, 'jvps': 216, 'accuracy': 2.6736514953125073e-12}, wall 593 s
+done
+# exit 0 after 1269 s

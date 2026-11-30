@@ -191,6 +191,16 @@ class System(eqx.Module):
     #: moments in its fixed subspace (I78). Not a ``pw.x`` keyword; set it with
     #: :meth:`with_turning_moments`, which rebuilds the k-points.
     turning_moments: bool = eqx.field(static=True, default=False)
+    #: The operations a seeded run keeps (``plans/spin-orbital-model.md`` 1d),
+    #: or ``()`` for no filter. Each entry is a hashable key, (crystal
+    #: rotation, translation folded into ``[0, 1)`` and matched to 1e-5 modulo 1,
+    #: ``t_rev``, spin flip), not an index into a list, so the filter survives a
+    #: group recomputed in another order. :meth:`symmetry_group` keeps only
+    #: these, and the k-set is reduced with them; ``symmetry_group(parent=True)``
+    #: is the group without the filter, which an
+    #: :class:`~defuqumat.hubbard.orbitals.OrbitalBasis` is built from. Not a
+    #: ``pw.x`` keyword; set it with :meth:`with_kept_operations`.
+    kept_operations: tuple = eqx.field(static=True, default=())
     #: ``use_spinflip`` (``&control``, ``pw.x``'s spelling): in a collinear
     #: run, keep the operations that are symmetries only together with
     #: swapping the two spin channels (QE's ``colin_mag = 2``), marked in
@@ -777,6 +787,89 @@ class System(eqx.Module):
             ),
         )
 
+    def with_kept_operations(self, keys) -> "System":
+        """The same run with only the operations ``keys`` kept, k-points rebuilt.
+
+        What a seeded DFT+U run needs (``plans/spin-orbital-model.md`` 1d): the
+        group is fixed when the ``System`` is built, before any seed exists,
+        and an orbital order the group does not keep is averaged away at the
+        first iteration. ``keys`` are the keys
+        :func:`~defuqumat.hubbard.orbitals.seed_operations` returns, a subset of
+        :meth:`symmetry_group` ``(parent=True)``; a key that is not in that group
+        is refused. The k-set is rebuilt as :meth:`with_turning_moments` rebuilds
+        it, so the group and the wedge agree, and the FFT grid does not move
+        (``basis/builder.py`` sizes it from the crystal's group). Under ``nosym``
+        there is no group to reduce, and this refuses rather than set a filter
+        that nothing reads. ``()`` drops the filter.
+        """
+        from defuqumat.system.symmetry import find_operation, operation_keys, require_group
+
+        keys = tuple(keys)
+        if keys and self.nosym:
+            raise ValueError(
+                "this system runs with nosym, so it uses no symmetry and keeps "
+                "every seed already; there is no group to reduce. (The builder "
+                "also sets nosym for an explicit k-point list and for an "
+                "electric field.)")
+        parent = operation_keys(self.symmetry_group(parent=True))
+        unknown = [k for k in keys if find_operation(parent, k) is None]
+        if unknown:
+            raise ValueError(
+                f"{len(unknown)} of the operations to keep are not operations of "
+                "this system's group")
+        require_group(keys)
+        replaced = dataclasses.replace(self, kept_operations=keys)
+        return dataclasses.replace(
+            replaced,
+            kpoints=replaced._respin_kpoints(
+                self.nspin, self.starting_magnetization, self.angle1,
+                self.angle2,
+            ),
+        )
+
+    def with_orbital_constraints(self, entries) -> "System":
+        """The same run with the orbital constraints ``entries`` on its Hubbard input.
+
+        ``entries`` are :func:`~defuqumat.hubbard.ftm.orbital_constraint_entries`'
+        ``(atom, spin, a, b, theta, penalty, length)``, which replace the ones
+        the system has; ``()`` releases every one. A constraint is a static
+        field of ``HubbardInput``, so the new system is a new ``Calculation``,
+        and every guard that reads ``calculation.hubbard.constraints`` (the
+        forces, the stress, the Newton solver) sees it
+        (``notes/spin-orbital/stage2/DESIGN.md`` point 5).
+        """
+        if self.hubbard is None:
+            raise ValueError("an orbital constraint needs a HUBBARD card")
+        hubbard = dataclasses.replace(self.hubbard, orbital_constraints=tuple(entries))
+        return dataclasses.replace(self, hubbard=hubbard)
+
+    def _keep_operations(self, symmetries: Symmetries) -> Symmetries:
+        """``symmetries`` cut to :attr:`kept_operations`, or unchanged with none.
+
+        A kept operation with no partner in ``symmetries`` (a ``with_spin`` or
+        ``with_moments`` after ``with_kept_operations`` changes the group) is
+        dropped, and that is said: the run then uses the intersection of the
+        two groups, which is a group, but not the one that was asked for
+        (REVIEW-CODE.md F9).
+        """
+        if not getattr(self, "kept_operations", ()):
+            return symmetries
+        from defuqumat.system.symmetry import find_operation, operation_keys, subgroup
+
+        keys = operation_keys(symmetries)
+        indices = [i for i, key in enumerate(keys)
+                   if find_operation(self.kept_operations, key) is not None]
+        matched = sum(find_operation(keys, key) is not None for key in self.kept_operations)
+        if matched < len(self.kept_operations):
+            warnings.warn(
+                f"{len(self.kept_operations) - matched} of the "
+                f"{len(self.kept_operations)} operations kept for a seed are not "
+                f"operations of this run's group, so the run keeps {len(indices)}: "
+                "the regime or the moments changed after with_kept_operations. "
+                "Call with_kept_operations (or Calculator.with_seed_group) again on "
+                "this system", RuntimeWarning, stacklevel=3)
+        return subgroup(symmetries, indices)
+
     def with_cell(self, at, positions=None) -> "System":
         """The same crystal in a relaxed cell, with its k-points rebuilt.
 
@@ -899,6 +992,7 @@ class System(eqx.Module):
             # The same filter :meth:`symmetry_group` applies, or the k-set and
             # the symmetrisation group would disagree.
             symmetries = orientation_free_symmetries(symmetries)
+        symmetries = self._keep_operations(symmetries)
         rotations = None if self.nosym else symmetries.rotation_array()
         t_rev = None if self.nosym else symmetries.t_rev_array()
 
@@ -976,7 +1070,7 @@ class System(eqx.Module):
         t_rev = None if self.nosym else symmetries.t_rev_array()
         return rotations, (not self.noinv and not magnetic), t_rev
 
-    def symmetry_group(self, nosym: bool = False) -> Symmetries:
+    def symmetry_group(self, nosym: bool = False, parent: bool = False) -> Symmetries:
         """The space group of the crystal -- magnetic if the run is.
 
         ``find_sym`` is called with ``magnetic_sym = noncolin .AND. domag``
@@ -997,6 +1091,9 @@ class System(eqx.Module):
         printed ``N Sym. Ops.`` against this is what surfaced it: the twelve
         cases where QE prints ``1`` are twelve inputs carrying ``nosym =
         .true.``.
+
+        ``parent=True`` leaves out the filter of :attr:`kept_operations`, the
+        group of a seeded run, and returns the group it was cut from.
         """
         if nosym:
             # ``setup.f90``'s ``nsym = 1``: the identity alone, with no
@@ -1027,6 +1124,8 @@ class System(eqx.Module):
             )
         if getattr(self, "turning_moments", False):
             symmetries = orientation_free_symmetries(symmetries)
+        if not parent:
+            symmetries = self._keep_operations(symmetries)
         return symmetries
 
 

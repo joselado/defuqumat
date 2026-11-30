@@ -1,0 +1,28 @@
+# slot 0 cpu 4 <d22> 2026-11-30 20:35:57 in <d22> <d22>
+# defuqumat from <d22>
+# ---- snippet 1
+# scf -174.5730275336 Ry, 12 it, 24 s
+# warning: the ligand share of the torque, the elements of H_up - H_dn between a site and a ligand, is [-151.0, -151.0] meV per site against sum_j J s s = [84.1, 84.1] meV, so J depends on how they turn (vertex = 'bond'). On FeO the onsite vertex gave J'_12(0) = 114, the bond vertex 86, and the chi0 route of defuqumat.tddft.siteexchange 77 +- 14 meV, with X_12 at (0, 0, 1/4) outside the window of the chi0 route: there the chi0 route is the number of record and this one is for the orbital resolution (notes/spin-orbital/stage5/RECORD.md, 'The vertex')
+# warning: the ligand share of the torque, the elements of H_up - H_dn between a site and a ligand, is [-165.3, -165.3] meV per site against sum_j J s s = [107.6, 107.6] meV, so J depends on how they turn (vertex = 'onsite'). On FeO the onsite vertex gave J'_12(0) = 114, the bond vertex 86, and the chi0 route of defuqumat.tddft.siteexchange 77 +- 14 meV, with X_12 at (0, 0, 1/4) outside the window of the chi0 route: there the chi0 route is the number of record and this one is for the orbital resolution (notes/spin-orbital/stage5/RECORD.md, 'The vertex')
+# exchange 130 s
+vertex bond, eta_2 [0.0135, 0.0135] eV
+3.065 A: [(2, 2, 1.035), (2, 3, 1.407), (3, 3, 1.035)]
+4.334 A: [(2, 3, -15.447)]
+J'_12(0) = -86.04 meV
+LuttingerTisza(q=array([0.5, 0. , 0.5]), value=0.006557491672266046, vector=array([-0.70710669+0.00000000e+00j,  0.70710688+1.05362405e-12j]), is_exact=True, reference=0.006183996332978184, bound=-0.006557491672266046, spread=1.917101907222829e-07, multiplicity=1)
+# ---- L point
+bond [0, 0, 0] eig [-87.942, 84.138] vec of max [(0.707+0j), (-0.707+0j)] s.J.s/2 per Fe 84.138
+bond [0.5, 0, 0.5] eig [-101.408, 89.219] vec of max [(-0.707+0j), (0.707-0j)] s.J.s/2 per Fe 89.219
+bond [0.5, 0.5, 0] eig [-101.408, 89.219] vec of max [(-0.707+0j), (0.707-0j)] s.J.s/2 per Fe 89.219
+bond [0, 0.5, 0.5] eig [-101.408, 89.219] vec of max [(-0.707+0j), (0.707-0j)] s.J.s/2 per Fe 89.219
+bond [0.5, 0.5, 0.5] eig [5.601, 5.601] vec of max [(-0+0j), (-1-0j)] s.J.s/2 per Fe 5.601
+onsite [0, 0, 0] eig [-120.413, 107.641] vec of max [(0.707+0j), (-0.707+0j)] s.J.s/2 per Fe 107.641
+onsite [0.5, 0, 0.5] eig [-111.945, 100.628] vec of max [(-0.707+0j), (0.707-0j)] s.J.s/2 per Fe 100.628
+onsite [0.5, 0.5, 0] eig [-111.945, 100.628] vec of max [(-0.707+0j), (0.707-0j)] s.J.s/2 per Fe 100.628
+onsite [0, 0.5, 0.5] eig [-111.945, 100.628] vec of max [(-0.707+0j), (0.707-0j)] s.J.s/2 per Fe 100.628
+onsite [0.5, 0.5, 0.5] eig [0.899, 0.899] vec of max [0j, (-1+0j)] s.J.s/2 per Fe 0.899
+diagonal [1. 1. 1.] planes uniform: False signs by plane: [-1, -1, 1, -1, -1, -1]
+diagonal [ 1.  1. -1.] planes uniform: False signs by plane: [-1, -1, -1, -1, -1, -1]
+diagonal [ 1. -1.  1.] planes uniform: True signs by plane: [-1, 1, -1, 1, -1, 1]
+diagonal [-1.  1.  1.] planes uniform: False signs by plane: [-1, -1, -1, -1, -1, -1]
+# exit 0 after 156 s

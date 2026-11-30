@@ -1,0 +1,24 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model/defuqumat/__init__.py
+
+=== E. one atom in a simple tetragonal cell: site group D4h, Eg = (xz, yz) ===
+nsym = 16
+named reflection: op 2, det +1, axis [0. 1. 0.], angle 180
+named turn: op 9, det +1, axis [0. 0. 1.], angle 90
+a = [ 0.  1. -0.  0.  0.]  b = [ 0.  0.  1. -0. -0.]  (code order z2, -xz, -yz, x2-y2, xy)
+<L.n> per tau^y: 1.0
+state (a + i b)/sqrt2: tau = [-0.  1.  0.]  <L> = [-0.  0.  1.]
+rule of the plan with the first reflection of the list (op 2 axis [0. 1. 0.] ): a = [ 0.  1. -0.  0.  0.]  b = [0. 0. 1. 0. 0.]  <L.n> per tau^y: 1.0
+   plan rule on reflection op  2 (det +1, axis [0. 1. 0.], angle 180): a = [ 0.  1. -0.  0.  0.] b = [0. 0. 1. 0. 0.]  <L_z> per tau^y = +1.000
+   plan rule on reflection op  3 (det -1, axis [1. 0. 0.], angle 180): a = [0. 0. 1. 0. 0.] b = [ 0.  1. -0.  0.  0.]  <L_z> per tau^y = -1.000
+   plan rule on reflection op  4 (det +1, axis [ 0.707 -0.707  0.   ], angle 180): a = [0.    0.707 0.707 0.    0.   ] b = [ 0.     0.707 -0.707  0.     0.   ]  <L_z> per tau^y = -1.000
+   plan rule on reflection op  5 (det -1, axis [0.707 0.707 0.   ], angle 180): a = [ 0.     0.707 -0.707  0.     0.   ] b = [0.    0.707 0.707 0.    0.   ]  <L_z> per tau^y = +1.000
+   plan rule on reflection op 10 (det +1, axis [0.707 0.707 0.   ], angle 180): a = [ 0.     0.707 -0.707  0.     0.   ] b = [0.    0.707 0.707 0.    0.   ]  <L_z> per tau^y = +1.000
+   plan rule on reflection op 11 (det -1, axis [ 0.707 -0.707  0.   ], angle 180): a = [0.    0.707 0.707 0.    0.   ] b = [ 0.     0.707 -0.707  0.     0.   ]  <L_z> per tau^y = -1.000
+   plan rule on reflection op 12 (det +1, axis [1. 0. 0.], angle 180): a = [0. 0. 1. 0. 0.] b = [ 0.  1. -0.  0.  0.]  <L_z> per tau^y = -1.000
+   plan rule on reflection op 13 (det -1, axis [0. 1. 0.], angle 180): a = [ 0.  1. -0.  0.  0.] b = [0. 0. 1. 0. 0.]  <L_z> per tau^y = +1.000
+
+=== F. the threefold subgroup of the FeO site: a site with no mirror ===
+operations kept: [7, 8, 11] [120.0, 120.0, 0.0]
+reflections on the doublets: []
+   t2g-derived  a = [-0.       0.8165  -0.40825 -0.       0.40825]  b = [-0.       0.      -0.70711 -0.      -0.70711]  O(named turn): det +1, alpha +120.0  |B^T B - 1| = 5.5e-17
+   eg-derived   a = [ 1.  0. -0. -0.  0.]  b = [ 0.  0.  0.  1. -0.]  O(named turn): det +1, alpha +120.0  |B^T B - 1| = 1.4e-17

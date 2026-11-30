@@ -227,6 +227,34 @@ symmetry, has no counterpart in either code. We checked it against identities
 instead: the frozen states stay in the subspace, the subspace is covariant, and
 it is a stationary point of the free functional.
 
+**24. The orbital order of a correlated shell, QE (✓) and Elk (✓).** Neither code reads an
+occupation matrix in the multiplets of the site group or gives the pseudospin of a doublet. QE seeds
+the eigenvalues of `ns` only (`starting_ns_eigenvalue`, read in `PW/src/input.f90` and applied in
+`PW/src/ns_adj.f90`) and prints the matrix and its eigenvalues (`PW/src/write_ns.f90`); it has no seed
+along an arbitrary orbital and no subgroup that keeps a seed. Elk decomposes the shell in tensor
+moments (`dmtotm3`, `tm3todm`, task 400, the row above), and `findsym.f90` (lines 139-150) keeps only
+the operations under which a fixed tensor moment's density matrix is invariant, which is the nearest
+thing to the group of a seed. Both are partial, so both ticks are in brackets.
+
+**25. Holding an orbital order in a collinear run, Elk (✓), not QE.** Elk's fixed tensor moments
+(`ftmtype`, `tm3fix`, the penalty matrix `vmatmtftm` of strength `tauftm` added in `genvmatmt.f90`)
+hold an orbital order by a penalty, but `init0.f90` (lines 239-247) stops a run without spin-orbit
+coupling ("tensor moments require spin-orbit coupling enabled"), so a collinear run cannot use them.
+QE has no constraint on `ns` beyond `starting_ns_eigenvalue` and `mixing_fixed_ns`. Neither code fits
+a model to the energies of many states, and neither gives an onsite block on Wannier functions or
+writes `_hr.dat` itself: `pw2wannier90.x` writes the matrices for `wannier90.x`, which writes it, the
+only `_hr.dat` writer in QE is the Koopmans one (`KCW/src/write_hr_to_file.f90`), and Elk's
+`writew90*.f90` write no `_hr.dat`. The two rows of the fit and the onsite block are blank in both.
+
+**26. The exchange from one state, blank in both.** Neither code computes `J_ij` by the force
+theorem or by any route from one state. QE 7.5 has no Liechtenstein or Green's-function exchange
+(the Liechtenstein hits are its DFT+U functional, and the force-theorem switch of
+`Modules/noncol.f90` is for the anisotropy); its turboMagnon (`TDDFPT/src/lr_magnons_main.f90`)
+gives the transverse susceptibility and the magnons, another quantity. Elk gives `E(q)` of spin
+spirals (`spinsprl`, `vqlss`), from which the exchange is fitted, and the transverse response in
+tasks 330 and 331, and no task reports `J_ij`. The checks of the row are identities and the static
+spin susceptibility of this code (`PLAN.md` P213).
+
 ## The convergence workflows, which have no row
 
 Six rows about getting a calculation to converge left the table when the README

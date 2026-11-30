@@ -1,0 +1,18 @@
+# slot 4 cpu 5 d22-0161 2026-11-30 16:12:41 in /l/ladovj1/w-so-local-h3/notes/spin-orbital/stage4: run_onsite.py c sym
+defuqumat from /l/ladovj1/w-so-local-h3/defuqumat/__init__.py
+scf {'energy_Ry': -174.57270480177334, 'iterations': 42, 'converged': True, 'fermi_eV': 10.85524174032459, 'wall_s': 185.67600321769714, 'nk': 24} nsym 4
+bands (2, 16, 24)
+s0_proj_sym nsym 4 eta 0.0768 res parent/seed {2: (0.98817, 0.0), 3: (2.58739, 0.0)} wall 55
+s0_proj_free nsym 1 eta 0.0768 res parent/seed {2: (0.98817, 0.0), 3: (2.58739, 0.0)} wall 50
+/l/ladovj1/w-so-local-h3/defuqumat/workflows/wannier.py:725: UserWarning: the disentanglement did not converge in dis_num_iter = 400 steps
+  return run_engine(mmn, amn, energies.T * RY_TO_EV, kmesh, num_wann, options,
+s0_min_sym nsym 4 eta 0.0455 res parent/seed {2: (0.9755, 0.0), 3: (2.52406, 0.0)} wall 103
+s0_min_free nsym 1 eta 0.0455 res parent/seed {2: (0.97581, 0.0), 3: (2.5245, 0.0)} wall 70
+s1_proj_sym nsym 4 eta 0.0768 res parent/seed {2: (2.58738, 0.0), 3: (0.98817, 0.0)} wall 51
+s1_proj_free nsym 1 eta 0.0768 res parent/seed {2: (2.58738, 0.0), 3: (0.98817, 0.0)} wall 50
+s1_min_sym nsym 4 eta 0.0455 res parent/seed {2: (2.52406, 0.0), 3: (0.9755, 0.0)} wall 103
+s1_min_free nsym 1 eta 0.0455 res parent/seed {2: (2.52452, 0.0), 3: (0.97583, 0.0)} wall 69
+s0_iso {'atoms': {'2': {'onsite_vs_direct_eV': 1.2265533795753216e-10, 'eigenvalues_eV': [4.885024953773475, 4.888238879376981, 5.96177438462916, 6.03654924238357, 6.425724491338997], 'vs_proj_sym_eV': 0.01100318051107596, 'vs_proj_free_eV': 0.011003180661246503, 'vs_min_sym_eV': 0.21635625303910633, 'vs_min_free_eV': 0.21575856114788383}, '3': {'onsite_vs_direct_eV': 2.11087483853468e-10, 'eigenvalues_eV': [8.854258962248261, 12.126454665205168, 12.150255036563118, 12.668687596549809, 12.860565004278044], 'vs_proj_sym_eV': 0.243419402848831, 'vs_proj_free_eV': 0.24341940264189077, 'vs_min_sym_eV': 0.35501754236644345, 'vs_min_free_eV': 0.3558673873031566}}, 'smallest_singular_value_of_A': 2.220240278389359e-10}
+s1_iso {'atoms': {'2': {'onsite_vs_direct_eV': 1.5296546918094776e-09, 'eigenvalues_eV': [8.85425924966815, 12.126459854836584, 12.150253304520888, 12.668696043246547, 12.860557887892131], 'vs_proj_sym_eV': 0.24341991836429067, 'vs_proj_free_eV': 0.24341991848649158, 'vs_min_sym_eV': 0.3550293490048393, 'vs_min_free_eV': 0.35596826070779564}, '3': {'onsite_vs_direct_eV': 6.39097663679423e-11, 'eigenvalues_eV': [4.885024496491725, 4.8882374780735605, 5.961765841059466, 6.036554596045469, 6.425724763352964], 'vs_proj_sym_eV': 0.011003140174723036, 'vs_proj_free_eV': 0.011003140109749232, 'vs_min_sym_eV': 0.21634917094617379, 'vs_min_free_eV': 0.21569669829977123}}, 'smallest_singular_value_of_A': 6.667945677973105e-10}
+done
+# exit 0 after 844 s

@@ -775,7 +775,8 @@ def estimate_size(
     from defuqumat.hubbard.manifold import build_hubbard_setup
 
     hubbard = build_hubbard_setup(system.hubbard, structure, pseudos,
-                                  noncolin=bool(system.noncolin))
+                                  noncolin=bool(system.noncolin),
+                                  nspin=int(system.nspin))
     if hubbard is not None:
         arrays["Hubbard projectors wfcU (nk,ndim,nwfcU)"] = (
             nk * ndim * hubbard.nwfcU * zc)

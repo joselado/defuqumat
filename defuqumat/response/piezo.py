@@ -708,7 +708,8 @@ class _Regime:
             # whose parameters are all zero resolves to ``None`` there, and
             # that is the case where the two would disagree.
             is_hubbard=build_hubbard_setup(
-                system.hubbard, system.structure, pseudos, noncolin=noncolin
+                system.hubbard, system.structure, pseudos, noncolin=noncolin,
+                nspin=int(system.nspin),
             ) is not None,
             magnetic_field=True if system.has_applied_field else None,
         )

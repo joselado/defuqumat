@@ -1,0 +1,82 @@
+# the printed outputs of the first execution of notebook 65 (D22, 168 s): the walk 0, 15, 30, 45, 60 in one-step targets
+# --- cell
+import numpy as np
+from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV, BOHR_TO_ANGSTROM
+
+feo = Calculator.from_keywords(
+    lattice=8.19 * BOHR_TO_ANGSTROM * np.array([[0.5, 0.5, 1], [0.5, 1, 0.5], [1, 0.5, 0.5]]),
+    atoms=[('O', (0.25,) * 3), ('O', (0.75,) * 3), ('Fe1', (0, 0, 0)), ('Fe2', (0.5,) * 3)],
+    pseudos={'O': 'O.pz-rrkjus.UPF', 'Fe1': 'Fe.pz-nd-rrkjus.UPF', 'Fe2': 'Fe.pz-nd-rrkjus.UPF'},
+    pseudo_dir='../tests/data/pseudo', ecut=30 * RY_TO_EV, ecutrho=240 * RY_TO_EV, kmesh=(2, 2, 2),
+    nbands=20, smearing=0.01 * RY_TO_EV, spin='collinear', hubbard={'U': {'Fe1-3d': 4.3, 'Fe2-3d': 4.3}},
+    qe={'system': {'starting_magnetization(2)': 0.5, 'starting_magnetization(3)': -0.5,
+                   'hubbard_occ(2,1)': 6.0, 'hubbard_occ(3,1)': 6.0},
+        'electrons': {'mixing_mode': 'plain', 'mixing_beta': 0.3, 'conv_thr': 1e-9}})
+# --- output
+# --- cell
+from defuqumat.hubbard import seed_occupations                       # no get_ method builds a seed
+from defuqumat.hubbard.orbitals import OrbitalBasis, complete_orbitals, doublet_seed  # the local orbitals
+
+eg = np.diag([1.0, 0, 0, 1.0, 0])                     # the projector on 3z2-r2 and x2-y2
+basis = OrbitalBasis.from_calculation(feo, reference={2: eg, 3: eg})
+for m in basis.multiplets[2]:
+    print(m.index, 'dimension', m.dimension, np.round(basis.vectors[2][m.index].T, 3) + 0.0)
+
+def seed(calc, orbital):    # the minority electron of both irons in orbital(atom)
+    return seed_occupations(calc.calculation, {
+        atom: (np.ones(5), [1, 0, 0, 0, 0], complete_orbitals(orbital(atom))) for atom in (2, 3)})
+# --- output
+0 dimension 2 [[ 0.     0.408  0.408  0.     0.816]
+ [ 0.     0.707 -0.707  0.     0.   ]]
+1 dimension 2 [[1. 0. 0. 0. 0.]
+ [0. 0. 0. 1. 0.]]
+2 dimension 1 [[ 0.     0.577  0.577  0.    -0.577]]
+# --- cell
+orbitals = {'a1g': lambda atom: basis.vectors[atom][2][:, 0],
+            'doublet 0, theta = 0': lambda atom: np.real(doublet_seed(basis, atom, 0, 0.0))}
+energy = {}
+for name, orbital in orbitals.items():
+    seeded = feo.with_seed_group(seed(feo, orbital))
+    scf = seeded.get_scf(starting_ns=seed(seeded, orbital))
+    order = scf.orbital_order(basis)[2]['minority']
+    energy[name] = scf.total_energy
+    print(f"{name:21s} {seeded.calculation.symmetries.nsym:2d} operations  E = {scf.total_energy:.8f} Ry"
+          f"  fillings {np.round(order.fillings, 3)}  a1g-doublet {order.blocks[(0, 2)][0, 0]:+.3f}"
+          f"  tau {np.round(order.tau[0], 3) + 0.0}")
+print(f"difference {(energy['doublet 0, theta = 0'] - energy['a1g']) * 1e3:.3f} mRy")
+# --- output
+a1g                   12 operations  E = -174.53741692 Ry  fillings [0.208 0.582 0.984]  a1g-doublet +0.000  tau [0. 0. 0.]
+doublet 0, theta = 0   4 operations  E = -174.53363671 Ry  fillings [0.913 0.587 0.271]  a1g-doublet +0.342  tau [0.    0.    0.706]
+difference 3.780 mRy
+# --- cell
+walk = feo.with_seed_group(seed(feo, lambda atom: np.real(doublet_seed(basis, atom, 0, np.radians(30)))))
+state = walk
+start = walk.get_scf(starting_ns=seed(walk, orbitals['doublet 0, theta = 0']))
+theta, held = [0.0], [0.0]
+for target in (15, 30, 45, 60):
+    state = state.with_orbital_constraint(basis, {2: (0, np.radians(target)), 3: (0, np.radians(target))},
+                                          penalty=1.0)
+    scf = state.get_scf()
+    record = scf.orbital_constraints[0]
+    theta.append(np.degrees(record.theta))
+    held.append((scf.total_energy - start.total_energy) * 1e3)
+    print(f"target {target:2d}  theta {theta[-1]:7.3f}  {record.verdict:5s}  E - E(0) {held[-1]:+.3f} mRy")
+# --- output
+target 15  theta  14.767  held   E - E(0) +0.530 mRy
+target 30  theta  29.567  held   E - E(0) +2.058 mRy
+target 45  theta  44.455  held   E - E(0) +4.392 mRy
+target 60  theta  59.291  held   E - E(0) +7.237 mRy
+# --- cell
+import matplotlib.pyplot as plt
+
+fine_theta = [0.0, 9.944, 19.897, 29.870, 39.876, 49.922, 60.0]          # 4x4x4, both irons
+fine_energy = [0.0, 0.1019, 0.3965, 0.8508, 1.3899, 1.8654, 2.0629]     # mRy
+fig, ax = plt.subplots(figsize=(5, 3.4))
+ax.plot(theta, held, 'o-', label='2x2x2 (this notebook)')
+ax.plot(fine_theta, fine_energy, 's--', label='4x4x4')
+ax.set_xlabel('theta of both irons (degrees)')
+ax.set_ylabel('E(theta) - E(0) (mRy)')
+ax.legend()
+plt.tight_layout()
+# --- output

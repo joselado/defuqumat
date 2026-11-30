@@ -14,7 +14,7 @@ fails.
 | **What we compute** | The exchange $J_{ij}$ from the energy $E(\mathbf q)$ of spin spirals, the anisotropy $K$ from the energy against the direction of the moment, and the Dzyaloshinskii-Moriya vector from the first-order spin-orbit energy of a spiral |
 | **What measures it** | Inelastic neutron scattering gives $J_{ij}$ from the magnon dispersion and $K$ from its gap. Torque magnetometry and ferromagnetic resonance give $K$. Neutron diffraction and spin-polarized STM give the pitch and the sense of a spiral, which depend on $\mathbf D$ and $J$. |
 | **Where it appears** | Insulators with local moments (EuO, CrI$_3$, NiI$_2$), chiral magnets (MnSi), and with less accuracy band magnets (Fe, Ni) |
-| **The calls** | `calc.get_spiral_scan(wavevectors)` with `heisenberg_exchange`, `scalar.get_anisotropy(spinor)`, `scalar.get_torque(spinor)`, `calc.get_spiral_spin_orbit_energy()`, and `calc.get_magnon_dispersion(qpoints, frequencies)` as the check |
+| **The calls** | `calc.get_spiral_scan(wavevectors)` with `heisenberg_exchange`, `scalar.get_anisotropy(spinor)`, `scalar.get_torque(spinor)`, `calc.get_spiral_spin_orbit_energy()`, `energy_mapping(states, ...)` for a model of spins and orbitals, `calc.get_exchange(num_wann, projections)` for $J_{ij}$ from one state, and `calc.get_magnon_dispersion(qpoints, frequencies)` as the check |
 
 ## Three terms for moments that only turn
 
@@ -119,6 +119,7 @@ $K$.
 
 | Parameter | What we compute | The call | The page |
 |---|---|---|---|
+| $J_{ij}$ from one state | The force theorem on Wannier functions of the two spin channels | `calc.get_exchange(num_wann, projections)` | This page |
 | $J_{ij}$ | $E(\mathbf q)$ of flat spirals without spin-orbit coupling, then a fit | `calc.get_spiral_scan(wavevectors)`, then `heisenberg_exchange` or `sublattice_exchange` of `defuqumat.workflows.spiral` | [Spin spirals](spirals.md) |
 | $K$ | The energy against the direction of the moment, or its slope | `scalar.get_anisotropy(spinor)`, `scalar.get_torque(spinor)` | [Magnetic anisotropy](anisotropy.md) |
 | $\mathbf D$ | The first-order spin-orbit energy of a spiral, $\hat{\mathbf n}\cdot\mathbf V(\mathbf q)$ | `calc.get_spiral_spin_orbit_energy()` | [Spin spirals](spirals.md) |
@@ -290,6 +291,273 @@ at X gives 9 meV. One coupling cannot give all three, so nickel is not a
 first-neighbour Heisenberg magnet. It needs couplings to further neighbours, and
 the Stoner continuum of the figure of that page is not in any spin model.
 
+## Spins and orbitals in one fit
+
+What changes when each ion also has an orbital to choose? In a magnet with an
+orbital degeneracy, the exchange between two spins depends on which orbitals the
+two ions fill. An orbital order also breaks the symmetry of the site, so the
+bonds of one shell are no longer equivalent. So the model needs more terms: spin
+terms of each bond, $(\mathbf e_i\cdot\mathbf e_j)^p$, orbital terms of the angle
+$\theta_i$ of each ion (the pseudospin of a doublet, see the page on
+[DFT+U](dft-plus-u.md)), and products of the two. We fit such a model with
+`energy_mapping` of `defuqumat.workflows.mapping`. It takes states, each a
+supercell with one unit vector per magnetic atom (`SupercellState`) or a flat
+spiral in the turning frame of the spiral code (`SpiralState`, with its slopes
+$dE/d\mathbf q$ if you have them), with its energy and, if you give them, one
+orbital angle per atom. The model is:
+
+$$
+E = E_0 - \sum_k c_k\, I_k ,
+$$
+
+where $I_k$ is one term summed over all the bonds that the symmetry group makes
+equivalent to a chosen one. The code builds these sums from the group, keeps
+only the combinations that the group allows, and names the ones that are zero.
+So the coefficient of $\mathbf e_i\cdot\mathbf e_j$ is the $J$ of this page,
+with each pair counted once.
+
+We start with spins only. Our test chain of two oxygen atoms per cell, with a
+PAW dataset and $U = 4$ eV on the $2p$ shell, has a magnetic state whose four
+collinear cells we computed: both moments up, the two opposite, and the same two
+in a cell doubled along the chain. The chain has two atoms per cell, A and B,
+and three shells: A-B in one cell, A-B across the cell boundary, and the bond
+along the chain. If we give the bonds A-A and B-B along the chain as two terms,
+the four states cannot tell them apart, and the fit says so:
+
+```python
+from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
+from defuqumat.workflows.mapping import BondTerm, SupercellState, energy_mapping, MappingRankError
+
+bohr = 0.529177210903          # angstrom
+chain = Calculator.from_keywords(
+    lattice=bohr * np.diag([9.0, 9.0, 5.2]),
+    atoms=[("O", (0.0, 0.0, 0.7 / 5.2)), ("O", (3.0 / 9.0, 1.0 / 9.0, 2.9 / 5.2))],
+    pseudos={"O": "O.pbe-kjpaw.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=25.0 * RY_TO_EV, kmesh=(1, 1, 4))
+cell, structure = chain.system.cell, chain.system.structure
+
+double = np.diag([1, 1, 2])            # two cells along the chain
+states = [                             # energies of the whole supercell, Ry
+    SupercellState.collinear(np.eye(3), [[1, 1]], energy=-82.4435924660),
+    SupercellState.collinear(np.eye(3), [[1, -1]], energy=-82.4667603447),
+    SupercellState.collinear(double, [[1, 1], [-1, -1]], energy=2 * -82.4497529031),
+    SupercellState.collinear(double, [[1, -1], [-1, 1]], energy=2 * -82.4672959985),
+]
+bonds = [(0, 1, (0, 0, 0)), (0, 1, (0, 0, -1)), (0, 0, (0, 0, 1)), (1, 1, (0, 0, 1))]
+try:
+    energy_mapping(states, cell, structure, [0, 1], [BondTerm(b) for b in bonds])
+except MappingRankError as error:
+    print(error)
+```
+
+```
+the states do not separate these terms: on every state +1 [0-0 R=(0,0,1): (e_i.e_j)] -1 [1-1 R=(0,0,1): (e_i.e_j)] = 0. There are 4 rows for 5 parameters
+```
+
+The chain only fixes the geometry here, and the energies are those of our
+SCF runs. The message is the combination of terms that has the same value on
+every state. So we drop the B-B bond, and the A-A term then holds both:
+
+```python
+fit = energy_mapping(states, cell, structure, [0, 1], [BondTerm(b) for b in bonds[:3]])
+for name, value in zip(fit.names, fit.parameters):
+    if name != "offset":
+        print(f"{name:28s} {value * RY_TO_EV * 1e3:+8.2f} meV")
+print(f"condition number {fit.condition:.2f}, states unpredictable without themselves "
+      f"{list(fit.unpredictable)}")
+```
+
+```
+0-1 R=(0,0,0): (e_i.e_j)      -138.48 meV
+0-1 R=(0,0,-1): (e_i.e_j)      -19.13 meV
+0-0 R=(0,0,1): (e_i.e_j)       -22.78 meV
+condition number 1.00, states unpredictable without themselves [0, 1, 2, 3]
+```
+
+These are the numbers that `sublattice_exchange` gives on the same four
+energies. Four states fix four numbers exactly, so the fit itself checks
+nothing, and no state can be predicted by the others. A fifth state is the
+check. A free spiral of the same chain at $q = b_3/2$, a separate SCF, is
+predicted by these three couplings to 0.0074 meV, where the opposite sense of
+the angle would miss by 225 meV. That spiral relaxes to 0.28 degrees from the
+third state of the fit, so it checks the frame and the sense of the angle of the
+spiral, not the couplings. The pseudopotential of the snippet only builds the
+cell, and the energies are those of our runs with it and the $U$.
+
+Now the orbitals. Which orbital terms does the group of FeO allow? We take
+`feo_u` and the basis of the page on DFT+U, and we ask for the single-ion terms of
+orders 1 to 3 on one iron and the bilinear orbital term of a bond between two
+irons in the (111) plane:
+
+```python
+from defuqumat.hubbard.orbitals import OrbitalBasis
+from defuqumat.workflows.mapping import MappingModel, SiteTerm
+
+eg = np.diag([1.0, 0, 0, 1.0, 0])
+basis = OrbitalBasis.from_calculation(feo_u, reference={2: eg, 3: eg})
+
+terms = [SiteTerm(2, 1), SiteTerm(2, 2), SiteTerm(2, 3),
+         BondTerm((2, 2, (1, -1, 0)), spin=0, orbital=(1, 1))]
+model = MappingModel(feo_u.system.cell, feo_u.system.structure, [2, 3], terms,
+                     basis=basis, doublet=0)
+print("kept:", [inv.name for inv in model.invariants])
+print("zero by symmetry:", list(model.vanishing))
+```
+
+```
+kept: ['site 2: cos(3 th)', '2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)']
+zero by symmetry: ['site 2: cos(th)', 'site 2: sin(th)', 'site 2: cos(2 th)', 'site 2: sin(2 th)', 'site 2: sin(3 th)']
+```
+
+For one ion, the terms of order 1 and 2 are zero, and of order 3 only
+$\cos3\theta$ is left. This is the term of the curve $E(\theta)$ on the page on
+DFT+U. For the bond, two of the four products of $(\cos\theta_i, \sin\theta_i)$
+and $(\cos\theta_j, \sin\theta_j)$ are independent. You can take them as
+$\boldsymbol\tau_i\cdot\boldsymbol\tau_j$ and one form that depends on the
+direction of the bond. The other two products are combinations of the two kept
+ones, and `model.dependent` lists them. You then pass states with orbital angles
+(`SupercellState(..., orbitals=...)`) to `energy_mapping` with the same terms.
+`suggest_states` proposes collinear supercells that fix a given set of terms.
+
+## The exchange from one state
+
+Can we get every $J_{ij}$ from one converged state, without a family of spirals or
+supercells? The magnetic force theorem does this. We turn the exchange fields of two
+atoms by a small angle and take the second derivative of the band energy. To first
+order the density does not need to relax, so one state is enough. We work on Wannier
+functions of the two spin channels, made on the same trial orbitals, and the exchange
+field of atom $i$ is its part of $\Delta = H^\uparrow - H^\downarrow$. With pairs
+counted once, the code computes:
+
+$$
+J_{ij}(\mathbf R) = \frac{s_i s_j}{2\pi}\,\mathrm{Im}\!\int^{E_F}\! dE\;
+\mathrm{Tr}\left[\Delta_i\,G^\uparrow_{ij}(\mathbf R, E)\,\Delta_j\,
+G^\downarrow_{ji}(-\mathbf R, E)\right] ,
+$$
+
+meaning that $J$ is the static transverse susceptibility of the model between the two
+exchange fields, and $s_i = \pm1$ is the direction of the moment of atom $i$ in the
+reference state. Here $G^\sigma(E) = (E + i0 - H^\sigma)^{-1}$ is the retarded Green's function
+of the model, and the sign of the formula holds for this choice. The code takes this sum over the states of the model, with the
+smearing of the run. The sign convention is the one of this page, so $J > 0$ is
+ferromagnetic. One published form of this formula has the opposite sign in print. We
+fixed the sign with the second derivative of the energy of a supercell of the model,
+with the signs of the moments read from that supercell, so the check also fixes the
+factor $s_i s_j$ of an antiferromagnet.
+
+Which part of $\Delta$ belongs to an atom is a choice. With `vertex="bond"`, the
+default, an atom turns its own block, its elements to the ligand functions and half of
+its elements to the other magnetic atoms. With `vertex="onsite"` it turns its own block
+alone, as the two published implementations on local orbitals do
+(arXiv:2009.01910 and arXiv:1710.07533). Here we take antiferromagnetic FeO in its
+$a_{1g}$ state on a $4\times4\times4$ mesh, with the Wannier functions of the page on
+[Wannier functions](wannier.md):
+
+```python
+import numpy as np
+from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV
+from defuqumat.hubbard import seed_occupations
+from defuqumat.hubbard.orbitals import complete_orbitals
+
+bohr = 0.529177210903          # angstrom
+
+
+def feo4(second):
+    """FeO on a 4x4x4 mesh, the second iron at starting_magnetization = second."""
+    return Calculator.from_keywords(
+        lattice=8.19 * bohr * np.array([[0.5, 0.5, 1.0], [0.5, 1.0, 0.5], [1.0, 0.5, 0.5]]),
+        atoms=[("O", (0.25,) * 3), ("O", (0.75,) * 3), ("Fe1", (0, 0, 0)), ("Fe2", (0.5,) * 3)],
+        pseudos={"O": "O.pz-rrkjus.UPF", "Fe1": "Fe.pz-nd-rrkjus.UPF",
+                 "Fe2": "Fe.pz-nd-rrkjus.UPF"}, pseudo_dir="tests/data/pseudo",
+        ecut=30.0 * RY_TO_EV, ecutrho=240.0 * RY_TO_EV, kmesh=(4, 4, 4), nbands=20,
+        smearing=0.01 * RY_TO_EV, spin="collinear", hubbard={"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}},
+        qe={"system": {"starting_magnetization(2)": 0.5, "starting_magnetization(3)": second,
+                       "hubbard_occ(2,1)": 6.0, "hubbard_occ(3,1)": 6.0},
+            "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3, "conv_thr": 1e-9}})
+
+
+a1g = np.array([0, 1, 1, 0, -1]) / np.sqrt(3)       # -(xy + yz + zx)/sqrt3
+
+
+def minority_in_a1g(calc):
+    return seed_occupations(calc.calculation, {
+        atom: (np.ones(5), [1, 0, 0, 0, 0], complete_orbitals(a1g)) for atom in (2, 3)})
+
+
+afm = feo4(-0.5)
+afm = afm.with_seed_group(minority_in_a1g(afm))
+scf = afm.get_scf(starting_ns=minority_in_a1g(afm))
+ef = scf.fermi_energy * RY_TO_EV
+ex = afm.get_exchange(18, ["Fe1:s;d", "Fe2:s;d", "O:p"], num_bands=24,
+                      dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + 2.0),
+                      engine_options=dict(guiding_centres=True))
+mev = RY_TO_EV * 1e3
+print(f"vertex {ex.vertex}, eta_2 {np.round(ex.band_distance, 4).tolist()} eV")
+for length, mean, spread, rows in ex.shells()[:2]:
+    values = sorted({(a, b, round(j * mev, 3)) for a, b, r, v, l, j, f in rows})
+    print(f"{length * bohr:.3f} A:", values)
+print(f"J'_12(0) = {ex.jq_mesh_mev[0, 0, 1].real:+.2f} meV")
+
+fm = feo4(0.5)
+fm = fm.with_seed_group(minority_in_a1g(fm))
+scf_fm = fm.get_scf(starting_ns=minority_in_a1g(fm))
+print(f"E_FM - E_AF per Fe = {(scf_fm.total_energy - scf.total_energy) / 2 * mev:.1f} meV")
+```
+
+```
+vertex bond, eta_2 [0.0135, 0.0135] eV
+3.065 A: [(2, 2, 1.035), (2, 3, 1.407), (3, 3, 1.035)]
+4.334 A: [(2, 3, -15.447)]
+J'_12(0) = -86.04 meV
+E_FM - E_AF per Fe = 68.6 meV
+```
+
+The run also warns: "the ligand share of the torque, the elements of H_up - H_dn
+between a site and a ligand, is [-151.0, -151.0] meV per site against sum_j J s s =
+[84.1, 84.1] meV, so J depends on how they turn". We come back to this below.
+
+`eta_2` is the distance between the bands of the Wannier model and the bands of the SCF,
+off the mesh, for each channel. Above 0.03 eV the code gives an error, since then the
+model does not describe the crystal. So the $2\times2\times2$ mesh of the page on DFT+U
+(0.125 eV) gives an error here. The shells are the bonds, each pair once, with the two
+atoms and $J$ in meV. The second shell, the six bonds at 4.334 Å through one oxygen
+along a cube axis, is the exchange of FeO: $J_2 = -15.4$ meV, antiferromagnetic. The
+first shell is small and ferromagnetic here. `ex.jq(points)` and `ex.along(path)` give
+$J'_{ab}(\mathbf q)$, `ex.luttinger_tisza()` its largest eigenvalue over the mesh, and
+`ex.orbital_resolved(a, b, R)` the part of one bond carried by each pair of functions. `ex` is an
+`ExchangeResult`. If you have made the two Wannier sets yourself (with
+`keep_states=True`), `exchange_from_wannier(up, down, ...)` of `defuqumat.workflows.exchange`
+gives the same result from them.
+
+What can we compare with? With pairs once and unit vectors, every pair Fe1-Fe2 is
+antiparallel in the antiferromagnet and parallel in the ferromagnet, so
+$E_{FM} - E_{AF} = -J'_{12}(0)$ per iron, every shell included. The theorem gives 86.0
+meV, the two total energies 68.6 meV. The two need not agree, because the theorem is a
+derivative at the antiferromagnet and the ferromagnet has other moments and half the gap.
+From the ferromagnet as the reference, the same theorem gives 150.9 meV, so the number also
+depends on the reference state.
+A route with no Wannier function in it is the static transverse susceptibility of the
+crystal between the exchange fields of the two iron spheres
+(`defuqumat.tddft.siteexchange`). It gives $77 \pm 14$ meV, where the error is set by its
+response sphere. With `vertex="onsite"` the theorem gives 114.0 meV, outside that range.
+At $\mathbf q = (0, 0, 1/4)$ the bond vertex still gives 15.4 meV for $|J'_{12}|$, against
+9.8 meV from the susceptibility. Even twice its 18 per cent, which is 6.3 to 13.3 meV, does not
+reach 15.4 meV. We have not measured the cause. What we know is that the elements between iron
+and oxygen carry more torque than the bonds, as the warning above says, so $J$ depends on how
+they turn. So on an oxide such as FeO the susceptibility
+route gives the number of record, and this route gives the bonds and their orbital
+resolution, with an uncertainty of this size. The susceptibility route has no
+`get_*` method. Its calls are `site_vectors`, `site_energies` and `exchange_from_response`
+of `defuqumat.tddft.siteexchange`, on the static `transverse_response` of
+`defuqumat.tddft.spinchi0` of a run under `nosym` and `noinv`, one $\mathbf q$ at a time.
+On fcc nickel, a metal with no ligand, the
+first-neighbour $J$ is 6.3 meV with the onsite vertex and 8.3 meV with the bond vertex,
+and we have no independent number to choose between them. The fit of the magnon of nickel
+above gives 9 to 21 meV, but a model with one shell puts all the longer bonds into $J_1$, so it
+cannot choose either.
+
 ## What a spin model leaves out
 
 The mapping assumes moments of fixed length that only turn, so three things
@@ -311,6 +579,14 @@ calculation with the model, which the code does not do.
     - **A fit is a function, not a method of the calculator.**
       `heisenberg_exchange` and `sublattice_exchange` are in
       `defuqumat.workflows.spiral`, and you call them on the result of a scan.
+      `energy_mapping` is in `defuqumat.workflows.mapping`, and you give it the
+      energies of your runs.
+    - **The exchange from one state is collinear, and on an oxide it is uncertain.**
+      `get_exchange` needs a collinear `nspin = 2` state. On FeO its numbers depend on
+      `vertex`: $J'_{12}(0)$ by about a third, the second shell by 16 per cent, and one
+      first-shell bond changes sign. The static susceptibility gives the number of record.
+    - **The model of spins and orbitals is isotropic in spin.** It has no
+      spin-orbit term, and the orbital labels are real angles $\theta$ only.
     - **The scan starts at $\mathbf q = 0$.** `heisenberg_exchange` measures
       the energies from the first point of the scan, and the model is zero only
       at $\mathbf q = 0$.
@@ -326,11 +602,22 @@ calculation with the model, which the code does not do.
     |---|---|---|
     | $J_{ij}$ from $E(\mathbf q)$, one magnetic atom per cell | `get_spiral_scan`, then `heisenberg_exchange` | The scan must start at $\mathbf q = 0$. The function gives $J$ divided by the square of the mean moment. |
     | $J_{ij}$ with two magnetic sublattices | A set of runs at several $\mathbf q$ and angles, then `sublattice_exchange` | See the page about spin spirals. |
-    | $J_{ij}$ from the magnon kernel, or from a small rotation of one moment in the ferromagnet | Not in the code | You fit the magnon energies yourself, as we did for nickel above, or you use the spirals. |
+    | $J_{ij}$ from a small rotation of two moments in one collinear state, the force theorem | `get_exchange` | On Wannier functions of the two channels, projection only. On an oxide the result depends on how the metal-ligand elements turn (`vertex`), and the static susceptibility of `defuqumat.tddft.siteexchange` gives the number of record. |
+    | $J_{ij}$ from the magnon kernel | Not in the code | You fit the magnon energies yourself, as we did for nickel above, or you use the spirals. |
+    | `get_exchange` on a spin spiral, with spin-orbit coupling, on a noncollinear or spinor state, at `nspin = 1`, under a magnetic field or a constrained moment, with two Fermi levels under a smearing (a fixed `tot_magnetization`), with `use_spinflip`, or with `projections="auto"` or `"scdm"` | Error, before the SCF | The theorem here is for one collinear state with given trial orbitals. The spinor form, which would give the Dzyaloshinskii-Moriya vectors, is not built. |
+    | `get_exchange` with a Wannier model whose bands miss those of the SCF by more than 0.03 eV off the mesh (`eta_2`) | Error (`ExchangeBasisError`) | The number and the bound are in the message. You raise the bound with its keyword, `max_band_distance` for `eta_2`. A coarse mesh is the usual cause: FeO on $2\times2\times2$ reads 0.125 eV. |
+    | `get_exchange` with a minimised basis (`num_iter > 0`) | Error, unless `accept_minimisation=True` | On FeO it moves $J_2$ by 11 per cent (bond vertex) to 23 per cent (onsite vertex), and no number of the basis sees it. |
+    | A site with almost no moment | Error | It has no exchange field to turn. |
+    | The elements between a magnetic atom and a ligand carry a share of the torque of 0.1 of $\sum_j J_{ij} s_i s_j$ or more | Warning | $J$ then depends on how they turn. The 0.1 is our choice and is not measured. |
     | $K$ of the cell | `get_anisotropy`, `get_torque`, `get_relaxed_anisotropy` | This is the anisotropy of the whole cell. The code does not separate a term of one atom from an anisotropic exchange between two atoms. |
     | $\mathbf D$ | `get_spiral_spin_orbit_energy`, which gives $\mathbf V(\mathbf q)$ | It is a sum over the bonds, so a single $\mathbf D_{ij}$ needs several $\mathbf q$ and a fit that you do yourself. It gives an error for an ultrasoft or PAW dataset and with DFT+U. |
     | The anisotropy of a spiral, the part of the spin-orbit energy that is even in $\mathbf q$ | Not in the code | It starts at second order in the coupling. |
     | Couplings of four spins | Not in the code | They are in the miss of the fit. |
+    | A model with orbital terms, biquadratic terms $(\mathbf e_i\cdot\mathbf e_j)^2$, and bonds of one shell told apart by direction | `energy_mapping`, with `BondTerm`, `SiteTerm`, an `OrbitalBasis` for the angles and `suggest_states` for the states | You compute the states yourself. The model has no spin-orbit term, no single-ion spin anisotropy and no Dzyaloshinskii-Moriya term. |
+    | States that do not separate two terms | Error (`MappingRankError`) | The message names the combination. Add states, or drop one term. |
+    | A complex orbital label ($\tau^y$), an orbital order above 1 for an Ising label, Ising angles without a basis, a constant term, an operation that the `OrbitalBasis` does not have, a set of operations that is not a group, `slope_sigma` without `energy_sigma` | Error | |
+    | Ising labels $\pm1$ whose two orbital states no operation of the site exchanges | Works, with a warning | The model adds a single-ion term and the bond terms odd in the labels, and it needs the state with both labels reversed. |
+    | Four states for four parameters | Works, with no error bars | The fit is exact and checks nothing. Every state is listed in `fit.unpredictable`. |
     | The magnons of a spiral, or magnons with spin-orbit coupling | Not in the code | |
     | The ordering temperature, domain walls, spin dynamics | Not in the code | These need a calculation with the spin model itself. |
 
@@ -344,10 +631,20 @@ calculation with the model, which the code does not do.
 - **Turn the spiral the other way.** Change `"spiral_q(3)": 0.25` to `-0.25`
   for the nickel chain. The page about spin spirals says that $\mathbf V$
   changes sign. What does this mean for the $\mathbf D$ that you get from it?
+- **Split the bonds of FeO by an orbital order.** With `minority_in` and
+  `orbitals` of the page on DFT+U, take the group of the $e_g'$ seed,
+  `group = feo_u.with_seed_group(minority_in(feo_u, orbitals["eg'"])).calculation.symmetries`,
+  and pass `symmetries=group` to `MappingModel` in the snippet of FeO. The group
+  has 4 operations. Does the bond in the (111) plane get more independent terms
+  when the order breaks the threefold axis?
+- **Turn the block alone.** In the snippet of the exchange of FeO, pass
+  `vertex="onsite"` to `get_exchange`. Notebook 66 says that $J'_{12}(0)$ goes to
+  -114.0 meV. Which shell moves most, and does the sign of the first shell change?
 
 The notebooks for this page are
 [12, spin spirals](https://github.com/joselado/defuqumat/blob/master/notebooks/12_spin_spirals.ipynb),
 [36, magnetocrystalline anisotropy](https://github.com/joselado/defuqumat/blob/master/notebooks/36_magnetic_anisotropy.ipynb),
-[38, magnons](https://github.com/joselado/defuqumat/blob/master/notebooks/38_magnons.ipynb)
+[38, magnons](https://github.com/joselado/defuqumat/blob/master/notebooks/38_magnons.ipynb),
+[48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb)
 and
-[48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb).
+[66, the exchange of FeO from one state](https://github.com/joselado/defuqumat/blob/master/notebooks/66_exchange_force_theorem.ipynb).

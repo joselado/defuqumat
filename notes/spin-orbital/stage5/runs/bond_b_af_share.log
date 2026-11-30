@@ -1,0 +1,18 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 19:29:53 in /l/ladovj1/w-soex8/notes/spin-orbital/stage5/runs: run_bond.py b af
+defuqumat from /l/ladovj1/w-soex8/defuqumat/__init__.py
+/l/ladovj1/w-soex8/defuqumat/workflows/exchange.py:823: UserWarning: the ligand share of the torque, the elements of H_up - H_dn between a site and a ligand, is [-151.0, -151.0] meV per site against sum_j J s s = [84.1, 84.1] meV, so J depends on how they turn (vertex = 'bond'). On FeO the onsite vertex gave J'_12(0) = 114, the bond vertex 86, and the chi0 route of defuqumat.tddft.siteexchange 77 +- 14 meV, with X_12 at (0, 0, 1/4) outside the window of the chi0 route: there the chi0 route is the number of record and this one is for the orbital resolution (notes/spin-orbital/stage5/RECORD.md, 'The vertex')
+  return exchange_from_wannier(
+warning: the ligand share of the torque, the elements of H_up - H_dn between a site and a ligand, is [-151.0, -151.0] meV per site against sum_j J s s = [84.1, 84.1] meV, so J depends on how they turn (vertex 
+warning: the ligand share of the torque, the elements of H_up - H_dn between a site and a ligand, is [-165.3, -165.3] meV per site against sum_j J s s = [107.6, 107.6] meV, so J depends on how they turn (verte
+bond ligand share (meV) [-151.02864644 -151.02831193]
+bond {'Jprime_12_0_meV': -86.03996493335337, 'Jprime_11_0_meV': -1.902528305864747, 'one_block_meV': array([89.1172164, 89.1173847]), 'bonds_meV': array([84.13743663, 84.13767615]), 'remainder_meV': array([4.97977977, 4.97970855])}
+bond X {'(0, 0, 0)': {'X12': (86.03996493335337-3.243753761509875e-09j), 'X11_minus_X11_0': 0.0}, '(0, 0, 0.25)': {'X12': (10.911914111581646-10.911914127106813j), 'X11_minus_X11_0': 5.39978794038966}, '(0.25, 0.5, 0.75)': {'X12': (6.27032417737665e-10+3.776220800989742e-09j), 'X11_minus_X11_0': -1.3273468930337404}, '(0.5, 0.5, 0.5)': {'X12': (-4.2840715718118177e-10+3.689277984005683e-11j), 'X11_minus_X11_0': 7.503065658001952}}
+bond 3.065 [(2, 2, 1.035), (2, 2, 1.035), (2, 2, 1.035), (2, 3, 1.407), (2, 3, 1.407), (2, 3, 1.407), (2, 3, 1.407), (2, 3, 1.407), (2, 3, 1.407), (3, 3, 1.035), (3, 3, 1.035), (3, 3, 1.035)]
+bond 4.334 [(2, 3, -15.447), (2, 3, -15.447), (2, 3, -15.447), (2, 3, -15.447), (2, 3, -15.447), (2, 3, -15.447)]
+onsite ligand share (meV) [-165.27075257 -165.27037886]
+onsite {'Jprime_12_0_meV': -114.02718100599694, 'Jprime_11_0_meV': -6.385819423209927, 'one_block_meV': array([-69.53018851, -69.52951429]), 'bonds_meV': array([107.64136158, 107.64155156]), 'remainder_meV': array([-177.17155009, -177.17106585])}
+onsite X {'(0, 0, 0)': {'X12': (114.02718100599694-4.975198446944195e-08j), 'X11_minus_X11_0': 0.0}, '(0, 0, 0.25)': {'X12': (19.115572740138298-19.115572765368054j), 'X11_minus_X11_0': 8.583026312421383}, '(0.25, 0.5, 0.75)': {'X12': (-6.035217606669323e-11-1.1678940658086516e-09j), 'X11_minus_X11_0': 4.9264159458496195}, '(0.5, 0.5, 0.5)': {'X12': (2.4361808352563164e-11-1.319551854549123e-12j), 'X11_minus_X11_0': 7.284540276057126}}
+onsite 3.065 [(2, 2, 0.306), (2, 2, 0.306), (2, 2, 0.306), (2, 3, -0.549), (2, 3, -0.549), (2, 3, -0.549), (2, 3, -0.549), (2, 3, -0.549), (2, 3, -0.549), (3, 3, 0.306), (3, 3, 0.306), (3, 3, 0.306)]
+onsite 4.334 [(2, 3, -17.981), (2, 3, -17.981), (2, 3, -17.981), (2, 3, -17.981), (2, 3, -17.981), (2, 3, -17.981)]
+done
+# exit 0 after 147 s

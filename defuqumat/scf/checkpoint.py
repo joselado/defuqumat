@@ -176,9 +176,12 @@ _DRIVEN = ("magnetic_field",)
 #: ``meta_c_field``, the local mBJ's ``c(r)`` (P182), is dropped as a report of
 #: the same kind: it is a function of the density alone, rebuilt by the first
 #: potential of a resumed run, and its cell mean is carried as ``meta_c``.
+#: ``ns_distance_from_start`` is dropped as a report too: it measures one run
+#: against the ``ns`` it was handed, and a resumed run reports its own, from the
+#: checkpoint's ``ns``.
 _DROPPED = ("stress", "solver", "history", "site_charges", "site_moments",
             "site_residuals", "constraint_residual", "orientation_torque",
-            "meta_c_field")
+            "meta_c_field", "ns_distance_from_start")
 
 #: Reconstructed from what the caller supplies on load. ``system`` comes back
 #: directly; ``hubbard_setup`` is ``Calculation.hubbard``, which

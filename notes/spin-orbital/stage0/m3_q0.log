@@ -1,0 +1,10 @@
+# slot 2 cpu 8 d22-0161 2026-11-30 15:49:12 in /l/ladovj1/w-spin-orbital/notes/spin-orbital/stage0: m3_spiral.py 0.0 0 45 90 135 180
+defuqumat: /l/ladovj1/w-spin-orbital/defuqumat/__init__.py
+[free q=0.0] converged=True it=50 E=-82.4260100642 E-Eewald=-55.5722552598 angles=[0.0, -0.0] |m|=[1.73355, 1.73363] mz=[-7e-06, -3e-06] dr2=6.85e-11 becsum=3.42e-05 76s peakRSS=2044MB
+    occupation eigenvalues {0: [0.0232, 0.4664, 0.5167, 0.9981, 0.9992, 0.9993], 1: [0.0233, 0.4661, 0.5169, 0.9981, 0.9992, 0.9993]} charge 12.00000000
+[branch q=0.0 phi=0.0] converged=True it=2 E=-82.4260100642 E-Eewald=-55.5722552599 angles=[0.0, -0.0] |m|=[1.73355, 1.73363] mz=[-6e-06, -3e-06] dr2=6.17e-11 becsum=3.10e-05 6s peakRSS=2086MB
+    occupation eigenvalues {0: [0.0232, 0.4664, 0.5167, 0.9981, 0.9992, 0.9993], 1: [0.0233, 0.4661, 0.5168, 0.9981, 0.9992, 0.9993]} charge 12.00000000
+[q=0.0 phi=45.0] converged=False it=800 E=-82.4421307395 E-Eewald=-55.5883759351 angles=[0.1352, 45.0736] |m|=[1.66253, 1.69069] mz=[0.0, 0.0] dr2=6.18e-06 becsum=8.25e-03 1138s peakRSS=2098MB
+    occupation eigenvalues {0: [0.0167, 0.1248, 0.9014, 0.9936, 0.9967, 0.9989], 1: [0.0299, 0.0792, 0.8735, 0.9935, 0.9979, 0.9987]} charge 12.00001281
+chain stopped: the point before 90.0 did not converge
+# exit 0 after 1221 s

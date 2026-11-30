@@ -374,8 +374,8 @@ def require_a_transverse_regime(calculation) -> None:
             )
         if coefficients.get("constraints") is not None:
             raise NotImplementedError(
-                "a transverse spin susceptibility under a TENSOR_MOMENTS "
-                "constraint is not implemented: the constraint is a penalty on "
+                "a transverse spin susceptibility under a TENSOR_MOMENTS or an "
+                "orbital constraint is not implemented: the constraint is a penalty on "
                 "the occupation matrix, so the ground state is stationary for "
                 "a different functional"
             )

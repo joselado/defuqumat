@@ -1,0 +1,35 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-constraint/defuqumat/__init__.py
+
+=== 0. the numpy forms of the loop against the package and jax.grad ===
+  |v_numpy - (hubbard_potential + grad penalty)| = 2.220446049250313e-16   |E_numpy - hubbard_energy| = 8.881784197001252e-16
+
+=== 1. the free run, and the assembled total against Tr(H0 P) + E_U ===
+  free run: 325 iterations, theta = 165.7429 deg, |tau| = 0.58459, E = -10.0720835637, |assembled - direct| = 0.0e+00, traces 1.1284 4.9427
+
+=== 2. constrained runs: the miss, the slope, and the finite difference ===
+  target  60.0:  249 it, theta =  67.5397, |tau| = 0.63131, tau_par = +0.62585, tau_perp = +0.082836, E - E_free = +4.837e-02, penalty = 3.431e-03, slope -lam perp par = -5.18434e-02 Ry/rad, |assembled - direct| = 0.0e+00, |H - H^dagger| = 0.0e+00, radial slope -lam perp^2/|tau| = -1.087e-02
+  target  64.0:  242 it, theta =  71.3174, |tau| = 0.63826, tau_par = +0.63307, tau_perp = +0.081293, E - E_free = +4.489e-02, penalty = 3.304e-03, slope -lam perp par = -5.14637e-02 Ry/rad, |assembled - direct| = 3.6e-15, |H - H^dagger| = 0.0e+00, radial slope -lam perp^2/|tau| = -1.035e-02
+  target  68.0:  236 it, theta =  75.0812, |tau| = 0.64320, tau_par = +0.63830, tau_perp = +0.079291, E - E_free = +4.149e-02, penalty = 3.144e-03, slope -lam perp par = -5.06112e-02 Ry/rad, |assembled - direct| = 3.6e-15, |H - H^dagger| = 0.0e+00, radial slope -lam perp^2/|tau| = -9.775e-03
+  target  72.0:  230 it, theta =  78.8346, |tau| = 0.64660, tau_par = +0.64201, tau_perp = +0.076949, E - E_free = +3.818e-02, penalty = 2.961e-03, slope -lam perp par = -4.94019e-02 Ry/rad, |assembled - direct| = 0.0e+00, |H - H^dagger| = 0.0e+00, radial slope -lam perp^2/|tau| = -9.157e-03
+  target  76.0:  225 it, theta =  82.5800, |tau| = 0.64881, tau_par = +0.64453, tau_perp = +0.074347, E - E_free = +3.497e-02, penalty = 2.764e-03, slope -lam perp par = -4.79194e-02 Ry/rad, |assembled - direct| = 3.6e-15, |H - H^dagger| = 0.0e+00, radial slope -lam perp^2/|tau| = -8.520e-03
+  neighbouring pairs: E2 - E1 against the trapezoid of -lambda tau_perp e_perp . dtau
+   60 -> 64: dE = -3.482606e-03; gradient in the tau plane -3.476900e-03 (ratio 0.9984); slope times measured angle -3.405698e-03 (0.9779); slope times target angle -3.606098e-03 (1.0355); with the sign reversed -0.9984
+   64 -> 68: dE = -3.404734e-03; gradient in the tau plane -3.399834e-03 (ratio 0.9986); slope times measured angle -3.352681e-03 (0.9847); slope times target angle -3.563085e-03 (1.0465); with the sign reversed -0.9986
+   68 -> 72: dE = -3.309939e-03; gradient in the tau plane -3.305602e-03 (ratio 0.9987); slope times measured angle -3.275941e-03 (0.9897); slope times target angle -3.491115e-03 (1.0547); with the sign reversed -0.9987
+   72 -> 76: dE = -3.201759e-03; gradient in the tau plane -3.197838e-03 (ratio 0.9988); slope times measured angle -3.180919e-03 (0.9935); slope times target angle -3.397154e-03 (1.0610); with the sign reversed -0.9988
+
+=== 3. the same target at several lambda: the miss, and E(lambda) as a second finite difference ===
+  lambda = 0.125:  1006 it (beta 0.1), theta = -158.5889, miss = -228.5889 deg, |tau| = 0.47841, tau_perp = +0.358797, lambda tau_perp = +0.044850, E - E_free = +6.4682e-03
+  lambda = 0.250:  1813 it (beta 0.1), theta = 104.3812, miss = +34.3812 deg, |tau| = 0.56853, tau_perp = +0.321044, lambda tau_perp = +0.080261, E - E_free = +2.0893e-02; dE = +1.4425e-02 against +2.3616e-03 (ratio 0.1637)
+  lambda = 0.500:   807 it (beta 0.1), theta =  84.2729, miss = +14.2729 deg, |tau| = 0.62797, tau_perp = +0.154821, lambda tau_perp = +0.077410, E - E_free = +3.3860e-02; dE = +1.2967e-02 against +1.3104e-02 (ratio 1.0106)
+  lambda = 1.000:   721 it (beta 0.1), theta =  76.9590, miss = +6.9590 deg, |tau| = 0.64507, tau_perp = +0.078157, lambda tau_perp = +0.078157, E - E_free = +3.9819e-02; dE = +5.9588e-03 against +5.9632e-03 (ratio 1.0007)
+  lambda = 2.000:   695 it (beta 0.1), theta =  73.4616, miss = +3.4616 deg, |tau| = 0.65230, tau_perp = +0.039385, lambda tau_perp = +0.078771, E - E_free = +4.2861e-02; dE = +3.0417e-03 against +3.0421e-03 (ratio 1.0002)
+  lambda = 4.000:   684 it (beta 0.1), theta =  71.7292, miss = +1.7292 deg, |tau| = 0.65562, tau_perp = +0.019783, lambda tau_perp = +0.079134, E - E_free = +4.4408e-02; dE = +1.5476e-03 against +1.5476e-03 (ratio 1.0000)
+
+=== 4. plain linear mixing against lambda (iterations; a minus sign is 'did not converge') ===
+  beta = 0.3: lambda 0: 323, lambda 0.25: 597, lambda 1: 233, lambda 2: -6000, lambda 4: -6000, lambda 8: -6000, lambda 16: -6000
+  beta = 0.1: lambda 0: 991, lambda 0.25: 1813, lambda 1: 721, lambda 2: 695, lambda 4: 684, lambda 8: -6000, lambda 16: -6000
+
+=== 5. the response of tau_perp to its own field, which sets the limit of lambda ===
+  chi = d tau_perp / d h = -2.9702 per Ry (bare, at a frozen potential); U chi = -0.891
+  linear mixing of this one mode converges for beta (1 + (lambda - U_eff) |chi|) < 2: lambda < 2.21 Ry at beta 0.3, 6.70 Ry at beta 0.1

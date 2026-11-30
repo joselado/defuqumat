@@ -1,0 +1,23 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model/defuqumat/__init__.py
+FeO, Fe1 (D3d): 12 operations, 6 classes
+    part of dimension 4: 2 x (irrep of dimension 2, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+its threefold subgroup (C3): 3 operations, 3 classes
+    part of dimension 4: 2 x (irrep of dimension 2, conjugate pair)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+tetragonal site (D4h): 16 operations, 10 classes
+    part of dimension 2: 1 x (irrep of dimension 2, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+cubic site (Oh): 48 operations, 10 classes
+    part of dimension 3: 1 x (irrep of dimension 3, real)
+    part of dimension 2: 1 x (irrep of dimension 2, real)
+kagome site (D2h): 8 operations, 8 classes
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)
+    part of dimension 2: 2 x (irrep of dimension 1, real)
+site on a <111> axis (C3v): 6 operations, 3 classes
+    part of dimension 4: 2 x (irrep of dimension 2, real)
+    part of dimension 1: 1 x (irrep of dimension 1, real)

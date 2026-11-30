@@ -1,0 +1,83 @@
+{
+ "defaults": {
+  "passed": true,
+  "bounds": {
+   "band_distance": 0.03,
+   "overlap_distance": null,
+   "offsite_splitting": null,
+   "occupied_mismatch": 1e-08,
+   "min_moment": 0.05,
+   "imaginary": 1e-06
+  },
+  "band_distance_eV": [
+   0.01351855634587084,
+   0.013518532864375139
+  ],
+  "J2_meV": -17.980599642592153,
+  "wall": 73.69702053070068
+ },
+ "dp05_defaults": "the Wannier basis does not hold the assumptions of the force theorem: eta_2 off the mesh 0.0865, 0.0865 eV against 0.03 eV. Raise a bound by its keyword to accept the basis; the result then records the bounds in force",
+ "identity_overlap": 1.9999217334804045e-08,
+ "closure_meV": {
+  "minus_M": [
+   13021.414249215954,
+   13021.416483803361
+  ],
+  "parts": [
+   [
+    13198.585799310693,
+    3.067801510702725e-05,
+    -177.17158077276588
+   ],
+   [
+    13198.587549651867,
+    -3.067780695503066e-05,
+    -177.171035170712
+   ]
+  ],
+  "self": [
+   13090.944437727914,
+   13090.945998096577
+  ],
+  "sum_b_signed_Jprime_0": [
+   107.641361582787,
+   107.64155155530496
+  ],
+  "between_by_pair": {
+   "Fe-own-images": [
+    -3.1974902574787243,
+    -3.1974165589608026
+   ],
+   "Fe-Fe-across": [
+    -14.431598802395476,
+    -14.431478434336997
+   ],
+   "Fe-O": [
+    -165.27075257499928,
+    -165.2703788557714
+   ],
+   "O-O-across": [
+    1.6216248330977991,
+    1.621621011891926
+   ],
+   "O-own-images": [
+    4.106636029008606,
+    4.106617666461138
+   ]
+  },
+  "between_sum_of_pairs": [
+   -177.17158077276707,
+   -177.17103517071612
+  ]
+ },
+ "single_site_meV": {
+  "supercell": [
+   -69.48643612268967,
+   -69.51924640119454,
+   -69.52745791319018
+  ],
+  "richardson": -69.53019508385539,
+  "model_minus_M_minus_Xaa0": -69.53018851196066,
+  "bonds_sum_J_s_s": 107.641361582787
+ }
+}

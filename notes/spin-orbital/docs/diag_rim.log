@@ -1,0 +1,12 @@
+# slot 0 cpu 4 <d22> 2026-11-30 19:49:58 in <d22>/w-soall-docs/.: <d22>/review/soall-docs/diag_rim.py
+# defuqumat from <d22>/w-soall-docs/defuqumat/__init__.py
+walk nsym 2 nk 8
+start: E - E0 +0.0000 mRy, |m| 0.3421, |tau| 0.7057, theta None, slope None mRy/rad, 29 it
+walk 15: E - E0 +0.5301 mRy, |m| 0.3430, |tau| 0.7066, theta 14.767, slope 2.0346 mRy/rad, 21 it
+walk 30: E - E0 +2.0580 mRy, |m| 0.3446, |tau| 0.7103, theta 29.567, slope 3.8167 mRy/rad, 22 it
+walk 45: E - E0 +4.3925 mRy, |m| 0.3372, |tau| 0.7283, theta 44.455, slope 5.043 mRy/rad, 23 it
+walk 50: E - E0 +5.2916 mRy, |m| 0.3175, |tau| 0.7537, theta 49.476, slope 5.1934 mRy/rad, 28 it
+walk 55: E - E0 +6.1784 mRy, |m| 0.2391, |tau| 0.8229, theta 54.621, slope 4.4788 mRy/rad, 33 it
+walk 60: E - E0 +6.6744 mRy, |m| 0.0108, |tau| 0.8981, theta 60.0, slope -0.0013 mRy/rad, 82 it
+rim seeded 60: E - E0 +6.6744 mRy, |m| 0.0108, |tau| 0.8981, theta 59.999, slope 0.0075 mRy/rad, 17 it
+# exit 0 after 256 s

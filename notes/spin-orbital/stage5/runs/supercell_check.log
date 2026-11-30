@@ -1,0 +1,30 @@
+equal channels, Gaussian     J_01(0, 0, 0): module +0.024748164 richardson +0.024748162 diff -2.3e-09 errors -7.77e-05 -1.94e-05 -4.86e-06 s_a s_b (cell) -1 (module) -1; without the factor -0.024748164
+equal channels, Gaussian     J_00(1, 0, 0): module +0.014647820 richardson +0.014647817 diff -2.7e-09 errors -6.43e-05 -1.61e-05 -4.03e-06 s_a s_b (cell) +1 (module) +1; without the factor +0.014647820
+equal channels, Gaussian     J_01(1, 1, 0): module -0.010915378 richardson -0.010915377 diff +1.4e-09 errors +3.82e-05 +9.57e-06 +2.39e-06 s_a s_b (cell) -1 (module) -1; without the factor +0.010915378
+equal channels, cold         J_01(0, 0, 0): module +0.026085707 richardson +0.026085705 diff -2.3e-09 errors -8.10e-05 -2.03e-05 -5.07e-06 s_a s_b (cell) -1 (module) -1; without the factor -0.026085707
+equal channels, cold         J_00(1, 0, 0): module +0.023876275 richardson +0.023876270 diff -4.4e-09 errors -1.03e-04 -2.57e-05 -6.42e-06 s_a s_b (cell) +1 (module) +1; without the factor +0.023876275
+equal channels, cold         J_01(1, 1, 0): module -0.012424700 richardson -0.012424698 diff +2.1e-09 errors +4.95e-05 +1.24e-05 +3.10e-06 s_a s_b (cell) -1 (module) -1; without the factor +0.012424700
+insulator, Gaussian          J_01(0, 0, 0): module -0.004162504 richardson -0.004162504 diff +5.6e-10 errors +1.63e-05 +4.09e-06 +1.02e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.004162504
+insulator, Gaussian          J_00(1, 0, 0): module -0.020480577 richardson -0.020480573 diff +3.7e-09 errors +7.74e-05 +1.94e-05 +4.85e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.020480577
+insulator, Gaussian          J_01(1, 1, 0): module +0.008387675 richardson +0.008387675 diff -7.1e-10 errors -2.45e-05 -6.14e-06 -1.54e-06 s_a s_b (cell) +1 (module) +1; without the factor +0.008387675
+insulator, Gaussian          J_10(2, 1, 1): module +0.006245278 richardson +0.006245278 diff +1.3e-10 errors -1.43e-05 -3.59e-06 -8.96e-07 s_a s_b (cell) +1 (module) +1; without the factor +0.006245278
+insulator, steps             J_01(0, 0, 0): module -0.004241099 richardson -0.004241098 diff +6.6e-10 errors +1.78e-05 +4.46e-06 +1.12e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.004241099
+insulator, steps             J_00(1, 0, 0): module -0.021230531 richardson -0.021230523 diff +7.9e-09 errors +9.61e-05 +2.41e-05 +6.03e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.021230531
+insulator, steps             J_01(1, 1, 0): module +0.008452160 richardson +0.008452158 diff -1.3e-09 errors -2.57e-05 -6.43e-06 -1.61e-06 s_a s_b (cell) +1 (module) +1; without the factor +0.008452160
+insulator, steps             J_10(2, 1, 1): module +0.006132795 richardson +0.006132795 diff -1.2e-10 errors -1.38e-05 -3.45e-06 -8.64e-07 s_a s_b (cell) +1 (module) +1; without the factor +0.006132795
+metal, Fermi-Dirac by hand   J_01(0, 0, 0): module -0.014316065 richardson -0.014316064 diff +4.0e-10 errors +3.03e-05 +7.58e-06 +1.89e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.014316065
+metal, Fermi-Dirac by hand   J_00(1, 0, 0): module -0.012841222 richardson -0.012841221 diff +6.9e-10 errors +2.75e-05 +6.88e-06 +1.72e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.012841222
+metal, Fermi-Dirac by hand   J_01(1, 1, 0): module -0.001418751 richardson -0.001418751 diff -2.3e-10 errors +2.81e-06 +7.04e-07 +1.76e-07 s_a s_b (cell) +1 (module) +1; without the factor -0.001418751
+metal, Fermi-Dirac by hand   J_10(2, 1, 1): module -0.007808013 richardson -0.007808013 diff +2.7e-10 errors +1.67e-05 +4.18e-06 +1.05e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.007808013
+metal, Gaussian              J_01(0, 0, 0): module -0.016739801 richardson -0.016739800 diff +2.9e-10 errors +3.39e-05 +8.49e-06 +2.12e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.016739801
+metal, Gaussian              J_00(1, 0, 0): module -0.015191440 richardson -0.015191440 diff +1.9e-10 errors +2.82e-05 +7.05e-06 +1.76e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.015191440
+metal, Gaussian              J_01(1, 1, 0): module -0.002351487 richardson -0.002351487 diff -2.5e-10 errors +4.54e-06 +1.14e-06 +2.84e-07 s_a s_b (cell) +1 (module) +1; without the factor -0.002351487
+metal, Gaussian              J_10(2, 1, 1): module -0.006832829 richardson -0.006832829 diff +5.3e-10 errors +1.52e-05 +3.79e-06 +9.48e-07 s_a s_b (cell) +1 (module) +1; without the factor -0.006832829
+metal, Methfessel-Paxton     J_01(0, 0, 0): module -0.018506254 richardson -0.018506254 diff +2.1e-10 errors +3.63e-05 +9.08e-06 +2.27e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.018506254
+metal, Methfessel-Paxton     J_00(1, 0, 0): module -0.017467224 richardson -0.017467224 diff -4.2e-10 errors +3.11e-05 +7.77e-06 +1.94e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.017467224
+metal, Methfessel-Paxton     J_01(1, 1, 0): module -0.003178858 richardson -0.003178858 diff -1.5e-10 errors +5.87e-06 +1.47e-06 +3.67e-07 s_a s_b (cell) +1 (module) +1; without the factor -0.003178858
+metal, Methfessel-Paxton     J_10(2, 1, 1): module -0.006521120 richardson -0.006521120 diff +4.0e-10 errors +1.61e-05 +4.02e-06 +1.01e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.006521120
+metal, cold                  J_01(0, 0, 0): module -0.017423719 richardson -0.017423718 diff +3.2e-10 errors +3.49e-05 +8.74e-06 +2.19e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.017423719
+metal, cold                  J_00(1, 0, 0): module -0.015508866 richardson -0.015508866 diff +1.9e-11 errors +2.91e-05 +7.27e-06 +1.82e-06 s_a s_b (cell) +1 (module) +1; without the factor -0.015508866
+metal, cold                  J_01(1, 1, 0): module -0.002636280 richardson -0.002636280 diff -3.6e-10 errors +5.08e-06 +1.27e-06 +3.17e-07 s_a s_b (cell) +1 (module) +1; without the factor -0.002636280
+metal, cold                  J_10(2, 1, 1): module -0.006554399 richardson -0.006554398 diff +4.6e-10 errors +1.54e-05 +3.86e-06 +9.65e-07 s_a s_b (cell) +1 (module) +1; without the factor -0.006554399

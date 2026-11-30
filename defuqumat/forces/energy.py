@@ -652,7 +652,12 @@ def reject_magnetic_field(calculation) -> None:
 
 
 def reject_tensor_moment_constraint(calculation, what: str = "the forces") -> None:
-    """A fixed tensor moment makes the frozen state non-stationary, as a field does.
+    """A constraint on ``ns`` makes the frozen state non-stationary, as a field does.
+
+    The ``TENSOR_MOMENTS`` card of a spinor run and the orbital constraint of a
+    collinear one (``Calculator.with_orbital_constraint``, the
+    :class:`~defuqumat.hubbard.ftm.CollinearConstraint`) both sit on
+    ``calculation.hubbard.constraints``, so this one test refuses both.
 
     The ``TENSOR_MOMENTS`` penalty ``E_pen = (lambda/2) sum (w - w_target)^2``
     (:mod:`defuqumat.hubbard.ftm`) puts its gradient into ``v_ns``, so the SCF
@@ -669,7 +674,9 @@ def reject_tensor_moment_constraint(calculation, what: str = "the forces") -> No
     if getattr(getattr(calculation, "hubbard", None), "constraints", None) is None:
         return
     raise NotImplementedError(
-        f"a fixed tensor moment (TENSOR_MOMENTS) is not implemented for "
+        f"a constraint on the occupation matrix (a fixed tensor moment, "
+        f"TENSOR_MOMENTS, or an orbital constraint, "
+        f"Calculator.with_orbital_constraint) is not implemented for "
         f"{what}: the SCF converged under the penalty (lambda/2) sum "
         "(w - w_target)^2, whose energy is outside the reported total (see "
         "defuqumat.hubbard.ftm), so the state is stationary for a different "

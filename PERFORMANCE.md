@@ -12044,3 +12044,50 @@ iron pair (`fe2-canted-nosoc.in`, 8 k-points, Elk's mixer, `conv_thr = 1e-9`, co
 90 degrees took 72 iterations and 41 s and one at 92 degrees started from it took 54 and 28 s.
 `becsum_conv_thr` costs the iterations it adds and nothing else (PAW silicon: 11 against 5 at
 `conv_thr = 1e-6`).
+
+## The orbital order of a correlated shell, a held orbital order, the spin-orbital mapping and the onsite block (P208 to P211): no counterpart (D22, one core, 2026-11-30)
+
+Neither `pw.x` nor Elk has these calls (`docs/reference-codes.md` notes 24 and 25): QE seeds only
+the eigenvalues of `ns` (`starting_ns_eigenvalue`), Elk's fixed tensor moments hold an orbital order
+only with spin-orbit coupling (`init0.f90`), neither fits a model to many states, and neither gives
+an onsite block on Wannier functions or writes `_hr.dat` itself. So there is no reference time, and
+what is stated is the cost here. All on FeO of the guide (ultrasoft, U = 4.3 eV, 30/240 Ry,
+`nbnd = 20`), one D22 core through `slot.sh` (`OMP_NUM_THREADS=1`, the shared kernel cache warm),
+from the records `notes/spin-orbital/stage1/CODE.md` and `stage2/RECORD.md`:
+
+| run | mesh, group | iterations | wall |
+|---|---|---|---|
+| seeded in `e_g'+` (state c), free | 2x2x2, `nosym` (8 k-points) | 27 | 34 s |
+| the same seed under the 4 operations that keep it | 2x2x2 (6 k-points) | 27 | 40 s |
+| held at 30 degrees on both irons, `lambda` = 1 Ry | 2x2x2, `nosym` | 33 (the free run from the same seed 36) | 49 s |
+| held, `lambda` = 0.25 and 4 Ry | 2x2x2, `nosym` | 29 and 49 | 43 and 76 s |
+| held, one point of E(theta) | 4x4x4, `nosym` (64 k-points) | 19 to 71 | 170 to 680 s |
+| a new target (a new `Calculation`) | | | 2.0 to 3.7 s, against 4 to 7.5 s for the parent's setup |
+
+The penalty adds one `(2, ldmx, ldmx)` contraction to the Hubbard potential and no array beyond
+`ns`; a held run costs the iterations a stiff penalty adds (49 against 33 at 4 Ry). The read-out
+(`orbital_order`), the seed group (`with_seed_group`) and the mapping (`energy_mapping`) are host
+NumPy and were not timed; the mapping's 30 fast tests take 76 s under `py1.sh`, most of it in the
+test on the cell "four". The guide's snippets of 2026-11-30 at `8c294c69` on D22, warm cache: the seeded
+a1g run 9 s (12 iterations, 12 operations), the `e_g'+` run 23 s (27 iterations, 4 operations), the
+held run at 30 degrees from the converged free state 21 s (25 iterations); the a1g SCF before the
+onsite block 16 s and each channel's projection-only Wannier set (18 functions, 24 bands) 3 to 6 s.
+
+## The exchange from one state by the force theorem (P213): no counterpart (D22, one core, 2026-11-30)
+
+Neither `pw.x` nor Elk computes `J_ij` from one state (`docs/reference-codes.md` note 26): QE's
+turboMagnon gives the transverse susceptibility, and Elk gives `E(q)` of spirals and `chi^+-`,
+not `J_ij`. So there is no reference time. On FeO of the guide at 4x4x4 under the 12 operations
+of the a1g seed (ultrasoft, U = 4.3 eV, 30/240 Ry), one D22 core through `slot.sh`, the kernel
+cache warm, the guide's snippet of 2026-11-30 at `cd10de4c`:
+
+| step | wall |
+|---|---|
+| the SCF of the antiferromagnet, 12 iterations | 25 s |
+| `get_exchange`: two projection-only Wannier sets (18 functions from 24 bands), the band check at 12 points and the sum on the 4x4x4 mesh, bond vertex | 67 s |
+| the ferromagnet's SCF for the comparison, 12 iterations | 20 s |
+| the chi0 route, per `q` at `nbnd = 40`, 60 Ry (the record) | about 280 s |
+
+The sum is `N^2` in the number of mesh points: a 12^3 mesh of 9 functions takes 43 s on this
+workstation, and fcc nickel's 20^3 sum 502 s on one D22 core. The bond vertex holds three times
+the eigenvectors, 2.0 MB for FeO at 4x4x4 (the module docstring).
