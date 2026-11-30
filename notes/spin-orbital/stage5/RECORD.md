@@ -696,10 +696,10 @@ time, from the worktrees `w-soex1` to `w-soex8`.
   bond vertex. `num_iter > 0` is refused by name.
 - **No bound on the remainder.** We have one accepted value (AF, 0.06 of the bonds) and one
   candidate for refusal (FM, 0.39).
-- **The chi0 side.** The response sphere is not converged (an 18 per cent spread from 30 to 60
-  Ry, not monotonic); a run at 90 Ry or above, at 4x4x4, is what would turn the chi0 route into
-  a reference at the 5 per cent level. The dispersion inside one sublattice disagrees between
-  the routes (beyond the noise at one point of four).
+- **The chi0 side.** The sphere is closed by section "The chi0 reference above 60 Ry":
+  78.5 +- 1 meV at 90 Ry and 4x4x4, and the 18 per cent spread was the broken periodicity of
+  the default sphere at 30 and 45 Ry. The k-mesh of the chi0 route is not converged (142.4 meV
+  at 2x2x2). The dispersion inside one sublattice disagrees between the routes.
 - **Ferromagnetic FeO**: Fe1 and Fe2 are equivalent by a translation the code's group does not
   hold (they are two species), and their first-shell couplings differ, 0.102 and 0.166 meV, and
   their site energies by 0.23 mRy. Not traced.
@@ -715,3 +715,106 @@ time, from the worktrees `w-soex1` to `w-soex8`.
   the sum (0.74 to 0.68).
 - **The printed sign** of arXiv:2009.01910: whether its code integrates from `E_F` down was not
   checked.
+
+## The chi0 reference above 60 Ry (2026-11-30)
+
+Runs on D22, one core each through `slot.sh`, from `62a513d1` of branch `spin-orbital-chi0`
+(`runs/run_chi0.py`, the same seeds, `nbnd = 40`, `--nowannier`). The table is printed by
+`runs/read_chi0_above60.py` into `runs/chi0_above60.log`. The D22 logs are in
+`runs/chi0_above60_runs.log`.
+
+**The question.** The review ("`RECORD.md` and `PLAN.md` P213 against the code and the run
+files") showed that `Im X_12(0,0,1/2)` and `Im X_12(1/2,1/2,1/2)` are zero by symmetry, and
+that the chi0 route read -23.7 and +17.4 meV there at 30 and 45 Ry. So the 18 per cent spread
+behind "77 +- 14" was not a convergence series. We now read the convergence from the forced
+zero and from `X_12(0)` itself, up to 120 Ry. This is the end of the plane-wave part of the
+series: the pseudo pair density has no component beyond `|q+G|^2 = 4 ecutwfc = 120` Ry.
+
+**The cause of the broken zero, an A/B.** `spin_response_sphere` keeps `|G|^2 <= ecut`, a
+sphere centred at `G = 0`. The set of `q + G` is then not the same at `q` and at `q - G0`,
+so the truncated `X_12(q)` is not periodic in `q`, and at `2q = G0` it loses the reality that
+makes it zero. The branch adds `sphere_centre="q"` (`|q+G|^2 <= ecut`) to
+`transverse_response`. The default is unchanged. If the centring were not the cause, the zero
+would still read about 20 meV at 30 Ry on the new sphere. It reads 2.7e-8 meV.
+
+2x2x2, meV (index 1 is `(0,0,1/2)`, 7 is `(1/2,1/2,1/2)`, 3 is `(0,1/2,1/2)`):
+
+| ecut (Ry) | nm | Im X_12, 1 / 7, `\|G\|` sphere | Im X_12, 1 / 7, `\|q+G\|` sphere | X_12(0) | X_12(0,1/2,1/2), `\|G\|` | X_12(0,1/2,1/2), `\|q+G\|` |
+|---|---|---|---|---|---|---|
+| 30 | 731 | -23.705 / +15.861 | 0.0000 / 0.0000 | 145.107 | 129.058 | 151.095 |
+| 45 | | +17.355 / -18.076 | 0.0000 / 0.0000 | 119.980 | 177.791 | 168.536 |
+| 60 | 2135 | +0.205 / -0.177 | 0.0000 / 0.0000 | 140.696 | 163.125 | 160.916 |
+| 75 | 2961 | -2.102 / +2.338 | 0.0000 / 0.0000 | 144.242 | 161.259 | 161.750 |
+| 90 | 3995 | +0.326 / -0.224 | 0.0000 / 0.0000 | 142.123 | 164.016 | 163.982 |
+| 105 | 4933 | +0.069 / -0.224 | | 142.210 | 163.800 | |
+| 120 | 6111 | -0.112 / +0.029 | | 142.422 | 163.575 | |
+
+- **The 60 Ry zero was luck.** On the default sphere the zero goes from 0.2 meV at 60 Ry to
+  2.1 meV at 75 Ry, and stays at or below 0.33 meV from 90 Ry on.
+- **`X_12(0)` settles from 90 Ry on**: 142.12, 142.21, 142.42 meV at 90, 105 and 120 Ry, a
+  spread of 0.2 per cent. The 60 Ry value is 1.2 per cent below. At `q = 0` the two spheres are
+  the same set, so the centring does not enter `X_12(0)`. Its 145.1, 120.0, 140.7 at 30 to 60
+  Ry is the truncation of the sphere, of the same size as the broken zero.
+- **The centred sphere converges faster at finite `q`**: `X_12(0,1/2,1/2)` reads 151.1 to
+  168.5 meV from 30 to 90 Ry on it, against 129.1 to 177.8 on the default. From 90 Ry the two
+  spheres agree to 0.03 meV.
+- At 120 Ry the gather index `miller + umklapp` reaches 18 against the half box of 17 at
+  `q != 0`, so it wraps there. It reaches 15 or 16 at 90 Ry. So 90 Ry is the cutoff we take.
+- The Goldstone residual goes 0.0156, 0.0147, 0.0142, 0.0140, 0.0140 from 60 to 120 Ry, so
+  the 0.014 left is the 40 bands, not the sphere. From 40 to 60 bands `X_12(0)` moved 0.45 per
+  cent at 60 Ry (section "The convergence of the chi0 side").
+
+**4x4x4 at 90 Ry, sphere on `|q+G|`** (`runs/chi0_k4_n40_e90_r1_cq.json` for `q = 0` and
+`(0,0,1/4)`, `_cq_b.json` for the other two, two SCFs with the same energy -174.5730275334 Ry):
+
+| | 60 Ry, `\|G\|` (the record) | 90 Ry, `\|q+G\|` |
+|---|---|---|
+| Goldstone residual | 0.0152 | 0.0138 |
+| `M_a` (mRy) / row sum | -956.69 / 947.93 | -956.69 / 952.17 |
+| `X_12(0)` | 77.096 | **78.462** |
+| `X_12(0,0,1/4)` | 6.917 - 6.917i | 7.416 - 7.416i (modulus 10.487) |
+| `Im X_12(1/4,1/2,3/4)` | -0.185 | +0.0015 (Wannier route 0.0017) |
+| `Im X_12(1/2,1/2,1/2)` | -0.152 | 0.0000 |
+| `X_11(q) - X_11(0)` at (0,0,1/4), (1/4,1/2,3/4), (1/2,1/2,1/2) | -8.31, -28.14, +2.01 | -5.75, -18.41, +2.92 |
+| two-shell fit, `J_1` (other sublattice) / `J_2` | +2.97 / -15.82 | **+2.83 / -15.91** |
+
+`X_12(0)` moves by 1.8 per cent from 60 to 90 Ry at 4x4x4, against 1.0 per cent at 2x2x2. The
+error left at 90 Ry is the sphere, 0.2 per cent from the 2x2x2 series, plus the bands, about
+0.5 per cent. So **the chi0 reference is `J'_12(0)` = 78.5 +- 0.6 meV**, and we take 1 meV as
+a round bound. The fit is the one of `decision_checks/shells.py`, reproduced from the 60 Ry
+file by the same script.
+
+**The bottom line.**
+
+| | `J'_12(0)` | `J_1`, other sublattice | `J_2` | `\|X_12(0,0,1/4)\|` |
+|---|---|---|---|---|
+| chi0, 90 Ry | 78.5 +- 1 | +2.83 (fit) | -15.91 (fit) | 10.49 |
+| bond vertex | 86.04 | +1.71 (fit), +1.41 (bonds) | -16.05 (fit), -15.45 (bonds) | 15.43 |
+| onsite vertex | 114.03 | | | 27.03 |
+| the two SCF energies | 68.6 | | | |
+
+- **86.0 meV is outside the chi0 reference**: 7.6 meV, or 9.7 per cent, above 78.5 meV, at
+  about seven times its error. The record had 86.0 inside "77 +- 14"; that bar is gone.
+- In bonds, `J_2` agrees to 0.9 per cent fit against fit, and `J_1` of the bond vertex is
+  smaller by 1.1 meV. Six bonds of 1.1 meV give 6.7 of the 7.6 meV in `J'_12(0)`. So the
+  review's reading holds at 90 Ry: the routes agree on `J_2` and differ on `J_1`. The
+  difference is now resolved, since the chi0 error on `J_1` is about 0.1 meV against 1.1.
+- Check 2 of `DECISION.md` (`|X_12(0,0,1/4)|` in 6.3 to 13.3) still fails for the bond
+  vertex, 15.43 against the chi0 value of 10.49.
+- The SCF energies' 68.6 meV is now outside the chi0 reference too, 12.6 per cent below it. This
+  is not a contradiction: `J'_12(0)` is a second derivative at the AF state, and the energies
+  are a flip of half the moments (section "The mapping").
+- The dispersion inside one sublattice moves by about 30 per cent from 60 Ry on `|G|` to 90 Ry
+  on `|q+G|`. It is still of the opposite sign to the Wannier route at (0,0,1/4) and
+  (1/4,1/2,3/4) (+8.58 and +4.93 meV there). Which part of this move is the centring and which
+  is the cutoff was not separated at 4x4x4.
+
+**What this does not settle.** The k-mesh. `X_12(0)` of the chi0 route is 142.4 meV at 2x2x2
+and 78.5 at 4x4x4, both at the converged sphere. The comparison above is at one mesh, the same
+SCF for both routes, and no 6x6x6 chi0 run exists. So "78.5 +- 1" is the error of the sphere
+and of the bands at 4x4x4, not the error of `J` of the crystal.
+
+**Cost.** One D22 core, two of these jobs and other agents on the pool. 2x2x2: 181 s for
+`q = 0` at 90 Ry (the Goldstone kernel included) and about 155 s for every other `q`, 350 s
+per `q` at 120 Ry. The peak RSS is 3.76 GB at 90 Ry and 5.46 GB at 120 Ry, near the 6 GB of a
+slot. 4x4x4 at 90 Ry: 1047 to 1240 s per `q`, about 4 times the 280 s at 60 Ry, peak 3.97 GB.
