@@ -120,3 +120,68 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def valley():
+    """E(theta, theta) at 4x4x4 with the measured angles and slopes, and the off-diagonal points."""
+    base = load("k4_held0")
+    if base is None:
+        return
+    e0 = base["energy_Ry"]
+    rows = []
+    print("\n| target (deg) | theta measured, Fe1 / Fe2 (deg) | E - E(0) (mRy) | dE/dtheta, both irons (mRy/rad) | lambda tau_perp | verdict | chi_m (deg) | gap (eV) | it | wall (s) |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for t in (0, 10, 20, 30, 40, 50, 60, 120):
+        run = load(f"k4_held{t}")
+        if run is None:
+            continue
+        c = records(run)
+        thetas = [np.degrees(c[a]["theta"]) for a in sorted(c)]
+        slope = sum(c[a]["slope_theta"] for a in c)
+        gap = run["gap"]["gap_eV"] if isinstance(run["gap"], dict) else float("nan")
+        chis = [run["sheet"][str(a)]["chi_m_deg"] for a in sorted(c)]
+        print(f"| {t} | {thetas[0]:.3f} / {thetas[1]:.3f} | {1e3 * (run['energy_Ry'] - e0):+.4f} | "
+              f"{1e3 * slope:+.4f} | {c[2]['penalty'] * c[2]['tau_perp']:+.2e} | "
+              f"{c[2]['verdict']}, {c[3]['verdict']} | "
+              + " / ".join("none" if x is None else f"{x:.1f}" for x in chis)
+              + f" | {gap:.3f} | {run['iterations']} | {run['wall_s']:.0f} |")
+        if t <= 60 and all(c[a]["verdict"] == "held" for a in c):
+            rows.append((np.radians(np.mean(thetas)), run["energy_Ry"] - e0, slope))
+    if len(rows) >= 3:
+        theta = np.array([r[0] for r in rows])
+        energy = np.array([r[1] for r in rows])
+        slope = np.array([r[2] for r in rows])
+        # E = a + b cos 3 theta + c cos 6 theta, fitted to the energies and the slopes at once
+        design = np.vstack([
+            np.column_stack([np.ones_like(theta), np.cos(3 * theta), np.cos(6 * theta)]),
+            np.column_stack([np.zeros_like(theta), -3 * np.sin(3 * theta), -6 * np.sin(6 * theta)]),
+        ])
+        target = np.concatenate([energy, slope])
+        coef, *_ = np.linalg.lstsq(design, target, rcond=None)
+        fit = design @ coef
+        print(f"\nfit E = a + b cos 3theta + c cos 6theta to {len(rows)} energies and slopes: "
+              f"a = {1e3 * coef[0]:+.4f}, b = {1e3 * coef[1]:+.4f}, c = {1e3 * coef[2]:+.4f} mRy; "
+              f"largest residual {1e3 * np.abs(fit - target).max():.4f} (mRy or mRy/rad)")
+        only = np.linalg.lstsq(design[: len(rows)], energy, rcond=None)[0]
+        print(f"the same fitted to the energies alone: a = {1e3 * only[0]:+.4f}, "
+              f"b = {1e3 * only[1]:+.4f}, c = {1e3 * only[2]:+.4f} mRy; its slopes against the "
+              f"measured ones: largest gap {1e3 * np.abs(design[len(rows):] @ only - slope).max():.4f} mRy/rad")
+    print("\n| targets (deg) | theta measured, Fe1 / Fe2 | E - E(0) (mRy) | slope_theta per iron (mRy/rad) | verdicts | chi_m | gap (eV) | it |")
+    print("|---|---|---|---|---|---|---|---|")
+    for a, b in ((0, 120), (0, 240), (0, 60), (60, 180), (30, 150), (30, 270)):
+        run = load(f"k4_held{a}_{b}")
+        if run is None:
+            continue
+        c = records(run)
+        gap = run["gap"]["gap_eV"] if isinstance(run["gap"], dict) else float("nan")
+        print(f"| ({a}, {b}) | " + " / ".join(f"{np.degrees(c[x]['theta']):.3f}" for x in sorted(c))
+              + f" | {1e3 * (run['energy_Ry'] - e0):+.4f} | "
+              + " / ".join(f"{1e3 * c[x]['slope_theta']:+.4f}" for x in sorted(c))
+              + " | " + ", ".join(c[x]["verdict"] for x in sorted(c)) + " | "
+              + " / ".join("none" if run['sheet'][str(x)]['chi_m_deg'] is None
+                           else f"{run['sheet'][str(x)]['chi_m_deg']:.1f}" for x in sorted(c))
+              + f" | {gap:.3f} | {run['iterations']} |")
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "k4":
+    valley()
