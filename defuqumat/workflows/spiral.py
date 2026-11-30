@@ -512,6 +512,8 @@ def frozen_spiral_landscape(
 
     Refused: a source run under a field or a constrained moment, whose total
     leaves the field's energy out and is then first order (``SCFResult.total_energy``);
+    a potential-only functional (``tb09``, ``bj06``, ``lmbj``), which has no energy
+    to be stationary (``forces.energy.reject_potential_only``, as ``dE/dq``);
     the ``'robust'`` mixing modes, whose bottom rung adds no Harris term; a
     source without a magnetization, which has no moment to carry. The SCF is
     told an unreachable ``conv_thr`` so that the one iteration never reports the
@@ -554,6 +556,11 @@ def frozen_spiral_landscape(
     base = (calculation if calculation is not None
             else Calculation(system, pseudos, k_batch=k_batch))
     calculation = None
+    # A potential-only functional has no energy, so the one-iteration total is
+    # not stationary and is the value of nothing (the refusal of ``dE/dq``).
+    from defuqumat.forces.energy import reject_potential_only
+
+    reject_potential_only(base)
     widths = scan_widths(base, wavevectors)
     energies, accuracies, corrections = [], [], []
     for q in wavevectors:

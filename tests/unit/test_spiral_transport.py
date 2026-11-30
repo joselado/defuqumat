@@ -405,6 +405,10 @@ def test_the_frozen_landscape_refuses_a_held_state_and_the_robust_modes():
     with pytest.raises(NotImplementedError, match="B_field"):
         frozen_spiral_landscape(held, pseudos, SimpleNamespace(system=held),
                                 [(0.0, 0.0, QP)])
+    meta, _ = _quiet(_build, _text(Q).replace(
+        "nosym = .true.", "nosym = .true.\n    input_dft = 'tb09'\n    noncollinear_gga = 'kubler'"))
+    with pytest.raises(NotImplementedError, match="potential"):
+        frozen_spiral_landscape(meta, pseudos, SimpleNamespace(system=meta), [(0.0, 0.0, QP)])
     with pytest.raises(AttributeError):
         frozen_spiral_landscape(system, pseudos, stand_in, [(0.0, 0.0, QP)])
 
