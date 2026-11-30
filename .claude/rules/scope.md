@@ -121,6 +121,19 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   vc-relax is **two runs** — the relaxation in a frozen basis, then one more SCF from
   scratch — and the gap between their energies is the Pulay error, reported
   (`VCRelaxResult.pulay_error`) rather than left to be noticed.
+  **Under a Hubbard U a relaxation carries `ns` from step to step** (P214), as `pw.x`'s
+  `extrapolate_charge` leaves `rho%ns` alone: `starting_ns` seeds step 1 only, a resumed
+  run starts from the checkpoint's, and each step carries `ns`,
+  `ns_distance_from_start` and the orbital order in an `orbital_basis`. A vc-relax also
+  hands it to a step with the basis rebuilt and to its final SCF, where `pw.x` calls
+  `init_ns` again (a deliberate difference, since `ns` does not live on the plane waves).
+- **Phonons at `Gamma` by finite displacements** (P214, `workflows/finite_phonons.py`,
+  `get_phonons(method='finite')`): central differences of the forces, one atom per orbit
+  of the group the reference run applied, every displaced run on one `nosym` k-set and
+  FFT grid (`System.without_symmetry`, `at_positions`), warm-started from the centre's
+  density, `becsum` and `ns`, and refused when its `ns` moved past `max_ns_distance`
+  (0.2). The differences are of the forces **before `sumfor`**, so the sum rule is an
+  option and not a construction. Analytic part only: no LO-TO term.
 - **Berry curvature, Chern numbers, Z2, and the Berry-phase polarization** (P16, P47, P56).
   Everything is built from one primitive, `<u_mk|S|u_nk'>`, because a determinant of
   overlaps is blind to the mixing a degenerate eigensolver leaves (rule D4) *and* is an
