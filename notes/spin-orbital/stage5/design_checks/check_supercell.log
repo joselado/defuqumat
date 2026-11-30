@@ -1,0 +1,200 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-exchange/defuqumat/__init__.py
+
+== insulator, step occupations: nelec/cell 5, sigma None, ngauss 0, mu -3.5971, gap at the count 0.0975
+   max |Im J(R)| 2.11e-02   max |J_ab(R) - J_ba(-R)| 4.22e-02
+   J_01(0, 0, 0): formula -0.004241099
+      F at fixed N         -0.004223290  -0.004236635  -0.004239982
+                           errors +1.78e-05  +4.46e-06  +1.12e-06  ratios 3.99 4.00
+      internal at fixed N  -0.004223290  -0.004236635  -0.004239982
+                           errors +1.78e-05  +4.46e-06  +1.12e-06  ratios 3.99 4.00
+      grand potential, mu  -0.004223290  -0.004236635  -0.004239982
+      formula without the df/de limit -0.004241099
+   J_00(1, 0, 0): formula -0.021230531
+      F at fixed N         -0.021134450  -0.021206420  -0.021224498
+                           errors +9.61e-05  +2.41e-05  +6.03e-06  ratios 3.98 4.00
+      internal at fixed N  -0.021134450  -0.021206420  -0.021224498
+                           errors +9.61e-05  +2.41e-05  +6.03e-06  ratios 3.98 4.00
+      grand potential, mu  -0.021134450  -0.021206420  -0.021224498
+      formula without the df/de limit -0.021230531
+   J_01(1, 1, 0): formula +0.008452160
+      F at fixed N         +0.008426474  +0.008445727  +0.008450551
+                           errors -2.57e-05  -6.43e-06  -1.61e-06  ratios 3.99 4.00
+      internal at fixed N  +0.008426474  +0.008445727  +0.008450551
+                           errors -2.57e-05  -6.43e-06  -1.61e-06  ratios 3.99 4.00
+      grand potential, mu  +0.008426474  +0.008445727  +0.008450551
+      formula without the df/de limit +0.008452160
+   J_11(0, 0, 1): formula -0.001120412
+      F at fixed N         -0.001105314  -0.001116626  -0.001119465
+                           errors +1.51e-05  +3.79e-06  +9.47e-07  ratios 3.99 4.00
+      internal at fixed N  -0.001105314  -0.001116626  -0.001119465
+                           errors +1.51e-05  +3.79e-06  +9.47e-07  ratios 3.99 4.00
+      grand potential, mu  -0.001105314  -0.001116626  -0.001119465
+      formula without the df/de limit -0.001120412
+   J_10(2, 1, 1): formula +0.006132795
+      F at fixed N         +0.006118994  +0.006129341  +0.006131931
+                           errors -1.38e-05  -3.45e-06  -8.64e-07  ratios 4.00 4.00
+      internal at fixed N  +0.006118994  +0.006129341  +0.006131931
+                           errors -1.38e-05  -3.45e-06  -8.64e-07  ratios 4.00 4.00
+      grand potential, mu  +0.006118994  +0.006129341  +0.006131931
+      formula without the df/de limit +0.006132795
+
+== insulator, Gaussian smearing: nelec/cell 5, sigma 0.05, ngauss 0, mu -3.5971, gap at the count 0.0975
+   max |Im J(R)| 1.98e-02   max |J_ab(R) - J_ba(-R)| 3.97e-02
+   J_01(0, 0, 0): formula -0.004162504
+      F at fixed N         -0.004146161  -0.004158410  -0.004161480
+                           errors +1.63e-05  +4.09e-06  +1.02e-06  ratios 3.99 4.00
+      internal at fixed N  -0.004342484  -0.004356655  -0.004360208
+                           errors -1.80e-04  -1.94e-04  -1.98e-04  ratios 0.93 0.98
+      grand potential, mu  -0.004147362  -0.004158713  -0.004161556
+      formula without the df/de limit -0.004162504
+   J_00(1, 0, 0): formula -0.020480577
+      F at fixed N         -0.020403226  -0.020461197  -0.020475729
+                           errors +7.74e-05  +1.94e-05  +4.85e-06  ratios 3.99 4.00
+      internal at fixed N  -0.022272116  -0.022351677  -0.022371641
+                           errors -1.79e-03  -1.87e-03  -1.89e-03  ratios 0.96 0.99
+      grand potential, mu  -0.020402656  -0.020461056  -0.020475694
+      formula without the df/de limit -0.020480577
+
+== metal, Gaussian: nelec/cell 3.5, sigma 0.15, ngauss 0, mu -6.1520, gap at the count 0.1191
+   max |Im J(R)| 1.45e-02   max |J_ab(R) - J_ba(-R)| 2.89e-02
+   J_01(0, 0, 0): formula -0.016739801
+      F at fixed N         -0.016705881  -0.016731316  -0.016737679
+                           errors +3.39e-05  +8.49e-06  +2.12e-06  ratios 4.00 4.00
+      internal at fixed N  -0.019940217  -0.019968954  -0.019976142
+                           errors -3.20e-03  -3.23e-03  -3.24e-03  ratios 0.99 1.00
+      grand potential, mu  -0.016703998  -0.016730844  -0.016737561
+      formula without the df/de limit -0.016739801
+   J_00(1, 0, 0): formula -0.015191440
+      F at fixed N         -0.015163220  -0.015184385  -0.015189676
+                           errors +2.82e-05  +7.05e-06  +1.76e-06  ratios 4.00 4.00
+      internal at fixed N  -0.018834527  -0.018859254  -0.018865428
+                           errors -3.64e-03  -3.67e-03  -3.67e-03  ratios 0.99 1.00
+      grand potential, mu  -0.015161077  -0.015183849  -0.015189542
+      formula without the df/de limit -0.015191440
+   J_01(1, 1, 0): formula -0.002351487
+      F at fixed N         -0.002346947  -0.002350352  -0.002351203
+                           errors +4.54e-06  +1.14e-06  +2.84e-07  ratios 4.00 4.00
+      internal at fixed N  -0.003814935  -0.003820103  -0.003821395
+                           errors -1.46e-03  -1.47e-03  -1.47e-03  ratios 1.00 1.00
+      grand potential, mu  -0.002345324  -0.002349945  -0.002351101
+      formula without the df/de limit -0.002351487
+
+== metal, Methfessel-Paxton: nelec/cell 3.5, sigma 0.15, ngauss 1, mu -6.1383, gap at the count 0.1191
+   max |Im J(R)| 2.08e-02   max |J_ab(R) - J_ba(-R)| 4.15e-02
+   J_01(0, 0, 0): formula -0.018506254
+      F at fixed N         -0.018469968  -0.018497178  -0.018503985
+                           errors +3.63e-05  +9.08e-06  +2.27e-06  ratios 4.00 4.00
+      internal at fixed N  -0.021686476  -0.021715479  -0.021722731
+                           errors -3.18e-03  -3.21e-03  -3.22e-03  ratios 0.99 1.00
+      grand potential, mu  -0.018466986  -0.018496432  -0.018503798
+      formula without the df/de limit -0.018506254
+   J_00(1, 0, 0): formula -0.017467224
+      F at fixed N         -0.017436122  -0.017459454  -0.017465282
+                           errors +3.11e-05  +7.77e-06  +1.94e-06  ratios 4.00 4.00
+      internal at fixed N  -0.019434925  -0.019461775  -0.019468464
+                           errors -1.97e-03  -1.99e-03  -2.00e-03  ratios 0.99 1.00
+      grand potential, mu  -0.017430604  -0.017458071  -0.017464936
+      formula without the df/de limit -0.017467224
+   J_01(1, 1, 0): formula -0.003178858
+      F at fixed N         -0.003172985  -0.003177389  -0.003178490
+                           errors +5.87e-06  +1.47e-06  +3.67e-07  ratios 4.00 4.00
+      internal at fixed N  -0.004419821  -0.004424699  -0.004425917
+                           errors -1.24e-03  -1.25e-03  -1.25e-03  ratios 1.00 1.00
+      grand potential, mu  -0.003170495  -0.003176765  -0.003178334
+      formula without the df/de limit -0.003178858
+
+== metal, cold: nelec/cell 3.5, sigma 0.15, ngauss -1, mu -6.1300, gap at the count 0.1191
+   max |Im J(R)| 1.58e-02   max |J_ab(R) - J_ba(-R)| 3.16e-02
+   J_01(0, 0, 0): formula -0.017423719
+      F at fixed N         -0.017388774  -0.017414977  -0.017421533
+                           errors +3.49e-05  +8.74e-06  +2.19e-06  ratios 4.00 4.00
+      internal at fixed N  -0.020745309  -0.020774732  -0.020782091
+                           errors -3.32e-03  -3.35e-03  -3.36e-03  ratios 0.99 1.00
+      grand potential, mu  -0.017385166  -0.017414074  -0.017421307
+      formula without the df/de limit -0.017423719
+   J_00(1, 0, 0): formula -0.015508866
+      F at fixed N         -0.015479767  -0.015501593  -0.015507048
+                           errors +2.91e-05  +7.27e-06  +1.82e-06  ratios 4.00 4.00
+      internal at fixed N  -0.018732634  -0.018758132  -0.018764499
+                           errors -3.22e-03  -3.25e-03  -3.26e-03  ratios 0.99 1.00
+      grand potential, mu  -0.015475353  -0.015500486  -0.015506771
+      formula without the df/de limit -0.015508866
+   J_01(1, 1, 0): formula -0.002636280
+      F at fixed N         -0.002631201  -0.002635009  -0.002635962
+                           errors +5.08e-06  +1.27e-06  +3.18e-07  ratios 4.00 4.00
+      internal at fixed N  -0.003857516  -0.003861832  -0.003862910
+                           errors -1.22e-03  -1.23e-03  -1.23e-03  ratios 1.00 1.00
+      grand potential, mu  -0.002628612  -0.002634361  -0.002635800
+      formula without the df/de limit -0.002636280
+
+== metal, Fermi-Dirac: nelec/cell 3.5, sigma 0.15, ngauss -99, mu -6.1700, gap at the count 0.1191
+   max |Im J(R)| 8.39e-03   max |J_ab(R) - J_ba(-R)| 1.68e-02
+   J_01(0, 0, 0): formula -0.014316065
+      F at fixed N         -0.014285776  -0.014308487  -0.014314170
+                           errors +3.03e-05  +7.58e-06  +1.89e-06  ratios 4.00 4.00
+      internal at fixed N  -0.016771930  -0.016797701  -0.016804150
+                           errors -2.46e-03  -2.48e-03  -2.49e-03  ratios 0.99 1.00
+      grand potential, mu  -0.014285295  -0.014308367  -0.014314140
+      formula without the df/de limit -0.014316065
+   J_00(1, 0, 0): formula -0.012841222
+      F at fixed N         -0.012813701  -0.012834337  -0.012839500
+                           errors +2.75e-05  +6.88e-06  +1.72e-06  ratios 4.00 4.00
+      internal at fixed N  -0.014839484  -0.014860407  -0.014865640
+                           errors -2.00e-03  -2.02e-03  -2.02e-03  ratios 0.99 1.00
+      grand potential, mu  -0.012815092  -0.012834686  -0.012839588
+      formula without the df/de limit -0.012841222
+   J_01(1, 1, 0): formula -0.001418751
+      F at fixed N         -0.001415938  -0.001418047  -0.001418575
+                           errors +2.81e-06  +7.04e-07  +1.76e-07  ratios 4.00 4.00
+      internal at fixed N  -0.001740003  -0.001742208  -0.001742760
+                           errors -3.21e-04  -3.23e-04  -3.24e-04  ratios 0.99 1.00
+      grand potential, mu  -0.001415493  -0.001417936  -0.001418547
+      formula without the df/de limit -0.001418751
+
+== antiferromagnet-like metal, Gaussian: nelec/cell 2.5, sigma 0.2, ngauss 0, mu -5.0967, gap at the count 0.0717
+   max |Im J(R)| 2.02e-02   max |J_ab(R) - J_ba(-R)| 4.04e-02
+   J_01(0, 0, 0): formula -0.007032148
+      F at fixed N         -0.007008722  -0.007026283  -0.007030682
+                           errors +2.34e-05  +5.86e-06  +1.47e-06  ratios 3.99 4.00
+      internal at fixed N  -0.016159887  -0.016209652  -0.016222120
+                           errors -9.13e-03  -9.18e-03  -9.19e-03  ratios 0.99 1.00
+      grand potential, mu  -0.007006412  -0.007025705  -0.007030537
+      formula without the df/de limit +0.004777590
+   J_00(1, 0, 0): formula +0.015813616
+      F at fixed N         +0.015762093  +0.015800720  +0.015810391
+                           errors -5.15e-05  -1.29e-05  -3.22e-06  ratios 4.00 4.00
+      internal at fixed N  +0.031353150  +0.031449454  +0.031473573
+                           errors +1.55e-02  +1.56e-02  +1.57e-02  ratios 0.99 1.00
+      grand potential, mu  +0.015752612  +0.015798342  +0.015809796
+      formula without the df/de limit -0.004895273
+   J_01(1, 1, 0): formula -0.015335329
+      F at fixed N         -0.015293480  -0.015324855  -0.015332710
+                           errors +4.18e-05  +1.05e-05  +2.62e-06  ratios 4.00 4.00
+      internal at fixed N  -0.026907391  -0.026978296  -0.026996059
+                           errors -1.16e-02  -1.16e-02  -1.17e-02  ratios 0.99 1.00
+      grand potential, mu  -0.015291985  -0.015324481  -0.015332616
+      formula without the df/de limit -0.003525591
+
+== antiferromagnet-like metal, cold: nelec/cell 2.5, sigma 0.2, ngauss -1, mu -5.0700, gap at the count 0.0717
+   max |Im J(R)| 2.63e-02   max |J_ab(R) - J_ba(-R)| 5.27e-02
+   J_01(0, 0, 0): formula -0.010769596
+      F at fixed N         -0.010731858  -0.010760147  -0.010767233
+                           errors +3.77e-05  +9.45e-06  +2.36e-06  ratios 3.99 4.00
+      internal at fixed N  -0.023918153  -0.023996745  -0.024016438
+                           errors -1.31e-02  -1.32e-02  -1.32e-02  ratios 0.99 1.00
+      grand potential, mu  -0.010729987  -0.010759680  -0.010767116
+      formula without the df/de limit +0.005346762
+   J_00(1, 0, 0): formula +0.022337525
+      F at fixed N         +0.022259176  +0.022317915  +0.022332621
+                           errors -7.83e-05  -1.96e-05  -4.90e-06  ratios 4.00 4.00
+      internal at fixed N  +0.045018083  +0.045168793  +0.045206536
+                           errors +2.27e-02  +2.28e-02  +2.29e-02  ratios 0.99 1.00
+      grand potential, mu  +0.022247052  +0.022314878  +0.022331861
+      formula without the df/de limit -0.006031089
+   J_01(1, 1, 0): formula -0.019831126
+      F at fixed N         -0.019772886  -0.019816547  -0.019827480
+                           errors +5.82e-05  +1.46e-05  +3.65e-06  ratios 3.99 4.00
+      internal at fixed N  -0.036127097  -0.036231383  -0.036257513
+                           errors -1.63e-02  -1.64e-02  -1.64e-02  ratios 0.99 1.00
+      grand potential, mu  -0.019773025  -0.019816586  -0.019827490
+      formula without the df/de limit -0.003714769
