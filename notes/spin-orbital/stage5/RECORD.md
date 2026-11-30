@@ -192,9 +192,9 @@ is the ground state: `E = -174.5730275336` Ry, the Stage 4 number to `1e-9` Ry.
 | ordered, AF | recipe | 0.01403, 0.01403 | 8.2e-15 | 0.00509, 0.00502 | 0.0574 (4.8e-8, 0.0574) | 1.01269, 4e-10, -0.01269 |
 | a1g, FM | recipe | 0.00842, 0.01279 | 1.3e-14 | 0.00455, 0.00463 | 0.0872 (0.0652, 0.0578) | 1.00814, 0.00482, -0.01296 |
 | a1g, AF | minimised, no group | 0.01345, 0.01345 | 5.3e-14 | 0.01567, 0.01571 | 0.0848 (8e-7, 0.0848) | 1.02433, 2e-8, -0.02433 |
-| a1g, AF | d + p, frozen to E_F + 0.5 eV | PENDING | | | | |
-| ordered, AF | minimised, no group | PENDING | | | | |
-| ordered, AF | d + p, frozen to E_F + 0.5 eV | PENDING | | | | |
+| a1g, AF | d + p, frozen to E_F + 0.5 eV | 0.0865, 0.0865 | 8.2e-15 | 0.00593, 0.00594 | 0.0581 (3.4e-8, 0.0581) | 1.01278, 3e-9, -0.01278 |
+| ordered, AF | minimised, no group | 0.0126, 0.0126 | 4.0e-14 | 0.0201, 0.0206 | 0.0832 (9e-7, 0.0832) | 1.02396, 3e-8, -0.02396 |
+| ordered, AF | d + p, frozen to E_F + 0.5 eV | 0.0768, 0.0768 | 7.8e-15 | 0.00587, 0.00588 | 0.0515 (4.4e-8, 0.0515) | 1.01255, -4e-10, -0.01255 |
 
 - The O block of `H_up - H_dn` is zero by symmetry in the antiferromagnetic cell, as the design
   derived: `||Delta_O||_2 = 2.2e-8` Ry and an O moment of `7e-7`. In the ferromagnetic cell it is
@@ -209,8 +209,28 @@ is the ground state: `E = -174.5730275336` Ry, the Stage 4 number to `1e-9` Ry.
 
 ### The bounds
 
-PENDING: the rule of the design (the geometric mean of the largest accepted and the smallest
-refused value, if they differ by more than 4).
+The rule of the design: the bound is the geometric mean of the largest accepted value and
+the smallest refused one, if they are more than a factor 4 apart; otherwise the number does not
+separate a good basis from a bad one, and no refusal is built on it.
+
+- **eta_2 separates.** Accepted 0.0084 to 0.0140 eV, refused 0.0768 and 0.0865 eV, a factor
+  5.5. The geometric mean is 0.035 eV; the bound in force stays at 0.03 eV, the bound of the
+  Stage 4 slow file, which is inside the gap.
+- **d_S does not.** Accepted 0.0046 to 0.0051; refused 0.0059 (d + p) and 0.0157 and 0.0201
+  (minimised). The smallest refused is 1.16 times the largest accepted, and the minimised
+  bases alone are 3.1 times. The overlap measures what it was built for, the minimisation
+  turning the two channels apart (three to four times the recipe), but not by the factor the
+  rule asks. **No default bound** (`MAX_OVERLAP_DISTANCE = None`); it is reported, and bounded
+  when given.
+- **n_off does not.** Accepted 0.057 to 0.087, refused 0.052 to 0.085: the two sets overlap.
+  On nickel it is 0.43 (section "The metal"), so the placeholder 0.2 would refuse every metal.
+  **No default bound** (`MAX_OFFSITE_SPLITTING = None`).
+- **The occupied states on the mesh** are the run's to 4e-14 Ry in every basis, so the bound of
+  1e-8 Ry never decides here; it guards a frozen window that does not hold the occupied
+  states.
+- **So nothing refuses the minimised basis by a number**, while it moves `J_2` by 23 per cent.
+  What keeps it out is the recipe: `run_exchange` defaults to projection only. A user who asks
+  for a minimisation gets it, with `d_S` three times the recipe's on the result.
 
 ### J of FeO per shell
 
@@ -225,6 +245,9 @@ sublattice (three pairs per cell for each Fe) and six on the other one. The seco
 | ordered, AF | -0.311 (2), -0.232 (1) | +0.784 (4), -1.446 (2) | -18.172 (4), -17.388 (2) | -0.043 mean | -0.534 mean |
 | a1g, FM | +0.102 (Fe1), +0.166 (Fe2) | -1.163 | -26.376 | -0.035 mean | -0.379 mean |
 | a1g, AF, minimised | | | -22.124 | | |
+| ordered, AF, minimised | -0.742 (2), -0.575 (1) | +0.437 (4), -1.883 (2) | -22.56 (4), -21.67 (2) | | |
+| a1g, AF, d + p in the gap | | | -20.653 | | |
+| ordered, AF, d + p in the gap | | | -20.58 mean, spread 0.83 | | |
 
 - The second shell is the exchange of this cell by two orders of magnitude, and the orbital
   order splits it: in the ordered state the six bonds go as four at -18.17 and two at -17.39 meV,
@@ -272,23 +295,30 @@ minority orbital has an overlap of 1.0000 with a1g in both.
 | AF (AFII) | -174.5730275336 | 1.771 | +-3.379 | +-3.662 |
 | FM | -174.5629472472 | 0.799 | 3.463 (O 0.229) | 3.763 |
 
-Two states fix one combination. With unit vectors and pairs once, `E_FM - E_AF = -6 J_1a -
-6 J_2` per Fe, `J_1a` the six antiparallel first neighbours of the AF order (the six parallel
-ones cancel).
+Two states fix one combination. With unit vectors and pairs once, every Fe1-Fe2 pair is
+antiparallel in the AF order and parallel in the FM one, and every Fe1-Fe1 and Fe2-Fe2 pair
+is parallel in both, so `E_FM - E_AF = -2 sum_R J_12(R) = -2 J'_12(q = 0)` per cell: the
+energy difference per Fe is `-J'_12(0)`, every shell included. With only the first two
+shells it is `-6 J_1a - 6 J_2`, `J_1a` the six antiparallel first neighbours.
 
-- From the energies: `E_FM - E_AF` = 10.0803 mRy per cell = **68.6 meV per Fe**.
-- From the theorem at the AF reference: `-6 (-0.549) - 6 (-17.981)` = **111.2 meV per Fe**.
-- From the theorem at the FM reference: `-6 (-1.163) - 6 (-26.376)` = **165.2 meV per Fe**.
+| route | E_FM - E_AF per Fe (meV) | first two shells only |
+|---|---|---|
+| the energies of the two SCFs | **68.6** (10.0803 mRy per cell) | |
+| the theorem at the AF reference, recipe | 114.0 | 111.2 |
+| the theorem at the FM reference, recipe | 169.5 | 165.2 |
+| the theorem at the AF reference, minimised basis | 140.3 | |
+| the theorem at the AF reference, d + p frozen in the gap | 132.5 | |
+| the ordered state at the AF reference (no FM partner computed) | 109.5 | |
 
-So both references give more than the energy difference, by 1.62 and 2.41 times. This is not the
-two-site picture, where the energy difference lies between the two references (section 3 of the
-design: -0.0574 and -0.0481 around -0.0524). Three things that the theorem leaves out and that
-are large here: the moment changes between the states (3.38 to 3.46 mu_B on the sites, 3.66 to
-3.76 in the model); the O moment of the ferromagnet (0.23 mu_B), which the first pass keeps
-along `z` while the ligand blocks carry 0.5 per cent of the torque; and the gap, which halves
-from AF to FM, so the ferromagnetic state is not a small rotation of the antiferromagnetic one.
-The chi0 check, which shares no machinery and has its own normalisation from the Goldstone
-identity, is what says whether the factor is in the Wannier route; see "The chi0 check".
+So both references give more than the energy difference, by 1.66 and 2.47 times. This is not
+the two-site picture, where the energy difference lies between the two references (section 3
+of the design: -0.0574 and -0.0481 around -0.0524). Three things that the theorem leaves out
+and that are large here: the moment changes between the states (3.38 to 3.46 mu_B on the
+sites, 3.66 to 3.76 in the model); the O moment of the ferromagnet (0.23 mu_B in the model),
+which the first pass keeps along `z`; and the gap, which halves from AF to FM (1.77 to 0.80
+eV), so the ferromagnetic state is not a small turn of the antiferromagnetic one. The basis
+moves the theorem's number by 16 to 23 per cent (recipe, d + p, minimised), less than the gap
+to the energies. The chi0 route (next) is the measurement with no Wannier function in it.
 
 ## The metal (step 7)
 
