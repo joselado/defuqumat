@@ -1,0 +1,101 @@
+[py1] waiting for the python lock (held by: 205104 17:01:41 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-local-h notes/spin-orbital/stage4/review_checks/check_a_no_scf.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-constraint/defuqumat/__init__.py
+
+=== A. the basis ===
+  multiplet 0: doublet, copy 0 of 2         reference -0.000  vectors:
+[[-0.       0.40825  0.40825  0.       0.8165 ]
+ [-0.       0.70711 -0.70711 -0.      -0.     ]]
+  multiplet 1: doublet, copy 1 of 2         reference +1.000  vectors:
+[[ 1.  0.  0.  0.  0.]
+ [-0.  0.  0.  1. -0.]]
+  multiplet 2: singlet                      reference +0.000  vectors:
+[[ 0.       0.57735  0.57735 -0.      -0.57735]]
+  the t2g-derived doublet is multiplet 0  the singlet a1g is multiplet 2
+  vectors of Fe1 and Fe2 equal: True
+  reflection axis [ 0.7071 -0.7071 -0.    ]  turn axis [0.5774 0.5774 0.5774]  turn angle 120.00000000000001
+
+=== B. the states of the Stage 1.0 record: channel, slot, tau ===
+ run (b): ns shape (2, 2, 5, 5); |ns - ns^T| max 1.1e-16
+   atom 2 slot 0: Tr ns[0], Tr ns[1] = 4.992, 1.774 -> minority is ns[1]; tau_z, tau_x from Gamma = +0.0000, +0.0000; orbital_order: tau = [0. 0. 0.], theta = None; a1g-eg' block = [-0.0001  0.    ]; fillings [0.208 0.582 0.984]
+   atom 3 slot 1: Tr ns[0], Tr ns[1] = 1.774, 4.992 -> minority is ns[0]; tau_z, tau_x from Gamma = +0.0000, -0.0000; orbital_order: tau = [-0.  0.  0.], theta = None; a1g-eg' block = [ 0.     -0.0001]; fillings [0.208 0.582 0.984]
+ run (c): ns shape (2, 2, 5, 5); |ns - ns^T| max 5.6e-17
+   atom 2 slot 0: Tr ns[0], Tr ns[1] = 4.992, 1.771 -> minority is ns[1]; tau_z, tau_x from Gamma = +0.7057, +0.0000; orbital_order: tau = [0.     0.     0.7057], theta = 2.435959245818978e-05; a1g-eg' block = [0.3421 0.    ]; fillings [0.913 0.587 0.271]
+   atom 3 slot 1: Tr ns[0], Tr ns[1] = 1.771, 4.992 -> minority is ns[0]; tau_z, tau_x from Gamma = +0.7057, -0.0000; orbital_order: tau = [-0.      0.      0.7057], theta = -2.097133869508408e-05; a1g-eg' block = [ 0.3421 -0.    ]; fillings [0.913 0.587 0.271]
+ run (d): ns shape (2, 2, 5, 5); |ns - ns^T| max 2.4e-17
+   atom 2 slot 0: Tr ns[0], Tr ns[1] = 4.993, 1.748 -> minority is ns[1]; tau_z, tau_x from Gamma = +0.6873, +0.0000; orbital_order: tau = [0.     0.     0.6873], theta = 1.1937412762334394e-06; a1g-eg' block = [-0.3957 -0.    ]; fillings [0.856 0.577 0.315]
+   atom 3 slot 1: Tr ns[0], Tr ns[1] = 1.748, 4.993 -> minority is ns[0]; tau_z, tau_x from Gamma = +0.6873, +0.0000; orbital_order: tau = [0.     0.     0.6873], theta = 7.419430728947152e-06; a1g-eg' block = [-0.3956 -0.    ]; fillings [0.856 0.577 0.315]
+
+=== C. w = Tr(Gamma_perp n) on a doublet seed ===
+  Gamma_perp symmetric: 0.0  real dtype: float64  eigenvalues: [-1. -0.  0.  0.  1.]
+  max |tau_perp - sin(theta - theta0)|, |tau_par - cos(theta - theta0)| over six seeds: 4.440892098500626e-16
+
+=== D. the gradient: jax.grad against lambda w Gamma, and the factor of two ===
+  |grad - lambda w Gamma| max: 0.0   |grad - grad^T| max: 0.0  dtype float64
+  the potential is zero in the other channel and on the other atom: 0.0 0.0
+  finite difference along a symmetric direction: -0.3312641450284488  sum(V d): -0.3312641450254349
+  d(2 N01)/dn = 2 a b^T: |g - 2 a b^T| = 0.0 ; antisymmetric part norm 1.414213562373095 ; its symmetric part equals Gamma_x = a b^T + b a^T: 0.0
+  on a symmetric n both forms give the same tau_x: 0.3178232933310067 0.31782329333100656
+
+=== E. which operations keep a target ===
+   op  0: improper axis [0. 0. 0.] angle   0.0  on the doublet: det +1, 2 alpha =    0.0
+   op  1: proper   axis [ 0.707 -0.707 -0.   ] angle 180.0  on the doublet: det -1, 2 alpha =  360.0
+   op  2: proper   axis [ 0.     0.707 -0.707] angle 180.0  on the doublet: det -1, 2 alpha =  120.0
+   op  3: improper axis [-0.577 -0.577 -0.577] angle 120.0  on the doublet: det +1, 2 alpha =  120.0
+   op  4: improper axis [0.577 0.577 0.577] angle 120.0  on the doublet: det +1, 2 alpha =  240.0
+   op  5: proper   axis [ 0.707 -0.    -0.707] angle 180.0  on the doublet: det -1, 2 alpha =  240.0
+   op  6: improper axis [ 0.707 -0.    -0.707] angle 180.0  on the doublet: det -1, 2 alpha =  240.0
+   op  7: proper   axis [0.577 0.577 0.577] angle 120.0  on the doublet: det +1, 2 alpha =  240.0
+   op  8: proper   axis [-0.577 -0.577 -0.577] angle 120.0  on the doublet: det +1, 2 alpha =  120.0
+   op  9: improper axis [ 0.     0.707 -0.707] angle 180.0  on the doublet: det -1, 2 alpha =  120.0
+   op 10: improper axis [ 0.707 -0.707 -0.   ] angle 180.0  on the doublet: det -1, 2 alpha =  360.0
+   op 11: proper   axis [0. 0. 0.] angle   0.0  on the doublet: det +1, 2 alpha =    0.0
+  theta0 = 0 on both    : the direction is kept by  4 operations [0, 1, 10, 11]; the penalty alone by  4 [0, 1, 10, 11]
+  theta0 = 120 on both  : the direction is kept by  4 operations [0, 5, 6, 11]; the penalty alone by  4 [0, 5, 6, 11]
+  theta0 = 30 on both   : the direction is kept by  2 operations [0, 11]; the penalty alone by  4 [0, 5, 6, 11]
+  theta0 = 90 on both   : the direction is kept by  2 operations [0, 11]; the penalty alone by  4 [0, 1, 10, 11]
+  theta0 = 180 on both  : the direction is kept by  4 operations [0, 1, 10, 11]; the penalty alone by  4 [0, 1, 10, 11]
+  theta0 = 0 and 120    : the direction is kept by  2 operations [0, 11]; the penalty alone by  2 [0, 11]
+  theta0 = 30 and -30   : the direction is kept by  2 operations [0, 11]; the penalty alone by  2 [0, 11]
+
+=== F. the group average of a state on a line that the group keeps only as a line ===
+  seed at theta = 30 on both atoms: tau_z, tau_x = 0.8660254037844386 0.49999999999999967
+  the penalty of the target 30 is kept by the operations [0, 5, 6, 11] and the direction by [0, 11]
+  after the average over those 4 operations: tau_z, tau_x = -3.885780586188048e-16 5.116380161553761e-16  theta = 127.21588819450463  tau_par, tau_perp against the target: -5.551115123125783e-17 6.661338147750939e-16
+
+=== G. the two sheets: the block between a1g and the doublet, and a seed on a named sheet ===
+  run (c): m = (<a1g|n|a>, <a1g|n|b>) = [0.3421 0.    ], half angle of m = 0.00 deg; top minority orbital (eigenvalue 0.978) on (a1g, a, b) = [0.4371 0.8973 0.    ], beta = atan2(doublet, a1g) = 64.03 deg
+  run (d): m = (<a1g|n|a>, <a1g|n|b>) = [-0.3957 -0.    ], half angle of m = -180.00 deg; top minority orbital (eigenvalue 1.000) on (a1g, a, b) = [-0.4999  0.8661  0.    ], beta = atan2(doublet, a1g) = 119.99 deg
+  overlap of the seed (theta 0, beta 64.0) with the top orbital of (c): 0.9981
+  overlap of the seed (theta 0, beta 70.53) with the top orbital of (c): 0.9917
+  a1g[11-1]: tau_z, tau_x = +0.8889, +0.0000, |tau| = 0.8889, theta = 0.00, half angle of m = 0.00
+  a1g[1-11]: tau_z, tau_x = -0.4444, +0.7698, |tau| = 0.8889, theta = 120.00, half angle of m = 240.00
+  a1g[-111]: tau_z, tau_x = -0.4444, -0.7698, |tau| = 0.8889, theta = 240.00, half angle of m = 120.00
+  a1g[111]: tau_z, tau_x = +0.0000, +0.0000, |tau| = 0.0000, theta = nan, half angle of m = nan
+  xy: tau_z, tau_x = +0.6667, -0.0000, |tau| = 0.6667, theta = 360.00, half angle of m = 180.00
+  yz: tau_z, tau_x = -0.3333, -0.5774, |tau| = 0.6667, theta = 240.00, half angle of m = 300.00
+  zx: tau_z, tau_x = -0.3333, +0.5774, |tau| = 0.6667, theta = 120.00, half angle of m = 60.00
+  the point of the rim at chi =  90.0 ((zx - yz)/sqrt2, the vector b): (xy, yz, zx) = (-0.0000, +0.7071, -0.7071), theta = 180.00
+  the point of the rim at chi =  30.0 (its image at chi = 30): (xy, yz, zx) = (+0.7071, -0.0000, -0.7071), theta = 60.00
+  the point of the rim at chi = 150.0 (and at chi = 150): (xy, yz, zx) = (-0.7071, +0.7071, -0.0000), theta = 300.00
+  model f = xy^4 + yz^4 + zx^4 (1/3 on a diagonal, 1 on an axis): along the meridian of each theta,
+    theta =  0.0: minima at beta = [70.55] with f = [0.3333] and |tau| = [0.889]; maxima at beta = [35.25, 125.25] with f = [0.5, 1.0]
+    theta = 15.0: minima at beta = [71.35] with f = [0.3531] and |tau| = [0.898]; maxima at beta = [36.4, 125.5] with f = [0.5117, 0.9775]
+    theta = 30.0: minima at beta = [74.2] with f = [0.406] and |tau| = [0.926]; maxima at beta = [39.8, 126.3] with f = [0.5494, 0.9138]
+    theta = 45.0: minima at beta = [80.3] with f = [0.4692] and |tau| = [0.972]; maxima at beta = [44.6, 127.95] with f = [0.6182, 0.8201]
+    theta = 60.0: minima at beta = [90.0] with f = [0.5] and |tau| = [1.0]; maxima at beta = [49.1, 130.9] with f = [0.7143, 0.7143]
+
+=== H. the seed rule on the other sheet, and the C3 image of a seed ===
+  theta =   0.0: chi of the rule =    0.0
+  theta =  30.0: chi of the rule =   15.0
+  theta =  59.0: chi of the rule =   29.5
+  theta =  61.0: chi of the rule =  210.5
+  theta = 100.0: chi of the rule =  230.0
+  theta = 150.0: chi of the rule =  255.0
+  theta = 200.0: chi of the rule =  100.0
+  theta = 270.0: chi of the rule =  135.0
+  theta = 330.0: chi of the rule =  345.0
+  the seed at 30: theta = 30.0000, |tau| = 0.8078 (sin^2 64 = 0.8078)
+  op  3 (improper axis [-0.577 -0.577 -0.577] angle 120.0, alpha = 240.0): image of the 30 degree seed has theta = 150.0000; |image - seed of the rule at 150| = 1.2e-14; against the other sheet at 150: 0.718
+  op  8 (proper   axis [-0.577 -0.577 -0.577] angle 120.0, alpha = 240.0): image of the 30 degree seed has theta = 150.0000; |image - seed of the rule at 150| = 1.2e-14; against the other sheet at 150: 0.718
+  operations that keep the 30 degree sheet seed: [0, 11]
+  operations that keep the 0 degree sheet seed: [0, 1, 10, 11]
