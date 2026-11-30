@@ -48,10 +48,12 @@ the first pass leaves along ``z``.
 
 References: X. He, N. Helbig, M. J. Verstraete and E. Bousquet, arXiv:2009.01910
 (the Wannier form; its Eq. (19) prints the opposite overall sign, see
-``notes/spin-orbital/stage5/RECORD.md``); D. M. Korotin, V. V. Mazurenko,
-V. I. Anisimov and S. V. Streltsov, arXiv:1710.07533 (the orbital resolution, the
-``"up"`` contraction); and for the plane-wave form that the chi0 check uses,
-arXiv:2204.04169 and arXiv:2507.11374 (the second with a Hubbard U).
+``notes/spin-orbital/stage5/RECORD.md``); H. Yoon, T. J. Kim, J.-H. Sim, S. W. Jang,
+T. Ozaki and M. J. Han, arXiv:1710.07533 (the orbital resolution, whose Eq. A.3 keeps
+the indices of the up eigenvectors, and how reliable the theorem is); and for the
+plane-wave form that the chi0 check uses, F. L. Durhuus, T. Skovhus and T. Olsen,
+arXiv:2204.04169, and T. Skovhus, V. R. Pavizhakumari and T. Olsen, arXiv:2507.11374
+(with a Hubbard U).
 
 **Host-side NumPy.** This is a post-processing of a Wannier model, never
 differentiated and never on the SCF path, so it is written in NumPy, in the dtype of

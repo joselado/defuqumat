@@ -1,0 +1,5 @@
+Im int Tr(D1 Gup_12 D2 Gdn_21)          -0.3607570511
+Eq. (19) as printed, -(1/4pi) Im int    +0.0287081340  (pairs twice)
+the code's form, +(1/4pi) Im int        -0.0287081340  (pairs twice)
+exact: E(pi) - E(0) = -0.1048349393, so the pair is antiferromagnetic; J (pairs twice) from d2E/dgamma2 at 0, divided by 2: -0.0287081310
+two levels: -(1/2pi) Im int Tr(GVGV) = -0.0266666667, exact -v^2/(b-a) = -0.0266666667
