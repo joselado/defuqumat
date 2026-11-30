@@ -468,14 +468,14 @@ each alone. On the old source the same files read 34 passed and 1 failed, and 16
 - **Finding 2, the band check under `exclude_bands`.** `exchange_from_wannier` takes the
   columns `_kept_bands(w)[below:below + num_wann]` of the direct solve. The test
   `test_the_band_check_reads_the_kept_bands_under_exclude_bands` (`test_exchange_workflow.py`)
-  excludes the four valence bands of held silicon (the review's two lowest bands cut the
-  triplet at Gamma, and the two channels then hold different subspaces, which the
-  imaginary-part bound refuses at 4e-3), puts eight sp3 functions on bands 5 to 12, and
+  excludes the four valence bands of held silicon, puts eight sp3 functions on bands 5 to
+  12, and
   takes the direct bands at the mesh points, where the model's bands are the kept bands
   themselves: `eta_2` reads 7.1e-15 and 1.0e-14 eV. On the old source: `ExchangeBasisError:
   ... eta_2 off the mesh 6.8141, 7.0877 eV against 0.001 eV`. The imaginary-part bound is
-  lifted in that test only (sp3 on conduction bands reads 3.6e-3 of `max |J|`); it is not
-  what the test is about.
+  lifted in that test only: with the review's two lowest bands excluded it read 4e-3 of
+  `max |J|`, and with the four valence bands 3.6e-3, so the cause is not the cut triplet at
+  Gamma and was not established; it is not what the test is about.
 - **Finding 3, the chi0 contraction.** No code change. `test_the_chi0_contraction_is_the_pair_sum`
   (`test_exchange.py`) builds `X_0` from random complex matrix elements by the formula of
   the docstring of `spinchi0.py` at `omega = 0`, with `Omega = 7.3` and `N_k = 5`, and
@@ -488,7 +488,8 @@ each alone. On the old source the same files read 34 passed and 1 failed, and 16
   conjugate without the conjugation. Departure: the review asked for the point on the
   existing 2x2x2 state, but there every `X_12` is real or a zero of symmetry
   (`chi0_k2_n40_e60_r1.json`), so the conjugation cannot be seen; the 4x4x4 state costs
-  about 8 more minutes on one D22 core (the run file's walls).
+  about 8 more minutes on one D22 core (the run file's walls); its peak memory is not
+  recorded.
 - **Finding 4, a held orbital order** (the user's decision of 2026-11-30: refuse now,
   measure later). `require_an_exchange_regime` refuses a calculation whose
   `calculation.hubbard.constraints` is not `None`, which both a `TENSOR_MOMENTS` row and
@@ -500,7 +501,8 @@ each alone. On the old source the same files read 34 passed and 1 failed, and 16
   `.claude/rules/scope.md` (the held-state list of the DFT+U entry) list it.
 - **Finding 5, the gauge and the slow supercell.** `test_the_turned_blocks_are_the_onsite_blocks_of_the_sets`
   checks `ExchangeResult.model.deltas[i]` against `up.onsite(a).matrix - down.onsite(a).matrix`
-  to 1e-12 relative, on the held sets and on a second pair. Departure from "one line, no
+  to 1e-12 of `max |Delta|` (measured 2.5e-17 to 9.7e-17 Ry against 1.4e-2), on the held
+  sets and on a second pair. Departure from "one line, no
   new run": on the held sets every atom has its four functions in one cell, and on a mesh
   of 2 the phases `exp(2 pi i k.t)` are +1 or -1, so `D = D^+` and no check there sees the
   gauge. The second pair puts the s of atom 0 at the origin and its p one cell away
@@ -509,7 +511,9 @@ each alone. On the old source the same files read 34 passed and 1 failed, and 16
   `test_exchange_feo.py` (edited, not run): `site()` reads the functions of an atom in the
   cell `R - t_m` of `function_cells`, the first-shell bond `J_22(3,0,1)` is checked beside
   `J_23(2,0,0)` with the signs `(1, 1)` and `(1, -1)` from the supercell, and the bound is
-  1e-4 meV, check 5 of `DECISION.md`.
+  1e-4 meV, check 5 of `DECISION.md`. Three of the four pairs were measured under it (the
+  bond turn 1.0e-6 and 4.7e-6 meV, the onsite turn on the second shell about 1e-5 meV); the
+  onsite turn on the first-shell bond was never measured.
 - **Finding 6, the order of the `num_iter` refusal, and `_gap_middle`.** The refusal moved
   into `require_an_exchange_regime(calculation, projections, engine_options,
   accept_minimisation)`, which the facade calls before the SCF with the two options. Its
@@ -542,6 +546,8 @@ each alone. On the old source the same files read 34 passed and 1 failed, and 16
     `test_a_smearing_whose_count_reaches_the_electrons_twice_warns`: two levels 0.3 Ry
     apart under Methfessel-Paxton at 0.1 Ry reach 2 electrons at three levels and warn; a
     Gaussian on the same levels is quiet at 0.15 Ry. On the old source: `DID NOT WARN`.
+    The scan costs 1.1 to 1.7 s on 2 x 512 x 18 energies at a width of 0.01 Ry and 3.3 s
+    at 0.002 Ry (one sample each, this workstation), on the `kmesh` path only.
     The bisection itself is unchanged, since a continuous count always gives it a root.
   - `_EV_WINDOW` is `_WIDTHS_ABOVE_LEVEL`.
   - The band check forwards `k_batch` to `fixed_density_bands`. Departure: `calculation`
@@ -556,7 +562,11 @@ each alone. On the old source the same files read 34 passed and 1 failed, and 16
   so a direct call with a spin-flip group did not reach `require_no_spin_flip`. It now calls
   `require_no_spin_flip(system, ...)` first. The three facade-wide fast files
   (`test_spin_flip_symmetry.py`, `test_unreachable_combinations.py`, `test_parallel.py`)
-  with the workflow file: 71 passed.
+  with the workflow file: 71 passed. After the last code change: `check_guide.py` passes,
+  `guide_facts_diff.py` on `spin-model.md` against `b6bfec66` finds nothing missing,
+  `mkdocs build --strict` builds, and `test_check_guide.py`, `test_facade_documentation.py`,
+  `test_guide_facts_diff.py`, `test_calculator.py` (not slow) and `test_exchange.py`
+  together read 101 passed.
 
 The trap check of the diff found no hit: no `abs` on a differentiated path, no band diagonal
 outside an eigenvalue comparison, the caller-built k-set of the new test goes through

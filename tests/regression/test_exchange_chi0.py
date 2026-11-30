@@ -18,7 +18,8 @@ real or a zero of symmetry.
 
 Slow: one SCF, a 40-band solve, one static response at q = 0 and two Wannier runs, about 3
 minutes on one D22 core; and the 4x4x4 point, one SCF (114 s), a 40-band solve and one
-response (281 s) in the run file, about 8 minutes more on one D22 core.
+response (281 s) in the run file, about 8 minutes more on one D22 core. Its peak memory
+was not recorded; the 2x2x2 state stays alive beside it.
 """
 
 import sys

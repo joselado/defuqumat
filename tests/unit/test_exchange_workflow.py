@@ -244,8 +244,7 @@ def _direct_on_the_mesh(calc, result, w):
 
 
 def test_the_band_check_reads_the_kept_bands_under_exclude_bands(held, monkeypatch):
-    """Finding 2. The four valence bands excluded (no multiplet cut on this mesh), eight
-    functions on the next eight bands, projection only: the model's bands on the mesh are
+    """Finding 2. The four valence bands excluded, eight functions on the next eight bands, projection only: the model's bands on the mesh are
     the kept bands themselves, so ``eta_2`` taken at the mesh points is the solver's
     distance only. The columns of the direct solve must be the kept bands 5 to 12; the old
     offset took 2 to 9 and read the band spacing."""
@@ -254,8 +253,8 @@ def test_the_band_check_reads_the_kept_bands_under_exclude_bands(held, monkeypat
                              keep_states=True, engine_options=dict(num_iter=0)) for s in (0, 1)]
     up, down = sets
     assert up.excluded_bands == (1, 2, 3, 4) and up.solved_bands == 12
-    # sp3 functions on conduction bands are not one spinor model (max |Im J| / max |J| reads
-    # 3.6e-3); that bound is not what this test is about, so it is lifted here
+    # this basis is not one spinor model (max |Im J| / max |J| reads 3.6e-3, cause not
+    # established); that bound is not what this test is about, so it is lifted here
     import defuqumat.workflows.exchange as flow
     monkeypatch.setattr(flow, "MAX_IMAGINARY", np.inf)
     r = exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
@@ -292,6 +291,7 @@ def test_the_turned_blocks_are_the_onsite_blocks_of_the_sets(held, split_cells):
                                   max_band_distance=None, sites=[0, 1], **_OPEN)
         for i, a in enumerate(r.sites):
             delta = up.onsite(a).matrix - down.onsite(a).matrix
+            # measured: 2.5e-17 to 9.7e-17 Ry against max |Delta| 1.4e-2 (one sample)
             assert np.abs(r.model.deltas[i] - delta).max() < 1e-12 * np.abs(delta).max()
     up = split_cells[2][0]
     assert up.function_cells[:4].tolist() == [[0, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]

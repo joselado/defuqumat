@@ -127,8 +127,11 @@ def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange, bond):
     ``J_23(2,0,0)``: Richardson -17.98061 against the module's -17.98060 meV for the onsite
     turn, and -15.446990 against -15.446989 for the bond turn (each Fe turns its onsite
     block, its Fe-O elements whole and its Fe-Fe elements half); and on the first-shell bond
-    ``J_22(3,0,1)`` of one sublattice. The bound is that of check 5 of DECISION.md, 1e-4 meV
-    (the harness measured 1.0e-6 and 4.7e-6 meV). The functions of an atom are read in the
+    ``J_22(3,0,1)`` of one sublattice. The bound is that of check 5 of DECISION.md, 1e-4 meV.
+    Measured at the same angles (0.04, 0.02): the bond turn 1.0e-6 meV on the second shell
+    and 4.7e-6 meV on the first (RECORD.md, check 5), the onsite turn about 1e-5 meV on the
+    second shell (-17.98061 against -17.98060). The onsite turn on the first-shell bond was
+    never measured, so its pass under 1e-4 meV is not known in advance. The functions of an atom are read in the
     cell ``R - t_m`` of ``function_cells``, as in the unit file, so that the check holds for
     sites given in another cell (zero on this recipe)."""
     from defuqumat.scf.occupations import w1gauss, wgauss
