@@ -755,9 +755,10 @@ would still read about 20 meV at 30 Ry on the new sphere. It reads 2.7e-8 meV.
   spread of 0.2 per cent. The 60 Ry value is 1.2 per cent below. At `q = 0` the two spheres are
   the same set, so the centring does not enter `X_12(0)`. Its 145.1, 120.0, 140.7 at 30 to 60
   Ry is the truncation of the sphere, of the same size as the broken zero.
-- **The centred sphere converges faster at finite `q`**: `X_12(0,1/2,1/2)` reads 151.1 to
-  168.5 meV from 30 to 90 Ry on it, against 129.1 to 177.8 on the default. From 90 Ry the two
-  spheres agree to 0.03 meV.
+- **At finite `q` the centred sphere is closer at low cutoff, not at 60 Ry.** The distance of
+  `X_12(0,1/2,1/2)` to the 90 Ry value of the same sphere is 35.0, 13.8, 0.9, 2.8 meV at 30,
+  45, 60, 75 Ry on the default sphere and 12.9, 4.6, 3.1, 2.2 meV on the centred one. At 90 Ry
+  the two spheres agree to 0.03 meV.
 - At 120 Ry the gather index `miller + umklapp` reaches 18 against the half box of 17 at
   `q != 0`, so it wraps there. It reaches 15 or 16 at 90 Ry. So 90 Ry is the cutoff we take.
 - The Goldstone residual goes 0.0156, 0.0147, 0.0142, 0.0140, 0.0140 from 60 to 120 Ry, so
@@ -778,11 +779,15 @@ would still read about 20 meV at 30 Ry on the new sphere. It reads 2.7e-8 meV.
 | `X_11(q) - X_11(0)` at (0,0,1/4), (1/4,1/2,3/4), (1/2,1/2,1/2) | -8.31, -28.14, +2.01 | -5.75, -18.41, +2.92 |
 | two-shell fit, `J_1` (other sublattice) / `J_2` | +2.97 / -15.82 | **+2.83 / -15.91** |
 
-`X_12(0)` moves by 1.8 per cent from 60 to 90 Ry at 4x4x4, against 1.0 per cent at 2x2x2. The
-error left at 90 Ry is the sphere, 0.2 per cent from the 2x2x2 series, plus the bands, about
-0.5 per cent. So **the chi0 reference is `J'_12(0)` = 78.5 +- 0.6 meV**, and we take 1 meV as
-a round bound. The fit is the one of `decision_checks/shells.py`, reproduced from the 60 Ry
-file by the same script.
+On the centred sphere the zeros at `(1/2,1/2,1/2)` and `(1/4,1/2,3/4)` hold by construction,
+so they are not a reading of the convergence at 4x4x4. That rests on `X_12(0)` and on the 2x2x2
+series. `X_12(0)` moves by 1.8 per cent from 60 to 90 Ry at 4x4x4, against 1.0 per cent at
+2x2x2, the one move measured on both meshes. The error left at 90 Ry is carried over from
+2x2x2, not measured at 4x4x4: the sphere, 0.2 per cent from 90 to 120 Ry (the increments are
+0.09 and 0.21 meV, growing, and the augmentation beyond 120 Ry is out of reach), and the bands,
+0.45 per cent from 40 to 60 bands at 60 Ry. So **the chi0 reference is `J'_12(0)` = 78.5 meV,
+with about 0.6 meV of error**, and we take 1 meV as a round bound. The fit is the one of
+`decision_checks/shells.py`, reproduced from the 60 Ry file by the same script.
 
 **The bottom line.**
 
@@ -793,8 +798,14 @@ file by the same script.
 | onsite vertex | 114.03 | | | 27.03 |
 | the two SCF energies | 68.6 | | | |
 
-- **86.0 meV is outside the chi0 reference**: 7.6 meV, or 9.7 per cent, above 78.5 meV, at
-  about seven times its error. The record had 86.0 inside "77 +- 14"; that bar is gone.
+- **86.0 meV is outside the measured error of the chi0 reference**: 7.6 meV, or 9.7 per cent,
+  above 78.5 meV, at about seven times the round bound. The record had 86.0 inside "77 +- 14";
+  that bar is gone. It is inside the design's first tolerance, 20 per cent of `max |J'|`
+  (15.7 meV).
+- **Check 1 of `DECISION.md` rests on the removed bar**: its window 63 to 91 meV is 77.1 times
+  0.82 and 1.18. With the measured error the bond vertex would fail it. The verdict of the
+  decision does not change, since check 2 failed already and the chi0 route is the method of
+  record.
 - In bonds, `J_2` agrees to 0.9 per cent fit against fit, and `J_1` of the bond vertex is
   smaller by 1.1 meV. Six bonds of 1.1 meV give 6.7 of the 7.6 meV in `J'_12(0)`. So the
   review's reading holds at 90 Ry: the routes agree on `J_2` and differ on `J_1`. The
