@@ -699,7 +699,9 @@ time, from the worktrees `w-soex1` to `w-soex8`.
 - **The chi0 side.** The sphere is closed by section "The chi0 reference above 60 Ry":
   78.5 +- 1 meV at 90 Ry and 4x4x4, and the 18 per cent spread was the broken periodicity of
   the default sphere at 30 and 45 Ry. The k-mesh of the chi0 route is not converged (142.4 meV
-  at 2x2x2). The dispersion inside one sublattice disagrees between the routes.
+  at 2x2x2, 78.5 at 4x4x4, 84.1 at 6x6x6), and neither is the bond vertex (86.0, 96.2 at 4x4x4
+and 6x6x6); the bond vertex is above the chi0 route on every mesh, by 10 to 15 per cent. The
+dispersion inside one sublattice disagrees between the routes.
 - **Ferromagnetic FeO**: Fe1 and Fe2 are equivalent by a translation the code's group does not
   hold (they are two species), and their first-shell couplings differ, 0.102 and 0.166 meV, and
   their site energies by 0.23 mRy. Not traced.
@@ -820,10 +822,36 @@ with about 0.6 meV of error**, and we take 1 meV as a round bound. The fit is th
   (1/4,1/2,3/4) (+8.58 and +4.93 meV there). Which part of this move is the centring and which
   is the cutoff was not separated at 4x4x4.
 
-**What this does not settle.** The k-mesh. `X_12(0)` of the chi0 route is 142.4 meV at 2x2x2
-and 78.5 at 4x4x4, both at the converged sphere. The comparison above is at one mesh, the same
-SCF for both routes, and no 6x6x6 chi0 run exists. So "78.5 +- 1" is the error of the sphere
-and of the bands at 4x4x4, not the error of `J` of the crystal.
+**What this does not settle.** The k-mesh. "78.5 +- 1" is the error of the sphere and of the
+bands at 4x4x4, not the error of `J` of the crystal. The next paragraph puts both routes on
+three meshes.
+
+**The k-mesh, both routes on three meshes** (2026-12-01, D22; `runs/chi0_k6_n40_e90_r1.json`,
+`runs/exchange_b_af_k{2,4,6}_recipe_bond.json` from `run_exchange_feo.py b af --kmesh N` with
+the bond vertex, the default since `b07652eb`; logs `runs/chi0_kmesh_runs.log`). The chi0 run
+at 6x6x6 is `q = 0` only, where the two spheres are the same set. The Wannier run at 4x4x4
+gives back -86.040 meV of `bond_b_af_recipe.json`, so the script and the vertex are the ones of
+the record. meV:
+
+| mesh | chi0, `X_12(0)` (90 Ry) | bond vertex, `-J'_12(0)` | gap | ratio | `eta_2` of the Wannier basis (eV) |
+|---|---|---|---|---|---|
+| 2x2x2 | 142.12 | 161.38 | +19.3 | 1.135 | 0.125 (refused by the 0.03 bound) |
+| 4x4x4 | 78.46 | 86.04 | +7.6 | 1.097 | 0.0135 |
+| 6x6x6 | 84.09 | 96.24 | +12.2 | 1.144 | 0.0072 |
+
+- **Neither route is converged in the mesh.** From 4x4x4 to 6x6x6 the chi0 route moves by
+  +7.2 per cent and the bond vertex by +11.9 per cent, and the chi0 series is not monotonic
+  (142.1, 78.5, 84.1). The Goldstone residual is 0.0137 at 6x6x6, `M_a` -956.05 mRy.
+- **The sign of the gap is stable, its size is not.** The bond vertex is above the chi0 route on
+  every mesh, by 9.7 to 14.4 per cent. So the gap is not an artefact of the 4x4x4 mesh: at
+  6x6x6 it is 12.2 meV, against an error of about 1 meV from the sphere and the bands. Its
+  size moves with the mesh by more than that error (7.6 against 12.2 meV), so "9.7 per cent"
+  is one mesh's value, and the gap is best stated as 10 to 15 per cent.
+- In shells (Wannier route, bond vertex, 4x4x4 to 6x6x6): the second shell `J_2` goes -15.45
+  to -17.05 meV, the first shell of the other sublattice is folded with `J_2` into `J'_12(0)`.
+  No chi0 run at finite `q` exists at 6x6x6, so the two-shell fit stays at 4x4x4.
+- Cost on one D22 core: the chi0 run 4877 s (the SCF under `nosym` 375 s, `q = 0` 3897 s with
+  the Goldstone kernel), peak 3.67 GB; the Wannier runs 66, 181 and 496 s at 2, 4 and 6.
 
 **Cost.** One D22 core, two of these jobs and other agents on the pool. 2x2x2: 181 s for
 `q = 0` at 90 Ry (the Goldstone kernel included) and about 155 s for every other `q`, 350 s
