@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] B2 SCF at conv_thr 1e-08: 4.2 s
+[t=8s] B1 conv_thr 1e-08: scales PDOS 2 LDOS 1.43; [PHP + QHQ] PDOS 8.797e-06 LDOS 1.501e-07; [no term] PDOS 6.381e-02 LDOS 4.340e-04; [the other sign] PDOS 1.258e-01 LDOS 8.615e-04
+[t=10s] B2 get_kpm_dos exact N=40, first call: 2.2 s
+[t=12s] B2 get_kpm_dos exact N=40, second call: 1.4 s
+[t=13s] B2 get_kpm_pdos N=40, first call: 0.9 s
+[t=13s] B2 get_kpm_pdos N=1024: 0.6 s
+[t=14s] B2 get_kpm_ldos N=40: 1.1 s
+[t=15s] B2 get_pdos: 0.2 s
+[t=15s] B2 SCF at conv_thr 1e-11: 0.4 s
+[t=15s] B1 conv_thr 1e-11: scales PDOS 2 LDOS 1.43; [PHP + QHQ] PDOS 1.899e-07 LDOS 2.867e-09; [no term] PDOS 6.381e-02 LDOS 4.340e-04; [the other sign] PDOS 1.258e-01 LDOS 8.615e-04
+[t=15s] done

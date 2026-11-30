@@ -1,7 +1,9 @@
 # The KPM traces of a run with `lelfield`: inventory and plan (2026-11-30, branch `kpm-lelfield` from `9a0416fb`)
 
-**Status: inventory, probes and plan, no code in `defuqumat/` or `tests/`. Not reviewed: the plan
-goes to a Fable reviewer before any code (section 11 holds the questions).** This is `OPEN.md` Part
+**Status: inventory, probes and plan, no code in `defuqumat/` or `tests/`. Reviewed by a Fable
+agent on 2026-11-30 (sections 12 and 13): sections 2 and 4 to 10 are the corrected plan, and an
+executor reads them as they stand. Sections 1 and 3 are the planner's record, with the review's
+additions marked.** This is `OPEN.md` Part
 XXXVI item 6, option 3 of the brief (`notes/incompat/kpm-lelfield-brief.md`): build `H_E` into the
 fixed-density Hamiltonians of the KPM traces. Every number in section 3 was measured on this
 workstation by the harness `kpm-lelfield-harness/` (nine scripts and `common.py`, a log beside each
@@ -21,9 +23,18 @@ without it, with the field-induced charge transfer of the wrong sign. The DOS al
 since `Tr H_E = 0` and its moments move at second order in the field (the arm grows by 3.9 to 4.0
 when the field doubles).
 
+What the review changed in that claim (section 13). The attachment needs more than one line to be
+safe: a k-set recorded on the field setup, and the refusals at the door of each entry point, since
+three routes move the calculation or ask for `result=` before `kpm_setup` can refuse. The
+conductivity stays refused for another reason than the one above: the field adds no velocity, and
+what is missing is on the side of the empty states. The exact DOS on the fast tests' stand-in
+states is blind to the sign and the phase of the term at every order, so the sign is held by the
+PDOS and the LDOS and by a second reference with no code of `berryfield.py`: at the SCF's fixed
+point `H + H_E = P H P + Q H Q`, with `P` the projector on the SCF's occupied states.
+
 Sections: 1 inventory, 2 the physics, 3 what the probes measured, 4 decisions, 5 stages,
-6 validation, 7 tests, 8 record entries, 9 guide text, 10 rules for the executor, 11 questions for
-the Fable review.
+6 validation, 7 tests, 8 record entries, 9 guide text, 10 rules for the executor, 11 the planner's
+questions, 12 the questions as decided, 13 the review.
 
 ---
 
@@ -64,6 +75,22 @@ commit: grep the function name.
 | K13 | `kpm/dos.py:210`, `kpm_moments`; `kpm/moments.py:104`, `chebyshev_moments`; `kpm/bounds.py:91`, `spectral_interval`; `kpm/control.py:137`, `control_corrections` | take Hamiltonians, not a calculation: they apply whatever `h` carries, so a Hamiltonian with `h.berry` set runs through them unchanged (*run*) | unchanged; no guard there can see the field (section 4) |
 | K14 | `kpm/overlap.py:469`, `_foldable` | already returns `False` when `h.berry` is set, so `symmetrized(fold=True)` builds the unfolded `S^(-1/2) H S^(-1/2)` around `H + H_E` | unchanged (*run*, section 3) |
 | K15 | `calculator.py` pools guard on every `get_kpm_*` | refuses under `DEFUQUMAT_POOLS` | unchanged; `lelfield` refuses pools in the SCF already (`scf/driver.py:9878`) |
+
+**Added by the review of 2026-11-30** (read at `d23393d6`; section 13 has the change each row
+required):
+
+| # | where | what the plan had missed |
+|---|---|---|
+| K16 | `kpm/conductivity.py:783-789` | the order is `whole_grid_calculation`, `kpm_setup`, `require_a_velocity`. With the attachment in `kpm_setup`, a field run reads "pass result=" on an entry point that has no `result`, and a two-string list reads "pass the whole grid as kpoints" before that |
+| K17 | `kpm/dos.py:485-486` with `:652-659` | `spin_resolved=True` moves the calculation with `at_kpoints` inside `_on_the_whole_grid` and hands `kpoints=None` to `kpm_setup`, so a `kpoints=` refusal in `kpm_setup` never sees the set |
+| K18 | `kpm/traces.py:226`, `kpm/dos.py:658`, `kpm/conductivity.py:783` | `whole_grid_calculation` runs before `kpm_setup` in all three callers, so the decision about a list that is not a whole grid lives there |
+| K19 | `scf/driver.py:4588` | a moved calculation handed in directly (`calculation=calc.at_kpoints(...)`) keeps the old `berry_field`, and no `kpoints=` argument exists to refuse |
+| K20 | `kpm/dos.py:532`, `kpm_setup(trace=...)` | a direct call with `trace="conductivity"` or `"unfolded"` and a result would attach the term and return |
+| K21 | `scf/streaming.py:152`, `batching.py:1266-1281` | a streamed SCF returns `result.wavefunctions` as a numpy array (measured), so the host branch of the term is live on a CPU with `wfc_store = 'stream'` |
+| K22 | `tests/data/qe/se-trigonal-soc-lelfield.in`, B7 | a norm-conserving spinor with spin-orbit coupling is admitted by the SCF and is in no probe |
+| K23 | `scf/driver.py:3438-3439` | `band_precision` refuses a Berry field, so the states and the Hamiltonian are double in every admitted run |
+| K24 | `scf/driver.py:3345-3347` | every `Calculation` with `lelfield` has passed `require_a_berry_field_regime` in its constructor, so the KPM meets no regime the SCF refuses |
+| K25 | `docs/guide/dos.md:785` | the only row of the guide that names the field with a KPM trace is the spiral's |
 
 ### 1.3 Tests that assert today's behaviour
 
@@ -110,6 +137,26 @@ polarized density without the field's own term.
 built from `SCFResult.wavefunctions` is therefore the same operator whatever gauge the eigensolver
 left, as long as the block is the occupied manifold of the whole string set.
 
+**At the fixed point the operator is block diagonal** (added by the review). Since
+`<u_j|a_m> = 0` for every pair, `H_E` has no occupied-occupied and no empty-empty block, and
+`H_E u_n = a_n`. The SCF's stationarity, `(H + H_E) u_n = e_n u_n`, then reads `a_n = -Q H u_n`,
+with `P` the projector on the occupied states at that `k` and `Q = 1 - P`. So
+
+    H_E = -(Q H P + P H Q),      H + H_E = P H P + Q H Q.
+
+The field's term is exactly what removes the coupling of `H` between the polarized occupied
+manifold and the rest. Measured on h2c at its SCF with `H` the dense fixed-density matrix and `P`
+from `result.wavefunctions`: `|T' + Q H P + P H Q|` is 7.5e-6 at `conv_thr = 1e-8` and 1.6e-7 at
+1e-11, of `max |T'|` 1.07e-2 (`review/run_a.log`). Two things follow.
+
+- Below the gap the spectrum is that of `P H P`, the bands of the polarized crystal. **Above the
+  gap it is that of `Q H Q`**: `H` in the space orthogonal to the polarized occupied states. The
+  field does not act on the empty states themselves; they feel it only through that
+  orthogonality. This is the operator the SCF solves for its empty bands (`BerryTerm.apply` acts
+  on every band), and a finite-field calculation defines nothing else for them.
+- This form is a reference for the attachment that uses no code of `scf/berryfield.py`: the
+  moments of `P H P + Q H Q` against the route's (V12).
+
 ### 2.2 Why a trace sees the field only at second order, and a projection at first
 
 Two facts fix the size of every arm in this plan.
@@ -134,9 +181,22 @@ field along the chain for that reason (section 3). This is the physics one expec
 charge at first order (the LDOS and the orbital weights move) and shifts the levels at second order
 (the Stark shift, 1.4e-3 Ry on the occupied level of h2c at `efield = 0.01`).
 
-So **a DOS check of the attachment is weak by construction**: its arm is second order and its first
-two moments are blind. The checks that discriminate are the PDOS and the LDOS, and a DOS check counts
-only at a field and a moment order where the arm is many orders above round-off (section 6).
+**With stand-in states that are eigenvectors of `H`, the exact DOS is blind to the sign and the
+phase of the term at every order** (added by the review). Such states span an invariant subspace
+of `H`, so `H` commutes with `P - Q`, while `H_E` has only occupied-empty blocks and
+anticommutes with it: `(P - Q)(H + H_E)(P - Q) = H - H_E`, a unitary similarity. In the same way
+`P + e^{i phi} Q` turns `a` into `e^{i phi} a`. So the mutants "the other sign", "`e+` and `e-`
+exchanged" and "another phase of `fact`" leave every exact DOS moment where it is: measured
+7.0e-13 and 5.4e-13 of 366.5 on h2c for `H - H_E` and `a -> i a`, where the PDOS moments read
+1.08e-1 and 5.4e-2 of 2 and the LDOS 7.0e-4 and 3.5e-4 of 1.43 (`review/run_a.log`). At the SCF
+`H` is not block diagonal and the DOS does read the sign, at second order: 6.0e-2 against 1.5e-2
+for no term. Turning the stand-in states out of the eigenbasis does not help on h2c (the sign arm
+reads 1.3e-5, and the dropped arm keeps a ratio of 3.936).
+
+So **a DOS check of the attachment is weak by construction**: its arm is second order, its first
+two moments are blind, and on the fast tests' states it cannot read the sign. The checks that
+discriminate are the PDOS and the LDOS, and a DOS check counts only at a field and a moment order
+where the arm is many orders above round-off (section 6).
 
 ### 2.3 What each trace needs
 
@@ -144,11 +204,20 @@ only at a field and a moment order where the arm is many orders above round-off 
   set, `apply` and `matrix` both carry `H_E` (B5, B6), the chunked k walk reads `u[ik]` and `a[ik]`
   by the global index (K13), and the control variate's Ritz pairs are of `H + H_E`. So the whole
   lift is to build the term once from the SCF's states and attach it in `kpm_setup`.
-- **The conductivity** needs `v = dH/dk` at one `k`. `H_E(k)` is built from the occupied states at
-  `k +- dk` on a discrete string, with `dk = b_gdir / nppstr` fixed by the mesh, so `dH_E/dk` is not
-  defined: moving `k` by an infinitesimal step moves it off the string, where there are no
-  neighbours. The missing term is the velocity of the field term, which would need the states of a
-  string through every `k + dk'`. It stays refused (K8).
+- **The conductivity** needs `v = dH/dk` at one `k` and the states on both sides of the gap.
+  (Corrected by the review. The first form of this plan said that `dH_E/dk` is not defined, since
+  off the string there are no neighbours. That is not the reason: `H_E` exists at the neighbouring
+  mesh points along `gdir` and on the neighbouring strings, so a finite difference exists, and it
+  would be the wrong object.) The field's own term is `E . r`, which commutes with `r`, so the
+  velocity `i [H, r]` of the crystal in the field is the velocity of `H` alone. The code agrees
+  by construction: its velocity is a `jvp` in the kinetic term, the projectors and the Hubbard
+  term (`kpm/conductivity.py:185-221`), and `h.berry` is not among them. A `k` derivative of
+  `P H P + Q H Q` would add `dP/dk`, which is a property of the projector and not a velocity. What
+  is missing is on the side of the states (section 2.1): the empty states of `H + H_E` are those
+  of `Q H Q`, not polarized by the field, so the Kubo-Greenwood sum between the polarized occupied
+  states and them lacks the field's first-order change of the empty states (their mixing among
+  themselves), and no reference for that sum was computed (whether `pw.x` or Elk has an optical
+  response under a finite field was not looked up). It stays refused (K8), with that reason.
 - **The unfolding** takes the supercell Hamiltonian at primitive points `k_p` that are not on the
   run's strings (`at_kpoints`). `H_E(k_p)` would need the occupied states at `k_p` and at
   `k_p +- dk`, which the run does not have; building them is an SCF at those points under the field.
@@ -350,90 +419,190 @@ term 1.8e-3; `get_nscf`, `get_dos` and `get_bands` 1.8e-3 off the SCF and 1.0e-1
 
 ## 4. Decisions
 
+Corrected by the review of 2026-11-30 (section 13). D8 and D9 are new, and D1 to D7 are changed
+where section 13 says so.
+
 **D1. The term is built once, in `kpm_setup`, from the SCF's own states, and attached before
 `symmetrized`.** After `fixed_density_hamiltonians`, when `calculation.berry_field` is active:
-`h_s = eqx.tree_at(lambda h: h.berry, h_s, berry_field.term(result.wavefunctions, s, calculation),
-is_leaf=lambda x: x is None)` for each channel `s`, exactly the SCF loop's attachment
-(`scf/driver.py:10117-10124`). Before `symmetrized`, so an augmented run's wrapper is
-`S^(-1/2) (H + H_E) S^(-1/2)`; `_foldable` already sends it to the unfolded apply (K14, measured). A
-new helper `with_berry_terms(calculation, hamiltonians, result, trace)` in `kpm/dos.py` holds it, so
-`kpm_setup` gains one call and one keyword. `efield = 0` (an inactive field) attaches nothing, as the
-SCF loop does.
+`h_s = eqx.tree_at(lambda h: h.berry, h_s, term_s, is_leaf=lambda x: x is None)` for each channel
+`s`, exactly the SCF loop's attachment (`scf/driver.py:10117-10124`). Before `symmetrized`, so an
+augmented run's wrapper is `S^(-1/2) (H + H_E) S^(-1/2)`; `_foldable` already sends it to the
+unfolded apply (K14, measured). Two new helpers in `kpm/dos.py` hold it, so `kpm_setup` gains two
+calls and one keyword. `require_field_states(calculation, result, trace)` is steps 1 to 5 below
+and runs right after the `Calculation` exists, before `fixed_density_hamiltonians`: it needs only
+the calculation and the result's shape, so a refused call builds no potential.
+`with_berry_terms(calculation, hamiltonians, result)` is steps 6 and 7 and runs after
+`fixed_density_hamiltonians`. All of it is on the host:
 
-**D2. The states come from `result=`**, the `SCFResult`, on `run_kpm_dos`, `run_kpm_pdos` (it has
-`result=` already, for a spiral's axes), `run_kpm_ldos` and `kpm_setup`. `Calculator.get_kpm_dos` and
-`get_kpm_ldos` gain `options.setdefault("result", result)`, the line `get_kpm_pdos` already has. **A
-direct call under an active field without `result` is refused by name**, before any recursion:
+1. No field, or `efield` below `NO_FIELD`: nothing is checked and nothing is attached, as in
+   the SCF loop, and `result` is not needed.
+2. **Fail closed by trace.** `FIELD_TRACES = frozenset({"dos", "pdos", "ldos"})` (the spin DOS
+   rides on `"dos"`). Any other trace name raises the refusal of that trace (D4), so a direct
+   `kpm_setup(trace="conductivity")` or `(trace="unfolded")` under a field cannot attach a term
+   and run (K20).
+3. In stages 1 and 2 a spiral raises `SPIRAL_LELFIELD_REFUSED` here, before step 5, so that the
+   test of section 1.3 keeps its message until stage 3 removes the branch.
+4. **The k-set is the field's own** (D8).
+5. `result is None` raises D2's message. Then the shape check of D2.
+6. The term of each channel (D3), and a check that `term.u.dtype == h.dtype`. The two are always
+   equal today, since `band_precision` refuses a Berry field (`scf/driver.py:3438-3439`), so a
+   mismatch raises a `ValueError` and is not cast away.
+7. The attachment.
+
+**D2. The states come from `result=`**, on `run_kpm_dos`, `run_kpm_pdos` (it has `result=`
+already, for a spiral's axes), `run_kpm_ldos` and `kpm_setup`. `Calculator.get_kpm_dos` and
+`get_kpm_ldos` gain `options.setdefault("result", result)`, the line `get_kpm_pdos` already has.
+`result` is read for `.wavefunctions` only, `(nspin, nk, nbnd, npol npwx)`, so a caller with
+states and no `SCFResult` passes any object with that attribute. **A direct call under an active
+field without `result` is refused by name**, before any recursion:
 
 > the KPM traces of a run with lelfield carry the field's term H_E, which is built from the SCF's
-> occupied states on the strings: pass result=scf_result (Calculator.get_kpm_* does). The spectrum
-> without the field's term is a different operator; for the zero-field spectrum run with efield = 0
+> occupied states on the strings: pass result=scf_result (Calculator.get_kpm_dos, get_kpm_pdos
+> and get_kpm_ldos do). The spectrum without the field's term is a different operator; for the
+> zero-field spectrum run with efield = 0
 
-The check that `result` belongs to the calculation: `result.wavefunctions.shape[1] == nk` and the
-occupied count `berry_field.occupied(s)` within `nbnd`, else a `ValueError` naming both.
+The check that `result` belongs to the calculation is by shape: `wavefunctions.shape ==
+(nchannel, nk, nbnd, npol npwx)`, `nchannel` 2 at `nspin = 2` and 1 otherwise, with
+`nbnd >= berry_field.occupied(s)` for every channel, else a `ValueError` that names the two
+shapes. What it cannot see is a result of the same shapes
+from another density or another field value. That is the caller's boundary, as D6, and the
+docstring of `require_field_states` says so. (The residual `|Q H u_n + a_n|` of D3 would see it, but
+its size at a weak field and a loose `conv_thr` is not separated from the term itself, so it is a
+diagnostic and not a guard.)
 
 **D3. The term is the converged one, rebuilt from `result.wavefunctions`.** `T'` (rebuilt) and
-`T_last` (the loop's last) agree to 5.5e-11 of 1.1e-2 at `conv_thr = 1e-11` and 1.1e-8 at 1e-8, and
-both reproduce the SCF's eigenvalues to its own floor (4.9e-7 and 3.0e-5 Ry, section 3). So no term
-is stored on `SCFResult`. A streamed store (`result.wavefunctions` a host array) takes
-`host_term` and one whole `BerryTerm(u, a)` on the device (no `rows`), since the KPM walks the global
-`ik`; an augmented or spin-orbit host store is refused there already (B3), and the SCF never
-produces one (B3, B7).
+`T_last` (the loop's last) agree to 5.5e-11 of 1.1e-2 at `conv_thr = 1e-11` and 1.1e-8 at 1e-8,
+and both reproduce the SCF's eigenvalues to its own floor (4.9e-7 and 3.0e-5 Ry, section 3). The
+review measured the same statement with no code of `scf/berryfield.py` on the reference side
+(section 2.1, `review/run_a.log`): `T' = -(Q H P + P H Q)` to 7.5e-6 at `conv_thr = 1e-8` and
+1.6e-7 at 1e-11, of 1.07e-2. So no term is stored on `SCFResult`.
+
+The store has two types, and both are live. A streamed SCF (`wfc_store = 'stream'`) returns
+`result.wavefunctions` as a numpy array (`scf/streaming.py:152`, `batching.py:1266-1281`; measured
+on h2c with `k_batch = 1`, `review/run_a.log` R4). So:
+
+- a device array takes `berry_field.term(result.wavefunctions, s, calculation)`, with no
+  `np.asarray` and no `jnp.asarray` around it;
+- a host store (`scf/streaming.py:is_host_store`, not an `isinstance` test) takes
+  `host_term(result.wavefunctions, s)` and one whole `BerryTerm(jnp.asarray(u), jnp.asarray(a))`
+  with no `rows`, since the KPM walks the global `ik`. `term()` also takes a host store as it is
+  and gives the same arrays (`|a - a|` and `|u - u|` 0.0 on h2c), so the host branch is a choice
+  of device peak, not of result. An augmented or spin-orbit host store is refused there already
+  (B3), and the SCF never produces one (B3, B7).
 
 **D4. Each trace.**
 
-- **DOS** (exact, stochastic, the variate): in. The variate's Ritz pairs are of `H + H_E` (it applies
-  the same Hamiltonian); unbiased with the term attached at 8 seeds x 4 vectors (V9, 2.65 standard
-  errors at worst over 39 moments).
+- **DOS** (exact, stochastic, the variate): in. The variate's Ritz pairs are of `H + H_E` (it
+  applies the same Hamiltonian); unbiased with the term attached at 8 seeds x 4 vectors (V9, 2.65
+  standard errors at worst over 39 moments).
 - **PDOS** (`z`, and on a spiral `local`): in.
 - **LDOS**: in (norm-conserving, as for every run).
 - **`spin_resolved`**: in, on a spinor (measured on h2c-nc).
 - **`nspin = 2`** (equal channels): one term per channel from that channel's states, in.
 - **Ultrasoft and PAW at `nspin = 1`**: in, through D1's order; the fold is off with the term
   (`_foldable`), so these traces run on the unfolded apply. The fold forced on drops `H_E` exactly
-  (2.97e-2, the same miss as no term), which is why D1's order and `_foldable` are both load-bearing
-  and both get a test.
-- **The conductivity**: stays refused (K8). The missing term is `dH_E/dk`: `H_E(k)` is built from
-  the occupied states at `k +- dk` on a discrete string, with `dk` fixed by `nppstr`, and moving `k`
-  off the string leaves it with no neighbours. The message gains that sentence.
+  (2.97e-2, the same miss as no term), which is why D1's order and `_foldable` are both
+  load-bearing and both get a test.
+- **A norm-conserving spinor with spin-orbit coupling** (B7 admits it, `se-trigonal-soc-lelfield.in`):
+  **not measured by any probe**. The executor measures it (F12: selenium on one string at a low
+  cutoff, given vectors). If F12 is not measured, `require_field_states` refuses
+  `berry_field.spin_orbit` by name, "not checked against the dense matrix", and the record says so.
+- **The conductivity**: stays refused, and the refusal moves to the door of
+  `run_kpm_conductivity` (D9). The reason is corrected (section 2.3): the field's own term `E . r`
+  commutes with `r` and adds no velocity, and what is missing is on the side of the states. The
+  message:
+
+  > the KPM conductivity of a run with lelfield is not implemented: the field's term E . r
+  > commutes with r and adds no velocity, but H_E at one k-point is built from the occupied states
+  > only, so the empty states of H + H_E are those of H projected off the polarized occupied
+  > bands and are not polarized by the field themselves. The Kubo-Greenwood sum between the two
+  > is not the response of the polarized crystal to first order in the field, and no reference
+  > for it was computed
+
+  It keeps the words "lelfield" and "is not implemented"; the retargeted test matches on
+  "conductivity of a run with lelfield".
 - **The unfolding**: refused by name at the door of `run_kpm_unfolded`, before `at_kpoints`:
   "the KPM unfolding of a run with lelfield is not implemented: the primitive points k_p are not on
   the run's strings, and H_E(k_p) needs the occupied states at k_p and k_p +- dk, which only an SCF
   under the field at those points gives". Today it runs and silently drops `H_E` (section 3).
-- **`kpoints=` another set**: refused by name in `kpm_setup` before `threaded_calculation`, with the
-  same reason; the run's own list passed as `kpoints=` (equal crystal coordinates and weights) runs,
-  since `at_kpoints` then keeps a `berry_field` that is still true. Today another set runs silently,
-  with the old strings on the new k-set (section 3).
-- **A wedge**: none can arise (B8). `whole_grid_calculation` returns the calculation for every
-  whole-grid string list and raises its `ValueError` on the two-string lists of the Si8 US and PAW
-  inputs; question 2 of section 11. **So on every committed ultrasoft or PAW `lelfield` input only
-  the DOS runs unless question 2 goes to (b)**, and the DOS is the second-order trace (section 2.2):
-  the end-to-end augmented check S4 is then a weak one, and the strong augmented checks are V7 on the
-  Si cube.
+- **`kpoints=`, any set**: refused by name under an active field (question 5, section 12), at
+  the door of `run_kpm_dos` before the `spin_resolved` block and again in `kpm_setup` before
+  `threaded_calculation` (D9): "the KPM traces of a run with lelfield run on the k-points of the
+  SCF only: H_E is built from the occupied states on the run's own strings, so another k-set has
+  no term. Pass no kpoints". The run's own list passed as `kpoints=` is refused too: it buys
+  nothing, and it would rebuild the basis. With an inactive field (`efield = 0`) `kpoints=` runs
+  as today.
+- **A k-set that is not a whole grid** (question 2, section 12): `whole_grid_calculation` gains
+  a field branch at its top. Under an active field a set that `is_reduced` reads as reduced
+  (unequal weights) is refused by name for the PDOS, the LDOS and the spin DOS: "a run with
+  lelfield traces its own strings, and these have unequal weights, so a per-orbital, per-point or
+  spin trace summed with them is not the zone sum; give every string the same weight". Any other
+  field k-set comes back as it is, whole grid or not: it is `nosym` by force (B8), it is the
+  sampling the SCF used, and it is the sampling `get_pdos()` on the SCF's states sums over. The
+  branch lives in `whole_grid_calculation` because all three callers run it before `kpm_setup`
+  (`kpm/traces.py:226`, `kpm/dos.py:658`, `kpm/conductivity.py:783`). So the PDOS of the committed
+  Si8 ultrasoft and PAW inputs runs, on their two strings.
 
 **D5. The spiral** (I85): lifted for the traces a norm-conserving spiral runs (P206's
 `SPIRAL_TRACES` minus the conductivity, which the field refuses anyway), by removing the
-`SPIRAL_LELFIELD_REFUSED` branch of `require_a_kpm_regime`; the meta-GGA refusal on a spiral stays.
-Measured at round-off against the dense matrix and against a hand-built term whose own per-component
-gather is not the code's (section 3), with the field across the chain (hsp) and along `q` (`c2`), and
-with the I85 control (both components on the up rows) at 5.1e-4 (hsp) and 1.1e-1 (`c2`) on the matrix.
-The PDOS along given axes is measured (`c2`, 5.6e-15); the default `local` axes from an SCF result are
-not, since that path (OPEN XXXVI.5) has never been run for any spiral, so S5 is **expected**. The supercell identity at the KPM level (the spiral's trace with `H_E` against
-the 90-degree supercell's with its own `H_E`, at one set of states) is not measured; question 1 of
-section 11.
+`SPIRAL_LELFIELD_REFUSED` branch of `require_a_kpm_regime` and step 3 of D1; the meta-GGA refusal
+on a spiral stays. Measured at round-off against the dense matrix and against a hand-built term
+whose own per-component gather is not the code's (section 3), with the field across the chain
+(hsp) and along `q` (`c2`), and with the I85 control (both components on the up rows) at 5.1e-4
+(hsp) and 1.1e-1 (`c2`) on the matrix. The PDOS along given axes is measured (`c2`, 5.6e-15).
+**The lift has one condition** (question 1, section 12): the executor runs S5's computation in a
+harness at the lifted commit (`h-chain-spiral-lelfield.in` at 8 Ry at its SCF, `get_kpm_pdos`
+with `spin_axis="z"` and with the default against `get_pdos` with the same axis). If it does not
+read the SCF's floor, or does not fit this workstation, stage 3 is not merged: the spiral stays
+refused, with the number or the cost in the message's record. The supercell identity at the KPM
+level is not required and is recorded as not done.
 
 **D6. What no guard can see.** `kpm_moments`, `chebyshev_moments`, `spectral_interval` and
 `control_corrections` take Hamiltonians, not a calculation, so a direct caller who hands them `H`
 without `h.berry` gets the trace of `H`. That is the same boundary as P206's item 8 (an unwrapped
-augmented Hamiltonian below the facade) and is recorded in their docstrings, not guarded.
+augmented Hamiltonian below the facade) and is recorded in their docstrings, not guarded. The
+foreign result of D2 is the same kind of boundary.
 
-**D7. Memory.** The term holds `u` and `a`, `2 nk nocc npol npwx` complex, resident for the whole
-trace; the build holds the gathered neighbours and the duals beside them, about `6 nk nocc npol npwx`
-at its peak (`term`, `:572-584`). On `si8-lelfield.in` at its 20 Ry that is about 2 x 63 x 16 x
-npwx complex; the executor states the number from `npwx` in `kpm/dos.py`'s module docstring. It is
-the occupied block the SCF already held, so it is not a new scale. The unfolded apply on an augmented
-run costs more than the folded one (P171's fold); the executor times it on `si8-paw-lelfield.in`
-against the field-free trace (`reference-timing`), single core.
+**D7. Memory.** The term holds `u` and `a`, `2 nk nocc npol npwx` complex, resident on the device
+for the whole trace; the build holds the gathered neighbours and the duals beside them, about
+`6 nk nocc npol npwx` at its peak (`term`, `:572-584`). On `si8-lelfield.in` at its 20 Ry that is
+about 2 x 63 x 16 x npwx complex; the executor states the number from `npwx` in `kpm/dos.py`'s
+module docstring. With the store on the device this is the occupied block the SCF already held.
+**With a streamed store on a card it is a new scale on the device**: the SCF held `k_batch` rows
+of `u` and `a` there (`chunk_term`) and the KPM holds all `nk`, since `chebyshev_moments` takes
+the whole Hamiltonian as one argument. With fixed occupations and `nbnd = nocc` that is twice the
+store that the stream kept off the card. The host branch of D3 keeps the build's peak at one
+chunk; the resident `2 nk nocc npol npwx` is stated in the module docstring as a deviation, and a
+term handed to the recursion a k-chunk at a time is recorded as not built (section 8). On a CPU
+host and device are one memory and nothing changes. The unfolded apply on an augmented run costs
+more than the folded one (P171's fold); the executor times it on `si8-paw-lelfield.in` against
+the field-free trace (`reference-timing`), single core.
+
+**D8. One guard for a stale field setup: the k-set is recorded on it.** `BerryFieldSetup` gains
+one field, `kcrystal: np.ndarray | None = None`, set in `build` from the array it already
+computes (`scf/berryfield.py:336`). `require_field_states` compares it with
+`calculation.system.kpoints.crystal(cell)`: another shape, or a difference above 1e-10, raises the
+`kpoints=` message of D4; `None` raises too (a setup that does not say which k-set it was built
+on). This is the only guard that sees a moved calculation handed in directly
+(`calculation=calc.at_kpoints(...)`: `scf/driver.py:4588` is a `copy.copy`, so the copy keeps the
+old strings and the old Miller gathers, K19), and it also covers a route that moves the
+calculation before `kpm_setup` and hands it `kpoints=None` (K17). D2's `shape[1] == nk` passes
+any set of the same size. `at_kpoints` itself is not changed: rebuilding or dropping the setup
+there would turn the sibling's silent drop into an error, which the user declined for this phase
+(question 7).
+
+**D9. The refusals at the door, and their order.** Each is before any `at_kpoints`, any
+`whole_grid_calculation` and any Hamiltonian. "Active" is read from the calculation when there is
+one and from `system.berry_field` (`abs(efield) >= NO_FIELD`) when there is not; one helper
+beside `carries_a_berry_field` does both.
+
+| entry point | where today | under an active field |
+|---|---|---|
+| `run_kpm_conductivity` | `kpm/conductivity.py:783-789`: `whole_grid_calculation`, then `kpm_setup`, then `require_a_velocity` | the field's refusal right after the `Calculation` exists (`:781`), before `:783`. Without this a field run reads D2's "pass result=" on an entry point that has no `result` (the facade's `get_kpm_conductivity` passes none), and the two-string lists read "pass the whole grid as kpoints". `require_a_velocity` keeps its field branch for a caller below the entry point |
+| `run_kpm_unfolded` | `kpm/traces.py:626-634` | the refusal beside the spiral's at `:626`, before `at_kpoints` at `:634` |
+| `run_kpm_dos` | `kpm/dos.py:477-489`: `spin_resolved` calls `_on_the_whole_grid`, which moves the calculation (`:652-658`) and returns `kpoints=None` | the `kpoints=` refusal before `:477` |
+| `kpm_setup` | `kpm/dos.py:556` | the `kpoints=` refusal before `threaded_calculation`, for a direct caller |
+| `run_kpm_pdos`, `run_kpm_ldos` | `_common`, `kpm/traces.py:219-229` | no `kpoints` argument; `whole_grid_calculation`'s field branch (D4), then D1 in `kpm_setup` |
 
 ---
 
@@ -445,30 +614,39 @@ it.
 
 ### Stage 1. The attachment and its refusals, norm-conserving, not a spiral
 
-- `kpm/dos.py`: `with_berry_terms` (D1, D3), called by `kpm_setup` after
-  `fixed_density_hamiltonians` and before `symmetrized`; `kpm_setup(..., result=None)`; the refusals
-  of D2 (no `result`, a foreign `result`) and of `kpoints=` another set (D4), all before any
-  Hamiltonian is applied; the conductivity sentence of D4 in `require_a_velocity`'s message.
+- `scf/berryfield.py`: the `kcrystal` field of `BerryFieldSetup`, set in `build` (D8). Nothing
+  else in that file changes.
+- `kpm/dos.py`: `FIELD_TRACES`, `require_field_states` (D1, D2, D8), called by `kpm_setup`
+  before `fixed_density_hamiltonians`, and `with_berry_terms` (D1, D3), called after it and
+  before `symmetrized`; `kpm_setup(..., result=None)`; the
+  `kpoints=` refusal in `kpm_setup` and at the door of `run_kpm_dos` (D9).
 - `run_kpm_dos`, `run_kpm_ldos`: `result=None`, passed to `kpm_setup` (`_common` for the LDOS);
   `run_kpm_pdos` passes the `result` it already takes. `spin_resolved` rides on `run_kpm_dos`.
-- `kpm/traces.py:run_kpm_unfolded`: the refusal of D4 at the door, before `at_kpoints`.
+- `kpm/traces.py`: the field branch of `whole_grid_calculation` (D4); the refusal at the door of
+  `run_kpm_unfolded` (D9).
+- `kpm/conductivity.py`: the refusal at the door of `run_kpm_conductivity` (D9) and the corrected
+  message there and in `require_a_velocity` (D4).
 - `calculator.py`: `get_kpm_dos` and `get_kpm_ldos` set `result` (one line each).
-- Module docstring of `kpm/dos.py`: the regimes paragraph (what runs under a field, D7's memory).
-- Acceptance: F1 to F8 (section 7).
+- Module docstring of `kpm/dos.py`: the regimes paragraph (what runs under a field, what the
+  spectrum above the gap is, D7's memory).
+- The conductivity half of `tests/unit/test_kpm_spiral.py:478` matches the new message.
+- Acceptance: F0 to F8, F13, F14 (section 7), and the harness rows of section 10.
 
-### Stage 2. Ultrasoft and PAW at `nspin = 1`
+### Stage 2. Ultrasoft and PAW at `nspin = 1`, and spin-orbit coupling
 
 - No new code if D1's order holds; the stage is the tests F9, F10 and the guard that the order is
   kept (F10's mutant: the term attached after `symmetrized`).
-- Acceptance: F9, F10.
+- F12, the spinor with spin-orbit coupling, or its refusal by name (D4).
+- Acceptance: F9, F10, F12.
 
 ### Stage 3. The spiral
 
-- `require_a_kpm_regime`: the `SPIRAL_LELFIELD_REFUSED` branch goes; `SPIRAL_META_REFUSED` stays.
+- `require_a_kpm_regime`: the `SPIRAL_LELFIELD_REFUSED` branch goes, with step 3 of D1;
+  `SPIRAL_META_REFUSED` stays.
 - `tests/unit/test_kpm_spiral.py:478` retargeted (section 1.3): the three traces of `c2` with
   `lelfield` run with `result=` (a stand-in result from the dense states) and meet the dense matrix,
-  and without `result` they raise D2's message; the meta-GGA and the conductivity parts stay.
-- Acceptance: F11, and the retargeted test.
+  and without `result` they raise D2's message; the meta-GGA part stays.
+- Acceptance: F11, the retargeted test, and D5's condition (the harness row at the spiral's SCF).
 
 ### Stage 4. Record (section 8), guide (section 9), notebook
 
@@ -476,24 +654,43 @@ it.
 
 ## 6. Validation
 
-**The DOS is weak by construction** (section 2.2): its first two moments are blind and its arm is
-second order. Every DOS row below is at a field and a moment order where the arm is above round-off
-by at least 1e7 (h2c at `efield = 0.01`: 1.0e-2 against 8.5e-13), and each identity also has a PDOS
-or LDOS row, whose arm is first order.
+**What the exact DOS can see, measured** (section 2.2, `review/run_a.log`). With stand-in states
+that are eigenvectors of `H`, the exact DOS moments are blind to the sign and to the phase of the
+term at every order: 7.0e-13 and 5.4e-13 of 366.5 for `H - H_E` and for `a -> i a`, where the PDOS
+reads 1.08e-1 and 5.4e-2 of 2 and the LDOS 7.0e-4 and 3.5e-4 of 1.43. So a DOS row holds that a
+term of the right size is attached, on the right channel and the right k-points (arm "dropped",
+second order), and nothing about its sign, its phase or which neighbour is which. Those arms are
+on the PDOS and LDOS rows, and at the SCF (V12), where `H` is not block diagonal and the DOS
+reads the other sign at 6.0e-2.
+
+**What each reference shares with the route.** The dense `matrix(ik)` shares the arrays `u` and
+`a` of the term (it differs in code: `berry.matrix` against `berry.apply`). The hand-built term
+shares the states, the basis layout (`planewaves.indices`, `mask`, `smooth.miller`) and the
+formula with its `fact`, written a second time; it does not share the string neighbours, the
+Miller gathers, `M`, the inverse or the duals. On an augmented dataset there is no hand-built
+term, so V7 shares `S u` and `a` with the route and holds the wrapper and the order only. **V12
+and V8 share no code of `scf/berryfield.py`**: their references are `H` at the SCF's density and
+the SCF's own states. They hold that the attached term is the one the SCF converged under. The
+sign of the field itself is `berryfield.py`'s own validation against `pw.x`, and this phase
+inherits it.
 
 | # | identity | cell | arm, and what it reads (measured) | measured |
 |---|---|---|---|---|
-| V1 | exact DOS moments of `H + H_E` against the dense `matrix(ik)` | h2c, h2c-nc, nspin 2 | `H_E` dropped 1.0e-2, 7.3e-3, 4.5e-3; ratio at twice the field 3.908, 3.924 | 8.5e-13, 1.1e-12, 3.0e-13 |
-| V2 | the same against a hand-built `H_E` (shares the states only), and the matrices elementwise | h2c, h2c-nc, hsp | for hsp both components on the up rows: 5.1e-4 on the matrix | 7.9e-13 / 7.8e-18; 1.1e-12 / 1.1e-17; 3.0e-11 / 4.3e-19 |
-| V3 | PDOS moments against `|<phi|psi_n>|^2` of the dense states of `H + H_E` (along given axes on `c2`) | h2c, h2c-nc, hsp, `c2` with the field along `q` | `H_E` dropped 5.2e-2, 2.5e-2, 3.8e-5 (second order on hsp), 3.3e-1 (`z`) and 3.1e-1 (axes) | 1.5e-14, 8.6e-15, 9.3e-15, 6.8e-15, 5.6e-15 |
-| V4 | LDOS moments at one point | h2c, h2c-nc, hsp | 3.4e-4, 3.3e-4, 1.1e-5 (`mu_1` nonzero) | 5.3e-15, 3.7e-15, 6.5e-16 |
+| V1 | exact DOS moments of `H + H_E` against the dense `matrix(ik)` | h2c, h2c-nc, nspin 2 | `H_E` dropped 1.0e-2, 7.3e-3, 4.5e-3; ratio at twice the field 3.908, 3.924. Blind to the sign and the phase of the term (7.0e-13, 5.4e-13 on h2c) | 8.5e-13, 1.1e-12, 3.0e-13 |
+| V2 | the same against a hand-built `H_E`, and the matrices elementwise | h2c, h2c-nc, hsp | for hsp both components on the up rows: 5.1e-4 on the matrix | 7.9e-13 / 7.8e-18; 1.1e-12 / 1.1e-17; 3.0e-11 / 4.3e-19 |
+| V3 | PDOS moments against `|<phi|psi_n>|^2` of the dense states of `H + H_E` (along given axes on `c2`) | h2c, h2c-nc, hsp, `c2` with the field along `q` | `H_E` dropped 5.2e-2, 2.5e-2, 3.8e-5 (second order on hsp), 3.3e-1 (`z`) and 3.1e-1 (axes); on h2c the other sign 1.08e-1 and `a -> i a` 5.4e-2 | 1.5e-14, 8.6e-15, 9.3e-15, 6.8e-15, 5.6e-15 |
+| V4 | LDOS moments at one point | h2c, h2c-nc, hsp | 3.4e-4, 3.3e-4, 1.1e-5 (`mu_1` nonzero); on h2c the other sign 7.0e-4 and `a -> i a` 3.5e-4 | 5.3e-15, 3.7e-15, 6.5e-16 |
 | V5 | `spin_resolved` against `<psi_n|sigma|psi_n>` | h2c-nc | 8.2e-3 | 3.8e-13 |
 | V6 | one term per channel | h2c, `nspin = 2` | terms exchanged 2.8e-4, 3.6e-4 | 3.0e-13, 3.2e-13 |
 | V7 | `S^(-1/2) (H + H_E) S^(-1/2)` against `eigh(H + H_E, S)`; the PDOS against `|<chi|x_n>|^2` | si1-us, si1-paw | the wrapper before the term 2.97e-2; the fold forced 2.97e-2; PDOS `H_E` dropped 2.3e-2 | 2.0e-11 (the generalised count's `mu_0`), PDOS 5.4e-14, 3.0e-14 |
-| V8 | **the charges below the gap against the Löwdin charges of `get_pdos()` at the SCF** (shares no machinery with `matrix` or a dense solve) | h2c at its SCF | no `H_E`: 4.5e-2, and the field-induced split with the wrong sign (-1.47e-2 against 7.53e-2) | 1.5e-7 at `conv_thr = 1e-11`, 7.0e-6 at 1e-8 (the SCF's floor) |
+| V8 | **the charges below the gap against the Löwdin charges of `get_pdos()` at the SCF** (no `matrix`, no dense solve, no `berryfield.py` on the reference side) | h2c at its SCF | no `H_E`: 4.5e-2, and the field-induced split with the wrong sign (-1.47e-2 against 7.53e-2) | at `conv_thr = 1e-11`: 1.1e-6 at N = 1024, 1.5e-7 at N = 2048 and 4096; at 1e-8: 6.9e-6 to 7.0e-6 at every N (the SCF's floor) |
 | V9 | the stochastic trace with the variate is unbiased under the field: 8 seeds at R = 4, N = 40, the mean of each moment within 4.5 standard errors of the exact trace (P171's form) | h2c | each seed with its own interval | measured 2.65 se at worst, mean 0.98 |
-| V10 | the SCF's eigenvalues are eigenvalues of `H + T'` at the converged term | h2c at two `conv_thr`, h2c-nc | no term: 1.8e-3 Ry at both | 3.0e-5, 4.9e-7 (the field-free floor 9.1e-7); spinor 3.7e-6 at 1e-10 |
-| V11 | each refusal fires, and fires first: no `result`, a foreign `result`, `kpoints=` another set, the unfolding, the conductivity; and `kpoints=` the run's own list runs | h2c | a patched `kpm_moments` that fails, so a refused call costs no recursion | |
+| V10 | the SCF's eigenvalues are eigenvalues of `H + T'` at the converged term | h2c at two `conv_thr` | no term: 1.8e-3 Ry at both | 3.0e-5, 4.9e-7 (the field-free floor 9.1e-7). The spinor row (h2c-nc, 3.7e-6 at 1e-10) converged **nonmagnetic**, so a magnetized spinor at its SCF is not measured: the executor's harness row on h4 (section 10) |
+| V11 | each refusal fires, and fires first: no `result`, a foreign `result`, `kpoints=` any set (also with `spin_resolved=True`), a moved calculation, the unfolding, the conductivity (its own message, with no `result` and on a two-string list), unequal weights for a per-orbital trace | h2c, h2c-nc, h2c with two strings | `kpm_moments`, `chebyshev_moments`, `Calculation.at_kpoints` and `fixed_density_hamiltonians` patched to fail, so a refused call costs no move, no Hamiltonian and no recursion | |
+| V12 | **at the SCF, `H + T' = P H P + Q H Q`**, `P` the projector on `result.wavefunctions`, `H` the dense fixed-density matrix with no `h.berry`: elementwise `T' + Q H P + P H Q`, and the DOS, PDOS and LDOS moments (N = 40) of the two operators | h2c at `conv_thr = 1e-8` and 1e-11 | no term: 1.07e-2 (matrix), 1.5e-2 (DOS), 6.4e-2 (PDOS), 4.3e-4 (LDOS); the other sign: 2.13e-2, 6.0e-2, 1.26e-1, 8.6e-4 | matrix 7.5e-6 and 1.6e-7; DOS 1.6e-9 and 1.1e-12 of 366.5; PDOS 8.8e-6 and 1.9e-7 of 2; LDOS 1.5e-7 and 2.9e-9 of 1.43 (`review/run_a.log`, `run_b.log`) |
+| V13 | a host store gives the device store's term | h2c, `wfc_store = 'stream'`, `k_batch = 1` | | `term(host)` against `host_term`: 0.0 in `u` and in `a` (`review/run_a.log` R4); the stand-in form of F13 is **expected** |
+| V14 | a spinor with spin-orbit coupling: V1 and V3 | selenium, one string, low cutoff | | **expected** (F12), or refused by name |
+| V15 | the PDOS and the LDOS on a field k-set that is not a whole grid, against the dense states on the same k-points | h2c with two strings, at `(0, 0)` and `(1/2, 1/2)` | `H_E` dropped | **expected** (F14) |
 
 ---
 
@@ -502,24 +699,62 @@ or LDOS row, whose arm is first order.
 **Fast, `tests/unit/test_kpm_lelfield.py`** (new, `pytestmark = pytest.mark.unit`,
 `jax.clear_caches()` in an autouse fixture, the calculations behind `lru_cache(maxsize=2)`, the
 tests ordered by cell). The cells are h2c (its input moves from the harness to `tests/data/qe/`), its
-spinor and `nspin = 2` forms, the Si cube of `test_berryfield.py` (US and PAW), and the spiral at a
-low cutoff. Each is timed and moved to the slow file if it is over about 5 s (`test-runs`). By the
-probe logs h2c builds and gives its dense states in about 7 s and one exact trace at N = 40 in about
-5 s with compilation, so the h2c tests share one module-scoped cell; the Si cube's unfolded exact trace took 15 s and the spiral's 40 s, so those
-two take N = 16, a few given start vectors (`kind="given"`) in place of the exact trace, and the
-lowest cutoff that keeps the arm above 1e6 times the agreement.
+spinor and `nspin = 2` forms, h2c with two strings, the Si cube of `test_berryfield.py` (US and
+PAW), selenium on one string, and the spiral at a low cutoff. Each is timed and moved to the slow
+file if it is over about 5 s (`test-runs`), and a test that moves is then measured by the harness
+(section 10). By the probe logs h2c builds and gives its dense states in about 7 s and one exact
+trace at N = 40 in about 5 s with a cold kernel cache, so the h2c tests share one module-scoped
+cell; the Si cube's unfolded exact trace took 15 s and the spiral's 40 s, so those two take
+N = 16, a few given start vectors (`kind="given"`) in place of the exact trace, and the lowest
+cutoff that keeps the arm above 1e6 times the agreement.
 
+**One SCF runs in the fast file**, h2c at `conv_thr = 1e-8` through the `Calculator`, in a
+module-scoped fixture: 4.2 s the first time in a process with a warm kernel cache and 0.4 s the
+second (`review/run_b.log`). On it `get_kpm_dos(trace="exact", n_moments=40)` took 2.2 s,
+`get_kpm_pdos` 0.9 s (N = 40) and 0.6 s (N = 1024), `get_kpm_ldos` 1.1 s, `get_pdos` 0.2 s, each
+without the term. The executor times them with the term and with a cold cache. These are the only
+fast tests that go through the facade and a real `SCFResult`; the stand-in tests below cannot see
+a facade that does not pass `result`, a result of another shape convention, or a term that is not
+the SCF's.
+
+- F0a `test_the_facade_traces_the_scf_operator` (h2c at its SCF): V12 through
+  `calc.get_kpm_dos(trace="exact", n_moments=40, control_variate=False)`, against the dense
+  moments of `P H P + Q H Q` on the result's own interval. Bound 2e-8, absolute, on moments of
+  scale 366.5 (measured 1.6e-9 at this `conv_thr` and 1.1e-12 at 1e-11, on an interval 5 per cent
+  wider than the Lanczos one; the executor restates both on the facade's interval, and the bound
+  is tied to `conv_thr = 1e-8`). Arms asserted on the
+  reference side: no term above 5e-3 (1.5e-2), the other sign above 2e-2 (6.0e-2).
+- F0b `test_the_attached_term_is_the_scf_fixed_point` (the same SCF): the `berry.matrix(ik)` of
+  `kpm_setup(..., result=result, trace="dos")` against `-(Q H P + P H Q)`, bound 5e-5 (7.5e-6;
+  1.6e-7 at 1e-11), with `max |T'|` above 5e-3 (1.07e-2) as the no-term arm.
+- F0c `test_the_facade_projected_and_local_traces_at_the_scf`: `get_kpm_pdos(n_moments=40)`
+  against the projected moments of `P H P + Q H Q`, bound 5e-5 of 2 (8.8e-6; 1.9e-7 at 1e-11),
+  arms above 2e-2 (6.4e-2) and, for the other sign, above 5e-2 (1.26e-1); `get_kpm_ldos` at
+  `(0.1, 0.2, 0.3)`, bound 1e-6 of 1.43 (1.5e-7; 2.9e-9), arms above 1e-4 (4.3e-4) and 3e-4 (8.6e-4).
+- F0d `test_the_kpm_charges_are_the_loewdin_charges_under_the_field` (V8, the same SCF):
+  `get_kpm_pdos(n_moments=1024).charges_at(mid-gap)` against `get_pdos().charges`, bound 5e-5
+  (6.9e-6 at `conv_thr = 1e-8`, the SCF's floor at every N), the no-`H_E` arm above 1e-2 (4.5e-2,
+  from a call with `with_berry_terms` patched to hand the Hamiltonians back bare), and the sign
+  of the split.
 - F1 `test_the_kpm_dos_carries_h_e` (h2c): V1 through `run_kpm_dos(result=stand_in)`, with the
-  arm (`H_E` dropped) on the reference side and the field-doubling ratio between 3.5 and 4.5.
+  arm (`H_E` dropped) on the reference side and the field-doubling ratio between 3.5 and 4.5. Its
+  docstring says what the row cannot see (the sign and the phase, section 6).
 - F2 `test_h_e_is_the_hand_built_term` (h2c, h2c-nc): V2, the matrix elementwise.
-- F3 `test_the_projected_and_local_traces_carry_h_e` (h2c): V3, V4 with arms.
+- F3 `test_the_projected_and_local_traces_carry_h_e` (h2c): V3, V4 with three arms each on the
+  reference side: `H_E` dropped, the other sign, `a -> i a`.
 - F4 `test_the_spin_trace_carries_h_e` (h2c-nc): V5.
 - F5 `test_each_channel_takes_its_own_term` (nspin 2): V6 with the exchanged arm.
-- F6 `test_a_direct_call_without_states_is_refused` (h2c): D2's message, before any recursion; and
-  `efield = 0` runs without `result`.
-- F7 `test_another_k_set_and_the_unfolding_are_refused` (h2c): V11; the run's own list as
-  `kpoints=` runs and gives the moments of F1 to round-off.
-- F8 `test_the_conductivity_names_the_missing_velocity` (h2c): the message.
+- F6 `test_a_direct_call_without_states_is_refused` (h2c): D2's message from `run_kpm_dos`,
+  `run_kpm_pdos`, `run_kpm_ldos` and `kpm_setup`, before any recursion; a result of another shape
+  raises the `ValueError`; `efield = 0` runs without `result`; `kpm_setup(trace="conductivity")`
+  and `(trace="unfolded")` with a result raise their trace's refusal (D1, step 2).
+- F7 `test_another_k_set_a_moved_calculation_and_the_unfolding_are_refused` (h2c, h2c-nc): V11.
+  `kpoints=` another set and the run's own list, on `run_kpm_dos`, on `run_kpm_dos(
+  spin_resolved=True)` and on `kpm_setup`; `calculation=calculation.at_kpoints(a set of the same
+  size)` with a result (D8, where D2's shape check passes); the unfolding. With `efield = 0`,
+  `kpoints=` runs.
+- F8 `test_the_conductivity_refuses_a_field_at_its_door` (h2c, h2c with two strings): the
+  conductivity's own message, without `result`, and not "pass result=" nor "pass the whole grid".
 - F9 `test_an_augmented_run_takes_h_e_inside_the_symmetrized_operator[us, paw]` (si1): V7 on given
   vectors, with both arms.
 - F10 `test_the_fold_stays_off_with_h_e` (si1-us): `symmetrized(fold=True)` of `H + H_E` is unfolded,
@@ -527,47 +762,77 @@ lowest cutoff that keeps the arm above 1e6 times the agreement.
 - F11 `test_a_spiral_with_lelfield` (`c2` with `efield_cart(3) = 0.01`, the cell of the retargeted
   test, 6 Ry): V2 (the matrix, with the up-rows control at 1.1e-1) and V3 along `z` and along given
   axes (arms 3.3e-1, 3.1e-1). Not hsp: its PDOS arm is second order (section 2.2).
+- F12 `test_a_spinor_with_spin_orbit_coupling_carries_h_e` (selenium, one string of 4, low
+  cutoff): V14 on given vectors with the dropped arm; or, if not measured,
+  `test_spin_orbit_coupling_under_a_field_is_refused` on the refusal of D4.
+- F13 `test_a_host_store_gives_the_same_term[numpy, jax]` (h2c): the stand-in result holds a
+  numpy array (the streamed store's type) or a JAX one; the two attached terms agree to round-off
+  and F1's identity holds for both (V13).
+- F14 `test_a_field_run_traces_its_own_strings` (h2c with two strings): `run_kpm_pdos` and
+  `run_kpm_ldos` run and meet the dense states on the same k-points (V15); the same list with
+  unequal weights is refused by name; the DOS runs on both.
 
-The stand-in result of F1 to F11 is a small dataclass with `wavefunctions` from the dense states
-(P206's form for its axes, `test_kpm_spiral.py`), so no fast test runs an SCF.
+The stand-in result of F1 to F14 is a small dataclass with `wavefunctions` from the dense states
+(P206's form for its axes, `test_kpm_spiral.py`). A stand-in is an invariant subspace of `H`,
+which is what makes F1 blind to the sign; F0 is the test on states that are not.
 
-**Retargeted**: `tests/unit/test_kpm_spiral.py:478` (stage 3).
+**Retargeted**: `tests/unit/test_kpm_spiral.py:478` (its conductivity half in stage 1, its spiral
+half in stage 3).
 
 **Slow, written and marked, never run by the executor; listed for the user**,
-`tests/regression/test_kpm_lelfield.py` (`[regression, slow]`):
+`tests/regression/test_kpm_lelfield.py` (`[regression, slow]`). The computation of each is run
+once by the harness at the lifted commit (section 10), and its bound comes from that log.
 
-- S1 V8 on h2c at its SCF through the `Calculator` (`get_kpm_pdos().charges_at(mid-gap)` against
-  `get_pdos().charges`), bound 1e-6 at `conv_thr = 1e-11` (the measured 1.5e-7 with a margin of 7;
-  the floor moves to 7e-6 at 1e-8, so the bound is tied to the test's `conv_thr`), and the
-  no-`H_E` arm asserted above 1e-2. Measured 30 s here with three moment counts; one count is about
-  15 s, so it may fit the fast set; the executor times it.
-- S2 V10 on h2c and on `h-chain-90deg-lelfield.in` (the SCF's eigenvalues and the dense `H + T'`).
+- S1 V8 on h2c at `conv_thr = 1e-11` and N = 2048 through the `Calculator`, bound 1e-6 (the
+  measured 1.5e-7 with a margin of 7). The count is part of the bound: at N = 1024 the same run
+  reads 1.1e-6. The no-`H_E` arm asserted above 1e-2.
+- S2 V10 and V12's matrix row on `h-chain-90deg-lelfield.in` (the magnetized spinor at its SCF,
+  **expected**), and V10 on h2c at 1e-11.
 - S3 V9, the variate's unbiasedness under the field, at 8 seeds (measured 8 s here, so it may be
   fast; the executor times it).
-- S4 `get_kpm_dos` and `get_kpm_pdos` of `si8-paw-lelfield.in` at its SCF end to end (subject to
-  question 2), with the timing of D7.
+- S4 `get_kpm_dos` and `get_kpm_pdos` of `si8-paw-lelfield.in` at its SCF end to end, with the
+  timing of D7: the charges against `get_pdos()` (V8's form) and the residual
+  `|(H + T') u_n - e_n S u_n|` of the SCF's states. **Expected**: no augmented check of this plan
+  is at an SCF. The Si cube cannot be that cell, since its two occupied bands cut the `p` shell
+  (generalised levels -0.15359, -0.15353, -0.15347 Ry at `k = 0`, `probe_augmented-us.log`).
 - S5 the spiral end to end: `get_kpm_pdos()` of `h-chain-spiral-lelfield.in` at its SCF, its charges
   against `get_pdos()`'s (V8's form), **expected**: it rests on the `local` axes from a result, OPEN
-  XXXVI.5's unrun path.
+  XXXVI.5's unrun path. Its harness run is the condition of D5.
 
 ---
 
 ## 8. Record entries
 
 - **`PLAN.md`**, P207 after P206, in the form of P206: header, why (OPEN XXXVI.6, the user's option
-  3), what was missing (one attachment in `kpm_setup`, `result=` on three entry points, three new
-  refusals), the tables of section 3 and V1 to V11 with the arm column, "Still refused, by name"
-  (the conductivity with its missing velocity, the unfolding, another k-set, a direct call without
-  states), the tests, the timing, the deliverables not done. A dated line under P167, P171 and P206.
-- **`OPEN.md`** XXXVI.6: `[closed <date> in P207: option 3 ...]` with a fix log. **A new item for the
-  sibling** (section 3): `get_nscf`, `get_dos` and `get_bands` of a `lelfield` run solve `H` without
-  `H_E`, 1.8e-3 Ry on every level of h2c with no error; `get_pdos()` on the SCF's own states is right,
-  `get_pdos(grid=)` is not. The choice (attach on the run's own list, refuse elsewhere, or warn) is
-  the user's.
+  3), what was missing (one attachment in `kpm_setup`, `result=` on three entry points, the k-set
+  recorded on the field setup, the refusals at the doors), the tables of section 3 and V1 to V15
+  with the arm column, what the exact DOS cannot see, "Still refused, by name" (the conductivity
+  with its reason, the unfolding, `kpoints=`, a direct call without states, unequal weights for a
+  per-orbital trace, and the spinor with spin-orbit coupling or the spiral if either was not
+  measured), the tests, the timing, the deliverables not done. A dated line under P167, P171 and
+  P206.
+- **`OPEN.md`** XXXVI.6: `[closed <date> in P207: option 3 ...]` with a fix log.
+- **`OPEN.md`, one new item for the sibling, and nothing else about it** (the user's decision of
+  2026-11-30, question 7 of section 12). P207 does not fix, warn or refuse on these routes: no
+  change under `defuqumat/workflows/`, none in `fixed_density_hamiltonians`, none in
+  `Calculation.at_kpoints`, no warning, no test that asserts their behaviour. The item says what
+  was measured: `get_nscf`, `get_dos` and `get_bands` of a `lelfield` run solve `H` without `H_E`,
+  1.8e-3 Ry on every level of h2c with no error (`probe_scf` logs); `get_pdos()` on the SCF's own
+  states is right; `get_pdos(grid=)` goes through `run_nscf` (read, not run). It says what was not
+  inventoried: every other consumer of a fixed-density Hamiltonian that does not call
+  `refuse_berry_field` (the response, the real-time propagation, the ultracell and the transport
+  refuse already; `get_band_projections`, the band-sum conductivity, the Wannier and topology
+  workflows were not read). And it leaves the choice (attach on the run's own list, refuse
+  elsewhere, or warn) to the user as a pick list.
+- **`OPEN.md`, recorded follow-ups** of this phase, one line each under the fix log: the fold with
+  `S^(-1/2) H_E S^(-1/2)` as a low-rank term (question 4), with the timing of D7; the term handed
+  to the recursion a k-chunk at a time for a streamed store on a card (D7); the KPM supercell
+  identity of a spiral with a field (question 1); the conductivity under a field, with the
+  reference it needs (D4).
 - **`.claude/rules/scope.md`**, the KPM bullet: "`lelfield` read from `Calculation.berry_field`"
   becomes what runs (DOS, PDOS, LDOS, `spin_resolved`, NC `nspin = 1, 2`, spinor, US/PAW at
-  `nspin = 1`, the NC spiral; `H_E` built from the SCF's states and attached before the overlap) and
-  what is refused.
+  `nspin = 1`, the NC spiral; `H_E` built from the SCF's states and attached before the overlap;
+  the run's own k-points only, the k-set recorded on the field setup) and what is refused.
 - **`notes/INCOMPATIBILITIES.md`**: a dated line in "Closed since the notes were written", and under
   I85 for the spiral.
 - **`README.md`**: the KPM bullets, one clause on the field; the feature table ticks unchanged (no
@@ -579,29 +844,57 @@ The stand-in result of F1 to F11 is a small dataclass with `wavefunctions` from 
 
 ## 9. Guide text for the coordinator to apply
 
-- `docs/guide/dos.md`, the table of limits: the row of a KPM trace under `lelfield` becomes
-  > | A KPM trace of a run with `lelfield` | Works for the DOS, PDOS, LDOS and the spin DOS | The field's term `H_E` is built from the SCF's own states and added to the Hamiltonian, so the curves are of the polarized crystal. A call below the `Calculator` passes `result=`. The conductivity and the unfolding give an error: `H_E` has no velocity at one k-point, and it is defined only on the run's own strings. |
+- `docs/guide/dos.md`, the table of limits. There is no row for a KPM trace of a plain `lelfield`
+  run today; the only row that names the field is `:785`, "A KPM trace of an ultrasoft or PAW spin
+  spiral, or of a spiral with `lelfield` or a meta-GGA". If stage 3 is merged that row loses
+  "`lelfield` or". The new row:
+  > | A KPM trace of a run with `lelfield` | Works for the DOS, PDOS, LDOS and the spin DOS | The field's term `H_E` is built from the SCF's own states and added to the Hamiltonian. Below the gap the curves are of the polarized crystal. Above the gap they are the bands of `H` in the space orthogonal to the polarized occupied states, as the SCF gives its empty bands under a field: the field does not act on the empty states themselves. The trace runs on the k-points of the SCF only, so `kpoints=` gives an error. A call below the `Calculator` passes `result=`. The conductivity and the unfolding give an error. |
 - `docs/guide/electric-field.md`, the "Limits" note of `lelfield`: one sentence that the KPM traces
-  carry the field, and one that `get_nscf`, `get_dos` and `get_bands` do not (the new OPEN item),
-  until that item is decided.
+  carry the field. A second sentence, that `get_nscf`, `get_dos` and `get_bands` do not, is for
+  the coordinator and the user to decide: the user's decision of 2026-11-30 is about the code, and
+  the executor does not write it.
 
 ## 10. Rules for the executor
 
 - Start from branch `kpm-lelfield` once this file is reviewed. Read `CLAUDE.md`,
   `.claude/rules/scope.md`, `.claude/skills/trap-check/traps.md`; `lift-a-refusal` is the procedure.
+- **The sibling is one OPEN item and nothing else** (the user, 2026-11-30): the executor writes
+  the item of section 8 and changes nothing about `get_nscf`, `get_dos`, `get_bands` or
+  `get_pdos(grid=)`, in code, in a warning, in a test or in the guide.
 - **Every new test fails with its change reverted** (a worktree of `7f80e6df`), and each wiring
-  mutant dies in a fast test: the term not attached (F1, F3), attached after `symmetrized` (F10), the
-  channels' terms exchanged (F5), the term from `result.wavefunctions[0]` for every channel (F5), the
-  fold forced on (F10), the spiral's gather on the up rows (F11, on the reference side), each refusal
-  removed (F6 to F8).
+  mutant dies in a fast test: the term not attached (F0a, F1, F3), attached after `symmetrized`
+  (F10), the channels' terms exchanged (F5), the term from `result.wavefunctions[0]` for every
+  channel (F5), the fold forced on (F10), the spiral's gather on the up rows (F11, on the
+  reference side), each refusal removed (F6 to F8), `get_kpm_dos` or `get_kpm_ldos` not passing
+  `result` (F0a, F0c: the call then raises), the term with the other sign (F0a to F0c, F3), the
+  term built from the empty bands' rows or from all `nbnd` rows in place of the occupied block
+  (F0b), the `kpoints=` refusal left only in `kpm_setup` (F7, the `spin_resolved` call), the k-set
+  comparison of D8 removed (F7, the moved calculation), the host branch returning the term of
+  another channel or of no states (F13), the field refusal of the conductivity left after
+  `kpm_setup` (F8).
+- **Each slow test's computation is run once by a harness at the lifted commit**, through the
+  entry point as a user calls it, with no patch and no bypass, and its log is committed under
+  `kpm-lelfield-harness/`. P206 left this undone (OPEN XXXVI.5: the harness mode was written and
+  not run). The rows: S1 and S2 on h2c; V10 and V12's matrix row on `h-chain-90deg-lelfield.in`
+  at 8 Ry (the magnetized spinor; the planner's h2c-nc run converged nonmagnetic); S4's two
+  numbers on `si8-us-lelfield.in` or `si8-paw-lelfield.in` at the lowest cutoff where the SCF
+  converges; S5 on the spiral (D5's condition); the `nspin = 2` chain at its SCF, V12's matrix row
+  per channel. Each is light (one Python, 4 GB); a row that does not fit is recorded as not
+  measured, with what stopped it.
 - The traps that bind: "a confirming number counts only if the alternative would have read
-  differently" (the DOS's `mu_0` and `mu_1` cannot, and its arm is second order: assert on a moment
-  order and a field where the arm is large, and carry a PDOS or LDOS row); "a check whose null result
-  cannot be told from a pass"; "inherit a refusal only after checking which machine it belongs to"
-  (the conductivity's refusal is the velocity's, not the trace's); "a test asserting a tolerance its
-  own `conv_thr` does not deliver" (S1's bound is tied to its `conv_thr`); `np.asarray` on a
-  differentiated path, no dtype literal (the term takes the states' dtype), `map_k` for the k walk,
-  and the term passed as part of the Hamiltonian pytree, never closed over by an eager loop.
+  differently" (the exact DOS on eigenvector stand-ins cannot read the sign or the phase of the
+  term at any order, its `mu_0` and `mu_1` cannot read the term at all, and its dropped arm is
+  second order: carry a PDOS or LDOS row with the sign arm, and F0); "a method that could not have
+  returned a surprise proves nothing" (a reference that shares `u` and `a` with the route says
+  nothing about them); "a check whose null result cannot be told from a pass"; "inherit a refusal
+  only after checking which machine it belongs to" (the conductivity's refusal is about the empty
+  states, not about a velocity of `H_E`); "a test asserting a tolerance its own `conv_thr` does
+  not deliver" (F0's bounds are tied to `conv_thr = 1e-8`, S1's to 1e-11 and to N = 2048);
+  `np.asarray` on a differentiated path (the device branch of D3 hands `result.wavefunctions` to
+  `term` as it is), no dtype literal (the term takes the states' dtype, checked against the
+  Hamiltonian's), `map_k` for the k walk (`with_berry_terms` walks no k itself; `_augment` and the
+  recursion already use it), and the term passed as part of the Hamiltonian pytree, never closed
+  over by an eager loop.
 - One Python at a time here through `py1.sh`, 4 GB, `PYTHONPATH=<worktree>`, print
   `defuqumat.__file__`. Slow tests are written and marked, never run. No push, no merge.
 - Physics code and test bounds written by Opus are read a second time by Fable before the record.
@@ -656,3 +949,197 @@ planner's.
    only (this phase stays inside `kpm/`). (b) A warning in `fixed_density_hamiltonians` under an
    active field, now. (c) A refusal there, now. (b) and (c) change user-visible behaviour of three
    validated workflows, so the plan leaves them to the user. Recommended: (a).
+
+---
+
+## 12. The questions, as the Fable review decided them (2026-11-30)
+
+Questions 1 to 6 are the reviewer's. Question 7 is the user's, relayed by the coordinator on
+2026-11-30.
+
+1. **The spiral with `lelfield` is lifted on the dense identity, option (a), with one
+   condition.** The term on a spiral is I85's and the recursion on a spiral is P206's; what this
+   phase adds is their sum in `apply`, and that is what the dense matrix and the hand-built term
+   hold, with the field across and along `q` and the up-rows control at 5.1e-4 and 1.1e-1. A KPM
+   supercell identity, option (b), would check I85's strings again and not the attachment, so it
+   is not required and is recorded as not done. The condition is the path nobody ran: the default
+   `local` axes from an SCF result, where the same result also gives the term. The executor runs
+   S5's computation in a harness at the lifted commit; if it does not read the SCF's floor or
+   does not fit, stage 3 is not merged and the spiral stays refused (D5).
+2. **A field run's own k-list is accepted as it is, option (b)**, for the PDOS, the LDOS and the
+   spin DOS. The reason is the identity itself: the KPM charges equal the Löwdin charges of
+   `get_pdos()` only on the k-points of the SCF, the list is `nosym` by force, and no other k-set
+   has a term. A list with unequal weights is refused by name. The branch goes into
+   `whole_grid_calculation`, since its three callers run it before `kpm_setup` (D4).
+3. **The term is rebuilt from `result.wavefunctions`, option (a).** It is the SCF's operator to
+   7.5e-6 at `conv_thr = 1e-8` and 1.6e-7 at 1e-11 of 1.07e-2, measured against `-(Q H P + P H Q)`
+   with no code of `berryfield.py` (V12). Nothing is stored on `SCFResult`, and there is no
+   `berry_terms=` argument: `result` is read for `.wavefunctions` only, which serves a caller
+   with states and no result (D2).
+4. **The fold stays off under a field, option (a).** The low-rank form (b) is recorded with the
+   timing that would justify it (section 8).
+5. **Every `kpoints=` is refused under an active field, option (b)**, the run's own list
+   included, at the door of `run_kpm_dos` and in `kpm_setup`. An equality test on coordinates is
+   still needed, but in one place and for another reason: the k-set recorded on the field setup
+   (D8) is what sees a moved calculation handed in directly, which no `kpoints=` test can.
+6. **The DOS rows stay, option (a), with what they hold stated.** On eigenvector stand-ins the
+   exact DOS cannot read the sign or the phase of the term at any order (7.0e-13 and 5.4e-13 of
+   366.5, where the PDOS reads 1.08e-1 and 5.4e-2). So the DOS rows hold "a term of the right
+   size, on the right channel and k-points", the sign arms go on the PDOS and LDOS rows (F3), and
+   the fast file gains F0, four tests at an SCF through the facade against `P H P + Q H Q`, where
+   the DOS does read the other sign (6.0e-2). Stand-in states turned out of the eigenbasis do not
+   help on h2c: the dropped arm stays second order (ratio 3.936) and the sign arm reads 1.3e-5.
+7. **The sibling: a new OPEN item only (the user's decision, 2026-11-30).** P207 does not fix,
+   warn or refuse on `get_nscf`, `get_dos`, `get_bands` or `get_pdos(grid=)`. The executor writes
+   the OPEN item of section 8 and nothing else about it (section 10). This is option (a) of the
+   question, which was also the planner's recommendation.
+
+## 13. The review of 2026-11-30, and what it changed
+
+A Fable agent reviewed the plan at `d23393d6` against the code, and said the design holds and
+the plan is ready for an executor after the changes below, all applied in sections 2 and 4 to 10.
+Its two scripts and logs are in `kpm-lelfield-harness/review/` (`run_a.py`, `run_b.py`, `.log`),
+run through `tools/local/py1.sh` with `PYTHONPATH` the worktree.
+
+**What it measured, by machinery of its own** (h2c).
+
+- `run_a.py` R1: with the plan's stand-in states (dense eigenvectors of `H`) the dense DOS
+  moments of `H - T` and of `H + T_phi` (`a -> i a`) meet those of `H + T` to 7.0e-13 and 5.4e-13
+  of 366.5. The PDOS moments read 1.08e-1 and 5.4e-2 of 2, the LDOS 7.0e-4 and 3.5e-4 of 1.43
+  (dropped: 1.0e-2, 5.4e-2, 3.5e-4).
+- R2: stand-in states with the occupied band mixed with the first empty one (angle 0.3): the
+  engine still meets the dense matrix (6.8e-13); the DOS arm "dropped" is 9.1e-3 with a ratio of
+  3.936 at twice the field, and the sign arm is 1.3e-5.
+- R3: at the SCF, `|T' + Q H P + P H Q|` is 7.5e-6 (`conv_thr = 1e-8`) and 1.6e-7 (1e-11) of
+  1.07e-2, and the DOS moments of `P H P + Q H Q` meet those of `H + T'` to 1.6e-9 and 1.1e-12 of
+  366.5; no term 1.5e-2, the other sign 6.0e-2.
+- R4: after an SCF with `wfc_store = 'stream'`, `k_batch = 1`, `result.wavefunctions` is a numpy
+  array `(1, 4, 4, 196)`; `term()` takes it, and equals `host_term` to 0.0 in `u` and `a`.
+- `run_b.py` B1: at the same SCFs the PDOS moments of the two operators differ by 8.8e-6 and
+  1.9e-7 of 2 (no term 6.4e-2, the other sign 1.26e-1), the LDOS by 1.5e-7 and 2.9e-9 of 1.43
+  (4.3e-4, 8.6e-4). B2: the SCF takes 4.2 s the first time in a process and 0.4 s the second, and
+  today's `get_kpm_dos(trace="exact", n_moments=40)` 2.2 s, `get_kpm_pdos` 0.9 s and 0.6 s
+  (N = 1024), `get_kpm_ldos` 1.1 s, `get_pdos` 0.2 s, with a warm kernel cache.
+
+**The findings, ranked, each with the change it required.**
+
+*A plan that would have given a wrong message or kept a silent path.*
+
+1. **The conductivity would have asked for `result=`** (K16). `kpm/conductivity.py:783-789`
+   calls `whole_grid_calculation`, then `kpm_setup`, then `require_a_velocity`. With D1 and D2
+   inside `kpm_setup`, a field run stops on "pass result=scf_result (Calculator.get_kpm_* does)"
+   on an entry point with no `result`, which `Calculator.get_kpm_conductivity`
+   (`calculator.py:1251-1277`) cannot pass; on the two-string lists it stops even earlier, on
+   "pass the whole grid as kpoints". F8 and the conductivity half of `test_kpm_spiral.py:503`
+   would have read the wrong message. Change: the field refusal at the door (D9), F8 rewritten.
+2. **`spin_resolved=True` with `kpoints=` bypassed the planned refusal** (K17).
+   `kpm/dos.py:485-486` calls `_on_the_whole_grid`, which moves the calculation with
+   `at_kpoints` (`:652-653`) and returns `kpoints=None` (`:659`), so a refusal placed in
+   `kpm_setup` at `:556` never sees the set, and D2's `shape[1] == nk` passes any set of the same
+   size: the old strings and gathers on new spheres, with no error. Change: the `kpoints=`
+   refusal at the door of `run_kpm_dos` before `:477` (D9), and D8.
+3. **A moved calculation handed in directly has no guard** (K19).
+   `calculation=calc.at_kpoints(other)` carries the old `berry_field` (`scf/driver.py:4588`, a
+   `copy.copy`), and there is no `kpoints=` argument to refuse. Change: `BerryFieldSetup.kcrystal`
+   recorded in `build` (`scf/berryfield.py:336`) and compared in `require_field_states` (D8, F7).
+   One guard then covers items 2 and 3 and the unfolding, whatever route moved the calculation.
+4. **Question 2 could not be placed where the plan implied** (K18). `whole_grid_calculation`
+   runs before `kpm_setup` in all three callers (`kpm/traces.py:226`, `kpm/dos.py:658`,
+   `kpm/conductivity.py:783`), so a decision taken inside the attachment helper comes after the
+   `ValueError`. Change: the field branch inside `whole_grid_calculation` (D4, F14, V15).
+5. **`kpm_setup` did not fail closed by trace** (K20). A direct `kpm_setup(trace=
+   "conductivity")` or `("unfolded")` with a result would attach the term and return. Change:
+   `FIELD_TRACES`, step 2 of D1, F6.
+6. **A refused call built the potential first.** D1 put every check after
+   `fixed_density_hamiltonians`. Change: `require_field_states` before it and `with_berry_terms`
+   after it (D1), and V11 patches `fixed_density_hamiltonians` and `at_kpoints` to fail.
+7. **Stage 1 would have broken a green test.** With D2's refusal ahead of
+   `require_a_kpm_regime`, the spiral calls of `test_kpm_spiral.py:499` (no `result`) read "pass
+   result=" in stages 1 and 2. Change: step 3 of D1, removed in stage 3.
+
+*The identity.*
+
+8. **The exact DOS identity of the fast tests is blind to the sign and the phase of the term at
+   every order**, not only weak at second order. Since `<u|a> = 0`, `H_E` has only
+   occupied-empty blocks; the stand-in `u` spans an invariant subspace of `H`, so
+   `(P - Q)(H + H_E)(P - Q) = H - H_E` and the two spectra are equal (R1). The mutants "the other
+   sign", "`e+` and `e-` exchanged" and "a wrong phase of `fact`" would have passed F1, V1 and the
+   DOS half of every row. Change: section 2.2, the first paragraph of section 6, the sign and
+   phase arms on F3, and F0.
+9. **No fast test went through the facade or a real `SCFResult`**, and S1 was placed by a time
+   the review did not reproduce. The plan gave 15 to 30 s for S1; the SCF of h2c is 4.2 s and one
+   KPM PDOS 0.6 to 0.9 s (B2). The mutant "`get_kpm_dos` does not pass `result`" died nowhere
+   fast, and the claim "the term rebuilt from the result is the converged one" rested on the
+   planner's probes alone. Change: F0a to F0d on one module-scoped SCF, with the reference of
+   item 10; S1 keeps the tight row.
+10. **A reference with no code of `berryfield.py`.** At the SCF's fixed point
+    `H_E u_n = a_n = -Q H u_n`, so `H + H_E = P H P + Q H Q` (section 2.1). The hand-built term
+    writes the same formula and the same `fact` a second time; this reference needs `H` and the
+    states only. Change: V12 and F0a to F0c, with bounds from R3 and B1 at two `conv_thr`.
+11. **What each reference shares is now stated** (section 6): `matrix(ik)` shares `u` and `a`;
+    the hand-built term shares the formula; V7 has no hand-built term at all; V8 and V12 hold the
+    attachment against the SCF, and the sign of the field itself is inherited from
+    `berryfield.py`'s validation against `pw.x`.
+12. **S1's bound did not say its moment count.** At `conv_thr = 1e-11` the measured gap is
+    1.1e-6 at N = 1024 and 1.5e-7 at N = 2048 (`probe_charges.log`), so the bound of 1e-6 fails
+    at the smaller count. Change: S1 fixes N = 2048; F0d uses N = 1024 at 1e-8, where the SCF's
+    floor (6.9e-6) is above the kernel's.
+
+*The physics.*
+
+13. **What the spectrum above the gap is** was not said. At the fixed point the empty block of
+    `H + H_E` is `Q H Q`: the field acts on the empty states only by keeping them orthogonal to
+    the polarized occupied ones. The sentence "the curves are of the polarized crystal" is true
+    below the gap. Change: section 2.1, the guide row of section 9, the module docstring
+    (stage 1).
+14. **The reason of the conductivity refusal was not the right one.** "`dH_E/dk` is not
+    defined, since off the string there are no neighbours" fails on its own terms: along `gdir`
+    and between strings `H_E` exists at the neighbouring mesh points, so a finite difference
+    exists. And it names the wrong missing term: `E . r` commutes with `r`, so the field adds no
+    velocity, and the code's velocity (`kpm/conductivity.py:185-221`, a `jvp` in the kinetic
+    term, the projectors and the Hubbard term) would not differentiate `h.berry` anyway. What is
+    missing is on the side of the states (item 13) and a reference. The refusal stays. Change:
+    section 2.3 and the message of D4.
+15. **The term at the fixed point, the augmented `H_E` and the spiral** were checked and stand:
+    the gauge argument of section 2.1 is right; `Tr[S^-1 H_E] = 2 Re sum <u_n|a_n> = 0` on an
+    augmented dataset as well, so `mu_1` is blind there too; D1's order is what puts `H_E` inside
+    `S^(-1/2) . S^(-1/2)`; the spiral's term is indexed by `ik` in `0 .. nk - 1` in
+    `SpinorHamiltonian._applied` (`hamiltonian/noncollinear.py:305-306`).
+
+*Coverage.*
+
+16. **The host store is live and had no test** (K21, R4). A streamed SCF hands back a numpy
+    array (`batching.py:1266-1281` returns an unsharded array untouched), so D3's host branch
+    runs on a CPU with `wfc_store = 'stream'`, and no fast test or mutant reached it. Change: D3
+    (use `is_host_store`), F13, V13.
+17. **A norm-conserving spinor with spin-orbit coupling was in no probe** (K22), while B7
+    admits it and `se-trigonal-soc-lelfield.in` is committed. Change: F12 and V14, or a refusal
+    by name (D4).
+18. **A magnetized spinor at its SCF is not measured.** The planner's h2c-nc SCF converged
+    nonmagnetic (section 3), and the h4 SCF probe of `runall.sh` has no log. Change: V10's row
+    says so, S2, and the harness row of section 10.
+19. **No augmented check is at an SCF**, and the Si cube cannot be the cell for one: its two
+    occupied bands cut the `p` shell (-0.15359, -0.15353, -0.15347 Ry at `k = 0`). Change: S4
+    says so, and the harness row on a committed Si8 input.
+20. **D7's "not a new scale" is false for a streamed store on a card**, where the SCF held
+    `k_batch` rows of the term and the KPM holds `nk`. Change: D7, and a follow-up in section 8.
+21. **The slow tests' computations were not required to run anywhere.** `lift-a-refusal`
+    step 5 asks for a harness run of each, and P206 left it undone (OPEN XXXVI.5). Change:
+    section 10.
+22. **The guide row the plan edits does not exist**; the one row that names the field is
+    `docs/guide/dos.md:785`. Change: section 9.
+23. **The sibling's inventory is four routes of more.** Every consumer of a fixed-density
+    Hamiltonian that does not call `refuse_berry_field` is a candidate, and they were not read.
+    Change: the OPEN item says which were measured and which were not read (section 8). No code.
+
+*Checked, with nothing to change.* `with_berry_terms` and the JAX rules: `term()` is `jnp`
+throughout and takes the store as it is; the term's arrays are leaves of the Hamiltonian pytree,
+and `chebyshev_moments`, `lanczos_coefficients`, `ritz_pairs` and `spin_moments` take the
+Hamiltonian as an argument (`kpm/moments.py:104`, `kpm/bounds.py:44`, `kpm/control.py:96`,
+`kpm/moments.py:183`), so nothing is closed over and one new program is compiled per regime; the
+k walk is `map_k` with the global `ik` (`BerryTerm._at`, `rows = None`), measured at
+`k_batch = 1` by the planner (2.8e-14); the dtype is double in every admitted run, since
+`band_precision` refuses a Berry field (`scf/driver.py:3438-3439`); every `Calculation` with
+`lelfield` has passed `require_a_berry_field_regime` in its constructor (`scf/driver.py:3345-3347`),
+so the KPM meets no regime the SCF refuses; no caller outside `defuqumat/kpm/` and
+`calculator.py` reaches the engine.
