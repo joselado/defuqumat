@@ -1,0 +1,99 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+
+== pair 90: reference E = -11.466801962320 (622 it), angles 180.000
+  anderson 0.3   plain:    75 it  dE +0.0e+00
+    drop             always    30/26          steady    29/22          dr2<1e-6    76/10        
+    rotate           always    13/12          steady    16/10          dr2<1e-6    71/8         
+    keep             always   159/158         steady   150/56          dr2<1e-6    75/10        
+    joint            always   151/148 !other  steady    23/9           dr2<1e-6    75/14        
+  anderson 0.7   plain:    78 it  dE +5.3e-15
+    drop             always    16/13          steady    20/11          dr2<1e-6    86/9         
+    rotate           always    11/9           steady    21/12          dr2<1e-6    83/6         
+    keep             always    47/46          steady    91/32          dr2<1e-6    85/9         
+    joint            always    36/35  !other  steady    92/31  !other  dr2<1e-6    83/7         
+  adaptive 0.05  plain:  2256 it  dE +3.0e-12
+    drop             always    94/68          steady    82/45          dr2<1e-6   462/41        
+    rotate-adaptive  always    22/16          steady    22/13          dr2<1e-6   399/6         
+    keep             always    22/16          steady    22/13          dr2<1e-6   399/6         
+
+== pair 30: reference E = -11.452659349255 (77 it), angles 0.000
+  anderson 0.3   plain:    74 it  dE +0.0e+00
+    drop             always    45/43  !other  steady    35/27  !other  dr2<1e-6   665/25  !other
+    rotate           always    17/16  !other  steady    34/17  !other  dr2<1e-6   401/19  !other
+    keep             always    53/52          steady   355/105 !other  dr2<1e-6  3000/2627!none 
+    joint            always    39/38          steady    14/8           dr2<1e-6    75/15        
+  anderson 0.7   plain:   131 it  dE +0.0e+00
+    drop             always    17/16  !other  steady    41/25  !other  dr2<1e-6   377/21  !other
+    rotate           always    15/14  !other  steady   103/29  !other  dr2<1e-6  1812/21  !other
+    keep             always   149/148 !other  steady   227/81  !other  dr2<1e-6   784/591       
+    joint            always    26/25          steady    15/9           dr2<1e-6   138/9         
+  adaptive 0.05  plain:  2520 it  dE -1.4e-02
+    drop             always   110/85  !other  steady   115/73  !other  dr2<1e-6   728/41  !other
+    rotate-adaptive  always    26/25  !other  steady    46/26  !other  dr2<1e-6   666/6   !other
+    keep             always    27/25  !other  steady    47/26  !other  dr2<1e-6   666/6   !other
+
+== pair 90 soft: reference E = -11.274820648961 (24941 it), angles 180.000
+  anderson 0.3   plain:   249 it  dE +7.1e-15
+    drop             always    25/21          steady    17/11          dr2<1e-6    31/19        
+    rotate           always    11/10          steady    17/11          dr2<1e-6    50/21        
+    keep             always   341/340         steady  1610/701         dr2<1e-6   479/175       
+    joint            always   136/135 !other  steady    90/45          dr2<1e-6   102/38        
+  anderson 0.7   plain:   228 it  dE +2.0e-14
+    drop             always    14/11          steady    18/11          dr2<1e-6    19/7         
+    rotate           always    10/9           steady   128/66          dr2<1e-6    98/15        
+    keep             always   369/341         steady   492/219         dr2<1e-6   262/116       
+    joint            always   275/274 !other  steady    19/14  !other  dr2<1e-6   189/21        
+  adaptive 0.05  plain:  8000 it  dE +1.5e-06
+    drop             always    75/47          steady    65/24          dr2<1e-6    78/26        
+    rotate-adaptive  always    21/16          steady    21/12          dr2<1e-6    32/11        
+    keep             always    21/16          steady    21/12          dr2<1e-6    32/11        
+
+== ring: reference E = -0.536443591246 (2086 it), angles 180.000 0.000 180.000
+  anderson 0.3   plain:    77 it  dE +4.1e-14
+    drop             always    22/16          steady    35/22          dr2<1e-6    67/10        
+    rotate           always    33/32          steady   100/33          dr2<1e-6    81/18        
+    keep             always    45/44          steady   115/36          dr2<1e-6    84/24        
+    joint            always  3000/3000!none   steady  3000/2944!none   dr2<1e-6  3000/2946!none 
+  anderson 0.7   plain:   111 it  dE +6.7e-13
+    drop             always    25/24          steady    35/20          dr2<1e-6    78/9         
+    rotate           always    37/36          steady    96/38          dr2<1e-6   114/19        
+    keep             always    49/48          steady   138/67          dr2<1e-6   108/31        
+    joint            always  3000/3000!none   steady  1369/1335        dr2<1e-6    88/13        
+  adaptive 0.05  plain:  1660 it  dE +2.2e-12
+    drop             always    34/14          steady    48/15          dr2<1e-6   304/8         
+    rotate-adaptive  always    21/19          steady    32/22          dr2<1e-6   290/15        
+    keep             always    21/19          steady    33/23          dr2<1e-6   290/13        
+
+== molecule: reference E = -0.615458966143 (384 it), angles 143.998 131.274 84.729
+  anderson 0.3   plain:    55 it  dE +7.3e-15
+    drop             always    44/42          steady    45/35          dr2<1e-6    72/23        
+    rotate           always    28/27          steady    49/27          dr2<1e-6    80/20        
+    keep             always    45/44          steady    43/21          dr2<1e-6    82/28        
+    joint            always    88/87          steady   117/88          dr2<1e-6    77/34        
+  anderson 0.7   plain:    36 it  dE +1.0e-13
+    drop             always    20/19          steady    42/21          dr2<1e-6    46/12        
+    rotate           always    19/18          steady   479/441         dr2<1e-6    72/33        
+    keep             always    29/28          steady    41/14          dr2<1e-6    51/21        
+    joint            always    57/56          steady    74/49          dr2<1e-6    39/10        
+  adaptive 0.05  plain:   451 it  dE +5.5e-13
+    drop             always   141/118         steady   110/73          dr2<1e-6   164/46        
+    rotate-adaptive  always    28/23          steady    32/24          dr2<1e-6   126/22        
+    keep             always    28/24          steady    34/26          dr2<1e-6   126/22        
+
+== molecule soft: reference E = -0.310555472460 (738 it), angles 139.784 129.931 90.285
+  anderson 0.3   plain:   114 it  dE +4.5e-13
+    drop             always    32/30          steady    38/31          dr2<1e-6   126/22        
+    rotate           always    21/20          steady    75/42          dr2<1e-6   129/20        
+    keep             always    39/38          steady    93/32          dr2<1e-6   127/28        
+    joint            always   151/150         steady   231/160         dr2<1e-6   210/120       
+  anderson 0.7   plain:   100 it  dE +8.3e-16
+    drop             always    20/19          steady    21/15          dr2<1e-6   102/10        
+    rotate           always    26/25          steady   105/21          dr2<1e-6   115/12        
+    keep             always    53/52          steady    57/19          dr2<1e-6   111/18        
+    joint            always   792/791         steady   201/153         dr2<1e-6   322/79        
+  adaptive 0.05  plain:  1253 it  dE +3.4e-12
+    drop             always   119/96          steady    93/54          dr2<1e-6   273/62        
+    rotate-adaptive  always    20/19          steady    24/17          dr2<1e-6   211/16        
+    keep             always    23/20          steady    24/17          dr2<1e-6   211/16        
+
+cells are iterations/turns; !none did not converge in 3000, !other converged on another stationary state
