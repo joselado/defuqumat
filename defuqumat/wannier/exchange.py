@@ -335,7 +335,7 @@ def orbital_table(result: ExchangeSum, a: int, b: int, R, contraction: str = "sy
         f = _pair_kernel(eu, ed[kq], fu, fd[kq], result.fermi_energy, result.degauss,
                          result.ngauss)
         if contraction in ("up", "symmetric"):
-            left = cua.conj() * np.einsum("ij,kjm->kim", da, cda[kq])[:, :, None, :]
+            left = cua.conj()[:, :, :, None] * np.einsum("ij,kjm->kim", da, cda[kq])[:, :, None, :]
             right = cub[:, :, :, None] * np.einsum("ij,kjm->kim", db, cdb[kq]).conj()[:, :, None, :]
             up += phase * -0.5 / nk * np.einsum("knm,kinm,kjnm->ij", f, left, right)
         if contraction in ("down", "symmetric"):

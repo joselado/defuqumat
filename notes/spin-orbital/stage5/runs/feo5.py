@@ -51,11 +51,19 @@ def nearest(f):
     return images[np.argmin(np.linalg.norm(images @ LAT, axis=1))]
 
 
-def projections(fe_s=True):
-    """The recipe of Stage 4: Fe1, Fe2 (s and d), O1, O2 (p), each at its nearest image."""
+def projections(fe_s=True, near=False):
+    """The recipe of Stage 4 after its review: Fe1, Fe2 (s and d), O (p), the sites as
+    given, with ``guiding_centres=True`` (RECIPE_OPTIONS). ``near=True`` puts every site at
+    its image nearest the origin instead (the first recipe)."""
+    if not near:
+        return ["Fe1:s;d" if fe_s else "Fe1:d", "Fe2:s;d" if fe_s else "Fe2:d", "O:p"]
     sites = [((0.0,) * 3, "s;d" if fe_s else "d"), ((0.5,) * 3, "s;d" if fe_s else "d"),
              ((0.25,) * 3, "p"), ((0.75,) * 3, "p")]
     return ["f=" + ",".join(f"{x:g}" for x in nearest(s)) + ":" + o for s, o in sites]
+
+
+#: projection only, with the guiding centres of the review of Stage 4
+RECIPE_OPTIONS = dict(num_iter=0, dis_num_iter=0, guiding_centres=True)
 
 
 def seeded(kmesh, state="b", nosym=False, noinv=False, order="af"):

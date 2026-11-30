@@ -1,0 +1,437 @@
+"""The exchange sum of the magnetic force theorem on arrays (``defuqumat/wannier/exchange.py``).
+
+Each check is built to fail on one of the four ways the formula can be wrong: the sign of
+the moments (``s_a s_b``), the prefactor and the overall sign, the index order of a
+transposed pair, and the free against the internal energy under a smearing. The reference of
+the supercell checks is written here: the real-space Hamiltonian of the Born-von Karman
+supercell, the onsite blocks of two atoms turned, ``numpy.linalg.eigvalsh``, a bisection for
+the level, and the mixed second difference of the free energy. It shares only ``wgauss`` and
+``w1gauss`` with the module, and one case writes Fermi-Dirac out by hand. **The moment signs
+of that reference come from the supercell's own density matrix**, so the check decides
+``s_a s_b`` and the sign together (notes/spin-orbital/stage5/RECORD.md).
+
+The numbers are those of notes/spin-orbital/stage5/DESIGN.md, sections 2 to 4.
+"""
+
+import itertools
+
+import numpy as np
+import pytest
+
+import defuqumat  # noqa: F401  (x64)
+from defuqumat.scf.occupations import w1gauss, wgauss
+from defuqumat.wannier.exchange import exchange_sum, home_gauge, orbital_table, real_space
+from defuqumat.wannier.interpolation import hamiltonian_at, wannier_hamiltonian
+
+# ---------------------------------------------------------------------------------------
+# the two-site model
+
+
+def _two_site(h_up, h_dn, mu):
+    return exchange_sum(h_up[None], h_dn[None], np.zeros((1, 3)), (1, 1, 1), [[0], [1]],
+                        mu, 0.0, 0)
+
+
+def _exact_curvature(delta, t, gamma):
+    a = delta ** 2 / 4 + t ** 2
+
+    def energy(g):
+        c = delta * t * np.cos(g / 2)
+        return -np.sqrt(a + c) - np.sqrt(a - c)
+
+    h = 1.0e-3
+    return (-energy(gamma + 2 * h) + 16 * energy(gamma + h) - 30 * energy(gamma)
+            + 16 * energy(gamma - h) - energy(gamma - 2 * h)) / (12 * h * h)
+
+
+def test_the_two_site_model_at_both_references():
+    """``-0.0574162679`` at the ferromagnetic reference and ``-0.0481112833`` at the
+    antiferromagnetic one, each the curvature of the exact ``E(gamma)``, for ``E = -J
+    cos(gamma)``; without ``s_a s_b`` the second has the wrong sign."""
+    delta, t = 3.0, 0.4
+    fm = _two_site(np.array([[-delta / 2, -t], [-t, -delta / 2]]),
+                   np.array([[delta / 2, -t], [-t, delta / 2]]), 0.0)
+    s = fm.signs
+    j_fm = s[0] * s[1] * real_space(fm.x, fm.qgrid, fm.divisions)[0, 0, 1].real
+    assert tuple(s) == (1.0, 1.0)
+    assert j_fm == pytest.approx(-delta * t ** 2 / (delta ** 2 - 4 * t ** 2), abs=1e-12)
+    assert j_fm == pytest.approx(-0.0574162679, abs=1e-10)
+    assert j_fm == pytest.approx(_exact_curvature(delta, t, 0.0), abs=1e-7)
+
+    af = _two_site(np.array([[-delta / 2, -t], [-t, delta / 2]]),
+                   np.array([[delta / 2, -t], [-t, -delta / 2]]), 0.0)
+    s = af.signs
+    x = real_space(af.x, af.qgrid, af.divisions)[0, 0, 1].real
+    assert tuple(s) == (1.0, -1.0)
+    assert s[0] * s[1] * x == pytest.approx(-0.0481112833, abs=1e-10)
+    # E = -J cos(gamma) has d2E/dgamma2 = -J at gamma = pi
+    assert s[0] * s[1] * x == pytest.approx(-_exact_curvature(delta, t, np.pi), abs=1e-7)
+    # the guard: the block-angle coupling alone has the opposite sign
+    assert x == pytest.approx(+0.0481112833, abs=1e-10)
+
+
+# ---------------------------------------------------------------------------------------
+# random models and the Born-von Karman supercell
+
+DIV = (3, 2, 2)
+
+
+def _mesh(divisions):
+    grid = np.array(list(itertools.product(*[range(n) for n in divisions])))
+    return grid / np.asarray(divisions, dtype=float), grid
+
+
+def _random_model(rng, atoms, split, hop=0.35, offsite_split=0.03, real=False):
+    """``h[s]``: dict R -> (nw, nw), H(R)^+ = H(-R), in the home gauge."""
+    nw = sum(atoms)
+    offsets = np.cumsum([0] + list(atoms))
+    slices = [np.arange(offsets[i], offsets[i + 1]) for i in range(len(atoms))]
+
+    def rand(n, m):
+        a = rng.normal(size=(n, m))
+        return a if real else a + 1j * rng.normal(size=(n, m))
+
+    vectors = [r for r in itertools.product((-1, 0, 1), repeat=3)
+               if all(abs(r[i]) < DIV[i] for i in range(3))]
+    h0, b = {}, {}
+    for r in vectors:
+        minus = tuple(-x for x in r)
+        if minus in h0:
+            h0[r], b[r] = h0[minus].conj().T, b[minus].conj().T
+            continue
+        m = (1.0 if r == (0, 0, 0) else hop) * rand(nw, nw)
+        mb = offsite_split * rand(nw, nw)
+        if r == (0, 0, 0):
+            m, mb = 0.5 * (m + m.conj().T), 0.5 * (mb + mb.conj().T)
+            for a, sl in enumerate(slices):
+                d = rand(atoms[a], atoms[a])
+                d = 0.25 * (d + d.conj().T) / atoms[a]
+                mb[np.ix_(sl, sl)] = -0.5 * split[a] * (np.eye(atoms[a]) + d)
+        h0[r], b[r] = m, mb
+    return [{r: h0[r] + b[r] for r in h0}, {r: h0[r] - b[r] for r in h0}], slices
+
+
+def _raw(h, cells):
+    """The model with function ``m`` moved to the cell ``t_m``: ``H_mn(R) =
+    H~_mn(R - t_m + t_n)``, which is what a trial site in another cell gives."""
+    out = []
+    for hs in h:
+        raw = {}
+        nw = next(iter(hs.values())).shape[0]
+        for r, m in hs.items():
+            for i in range(nw):
+                for j in range(nw):
+                    key = tuple(np.array(r) + cells[i] - cells[j])
+                    raw.setdefault(key, np.zeros((nw, nw), dtype=complex))[i, j] += m[i, j]
+        out.append(raw)
+    return out
+
+
+def _bloch(h, kpoints):
+    return np.array([sum(np.exp(2j * np.pi * (kpoints @ np.array(r)))[:, None, None] * m[None]
+                         for r, m in hs.items()) for hs in h])
+
+
+def _supercell(h):
+    """``(2, N nw, N nw)``: function m of cell R1 against n of cell R2 is the sum of
+    ``H_mn(R)`` over ``R = R2 - R1`` modulo the supercell, from the arrays of ``h`` only."""
+    _, grid = _mesh(DIV)
+    div = np.asarray(DIV)
+    index = {tuple(g): i for i, g in enumerate(grid)}
+    nw = next(iter(h[0].values())).shape[0]
+    out = np.zeros((2, len(grid) * nw, len(grid) * nw), dtype=complex)
+    for s in range(2):
+        for r, m in h[s].items():
+            for i1, g1 in enumerate(grid):
+                i2 = index[tuple((g1 + np.array(r)) % div)]
+                out[s, i1 * nw:(i1 + 1) * nw, i2 * nw:(i2 + 1) * nw] += m
+    return out, index, nw
+
+
+def _site(index, nw, functions, cell, cells):
+    """Atom in the cell ``R``: the functions ``m`` of the atom in the cell ``R - t_m``."""
+    div = np.asarray(DIV)
+    return np.array([index[tuple((np.array(cell) - cells[m]) % div)] * nw + m for m in functions])
+
+
+def _turned(hsc, sites, angles):
+    n = hsc.shape[1]
+    full = np.zeros((2 * n, 2 * n), dtype=complex)
+    full[:n, :n], full[n:, n:] = hsc[0], hsc[1]
+    for idx, t in zip(sites, angles):
+        b = 0.5 * (hsc[0][np.ix_(idx, idx)] - hsc[1][np.ix_(idx, idx)])
+        full[np.ix_(idx, idx)] += (np.cos(t) - 1.0) * b
+        full[np.ix_(n + idx, n + idx)] -= (np.cos(t) - 1.0) * b
+        full[np.ix_(idx, n + idx)] += np.sin(t) * b
+        full[np.ix_(n + idx, idx)] += np.sin(t) * b
+    return full
+
+
+def _fermi_dirac(x):
+    return 0.5 * (1.0 + np.tanh(0.5 * x))
+
+
+def _fermi_dirac_w1(x):
+    # f ln f + (1 - f) ln(1 - f), minus the entropy, so that sigma w1 is -T S
+    f = np.clip(_fermi_dirac(x), 1e-300, 1.0)
+    g = np.clip(1.0 - _fermi_dirac(x), 1e-300, 1.0)
+    return f * np.log(f) + g * np.log(g)
+
+
+def _occ(e, mu, sigma, ngauss):
+    if sigma is None:
+        return (e < mu).astype(float)
+    if ngauss == "fd":
+        return _fermi_dirac((mu - e) / sigma)
+    return np.asarray(wgauss((mu - e) / sigma, ngauss))
+
+
+def _energy(e, count, sigma, ngauss, kind="free"):
+    """Band energy plus the smearing term at fixed electron number, the level by bisection."""
+    e = np.sort(np.ravel(e))
+    if sigma is None:
+        return float(e[:int(round(count))].sum())
+    lo, hi = e[0] - 30 * sigma, e[-1] + 30 * sigma
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if _occ(e, mid, sigma, ngauss).sum() > count else (mid, hi)
+    mu = 0.5 * (lo + hi)
+    f = _occ(e, mu, sigma, ngauss)
+    energy = float(np.sum(f * e))
+    if kind == "free":
+        x = (mu - e) / sigma
+        w1 = _fermi_dirac_w1(x) if ngauss == "fd" else np.asarray(w1gauss(x, ngauss))
+        energy += sigma * float(np.sum(w1))
+    return energy
+
+
+def _level(e, count, sigma, ngauss):
+    e = np.sort(np.ravel(e))
+    if sigma is None:
+        n = int(round(count))
+        return 0.5 * (e[n - 1] + e[n])
+    lo, hi = e[0] - 30 * sigma, e[-1] + 30 * sigma
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if _occ(e, mid, sigma, ngauss).sum() > count else (mid, hi)
+    return 0.5 * (lo + hi)
+
+
+def _supercell_sign(hsc, site, count, sigma, ngauss):
+    """The sign of ``Tr (rho_up - rho_dn)`` on the site, from the unturned supercell."""
+    eu, cu = np.linalg.eigh(hsc[0])
+    ed, cd = np.linalg.eigh(hsc[1])
+    mu = _level(np.concatenate([eu, ed]), count, sigma, ngauss)
+    fu, fd = _occ(eu, mu, sigma, ngauss), _occ(ed, mu, sigma, ngauss)
+    m = (np.einsum("in,n,in->", cu[site].conj(), fu, cu[site])
+         - np.einsum("in,n,in->", cd[site].conj(), fd, cd[site])).real
+    return np.sign(m)
+
+
+def _check(h, cells, slices, nelec, sigma, ngauss, pairs, kind="free"):
+    """For each pair: the module's signed J against -s_a s_b times the Richardson value of
+    the mixed second difference, with the sign from the supercell; returns the rows."""
+    kpoints, grid = _mesh(DIV)
+    nk = len(kpoints)
+    raw = _raw(h, cells)
+    hk = _bloch(raw, kpoints)
+    home = [home_gauge(hk[s], kpoints, cells) for s in range(2)]
+    e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
+    smear = 0.0 if sigma is None else sigma
+    ng = -99 if ngauss == "fd" else ngauss
+    mu = _level(e_all, nelec * nk, sigma, ngauss)
+    result = exchange_sum(home[0], home[1], kpoints, DIV, slices[:2], mu, smear, ng)
+    x = real_space(result.x, result.qgrid, result.divisions)
+    hsc, index, nw = _supercell(raw)
+    rows = []
+    for a, b, r in pairs:
+        ir = index[tuple(np.array(r) % np.asarray(DIV))]
+        site1 = _site(index, nw, slices[a], (0, 0, 0), cells)
+        site2 = _site(index, nw, slices[b], r, cells)
+        s1 = _supercell_sign(hsc, site1, nelec * nk, sigma, ngauss)
+        s2 = _supercell_sign(hsc, site2, nelec * nk, sigma, ngauss)
+        j_module = result.signs[a] * result.signs[b] * x[ir, a, b].real
+
+        def diff(theta):
+            def e(t1, t2):
+                return _energy(np.linalg.eigvalsh(_turned(hsc, [site1, site2], [t1, t2])),
+                               nelec * nk, sigma, ngauss, kind)
+            return (e(theta, theta) - e(theta, -theta) - e(-theta, theta)
+                    + e(-theta, -theta)) / (4 * theta ** 2)
+
+        d = [diff(t) for t in (0.08, 0.04, 0.02)]
+        j_cell = [-s1 * s2 * v for v in d]
+        richardson = (4 * j_cell[2] - j_cell[1]) / 3
+        errors = [v - j_module for v in j_cell]
+        rows.append((j_module, richardson, errors, s1 * s2, result))
+    return rows
+
+
+_RNG = np.random.default_rng(20261130)
+_MODEL, _SLICES = _random_model(_RNG, [3, 2, 2], split=[3.0, 2.5, 0.2])
+_CELLS = np.array([[0, 0, 0], [0, 0, 0], [1, 0, 0], [0, 0, 0], [-1, 1, 0], [0, 0, 1], [0, 0, 0]])
+_PAIRS = [(0, 1, (0, 0, 0)), (0, 0, (1, 0, 0)), (0, 1, (1, 1, 0)), (1, 0, (2, 1, 1))]
+_AF_ATOMS = [2, 2, 2]
+_AF_UP, _AF_SLICES = _random_model(np.random.default_rng(7), _AF_ATOMS, split=[3.0, -3.0, 0.0],
+                                   offsite_split=0.0)
+_PERM = np.array([2, 3, 0, 1, 4, 5])
+_AF_MODEL = [_AF_UP[0], {r: m[np.ix_(_PERM, _PERM)] for r, m in _AF_UP[0].items()}]
+_AF_CELLS = np.zeros((6, 3), dtype=int)
+
+_CASES = {
+    "insulator, steps": (_MODEL, _CELLS, _SLICES, 5, None, 0),
+    "insulator, Gaussian": (_MODEL, _CELLS, _SLICES, 5, 0.05, 0),
+    "metal, Gaussian": (_MODEL, _CELLS, _SLICES, 3.5, 0.15, 0),
+    "metal, Methfessel-Paxton": (_MODEL, _CELLS, _SLICES, 3.5, 0.15, 1),
+    "metal, cold": (_MODEL, _CELLS, _SLICES, 3.5, 0.15, -1),
+    "metal, Fermi-Dirac by hand": (_MODEL, _CELLS, _SLICES, 3.5, 0.15, "fd"),
+    "equal channels, Gaussian": (_AF_MODEL, _AF_CELLS, _AF_SLICES, 2.5, 0.2, 0),
+    "equal channels, cold": (_AF_MODEL, _AF_CELLS, _AF_SLICES, 2.5, 0.2, -1),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_CASES))
+def test_the_formula_is_the_curvature_of_the_supercell(case):
+    """The error falls as the angle squared (ratios within 0.1 of 4), and the Richardson
+    value is the module's to 1e-7, for the signed J: the supercell decides the sign of each
+    moment itself, so a missing ``s_a s_b`` fails the antiparallel pairs."""
+    h, cells, slices, nelec, sigma, ngauss = _CASES[case]
+    pairs = _PAIRS if h is _MODEL else [(0, 1, (0, 0, 0)), (0, 0, (1, 0, 0)), (0, 1, (1, 1, 0))]
+    rows = _check(h, cells, slices, nelec, sigma, ngauss, pairs)
+    for j_module, richardson, errors, sign, _ in rows:
+        assert abs(richardson - j_module) < 1e-7, (case, j_module, richardson)
+        if abs(errors[2]) > 1e-12:
+            assert errors[0] / errors[1] == pytest.approx(4.0, abs=0.1)
+            assert errors[1] / errors[2] == pytest.approx(4.0, abs=0.1)
+    if h is _AF_MODEL:
+        # the pair across the two sublattices is antiparallel, so s_a s_b decides its sign
+        assert rows[0][3] == -1.0
+        assert rows[0][4].signs[0] * rows[0][4].signs[1] == -1.0
+
+
+def test_the_degenerate_branch_and_the_free_energy_are_needed():
+    """Without ``df/de`` at equal energies the equal-channel model has the wrong sign; the
+    internal energy in place of the free energy misses the Gaussian metal by far more than
+    the free energy does."""
+    kpoints, _ = _mesh(DIV)
+    nk = len(kpoints)
+    hk = _bloch(_AF_MODEL, kpoints)
+    e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
+    mu = _level(e_all, 2.5 * nk, 0.2, 0)
+    without = exchange_sum(hk[0], hk[1], kpoints, DIV, _AF_SLICES[:2], mu, 0.2, 0,
+                           degenerate=False)
+    xn = real_space(without.x, without.qgrid, DIV)
+    pairs = [(0, 0, (1, 0, 0)), (0, 1, (0, 0, 0))]
+    rows = _check(_AF_MODEL, _AF_CELLS, _AF_SLICES, 2.5, 0.2, 0, pairs)
+    grid = [tuple(g) for g in without.qgrid]
+    for (a, b, r), (j_module, richardson, _, _, _) in zip(pairs, rows):
+        j_without = without.signs[a] * without.signs[b] * xn[grid.index(r), a, b].real
+        assert abs(richardson - j_module) < 1e-7
+        assert abs(richardson - j_without) > 1e-3, (a, b, r, j_without, richardson)
+
+    free = _check(_MODEL, _CELLS, _SLICES, 3.5, 0.15, 0, [(0, 1, (0, 0, 0))])[0]
+    internal = _check(_MODEL, _CELLS, _SLICES, 3.5, 0.15, 0, [(0, 1, (0, 0, 0))], kind="internal")[0]
+    miss_free = abs(free[1] - free[0])
+    miss_internal = abs(internal[1] - internal[0])
+    assert miss_free < 1e-7
+    assert miss_internal > 1e-3
+    assert miss_internal > 1e4 * miss_free
+
+
+def test_the_hamiltonian_convention_by_an_eigenvector():
+    """``H_mn(R) = <w_m 0|H|w_n R>``: the supercell built from ``wannier_hamiltonian``'s
+    ``H(R)`` has the eigenvector ``exp(2 pi i k.R) conj(v[k, b, n])``; with the transposed
+    reading the residual is of order one. ``hamiltonian_at`` gives ``v^+ e v`` on the mesh."""
+    rng = np.random.default_rng(3)
+    nw = 4
+    kpoints, grid = _mesh(DIV)
+    nk = len(kpoints)
+    q, _ = np.linalg.qr(rng.normal(size=(nk, nw, nw)) + 1j * rng.normal(size=(nk, nw, nw)))
+    energies = np.sort(rng.normal(size=(nk, nw)), axis=1)
+    lattice = np.diag([1.0, 1.1, 1.3])
+    irvec, ndegen, hr = wannier_hamiltonian(q, energies, kpoints, DIV, lattice)
+    hk = hamiltonian_at(kpoints, irvec, ndegen, hr)
+    direct = np.einsum("kbm,kb,kbn->kmn", q.conj(), energies, q)
+    assert np.abs(hk - direct).max() < 1e-12
+
+    div = np.asarray(DIV)
+    index = {tuple(g): i for i, g in enumerate(grid)}
+
+    def supercell(transposed):
+        out = np.zeros((nk * nw, nk * nw), dtype=complex)
+        for r, d, m in zip(irvec, ndegen, hr):
+            m = m.T if transposed else m
+            for i1, g1 in enumerate(grid):
+                i2 = index[tuple((g1 + r) % div)]
+                out[i1 * nw:(i1 + 1) * nw, i2 * nw:(i2 + 1) * nw] += m / d
+        return out
+
+    k, band = 5, 2
+    vector = np.concatenate([np.exp(2j * np.pi * kpoints[k] @ g) * q[k, band].conj() for g in grid])
+    for transposed, bound in ((False, 1e-12), (True, None)):
+        h = supercell(transposed)
+        residual = np.abs(h @ vector - energies[k, band] * vector).max()
+        if bound is None:
+            assert residual > 0.1
+        else:
+            assert residual < bound
+
+
+def test_the_closure_and_the_imaginary_part():
+    """``sum over every block of X_a,beta(0) = -M_a`` to 1e-10 (a guard on the
+    implementation: the prefactor is on both sides), on a model with ligand and intersite
+    splittings; and a real model has ``max |Im X(R)|`` below 1e-12."""
+    kpoints, _ = _mesh(DIV)
+    nk = len(kpoints)
+    raw = _raw(_MODEL, _CELLS)
+    hk = _bloch(raw, kpoints)
+    home = [home_gauge(hk[s], kpoints, _CELLS) for s in range(2)]
+    e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
+    mu = _level(e_all, 3.5 * nk, 0.15, 0)
+    result = exchange_sum(home[0], home[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0,
+                          ligands=[_SLICES[2]])
+    total = result.closure.sum(axis=1)
+    assert np.abs(total + result.site_energy).max() < 1e-10 * np.abs(result.site_energy).max()
+    assert np.allclose(result.closure[:, 0],
+                       result.x[0].sum(axis=1).real, atol=1e-12)
+    # the ligand block and the splitting between atoms take a part of the torque
+    assert np.abs(result.closure[:, 1:]).max() > 1e-4
+
+    real, slices = _random_model(np.random.default_rng(11), [3, 2, 2], split=[3.0, 2.5, 0.2],
+                                 real=True)
+    hk = _bloch(real, kpoints)
+    e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
+    mu = _level(e_all, 3.5 * nk, 0.15, 0)
+    r = exchange_sum(hk[0], hk[1], kpoints, DIV, slices[:2], mu, 0.15, 0)
+    x = real_space(r.x, r.qgrid, DIV)
+    assert np.abs(x.imag).max() < 1e-12
+    # the channels exchanged: every moment changes sign, J does not
+    swapped = exchange_sum(hk[1], hk[0], kpoints, DIV, slices[:2], mu, 0.15, 0)
+    xs = real_space(swapped.x, swapped.qgrid, DIV)
+    j = np.einsum("a,b,rab->rab", r.signs, r.signs, x.real)
+    js = np.einsum("a,b,rab->rab", swapped.signs, swapped.signs, xs.real)
+    assert tuple(swapped.signs) == tuple(-r.signs)
+    assert np.abs(j - js).max() < 1e-12
+
+
+def test_the_orbital_tables_sum_to_the_coupling():
+    """``"up"``, ``"down"`` and ``"symmetric"`` each sum to ``X_ab(R)``; they differ entry by
+    entry in the functions as they are and agree in the eigenbasis of ``Delta``."""
+    kpoints, _ = _mesh(DIV)
+    nk = len(kpoints)
+    hk = _bloch(_MODEL, kpoints)
+    e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
+    mu = _level(e_all, 3.5 * nk, 0.15, 0)
+    r = exchange_sum(hk[0], hk[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0)
+    x = real_space(r.x, r.qgrid, DIV)
+    R = (1, 1, 0)
+    ir = [tuple(g) for g in r.qgrid].index(R)
+    tables = {c: orbital_table(r, 0, 1, R, c) for c in ("up", "down", "symmetric")}
+    for table in tables.values():
+        assert table.shape == (3, 2)
+        assert abs(table.sum() - x[ir, 0, 1]) < 1e-12
+    assert np.abs(tables["up"] - tables["down"]).max() > 1e-4
+    rotations = (np.linalg.eigh(r.deltas[0])[1], np.linalg.eigh(r.deltas[1])[1])
+    rotated = {c: orbital_table(r, 0, 1, R, c, rotations) for c in ("up", "down")}
+    assert np.abs(rotated["up"] - rotated["down"]).max() < 1e-12
+    assert abs(rotated["up"].sum() - x[ir, 0, 1]) < 1e-12
