@@ -86,6 +86,30 @@ MUTANTS = [
     ("1", "host branch: a term of no states", DOS,
      "            u, a = field.host_term(store, spin)",
      "            u, a = field.host_term(store, spin)\n            a = 0 * a", TEST, "host_store"),
+    ("2", "the term attached after symmetrized", DOS,
+     "    # before ``symmetrized``: an augmented run's operator is S^(-1/2) (H + H_E) S^(-1/2)\n"
+     "    hamiltonians = with_berry_terms(calculation, hamiltonians, result)\n"
+     "    batch = resolve_k_batch(calculation.k_batch)\n",
+     "    batch = resolve_k_batch(calculation.k_batch)\n"
+     "    if not (symmetrize and any(h.has_overlap for h in hamiltonians)):\n"
+     "        hamiltonians = with_berry_terms(calculation, hamiltonians, result)\n",
+     TEST, "fold_stays"),
+    ("2", "the fold forced on with the term", "defuqumat/kpm/overlap.py",
+     '            and getattr(hamiltonian, "berry", None) is None\n', "",
+     TEST, "fold_stays"),
+    ("3", "the spiral refusal removed from require_field_states", DOS,
+     "    if calculation.spiral:\n        raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)\n"
+     "    field = calculation.berry_field",
+     "    field = calculation.berry_field", TEST, "spiral_with_lelfield"),
+    ("3", "the spiral refusal removed from require_field_states (the spiral test)", DOS,
+     "    if calculation.spiral:\n        raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)\n"
+     "    field = calculation.berry_field",
+     "    field = calculation.berry_field", "tests/unit/test_kpm_spiral.py",
+     "lelfield_and_a_meta"),
+    ("3", "the spiral branch of require_a_kpm_regime removed", DOS,
+     "        if carries_a_berry_field(calculation, hamiltonians):\n"
+     "            raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)\n", "",
+     TEST, "spiral_with_lelfield"),
 ]
 
 

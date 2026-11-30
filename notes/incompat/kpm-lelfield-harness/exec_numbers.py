@@ -1,6 +1,6 @@
 """P207 executor harness: the numbers behind the stand-in tests, at the lifted commit.
 
-Usage: exec_numbers.py <worktree> [row ...]     rows: f1 f2 f3 f4 f5 f13 f14 f9 f10 f12
+Usage: exec_numbers.py <worktree> [row ...]     rows: f1 f2 f3 f4 f5 f14 f9 f10 f12 f11
 
 Imports the cells and the references of ``tests/unit/test_kpm_lelfield.py`` (the hand-built
 ``H_E``, the dense states) and prints, for each identity, the route's gap and each arm's,
@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 root = common.setup(sys.argv[1])
-rows = set(sys.argv[2:]) or {"f1", "f2", "f3", "f4", "f5", "f13", "f14", "f9", "f10", "f12"}
+rows = set(sys.argv[2:]) or {"f1", "f2", "f3", "f4", "f5", "f14", "f9", "f10", "f12"}
 sys.path.insert(0, str(root / "tests" / "unit"))
 import types  # noqa: E402
 
@@ -174,4 +174,64 @@ if "f12" in rows:
         arm = t._projected_moments(calc, h, wrong, None, ldos.centre, ldos.half_width, n)[1]
         line += f"; {name} {t._gap(arm, ref):.3e}"
     say(line)
+if "f11" in rows:
+    # the spiral with lelfield at the starting density, both guards bypassed (the lift was
+    # not taken, D5): the measurement a future lift starts from
+    import defuqumat.kpm.dos as kdos
+    from defuqumat.kpm.traces import (axis_start_vectors, point_vectors, run_kpm_ldos,
+                                      run_kpm_pdos)
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
+    from defuqumat.workflows.pdos import laboratory_to_turned
+    calc, density, h, s = t._spiral_with_field()
+    guard = kdos.require_a_kpm_regime
+
+    class Shadow:
+        spiral = False
+
+    original_states = kdos.require_field_states
+
+    def states_bypass(calculation, result, trace):
+        if calculation.spiral:
+            return
+        original_states(calculation, result, trace)
+
+    kdos.require_field_states = states_bypass
+    kdos.require_a_kpm_regime = lambda c, hs, trace: guard(Shadow(), hs, trace)
+    terms = t._hand_terms(calc, s)
+    control = t._hand_terms(calc, s, up_rows_only=True)
+    (attached,) = kdos.with_berry_terms(calc, (h,), s)
+    nk = calc.system.kpoints.nk
+    say(f"F11 c2 (field along q): berry.matrix vs hand {max(t._gap(attached.berry.matrix(k), terms[k]) for k in range(nk)):.3e}"
+        f" of {max(np.abs(m).max() for m in terms):.3e}; both components on the up rows "
+        f"{max(t._gap(attached.berry.matrix(k), control[k]) for k in range(nk)):.3e}")
+    axes = np.array([[1.0, 0.0, 0.0], [0.3, 0.8, -0.52]])
+    axes /= np.linalg.norm(axes, axis=1)[:, None]
+    orbitals = jnp.swapaxes(atomic_orbitals(calc), 1, 2)
+    channels = calculation_channels(calc)
+    common_args = dict(calculation=calc, result=s, n_moments=t.N, fermi_energy=0.0)
+    for label, options in (("z", dict(spin_axis="z")), ("axes", dict(spin_axis="local", axes=axes))):
+        pdos = run_kpm_pdos(calc.system, calc.pseudos, density, **options, **common_args)
+        if label == "z":
+            starts, route = orbitals, pdos.moments[0]
+        else:
+            starts, _ = axis_start_vectors(calc, orbitals, channels, laboratory_to_turned(axes, calc))
+            route = pdos.moments.reshape(-1, t.N)
+        vectors = np.swapaxes(np.asarray(starts), 1, 2)
+        ref = t._projected_moments(calc, h, terms, vectors, pdos.centre, pdos.half_width)[0]
+        dropped = t._projected_moments(calc, h, None, vectors, pdos.centre, pdos.half_width)[0]
+        say(f"F11 PDOS along {label}: {t._gap(route, ref):.3e} of {np.abs(ref).max():.4g}; dropped {t._gap(dropped, ref):.3e}")
+    dos = t._exact_dos(calc, density, s, n=16)
+    ref = t._dos_moments(calc, h, terms, dos.centre, dos.half_width, 16)
+    say(f"F11 exact DOS N=16: {t._gap(dos.samples[0, 0], ref):.3e} of {np.abs(ref).max():.4g}; dropped "
+        f"{t._gap(t._dos_moments(calc, h, None, dos.centre, dos.half_width, 16), ref):.3e}")
+    ldos = run_kpm_ldos(calc.system, calc.pseudos, density, [t.POINT], **common_args)
+    cell = calc.system.cell
+    vectors = np.swapaxes(np.asarray(point_vectors(
+        h, np.asarray(calc.basis_kpoints.crystal(cell)), [t.POINT], float(cell.volume))), 1, 2)
+    ref = t._projected_moments(calc, h, terms, vectors, ldos.centre, ldos.half_width)[0]
+    dropped = t._projected_moments(calc, h, None, vectors, ldos.centre, ldos.half_width)[0]
+    ref, dropped = ref[:1] + ref[1:], dropped[:1] + dropped[1:]
+    say(f"F11 LDOS: {t._gap(ldos.moments[0], ref):.3e} of {np.abs(ref).max():.4g}; dropped {t._gap(dropped, ref):.3e}")
+    kdos.require_field_states = original_states
+    kdos.require_a_kpm_regime = guard
 say("done")

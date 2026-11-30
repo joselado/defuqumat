@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 73018 12:29:22 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/notes/incompat/kpm-lelfield-harness/review-exec probe_b.py /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield 1e-10 0.0)
+stage 2 | the term attached after symmetrized | DIES | fold_stays | 1 failed, 21 deselected in 10.55s
+stage 2 | the fold forced on with the term | DIES | fold_stays | 1 failed, 21 deselected in 9.78s
+stage 3 | the spiral refusal removed from require_field_states | DIES | spiral_with_lelfield | 1 failed, 21 deselected in 5.00s
+stage 3 | the spiral refusal removed from require_field_states (the spiral test) | DIES | lelfield_and_a_meta | 1 failed, 16 deselected in 3.73s
+stage 3 | the spiral branch of require_a_kpm_regime removed | DIES | spiral_with_lelfield | 1 failed, 21 deselected in 5.33s
+survivors: none

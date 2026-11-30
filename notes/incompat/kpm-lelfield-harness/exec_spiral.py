@@ -32,7 +32,12 @@ from defuqumat.projwfc.projections import atomic_projections, calculation_channe
 from defuqumat.workflows.nscf import fixed_density_hamiltonians  # noqa: E402
 from defuqumat.workflows.pdos import laboratory_to_turned, resolve_spin_axis  # noqa: E402
 
-text = common.text_of(root, "h-chain-spiral-lelfield.in", (("ecutwfc = 25.0", "ecutwfc = 8.0"),))
+import os  # noqa: E402
+
+# EFIELD=0.0 in the environment runs the same chain with no field: the control of the floor
+EFIELD = os.environ.get("EFIELD", "0.001")
+text = common.text_of(root, "h-chain-spiral-lelfield.in", (("ecutwfc = 25.0", "ecutwfc = 8.0"),
+                                                         ("efield = 0.001", f"efield = {EFIELD}")))
 calculator = Calculator.from_text(text, pseudo_dir=str(root / "tests" / "data" / "pseudo"),
                                   conv_thr=conv_thr)
 t0 = time.time()
@@ -44,13 +49,16 @@ nocc = calc.berry_field.occupied()
 mid = 0.5 * (e[:, nocc - 1].max() + e[:, nocc].min())
 m = np.asarray(result.density)
 dv = float(system.cell.volume) / m[0].size
-print(common.stamp(), f"spiral SCF at conv_thr {conv_thr:g}: {time.time() - t0:.1f} s, converged "
+print(common.stamp(), f"spiral (efield {EFIELD}) SCF at conv_thr {conv_thr:g}: {time.time() - t0:.1f} s, converged "
       f"{result.converged}, nk {system.kpoints.nk}, nocc {nocc}, gap "
       f"{e[:, nocc].min() - e[:, nocc - 1].max():.4f} Ry, mid {mid:.5f}; absolute moment "
       f"{float(np.linalg.norm(m[1:], axis=0).sum() * dv):.4f} bohr magnetons", flush=True)
 
 (h,) = fixed_density_hamiltonians(calc, result.density)
 (hb,) = kdos.with_berry_terms(calc, (h,), result)
+if hb.berry is None:  # no field: V12's term is zero
+    import types
+    hb = types.SimpleNamespace(berry=types.SimpleNamespace(matrix=lambda ik: np.zeros((h.ndim, h.ndim))))
 states = np.asarray(result.wavefunctions)
 mask = np.asarray(live_mask(h))
 v10 = v10_0 = v12 = scale = 0.0

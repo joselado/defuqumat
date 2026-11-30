@@ -45,8 +45,8 @@ runs on the spin space group's wedge with its weights, since the operations are
 unitary. Which other trace runs on a spiral is :data:`SPIRAL_TRACES`. Refused by
 name on a spiral: ``spin_resolved`` (:data:`SPIN_RESOLVED_SPIRAL`), an ultrasoft
 or PAW dataset (``S^(-1/2)`` on two spheres is not built), a meta-GGA (not checked
-against the dense matrix). A norm-conserving spiral with ``lelfield`` runs since
-P207: its term gathers each spinor component on its own rows (I85).
+against the dense matrix), and ``lelfield`` (:data:`SPIRAL_LELFIELD_REFUSED`: P207
+measured the trace with the term at the starting density and not at an SCF).
 
 A run with ``lelfield`` (P207, ``notes/incompat/kpm-lelfield.md``): the SCF's
 states are eigenstates of ``H + H_E``, with ``H_E = sum_n |a_n><u_n| +
@@ -59,8 +59,8 @@ are the bands of ``H`` in the space orthogonal to the polarized occupied states,
 which is what the SCF gives its empty bands under a field (the field does not act
 on the empty states themselves). The DOS, the spin DOS, the PDOS and the LDOS run,
 on the run's own k-points only, on every regime the SCF admits under a field (``nspin =
-1`` and ``2``, the spinor with a magnetization or with spin-orbit coupling, the
-norm-conserving spiral, ultrasoft and PAW at ``nspin = 1``). Refused by name: ``kpoints=`` (any set, the run's
+1`` and ``2``, the spinor with a magnetization or with spin-orbit coupling, ultrasoft
+and PAW at ``nspin = 1``), except the spin spiral. Refused by name: ``kpoints=`` (any set, the run's
 own list included), a calculation on another k-set than the field setup's
 (``BerryFieldSetup.kcrystal``), a call without ``result``, strings of unequal
 weights for a per-orbital or per-point trace, the conductivity (no reference for
@@ -307,6 +307,14 @@ SPIRAL_TRACE_REFUSED = (
     "velocity are written for one sphere per k-point, and a spiral's two spinor components "
     "live on two spheres, k + q/2 and k - q/2")
 
+SPIRAL_LELFIELD_REFUSED = (
+    "the KPM traces of a spin spiral with lelfield are not implemented: the term H_E and "
+    "the recursion meet the dense spiral matrix at the starting density (the conical chain "
+    "with the field along q), but at the SCF of h-chain-spiral-lelfield.in the KPM charges "
+    "along z miss the SCF's own projections by 7e-6 at conv_thr 1e-8 and 1e-11 alike (4.5e-5 "
+    "with no field), a floor that does not follow conv_thr, and the trace without H_E reads "
+    "1e-5 there, so the trace with the field was not checked against the SCF")
+
 SPIRAL_REDUCED_KPOINTS_REFUSED = (
     "a reduced k-set passed as kpoints= to a nosym spin spiral is not implemented: a run "
     "without symmetry has no spin space group to reduce by, and a set reduced by another rule "
@@ -396,7 +404,8 @@ def require_field_states(calculation, result, trace) -> None:
 
     Nothing is checked without an active field. Under one, in this order: a
     trace outside :data:`FIELD_TRACES` (the conductivity and the unfolding, by
-    their own messages), a calculation on another k-set than the one the field setup was
+    their own messages), a spin spiral (:data:`SPIRAL_LELFIELD_REFUSED`, before
+    ``result`` is asked for), a calculation on another k-set than the one the field setup was
     built on (``BerryFieldSetup.kcrystal``, which sees a calculation moved with
     ``at_kpoints``, since that copy keeps the old strings and gathers), no
     ``result`` (:data:`FIELD_NEEDS_STATES`), and a ``result`` whose
@@ -411,6 +420,8 @@ def require_field_states(calculation, result, trace) -> None:
     if trace not in FIELD_TRACES:
         raise NotImplementedError(FIELD_TRACE_REFUSED.get(
             trace, f"the KPM {trace} trace does not carry lelfield's H_E"))
+    if calculation.spiral:
+        raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)
     field = calculation.berry_field
     system = calculation.system
     own = np.asarray(system.kpoints.crystal(system.cell), dtype=float)
@@ -482,8 +493,8 @@ def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
 
     ``trace`` is the name of the caller's trace (:data:`KPM_TRACES`), with no
     default, so a caller that forgets it fails closed. The regimes are tested in
-    the order a caller can act on: the half sphere, then a spin spiral (a meta-GGA,
-    an ultrasoft or PAW dataset, a trace not yet measured on two
+    the order a caller can act on: the half sphere, then a spin spiral (``lelfield``,
+    a meta-GGA, an ultrasoft or PAW dataset, a trace not yet measured on two
     spheres), then the overlap of any other run. An augmented spiral is told
     about the two spheres of its overlap, not about the ``S^(-1/2) H S^(-1/2)``
     the DOS folds in elsewhere.
@@ -497,6 +508,8 @@ def require_a_kpm_regime(calculation, hamiltonians, trace) -> None:
             "not a random vector of the basis. Use K_POINTS automatic 1 1 1 0 0 0"
         )
     if calculation.spiral:
+        if carries_a_berry_field(calculation, hamiltonians):
+            raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)
         if calculation.functional.is_meta:
             raise NotImplementedError(SPIRAL_META_REFUSED)
         if any(getattr(h, "has_overlap", False) for h in hamiltonians):

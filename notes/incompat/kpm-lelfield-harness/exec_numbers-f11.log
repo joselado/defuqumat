@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=5s] F11 c2 (field along q): berry.matrix vs hand 2.964e-17 of 6.368e-02; both components on the up rows 1.106e-01
+[t=7s] F11 PDOS along z: 9.239e-15 of 1; dropped 3.328e-01
+[t=8s] F11 PDOS along axes: 1.073e-14 of 1; dropped 3.102e-01
+[t=10s] F11 exact DOS N=16: 1.101e-13 of 212; dropped 4.226e-01
+[t=10s] F11 LDOS: 8.344e-16 of 0.5033; dropped 2.871e-03
+[t=10s] done

@@ -746,6 +746,11 @@ def _si_pdos_reference(calc, spectra, centre, half, n):
 def test_the_fold_stays_off_with_h_e(monkeypatch):
     """F10: ``symmetrized(fold=True)`` of ``H + H_E`` is the unfolded apply, and that is load-bearing.
 
+    Kept in the fast file at about 7.5 s warm (the cell's ultrasoft setup is most of it,
+    6 Ry is no faster than 8), over the gate's 5 s line, because it is the one fast test
+    where the mutants "the term attached after ``symmetrized``" and "the fold forced on"
+    die (plan section 10).
+
     The folded apply is ``K + V_loc + B D B^dagger`` and nothing else, so with the fold
     forced on the term drops out exactly: its given-vector moments are those of the term
     dropped (3.0e-14) and miss the reference by 3.4e-3 at 8 Ry and N = 16, where the
@@ -807,25 +812,15 @@ def _selenium():
     return calc, density, h, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
 
 
-# -- c2: the conical spin spiral with the field along q -------------------------------
+# -- c2: the conical spin spiral with the field along q, still refused -----------------
 
 
-def test_a_spiral_with_lelfield():
-    """F11, V2, V3: the conical spiral ``c2`` of P206 with ``efield_cart(3) = 0.01`` along ``q``.
+def _spiral_with_field():
+    """``(calculation, density, H, stand_in)``: the conical chain ``c2`` of P206 with ``efield_cart(3) = 0.01`` along ``q``.
 
-    One string of 4 along ``z``, ``dk = b3/4 = q``, at the starting density with
-    stand-in states. The attached term is the hand-built one, whose gather puts each
-    spinor component on its own rows (``ik`` and ``nk + ik``); the I85 control, both
-    components on the up rows, misses the matrix by 1.1e-1 (``probe_extra-c2field.log``).
-    The PDOS along ``z`` and along two given axes meets the dense states of ``H`` plus the
-    hand-built term, with the term dropped as the arm (3.3e-1 and 3.1e-1). Not the spiral
-    of I85 (``hsp``), whose PDOS arm is second order (plan section 2.2).
+    One string of 4 along ``z``, ``dk = b3/4 = q``, fixed occupations, the starting
+    density; the stand-in holds the four lowest dense eigenvectors of ``H``.
     """
-    from defuqumat.kpm.dos import kpm_setup
-    from defuqumat.kpm.traces import axis_start_vectors, run_kpm_pdos
-    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
-    from defuqumat.workflows.pdos import laboratory_to_turned
-
     text = (QE / "h2-chain-spiral-cone.in").read_text()
     for old, new in (("calculation = 'scf'", "calculation = 'scf'\n    lelfield = .true."),
                      ("mixing_beta = 0.3", "mixing_beta = 0.3\n    efield_cart(3) = 0.01"),
@@ -834,59 +829,49 @@ def test_a_spiral_with_lelfield():
         assert old in text, old
         text = text.replace(old, new)
     calc = _from_text(text)
-    assert calc.spiral and calc.berry_field.active
     density = calc.starting_density()
     (h,) = fixed_density_hamiltonians(calc, density)
     nk = calc.system.kpoints.nk
     states = np.zeros((1, nk, 4, h.ndim), complex)
     for ik in range(nk):
         states[0, ik] = _dense(calc, h, ik)[1][:, :4].T
-    stand_in = types.SimpleNamespace(wavefunctions=jnp.asarray(states))
-    _, (attached,), _ = kpm_setup(calc.system, calc.pseudos, density, calculation=calc,
-                                  trace="dos", result=stand_in)
+    return calc, density, h, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
+
+
+def test_a_spiral_with_lelfield_stays_refused(nothing_built):
+    """F11: a spin spiral with ``lelfield`` is refused by every field trace, with a result, before any build.
+
+    The lift was measured and not taken (D5 of the plan): at the starting density the
+    attached term, the DOS, the PDOS and the LDOS meet the dense spiral (``exec_numbers.log``,
+    row F11, the guard bypassed there), but at the spiral's SCF the KPM charges miss the
+    SCF's own projections by a floor that does not follow ``conv_thr``
+    (``exec_spiral-*.log``). What is kept here is the refusal, and the term itself on the
+    spiral: ``with_berry_terms`` gathers each spinor component on its own rows, which the
+    I85 control (both on the up rows) misses by 1.1e-1.
+    """
+    from defuqumat.kpm import dos, traces
+
+    calc, density, h, stand_in = _spiral_with_field()
+    assert calc.spiral and calc.berry_field.active
+    common = dict(calculation=calc, result=stand_in, n_moments=8, fermi_energy=0.0)
+    for call in (lambda: dos.run_kpm_dos(calc.system, calc.pseudos, density, trace="exact",
+                                         control_variate=False, **common),
+                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density,
+                                             spin_axis="z", **common),
+                 lambda: traces.run_kpm_ldos(calc.system, calc.pseudos, density, [POINT],
+                                             **common)):
+        with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
+            call()
+    # the regime guard below kpm_setup keeps its own branch, for a direct caller
+    with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
+        dos.require_a_kpm_regime(calc, (h,), "dos")
+    (attached,) = dos.with_berry_terms(calc, (h,), stand_in)
     terms = _hand_terms(calc, stand_in)
     control = _hand_terms(calc, stand_in, up_rows_only=True)
+    nk = calc.system.kpoints.nk
     for ik in range(nk):
         assert _gap(attached.berry.matrix(ik), terms[ik]) < 1e-12  # 3.0e-17 of 6.4e-2
     assert max(_gap(attached.berry.matrix(ik), control[ik]) for ik in range(nk)) > 1e-2
-    axes = np.array([[1.0, 0.0, 0.0], [0.3, 0.8, -0.52]])
-    axes /= np.linalg.norm(axes, axis=1)[:, None]
-    orbitals = jnp.swapaxes(atomic_orbitals(calc), 1, 2)  # (nk, r, ndim)
-    channels = calculation_channels(calc)
-    common = dict(calculation=calc, result=stand_in, n_moments=N, fermi_energy=0.0)
-    for label, options in (("z", dict(spin_axis="z")),
-                           ("axes", dict(spin_axis="local", axes=axes))):
-        pdos = run_kpm_pdos(calc.system, calc.pseudos, density, **options, **common)
-        if label == "z":
-            starts, route = orbitals, pdos.moments[0]
-        else:
-            starts, _ = axis_start_vectors(calc, orbitals, channels,
-                                           laboratory_to_turned(axes, calc))
-            route = pdos.moments.reshape(-1, N)
-        vectors = np.swapaxes(np.asarray(starts), 1, 2)  # (nk, ndim, r)
-        reference = _projected_moments(calc, h, terms, vectors, pdos.centre,
-                                       pdos.half_width)[0]
-        dropped = _projected_moments(calc, h, None, vectors, pdos.centre, pdos.half_width)[0]
-        assert _gap(route, reference) < 1e-11, label  # 6.8e-15, 5.6e-15 of 1
-        assert _gap(dropped, reference) > 1e-1, label  # 3.3e-1, 3.1e-1
-    # the DOS and the LDOS run too; the point vector is P206's, on each component's row
-    from defuqumat.kpm.traces import point_vectors, run_kpm_ldos
-
-    dos = _exact_dos(calc, density, stand_in, n=16)
-    reference = _dos_moments(calc, h, terms, dos.centre, dos.half_width, 16)
-    assert _gap(dos.samples[0, 0], reference) < 1e-9
-    assert _gap(_dos_moments(calc, h, None, dos.centre, dos.half_width, 16), reference) > 1e-4
-    ldos = run_kpm_ldos(calc.system, calc.pseudos, density, [POINT], **common)
-    cell = calc.system.cell
-    vectors = np.swapaxes(np.asarray(point_vectors(
-        h, np.asarray(calc.basis_kpoints.crystal(cell)), [POINT], float(cell.volume))), 1, 2)
-    reference = _projected_moments(calc, h, terms, vectors, ldos.centre, ldos.half_width)[0]
-    dropped = _projected_moments(calc, h, None, vectors, ldos.centre, ldos.half_width)[0]
-    route = ldos.moments[0]
-    reference, dropped = reference[:1] + reference[1:], dropped[:1] + dropped[1:]
-    assert _gap(route, reference) < 1e-11
-    assert _gap(dropped, reference) > 1e3 * _gap(route, reference)
-
 
 # -- the SCF through the Calculator ---------------------------------------------------
 
