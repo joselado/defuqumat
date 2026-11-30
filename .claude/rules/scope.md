@@ -148,8 +148,9 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   added by the collinear branch of `hubbard_potential`, its energy outside the reported
   total. Refused: odd `k` with `p = 0`, spin-flip blocks, `nspin = 1`, a target the group
   in force does not keep (`require_kept_targets`), and with a held state the Newton solver,
-  `'robust'` mixing, forces, stress, the ultracell, the transverse susceptibility and the
-  real-time propagation.
+  `'robust'` mixing, forces, stress, the ultracell, the transverse susceptibility, the
+  real-time propagation and the exchange of the force theorem (`get_exchange`, before the
+  SCF; the second read of P213).
 - **Continuing one run from another** (P23, `defuqumat/scf/continuation.py` and
   `System.with_spin`): `run_scf(starting_from=result)` across a
   change of spin regime. A promotion is *decompose, decide what `m` should be, recompose*;

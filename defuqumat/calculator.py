@@ -1856,11 +1856,18 @@ class Calculator:
         ferromagnetic. The result has the bonds (``.bonds()``, ``.shells()``),
         ``J(q)`` (``.jq(points)``, ``.along(path)``), the Luttinger-Tisza bound
         and the orbital tables, and the numbers that accept the basis. The
-        windows are in eV as for :meth:`get_wannier`.
+        windows are in eV as for :meth:`get_wannier`. The refusals
+        (:func:`~defuqumat.workflows.exchange.require_an_exchange_regime`, a
+        held orbital order and ``num_iter > 0`` among them) fire before the SCF.
         """
         from defuqumat.workflows.exchange import require_an_exchange_regime, run_exchange
 
-        require_an_exchange_regime(self.calculation, projections)  # before the SCF
+        # every refusal that needs only the arguments, before the SCF
+        require_an_exchange_regime(self.calculation, projections,
+                                   options.get("engine_options"),
+                                   bool(options.get("accept_minimisation", False)),
+                                   options.get("exclude_bands"),
+                                   options.get("num_bands") or num_wann)
         result = self._ground_state("the exchange")
         return run_exchange(
             self.system, self.pseudos, result.density,

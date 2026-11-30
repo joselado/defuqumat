@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== columns: a contiguous slice from the first kept band of the model: SURVIVES (22 passed; test_exchange_workflow.py, the whole file)
+
+== columns: the kept bands from the lowest (below[0] dropped): SURVIVES (22 passed; test_exchange_workflow.py, the whole file)
+
+== run_exchange: k_batch not forwarded to the band check: SURVIVES (22 passed; test_exchange_workflow.py, the whole file)

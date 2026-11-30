@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+onsite: signs [-1.0, 1.0], max |J| 3.8623e-02
+bond: signs [-1.0, 1.0], max |J| 2.4787e-01
+levels old: [np.float64(-3.3017509062518204), np.float64(-3.285443323365901), np.float64(-3.3313966008784366), np.float64(-3.3069491638275785)] 
+levels new: [np.float64(-3.3017509062518204), np.float64(-3.285443323365901), np.float64(-3.3313966008784366), np.float64(-3.3069491638275785)]
+largest difference of X, J(R), J(q), the self term, the moments: 0.0 ; of the levels: 0.0
