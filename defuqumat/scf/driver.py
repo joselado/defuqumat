@@ -131,6 +131,7 @@ from defuqumat.scf.density import (
     spinor_sum_band,
     sum_band,
 )
+from defuqumat.scf.cutoff2d import refuse_cutoff_2d, require_a_2d_cell
 from defuqumat.scf.ewald import build_ewald
 import defuqumat.scf.mixing as mixing_module
 from defuqumat.scf.mixing import (
@@ -293,7 +294,7 @@ def _same_value(first, second) -> bool:
 #: (:meth:`Calculation._axis_argument`), or as ``None`` when there is no fixed
 #: axis, and that difference is in the pytree's structure, so the branch it
 #: selects is still taken at trace time.
-_potential_of_rho = jax.jit(v_of_rho, static_argnums=(8, 9))
+_potential_of_rho = jax.jit(v_of_rho, static_argnums=(8, 9, 11))
 _accuracy = jax.jit(scf_accuracy)
 _accuracy_split = jax.jit(scf_accuracy_split)
 #: ``tauk_ddot``, added to ``accuracy`` the way ``ns_ddot`` is rather than fused
@@ -2978,6 +2979,15 @@ class Calculation:
             self.nelec, system.tot_magnetization
         )
         self.charges = np.array([self.pseudos[t].z_valence for t in system.structure.types])
+        #: The 2D Coulomb cutoff's half-height ``lz`` in bohr (``assume_isolated
+        #: = '2D'``, :mod:`defuqumat.scf.cutoff2d`), or ``None`` for the 3D
+        #: kernel. A Python float fixed here from the starting cell, and carried
+        #: unchanged by :meth:`at_positions` and :meth:`at_strain`: the stress is
+        #: the derivative at fixed ``lz``, which is ``pw.x``'s convention.
+        self.cutoff_lz = None
+        if getattr(system, "assume_isolated", "none") == "2d":
+            self.cutoff_lz = require_a_2d_cell(
+                system.cell, self.pseudos, system.cutoff_2d_lz)
 
         # Two grids, and which quantity lives on which is QE's split: the
         # wavefunctions and everything built from them are on the *smooth* grid,
@@ -3243,7 +3253,8 @@ class Calculation:
         # cached so a moved geometry re-contracts them instead of re-integrating
         # them (``setlocal``/``set_rhoc`` are called afresh by QE each ionic
         # step, but their ``vloc``/``rhoc`` tables are not rebuilt either).
-        self.vloc_species = species_local_potential(self.pseudos, system.cell, dense)
+        self.vloc_species = species_local_potential(
+            self.pseudos, system.cell, dense, self.cutoff_lz)
         self.rho_core_species = species_core_charge(self.pseudos, system.cell, dense)
         # The atomic charge, on the same footing: it is what the SCF starts from
         # and what ``force_corr`` pairs with the potential the last iteration
@@ -3294,7 +3305,8 @@ class Calculation:
         # run, decided once.
         self._kcrystal = np.asarray(system.kpoints.crystal(system.cell))
 
-        self.ewald_sum = build_ewald(system.cell, system.structure, dense, self.charges)
+        self.ewald_sum = build_ewald(system.cell, system.structure, dense, self.charges,
+                                     cutoff_lz=self.cutoff_lz)
         self.ewald = float(
             self.ewald_sum.energy(system.cell, system.structure.positions, dense)
         )
@@ -4378,6 +4390,10 @@ class Calculation:
         derivative, still calls :meth:`at_strain` inside its trace and keeps the
         scanned route.
         """
+        refuse_cutoff_2d(
+            self, "a moved cell (variable-cell relaxation)",
+            "the cutoff's lz is fixed from the starting cell, and a cell that moves "
+            "has not been measured against pw.x")
         at = jnp.asarray(at)
         current = self.system.cell.at
         # ``at_strain`` deforms by ``a_i -> D a_i``, i.e. ``at -> at @ D.T``.
@@ -4672,7 +4688,8 @@ class Calculation:
         # the moved ``|G|``, times structure factors that are themselves
         # invariant (``G . tau`` is integers against crystal coordinates), so
         # every bit of their strain dependence is in the radial half.
-        vloc_species = species_local_potential(self.pseudos, cell, dense)
+        vloc_species = species_local_potential(
+            self.pseudos, cell, dense, self.cutoff_lz)
         vloc_g = combine_species(vloc_species, structure, cell, dense)
         strained.vloc_species = vloc_species
         strained.vltot = jnp.real(g_to_r(vloc_g, dense.fft_index, dense.grid))
@@ -5522,6 +5539,7 @@ class Calculation:
             self.source_free,
             self.noncollinear_gga,
             self._spiral_q_argument(),
+            self.cutoff_lz,
         )
         if self.sawtooth is not None:
             # ``add_efield``. The energy is written once and the potential is

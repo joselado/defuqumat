@@ -182,6 +182,7 @@ def exchange_field(calculation, density) -> jnp.ndarray:
             calculation.rho_core, calculation.functional, calculation.rho_core_g,
             calculation._axis_argument(), None, calculation.source_free,
             calculation.noncollinear_gga, calculation._spiral_q_argument(),
+            calculation.cutoff_lz,
         )
         return potential.v_scf[3]
     if density.shape[0] != 2:

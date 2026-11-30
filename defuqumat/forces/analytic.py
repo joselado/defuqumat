@@ -352,6 +352,13 @@ def _force_ew(calculation, gcart, phases):
     # rho_ion(G)* = sum_a Z_a e^{+i G tau_a}, screened
     ionic = jnp.sum(charges[:, None] * jnp.conj(phases), axis=0)
     screened = jnp.where(g2 > 1e-12, jnp.exp(-safe / alpha / 4.0) / safe, 0.0)
+    if ewald.cutoff_lz is not None:
+        # ``cutoff_force_ew``: the same kernel times the 2D factor. The local
+        # term needs nothing here, since ``vloc_species`` already carries the
+        # cut long-range part (``cutoff_force_lc``).
+        from defuqumat.scf.cutoff2d import cutoff_factor
+
+        screened = screened * cutoff_factor(gcart, ewald.cutoff_lz)
     field = ionic * screened
 
     weight = jnp.imag(field[None, :] * phases)  # (nat, ngm)

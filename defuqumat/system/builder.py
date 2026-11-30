@@ -307,6 +307,15 @@ class System(eqx.Module):
     #: others are refused by name, since QE's ``set_vdw_corr`` merely warns and
     #: runs on without one (:mod:`defuqumat.vdw`).
     vdw_corr: str = eqx.field(static=True, default="none")
+    #: ``assume_isolated``: ``'none'``, or ``'2d'`` for ``pw.x``'s 2D Coulomb
+    #: cutoff (input spelling ``'2D'``, :mod:`defuqumat.scf.cutoff2d`). The
+    #: other corrections for an isolated system are refused at input.
+    assume_isolated: str = eqx.field(static=True, default="none")
+    #: The cutoff's half-height ``lz`` in bohr, or ``None`` for ``pw.x``'s
+    #: ``at(3,3)/2`` of this cell. Not an input variable: it exists so that a
+    #: finite difference over strained cells can hold ``lz`` fixed, which is
+    #: the convention the stress is the derivative in.
+    cutoff_2d_lz: float | None = eqx.field(static=True, default=None)
     #: ``london_s6``: D2's global scaling factor.
     london_s6: float = eqx.field(static=True, default=0.75)
     #: ``london_rcut``: D2's real-space cutoff in bohr. The sum's truncation
@@ -1228,6 +1237,7 @@ def system_from_file(path, precision: Precision = DEFAULT_PRECISION) -> System:
 
 def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> System:
     _refuse_unimplemented_switches(pwin)
+    _assume_isolated_value(pwin)
     _refuse_unconsumed_cards(pwin)
     _refuse_obsolete_hubbard(pwin)
     _check_calculation(pwin)
@@ -1792,12 +1802,61 @@ def build_system(pwin: PwInput, precision: Precision = DEFAULT_PRECISION) -> Sys
         berry_field=berry_field,
         spiral_q=spiral_q,
         vdw_corr=vdw_corr,
+        assume_isolated=_assume_isolated(pwin, cell, structure),
         london_s6=float(pwin.get("system", "london_s6", 0.75)),
         london_rcut=float(pwin.get("system", "london_rcut", 200.0)),
         london_c6=london_c6,
         london_rvdw=london_rvdw,
         relax=_relax_settings(pwin),
     )
+
+
+def _assume_isolated(pwin: PwInput, cell, structure) -> str:
+    """``assume_isolated``, canonicalised: ``'none'`` or ``'2d'``.
+
+    ``pw.x`` (``input.f90``) accepts ``'2D'`` and runs the 2D Coulomb cutoff
+    (:mod:`defuqumat.scf.cutoff2d`); every other correction for an isolated
+    system is refused here by name, before any work. QE's ``SELECT CASE`` is
+    case-sensitive, so ``'2d'`` stops there as an unknown value; it is taken
+    here, since no other reading of it exists.
+    """
+    if _assume_isolated_value(pwin) == "2d":
+        from defuqumat.scf.cutoff2d import require_a_2d_cell
+
+        # The geometry checks need only the cell; the pseudopotential radius
+        # is checked when the calculation has its datasets.
+        require_a_2d_cell(cell)
+        for name in ("tefield", "dipfield", "lelfield"):
+            if _logical(pwin.get("control", name, False)):
+                raise NotImplementedError(
+                    f"{name} with assume_isolated = '2D' is not implemented: the "
+                    "field's saw-tooth or Berry-phase term was built and measured "
+                    "for the 3D Coulomb kernel, and the cut slab has no "
+                    "dipole across the vacuum for a correction to cancel")
+        calculation = str(pwin.get("control", "calculation", "scf")).lower()
+        if calculation.startswith("vc-"):
+            raise NotImplementedError(
+                f"calculation = '{calculation}' with assume_isolated = '2D' is not "
+                "implemented: the cutoff's lz is fixed from the starting cell and "
+                "a moving cell has not been measured against pw.x")
+        return "2d"
+    return "none"
+
+
+def _assume_isolated_value(pwin: PwInput) -> str:
+    """The value of ``assume_isolated``, refused early unless ``'none'`` or ``'2D'``."""
+    value = str(pwin.get("system", "assume_isolated", "none")).strip().strip("'\"")
+    key = value.lower()
+    if key in ("none", "2d"):
+        return key
+    if key in ("makov-payne", "m-p", "mp", "martyna-tuckerman", "m-t", "mt", "esm"):
+        raise NotImplementedError(
+            f"assume_isolated = {value!r} is not implemented: only '2D', the 2D "
+            "Coulomb cutoff, is. Makov-Payne, Martyna-Tuckerman and ESM "
+            "(Modules/martyna_tuckerman.f90, PW/src/esm.f90) are not here")
+    raise ValueError(
+        f"unknown value assume_isolated = {value!r}; pw.x stops on it too "
+        "(input.f90, 'unknown value assume_isolated')")
 
 
 def _relax_settings(pwin: PwInput) -> RelaxSettings:
@@ -1873,9 +1932,6 @@ _REFUSED_SWITCHES = (
      "a charged cell: nelec is sum(Z) here, so the run would be neutral. QE's "
      "setup.f90 subtracts tot_charge and the compensating jellium then rides on "
      "the G = 0 terms every Coulomb sum already drops"),
-    ("system", "assume_isolated", "not-none",
-     "the isolated-system corrections -- Makov-Payne, Martyna-Tuckerman, 2D and "
-     "ESM (Modules/martyna_tuckerman.f90, PW/src/esm.f90)"),
     ("system", "twochem", "logical",
      "two chemical potentials, one for the valence and one for the conduction "
      "bands (PW/src/weights.f90's twochem branch)"),

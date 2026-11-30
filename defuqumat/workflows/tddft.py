@@ -219,6 +219,11 @@ def run_absorption(
             ``kpoints`` rather than a second one built beside it
             (:func:`~defuqumat.workflows.nscf.threaded_calculation`).
     """
+    from defuqumat.scf.cutoff2d import refuse_cutoff_2d
+
+    refuse_cutoff_2d(
+        system, 'the optical spectrum with excitons',
+        'chi_0 and the Dyson equation use the Coulomb kernel 4 pi/|q+G|^2 with no cut (tddft/kernels.py, tddft/dyson.py), so the slab would be screened by its images')
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_absorption")
     from defuqumat.scf.driver import Calculation

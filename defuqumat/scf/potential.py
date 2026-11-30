@@ -42,6 +42,7 @@ import numpy as np
 
 from defuqumat.basis.fft import g_to_r, r_to_g
 from defuqumat.scf.sourcefree import project_source_free
+from defuqumat.scf.cutoff2d import cutoff_factor
 from defuqumat.basis.gradients import divergence, gradient, laplacian
 from defuqumat.basis.gvectors import GVectors
 from defuqumat.system.cell import Cell
@@ -119,13 +120,22 @@ def total_charge(rho_g: jnp.ndarray) -> jnp.ndarray:
     return rho_g[0] if rho_g.shape[0] == 4 else jnp.sum(rho_g, axis=0)
 
 
-def hartree(rho_g: jnp.ndarray, gvectors: GVectors, cell: Cell):
+def hartree(rho_g: jnp.ndarray, gvectors: GVectors, cell: Cell,
+            cutoff_lz: float | None = None):
     """Hartree potential in G space and its energy.
 
     Returns ``(v_hartree(G), E_hartree)``.
+
+    ``cutoff_lz`` switches on the 2D Coulomb cutoff (``cutoff_hartree``,
+    :mod:`defuqumat.scf.cutoff2d`): the kernel ``1/G^2`` becomes
+    ``v(G)/G^2`` with the interaction truncated at ``|z| > cutoff_lz``.
+    ``None`` is the 3D kernel, and :func:`scf_accuracy` keeps it on purpose,
+    as QE's ``rho_ddot`` does.
     """
     g2 = gvectors.kinetic(cell)  # |G|^2 in 1/bohr^2
     inverse = jnp.where(g2 > 1e-12, 1.0 / jnp.where(g2 > 1e-12, g2, 1.0), 0.0)
+    if cutoff_lz is not None:
+        inverse = inverse * cutoff_factor(gvectors.cartesian(cell), cutoff_lz)
 
     v = E2 * FPI * rho_g * inverse
     # ``Re(conj(rho) rho)`` rather than ``|rho|^2``: this is the one term every
@@ -1172,8 +1182,12 @@ def v_of_rho(
     source_free: bool = False,
     noncollinear_gga: str = "kubler",
     spiral=None,
+    cutoff_lz: float | None = None,
 ) -> Potential:
     """The full self-consistent potential from a real-space density.
+
+    ``cutoff_lz`` is the 2D Coulomb cutoff's half-height in bohr, or ``None``
+    for the 3D kernel (:mod:`defuqumat.scf.cutoff2d`). Static.
 
     The Hartree term sees the valence density alone -- the core charge is a
     device for the exchange-correlation functional and carries no Hartree
@@ -1220,7 +1234,7 @@ def v_of_rho(
     # The Hartree term sees the total charge and nothing else, so it is the same
     # potential in both channels -- ``v_h`` is called on ``rho%of_g(:,1)`` and
     # added to every component of ``v%of_r``.
-    v_hartree_g, ehart = hartree(total_charge(rho_g), gvectors, cell)
+    v_hartree_g, ehart = hartree(total_charge(rho_g), gvectors, cell, cutoff_lz)
     v_hartree_r = jnp.real(g_to_r(v_hartree_g, gvectors.fft_index, gvectors.grid))
 
     v_xc, etxc = exchange_correlation(rho_r, cell, rho_core, functional)

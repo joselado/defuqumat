@@ -326,8 +326,19 @@ def _truncated(pseudo: Pseudopotential):
     return r, weights, msh
 
 
-def local_potential_of_g(pseudo: Pseudopotential, q, omega: float) -> jnp.ndarray:
+def local_potential_of_g(pseudo: Pseudopotential, q, omega: float,
+                         cutoff=None) -> jnp.ndarray:
     """Fourier transform of the local potential, ``V_loc(q)`` in Ry.
+
+    ``cutoff`` is the 2D Coulomb cutoff's factor ``v(G)`` on the same points as
+    ``q`` (:func:`defuqumat.scf.cutoff2d.cutoff_factor`), or ``None`` for the 3D
+    transform. With it the result is ``pw.x``'s ``modified_coulomb`` table plus
+    ``cutoff_lr_Vloc`` (``upflib/vloc_mod.f90``, ``Coul_cut_2D.f90``): the
+    short-range transform with its ``q -> 0`` limit at ``G = 0`` (not the 3D
+    ``alpha Z`` term, ``init_tab_vloc``'s ``tab_vloc(0) = tab_vloc(1)``), plus
+    the erf tail's transform times ``v(G)``, which is zero at ``G = 0``.
+    The per-species sum of this times the structure factor is
+    ``setlocal``'s ``aux + cutoff_local(aux)``.
 
     The bare potential is long-ranged (``-Z e^2 / r``) and its transform diverges
     as ``1/q^2``, so it cannot be integrated numerically. QE's trick, reproduced
@@ -353,7 +364,22 @@ def local_potential_of_g(pseudo: Pseudopotential, q, omega: float) -> jnp.ndarra
     # a convincingly self-consistent calculation with the wrong absolute energy.
     at_zero = r * (r * vloc + z * E2)
 
+    if cutoff is not None:
+        return _vloc_kernel_2d(jnp.atleast_1d(jnp.asarray(q)), r, weights, short, z,
+                               omega, jnp.atleast_1d(jnp.asarray(cutoff)))
     return _vloc_kernel(jnp.atleast_1d(jnp.asarray(q)), r, weights, short, at_zero, z, omega)
+
+
+@jax.jit
+def _vloc_kernel_2d(q, r, weights, short, z, omega, cutoff):
+    small = q < 1e-8
+    safe = jnp.where(small, 1.0, q)
+    value = bessel_transform(safe, r, weights * short * r, 0, 0, True) * FPI / omega
+    # ``q -> 0`` of ``short sin(qr)/q`` is ``short r``: the ``modified_coulomb``
+    # G = 0 term, which differs from the 3D ``alpha Z`` one by the erfc tail.
+    at_zero = (short * r) @ weights * FPI / omega
+    analytic = FPI / omega * z * E2 * jnp.exp(-safe ** 2 * 0.25) / safe ** 2
+    return jnp.where(small, at_zero, value - analytic * cutoff)
 
 
 @jax.jit
