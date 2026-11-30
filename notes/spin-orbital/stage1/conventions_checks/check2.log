@@ -1,0 +1,156 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model/defuqumat/__init__.py
+
+=== A. FeO of the guide ===
+nsym = 12  t_rev: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]  spin_flip: False
+atom map is the identity on every atom of: [2, 3]  full map rows (unique): [[0, 1, 2, 3], [1, 0, 2, 3]]
+|D D^T - 1| max: 4.884981308350689e-15
+   op  0: improper axis [0. 0. 0.] angle    0.0
+   op  1: proper   axis [ 0.707 -0.707 -0.   ] angle  180.0
+   op  2: proper   axis [ 0.     0.707 -0.707] angle  180.0
+   op  3: improper axis [-0.577 -0.577 -0.577] angle  120.0
+   op  4: improper axis [0.577 0.577 0.577] angle  120.0
+   op  5: proper   axis [ 0.707 -0.    -0.707] angle  180.0
+   op  6: improper axis [ 0.707 -0.    -0.707] angle  180.0
+   op  7: proper   axis [0.577 0.577 0.577] angle  120.0
+   op  8: proper   axis [-0.577 -0.577 -0.577] angle  120.0
+   op  9: improper axis [ 0.     0.707 -0.707] angle  180.0
+   op 10: improper axis [ 0.707 -0.707 -0.   ] angle  180.0
+   op 11: proper   axis [0. 0. 0.] angle    0.0
+lobe test with op 7 (proper   axis [0.577 0.577 0.577] angle  120.0):
+   |D c(u) - c(R u)|   = 4.884981308350689e-15
+   |D c(u) - c(R^T u)| = 3.5725853964203766
+   |D^T c(u) - c(R u)| = 3.572585396420374
+site group of Fe1: 12 operations; d shell = 1.000 A1g + -0.000 A2g + 2.000 Eg
+a1g vector (code order ['z2', '-xz', '-yz', 'x2-y2', 'xy'] ): [ 0.       0.57735  0.57735  0.      -0.57735]
+|[X_cubic, D_g]| max over the site group: 4.925418523052891e-15
+|[T_trig, D_g]| max before the group average (quadrature error): 1.7785240809177358e-08
+|[T_trig, D_g]| max: 1.8041124150158794e-15   |[T_trig, X_cubic]|: 0.16495721867012833
+reference eigenvalues of the two copies (0 = t2g-derived, 1 = eg-derived): [2.4297335581829643e-17, 1.0]
+reflections on the doublets (site index -> op): [(1, 1), (2, 2), (5, 5), (6, 6), (9, 9), (10, 10)]
+      op  1: proper   axis [ 0.707 -0.707 -0.   ] angle  180.0
+      op  2: proper   axis [ 0.     0.707 -0.707] angle  180.0
+      op  5: proper   axis [ 0.707 -0.    -0.707] angle  180.0
+      op  6: improper axis [ 0.707 -0.    -0.707] angle  180.0
+      op  9: improper axis [ 0.     0.707 -0.707] angle  180.0
+      op 10: improper axis [ 0.707 -0.707 -0.   ] angle  180.0
+turns on the doublets: [(3, 'improper axis [-0.577 -0.577 -0.577] angle  120.0'), (4, 'improper axis [0.577 0.577 0.577] angle  120.0'), (7, 'proper   axis [0.577 0.577 0.577] angle  120.0'), (8, 'proper   axis [-0.577 -0.577 -0.577] angle  120.0')]
+named turn of the specification: op 7 (proper   axis [0.577 0.577 0.577] angle  120.0)
+named reflection of the specification: op 1 (proper   axis [ 0.707 -0.707 -0.   ] angle  180.0)
+
+-- the rule of the plan, for each of the three mirrors (same reference, lambda = 0)
+   [plan, mirror axis [ 0.707 -0.707 -0.   ]] t2g-derived  a = [ 0.       0.40825  0.40825 -0.       0.8165 ]  b = [-0.       0.70711 -0.70711 -0.       0.     ]
+        O of the named turn: det +1, doublet angle alpha =  +120.0 deg;  <L.n> = -1.0000 tau^y;  largest-component margin of a: 0.408
+   [plan, mirror axis [ 0.707 -0.707 -0.   ]] eg-derived   a = [ 1. -0. -0. -0. -0.]  b = [-0. -0. -0.  1.  0.]
+        O of the named turn: det +1, doublet angle alpha =  +120.0 deg;  <L.n> = +0.0000 tau^y;  largest-component margin of a: 1.000
+   [plan, mirror axis [ 0.     0.707 -0.707]] t2g-derived  a = [ 0.      -0.40825  0.8165  -0.       0.40825]  b = [ 0.       0.70711 -0.      -0.       0.70711]
+        O of the named turn: det +1, doublet angle alpha =  +120.0 deg;  <L.n> = -1.0000 tau^y;  largest-component margin of a: 0.408
+   [plan, mirror axis [ 0.     0.707 -0.707]] eg-derived   a = [-0.5     -0.      -0.       0.86603  0.     ]  b = [ 0.86603 -0.      -0.       0.5     -0.     ]
+        O of the named turn: det +1, doublet angle alpha =  -120.0 deg;  <L.n> = -0.0000 tau^y;  largest-component margin of a: 0.366
+   [plan, mirror axis [ 0.707 -0.    -0.707]] t2g-derived  a = [ 0.       0.8165  -0.40825 -0.       0.40825]  b = [ 0.      -0.       0.70711 -0.       0.70711]
+        O of the named turn: det +1, doublet angle alpha =  -120.0 deg;  <L.n> = +1.0000 tau^y;  largest-component margin of a: 0.408
+   [plan, mirror axis [ 0.707 -0.    -0.707]] eg-derived   a = [ 0.5     -0.      -0.       0.86603  0.     ]  b = [ 0.86603  0.      -0.      -0.5     -0.     ]
+        O of the named turn: det +1, doublet angle alpha =  -120.0 deg;  <L.n> = -0.0000 tau^y;  largest-component margin of a: 0.366
+-- the rule of the specification
+   [spec] t2g-derived  a = [ 0.       0.40825  0.40825 -0.       0.8165 ]  b = [-0.       0.70711 -0.70711 -0.      -0.     ]
+        O of the named turn: det +1, doublet angle alpha =  +120.0 deg;  <L.n> = -1.0000 tau^y;  largest-component margin of a: 0.408
+   [spec] eg-derived   a = [ 1. -0. -0. -0. -0.]  b = [ 0. -0.  0.  1. -0.]
+        O of the named turn: det +1, doublet angle alpha =  +120.0 deg;  <L.n> = +0.0000 tau^y;  largest-component margin of a: 1.000
+   spec rule forced on mirror axis [ 0.707 -0.707 -0.   ] (op 1): angles of the named turn [120.0, 120.0]  theta shift of copy 1 against the named mirror: 0.0
+   spec rule forced on mirror axis [ 0.     0.707 -0.707] (op 2): angles of the named turn [120.0, 120.0]  theta shift of copy 1 against the named mirror: 240.0
+   spec rule forced on mirror axis [ 0.707 -0.    -0.707] (op 5): angles of the named turn [120.0, 120.0]  theta shift of copy 1 against the named mirror: 120.0
+   spec rule forced on mirror axis [ 0.707 -0.    -0.707] (op 6): angles of the named turn [120.0, 120.0]  theta shift of copy 1 against the named mirror: 120.0
+   spec rule forced on mirror axis [ 0.     0.707 -0.707] (op 9): angles of the named turn [120.0, 120.0]  theta shift of copy 1 against the named mirror: 240.0
+   spec rule forced on mirror axis [ 0.707 -0.707 -0.   ] (op 10): angles of the named turn [120.0, 120.0]  theta shift of copy 1 against the named mirror: 0.0
+
+-- mixing of the two copies: X = X_cubic + lambda T_trig; a fixed state read in the upper copy
+   lambda -0.30000:  plan: b = [ 0.     0.045 -0.045  0.998  0.   ] tau(x,y,z) = [0.444 0.56  0.694] turn [120.0, 120.0]  spec: b = [ 0.     0.045 -0.045  0.998 -0.   ] tau(x,y,z) = [0.444 0.56  0.694] turn [120.0, 120.0]
+   lambda -0.01000:  plan: b = [ 0.     0.001 -0.001  1.     0.   ] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]  spec: b = [ 0.     0.001 -0.001  1.    -0.   ] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]
+   lambda -0.00001:  plan: b = [ 0.  0. -0.  1.  0.] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]  spec: b = [ 0.  0. -0.  1. -0.] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]
+   lambda +0.00000:  plan: b = [-0. -0. -0.  1.  0.] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]  spec: b = [ 0. -0.  0.  1. -0.] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]
+   lambda +0.00001:  plan: b = [-0.  0. -0. -1. -0.] tau(x,y,z) = [-0.446 -0.562  0.697] turn [120.0, -120.0]  spec: b = [ 0. -0.  0.  1. -0.] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]
+   lambda +0.01000:  plan: b = [ 0.     0.001 -0.001 -1.    -0.   ] tau(x,y,z) = [-0.446 -0.562  0.697] turn [120.0, -120.0]  spec: b = [ 0.    -0.001  0.001  1.    -0.   ] tau(x,y,z) = [0.446 0.562 0.697] turn [120.0, 120.0]
+   lambda +0.30000:  plan: b = [-0.     0.041 -0.041 -0.998 -0.   ] tau(x,y,z) = [-0.444 -0.56   0.694] turn [120.0, -120.0]  spec: b = [ 0.    -0.041  0.041  0.998 -0.   ] tau(x,y,z) = [0.444 0.56  0.694] turn [120.0, 120.0]
+-- the same sweep, margin of the largest component of a (tie check), both copies
+   lambda -3.00: eigenvalues [0.044, 1.384] margins [0.154, 0.407]  a vectors [array([-0.536,  0.345,  0.345, -0.   ,  0.69 ]), array([ 0.845,  0.219,  0.219, -0.   ,  0.437])]
+   lambda -2.50: eigenvalues [0.08, 1.277] margins [0.235, 0.484]  a vectors [array([-0.481,  0.358,  0.358, -0.   ,  0.716]), array([ 0.877,  0.196,  0.196, -0.   ,  0.393])]
+   lambda -2.00: eigenvalues [0.104, 1.182] margins [0.333, 0.576]  a vectors [array([-0.411,  0.372,  0.372, -0.   ,  0.744]), array([ 0.912,  0.168,  0.168, -0.   ,  0.336])]
+   lambda -1.50: eigenvalues [0.111, 1.103] margins [0.386, 0.683]  a vectors [array([-0.323,  0.386,  0.386, -0.   ,  0.773]), array([ 0.947,  0.132,  0.132, -0.   ,  0.263])]
+   lambda -1.00: eigenvalues [0.098, 1.045] margins [0.398, 0.797]  a vectors [array([-0.218,  0.398,  0.398,  0.   ,  0.797]), array([ 0.976,  0.089,  0.089, -0.   ,  0.178])]
+   lambda -0.50: eigenvalues [0.061, 1.011] margins [0.406, 0.907]  a vectors [array([-0.107,  0.406,  0.406, -0.   ,  0.812]), array([ 0.994,  0.044,  0.044, -0.   ,  0.087])]
+   lambda +0.00: eigenvalues [0.0, 1.0] margins [0.408, 1.0]  a vectors [array([ 0.   ,  0.408,  0.408, -0.   ,  0.816]), array([ 1., -0., -0., -0., -0.])]
+   lambda +0.50: eigenvalues [-0.081, 1.009] margins [0.406, 0.92]  a vectors [array([ 0.093,  0.406,  0.406, -0.   ,  0.813]), array([ 0.996, -0.038, -0.038, -0.   , -0.076])]
+   lambda +1.00: eigenvalues [-0.178, 1.035] margins [0.402, 0.848]  a vectors [array([ 0.169,  0.402,  0.402, -0.   ,  0.805]), array([ 0.986, -0.069, -0.069, -0.   , -0.138])]
+   lambda +1.50: eigenvalues [-0.286, 1.071] margins [0.397, 0.786]  a vectors [array([0.229, 0.397, 0.397, 0.   , 0.795]), array([ 0.973, -0.094, -0.094, -0.   , -0.187])]
+   lambda +2.00: eigenvalues [-0.402, 1.116] margins [0.392, 0.735]  a vectors [array([ 0.277,  0.392,  0.392, -0.   ,  0.785]), array([ 0.961, -0.113, -0.113, -0.   , -0.226])]
+   lambda +2.50: eigenvalues [-0.524, 1.167] margins [0.388, 0.692]  a vectors [array([ 0.314,  0.388,  0.388, -0.   ,  0.775]), array([ 0.949, -0.128, -0.128, -0.   , -0.257])]
+   lambda +3.00: eigenvalues [-0.651, 1.222] margins [0.383, 0.657]  a vectors [array([ 0.345,  0.383,  0.383, -0.   ,  0.766]), array([ 0.939, -0.141, -0.141, -0.   , -0.281])]
+   gap guard fired: the two copies are closer than the gap: [-0. -0.  0.  0.]
+FeO: |tau(D ns D^T) - law(O_g) tau(ns)| and |O O^T - 1|, worst over the site group: 6.361577931102147e-14
+   det O_g over the site group: [1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1, 1]  equal for the two copies: True
+
+=== B. kagome: the pairing of D_s with the atom map (a three-fold orbit) ===
+nsym = 24  operations whose permutation is a 3-cycle: 8
+geometric tensor: |M[g(i)] - D_g M[i] D_g^T| = 9.32609545145624e-12   with the inverse map: 0.3158397057906265   with D^T: 0.3158397057906289   scale: 0.6211445194755736
+NsSymmetry.apply against sum_s D_s ns[i] D_s^T put at g(i): 3.552713678800501e-15   against the same put at g^-1(i): 1.4783314856311947
+the averaged ns obeys ns[g(i)] = D_g ns[i] D_g^T to 9.865501273330915e-15
+
+=== C. two like atoms at +-(u,u,u) in the rhombohedral cell: sites related by inversion ===
+nsym = 12  site group order: 6
+reference covariance |M[g(i)] - D M[i] D^T|: 2.1649348980190553e-15
+ rule plan: reflection ops [(0, 6, 'improper axis [ 0.707 -0.    -0.707] angle  180.0'), (1, 6, 'improper axis [ 0.707 -0.    -0.707] angle  180.0')]
+            turn ops [(0, 7, 'proper   axis [0.577 0.577 0.577] angle  120.0'), (1, 7, 'proper   axis [0.577 0.577 0.577] angle  120.0')]
+   copy 0 (reference eigenvalue 0.2117): |B_0 - B_1| = 5.69e-16;  O(inversion, 0->1) = [[1.0, -0.0], [-0.0, 1.0]];  O(C2 op 1, 0->1): det, 2alpha = (-1, 240.0)
+   copy 1 (reference eigenvalue 0.4730): |B_0 - B_1| = 5.97e-16;  O(inversion, 0->1) = [[1.0, 0.0], [-0.0, 1.0]];  O(C2 op 1, 0->1): det, 2alpha = (-1, 240.0)
+   law of tau over all (g, i): 1.73e-14;  det O over (g, site 0), copy 0: [1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1, 1]
+ rule spec: reflection ops [(0, 10, 'improper axis [ 0.707 -0.707 -0.   ] angle  180.0'), (1, 10, 'improper axis [ 0.707 -0.707 -0.   ] angle  180.0')]
+            turn ops [(0, 7, 'proper   axis [0.577 0.577 0.577] angle  120.0'), (1, 7, 'proper   axis [0.577 0.577 0.577] angle  120.0')]
+   copy 0 (reference eigenvalue 0.2117): |B_0 - B_1| = 5.55e-16;  O(inversion, 0->1) = [[1.0, 0.0], [-0.0, 1.0]];  O(C2 op 1, 0->1): det, 2alpha = (-1, 0.0)
+   copy 1 (reference eigenvalue 0.4730): |B_0 - B_1| = 7.63e-16;  O(inversion, 0->1) = [[1.0, 0.0], [0.0, 1.0]];  O(C2 op 1, 0->1): det, 2alpha = (-1, 0.0)
+   law of tau over all (g, i): 5.48e-14;  det O over (g, site 0), copy 0: [1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1, 1]
+ collinear antiferromagnet with use_spinflip: nsym = 12  flipped: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]  atom images of site 0: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+   averaged ns: |ns[s', g(i)] - D ns[s, i] D^T| with s' = 1 - s on a flipped operation: 9.325873406851315e-15   with s' = s always: 1.6011879648864031
+   tau (x,y,z) of copy 1: site 0 up [ 0.  0. -0.]  site 1 down [ 0.  0. -0.]  site 1 up [ 0.  0. -0.]
+ spinor antiferromagnet along +-[111]: nsym = 12  t_rev: [1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0]  images of site 0: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+   trace moment of the averaged ns, site 0 and 1: [0.7154 0.7154 0.7154] [-0.7154 -0.7154 -0.7154]
+   copy 0: tau(maj, site 0) = [ 0.     -2.1319  0.    ]; errors of the three candidate laws: {'det * (-1)^t_rev': 0.0, 'det only': 4.263888907676, 'flip if det=-1 or t_rev': 4.263888907676}
+   copy 1: tau(maj, site 0) = [ 0.     -2.6999  0.    ]; errors of the three candidate laws: {'det * (-1)^t_rev': 0.0, 'det only': 7.159654101512, 'flip if det=-1 or t_rev': 7.159654101512}
+   (det, t_rev) of the operations that keep site 0, copy 1: [(-1, 1), (1, 0), (1, 0), (-1, 1), (-1, 1), (1, 0)]
+
+=== D. four like atoms on four <111> axes of a simple cubic cell: sites related by a threefold axis ===
+nsym = 24  site group order: 6
+reference covariance: 1.887379141862766e-15
+threefold axis: op 18 (proper   axis [0.577 0.577 0.577] angle  120.0), atom map [0, 2, 3, 1]
+ rule plan:
+   site 0: reflection op 14 (improper axis [ 0.707  0.    -0.707] angle  180.0); turn op 18 (proper   axis [0.577 0.577 0.577] angle  120.0)
+      copy 0: a = [ 0.485   0.1987 -0.0994  0.84    0.0994]  b = [ 0.84    0.      0.1721 -0.485   0.1721]
+      copy 1: a = [-0.1217  0.7919 -0.396  -0.2108  0.396 ]  b = [ 0.2108  0.     -0.6858 -0.1217 -0.6858]
+   site 1: reflection op  4 (improper axis [0.707 0.707 0.   ] angle  180.0); turn op  6 (proper   axis [ 0.577 -0.577 -0.577] angle  120.0)
+      copy 0: a = [ 0.9699 -0.0994  0.0994  0.     -0.1987]  b = [-0.      0.1721  0.1721 -0.9699 -0.    ]
+      copy 1: a = [ 0.2434  0.396  -0.396  -0.      0.7919]  b = [-0.      0.6858  0.6858  0.2434  0.    ]
+   site 2: reflection op  4 (improper axis [0.707 0.707 0.   ] angle  180.0); turn op 12 (proper   axis [ 0.577 -0.577  0.577] angle  120.0)
+      copy 0: a = [ 0.9699  0.0994 -0.0994 -0.     -0.1987]  b = [-0.      0.1721  0.1721  0.9699  0.    ]
+      copy 1: a = [ 0.2434 -0.396   0.396   0.      0.7919]  b = [-0.      0.6858  0.6858 -0.2434  0.    ]
+   site 3: reflection op 10 (improper axis [0.707 0.    0.707] angle  180.0); turn op 11 (proper   axis [ 0.577  0.577 -0.577] angle  120.0)
+      copy 0: a = [ 0.485  -0.1987  0.0994  0.84    0.0994]  b = [ 0.84   -0.     -0.1721 -0.485   0.1721]
+      copy 1: a = [ 0.1217  0.7919 -0.396   0.2108 -0.396 ]  b = [ 0.2108  0.      0.6858 -0.1217 -0.6858]
+   copy 0: (det, 2 alpha) of O(C3) for i = 0..3 -> g(i) = [0, 2, 3, 1]: [(1, 120.0), (-1, 240.0), (-1, 240.0), (1, 0.0)]
+   copy 1: (det, 2 alpha) of O(C3) for i = 0..3 -> g(i) = [0, 2, 3, 1]: [(1, 240.0), (-1, 120.0), (1, 240.0), (-1, 0.0)]
+   law of tau and orthogonality of O over all (g, i): 3.20e-14;  O of copy 0 equals O of copy 1 up to an overall sign for every (g, i): False
+   |B_i^T D^T B_g(i) - O^T| = 4.44e-16;  B_g(i)^T D^T B_i is off orthogonal by 2.23e-01
+ rule spec:
+   site 0: reflection op 19 (improper axis [ 0.707 -0.707  0.   ] angle  180.0); turn op 18 (proper   axis [0.577 0.577 0.577] angle  120.0)
+      copy 0: a = [ 0.9699  0.0994  0.0994 -0.      0.1987]  b = [ 0.      0.1721 -0.1721  0.9699 -0.    ]
+      copy 1: a = [-0.2434  0.396   0.396   0.      0.7919]  b = [-0.      0.6858 -0.6858 -0.2434 -0.    ]
+   site 1: reflection op  4 (improper axis [0.707 0.707 0.   ] angle  180.0); turn op  6 (proper   axis [ 0.577 -0.577 -0.577] angle  120.0)
+      copy 0: a = [ 0.9699 -0.0994  0.0994  0.     -0.1987]  b = [ 0.     -0.1721 -0.1721  0.9699  0.    ]
+      copy 1: a = [ 0.2434  0.396  -0.396  -0.      0.7919]  b = [-0.      0.6858  0.6858  0.2434  0.    ]
+   site 2: reflection op  4 (improper axis [0.707 0.707 0.   ] angle  180.0); turn op 12 (proper   axis [ 0.577 -0.577  0.577] angle  120.0)
+      copy 0: a = [ 0.9699  0.0994 -0.0994 -0.     -0.1987]  b = [-0.     -0.1721 -0.1721 -0.9699 -0.    ]
+      copy 1: a = [ 0.2434 -0.396   0.396   0.      0.7919]  b = [ 0.      0.6858  0.6858 -0.2434 -0.    ]
+   site 3: reflection op 19 (improper axis [ 0.707 -0.707  0.   ] angle  180.0); turn op 11 (proper   axis [ 0.577  0.577 -0.577] angle  120.0)
+      copy 0: a = [ 0.9699 -0.0994 -0.0994 -0.      0.1987]  b = [-0.      0.1721 -0.1721 -0.9699  0.    ]
+      copy 1: a = [-0.2434 -0.396  -0.396  -0.      0.7919]  b = [ 0.      0.6858 -0.6858  0.2434  0.    ]
+   copy 0: (det, 2 alpha) of O(C3) for i = 0..3 -> g(i) = [0, 2, 3, 1]: [(1, 240.0), (-1, 120.0), (1, 120.0), (-1, 240.0)]
+   copy 1: (det, 2 alpha) of O(C3) for i = 0..3 -> g(i) = [0, 2, 3, 1]: [(1, 240.0), (-1, 120.0), (1, 120.0), (-1, 240.0)]
+   law of tau and orthogonality of O over all (g, i): 9.06e-14;  O of copy 0 equals O of copy 1 up to an overall sign for every (g, i): True
+   |B_i^T D^T B_g(i) - O^T| = 3.33e-16;  B_g(i)^T D^T B_i is off orthogonal by 2.23e-01
