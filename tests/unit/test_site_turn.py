@@ -437,3 +437,42 @@ def test_the_options_reach_run_scf_through_the_calculator():
     assert names <= SHARED_OPTIONS and names <= SCF_ONLY_OPTIONS
     assert names <= set(parameters)
     assert parameters["turn_sites"].default is False
+
+
+# -- what the driver steps on: the projected gradient ------------------------
+
+def test_the_projected_gradient_is_minus_the_torque_and_its_step_closes_the_pair():
+    """The driver's sign: ``dE/dw = -T``, and the step along it lowers ``-J m1 . m2``.
+
+    The torque is the one the code computes, ``T_a = (m_out - m_in) x B`` for an
+    exchange field ``B = -J m_other`` on atom ``a`` with the output along the
+    field; the stepper's first step must turn the pair towards parallel.
+    """
+    from defuqumat.scf.site_turn import projected_gradient
+
+    m = np.array([[1.0, 0.0, 0.0],
+                  [np.cos(np.radians(70.0)), np.sin(np.radians(70.0)), 0.0]])
+    j = 0.05
+    fields = np.stack([-j * m[1], -j * m[0]])
+    outputs = np.stack([m[0] + 0.1 * (-fields[0] / j - m[0]),
+                        m[1] + 0.1 * (-fields[1] / j - m[1])])
+    torques = np.cross(outputs - m, fields)
+    gradient, frozen, active, largest = projected_gradient(torques, m, None, 0.1)
+    assert active.all() and largest > 0.0
+    np.testing.assert_allclose(gradient[:, 2], -torques[:, 2], atol=1e-15)
+    step = SiteStepper(2).propose(gradient, 0.0, frozen, active)
+    turned = np.stack([rotation_matrix(step[a]) @ m[a] for a in range(2)])
+    assert -j * turned[0] @ turned[1] < -j * m[0] @ m[1]
+
+
+def test_the_projected_gradient_masks_a_small_moment():
+    from defuqumat.scf.site_turn import projected_gradient
+
+    m = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.03, 0.0]])
+    torques = np.array([[0.0, 0.0, 1.0], [0.0, 0.0, -0.5], [5.0, 0.0, 5.0]])
+    gradient, frozen, active, largest = projected_gradient(torques, m, None, 0.1)
+    assert list(active) == [True, True, False]
+    assert np.abs(gradient[2]).max() == 0.0
+    assert largest < 1.0
+    _, _, none, _ = projected_gradient(torques, m, None, 10.0)
+    assert not none.any()

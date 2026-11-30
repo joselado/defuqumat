@@ -9914,13 +9914,7 @@ def run_scf(
     site_torque_max = None
     site_torques_now = None
     if turned_atoms:
-        from defuqumat.scf import site_turn as site_turn_module
-        from defuqumat.scf.site_turn import (
-            SiteStepper,
-            SiteTurn,
-            site_frozen_rows,
-            update_mask,
-        )
+        from defuqumat.scf.site_turn import SiteStepper, SiteTurn, projected_gradient
 
         site_turn = SiteTurn(calculation, turned_atoms, site_turn_width)
         site_stepper = SiteStepper(len(turned_atoms), trust=site_turn_trust,
@@ -10850,20 +10844,12 @@ def run_scf(
                 ns_in=ns_state if calculation.is_hubbard else None,
                 ns_out=ns_out if calculation.is_hubbard else None,
                 v_ns=v_ns if calculation.is_hubbard else None)
-            site_moments_in = site_turn.site_moments(rho)
-            site_active = update_mask(np.linalg.norm(site_moments_in, axis=1),
-                                      site_active, site_moment_min)
-            n_turned = 3 * len(turned_atoms)
-            site_frozen = (site_frozen_rows(site_moments_in, site_active,
-                                            phase_only=site_turn.spiral)
-                           if site_active.any() else np.eye(n_turned))
             # What the stepper moves along and what the stop reads: the gradient
             # with the masked atoms, the turn about each moment and the common
             # rotations taken out (the Opus review of the design).
-            site_gradient = (-site_turn_module.TURN_SIGN * site_torques_now).reshape(-1)
-            site_gradient = site_gradient - site_frozen.T @ (site_frozen @ site_gradient)
-            site_gradient = site_gradient.reshape(-1, 3)
-            site_torque_max = float(np.linalg.norm(site_gradient, axis=1).max())
+            site_gradient, site_frozen, site_active, site_torque_max = projected_gradient(
+                site_torques_now, site_turn.site_moments(rho), site_active,
+                site_moment_min, phase_only=site_turn.spiral)
 
         converged = accuracy < conv_thr
         # The density is self-consistent *at this field*, which is the state the

@@ -55,6 +55,7 @@ __all__ = [
     "rotation_field", "turn_vectors", "turn_density", "rotation_matrices",
     "turn_becsum", "turn_ns", "turned_ns_first_order", "site_torques",
     "atom_pairing_torques", "site_frozen_rows", "update_mask", "turned_start",
+    "projected_gradient",
     "refuse_turning_sites", "SITE_TURN_HISTORIES",
 ]
 
@@ -304,6 +305,29 @@ def update_mask(lengths, previous, minimum: float) -> np.ndarray:
     previous = np.asarray(previous, dtype=bool)
     return np.where(previous, lengths >= minimum,
                     lengths > MASK_HYSTERESIS * minimum)
+
+
+def projected_gradient(torques, moments, previous_active, moment_min: float,
+                       phase_only: bool = False):
+    """What the stepper moves along and what the stop reads, from the torques.
+
+    ``torques`` is ``T_a`` ``(N_t, 3)``, ``moments`` the input site moments
+    ``(N_t, 3)``. Returns ``(gradient, frozen, active, largest)``: ``dE/domega =
+    -TURN_SIGN T_a`` with the masked atoms, the turn about each moment and the
+    common rotations taken out (:func:`site_frozen_rows`), the frozen rows, the
+    mask (:func:`update_mask` against ``previous_active``), and the largest
+    per-atom norm of the gradient, which is what ``site_torque_conv_thr`` is
+    compared with (the Opus review of the design: the raw ``|T_a|`` carries the
+    common rotation, the solver's noise without the coupling).
+    """
+    moments = np.asarray(moments, dtype=float).reshape(-1, 3)
+    active = update_mask(np.linalg.norm(moments, axis=1), previous_active, moment_min)
+    n = 3 * len(moments)
+    frozen = (site_frozen_rows(moments, active, phase_only=phase_only)
+              if active.any() else np.eye(n))
+    gradient = (-TURN_SIGN * np.asarray(torques, dtype=float)).reshape(-1)
+    gradient = (gradient - frozen.T @ (frozen @ gradient)).reshape(-1, 3)
+    return gradient, frozen, active, float(np.linalg.norm(gradient, axis=1).max())
 
 
 class SiteStepper:
