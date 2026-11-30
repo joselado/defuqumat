@@ -3140,6 +3140,29 @@ class Calculator:
         """
         return self._derived(self.system.with_turning_moments(turning), seed=True)
 
+    def with_seed_group(self, ns, threshold: float = 1e-6) -> "Calculator":
+        """A calculator whose group keeps the starting occupation matrix ``ns``.
+
+        The group of a run is fixed when the ``System`` is built, before any
+        seed exists, and an orbital order the group does not keep is averaged
+        away at the first iteration (``run_scf`` warns about that). This keeps
+        the operations ``g`` of the parent group with ``||g ns - ns|| <=
+        threshold`` (:func:`~defuqumat.hubbard.orbitals.seed_operations`) and
+        rebuilds the k-points with them
+        (:meth:`~defuqumat.system.builder.System.with_kept_operations`). Build
+        the seed again on the new calculator (``seed_occupations(new.calculation,
+        ...)``) and pass it as ``starting_ns``. Nothing crosses as a seed from
+        this calculator's converged state, since the run starts from ``ns``.
+
+        A seed on a symmetric line stays on it under the group that keeps it, so
+        a seeded run can end at a saddle; compare with ``nosym`` and read the
+        residual of that run's ``ns`` under the kept group.
+        """
+        from defuqumat.hubbard.orbitals import seed_operations
+
+        keys = seed_operations(self.calculation, ns, threshold)
+        return self._derived(self.system.with_kept_operations(keys))
+
     def _derived(self, system: System, *, seed: bool = False, scf=None,
                  magnetization: str = "auto", basis=None,
                  defaults: dict | None = None) -> "Calculator":

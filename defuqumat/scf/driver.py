@@ -90,6 +90,7 @@ from defuqumat.hubbard.occupations import (
 )
 from defuqumat.hubbard.operator import HubbardTerm, block_potential
 from defuqumat.hubbard.projectors import build_hubbard_projectors
+from defuqumat.hubbard.orbitals import ns_distances
 from defuqumat.paw.symmetry import build_becsum_symmetry
 from defuqumat.pseudo.average import datasets_for_run
 from defuqumat.pseudo.augmentation import TabulatedAugmentation, build_augmentation
@@ -1582,6 +1583,69 @@ def _relative_residual(a, b) -> float:
     return float(np.linalg.norm(a - b) / scale)
 
 
+#: Above this per-atom norm (electrons) the starting occupation matrix is not
+#: kept by the group in force, and :func:`_warn_if_the_ns_seed_is_not_symmetric`
+#: says so (``plans/spin-orbital-model.md`` 1d).
+NS_SEED_RESIDUAL = 1e-3
+
+
+def _real_collinear_ns(starting_ns):
+    """A collinear ``starting_ns``, real; a complex one is refused by name.
+
+    The collinear occupation matrix is real (``occupation_matrix`` and
+    ``new_ns`` keep its real part), so the imaginary part of a seed would be
+    dropped, and with it ``tau^y`` and the orbital moment of a complex orbital:
+    the run would start from another state and report nothing. Before this
+    door ``run_scf`` read the dtype off the array and took a complex
+    ``starting_ns`` of a collinear run as it came. A complex array whose
+    imaginary part is below 1e-12 is taken as real.
+    """
+    values = np.asarray(starting_ns)
+    if not np.iscomplexobj(values):
+        return starting_ns
+    imaginary = float(np.abs(values.imag).max()) if values.size else 0.0
+    if imaginary > 1e-12:
+        raise ValueError(
+            f"a complex orbital in a collinear run: starting_ns has an imaginary "
+            f"part of {imaginary:.3e}, and the collinear occupation matrix is "
+            "real, so tau^y and the orbital moment of the seed would be dropped "
+            "and the run would start from another state. Use a spinor run "
+            "(noncolin = .true.) for a complex orbital")
+    return values.real
+
+
+def _warn_if_the_ns_seed_is_not_symmetric(calculation, ns) -> None:
+    """The starting occupation matrix is not invariant under the run's group.
+
+    The ``ns`` counterpart of :func:`_warn_if_the_seed_is_not_symmetric`, checked
+    once before iteration 1 on a handed-in ``ns``. The group is fixed when the
+    ``System`` is built, before any seed exists, so a seed with an orbital order
+    that the group does not keep is averaged at the first iteration and the run
+    converges cleanly to whatever is left
+    (:func:`~defuqumat.hubbard.orbitals.seed_residual`, the largest per-atom
+    norm that ``finish_occupation_matrix`` removes). The fix is
+    ``Calculator.with_seed_group(ns)``, whose group keeps the seed, or
+    ``nosym``. Costs one symmetrisation of ``ns`` and changes nothing the run
+    computes.
+    """
+    from defuqumat.hubbard.orbitals import seed_residual
+
+    residual = seed_residual(calculation, ns)
+    if residual <= NS_SEED_RESIDUAL:
+        return
+    warnings.warn(
+        f"the occupation matrix this run is starting from is not invariant under "
+        f"the {calculation.symmetries.nsym} symmetry operations the run will use: "
+        f"the average removes {residual:.2e} electrons (Frobenius norm, the "
+        f"largest atom). The first iteration averages that part away, so an "
+        f"orbital order seeded here is lost. Build the calculator whose group "
+        f"keeps the seed with Calculator.with_seed_group(ns), or run with "
+        f"nosym = .true.",
+        RuntimeWarning,
+        stacklevel=3,
+    )
+
+
 def _warn_if_the_seed_is_not_symmetric(calculation, rho, from_a_card: bool) -> None:
     """The density a run starts from is not invariant under the run's own group.
 
@@ -2244,6 +2308,17 @@ class SCFResult:
     #: carries. :attr:`hubbard_setup` says which atom each slot is.
     ns: jnp.ndarray | None = None
     hubbard_setup: object | None = None
+    #: ``{atom: ||ns_end - ns_start||_F}`` of a run whose occupation matrix was
+    #: handed in (``starting_ns=``, ``starting_from=``, a point of a scan that
+    #: continues the one before, a checkpoint resume), over the packed blocks of
+    #: each correlated atom (:func:`~defuqumat.hubbard.orbitals.ns_distances`).
+    #: It says whether a warm start stayed in the solution it was started in: a
+    #: run that left it moves its ``ns`` by a fraction of an electron, far above
+    #: the drift of a converged state. The start is the ``ns`` the first
+    #: iteration was built from, so on a checkpoint resume it is the
+    #: checkpoint's, and the distance covers the resumed span only. ``None`` for
+    #: a cold start from ``init_ns`` and for a run without a U.
+    ns_distance_from_start: dict | None = None
     #: The converged projector occupations, one real ``(nspin_mag, nat_t, nh,
     #: nh)`` array per ultrasoft/PAW species and ``()`` for a norm-conserving
     #: run. It is here because it is **part of the mixed state**, not a function
@@ -2366,6 +2441,37 @@ class SCFResult:
         from defuqumat.hubbard.occupations import occupation_eigenvalues
 
         return occupation_eigenvalues(self.ns, self.hubbard_setup)
+
+    @property
+    def tensor_moments(self) -> dict:
+        """``{atom: {MomentLabel: w}}``: the multipoles of every correlated shell.
+
+        :func:`~defuqumat.hubbard.tensormoments.tensor_moments`, for collinear
+        and spinor runs. A collinear shell carries the ``p = 0`` and ``p = 1``
+        moments of even ``k`` and no odd ``k``; the signs are those of the
+        module docstring (a moment along ``+z`` gives ``w(0 1 1)_0 < 0``, and
+        ``<L_z> = -sqrt(20) w(1 0 1)_0`` for ``l = 2``).
+        """
+        if self.ns is None:
+            return {}
+        from defuqumat.hubbard.tensormoments import tensor_moments
+
+        return tensor_moments(self.ns, self.hubbard_setup)
+
+    def orbital_order(self, basis) -> dict:
+        """``{atom: {channel: ChannelOrder}}``: the order read in an ``OrbitalBasis``.
+
+        For each correlated atom and each spin channel along the atom's own
+        axis, the filling of each multiplet, ``(tau^x, tau^y, tau^z)`` of each
+        doublet and the norm of the block between two copies of one
+        representation (:func:`~defuqumat.hubbard.orbitals.orbital_order`). A
+        read-out of :attr:`ns` with no operation applied.
+        """
+        if self.ns is None:
+            return {}
+        from defuqumat.hubbard.orbitals import orbital_order
+
+        return orbital_order(self.ns, self.hubbard_setup, basis)
 
     @property
     def eigenvalues_ev(self) -> np.ndarray:
@@ -9291,6 +9397,8 @@ def run_scf(
             # ``starting_ns=`` and every checkpoint resume of a noncollinear
             # DFT+U run: the shell came back collinear and the run converged.
             precision = system.kpoints.precision
+            if not calculation.noncolin:
+                starting_ns = _real_collinear_ns(starting_ns)
             spinor = np.iscomplexobj(np.asarray(starting_ns))
             ns_state = (precision.as_complex if spinor else precision.as_real)(
                 starting_ns)
@@ -9309,6 +9417,14 @@ def run_scf(
             "starting_ns was given but this calculation has no Hubbard U; "
             "add a HUBBARD card rather than having the matrix silently ignored"
         )
+    # 1e of plans/spin-orbital-model.md: a handed-in ns is kept on the host, so
+    # the result can say how far the run moved from it. The narrowest place:
+    # ``starting_from``, a checkpoint resume and a scan point all arrive here as
+    # ``starting_ns``.
+    ns_start = None
+    if ns_state is not None and starting_ns is not None:
+        ns_start = np.array(ns_state)
+        _warn_if_the_ns_seed_is_not_symmetric(calculation, ns_start)
 
     if mixing_beta_mag is not None:
         # **A separate step length for the magnetization**, VASP's ``AMIX_MAG``,
@@ -11407,6 +11523,9 @@ def run_scf(
         nspin_mag=calculation.nspin_mag,
         ns=ns_state,
         hubbard_setup=calculation.hubbard,
+        ns_distance_from_start=(
+            None if ns_start is None or ns_state is None
+            else ns_distances(ns_start, ns_state, calculation.hubbard)),
         becsum=tuple(becsum_state),
         system=calculation.system,
         stress=stress,

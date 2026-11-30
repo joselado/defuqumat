@@ -18,10 +18,27 @@ projection. Any Hermitian ``N`` is then ``N = sum w^{kpr}_t Gamma^{kpr}_t`` with
 ``0 0 0``    the shell's charge
 ``0 1 1``    its spin moment, three components in ``t``
 ``1 1 0``    proportional to ``L . S`` -- the spin-orbit energy of the shell
-``2 0 0``    the quadrupole of the charge; ``k >= 2`` with ``p = 1`` are the
-             multipoles an orbitally ordered magnet carries and a collinear
-             occupation matrix cannot
+``2 0 2``    the quadrupole of the charge
 ===========  ============================================================
+
+**What a collinear occupation matrix carries** (real symmetric blocks, up
+different from down, no spin-flip blocks): every ``p = 0`` moment of even ``k``
+(the sum of the two channels) and also the ``p = 1`` moments of even ``k``, with
+the spin part along the axis only -- ``(0 1 1)``, ``(2 1 r)`` with ``r = 1, 2,
+3`` and ``(4 1 r)`` with ``r = 3, 4, 5``, each of order one on a random pair of
+channels, and zero to round-off when the two channels are equal. What it cannot
+carry is an odd ``k`` (an imaginary orbital part, an orbital moment) and a spin
+part off the axis (``notes/spin-orbital/stage1/CONVENTIONS.md`` (v)). This
+sentence used to say that ``k >= 2`` with ``p = 1`` is out of reach of a
+collinear matrix, which is false. :func:`tensor_moments` packs a collinear
+``ns`` as ``[ns_up, 0, 0, ns_down]``, channel 0 being the block ``uu``.
+
+**The signs of the two named vectors** (measured by a fit on random density
+matrices, CONVENTIONS.md (iv)): ``w(0 1 1)_0 = -<sigma_z> / sqrt(2(2l+1))`` and
+``w(1 0 1)_0 = -<L_z> / sqrt(2 l(l+1)(2l+1)/3)``, which is ``-<L_z>/sqrt(20)``
+for ``l = 2`` (the norm was computed for ``l = 2`` only). A moment along
+``+z`` reads negative; a check written as
+``w(1 0 1) = +1`` fails.
 
 Elk's ``tm3todm.f90``/``dmtotm3.f90``/``tm2todm.f90`` (task 400, ``tmwrite``),
 after Bultmark, Cricchio, Granas and Nordstrom, Phys. Rev. B **80**, 035121
@@ -55,6 +72,7 @@ __all__ = [
     "MomentLabel",
     "compose",
     "decompose",
+    "tensor_moments",
     "moment_labels",
     "moment_matrices",
     "wigner3j",
@@ -116,7 +134,7 @@ class MomentLabel(tuple):
         (0, 0, 0): "charge",
         (0, 1, 1): "spin moment",
         (1, 1, 0): "L . S",
-        (2, 0, 0): "charge quadrupole",
+        (2, 0, 2): "charge quadrupole",
     }
 
     @property
@@ -287,3 +305,30 @@ def compose(w: np.ndarray, l: int) -> np.ndarray:
     basis = moment_matrices(l)
     blocks = np.einsum("n,nstab->stab", np.asarray(w, dtype=float), basis)
     return blocks.reshape((4,) + blocks.shape[2:])
+
+
+def tensor_moments(ns, setup) -> dict:
+    """``{atom: {MomentLabel: w}}`` of every correlated atom, collinear or spinor.
+
+    The layout of each slot before :func:`decompose` is CONVENTIONS.md S6: a
+    spinor slot as it is packed; a collinear one as ``[ns[0], 0, 0, ns[1]]``,
+    channel 0 being up, the block ``uu``; ``nspin = 1`` as ``[ns[0], 0, 0,
+    ns[0]]``, since ``ns`` is per channel there. So the spin moment of a
+    collinear shell along ``+z`` gives ``w(0 1 1)_0 < 0`` (the sign of the module
+    docstring), and odd ``k`` is zero to round-off on a collinear matrix.
+    """
+    values = np.asarray(ns)
+    out = {}
+    for slot, atom in enumerate(setup.atoms):
+        ldim = setup.ldims[slot]
+        l = (ldim - 1) // 2
+        if values.shape[0] == 4:
+            packed = values[:, slot, :ldim, :ldim]
+        else:
+            up = values[0, slot, :ldim, :ldim]
+            down = values[1, slot, :ldim, :ldim] if values.shape[0] == 2 else up
+            zero = np.zeros_like(up)
+            packed = np.stack([up, zero, zero, down])
+        w = decompose(packed.astype(complex), l)
+        out[int(atom)] = dict(zip(moment_labels(l), (float(x) for x in w)))
+    return out
