@@ -1,0 +1,20 @@
+# slot 3 cpu 10 d22-0161 2026-11-30 15:49:48 in /l/ladovj1/w-so-local-h1/notes/spin-orbital/stage4: run_onsite.py b sym
+defuqumat from /l/ladovj1/w-so-local-h1/defuqumat/__init__.py
+scf {'energy_Ry': -174.5730275336081, 'iterations': 12, 'converged': True, 'fermi_eV': 10.85641045769119, 'wall_s': 28.49623155593872, 'nk': 13} nsym 12
+bands (2, 16, 24)
+s0_proj_sym FAILED the frozen states at k-point 0 carry an irrep the trial orbitals do not (or more often than the trial orbitals do): a generic intertwiner has rank 14 of 15 (smallest relative singular value 1.8e-16), so no U keeps them frozen and the symmetry together. Lower the frozen edge or change the projections
+s0_proj_free nsym 1 eta 0.1778 res {2: 0.00422, 3: 0.04127} wall 28
+s0_min_sym FAILED the frozen states at k-point 0 carry an irrep the trial orbitals do not (or more often than the trial orbitals do): a generic intertwiner has rank 14 of 15 (smallest relative singular value 1.8e-16), so no U keeps them frozen and the symmetry together. Lower the frozen edge or change the projections
+/l/ladovj1/w-so-local-h1/defuqumat/workflows/wannier.py:725: UserWarning: the disentanglement did not converge in dis_num_iter = 400 steps
+  return run_engine(mmn, amn, energies.T * RY_TO_EV, kmesh, num_wann, options,
+s0_min_free nsym 1 eta 0.2013 res {2: 0.01279, 3: 0.24572} wall 39
+s1_proj_sym FAILED the frozen states at k-point 0 carry an irrep the trial orbitals do not (or more often than the trial orbitals do): a generic intertwiner has rank 14 of 15 (smallest relative singular value 2.0e-16), so no U keeps them frozen and the symmetry together. Lower the frozen edge or change the projections
+s1_proj_free nsym 1 eta 0.1843 res {2: 0.04202, 3: 0.00437} wall 28
+s1_min_sym FAILED the frozen states at k-point 0 carry an irrep the trial orbitals do not (or more often than the trial orbitals do): a generic intertwiner has rank 14 of 15 (smallest relative singular value 2.0e-16), so no U keeps them frozen and the symmetry together. Lower the frozen edge or change the projections
+s1_min_free nsym 1 eta 0.2309 res {2: 0.76703, 3: 0.27728} wall 38
+/l/ladovj1/w-so-local-h1/notes/spin-orbital/stage4/run_onsite.py:191: RuntimeWarning: invalid value encountered in power
+  o = a @ (s_vec @ np.diag(s_val ** -0.5) @ s_vec.conj().T)
+s0_iso {'atoms': {'2': {'onsite_vs_direct_eV': nan, 'eigenvalues_eV': [4.8831114329145615, 4.884669111359422, 6.005076858277369, 6.014197204319611, 6.4482585762243], 'vs_proj_free_eV': 0.0030988877108102386, 'vs_min_free_eV': 0.2172941091924505}, '3': {'onsite_vs_direct_eV': nan, 'eigenvalues_eV': [8.843577990873655, 12.095080402527575, 12.151275517573433, 12.763290846791765, 12.833907766033338], 'vs_proj_free_eV': 0.10028250172061881, 'vs_min_free_eV': 0.22220541140831784}}}
+s1_iso {'atoms': {'2': {'onsite_vs_direct_eV': nan, 'eigenvalues_eV': [8.84356017083089, 12.121490152679609, 12.127974831964949, 12.79271903073072, 12.801302615167613], 'vs_proj_free_eV': 0.07722969935559121, 'vs_min_free_eV': 1.8630881180215297}, '3': {'onsite_vs_direct_eV': nan, 'eigenvalues_eV': [4.883721960295464, 4.8841015231053895, 6.008476939383107, 6.01082860203238, 6.448278046088286], 'vs_proj_free_eV': 0.0016377719683024086, 'vs_min_free_eV': 0.18275907038821249}}}
+done
+# exit 0 after 375 s

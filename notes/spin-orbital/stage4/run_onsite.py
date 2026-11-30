@@ -10,6 +10,8 @@ A1g + 2Eg. Usage:
     run_onsite.py c nosym    # eg'+ seed, nosym (the Stage 1.0 run)
     [--kmesh N]              # default 4
     [--froz E]               # top of the frozen window above E_F, eV, default 0.5
+    [--fes]                  # Fe s functions beside Fe d and O p (18 functions)
+    [--sites given]          # the atoms' own positions (default: the image nearest the origin)
 
 Writes onsite_<state>_<mode>_k<N>.json and .npz beside itself.
 """
@@ -41,14 +43,41 @@ if "--froz" in args:
     i = args.index("--froz")
     froz = float(args[i + 1])
     args = args[:i] + args[i + 2:]
+fes = "--fes" in args
+args = [a for a in args if a != "--fes"]
+sites = "near"
+if "--sites" in args:
+    i = args.index("--sites")
+    sites = args[i + 1]
+    args = args[:i] + args[i + 2:]
 state, mode = args[0], args[1]
-tag = f"{state}_{mode}_k{kmesh}_f{froz:g}"
+tag = f"{state}_{mode}_k{kmesh}_f{froz:g}" + ("_fes" if fes else "") + ("" if sites == "near" else "_given")
 orb = load_orbitals()
 vector = {"b": orb["a1g"], "c": orb["egp"]}[state]
 T = trigonal_basis(orb)          # columns a1g, eg'+, eg'-, eg+, eg- in the code's harmonics
 FE = (2, 3)                      # Fe1, Fe2 (0-based)
-PROJECTIONS = ["Fe1:d", "Fe2:d", "O:p"]
-out = {"state": state, "mode": mode, "kmesh": kmesh, "froz_above_ef_eV": froz, "runs": {}}
+LAT = np.array([[0.5, 0.5, 1.0], [0.5, 1.0, 0.5], [1.0, 0.5, 0.5]])
+ATOMS = [((0.25,) * 3, "p"), ((0.75,) * 3, "p"), ((0.0,) * 3, "s;d" if fes else "d"),
+         ((0.5,) * 3, "s;d" if fes else "d")]
+
+
+def nearest(f):
+    """The lattice image of crystal position ``f`` nearest the origin (cartesian): the
+    spread formula's Im ln M wraps for a centre far from it (Wannier90 does the same)."""
+    shifts = np.array([[i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)])
+    images = np.asarray(f) + shifts
+    return images[np.argmin(np.linalg.norm(images @ LAT, axis=1))]
+
+
+if sites == "near":
+    order = [2, 3, 0, 1]                      # Fe1, Fe2, O1, O2: the d functions first
+    PROJECTIONS = ["f=" + ",".join(f"{x:g}" for x in nearest(ATOMS[a][0])) + ":" + ATOMS[a][1]
+                   for a in order]
+else:
+    PROJECTIONS = ["Fe1:s;d" if fes else "Fe1:d", "Fe2:s;d" if fes else "Fe2:d", "O:p"]
+NWANN = 18 if fes else 16
+out = {"state": state, "mode": mode, "kmesh": kmesh, "froz_above_ef_eV": froz, "fe_s": fes,
+       "projections": PROJECTIONS, "runs": {}}
 arrays = {}
 
 
@@ -104,6 +133,17 @@ arrays["direct_bands_eV"] = direct
 print("bands", direct.shape, flush=True)
 
 
+def _d_part(block):
+    """The d functions of an s+d block, as a block of their own."""
+    import dataclasses
+    keep = [i for i, name in enumerate(block.labels) if name.startswith("d")]
+    return dataclasses.replace(block, indices=tuple(block.indices[i] for i in keep),
+                               labels=tuple(block.labels[i] for i in keep),
+                               matrix=block.matrix[np.ix_(keep, keep)],
+                               angular=block.angular[keep],
+                               radial=tuple(block.radial[i] for i in keep))
+
+
 def polar(a):
     """``A (A^H A)^(-1/2)`` by Newton's iteration, not the engine's SVD."""
     x = np.array(a, dtype=complex)
@@ -148,7 +188,7 @@ for spin in (0, 1):
             key = f"s{spin}_{vname}_{'sym' if symflag else 'free'}"
             t0 = time.time()
             try:
-                w = calc.get_wannier(16, PROJECTIONS, spin=spin, num_bands=24,
+                w = calc.get_wannier(NWANN, PROJECTIONS, spin=spin, num_bands=24,
                                      dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + froz),
                                      symmetry=symflag, engine_options=opts)
             except Exception as error:
@@ -157,8 +197,8 @@ for spin in (0, 1):
                 print(key, "FAILED", error, flush=True)
                 save()
                 continue
-            interp = w.bands_ev(points)                                   # (nk, 16)
-            d = direct[spin][:, 2:18]
+            interp = w.bands_ev(points)                                   # (nk, NWANN)
+            d = direct[spin][:, 2:2 + NWANN]
             eta_off, eta_off_max = band_distance(d[:12], interp[:12], ef, nu=2.0)
             eta_mesh, _ = band_distance(d[12:], interp[12:], ef, nu=2.0)
             rec = {"nsym": int(w.nsym), "fallback": w.symmetry_fallback,
@@ -170,6 +210,8 @@ for spin in (0, 1):
                    "eta2_mesh_points_eV": eta_mesh, "wall_s": time.time() - t0, "atoms": {}}
             for a in FE:
                 block = w.onsite(a)
+                if fes:
+                    block = _d_part(block)
                 blocks[(spin, vname, symflag, a)] = block
                 arrays[f"{key}_atom{a}"] = block.matrix_ev
                 rec["atoms"][str(a)] = {"labels": list(block.labels),
@@ -195,6 +237,8 @@ out["afm_partner_difference_eV"] = partner
 for spin in (0, 1):
     key = f"s{spin}_iso"
     try:
+        if fes:
+            continue
         w = calc.get_wannier(16, PROJECTIONS, spin=spin, num_bands=16, exclude_bands=[1, 2],
                              symmetry=False, engine_options=dict(num_iter=0))
     except Exception as error:
