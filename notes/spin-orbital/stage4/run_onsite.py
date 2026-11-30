@@ -9,6 +9,7 @@ A1g + 2Eg. Usage:
     run_onsite.py c sym      # eg'+ seed, SCF under the seed's group (4 operations)
     run_onsite.py c nosym    # eg'+ seed, nosym (the Stage 1.0 run)
     [--kmesh N]              # default 4
+    [--froz E]               # top of the frozen window above E_F, eV, default 0.5
 
 Writes onsite_<state>_<mode>_k<N>.json and .npz beside itself.
 """
@@ -35,14 +36,19 @@ if "--kmesh" in args:
     i = args.index("--kmesh")
     kmesh = int(args[i + 1])
     args = args[:i] + args[i + 2:]
+froz = 0.5
+if "--froz" in args:
+    i = args.index("--froz")
+    froz = float(args[i + 1])
+    args = args[:i] + args[i + 2:]
 state, mode = args[0], args[1]
-tag = f"{state}_{mode}_k{kmesh}"
+tag = f"{state}_{mode}_k{kmesh}_f{froz:g}"
 orb = load_orbitals()
 vector = {"b": orb["a1g"], "c": orb["egp"]}[state]
 T = trigonal_basis(orb)          # columns a1g, eg'+, eg'-, eg+, eg- in the code's harmonics
 FE = (2, 3)                      # Fe1, Fe2 (0-based)
 PROJECTIONS = ["Fe1:d", "Fe2:d", "O:p"]
-out = {"state": state, "mode": mode, "kmesh": kmesh, "runs": {}}
+out = {"state": state, "mode": mode, "kmesh": kmesh, "froz_above_ef_eV": froz, "runs": {}}
 arrays = {}
 
 
@@ -54,7 +60,8 @@ def save():
 
 base = feo(kmesh=(kmesh,) * 3, nosym=(mode == "nosym"))
 seed = seed_ns(base, vector)
-kept_calc = base.with_seed_group(seed, 1e-6) if mode == "nosym" else None
+# the seed's group, from the same cell with symmetry on (nosym has none to reduce)
+kept_calc = feo(kmesh=(kmesh,) * 3, nosym=False).with_seed_group(seed, 1e-6) if mode == "nosym" else None
 calc = base if mode == "nosym" else base.with_seed_group(seed, 1e-6)
 system = calc.system
 group_in_force = system.symmetry_group(nosym=system.nosym)
@@ -97,6 +104,17 @@ arrays["direct_bands_eV"] = direct
 print("bands", direct.shape, flush=True)
 
 
+def polar(a):
+    """``A (A^H A)^(-1/2)`` by Newton's iteration, not the engine's SVD."""
+    x = np.array(a, dtype=complex)
+    for _ in range(200):
+        new = 0.5 * (x + np.linalg.inv(x).conj().T)
+        if np.abs(new - x).max() < 1e-15:
+            return new
+        x = new
+    return x
+
+
 def analyse(block, group_rot, kept_rot):
     h = block.matrix_ev
     res_parent = max(float(np.abs(block.rotated(r).matrix_ev - h).max()) for r in group_rot)
@@ -131,7 +149,7 @@ for spin in (0, 1):
             t0 = time.time()
             try:
                 w = calc.get_wannier(16, PROJECTIONS, spin=spin, num_bands=24,
-                                     dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + 2.0),
+                                     dis_win=(ef - 15.0, None), dis_froz=(ef - 15.0, ef + froz),
                                      symmetry=symflag, engine_options=opts)
             except Exception as error:
                 out["runs"][key] = {"error": f"{type(error).__name__}: {error}",
@@ -157,8 +175,9 @@ for spin in (0, 1):
                 rec["atoms"][str(a)] = {"labels": list(block.labels),
                                         **analyse(block, *rot[a])}
             out["runs"][key] = rec
-            print(key, "nsym", w.nsym, "eta", round(eta_off, 4), "res",
-                  {a: round(rec["atoms"][str(a)]["residual_parent_group_eV"], 5) for a in FE},
+            print(key, "nsym", w.nsym, "eta", round(eta_off, 4), "res parent/seed",
+                  {a: (round(rec["atoms"][str(a)]["residual_parent_group_eV"], 5),
+                       round(rec["atoms"][str(a)]["residual_seed_group_eV"], 5)) for a in FE},
                   "wall", round(rec["wall_s"]), flush=True)
             save()
 
@@ -185,13 +204,14 @@ for spin in (0, 1):
     amn = np.transpose(w.amn, (2, 0, 1))                                 # (nk, nb, nw)
     e = w.eigenvalues                                                     # (nk, nb), Ry
     hk = []
+    smin = 1.0
     for k in range(len(e)):
         a = amn[k]
-        s_val, s_vec = np.linalg.eigh(a.conj().T @ a)
-        o = a @ (s_vec @ np.diag(s_val ** -0.5) @ s_vec.conj().T)
+        smin = min(smin, float(np.linalg.svd(a, compute_uv=False).min()))
+        o = polar(a)
         hk.append(o.conj().T @ np.diag(e[k]) @ o)
     h0 = np.mean(hk, axis=0) * RY_TO_EV                                   # H(R = 0)
-    rec = {"atoms": {}}
+    rec = {"atoms": {}, "smallest_singular_value_of_A": smin}
     for a in FE:
         block = w.onsite(a)
         idx = list(block.indices)
