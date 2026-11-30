@@ -133,7 +133,7 @@ def run(kind: str, out: Path | None = None, start_ns=None) -> dict:
     return data
 
 
-def compare(c: dict, c3: dict, kept: dict) -> dict:
+def compare(c: dict, c3: dict, kept: dict, full: dict | None = None) -> dict:
     """The numbers the slow test asserts, from the three runs."""
     from defuqumat.hubbard.occupations import build_ns_symmetry
     from defuqumat.hubbard.orbitals import broken_symmetry, orbital_order
@@ -177,6 +177,11 @@ def compare(c: dict, c3: dict, kept: dict) -> dict:
         "iterations": (c["iterations"], c3["iterations"], kept["iterations"]),
         "converged": (c["converged"], c3["converged"], kept["converged"]),
         "distance": (tuple(c["distance"]), tuple(c3["distance"]), tuple(kept["distance"])),
+        "warned": (bool(c["warned"]), bool(c3["warned"]), bool(kept["warned"])),
+        "full": None if full is None else {
+            "warned": bool(full["warned"]), "E": float(full["energy"]),
+            "nsym": int(full["nsym"]), "converged": bool(full["converged"]),
+            "tau_t2g": order_summary(full)},
     }
 
 

@@ -193,7 +193,7 @@ class System(eqx.Module):
     turning_moments: bool = eqx.field(static=True, default=False)
     #: The operations a seeded run keeps (``plans/spin-orbital-model.md`` 1d),
     #: or ``()`` for no filter. Each entry is a hashable key, (crystal
-    #: rotation, translation folded into ``[0, 1)`` and rounded to 1e-6,
+    #: rotation, translation folded into ``[0, 1)`` and matched to 1e-5 modulo 1,
     #: ``t_rev``, spin flip), not an index into a list, so the filter survives a
     #: group recomputed in another order. :meth:`symmetry_group` keeps only
     #: these, and the k-set is reduced with them; ``symmetry_group(parent=True)``
@@ -802,7 +802,7 @@ class System(eqx.Module):
         there is no group to reduce, and this refuses rather than set a filter
         that nothing reads. ``()`` drops the filter.
         """
-        from defuqumat.hubbard.orbitals import _operation_keys
+        from defuqumat.system.symmetry import find_operation, operation_keys, require_group
 
         keys = tuple(keys)
         if keys and self.nosym:
@@ -811,12 +811,13 @@ class System(eqx.Module):
                 "every seed already; there is no group to reduce. (The builder "
                 "also sets nosym for an explicit k-point list and for an "
                 "electric field.)")
-        parent = set(_operation_keys(self.symmetry_group(parent=True)))
-        unknown = [k for k in keys if k not in parent]
+        parent = operation_keys(self.symmetry_group(parent=True))
+        unknown = [k for k in keys if find_operation(parent, k) is None]
         if unknown:
             raise ValueError(
                 f"{len(unknown)} of the operations to keep are not operations of "
                 "this system's group")
+        require_group(keys)
         replaced = dataclasses.replace(self, kept_operations=keys)
         return dataclasses.replace(
             replaced,
@@ -827,23 +828,31 @@ class System(eqx.Module):
         )
 
     def _keep_operations(self, symmetries: Symmetries) -> Symmetries:
-        """``symmetries`` cut to :attr:`kept_operations`, or unchanged with none."""
+        """``symmetries`` cut to :attr:`kept_operations`, or unchanged with none.
+
+        A kept operation with no partner in ``symmetries`` (a ``with_spin`` or
+        ``with_moments`` after ``with_kept_operations`` changes the group) is
+        dropped, and that is said: the run then uses the intersection of the
+        two groups, which is a group, but not the one that was asked for
+        (REVIEW-CODE.md F9).
+        """
         if not getattr(self, "kept_operations", ()):
             return symmetries
-        from defuqumat.hubbard.orbitals import _operation_keys
+        from defuqumat.system.symmetry import find_operation, operation_keys, subgroup
 
-        keep = set(self.kept_operations)
-        indices = [s for s, key in enumerate(_operation_keys(symmetries)) if key in keep]
-        t_rev = symmetries.t_rev_array()
-        flips = symmetries.spin_flip_array()
-        return Symmetries(
-            rotations=tuple(symmetries.rotations[s] for s in indices),
-            translations=tuple(symmetries.translations[s] for s in indices),
-            time_reversed=(tuple(int(t_rev[s]) for s in indices)
-                           if symmetries.time_reversed else ()),
-            spin_flipped=(tuple(int(flips[s]) for s in indices)
-                          if symmetries.spin_flipped else ()),
-        )
+        keys = operation_keys(symmetries)
+        indices = [i for i, key in enumerate(keys)
+                   if find_operation(self.kept_operations, key) is not None]
+        matched = sum(find_operation(keys, key) is not None for key in self.kept_operations)
+        if matched < len(self.kept_operations):
+            warnings.warn(
+                f"{len(self.kept_operations) - matched} of the "
+                f"{len(self.kept_operations)} operations kept for a seed are not "
+                f"operations of this run's group, so the run keeps {len(indices)}: "
+                "the regime or the moments changed after with_kept_operations. "
+                "Call with_kept_operations (or Calculator.with_seed_group) again on "
+                "this system", RuntimeWarning, stacklevel=3)
+        return subgroup(symmetries, indices)
 
     def with_cell(self, at, positions=None) -> "System":
         """The same crystal in a relaxed cell, with its k-points rebuilt.
