@@ -223,6 +223,11 @@ class _SpinTransfer:
     #: boundary (:func:`_spiral_frame`), ``-q`` out of a spiral and ``+q`` into
     #: one, and it exists only where ``q`` is a reciprocal-lattice vector.
     frame: tuple | None = None
+    #: A :class:`~defuqumat.scf.spiral_transport.SpiralTransport` between two
+    #: spirals at different wavevectors (:func:`_spiral_transport`), or
+    #: ``None``. The density, ``becsum`` and ``ns`` are carried by it after the
+    #: decision above, so it acts only on a carried magnetization.
+    transport: object | None = None
 
     @property
     def seeded(self) -> bool:
@@ -491,9 +496,12 @@ def _spiral_frame(result, calculation, transfer: _SpinTransfer) -> tuple | None:
     the ``nosym`` refusal): a magnetization along ``z`` is invariant under the
     spiral's rotation, a stationary point at every ``q``.
 
-    Spiral to spiral is allowed at any ``q``, in both senses, with no phase: it
-    is the checkpoint resume, and it is what a sweep over ``q`` wants, since the
-    rotated-frame density at one wavevector is a good guess at the next.
+    Spiral to spiral is allowed at any ``q`` and is not this function's: at
+    the same ``q`` it is the checkpoint resume and nothing changes, and between
+    two wavevectors it is the transport with rigid atomic moments
+    (:func:`_spiral_transport`). It used to be a plain copy, which is the frozen
+    state for the density and wrong at zeroth order for ``becsum`` and ``ns``
+    (``notes/spin-orbital/stage6/TRANSPORT.md``).
     """
     if transfer.mode != "carry":
         return None
@@ -575,6 +583,30 @@ def _rotate_frame(density, frame):
     m_x = cos * density[1] - sin * density[2]
     m_y = sin * density[1] + cos * density[2]
     return jnp.stack([density[0], m_x, m_y, density[3]])
+
+
+def _spiral_transport(result, calculation, transfer: _SpinTransfer):
+    """The transport between two spirals at different ``q``, or ``None``.
+
+    Both runs spirals, the magnetization carried, and ``q`` different: the
+    state is carried with each atom's turning-frame angle held
+    (:mod:`defuqumat.scf.spiral_transport`). The geometry is the **source**
+    run's, since the site phase is measured from the stored position the
+    source's ``becsum`` and ``ns`` were taken at. At the same ``q`` -- the
+    checkpoint resume -- this is ``None`` and the state crosses bit for bit.
+    A source without a system says nothing about its ``q`` and is copied, as
+    before.
+    """
+    if transfer.mode != "carry" or transfer.source != 4 or transfer.target != 4:
+        return None
+    system = getattr(result, "system", None)
+    if system is None or system.spiral_q is None or calculation.system.spiral_q is None:
+        return None
+    from defuqumat.scf.spiral_transport import SpiralTransport
+
+    transport = SpiralTransport.between(system, system.spiral_q,
+                                        calculation.system.spiral_q)
+    return None if transport.is_identity else transport
 
 
 def _constraints(system) -> tuple:
@@ -768,6 +800,10 @@ def promote_density(result, calculation, transfer: _SpinTransfer):
     density = transfer.apply(result.density, seed)
     if transfer.frame is not None:
         density = _rotate_frame(density, transfer.frame)
+    if transfer.transport is not None:
+        from defuqumat.scf.spiral_transport import transport_density
+
+        density = transport_density(density, transfer.transport)
     return density
 
 
@@ -814,6 +850,11 @@ def promote_becsum(result, calculation, transfer: _SpinTransfer) -> tuple:
             out.append(seed)
             continue
         out.append(transfer.apply(values, seed))
+    if transfer.transport is not None:
+        from defuqumat.scf.spiral_transport import transport_becsum
+
+        out = transport_becsum(out, calculation.augmentation.species_atoms,
+                               transfer.transport)
     return tuple(out)
 
 
@@ -945,7 +986,14 @@ def promote_ns(result, calculation, transfer=None):
     converted = _convert_ns(ns, source, target, calculation, transfer)
     if converted is None:
         return None
-    return _depolarize_ns(converted) if drop else converted
+    if drop:
+        return _depolarize_ns(converted)
+    if transfer is not None and transfer.transport is not None:
+        from defuqumat.scf.spiral_transport import transport_ns
+
+        converted = transport_ns(converted, calculation.hubbard.atoms,
+                                 transfer.transport)
+    return converted
 
 
 def _convert_ns(ns, source, target, calculation, transfer=None):
@@ -1215,6 +1263,9 @@ class ContinuedState:
     #: other field of the source across reads it here: such a field is still
     #: in the source's frame (:func:`carried_tau`).
     frame: tuple | None = None
+    #: The :class:`~defuqumat.scf.spiral_transport.SpiralTransport` the state
+    #: was carried by between two spirals at different ``q``, or ``None``.
+    transport: object | None = None
 
     @property
     def seeded(self) -> bool:
@@ -1268,6 +1319,9 @@ def continued_state(
     frame = _spiral_frame(result, calculation, transfer)
     if frame is not None:
         transfer = dataclasses.replace(transfer, frame=frame)
+    transport = _spiral_transport(result, calculation, transfer)
+    if transport is not None:
+        transfer = dataclasses.replace(transfer, transport=transport)
     _check_fields(result, calculation, transfer)
     _check_orbital_release(result, calculation)
     span = None
@@ -1281,6 +1335,7 @@ def continued_state(
         regimes=(transfer.source, transfer.target),
         magnetization=transfer.mode,
         frame=transfer.frame,
+        transport=transfer.transport,
     )
 
 
@@ -1306,12 +1361,17 @@ def carried_tau(state: ContinuedState, tau, expected_shape):
     not to zero: ``tau`` pairs gradients of the two components, which sit at
     ``k + q/2`` and ``k - q/2``, so whether the phase alone carries it has not
     been shown, and dropping is the choice that cannot be wrong.
+
+    **Dropped across a transport between two spirals** (``state.transport``
+    set) for the same reason: the density, ``becsum`` and ``ns`` are carried
+    with the atomic moments held, and the rule for ``tau`` is not derived.
     """
     if tau is None:
         return None
     if tuple(np.shape(tau)) != tuple(expected_shape):
         return None
-    if state.frame is not None or state.magnetization == "seed":
+    if (state.frame is not None or state.transport is not None
+            or state.magnetization == "seed"):
         return None
     if state.magnetization == "none":
         return depolarize_tau(jnp.asarray(tau))

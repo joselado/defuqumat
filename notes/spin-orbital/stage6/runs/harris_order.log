@@ -1,0 +1,12 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+SCF at q = 0.25: it=11 E=-0.919629471115
+eps = 0.000  converged=False  E - E_scf = -1.7975e-13  (E - harris) - E_scf = +2.3289e-10  harris = -2.3307e-10  dr2 = 1.48e-15
+eps = 0.062  converged=False  E - E_scf = +2.4342e-06  (E - harris) - E_scf = +1.0579e-04  harris = -1.0335e-04  dr2 = 1.03e-06
+eps = 0.125  converged=False  E - E_scf = +9.6979e-06  (E - harris) - E_scf = +2.0732e-04  harris = -1.9763e-04  dr2 = 4.10e-06
+eps = 0.250  converged=False  E - E_scf = +3.8519e-05  (E - harris) - E_scf = +3.9757e-04  harris = -3.5905e-04  dr2 = 1.64e-05
+eps = 0.500  converged=False  E - E_scf = +1.5238e-04  (E - harris) - E_scf = +7.2652e-04  harris = -5.7414e-04  dr2 = 6.53e-05
+eps = 1.000  converged=False  E - E_scf = +6.0200e-04  (E - harris) - E_scf = +1.1784e-03  harris = -5.7643e-04  dr2 = 2.62e-04
+eps 0.0625 -> 0.125: ratio of E - E_scf 3.984 (2nd order: 4), without the correction 1.960 (1st order: 2)
+eps 0.125 -> 0.25: ratio of E - E_scf 3.972 (2nd order: 4), without the correction 1.918 (1st order: 2)
+eps 0.25 -> 0.5: ratio of E - E_scf 3.956 (2nd order: 4), without the correction 1.827 (1st order: 2)
+eps 0.5 -> 1.0: ratio of E - E_scf 3.951 (2nd order: 4), without the correction 1.622 (1st order: 2)

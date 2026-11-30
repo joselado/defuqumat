@@ -2947,6 +2947,23 @@ class Calculator:
                                calculation=self.calculation,
                                **{**shared, **options})
 
+    def get_frozen_spiral_landscape(self, wavevectors, **options):
+        """``E(q')`` of this ground state carried with rigid moments, one iteration each.
+
+        The cached spiral ground state, carried to each wavevector with every
+        atom's turning-frame angle held, and one Harris-Foulkes iteration there
+        -- see :func:`defuqumat.workflows.spiral.frozen_spiral_landscape`.
+        """
+        from defuqumat.workflows.spiral import frozen_spiral_landscape
+
+        result = self._ground_state("the frozen spiral landscape")
+        shared = self._shared_scf_options(
+            workflow="get_frozen_spiral_landscape", named=options,
+            cure="Every wavevector starts from the carried ground state")
+        return frozen_spiral_landscape(self.system, self.pseudos, result, wavevectors,
+                                       calculation=self.calculation,
+                                       **{**shared, **options})
+
     def get_spiral_relaxation(self, **options):
         """Relax the spiral wavevector itself: ``dE/dq`` downhill by BFGS."""
         from defuqumat.workflows.spiral import relax_spiral_q
