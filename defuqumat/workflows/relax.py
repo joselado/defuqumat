@@ -270,9 +270,10 @@ class RelaxStep:
     #: ``{atom: ||ns_end - ns_start||_F}`` of this step's SCF
     #: (:attr:`~defuqumat.scf.driver.SCFResult.ns_distance_from_start`). From
     #: the second step on the start is the previous step's converged ``ns``, so
-    #: a step that stayed in its solution moves it by about the size of the
-    #: ionic step (2e-3 per iron for a step of 0.03 bohr on the FeO of
-    #: ``PLAN.md`` P214), and one that left it by a fraction of an electron.
+    #: a step that stayed in its solution moves it by an amount set by the
+    #: ionic step (0.002 to 0.009 per iron for the BFGS steps of the ordered
+    #: FeO of ``PLAN.md`` P214), and one that left it by a fraction of an
+    #: electron (0.75 to 1.12 between the FeO solutions of Stage 1.0).
     #: On the first step the start is the caller's ``starting_ns``, a raw seed
     #: as a rule, and the distance is no such test. ``None`` without a
     #: handed-in ``ns`` (the first step of a run with no ``starting_ns``, and a

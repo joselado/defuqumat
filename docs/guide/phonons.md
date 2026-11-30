@@ -353,8 +353,8 @@ The code takes the differences of the forces before their sum is set to zero,
 so the residue is not removed by hand. `acoustic_sum_rule=True` removes it, as
 for `get_phonons()`.
 
-Why compute the phonons this way, when the linear response is cheaper and more
-precise? Because it needs nothing but the forces, so it works wherever the
+Why compute the phonons this way, when the linear response is more precise?
+Because it needs nothing but the forces, so it works wherever the
 forces work. The main case is a Hubbard $U$, where the linear response gives an
 error. On FeO with $U = 4.3$ eV and its minority electron in an ordered
 orbital, the finite route moves one oxygen and the two irons in 18 SCF runs.
@@ -364,9 +364,9 @@ in which the atoms move perpendicular to $[111]$ come in doublets: the irons at
 whose orbital breaks the threefold axis, the iron doublet splits into 149.8 and
 162.9 cm$^{-1}$, and the oxygen doublet into 202.5 and 225.0 cm$^{-1}$. So the order
 shows in the phonon spectrum as split lines, which Raman and infrared
-spectroscopy can see. The acoustic residue is large on this
-2x2x2 mesh, about $-17$ cm$^{-1}$, so take the 2x2x2 numbers as a demonstration
-and converge the mesh before you compare with an experiment.
+spectroscopy can see. The acoustic modes of this run are at $-17$ to $-3$
+cm$^{-1}$ instead of zero, so take these numbers as a demonstration, and
+converge the k-mesh and the cutoffs before you compare with an experiment.
 
 Two things are different from the linear response. First, on a polar crystal
 the long-range electric field of a displacement at $\Gamma$ is periodic in the
@@ -704,6 +704,7 @@ we compute in a metal is only the decay into electron-hole pairs.
     | A ground state that did not converge | Error | The displaced runs start from it. |
     | `displaced_calculation=` that uses symmetry | Error | A displaced crystal has less symmetry, so the displaced runs need `nosym`. |
     | The acoustic sum rule | Not imposed | `acoustic_sum_rule=True` imposes it. |
+    | `use_spinflip`, or k-point pools (`DEFUQUMAT_POOLS`) | Error | Not measured with this route. |
 
     **The dielectric constant and the Born charges**
 

@@ -94,6 +94,7 @@ instead, which means the physics is selected in the input file rather than at th
 | Band velocities | `get_band_velocities()` | [19](19_linear_response.ipynb) |
 | Phonon frequencies at `Gamma` | `get_phonons()` | [20](20_phonons.ipynb) |
 | Phonon frequencies at any wavevector | `get_phonons_at_q()` | [20](20_phonons.ipynb) |
+| Phonon frequencies at `Gamma` from displaced crystals, also with a Hubbard U, and the force that an orbital order puts on the atoms | `get_phonons(method="finite")`, `get_forces()` | [67](67_lattice_under_orbital_order.ipynb) |
 | How long a phonon lives in a metal: its linewidth and its electron-phonon coupling `lambda` | `get_electron_phonon()` | [49](49_electron_phonon.ipynb) |
 | Raman tensors | `get_raman_tensors()` | [26](26_raman_and_infrared_spectra.ipynb) |
 | Raman and infrared activities per mode | `get_vibrational_spectrum()` | [26](26_raman_and_infrared_spectra.ipynb) |
@@ -214,6 +215,7 @@ want a number.
 | [`64_altermagnet.ipynb`](64_altermagnet.ipynb) | A rutile toy altermagnet with and without the operations that swap the spins: 16 against 8 operations and 3 against 4 k-points per spin, as in `pw.x`, the same energy, and up and down bands exchanged between the two diagonals of the square, split by up to 157 meV |
 | [`65_orbital_order.ipynb`](65_orbital_order.ipynb) | FeO with its minority electron in chosen orbitals: the local orbitals of the site ($a_{1g}$ and two $E_g$ doublets), $a_{1g}$ along the magnetic axis as the ground state on 12 operations, the orbital of another body diagonal 3.78 mRy higher on 4 operations (0.323 mRy on a 4x4x4 mesh), and the energy against the orbital angle held by a penalty, 6.674 mRy at 60 degrees against 2.063 on 4x4x4 |
 | [`66_exchange_force_theorem.ipynb`](66_exchange_force_theorem.ipynb) | The exchange of antiferromagnetic FeO from one state on a 4x4x4 mesh: the 180 degree bond $J_2 = -15.4$ meV carried by the $e_g$-like functions, $E_{FM} - E_{AF}$ of 86.0 meV per iron (bond vertex) and 114.0 (onsite vertex) against 68.6 from the two energies and 77 $\pm$ 14 from the static spin susceptibility, and $J(\mathbf q)$ for both vertices |
+| [`67_lattice_under_orbital_order.ipynb`](67_lattice_under_orbital_order.ipynb) | Phonons at Gamma from displaced crystals: silicon at 516.82 against 516.85 cm$^{-1}$ from the linear response, then FeO with $U$, where an orbital order with different orbitals on the two irons puts a force of $4.0\times10^{-3}$ Ry/bohr on the oxygens along $[11\bar 2]$, which the threefold axis of the $a_{1g}$ state forbids, and the slope of the energy agrees with it |
 
 ## Conventions
 

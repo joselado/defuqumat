@@ -178,3 +178,15 @@ def test_without_symmetry_samples_the_whole_grid(pseudo_dir):
 def test_an_unknown_method_is_refused(pseudo_dir):
     with pytest.raises(ValueError, match="unknown phonon method"):
         _calculator(pseudo_dir).get_phonons(method="frozen")
+
+
+def test_a_group_that_swaps_the_spins_is_refused_before_anything_is_read():
+    """``use_spinflip``: the group average of the rows under a channel swap is not measured."""
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from defuqumat.system.builder import system_from_file
+
+    system = system_from_file(Path(__file__).parents[1] / "data" / "qe" / "rutile-h-spinflip.in")
+    with pytest.raises(NotImplementedError, match="use_spinflip"):
+        run_finite_phonons(system, None, None, calculation=SimpleNamespace(system=system))

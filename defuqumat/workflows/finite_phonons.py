@@ -88,9 +88,11 @@ __all__ = ["FinitePhonons", "DisplacedRun", "DISPLACEMENT", "MAX_NS_DISTANCE",
            "CONV_THR", "run_finite_phonons", "representatives",
            "assemble_force_constants"]
 
-#: The displacement, in bohr. The error of a central difference is the
-#: quartic term of the energy times ``h^2``: on silicon at 0.02 and 0.01 bohr
-#: the optical frequency moves by (see ``PLAN.md`` P214).
+#: The displacement, in bohr. A central difference errs by the next odd term
+#: of the force times ``h^2``, and its noise is the force error over ``2h``: on
+#: silicon (``PLAN.md`` P214) the optical mode is 0.03 cm^-1 below the linear
+#: response at 0.02 bohr and 0.015 above at 0.01, with the asymmetry of the
+#: matrix 3e-6 and 2.8e-5 Ry/bohr^2, so a smaller step is not better.
 DISPLACEMENT = 0.02
 
 #: The SCF threshold of each displaced run, in Ry. A force constant is a force
@@ -187,6 +189,11 @@ def assemble_force_constants(rows: dict, nat: int, sizes, symmetrize):
 
 
 def _require_a_finite_regime(calculation, reference) -> None:
+    from defuqumat.system.symmetry import require_no_spin_flip
+
+    # The group average of the rows under an operation that swaps the spin
+    # channels is not measured; the displaced runs themselves would run.
+    require_no_spin_flip(calculation.system, "run_finite_phonons")
     if reference is None or not getattr(reference, "converged", True):
         raise ValueError(
             "finite-displacement phonons need a converged ground state at the "
