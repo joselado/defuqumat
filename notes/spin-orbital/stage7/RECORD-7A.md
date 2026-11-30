@@ -19,17 +19,21 @@ the real a1g state (Stage 1's state b) by 31.0 mRy at 2x2x2 and 30/240 Ry, 27.1 
 4x4x4 and 30/240 Ry, 10.1 mRy at 4x4x4 and 45/360 Ry, and 14.1 and 12.3 mRy at 2x2x2 and
 45/360 and 60/480 Ry. The cutoff moves this difference more than the mesh does. The mesh and
 cutoff errors add (the 4x4x4 value at 45/360 Ry was predicted from the others at 10.18 mRy
-and came out at 10.09), so our best estimate at 4x4x4 and 60/480 Ry is 8.3 mRy for the two
-irons, uncertain by about 0.5 mRy from the cutoff. The first-order spin-orbit energy that the
+and came out at 10.09), so our best estimate on a 4x4x4 mesh at the highest cutoffs run is about 8 mRy for the
+two irons (8.34 with the 60/480 Ry step, 8.07 with the 45/540 Ry one). The density cutoff
+moves it most, and the error beyond these cutoffs is not bounded by a run. The first-order spin-orbit energy that the
 complex order gains, about 2.2 mRy for the two irons and already inside these differences, is
 about a quarter of that gap: the same order with $\mathbf L$ against the moment lies 4.47 mRy
 higher, which is $\lambda\,\Delta\sum\langle\mathbf l\cdot\mathbf s\rangle$
-with $\lambda = 51$ meV, and the control with the moment normal to the threefold axis lies
-at their mean to 0.02 mRy, as predicted before its run (`PREDICTION.md`). So in FeO with
+with $\lambda$ = 51 to 54 meV, and the control with the moment normal to the threefold axis
+lies at their mean within 0.1 mRy, as predicted before its run (`PREDICTION.md`). So in FeO with
 U = 4.3 eV the crystal-field and orbital-order energies win over $\lambda\,\mathbf L\cdot\mathbf S$
-by about a factor of four, the orbital moment is quenched in the ground state
+by about a factor of four (a gap estimated at 60/480 Ry against a gain measured at 30/240
+Ry), the orbital moment is quenched in the a1g state
 ($\langle\mathbf L\rangle\cdot\hat{\mathbf n}$ = 0.0002 at 60/480 Ry), and the
-anisotropy of a spin-orbital model of this cell is a second-order single-ion term.
+anisotropy of a spin-orbital model of this cell is a second-order single-ion term. Whether
+a1g or the real `e_g'` order is the lower of the two real states is settled only at 30/240 Ry
+(2.07 mRy at 4x4x4); at 45/360 Ry they come within about 1 mRy (see "Mesh and cutoff").
 
 
 ## Step 1: what the refusal covers, and whether the regime runs
@@ -175,8 +179,10 @@ seed. Three checks that could have read otherwise:
   `ns` to 4.6e-4 per Fe (a saddle with a fresh density would have moved);
 - a seed with `phi` turned by 10 degrees off `tau^y` (`|tau^x| = 0.17` and `|tau^y| = 0.98`
   in the seed, a real component along `tau^x`) goes back to `tau = (0, -0.877, 0)` and to the cplxP
-  energy to 9e-8 Ry, so `tau^y` is a minimum along `tau^x`. A tilt toward `tau^z` was not
-  run;
+  energy to 9e-8 Ry, so `tau^y` is a minimum along `tau^x`; it also keeps the a1g-`e_g'`
+  block at 3e-4 in modulus (`blocks.py`, from the saved `ns`), against 0.38 in the real
+  `e_g'` state, so it does not leak toward the a1g-type orbital that the real order takes. The
+  run ended at 1.4e-9 against `conv_thr = 1e-9`. A tilt toward `tau^z` was not run;
 - the seed with the opposite chirality (cplxA, `L` against the moment) is a second, higher
   stationary state: it keeps `L.n = -0.411`, it does not turn over to cplxP in 300
   iterations, and it lies 4.47 mRy higher.
@@ -187,14 +193,17 @@ $\langle\mathbf L\cdot\mathbf S\rangle$ of the shells, $\Delta E = 4.472$ mRy ov
 $\Delta\sum\langle\mathbf L\cdot\mathbf S\rangle = 1.187$ (both Fe) gives
 $\lambda = 3.77$ mRy = 51.3 meV. The control gives $\Delta E = 2.217$ mRy over
 $\Delta = 0.559$, so $\lambda = 3.97$ mRy = 54.0 meV. The two agree to 5 per cent and are the
-size of the one-electron spin-orbit constant of a 3d ion with this charge (about 50 meV), which
-neither number was fitted to. This is the number that says the coupling of `L` to the spin is
+size of the one-electron spin-orbit constant of a 3d ion with this charge (about 50 meV, a
+value from memory, not checked here), which neither number was fitted to. The spread of the
+two, 2.7 meV, is the size of what the unconverged runs leave: cplxA and the control move by
+0.21 and 0.074 mRy over their last 100 iterations. This is the number that says the coupling of `L` to the spin is
 there and has the right sign in this regime.
 
 **The control.** With the moment along [1-10], normal to the threefold axis, the
 prediction written before the run (`PREDICTION.md`) was: `L` stays along the axis, `<L.S>`
 near -0.12, and the energy at the mean of cplxP and cplxA, -572.471781 Ry. The run gives
--572.471800 Ry, 0.019 mRy from the mean (and 2.217 mRy above cplxP); `<L>` of Fe1 has 0.441
+-572.471800 Ry, 0.019 mRy from the mean, which is below what the two unconverged runs resolve
+(0.07 and 0.21 mRy), so the agreement is within about 0.1 mRy (and 2.217 mRy above cplxP); `<L>` of Fe1 has 0.441
 along [111] and 0.121 along its own moment (`|L|` = 0.457), and `<L.S>` = -0.136. So the
 orbital moment stays on the threefold axis and does not follow the spin, as an `e_g'`
 doublet whose `L` has only the axial component must do; the 0.12 along the spin is the
@@ -219,9 +228,10 @@ at 2x2x2 at beta 0.3 or 0.1.
 | 2x2x2, 30/240 | -572.505032964 | -572.474016335 | +31.017 | -572.498838052 (not converged) | +6.2 |
 | 3x3x3, 30/240 | -572.519812696 | -572.492305133 | +27.508 | | |
 | 4x4x4, 30/240, from the 2x2x2 ns | -572.538592658 | -572.511492399 | +27.100 | -572.536524308 (200 it, not converged, 2.6e-8) | +2.068 |
-| 2x2x2, 45/360 | -573.218486365 | -573.204392914 | +14.093 | | |
+| 2x2x2, 45/360 | -573.218486365 | -573.204392914 | +14.093 | -573.215185990 (150 it, not converged, 2.1e-6) | +3.30 |
 | 2x2x2, 60/480 | -573.249599906 | -573.237257997 | +12.342 | | |
 | 4x4x4, 45/360, from the 2x2x2 ns of that cutoff | -573.257750416 | -573.247659852 | +10.091 | | |
+| 2x2x2, 45/540 | -573.213827012 | -573.201761565 | +12.065 | | |
 
 **The mesh.** At 30/240 Ry the difference cplxP - a1g is 31.017, 27.508 and 27.100 mRy on
 the 2x2x2, 3x3x3 and 4x4x4 meshes, so 2x2x2 is 3.9 mRy (14 per cent) too large here and 3x3x3
@@ -232,17 +242,35 @@ converged 2x2x2 `ns` of the same state (`--from`), and `ns_distance_from_start` 
 cplxP keeps `tau^y = -0.886` and `L.n = 0.519`. The real `e_g'` state (egp) is 2.068 mRy above
 a1g at 4x4x4 (200 iterations, the accuracy stalled at 2.6e-8, the energy steady to 0.011 mRy
 over the last 100), against 6.2 mRy at 2x2x2; its a1g-`e_g'` element is 0.423 and `tau^z` 0.64,
-so it is the same a1g-type orbital of another diagonal. So the order of the states is a1g,
-then the real `e_g'` order about 2 mRy above, then the complex order, on every mesh run at
-30/240 Ry (the real `e_g'` order was not run at the higher cutoffs).
+so it is the same a1g-type orbital of another diagonal. At 30/240 Ry the order of the states
+is a1g, then the real `e_g'` order about 2 mRy above, then the complex order, on every mesh.
+
+**The two real states at a higher cutoff.** One egp run at 2x2x2 and 45/360 Ry, started from
+the 30/240 Ry egp `ns`, ends 3.30 mRy above a1g (150 iterations, not converged at 2.1e-6, its
+energy moving by 0.85 mRy over the last 50), against 6.2 at 30/240 Ry. Its state also moves
+with the cutoff: `tau^z` 0.50 (0.70 at 30/240 Ry), the minority fillings 0.636 on `e_g'` and
+0.474 on a1g, the a1g-`e_g'` element 0.456, and the moment 1.3 degrees off [111]. With the
+mesh shift of 30/240 Ry added (6.2 to 2.07 mRy from 2x2x2 to 4x4x4), the 4x4x4 estimate at
+45/360 Ry is about -0.8 mRy. So **which of the two real states is lower is not settled**: they
+are within about 1 mRy of each other once the cutoff is raised, and the real `e_g'` state does
+not converge in this regime with plain mixing. The complex order is above both at every mesh
+and cutoff that was run.
 
 **Additivity, a prediction that could have failed.** Before the 4x4x4 cplxP run at 45/360 Ry
 had printed, `PREDICTION.md` gave +10.18 mRy from the 4x4x4 value at 30/240 Ry and the
 cutoff shift at 2x2x2. The run gives +10.091 mRy, 0.09 mRy off. So the mesh and cutoff errors
 add here, and the estimate at 4x4x4 and 60/480 Ry is 10.091 - 1.751 = **+8.34 mRy** for the
-two irons. The last cutoff step moved the difference by 1.75 mRy; if the steps keep falling
-by a factor of ten, the next one is a few tenths, so 8.3 mRy is uncertain by about 0.5 mRy
-from the cutoff.
+two irons, and with the 45/540 Ry step (below) 10.091 - 2.028 = +8.06 mRy. So about 8 mRy.
+
+**Which cutoff moves it.** A third 2x2x2 pair at 45/540 Ry (`ecutrho = 12 ecutwfc`, the
+ratio the Fe file suggests) gives a1g -573.213827012 Ry (18 iterations, 4.8 GB) and cplxP
+-573.201761565 Ry (20 iterations, 4.7 GB), so +12.065 mRy. At fixed `ecutwfc = 45` Ry,
+raising `ecutrho` from 360 to 540 Ry moves the difference by -2.03 mRy, more than raising both
+to 60/480 Ry does (-1.75 mRy). So the density cutoff, the augmentation charges of the
+ultrasoft Fe 3d, carries most of the remaining error. The last steps were 1.7 to 2.0 mRy, the
+two highest points agree to 0.28 mRy, and no run above 60/480 or 45/540 Ry bounds what is
+left; the suggested 64/782 Ry was not run (its peak would be above the 6 GB slot, judging
+from 4.4 GB at 60/480 and 4.8 GB at 45/540 Ry).
 
 **The cutoff matters more than the mesh here.** The Fe file carries the 3s3p semicore and
 suggests 64/782 Ry; at 30/240 Ry the total energy is 0.744 Ry above its value at 60/480 Ry,
@@ -259,12 +287,14 @@ same orbital shape and is less exposed, but it was taken at 30/240 Ry only.
 
 The plan asked which wins, the complex order with its $\lambda\,\mathbf L\cdot\mathbf S$ or the
 real orders with their crystal-field and orbital-order energy. In FeO at U = 4.3 eV the real
-a1g state wins by about 8.3 mRy for two irons, against a first-order spin-orbit gain of the
+a1g state wins by about 8 mRy for two irons, against a first-order spin-orbit gain of the
 complex order of about 2.2 mRy for two irons (half of the cplxA-cplxP split, at 30/240 Ry,
 where `L.n` of cplxP is 0.50; it is 0.62 at 45/360 Ry and 4x4x4, so the gain there is likely
 a fifth larger, still well below the cost). So the orbital
-moment is quenched in the ground state, the single-ion anisotropy of the a1g state is a
-second-order term (at 2x2x2 and 30/240 Ry it favours the plane by 0.089 mRy for two irons,
+moment is quenched in both real states, a1g and the real `e_g'` order (`L.n` 0.03 to 0.06),
+which are the two lowest; their order (a1g lower by 2.07 mRy at 4x4x4 and 30/240 Ry) is not
+settled at the higher cutoffs, where they come within about 1 mRy. The single-ion
+anisotropy of the a1g state is a second-order term (at 2x2x2 and 30/240 Ry it favours the plane by 0.089 mRy for two irons,
 a number on the mesh and cutoff that this record shows to be too coarse for energies; Stage
 7b is where it is measured), and a spin-orbital model of this cell does not need the complex order to
 describe its ground state. The code can hold both: the complex order is a stationary state
@@ -285,6 +315,39 @@ functional than `pw.x`'s, P201, and no `pw.x` run of this cell was made); whethe
   per-iteration output, and `logs/chain*.sh` the chains that ran them through `slot.sh`
   (`chainD2.sh` and `chainF.sh` were replaced by `chainD2b.sh`, `chainE.sh` and `chainF2.sh`
   before they ran a step; `chainF2.sh` was stopped after its 4x4x4 runs and its 3x3x3 runs
-  went to `chainG.sh`).
-- `table.py`: the tables above from `runs/*.json`, no SCF.
+  went to `chainG.sh`; `chainH.sh` and `chainI.sh` are the 45/360 Ry egp run and the
+  45/540 Ry pair).
+- `table.py`: the tables above from `runs/*.json`, no SCF. Its output is the appendix.
+- `blocks.py`: the modulus of the a1g-`e_g'` block of the minority channel from the saved
+  `ns`, numpy only.
 - `PREDICTION.md`: the prediction for the control, written before its run.
+
+## Appendix: every run, from `table.py`
+
+The reference of each row is the a1g state along [111] on the same mesh and cutoffs. `<L.S>` is given for Fe1 / Fe2.
+
+| run | E (Ry) | E - E(a1g, [111]) (mRy) | it | conv | gap (eV) | Fe1 S.n | Fe1 L.n | Fe1 L | <L.S> | tau(eg') minority Fe1 | tau Fe2 | fillings Fe1 min (eg', eg, a1g) | ns distance from start | wall (s) | RSS (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| k2_1-10_a1g | -572.505121888 | -0.089 | 37 | yes | 2.447 | +1.669 | +0.066 | (+0.047, -0.047, -0.000) | -0.271 / -0.271 | (+0.000, -0.000, -0.000) | (+0.000, -0.000, -0.000) | (0.156, 0.500, 0.992) | 0.407 / 0.407 | 172 | 2609 |
+| k2_1-10_cplxP | -572.471799789 | +33.233 | 300 | no (2.1e-06) | 2.216 | +1.671 | +0.121 | (+0.341, +0.170, +0.253) | -0.136 / -0.136 | (+0.017, -0.853, +0.000) | (+0.017, +0.854, +0.002) | (1.031, 0.537, 0.074) | 0.503 / 0.503 | 1062 | 2651 |
+| k2_111_a1g | -572.505032964 | +0.000 | 31 | yes | 2.442 | +1.668 | +0.043 | (+0.025, +0.025, +0.025) | -0.234 / -0.234 | (-0.000, -0.011, +0.000) | (-0.000, +0.011, +0.000) | (0.156, 0.500, 0.992) | 0.409 / 0.409 | 154 | 2734 |
+| k2_111_a1g_c45 | -573.218486365 | +0.000 | 20 | yes | 1.994 | +1.713 | +0.001 | (+0.000, +0.000, +0.000) | -0.162 / -0.162 | (+0.000, -0.001, +0.000) | (-0.000, +0.001, +0.000) | (0.140, 0.439, 0.979) | 0.334 / 0.334 | 190 | 3548 |
+| k2_111_a1g_c45r12 | -573.213827012 | +0.000 | 18 | yes | 1.963 | +1.713 | +0.001 | (+0.000, +0.000, +0.000) | -0.161 / -0.161 | (+0.000, -0.001, +0.000) | (-0.000, +0.001, +0.000) | (0.141, 0.440, 0.978) | 0.335 / 0.335 | 277 | 4781 |
+| k2_111_a1g_c60 | -573.249599906 | +0.000 | 19 | yes | 1.926 | +1.716 | +0.000 | (+0.000, +0.000, +0.000) | -0.161 / -0.161 | (-0.000, -0.001, -0.000) | (+0.000, +0.001, +0.000) | (0.140, 0.434, 0.978) | 0.331 / 0.331 | 456 | 4446 |
+| k2_111_cplxA | -572.469544524 | +35.488 | 300 | no (1.4e-06) | 2.252 | +1.648 | -0.411 | (-0.237, -0.237, -0.237) | +0.178 / +0.178 | (-0.001, +0.828, -0.000) | (+0.000, -0.828, +0.001) | (1.038, 0.553, 0.072) | 0.562 / 0.562 | 1247 | 2666 |
+| k2_111_cplxP | -572.474016335 | +31.017 | 70 | yes | 2.207 | +1.683 | +0.499 | (+0.288, +0.288, +0.288) | -0.416 / -0.416 | (-0.000, -0.877, +0.000) | (+0.000, +0.877, +0.000) | (1.032, 0.526, 0.071) | 0.452 / 0.452 | 283 | 2741 |
+| k2_111_cplxP_c45 | -573.204392914 | +14.093 | 20 | yes | 1.913 | +1.716 | +0.574 | (+0.332, +0.332, +0.332) | -0.439 / -0.439 | (+0.000, -0.887, +0.000) | (+0.000, +0.887, -0.000) | (1.030, 0.455, 0.069) | 0.380 / 0.380 | 217 | 3357 |
+| k2_111_cplxP_c45r12 | -573.201761565 | +12.065 | 20 | yes | 1.899 | +1.716 | +0.591 | (+0.341, +0.341, +0.341) | -0.447 / -0.447 | (+0.000, -0.888, +0.000) | (+0.000, +0.888, -0.000) | (1.031, 0.454, 0.070) | 0.376 / 0.376 | 232 | 4710 |
+| k2_111_cplxP_c60 | -573.237257997 | +12.342 | 21 | yes | 1.857 | +1.719 | +0.589 | (+0.340, +0.340, +0.340) | -0.446 / -0.446 | (+0.000, -0.888, -0.000) | (+0.000, +0.888, -0.000) | (1.030, 0.449, 0.070) | 0.373 / 0.373 | 367 | 4261 |
+| k2_111_cplxP_restart | -572.474016339 | +31.017 | 75 | yes | 2.207 | +1.683 | +0.499 | (+0.288, +0.288, +0.288) | -0.416 / -0.416 | (+0.000, -0.877, -0.000) | (-0.000, +0.877, -0.000) | (1.032, 0.526, 0.071) | 0.000 / 0.000 | 254 | 2607 |
+| k2_111_cplxT | -572.474016421 | +31.017 | 300 | no (1.4e-09) | 2.207 | +1.683 | +0.499 | (+0.288, +0.289, +0.288) | -0.415 / -0.415 | (+0.000, -0.877, +0.000) | (-0.000, +0.877, +0.000) | (1.032, 0.526, 0.071) | 0.466 / 0.466 | 1003 | 2659 |
+| k2_111_egp | -572.498838052 | +6.195 | 300 | no (5.4e-06) | 2.393 | +1.673 | +0.053 | (+0.026, +0.026, +0.041) | -0.262 / -0.262 | (+0.000, -0.030, +0.702) | (-0.000, +0.030, +0.702) | (0.845, 0.506, 0.290) | 0.768 / 0.768 | 1511 | 2647 |
+| k2_111_egp_b01 | -572.498963884 | +6.069 | 300 | no (1.1e-04) | 2.382 | +1.675 | +0.052 | (+0.024, +0.024, +0.041) | -0.253 / -0.253 | (-0.000, -0.027, +0.651) | (-0.000, +0.027, +0.652) | (0.793, 0.506, 0.341) | 0.831 / 0.831 | 1427 | 2650 |
+| k2_111_egp_c45 | -573.215185990 | +3.300 | 150 | no (2.1e-06) | 1.770 | +1.715 | +0.063 | (+0.023, +0.023, +0.063) | -0.198 / -0.198 | (-0.000, -0.041, +0.498) | (-0.000, +0.041, +0.498) | (0.636, 0.443, 0.474) | 0.316 / 0.317 | 1699 | 3534 |
+| k3_111_a1g_from2 | -572.519812696 | +0.000 | 29 | yes | 2.654 | +1.691 | +0.032 | (+0.019, +0.019, +0.019) | -0.224 / -0.224 | (-0.000, -0.009, +0.000) | (-0.000, +0.009, +0.000) | (0.155, 0.454, 0.996) | 0.039 / 0.039 | 520 | 2793 |
+| k3_111_cplxP_from2 | -572.492305133 | +27.508 | 28 | yes | 2.386 | +1.705 | +0.516 | (+0.298, +0.298, +0.298) | -0.425 / -0.425 | (+0.000, -0.884, +0.000) | (-0.000, +0.884, +0.000) | (1.043, 0.474, 0.069) | 0.038 / 0.038 | 516 | 2635 |
+| k4_111_a1g_c45 | -573.257750416 | +0.000 | 18 | yes | 2.029 | +1.739 | -0.001 | (-0.001, -0.001, -0.001) | -0.163 / -0.163 | (+0.000, -0.001, -0.000) | (+0.000, +0.001, -0.000) | (0.135, 0.384, 0.987) | 0.041 / 0.041 | 1465 | 3722 |
+| k4_111_a1g_from2 | -572.538592658 | +0.000 | 32 | yes | 2.507 | +1.697 | +0.033 | (+0.019, +0.019, +0.019) | -0.224 / -0.224 | (-0.000, -0.009, +0.000) | (-0.000, +0.009, +0.000) | (0.156, 0.441, 0.996) | 0.047 / 0.047 | 834 | 2874 |
+| k4_111_cplxP_c45 | -573.247659852 | +10.091 | 18 | yes | 1.980 | +1.743 | +0.624 | (+0.361, +0.361, +0.361) | -0.465 / -0.465 | (+0.000, -0.903, +0.001) | (+0.000, +0.903, -0.001) | (1.041, 0.394, 0.065) | 0.049 / 0.049 | 1711 | 3553 |
+| k4_111_cplxP_from2 | -572.511492399 | +27.100 | 35 | yes | 2.237 | +1.710 | +0.519 | (+0.300, +0.300, +0.300) | -0.426 / -0.426 | (+0.000, -0.886, -0.000) | (-0.000, +0.886, -0.000) | (1.045, 0.461, 0.070) | 0.048 / 0.048 | 908 | 2728 |
+| k4_111_egp_from2 | -572.536524308 | +2.068 | 200 | no (2.6e-08) | 2.442 | +1.703 | +0.057 | (+0.027, +0.027, +0.044) | -0.247 / -0.247 | (-0.000, -0.030, +0.640) | (+0.000, +0.030, +0.640) | (0.786, 0.442, 0.358) | 0.071 / 0.071 | 4518 | 2761 |
