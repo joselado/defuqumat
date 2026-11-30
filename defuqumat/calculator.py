@@ -1376,12 +1376,22 @@ class Calculator:
         The previous relaxation is dropped before the new one starts, for the
         reason :meth:`get_scf` gives: it holds every ionic step's converged
         wavefunctions, and a rebind releases nothing until the call returns.
+
+        **Under a Hubbard U the first step starts from the cached ground
+        state's** ``ns`` when the call names no ``starting_ns``: a seeded state
+        (``get_scf(starting_ns=...)``) is the solution the relaxation should
+        follow, and the first step otherwise restarts from ``init_ns``. Every
+        later step starts from the step before (``PLAN.md`` P214).
         """
         run = _relax_entry_point(variable_cell)
         merged = self._defaults_for(run, options)
+        start = {}
+        if ("starting_ns" not in merged and self._scf is not None
+                and self._scf.converged and self._scf.ns is not None):
+            start["starting_ns"] = self._scf.ns
         self._relax = self._relax_options = None
         self._relax = run(self.system, self.pseudos,
-                          calculation=self.calculation, **merged)
+                          calculation=self.calculation, **merged, **start)
         self._relax_variable_cell = variable_cell
         # The key, for :meth:`relaxed`'s cache test. ``get_relax`` itself always
         # reruns, so this is the only thing that reads it.
@@ -1543,8 +1553,36 @@ class Calculator:
             )
         return tensor.born_charges
 
-    def get_phonons(self, **options):
-        """The dynamical matrix at ``Gamma``, and the modes it diagonalises to."""
+    def get_phonons(self, method=None, **options):
+        """The dynamical matrix at ``Gamma``, and the modes it diagonalises to.
+
+        ``method=None`` (or ``'linear'``) is the linear response,
+        :func:`~defuqumat.response.phonon.dynamical_matrix`. ``'finite'`` takes
+        the force constants by central differences of the forces of displaced
+        ground states, :func:`~defuqumat.workflows.finite_phonons.
+        run_finite_phonons`: one SCF per displacement, so it runs wherever the
+        forces run (DFT+U included), and gives the analytic part only. Its
+        displaced runs are made on this crystal's grid under ``nosym``, a
+        calculator derived with this one's options, and take the input's SCF
+        settings except ``conv_thr``, whose default is the route's own
+        (:data:`~defuqumat.workflows.finite_phonons.CONV_THR`).
+        """
+        if method == "finite":
+            from defuqumat.workflows.finite_phonons import run_finite_phonons
+
+            result = self._ground_state("the finite-displacement phonons")
+            displaced = (self.calculation if not self.calculation.use_symmetry
+                         else self._derived(self.system.without_symmetry()).calculation)
+            shared = self._shared_scf_options(
+                withheld=("conv_thr",),
+                workflow="get_phonons(method='finite')",
+                named=options)
+            return run_finite_phonons(
+                self.system, self.pseudos, result, calculation=self.calculation,
+                displaced_calculation=displaced, **{**shared, **options})
+        if method not in (None, "linear"):
+            raise ValueError(f"unknown phonon method {method!r}; expected None, "
+                             "'linear' or 'finite'")
         from defuqumat.response.phonon import dynamical_matrix
 
         result = self._ground_state("the dynamical matrix")

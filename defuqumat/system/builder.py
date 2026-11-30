@@ -827,6 +827,30 @@ class System(eqx.Module):
             ),
         )
 
+    def without_symmetry(self) -> "System":
+        """The same run under ``nosym``, k-points rebuilt on the whole grid.
+
+        What a set of displaced runs needs (:mod:`defuqumat.workflows.
+        finite_phonons`): a displaced crystal has a smaller group than the one
+        the k-set was reduced with, and under ``nosym`` every displacement is
+        sampled on the same whole grid (:meth:`_respin_kpoints`; ``nosym`` here
+        keeps every point, ``k`` and ``-k`` both). The filter of
+        :meth:`with_kept_operations` is dropped with the group it filtered.
+        The FFT grid of a ``Calculation`` built on this can differ from the
+        symmetric one, since ``basis/builder.py`` takes ``fft_fact = (1, 1, 1)``
+        under ``nosym``.
+        """
+        if self.nosym:
+            return self
+        replaced = dataclasses.replace(self, nosym=True, kept_operations=())
+        return dataclasses.replace(
+            replaced,
+            kpoints=replaced._respin_kpoints(
+                self.nspin, self.starting_magnetization, self.angle1,
+                self.angle2,
+            ),
+        )
+
     def with_orbital_constraints(self, entries) -> "System":
         """The same run with the orbital constraints ``entries`` on its Hubbard input.
 

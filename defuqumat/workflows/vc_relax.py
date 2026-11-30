@@ -76,8 +76,9 @@ from defuqumat.system.symmetry import check_lattice_symmetry, check_symmetry
 from defuqumat.units import BOHR_TO_ANGSTROM, RY_TO_KBAR
 from defuqumat.workflows.relax import (RelaxStep, _carries_states, _extrapolate,
                                      _next_step_options, _randomized,
-                                     _scf_loop_options, site_magnetization,
-                                     site_moment_report)
+                                     _scf_loop_options, ns_distance_report,
+                                     site_magnetization, site_moment_report,
+                                     step_orbital_record)
 
 __all__ = ["VCRelaxResult", "VCRelaxStep", "run_vc_relax"]
 
@@ -212,6 +213,8 @@ def run_vc_relax(
     k_batch: int | None | str = "default",
     density_extrapolation: str = "atomic",
     verbose: bool = False,
+    starting_ns=None,
+    orbital_basis=None,
     # See :data:`~defuqumat.workflows.relax.SCF_LOOP_OPTIONS`.
     max_iterations: int | None = None,
     david: int | None = None,
@@ -239,6 +242,18 @@ def run_vc_relax(
         final_scf: run the extra SCF at the relaxed geometry with the basis
             rebuilt for it. On by default because it is the energy QE reports
             and the only one that is variational in its own cell.
+        starting_ns: the occupation matrix of the first step's SCF. Every later
+            step starts from the previous step's converged ``ns``, as
+            :func:`~defuqumat.workflows.relax.run_relax` says. **So do a step
+            with the basis rebuilt and the final SCF**, where ``pw.x``'s
+            ``reset_gvectors`` sets ``starting_pot = 'atomic'`` and ``potinit``
+            calls ``init_ns`` again: ``ns`` is the occupation of the atomic
+            projectors and does not live on the plane-wave basis, so nothing
+            stops it crossing, and a final SCF restarted from ``init_ns`` can
+            land in another solution of the +U functional than the one the
+            relaxation followed, which makes its energy that of another state.
+            Its ``ns_distance_from_start`` says whether it stayed.
+        orbital_basis: as :func:`~defuqumat.workflows.relax.run_relax` takes it.
 
     The other thresholds mean what they mean in a ``pw.x`` input, and all three
     of ``etot_conv_thr``, ``forc_conv_thr`` and ``press_conv_thr`` must be
@@ -296,6 +311,7 @@ def run_vc_relax(
     starting_threshold = threshold = conv_thr
     steps: list[VCRelaxStep] = []
     density = becsum = None
+    ns = starting_ns
     converged = False
     # The previous step's states start the next step's SCF in the frozen basis,
     # where ``at_cell`` keeps every Miller index of the sphere, as ``run_relax``
@@ -317,7 +333,7 @@ def run_vc_relax(
         result = run_scf(
             current.system, pseudos, nbnd=nbnd, conv_thr=threshold,
             calculation=current, mixing_mode=mixing_mode, mixing_beta=mixing_beta,
-            starting_density=density, starting_becsum=becsum,
+            starting_density=density, starting_becsum=becsum, starting_ns=ns,
             starting_wavefunctions=_randomized(carried.pop()) if carried else None,
             verbose=verbose, **options,
         )
@@ -355,13 +371,14 @@ def run_vc_relax(
             cell_error=optimizer.cell_error,
             site_charges=charges,
             site_moments=moments,
+            **step_orbital_record(result, orbital_basis),
         ))
         if verbose:
             print(
                 f"vc step {index:3d}   H = {steps[-1].enthalpy:16.8f} Ry"
                 f"   V = {volume:10.4f}   max |F| = {forces.max_force:.6f}"
                 f"   |P I - sigma| = {optimizer.cell_error * RY_TO_KBAR:.3f} kbar"
-                f"{site_moment_report(moments)}"
+                f"{site_moment_report(moments)}{ns_distance_report(result)}"
             )
         if converged:
             break
@@ -384,6 +401,8 @@ def run_vc_relax(
         )
         if carry and result.wavefunctions is not None:
             carried = [result.wavefunctions]
+        # Carried in either basis: see ``starting_ns`` in the docstring.
+        ns = result.ns
         # ``_advance`` was the last reader of the old geometry's Calculation.
         # Under a stress ``at_cell`` goes through ``at_strain``, so it carries
         # its own augmentation table and core; left bound it would sit beside
@@ -420,7 +439,8 @@ def run_vc_relax(
                             k_batch=k_batch)
         result = run_scf(relaxed, pseudos, nbnd=nbnd, conv_thr=conv_thr,
                          calculation=final, mixing_mode=mixing_mode,
-                         mixing_beta=mixing_beta, verbose=verbose, **scf_options)
+                         mixing_beta=mixing_beta, starting_ns=result.ns,
+                         verbose=verbose, **scf_options)
         forces = compute_forces(final, result, method=force_method)
         stress = compute_stress(final, result, method=stress_method)
 
