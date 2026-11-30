@@ -1,0 +1,11 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model/defuqumat/__init__.py
+a1g    used [ 0.      -0.57735 -0.57735 -0.       0.57735]  |<used|conventions>| = 1.000000
+egp    used [-0.       0.40825  0.40825 -0.       0.8165 ]  |<used|conventions>| = 1.000004
+egp_b  used [-0.      -0.70711  0.70711  0.      -0.     ]  |<used|conventions>| = 1.000005
+eg     used [ 1. -0. -0. -0. -0.]  |<used|conventions>| = 1.000000
+eg_b   used [ 0.  0.  0.  1. -0.]  |<used|conventions>| = 1.000000
+C3 operations about [111]: [7, 8]
+seed a none  : |C3 ns - ns| = [1.7e-14, 1.7e-14]   full-group residual per Fe = [0.0, 0.0]
+seed b a1g   : |C3 ns - ns| = [2.1e-14, 2.1e-14]   full-group residual per Fe = [0.0, 0.0]
+seed c eg'   : |C3 ns - ns| = [1.732050807568878, 1.732050807568879]   full-group residual per Fe = [0.707107, 0.707107]
+seed d eg    : |C3 ns - ns| = [1.732050807568876, 1.732050807568878]   full-group residual per Fe = [0.707107, 0.707107]

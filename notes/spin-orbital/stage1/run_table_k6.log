@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 158338 15:02:44 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model -m pytest -q tests/unit/test_orbital_basis.py -k not warm_start)
+b | a1g | E -174.573921 | it 12 conv True | nk 216 | gap 1.771 eV count-gap 1.771 frac 0 | res 8.20e-06 2.18e-05 | dist seed [0.392, 0.392]
+   Fe atom 2: majority [0.9963, 0.9963, 0.9981, 0.9997, 0.9997]  minority [0.098, 0.098, 0.2591, 0.2591, 0.9917]
+   minority trigonal diag [0.9917, 0.0989, 0.0989, 0.2582, 0.2582] |a1g-E| 0.0000 |eg'-eg| 0.0167 eg'eg block [[0.0118, -0.0], [0.0, -0.0118]] a1g-E row [0.0, 0.0, 0.0, -0.0] top [1.0, 0.0, 0.0, 0.0, -0.0] overlap seed 0.9999999999782447
+   eg' doublet tau: tau_z +0.0000 tau_x -0.0000, filling 0.1978; wall 360 s
+c | eg' (2xy-yz-zx)/sqrt6 | E -174.573587 | it 45 conv True | nk 216 | gap 1.664 eV count-gap 1.664 frac 0 | res 6.95e-01 6.95e-01 | dist seed [0.628, 0.628]
+   Fe atom 2: majority [0.9962, 0.9963, 0.9986, 0.9997, 0.9997]  minority [0.097, 0.0976, 0.2584, 0.261, 0.9896]
+   minority trigonal diag [0.2182, 0.8691, 0.0984, 0.2578, 0.2602] |a1g-E| 0.3049 |eg'-eg| 0.0143 eg'eg block [[-0.0085, -0.0], [-0.0, 0.0115]] a1g-E row [-0.3045, -0.0, 0.0166, 0.0] top [-0.3674, 0.9299, 0.0, -0.0191, -0.0] overlap seed 0.9298540126128696
+   eg' doublet tau: tau_z +0.7707 tau_x +0.0000, filling 0.9676; wall 789 s

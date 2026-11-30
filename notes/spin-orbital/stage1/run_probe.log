@@ -1,0 +1,58 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-model/defuqumat/__init__.py
+use_symmetry False  nsym of full group 12
+hubbard atoms (2, 3) slots 2 ldmx 5
+starting_ns traces [[5. 1.]
+ [1. 5.]]
+code harmonics in cubic polynomials (rows: z2, xz, yz, x2-y2, xy as QE labels), fit err 6.661338147750939e-16
+  Y 0 {'xy': np.float64(0.0), 'yz': np.float64(-0.0), 'zx': np.float64(-0.0), 'x2-y2': np.float64(0.0), '3z2-r2': np.float64(1.0)}
+  Y 1 {'xy': np.float64(-0.0), 'yz': np.float64(-0.0), 'zx': np.float64(-1.0), 'x2-y2': np.float64(0.0), '3z2-r2': np.float64(0.0)}
+  Y 2 {'xy': np.float64(-0.0), 'yz': np.float64(-1.0), 'zx': np.float64(-0.0), 'x2-y2': np.float64(-0.0), '3z2-r2': np.float64(0.0)}
+  Y 3 {'xy': np.float64(0.0), 'yz': np.float64(0.0), 'zx': np.float64(0.0), 'x2-y2': np.float64(1.0), '3z2-r2': np.float64(-0.0)}
+  Y 4 {'xy': np.float64(1.0), 'yz': np.float64(-0.0), 'zx': np.float64(0.0), 'x2-y2': np.float64(0.0), '3z2-r2': np.float64(0.0)}
+atom 2: 12 site operations: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+atom 3: 12 site operations: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  op 0: det -1 angle    0.0 axis [1. 0. 0.] chi_d +5.000
+  op 1: det +1 angle  180.0 axis [-0.707  0.707  0.   ] chi_d +1.000
+  op 2: det +1 angle  180.0 axis [ 0.    -0.707  0.707] chi_d +1.000
+  op 3: det -1 angle  120.0 axis [-0.577 -0.577 -0.577] chi_d -1.000
+  op 4: det -1 angle  120.0 axis [0.577 0.577 0.577] chi_d -1.000
+  op 5: det +1 angle  180.0 axis [-0.707 -0.     0.707] chi_d +1.000
+  op 6: det -1 angle  180.0 axis [-0.707 -0.     0.707] chi_d +1.000
+  op 7: det +1 angle  120.0 axis [0.577 0.577 0.577] chi_d -1.000
+  op 8: det +1 angle  120.0 axis [-0.577 -0.577 -0.577] chi_d -1.000
+  op 9: det -1 angle  180.0 axis [ 0.    -0.707  0.707] chi_d +1.000
+  op 10: det -1 angle  180.0 axis [-0.707  0.707  0.   ] chi_d +1.000
+  op 11: det +1 angle    0.0 axis [1. 0. 0.] chi_d +5.000
+identity-irrep projector eigenvalues [-0. -0.  0.  0.  1.]
+a1g from the D matrices : [-0.     -0.5774 -0.5774 -0.      0.5774]
+(xy+yz+zx)/sqrt3        : [ 0.     -0.5774 -0.5774 -0.      0.5774]  overlap 0.9999999999999996
+  C3 op 7: |D^T a1g - a1g| = 5.61e-15
+  C3 op 8: |D^T a1g - a1g| = 5.82e-15
+C2' ops: [(1, array([-0.707,  0.707,  0.   ])), (2, array([ 0.   , -0.707,  0.707])), (5, array([-0.707, -0.   ,  0.707]))]
+twofold along [1,-1,0]: op 1
+  eg' (2xy-yz-zx)/sqrt6    vec [-0.      0.4082  0.4082 -0.      0.8165]  C2'[1-10] eigen +1.000000  |C2' v - (v.C2'v) v| 1.5e-15
+  eg' (zx-yz)/sqrt2        vec [-0.     -0.7071  0.7071  0.     -0.    ]  C2'[1-10] eigen -1.000000  |C2' v - (v.C2'v) v| 1.1e-15
+  eg 3z2-r2                vec [ 1. -0. -0. -0. -0.]  C2'[1-10] eigen +1.000000  |C2' v - (v.C2'v) v| 3.6e-16
+  eg x2-y2                 vec [ 0.  0.  0.  1. -0.]  C2'[1-10] eigen -1.000000  |C2' v - (v.C2'v) v| 5.3e-15
+overlap of the Eg vectors with a1g [-0. -0.  0. -0.]
+the 4-d Eg space and the t2g/eg split are invariant under all site operations (no line above means no leak)
+full-group symmetrizer nsym 12
+  seed none: residual [7.730058574521233e-15, 7.730058574521233e-15]
+  seed a1g: group residual [1.0034887972419944e-14, 1.0034887972419944e-14]; minority block Fe1:
+[[ 0.     -0.     -0.     -0.      0.    ]
+ [-0.      0.3333  0.3333  0.     -0.3333]
+ [-0.      0.3333  0.3333  0.     -0.3333]
+ [-0.      0.      0.      0.     -0.    ]
+ [ 0.     -0.3333 -0.3333 -0.      0.3333]]
+  seed eg': group residual [0.7071067811865476, 0.7071067811865476]; minority block Fe1:
+[[ 0.     -0.     -0.      0.     -0.    ]
+ [-0.      0.1667  0.1667 -0.      0.3333]
+ [-0.      0.1667  0.1667 -0.      0.3333]
+ [ 0.     -0.     -0.      0.     -0.    ]
+ [-0.      0.3333  0.3333 -0.      0.6667]]
+  seed eg: group residual [0.7071067811865475, 0.7071067811865475]; minority block Fe1:
+[[ 1. -0. -0. -0. -0.]
+ [-0.  0.  0.  0.  0.]
+ [-0.  0.  0.  0.  0.]
+ [-0.  0.  0.  0.  0.]
+ [-0.  0.  0.  0.  0.]]
