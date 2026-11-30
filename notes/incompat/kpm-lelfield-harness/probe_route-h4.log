@@ -3,3 +3,16 @@ defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/wo
 [t=12s] npwx 1106 ndim 2212 live [2212, 2180, 2180] nkb 0
 [t=29s] lowest dense levels of H (k=0): [-0.503947, -0.47043, -0.47043, -0.387949, -0.380207, -0.291102]
 [t=254s] T run_kpm_dos today vs dense H (no H_E): |route - ref| 1.214e-10 of max |ref| 2191
+[t=254s] T run_kpm_dos today vs dense H + H_E: |route - ref| 3.802e-04 of max |ref| 2191
+[t=497s] A exact moments H + H_E vs dense matrix(ik): |route - ref| 1.214e-10 of max |ref| 2191; arm H_E dropped: 2.602e-04 (n=0,1,2: 0.0e+00 5.7e-14 2.4e-06)
+[t=497s] B exact moments H + H_E vs hand-built H_E: |route - ref| 1.214e-10 of max |ref| 2191
+[t=498s] B berry.matrix vs hand H_E: 9.788e-19 of max |H_E| 0.0008663
+[t=498s] C arm per order at E: 0.00e+00 5.68e-14 2.38e-06 1.19e-05 3.02e-05 5.20e-05 6.47e-05 5.43e-05
+[t=498s] C arm per order at 2E: 0.00e+00 4.55e-13 9.53e-06 4.74e-05 1.21e-04 2.08e-04 2.59e-04 2.17e-04
+[t=498s] C arm max at E 2.602e-04, at 2E 1.041e-03, ratio 4.000 (4 for second order, 2 for first)
+[t=510s] C occupied levels H + H_E vs H: 8.472e-06 Ry
+[t=688s] D k_batch = 1 vs whole axis, with H_E: |route - ref| 0.000e+00 of max |ref| 2191
+[t=904s] E run_kpm_dos exact, patched: |route - ref| 1.214e-10 of max |ref| 2191; arm H_E dropped: 3.802e-04 (n=0,1,2: 0.0e+00 1.1e-13 2.6e-06)
+[t=909s] E stochastic + variate, patched: mu_0 per sample [2190.972, 2188.328, 2189.324, 2189.734] exact 2190.667 ; mean |mu_n - exact| n=1..5 6.68e-01 1.92e-01 1.50e+00 6.96e-01 1.32e+00
+[t=942s] E run_kpm_pdos, patched: |route - ref| 1.529e-14 of max |ref| 1; arm H_E dropped: 3.529e-05
+[stopped at t~1500s by the probe's own 'timeout 1500' (exit 143): the LDOS and spin_resolved rows of h4 were not reached; h2c-nc carries the spinor rows]

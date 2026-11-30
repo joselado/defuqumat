@@ -63,3 +63,70 @@ NSCF, `workflows/dos.py:466`) build their Hamiltonians through K1; `run_pdos` wi
 
 Neither has a kernel polynomial method (P206's check, section 1.3 of `kpm-spiral.md`), so there is no
 reference code and every check is an identity.
+
+---
+
+## 2. The physics
+
+### 2.1 Which operator the trace is of
+
+Under `lelfield` the SCF minimises the electric enthalpy `F = E_KS - E . P`, with `P` the Berry phase
+of the occupied manifold on discrete strings. Its stationary states solve
+
+    (H + H_E[u]) u_n = e_n u_n,      H_E[u] = sum_n |a_n><u_n| + |u_n><a_n|,   a = fact (e- - e+),
+
+with `e+-` the duals of the occupied block at `k +- dk` on the string. So `H_E` is a self-consistent
+term like the Hartree potential, with one difference: it is nonlocal in `k`, because at each `k` it is
+built from the occupied states of the two neighbours. At a converged state it is a fixed Hermitian
+operator per `k`, and the Kohn-Sham spectrum of the polarized crystal is the spectrum of `H + H_E` at
+that fixed term. This is the operator whose lowest `nocc` eigenvectors are the SCF's states and whose
+eigenvalues `pw.x` prints under `lelfield`. The KPM traces of a field run are then traces of
+`H + H_E`, and the trace of `H` alone is the spectrum of another operator: the Hamiltonian of the
+polarized density without the field's own term.
+
+`H_E` is invariant under a unitary rotation of the occupied block at each `k`: with `u -> u U`,
+`M+ -> U^dagger M+ U'` and `e+ -> e+ U`, so `a -> a U` and `sum_n |a_n><u_n|` does not move. The term
+built from `SCFResult.wavefunctions` is therefore the same operator whatever gauge the eigensolver
+left, as long as the block is the occupied manifold of the whole string set.
+
+### 2.2 Why a trace sees the field only at second order, and a projection at first
+
+Two facts fix the size of every arm in this plan.
+
+- `Tr H_E = 2 Re sum_n <u_n|a_n> = 0` exactly, since `<u|a> = 0` (the duals satisfy `<u_j|e_m> =
+  delta_jm`). So `mu_0` and `mu_1` of the DOS are blind to `H_E` on any cell, whatever states it is
+  built from.
+- If the `u` are eigenvectors of the operator the term is added to (dense states of `H`, or the
+  converged SCF states of `H + H_E`), the first-order change of `Tr f(H + H_E)` is
+  `sum_i f'(e_i) <i|H_E|i>`, and every diagonal element vanishes: `<u_n|H_E|u_n> = 0`, and an empty
+  state `j` has `<u|j> = 0`. So the DOS moments move at second order in the field. Measured: the arm
+  "H_E dropped" grows by 3.908 (h2c) and 4.000 (h4) when the field doubles.
+
+The projected and local traces are not traces over the whole space, so they move at first order: the
+PDOS arm is 5.2e-2 of 2 on h2c where the DOS arm is 1.0e-2 of 366, and the LDOS arm has a nonzero
+`mu_1` (2.7e-5), which the DOS cannot have. This is the physics one expects: the field polarizes the
+charge at first order (the LDOS and the orbital weights move) and shifts the levels at second order
+(the Stark shift, 1.4e-3 Ry on the occupied level of h2c at `efield = 0.01`).
+
+So **a DOS check of the attachment is weak by construction**: its arm is second order and its first
+two moments are blind. The checks that discriminate are the PDOS and the LDOS, and a DOS check counts
+only at a field and a moment order where the arm is many orders above round-off (section 6).
+
+### 2.3 What each trace needs
+
+- **The DOS, the PDOS, the LDOS and `spin_resolved`** apply `H` and read the result. With `h.berry`
+  set, `apply` and `matrix` both carry `H_E` (B5, B6), the chunked k walk reads `u[ik]` and `a[ik]`
+  by the global index (K13), and the control variate's Ritz pairs are of `H + H_E`. So the whole
+  lift is to build the term once from the SCF's states and attach it in `kpm_setup`.
+- **The conductivity** needs `v = dH/dk` at one `k`. `H_E(k)` is built from the occupied states at
+  `k +- dk` on a discrete string, with `dk = b_gdir / nppstr` fixed by the mesh, so `dH_E/dk` is not
+  defined: moving `k` by an infinitesimal step moves it off the string, where there are no
+  neighbours. The missing term is the velocity of the field term, which would need the states of a
+  string through every `k + dk'`. It stays refused (K8).
+- **The unfolding** takes the supercell Hamiltonian at primitive points `k_p` that are not on the
+  run's strings (`at_kpoints`). `H_E(k_p)` would need the occupied states at `k_p` and at
+  `k_p +- dk`, which the run does not have; building them is an SCF at those points under the field.
+  Refused by name.
+- **Another k-set** (`kpoints=`), for the same reason: the term is of the run's own strings.
+- **A symmetry wedge** cannot arise: `lelfield` sets `nosym` at input (B8), and an automatic grid is
+  written out as strings.

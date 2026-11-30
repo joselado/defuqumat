@@ -1,0 +1,15 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=10s] h2c conv_thr 1e-11 efield 0.01 active True converged True iterations 8 terms built 24
+[t=10s] SCF levels k=0: [-0.8709691, 0.064474, 0.28699, 0.28699] gap 0.38241
+[t=10s] S2 |T' - T_last| 5.544e-11 of max |T'| 0.01065
+[t=11s] S1 dense H + [none] vs SCF eigenvalues: occupied 1.821e-03, all 4 bands 1.821e-03 Ry
+[t=11s] S2 residual of the SCF occupied states under H + [none]: 2.651e-02
+[t=11s] S1 dense H + [T' (final states)] vs SCF eigenvalues: occupied 4.918e-07, all 4 bands 4.918e-07 Ry
+[t=11s] S2 residual of the SCF occupied states under H + [T' (final states)]: 6.166e-07
+[t=11s] S1 dense H + [T_last (the loop's)] vs SCF eigenvalues: occupied 4.918e-07, all 4 bands 4.918e-07 Ry
+[t=11s] S2 residual of the SCF occupied states under H + [T_last (the loop's)]: 6.166e-07
+[t=14s] S3 get_nscf(): vs SCF 1.821e-03, vs dense H alone 1.416e-13 Ry
+[t=15s] S3 get_dos() dos_states: vs SCF 1.821e-03, vs dense H alone 1.416e-13 Ry
+[t=15s] S3 get_pdos() pdos_states: vs SCF 0.000e+00, vs dense H alone 1.821e-03 Ry
+[t=16s] S3 get_bands(the SCF's own list): vs SCF 1.821e-03, vs dense H alone 1.416e-13 Ry
+[t=16s] done

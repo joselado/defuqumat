@@ -1,0 +1,22 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=3s] h2c-nc nk 4 nspin 4 npol 2 efield 0.01 nocc 2 fact (-0-0.018006326323142124j)
+[t=6s] npwx 196 ndim 392 live [338, 368, 392, 368] nkb 0
+[t=7s] lowest dense levels of H (k=0): [-1.08552, -0.920509, 0.014506, 0.058329]
+[t=15s] T run_kpm_dos today vs dense H (no H_E): |route - ref| 9.095e-13 of max |ref| 366.5
+[t=15s] T run_kpm_dos today vs dense H + H_E: |route - ref| 7.367e-03 of max |ref| 366.5
+[t=25s] A exact moments H + H_E vs dense matrix(ik): |route - ref| 1.052e-12 of max |ref| 366.5; arm H_E dropped: 7.335e-03 (n=0,1,2: 0.0e+00 2.8e-14 4.4e-05)
+[t=25s] B exact moments H + H_E vs hand-built H_E: |route - ref| 1.080e-12 of max |ref| 366.5
+[t=25s] B berry.matrix vs hand H_E: 1.072e-17 of max |H_E| 0.009331
+[t=25s] C arm per order at E: 0.00e+00 2.84e-14 4.35e-05 2.10e-04 5.01e-04 7.69e-04 7.53e-04 2.38e-04
+[t=25s] C arm per order at 2E: 0.00e+00 4.26e-14 1.74e-04 8.39e-04 2.01e-03 3.08e-03 3.01e-03 9.52e-04
+[t=25s] C arm max at E 7.335e-03, at 2E 2.878e-02, ratio 3.924 (4 for second order, 2 for first)
+[t=25s] C occupied levels H + H_E vs H: 1.530e-03 Ry
+[t=32s] D k_batch = 1 vs whole axis, with H_E: |route - ref| 0.000e+00 of max |ref| 366.5
+[t=39s] E run_kpm_dos exact, patched: |route - ref| 9.948e-13 of max |ref| 366.5; arm H_E dropped: 7.367e-03 (n=0,1,2: 0.0e+00 0.0e+00 4.8e-05)
+[t=42s] E stochastic + variate, patched: mu_0 per sample [366.033, 367.524, 365.383, 364.694] exact 366.5 ; mean |mu_n - exact| n=1..5 7.43e-01 7.94e-01 9.82e-01 1.23e-01 4.52e-01
+[t=44s] E run_kpm_pdos, patched: |route - ref| 8.590e-15 of max |ref| 1; arm H_E dropped: 2.502e-02
+[t=45s] E run_kpm_ldos at (0.1, 0.2, 0.3), patched: |route - ref| 3.705e-15 of max |ref| 1.432; arm H_E dropped: 3.284e-04 (n=0,1,2: 4.4e-16 2.7e-05 9.0e-05)
+[t=63s] E spin_resolved (x, y, z), patched: |route - ref| 3.846e-13 of max |ref| 8.855; arm H_E dropped: 8.235e-03
+[t=63s] F conductivity raises NotImplementedError the KPM conductivity does not carry lelfield's H_E term: it couples neighbouring k-points and has no velocity at one k
+[t=65s] F unfolded RUNS today (no H_E)
+[t=65s] done

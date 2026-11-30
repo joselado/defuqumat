@@ -1,0 +1,14 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=3s] h2-dimer-chain-lelfield.in: nk 4, grid None, reduced False, whole grid True, nosym True, use_symmetry False, spiral False; whole_grid_calculation: unchanged
+[t=5s] h-chain-90deg-lelfield.in: nk 3, grid None, reduced False, whole grid True, nosym True, use_symmetry False, spiral False; whole_grid_calculation: unchanged
+[t=8s] h-chain-spiral-lelfield.in: nk 12, grid None, reduced False, whole grid True, nosym True, use_symmetry False, spiral True; whole_grid_calculation: unchanged
+[t=13s] si8-lelfield.in: nk 63, grid None, reduced False, whole grid True, nosym True, use_symmetry False, spiral False; whole_grid_calculation: unchanged
+[t=13s] si8-lelfield-automatic.in: nk 63, grid None, reduced False, whole grid True, nosym True, use_symmetry False, spiral False; whole_grid_calculation: unchanged
+[t=21s] si8-us-lelfield.in: nk 10, grid None, reduced False, whole grid False, nosym True, use_symmetry False, spiral False; whole_grid_calculation raises ValueError: a per-orbital, per-point, velocity or spin trace needs the whole zone, and this k-set is an explicit list that is not a whole grid (equal weights on every point
+[t=24s] si8-paw-lelfield.in: nk 10, grid None, reduced False, whole grid False, nosym True, use_symmetry False, spiral False; whole_grid_calculation raises ValueError: a per-orbital, per-point, velocity or spin trace needs the whole zone, and this k-set is an explicit list that is not a whole grid (equal weights on every point
+[t=24s] si8-paw-lelfield-y.in: nk 10, grid None, reduced False, whole grid False, nosym True, use_symmetry False, spiral False; whole_grid_calculation raises ValueError: a per-orbital, per-point, velocity or spin trace needs the whole zone, and this k-set is an explicit list that is not a whole grid (equal weights on every point
+[t=30s] se-trigonal-soc-lelfield.in: nk 16, grid None, reduced False, whole grid True, nosym True, use_symmetry False, spiral False; whole_grid_calculation: unchanged
+[t=30s] at_kpoints to nk 3 : berry_field carried True , its strings [[0, 1, 2, 3]] , plus_index [1, 2, 3, 0]
+[t=33s] run_kpm_dos(kpoints=another set (1x1x3)) RUNS, mu_0 352.6667
+[t=35s] run_kpm_dos(kpoints=the SCF's own list) RUNS, mu_0 366.5000
+[t=35s] done

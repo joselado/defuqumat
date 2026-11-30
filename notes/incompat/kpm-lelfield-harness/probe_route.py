@@ -1,6 +1,6 @@
 """P207 probe 1: the KPM traces of a lelfield run, today and with H_E attached. No SCF.
 
-Usage: probe_route.py <worktree> <cell>      cell in {h2c, h4, hsp}
+Usage: probe_route.py <worktree> <cell>      cell in {h2c, h4, hsp, h2c-nc}
 
   h2c  h2-dimer-chain-lelfield.in (this folder): nspin = 1, field along the chain, 12 Ry
   h4   tests/data/qe/h-chain-90deg-lelfield.in at 8 Ry: a magnetized spinor, field across
@@ -50,6 +50,10 @@ CELLS = {
            (("ecutwfc = 25.0", "ecutwfc = 8.0"),
             (", startingwfc = 'file', startingpot = 'file'", "")), 4),
     "hsp": ("h-chain-spiral-lelfield.in", (("ecutwfc = 25.0", "ecutwfc = 8.0"),), 1),
+    # the dimer chain as a magnetized spinor (no spin-orbit coupling): the cheap spinor
+    "h2c-nc": ("h2-dimer-chain-lelfield.in",
+               (("nosym = .true.", "nosym = .true.\n    noncolin = .true.,"
+                 " starting_magnetization(1) = 0.5, angle1(1) = 90.0"),), 2),
 }
 name, swaps, nocc_expected = CELLS[cell]
 text = common.text_of(root, name, swaps)
