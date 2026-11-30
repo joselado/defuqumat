@@ -63,6 +63,12 @@ __all__ = [
 #: of the sign can run with ``-1``, as ``HUBBARD_TORQUE`` is kept in the driver.
 TURN_SIGN = 1.0
 
+#: Whether the PAW one-centre and the Hubbard shares are added to the grid
+#: torque. Kept as switches only for the tests that measure what each share is
+#: worth, as I112 measured it for the global torque.
+PAW_SHARE = True
+HUBBARD_SHARE = True
+
 #: The width ``s`` of the partition, bohr.
 DEFAULT_WIDTH = 0.7
 
@@ -600,7 +606,7 @@ class SiteTurn:
         """
         total = site_torques(self.weights.weights, rho_in, rho_out, v_in, self.volume)
         at_atoms = self.weights.at_atoms
-        if deband is not None and becsum_in:
+        if deband is not None and becsum_in and PAW_SHARE:
             delta = tuple(None if a is None else jnp.asarray(o) - jnp.asarray(a)
                           for a, o in zip(becsum_in, becsum_out))
             dtype = next(d for d in delta if d is not None).dtype
@@ -609,7 +615,8 @@ class SiteTurn:
                 return deband(turn_becsum(delta, self.species_atoms, omega_at))
 
             total = total + at_atoms @ atom_pairing_torques(pairing, self.nat, dtype)
-        if ns_in is not None and v_ns is not None and self.slot_atoms:
+        if (ns_in is not None and v_ns is not None and self.slot_atoms
+                and HUBBARD_SHARE):
             delta_ns = jnp.asarray(ns_out) - jnp.asarray(ns_in)
             v_ns = jnp.asarray(v_ns)
 

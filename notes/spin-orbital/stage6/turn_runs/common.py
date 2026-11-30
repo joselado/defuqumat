@@ -28,6 +28,10 @@ FE_HELD = FE.replace("    nosym = .true.\n", "    nosym = .true.\n"
                      "    constrained_magnetization = 'atomic fsm direction'\n"
                      "    lambda = 0.02\n")
 O2 = (ROOT / "tests/data/qe/o2-chain-spiral-us.in").read_text()
+#: Cell C, the chain of Stage 0 (``notes/spin-orbital/stage0/chain.py``): PAW PBE
+#: with ``U O-2p 4.0`` (ortho-atomic) at q = b3/4.
+O2C = (O2.replace("O.pz-rrkjus.UPF", "O.pbe-kjpaw.UPF")
+       + "HUBBARD {ortho-atomic}\nU O-2p 4.0\n")
 
 
 def system_of(text, rows=None):
@@ -46,6 +50,16 @@ def fe_system(held=False):
 
 def o2_system():
     return system_of(O2)
+
+
+def o2c_system():
+    return system_of(O2C)
+
+
+def phases(result_or_moments):
+    m = np.asarray(getattr(result_or_moments, "site_moments", result_or_moments),
+                   dtype=float)
+    return np.degrees(np.arctan2(m[:, 1], m[:, 0]))
 
 
 def save_state(name, result):
@@ -92,6 +106,8 @@ def trace_of(result):
 
 def count(trace, reference, tol=1.0e-8):
     """The first iteration after which the energy stays within ``tol`` of ``reference``."""
+    if reference is None:
+        return None
     energies = np.array([r["energy"] for r in trace])
     inside = np.abs(energies - reference) < tol
     if not inside[-1]:
@@ -123,11 +139,17 @@ def run_arm(label, system, pseudos, reference, conv_cell, **options):
         "davidson_total": float(sum(r["davidson"] for r in trace)),
         "wall_s": wall,
         "final_energy": float(result.total_energy),
-        "final_minus_reference": float(result.total_energy - reference),
+        "final_minus_reference": (None if reference is None
+                                  else float(result.total_energy - reference)),
         "site_moments": moments.tolist(),
         "moment_lengths": np.linalg.norm(moments, axis=1).tolist(),
         "angle_deg": angle_between(moments),
+        "relative_phase_deg": float((phases(moments)[1] - phases(moments)[0]) % 360.0),
     }
+    eig = getattr(result, "hubbard_eigenvalues", None)
+    if eig is not None:
+        summary["hubbard_eigenvalues"] = {
+            str(k): np.round(np.asarray(v, dtype=float), 4).tolist() for k, v in eig.items()}
     print(json.dumps(summary), flush=True)
     (OUT / f"{label}.json").write_text(json.dumps({"summary": summary, "trace": trace}))
     return result, summary
