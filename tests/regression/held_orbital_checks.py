@@ -208,9 +208,10 @@ def check_same_state(r1, r2, turn_deg=0.0):
 
     ``(dE, residual)``: the energy difference and what is left of it after the first-order
     term ``sum (g1+g2)/2 . dtau``, with the tau of the second run turned back. A held total
-    is stationary for E plus the penalty and not for E, so it moves at first order in the
-    part of ns that conv_thr does not pin (tau to about 1e-5 at conv_thr = 1e-11), where a
-    free total moves at second order.
+    is stationary for E plus the penalty and not for E, so it moves at first order in
+    tau_perp, by lambda tau_perp times its noise (4e-7 to 1e-6 at conv_thr = 1e-11, against
+    1.7e-5 along the target, which is radial and free), where a free total moves at second
+    order.
     """
     turn = np.radians(-turn_deg)
     rotation = np.array([[np.cos(turn), -np.sin(turn)], [np.sin(turn), np.cos(turn)]])

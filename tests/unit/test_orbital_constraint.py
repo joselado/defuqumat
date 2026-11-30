@@ -460,3 +460,18 @@ def test_a_start_named_at_the_call_wins_over_the_inherited_seed(feo):
     for name in ("starting_density", "starting_becsum", "starting_wavefunctions"):
         assert "starting_from" not in calc._seeded({name: np.zeros(1)})
     assert calc._seeded({"starting_ns": None})["starting_from"] is parent_state
+
+
+def test_the_ultracell_and_the_transverse_susceptibility_refuse_a_held_state(held, feo):
+    """The two guards that only had their text extended, shown to fire on the held FeO."""
+    from defuqumat.tddft.spinchi0 import require_a_transverse_regime
+    from defuqumat.ultracell.driver import require_an_ultracell_regime
+
+    with pytest.raises(NotImplementedError, match="an orbital constraint on the occupation matrix"):
+        require_an_ultracell_regime(held.system, held.pseudos, held.basis)
+    with pytest.raises(NotImplementedError) as raised:
+        require_an_ultracell_regime(feo.system, feo.pseudos, feo.basis)
+    assert "orbital constraint" not in str(raised.value)
+    with pytest.raises(NotImplementedError, match="under a TENSOR_MOMENTS or an orbital constraint"):
+        require_a_transverse_regime(held)
+    require_a_transverse_regime(feo)

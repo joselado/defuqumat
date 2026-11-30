@@ -21,7 +21,8 @@ and the records (not the states) are cached for the module.
 * Check 11: the group of the seed (E and i) gives the nosym state, and the threefold image
   of the target (150 degrees, on the sheet of a1g[1-11]) gives its energy. The two totals
   differ by 5e-9 to 8e-9 Ry, and that is the first-order term g . dtau to 2e-11: a held
-  total moves at first order in the 1e-5 of tau that conv_thr = 1e-11 leaves free.
+  total moves at first order in tau_perp, whose noise is 4e-7 to 1e-6 at
+  conv_thr = 1e-11.
 """
 
 from __future__ import annotations

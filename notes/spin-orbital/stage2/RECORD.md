@@ -62,10 +62,14 @@ implemented in its corrected form. None changes a formula.
 7. **A held total is reproducible only to first order in the convergence of `ns`.** The
    design said that the unconverged total is first order in the residual under a
    penalty. On FeO this decides how two runs of one held state are compared. At
-   `conv_thr = 1e-11`, two runs of one held state end with tau 1.5e-5 apart, and their
-   totals 5e-9 to 8e-9 Ry apart. That is exactly sum g . dtau, to 2e-11 Ry (check 11
-   below). A free total moves only at second order: the release lands 5.8e-12 Ry from
-   the free run. So check 11 subtracts that term before it compares the energies.
+   `conv_thr = 1e-11`, two runs of one held state end with tau about 1.7e-5 apart
+   along the target and 4e-7 to 1e-6 across it. Their totals differ by 5e-9 to 8e-9 Ry.
+   That is exactly sum g . dtau, to 2e-11 Ry (check 11 below). Since g lies across the
+   target, only the across part counts, at lambda tau_perp times 4e-7 to 1e-6, which is
+   2.3e-9 to 5.3e-9 Ry per iron. The part along the target is radial and costs nothing
+   at first order. A free total moves only at second order: the release lands 5.8e-12
+   Ry from the free run. So check 11 subtracts the first-order term before it compares
+   the energies.
 
 The design's check 9 also changes. A step of 30 degrees on one iron is too large for
 the trapezoid rule, and the ratio there is 0.92 (and 0.85 for 60 degrees), where the
@@ -115,7 +119,7 @@ transposed layout of the packed `ns` cannot read as a sign. The `abs`, `hypot` a
 
 ## The unit checks (no SCF)
 
-`tests/unit/test_orbital_constraint.py`: 23 tests, 27.6 s under `py1.sh`, all passing.
+`tests/unit/test_orbital_constraint.py`: 24 tests, 25.8 s under `py1.sh`, all passing.
 FeO of the guide is built as a `Calculation` and never run, and the stored `ns` of the
 Stage 1.0 record is read.
 
@@ -156,6 +160,9 @@ Stage 1.0 record is read.
   - The release warns, and a walk or a held-to-held continuation does not.
   - `SCFResult.ns_penalty_energy` equals `collinear_constraint_energy` and the sum over
     its records to 1e-13. It is `None`, with no records, without a constraint.
+  - The ultracell (on the input field) and the transverse susceptibility refuse the held
+    FeO by the new text. The free FeO's ultracell refusal does not name an orbital
+    constraint, and the free FeO passes the transverse guard.
   - `Calculator._seeded` passes the parent's state when the call names no start, and
     drops it when the call names `starting_ns`, a density, `becsum` or wavefunctions
     (point 1 of the review). The D22 runs never exercised this, because each held run
@@ -272,9 +279,12 @@ This is lambda = 0.25, 1 and 4 Ry at the target 30 degrees.
 So lambda tau_perp is constant to 3.8 per cent over a factor of 16, and the miss falls
 as 1/lambda (ratios 3.91 and 3.97). The energy differences match the sum to a ratio of
 0.99986 (0.25 to 1) and 0.99769 (1 to 4). The second step is 0.32 degrees, so its
-0.23 per cent is not the trapezoid rule. It is 1.0e-7 Ry of a dE of 4.3e-5, and it equals
-the first-order noise of point 7 of the review at lambda = 4: |g| times 1e-5 on two
-irons is 1.1e-7 Ry. The two irons also differ by 7.5e-6 in lambda tau_perp there. Plain mixing at beta 0.3 converges at all
+0.23 per cent is not the trapezoid rule. Noise in E cannot cause it either: check 11 shows
+that E follows the measured tau to 2e-11 Ry. The candidate is noise in g itself, which
+is lambda times the noise of tau_perp, and that grows with lambda. At lambda = 4 the two
+irons, which are equivalent, differ by 1.9e-6 in tau_perp. That is 0.14 per cent of g,
+which is consistent in size with the 0.23 per cent residual. It is not shown to be its
+cause. Plain mixing at beta 0.3 converges at all
 three. The iterations grow from 29 to 49, which is the cost of a stiff penalty. The
 design's model diverged at lambda = 2 under linear mixing, and the Broyden loop of the
 code does not.
@@ -471,9 +481,20 @@ and the valley was not repeated at 6x6x6.
   constraint. FeO has no operation that swaps the channels.
 - **The large-step limit of check 9** says that E(theta_A, theta_B) has to be sampled at
   steps of about 5 degrees for the identity to hold to 1 per cent at 2x2x2.
-- **A held total is reproducible to about lambda tau_perp times 1e-5.** That is 5e-9 Ry
-  at lambda = 1 and conv_thr = 1e-11. An energy difference below 1e-7 Ry between held
-  states needs the first-order term, as check 11 does.
+- **A held total is reproducible to about lambda tau_perp times the noise of tau_perp.**
+  At lambda = 1 and conv_thr = 1e-11 that noise is 4e-7 to 1e-6, so the total moves by
+  2e-9 to 5e-9 Ry per iron. An energy difference below 1e-7 Ry between held states needs
+  the first-order term, as check 11 does.
+- **The collinear `TENSOR_MOMENTS` card was lifted and never run in an SCF.** Its labels
+  build, and their refusals fire in the unit tests. No SCF held a card moment in a
+  collinear run. The bookkeeping of the `lift-a-refusal` skill is not done either:
+  `.claude/rules/scope.md`, the incompatibility list, and the guide's Limits row for a
+  fixed tensor moment in a collinear run, which is now stale.
+- **The slow file never ran several targets in one process.** Each D22 run was its own
+  process, and the slow file builds 12 calculations in one. The fast gate
+  (`tools/test-fast.sh`) was not run. The touched files were run alone, as listed above.
+- **The guide shows `with_seed_group`** (`docs/guide/dft-plus-u.md`). The two new
+  calculator methods are not in the guide, which is part of the deliverables above.
 - **E(theta_A, theta_B) at 4x4x4 is one spin pattern and one mesh.** The valley was not
   repeated at 6x6x6. The off-diagonal points say that the coupling of the two iron
   orbital orders changes sign with the angle: +0.369 mRy at (0, 120) and -0.156 mRy at
@@ -490,3 +511,13 @@ and the valley was not repeated at 6x6x6.
   is unchanged without a constraint.
 - `tests/regression/test_orbital_seed_scf.py` is Stage 1's. `Calculator._seeded`
   changed, and it uses `with_seed_group` with an explicit `starting_ns`.
+- These are the slow tests in the unit files that reach `make_residual`, `_seeded` or
+  `continued_state`, deselected in the runs above:
+  - `tests/unit/test_residual_spinor_u.py`: the 4 Newton-Krylov tests with a spinor U.
+    They have no `TENSOR_MOMENTS` card, so the new guard should pass them.
+  - `tests/unit/test_scf_restart.py`: 6 resumes.
+  - `tests/unit/test_textured_seeding.py`: 6 seeds.
+
+  No slow test asserts the old `ValueError` of a start next to an inherited seed
+  (`grep "two states at once"`). No slow test runs a `TENSOR_MOMENTS` card under Newton,
+  robust mixing or real time.
