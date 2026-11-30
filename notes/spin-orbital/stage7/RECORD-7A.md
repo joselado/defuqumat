@@ -16,15 +16,18 @@ $\langle\mathbf L\cdot\mathbf S\rangle = -0.416$ per shell (2x2x2, 30/240 Ry). A
 from its own `ns` comes back to 4e-9 Ry and `ns_distance_from_start` 4.6e-4, and a seed
 tilted by 10 degrees toward $\tau^x$ comes back to it. **It does not win.** It lies above
 the real a1g state (Stage 1's state b) by 31.0 mRy at 2x2x2 and 30/240 Ry, 27.1 mRy at
-4x4x4 and 30/240 Ry, __K4C45__, and 14.1 and 12.3 mRy at 2x2x2 and 45/360 and 60/480 Ry.
-The cutoff moves this difference more than the mesh does. Our best estimate is
-__BEST__ mRy for the two irons. The first-order spin-orbit energy that the
-complex order gains is only about a tenth of that: the same order with $\mathbf L$ against
-the moment lies 4.47 mRy higher, which is $\lambda\,\Delta\sum\langle\mathbf l\cdot\mathbf s\rangle$
+4x4x4 and 30/240 Ry, 10.1 mRy at 4x4x4 and 45/360 Ry, and 14.1 and 12.3 mRy at 2x2x2 and
+45/360 and 60/480 Ry. The cutoff moves this difference more than the mesh does. The mesh and
+cutoff errors add (the 4x4x4 value at 45/360 Ry was predicted from the others at 10.18 mRy
+and came out at 10.09), so our best estimate at 4x4x4 and 60/480 Ry is 8.3 mRy for the two
+irons, uncertain by about 0.5 mRy from the cutoff. The first-order spin-orbit energy that the
+complex order gains, about 2.2 mRy for the two irons and already inside these differences, is
+about a quarter of that gap: the same order with $\mathbf L$ against the moment lies 4.47 mRy
+higher, which is $\lambda\,\Delta\sum\langle\mathbf l\cdot\mathbf s\rangle$
 with $\lambda = 51$ meV, and the control with the moment normal to the threefold axis lies
 at their mean to 0.02 mRy, as predicted before its run (`PREDICTION.md`). So in FeO with
 U = 4.3 eV the crystal-field and orbital-order energies win over $\lambda\,\mathbf L\cdot\mathbf S$
-by about a factor of ten, the orbital moment is quenched in the ground state
+by about a factor of four, the orbital moment is quenched in the ground state
 ($\langle\mathbf L\rangle\cdot\hat{\mathbf n}$ = 0.0002 at 60/480 Ry), and the
 anisotropy of a spin-orbital model of this cell is a second-order single-ion term.
 
@@ -46,7 +49,7 @@ nonmagnetic spinor run, `require_kept_targets`) do not fire here: the run is mag
 `O.rel-pbe-n-rrkjus_psl.1.0.0.UPF` (both already in `tests/data/pseudo`), `noncolin`,
 `lspinorb`, `U Fe1-3d 4.3` and `U Fe2-3d 4.3` (the simplified functional,
 `lda_plus_u_kind = 0`) and a seeded spinor `ns` sets up and converges with no refusal and no
-warning about the seed (`probe.log`, the runs below). `seed_occupations` takes a complex
+warning about the seed (`logs/probe2.log`, the runs below). `seed_occupations` takes a complex
 orbital in a spinor run, and `seed_residual` is 0 under `nosym`.
 
 **What is new about it.** The pieces were each run before, not together. The repository's
@@ -94,7 +97,7 @@ no `pw.x` reference for it here.
   shell's `<L.S> = (1/2) sum_a sum_ij (m_a)_ij (L_a)_ij`, the sum of `l.s` over the electrons
   of the shell. Checks: the elementwise rule gives `L_z = +1.000000000000` for
   `(|xz> + i|yz>)/sqrt2` (`CONVENTIONS.md` (iv)), and `<L_z>` of every run agrees with
-  `-sqrt(20) w(1 0 1)_0` of `tensor_moments`, another code path (the spinor decomposition of `tensormoments.py`), to 2.2e-16 on every run
+  `-sqrt(20) w(1 0 1)_0` of `tensor_moments`, another code path (the spinor decomposition of `tensormoments.py`), to 3.9e-16 on every run
   and both Fe.
 
 ## The seeds, and the sign of tau^y
@@ -159,7 +162,7 @@ moment turns slowly: egp ends at 1.5 degrees from [111] (theta 53.23 against 54.
 the control at 0.5 degrees from [1-10] with a small component along z. The direction of the
 moment is free in these runs and its energy scale is small, which is the slow mode we expect.
 The cplxT run reached 1.4e-9 against `conv_thr = 1e-9`; its energy is that of cplxP to
-9e-8 Ry. `<L_z>` from `ns` agrees with `-sqrt(20) w(1 0 1)_0` to 2.2e-16 on every run.
+9e-8 Ry. `<L_z>` from `ns` agrees with `-sqrt(20) w(1 0 1)_0` to 3.9e-16 on every run.
 
 **The complex order is stationary.** The cplxP seed has $\tau^y = \mp1$ and
 $\langle L\rangle\cdot\hat n = 1$. It converges to $\tau^y = \mp0.877$ and $L\cdot n = 0.499$,
@@ -170,8 +173,8 @@ seed. Three checks that could have read otherwise:
 
 - a restart from the converged `ns` with a fresh density gives back the energy to 4e-9 Ry and
   `ns` to 4.6e-4 per Fe (a saddle with a fresh density would have moved);
-- a seed with `phi` turned by 10 degrees off `tau^y` (`tau = (-0.17, 0.98, 0)` in the seed,
-  a real component along `tau^x`) goes back to `tau = (0, -0.877, 0)` and to the cplxP
+- a seed with `phi` turned by 10 degrees off `tau^y` (`|tau^x| = 0.17` and `|tau^y| = 0.98`
+  in the seed, a real component along `tau^x`) goes back to `tau = (0, -0.877, 0)` and to the cplxP
   energy to 9e-8 Ry, so `tau^y` is a minimum along `tau^x`. A tilt toward `tau^z` was not
   run;
 - the seed with the opposite chirality (cplxA, `L` against the moment) is a second, higher
@@ -203,7 +206,7 @@ the plane. Had `L` followed the spin, the run would have landed near the cplxP e
 small orbital moment along the spin (`L.n` = 0.043 at 30/240 Ry, 0.0006 at 45/360 and
 0.0002 at 60/480). The egp seed ends, as in Stage 1, in the a1g-type orbital of another body
 diagonal: `tau^z` = 0.70, `tau^x` = 0, and the a1g-`e_g'` element of the minority block 0.382
-(Stage 1's 0.342 in its sign convention). Under spin-orbit coupling it also picks up a small
+(Stage 1's collinear state c reads +0.342 in this basis, `CODE.md`). Under spin-orbit coupling it also picks up a small
 `tau^y` (-0.030), which the group of the seed allows: the twofold axis normal to [111] that
 keeps the seed reverses the moment, so it acts with time reversal, and
 $\det O\,(-1)^{t} = (-1)(-1) = +1$ keeps `tau^y` (`CONVENTIONS.md` (ii)). It did not converge
@@ -214,13 +217,32 @@ at 2x2x2 at beta 0.3 or 0.1.
 | | a1g, [111] (Ry) | cplxP (Ry) | E(cplxP) - E(a1g) (mRy) | egp (Ry) | E(egp) - E(a1g) (mRy) |
 |---|---|---|---|---|---|
 | 2x2x2, 30/240 | -572.505032964 | -572.474016335 | +31.017 | -572.498838052 (not converged) | +6.2 |
-| 3x3x3, 30/240 | __K3A__ | __K3P__ | __K3D__ | | |
-| 4x4x4, 30/240, from the 2x2x2 ns | -572.538592658 | -572.511492399 | +27.100 | __K4E__ | __K4ED__ |
+| 3x3x3, 30/240 | -572.519812696 | -572.492305133 | +27.508 | | |
+| 4x4x4, 30/240, from the 2x2x2 ns | -572.538592658 | -572.511492399 | +27.100 | -572.536524308 (200 it, not converged, 2.6e-8) | +2.068 |
 | 2x2x2, 45/360 | -573.218486365 | -573.204392914 | +14.093 | | |
 | 2x2x2, 60/480 | -573.249599906 | -573.237257997 | +12.342 | | |
-| 4x4x4, 45/360, from the 2x2x2 ns of that cutoff | __K4CA__ | __K4CP__ | __K4CD__ | | |
+| 4x4x4, 45/360, from the 2x2x2 ns of that cutoff | -573.257750416 | -573.247659852 | +10.091 | | |
 
-__MESHTEXT__
+**The mesh.** At 30/240 Ry the difference cplxP - a1g is 31.017, 27.508 and 27.100 mRy on
+the 2x2x2, 3x3x3 and 4x4x4 meshes, so 2x2x2 is 3.9 mRy (14 per cent) too large here and 3x3x3
+and 4x4x4 agree to 0.41 mRy. This is a much smaller relative error than Stage 1's 11.7 times,
+because the difference itself is a hundred times larger. The 4x4x4 runs start from the
+converged 2x2x2 `ns` of the same state (`--from`), and `ns_distance_from_start` is 0.039 to
+0.049 per Fe for a1g and cplxP, so they stay in the state they were started in; the 4x4x4
+cplxP keeps `tau^y = -0.886` and `L.n = 0.519`. The real `e_g'` state (egp) is 2.068 mRy above
+a1g at 4x4x4 (200 iterations, the accuracy stalled at 2.6e-8, the energy steady to 0.011 mRy
+over the last 100), against 6.2 mRy at 2x2x2; its a1g-`e_g'` element is 0.423 and `tau^z` 0.64,
+so it is the same a1g-type orbital of another diagonal. So the order of the states is a1g,
+then the real `e_g'` order about 2 mRy above, then the complex order, on every mesh run at
+30/240 Ry (the real `e_g'` order was not run at the higher cutoffs).
+
+**Additivity, a prediction that could have failed.** Before the 4x4x4 cplxP run at 45/360 Ry
+had printed, `PREDICTION.md` gave +10.18 mRy from the 4x4x4 value at 30/240 Ry and the
+cutoff shift at 2x2x2. The run gives +10.091 mRy, 0.09 mRy off. So the mesh and cutoff errors
+add here, and the estimate at 4x4x4 and 60/480 Ry is 10.091 - 1.751 = **+8.34 mRy** for the
+two irons. The last cutoff step moved the difference by 1.75 mRy; if the steps keep falling
+by a factor of ten, the next one is a few tenths, so 8.3 mRy is uncertain by about 0.5 mRy
+from the cutoff.
 
 **The cutoff matters more than the mesh here.** The Fe file carries the 3s3p semicore and
 suggests 64/782 Ry; at 30/240 Ry the total energy is 0.744 Ry above its value at 60/480 Ry,
@@ -237,27 +259,32 @@ same orbital shape and is less exposed, but it was taken at 30/240 Ry only.
 
 The plan asked which wins, the complex order with its $\lambda\,\mathbf L\cdot\mathbf S$ or the
 real orders with their crystal-field and orbital-order energy. In FeO at U = 4.3 eV the real
-a1g state wins by __BEST__ mRy for two irons, against a first-order spin-orbit gain of the
-complex order of about 2.2 mRy for two irons (half of the cplxA-cplxP split). So the orbital
+a1g state wins by about 8.3 mRy for two irons, against a first-order spin-orbit gain of the
+complex order of about 2.2 mRy for two irons (half of the cplxA-cplxP split, at 30/240 Ry,
+where `L.n` of cplxP is 0.50; it is 0.62 at 45/360 Ry and 4x4x4, so the gain there is likely
+a fifth larger, still well below the cost). So the orbital
 moment is quenched in the ground state, the single-ion anisotropy of the a1g state is a
-second-order term (at 2x2x2 and 30/240 Ry it favours the plane by 0.089 mRy for two irons;
-__ANISO__), and a spin-orbital model of this cell does not need the complex order to
+second-order term (at 2x2x2 and 30/240 Ry it favours the plane by 0.089 mRy for two irons,
+a number on the mesh and cutoff that this record shows to be too coarse for energies; Stage
+7b is where it is measured), and a spin-orbital model of this cell does not need the complex order to
 describe its ground state. The code can hold both: the complex order is a stationary state
 with its own energy, so a model that needs it (another cell, a smaller U, a lower crystal
 field) can be built on the same calls.
 
 **Not measured.** A tilt toward `tau^z` from the complex state; the complex state at a third
-cutoff on a 4x4x4 mesh; the λ identity above 30/240 Ry; a check against `pw.x` (whose `grad_m`
-is not this code's default with spin-orbit coupling, P201, and whose noncollinear DFT+U with
-this dataset was not run); whether the egp state converges with another mixer; the 6x6x6 mesh.
+cutoff on a 4x4x4 mesh; the λ identity above 30/240 Ry; a check against `pw.x` (with spin-orbit coupling this code's default `grad_m` is another
+functional than `pw.x`'s, P201, and no `pw.x` run of this cell was made); whether the egp state converges with another mixer; the 6x6x6 mesh.
 
 
 ## Files
 
 - `so_common.py`: the cell, the basis, the seeds and the read-out.
-- `probe.py`/`probe2.log`: the regime, the basis and `<L>` of every seed, no SCF (D22).
+- `probe.py`/`logs/probe2.log`: the regime, the basis and `<L>` of every seed, no SCF (D22).
 - `run_soc.py`: one seeded run; `runs/<mesh>_<axis>_<label>.json`/`.npz` hold the result
   (energy, moments, `tau`, fillings, `ns`, the seed). `logs/` holds the D22 logs with the
-  per-iteration output, and `chain*.sh` the chains that ran them through `slot.sh`.
+  per-iteration output, and `logs/chain*.sh` the chains that ran them through `slot.sh`
+  (`chainD2.sh` and `chainF.sh` were replaced by `chainD2b.sh`, `chainE.sh` and `chainF2.sh`
+  before they ran a step; `chainF2.sh` was stopped after its 4x4x4 runs and its 3x3x3 runs
+  went to `chainG.sh`).
 - `table.py`: the tables above from `runs/*.json`, no SCF.
 - `PREDICTION.md`: the prediction for the control, written before its run.

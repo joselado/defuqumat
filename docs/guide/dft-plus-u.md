@@ -465,6 +465,33 @@ two different body diagonals, $(\theta_1, \theta_2) = (0, 120)$ degrees, cost
 the coupling you fit a model of many states, as on the page
 [from DFT to a spin model](spin-model.md).
 
+### A complex order and spin-orbit coupling
+
+A real orbital order has no orbital moment. A complex one, $\tau^y$ of $e_g'$, keeps
+one along the threefold axis, so with spin-orbit coupling it gains the energy
+$\lambda\,\mathbf L\cdot\mathbf S$. Does this gain beat the cost of the complex
+orbital? We ran FeO in a spinor run with `spin_orbit=True`, the fully relativistic
+datasets `Fe.rel-pbe-spn-rrkjus_psl.0.2.1.UPF` and `O.rel-pbe-n-rrkjus_psl.1.0.0.UPF`,
+the same $U$ and the moments along $\pm[111]$. The seed is
+`doublet_seed(basis, atom, 0, np.pi / 2, s * np.pi / 2)`, which has
+$\tau = (0, s, 0)$. Here $\tau^y = +1$ has $\langle\mathbf L\rangle$ along $-[111]$
+(`basis.g_l` is $-1$), so we choose $s$ on each iron to put $\mathbf L$ along its
+own moment. The basis is built on the run with the moments along $[111]$, since a
+moment normal to $[111]$ breaks the threefold axis and the two $E_g$ copies are then not doublets.
+
+The complex order is a stable solution. It keeps $\tau^y = \mp0.877$ and an
+orbital moment of 0.50 along each moment. The same order with $\mathbf L$ against
+the moment is 4.47 mRy higher, which gives $\lambda = 51$ meV from the change of
+$\langle\mathbf L\cdot\mathbf S\rangle$. With the moment in the plane normal to
+$[111]$, the energy is at the mean of the two to 0.02 mRy, and $\mathbf L$ stays on
+the axis. But the real $a_{1g}$ state is lower, by about 8.3 mRy for the two irons. This
+number is for a $4\times4\times4$ mesh at 60/480 Ry, estimated from runs on
+$4\times4\times4$ at 45/360 Ry and on $2\times2\times2$ at 60/480 Ry. This is about four times the spin-orbit gain of
+the complex order, so in FeO with this $U$ the orbital moment is quenched. These
+datasets carry the iron $3s3p$ shell, and the difference needs a high cutoff: on
+$2\times2\times2$ it is 31.0 mRy at 30/240 Ry, 14.1 mRy at 45/360 Ry and 12.3 mRy at
+60/480 Ry.
+
 ## The full interaction, and the double counting
 
 Let us now go beyond a single $U$. $U$ alone is the cost of two electrons in the
