@@ -3,7 +3,9 @@
 Two collinear Wannier runs on the same trial orbitals give ``H^up(R)`` and
 ``H^dn(R)``. We read them as one spinor model, ``H = H0 x 1 + B x sigma_z`` with
 ``B = (H^up - H^dn)/2``, whose exchange field on atom ``a`` is the onsite block
-``Delta_a = H^up_aa(0) - H^dn_aa(0)``. Turning that block of atom ``(a, R)`` by an
+``Delta_a = H^up_aa(0) - H^dn_aa(0)`` under the onsite vertex (the bond vertex, the
+default, also turns the elements of the atom to its ligands and its neighbours; see "The
+vertex" below). Turning that block of atom ``(a, R)`` by an
 angle ``theta`` about ``y`` and nothing else, the second derivative of the band
 energy plus the smearing term at fixed electron number is
 
@@ -56,10 +58,11 @@ k.t_m))``, in which function ``m`` of the cell ``R`` sits on its atom in the cel
 **The closure.** With every block of ``H^up - H^dn`` in place of ``Delta_b``,
 ``<m|H^up - H^dn|n> = (e_n - e_m) <m|n>`` cancels the denominator and the sum over
 all blocks is ``-M_a``, ``M_a = Tr[Delta_a (rho^up - rho^dn)_aa] / 2``, exactly.
-:func:`exchange_sum` returns the three parts (the sites, the onsite blocks of the
-other atoms, the elements between atoms); their sum against ``-M_a`` is a guard on
-the implementation, and the parts outside the sites are the restoring torque that
-the first pass leaves along ``z``.
+:func:`exchange_sum` returns the three parts (what the sites turn, the onsite blocks of
+the ligands, and the rest: every element between atoms under the onsite vertex, the
+elements between two ligands under the bond vertex); their sum against ``-M_a`` is a guard
+on the implementation, and the parts outside the sites are the restoring torque that the
+vertex leaves along ``z``.
 
 References: X. He, N. Helbig, M. J. Verstraete and E. Bousquet, arXiv:2009.01910
 (the Wannier form; its Eq. (19) prints the opposite overall sign, see
@@ -186,8 +189,8 @@ class ExchangeSum:
     ``x[iq, a, b]`` is ``X_ab(q)`` at ``q = qgrid[iq] / divisions`` (Hermitian in
     ``(a, b)``; ``J = s_a s_b X``). ``moments`` is ``Tr (rho^up - rho^dn)_aa`` of
     each site, ``site_energy`` ``M_a``, and ``closure[a]`` the three parts of
-    ``sum_beta X_a,beta(q = 0)`` (the sites, the onsite blocks of the ligands, the
-    elements between atoms), which add up to ``-M_a``. ``nelec`` is the model's
+    ``sum_beta X_a,beta(q = 0)`` (what the sites turn, the onsite blocks of the
+    ligands, the rest), which add up to ``-M_a``; ``M_a`` is that of the vertex. ``nelec`` is the model's
     electron count per cell at the level. The eigen-decomposition in the home
     gauge is kept for :func:`orbital_table`.
     """
@@ -232,9 +235,9 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
             of the model being diagonalised.
         fermi_energy, degauss, ngauss: the level, the width (0 for a step) and the
             order of the smearing (:func:`~defuqumat.scf.occupations.smearing_order`).
-        ligands: index arrays of the onsite blocks that do not turn; with the
-            sites they make the onsite part of the closure, and every other
-            element of ``h_up - h_dn`` is the part between atoms.
+        ligands: index arrays of the onsite blocks that do not turn; the second
+            part of the closure, and the functions outside the sites are the ligands
+            of the bond vertex whatever is passed here.
         vertex: what an atom turns. ``"bond"`` (the default): its onsite block,
             every element of ``H_up - H_dn`` between it and a ligand, and half of every
             element between it and a site (its own images included), ``V_a(k, k+q) =

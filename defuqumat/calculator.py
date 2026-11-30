@@ -1822,8 +1822,10 @@ class Calculator:
 
         The two spin channels are wannierised on the same ``projections``
         (projection only by default), and ``J`` is the second derivative of the
-        band energy when the exchange fields of two atoms, their onsite blocks
-        ``H_up - H_dn``, turn. The convention is ``E = E_0 - sum_pairs J e_i.e_j``
+        band energy when the exchange fields of two atoms turn: by default each
+        atom's onsite block of ``H_up - H_dn``, its elements to the ligands and
+        half of those to other sites (``vertex="bond"``; ``"onsite"`` turns the
+        block alone). The convention is ``E = E_0 - sum_pairs J e_i.e_j``
         with unit vectors and each pair once, so a positive ``J`` is
         ferromagnetic. The result has the bonds (``.bonds()``, ``.shells()``),
         ``J(q)`` (``.jq(points)``, ``.along(path)``), the Luttinger-Tisza bound

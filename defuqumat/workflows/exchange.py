@@ -1,9 +1,12 @@
 """``run_exchange``: the exchange ``J_ij`` from one collinear state, by the magnetic force theorem.
 
 The two spin channels of a converged ``nspin = 2`` run are wannierised on the same trial
-orbitals, projection only, and read as one spinor model whose exchange field on an atom
-is its onsite block ``Delta_a = H^up_aa(0) - H^dn_aa(0)``. The second derivative of the
-band energy plus the smearing term when two of those blocks turn is the exchange
+orbitals, projection only, and read as one spinor model. An atom turns its onsite block
+``Delta_a = H^up_aa(0) - H^dn_aa(0)``, every element of ``H^up - H^dn`` between it and a
+ligand and half of every element between it and another site (``vertex="bond"``, the
+default), or its onsite block alone (``vertex="onsite"``, the convention of the papers).
+The second derivative of the band energy plus the smearing term when two atoms turn is the
+exchange
 (:mod:`defuqumat.wannier.exchange`, which holds the formula, its conventions and the
 references). The convention is that of ``SublatticeExchange``:
 
@@ -16,9 +19,11 @@ points at ``phi_a - 2 pi q . R`` has the energy per cell
 exp(2 pi i q . R) J_ab(R)`` without the ``a = b``, ``R = 0`` term.
 
 **What the model assumes, and the numbers that measure it.** The model treats the up and
-the down function of one trial orbital as one orbital, and it turns only the onsite
-blocks of the sites, leaving every element of ``H^up - H^dn`` between atoms and on the
-ligands along ``z``. Nothing inside the model sees either assumption, so a run reports
+the down function of one trial orbital as one orbital, and it fixes by a choice of vertex
+which elements of ``H^up - H^dn`` turn with an atom; the rest stays along ``z``. On FeO the
+elements between Fe and O carry -151 meV per Fe of the torque against 84 meV of bonds, so
+``J`` depends on that choice, and the result warns (the ligand share). Nothing inside the
+model sees either assumption, so a run reports
 and bounds three numbers: the band distance per channel (``eta_2`` off the mesh against
 a fixed-density solve, and the occupied states on the mesh against the run's), the
 distance of the overlap ``S_mn(R) = <w^up_m0|S|w^dn_nR>`` from the identity on each site,
@@ -129,8 +134,8 @@ class ExchangeResult:
     The acceptance numbers and the bounds in force: ``band_distance`` (per channel,
     eV), ``occupied_mismatch`` (Ry), ``overlap_distance`` (per site, with
     ``overlap_functions`` per function), ``offsite_splitting`` (total, ligand blocks,
-    between atoms), ``closure`` (per site: the sites, the ligand blocks and the
-    elements between atoms, each as a fraction of ``-M_a``; they add up to one) and
+    between atoms), ``closure`` (per site: what the sites turn, the ligand blocks and the
+    rest, each as a fraction of ``-M_a``; they add up to one) and
     ``ligands`` (per atom with functions that does not turn).
     """
 

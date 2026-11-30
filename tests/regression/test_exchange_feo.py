@@ -4,12 +4,14 @@ FeO of the guide in its a1g state (the ground state of ``notes/spin-orbital/stag
 4.3 eV, 4x4x4, the SCF under the seed's group, the Wannier recipe of Stage 4 (Fe s and d, O p,
 the sites as given, ``guiding_centres=True``, projection only, frozen to E_F + 2 eV). The
 numbers are those of ``notes/spin-orbital/stage5/runs/exchange_b_af_k4_recipe.json``
-(``run_exchange_feo.py b af --supercell --identity``, D22, one core, 255 s), recorded in
-``notes/spin-orbital/stage5/RECORD.md``.
+(``run_exchange_feo.py b af --supercell --identity``, D22, one core, 255 s) for the onsite
+vertex, and of ``runs/bond_b_af_recipe.json`` (``run_bond.py b af --supercell``) for the bond
+vertex, the default; both are recorded in ``notes/spin-orbital/stage5/RECORD.md``. On FeO
+both warn about the ligand share.
 
-Slow: one SCF, two Wannier runs and a band solve at 12 points through the facade, two more
-Wannier runs, and 24 diagonalisations of the 2304-state supercell, about 5 minutes on one D22
-core and 1.5 GB.
+Slow: one SCF, two Wannier runs and a band solve at 12 points through the facade, twice (one
+per vertex), two more Wannier runs, and 48 diagonalisations of the 2304-state supercell, about
+8 minutes on one D22 core and 1.5 GB.
 """
 
 import sys
@@ -49,7 +51,39 @@ def feo_a1g():
 @pytest.fixture(scope="module")
 def exchange(feo_a1g):
     calc, _, options = feo_a1g
-    return calc.get_exchange(18, PROJECTIONS, band_check_points=12, **options)
+    with pytest.warns(UserWarning, match="ligand share"):
+        return calc.get_exchange(18, PROJECTIONS, band_check_points=12, vertex="onsite",
+                                 **options)
+
+
+@pytest.fixture(scope="module")
+def bond(feo_a1g):
+    calc, _, options = feo_a1g
+    with pytest.warns(UserWarning, match="ligand share"):
+        return calc.get_exchange(18, PROJECTIONS, band_check_points=12, **options)
+
+
+def test_the_bond_vertex(bond):
+    """The default vertex: J'_12(0) = -86.04 meV, |X_12(0,0,1/4)| = 15.43 meV (outside the
+    6.3 to 13.3 of the chi0 route, the failed check of RECORD.md "The vertex"), J2 = -15.447,
+    the first shell +1.035 on one sublattice and +1.407 across, and one block 89.117 = the
+    bonds 84.137 + the remainder 4.980 meV."""
+    r = bond
+    assert r.vertex == "bond"
+    assert r.jq_mesh[0, 0, 1].real * MEV == pytest.approx(-86.04, abs=0.1)
+    iq = [tuple(np.round(q, 6)) for q in r.qpoints].index((0.0, 0.0, 0.25))
+    assert abs(r.jq_mesh[iq, 0, 1]) * MEV == pytest.approx(15.43, abs=0.05)
+    first, second = r.shells()[0], r.shells()[1]
+    assert second[1] * MEV == pytest.approx(-15.447, abs=0.05)
+    same = [row[5] * MEV for row in first[3] if row[0] == row[1]]
+    across = [row[5] * MEV for row in first[3] if row[0] != row[1]]
+    assert np.allclose(same, 1.035, atol=0.02) and np.allclose(across, 1.407, atol=0.02)
+    balance = r.torque_balance()
+    assert np.allclose(balance["one_block"] * MEV, 89.117, atol=0.05)
+    assert np.allclose(balance["remainder"] * MEV, 4.980, atol=0.05)
+    assert np.abs(balance["one_block"] - balance["bonds"] - balance["remainder"]).max() \
+        < 1e-8 * np.abs(balance["one_block"]).max()
+    assert np.allclose(r.model.ligand_share * MEV, -151.0, atol=0.2)
 
 
 def test_the_basis_is_accepted_with_the_measured_numbers(exchange):
@@ -85,10 +119,12 @@ def test_the_shells_of_the_a1g_state(exchange):
     assert lt.value == pytest.approx(lt.reference, rel=1e-8)
 
 
-def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange):
+def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange, bond):
     """The mixed second difference of the Born-von Karman supercell built from the two
     channels' hoppings, the moment signs read from the supercell, on the second-shell bond:
-    Richardson -17.98061 against the module's -17.98060 meV."""
+    Richardson -17.98061 against the module's -17.98060 meV for the onsite turn, and
+    -15.446990 against -15.446989 for the bond turn (each Fe turns its onsite block, its Fe-O
+    elements whole and its Fe-Fe elements half)."""
     from defuqumat.scf.occupations import w1gauss, wgauss
 
     calc, _, options = feo_a1g
@@ -123,15 +159,23 @@ def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange):
         return np.array([index[tuple(np.asarray(cell) % div)] * nw + m
                          for m in np.flatnonzero(atoms == atom)])
 
-    def turned(sites, angles):
+    weight = np.where(np.tile(np.isin(atoms, (2, 3)), nk), 0.5, 1.0)
+    bmat = 0.5 * (hsc[0] - hsc[1])
+
+    def turned(sites, angles, vertex):
         full = np.zeros((2 * n, 2 * n), dtype=complex)
         full[:n, :n], full[n:, n:] = hsc[0], hsc[1]
         for idx, t in zip(sites, angles):
-            b = 0.5 * (hsc[0][np.ix_(idx, idx)] - hsc[1][np.ix_(idx, idx)])
-            full[np.ix_(idx, idx)] += (np.cos(t) - 1.0) * b
-            full[np.ix_(n + idx, n + idx)] -= (np.cos(t) - 1.0) * b
-            full[np.ix_(idx, n + idx)] += np.sin(t) * b
-            full[np.ix_(n + idx, idx)] += np.sin(t) * b
+            v = np.zeros_like(bmat)
+            if vertex == "onsite":
+                v[np.ix_(idx, idx)] = bmat[np.ix_(idx, idx)]
+            else:
+                v[idx, :] += bmat[idx, :] * weight[None, :]
+                v[:, idx] += weight[:, None] * bmat[:, idx]
+            full[:n, :n] += (np.cos(t) - 1.0) * v
+            full[n:, n:] -= (np.cos(t) - 1.0) * v
+            full[:n, n:] += np.sin(t) * v
+            full[n:, :n] += np.sin(t) * v
         return full
 
     eu, cu = np.linalg.eigh(hsc[0])
@@ -146,13 +190,15 @@ def test_the_supercell_of_the_real_hoppings(feo_a1g, exchange):
     a, b, cell = 2, 3, (2, 0, 0)          # Fe1 to Fe2 across O, the second shell
     s1, s2 = sign(site(a, (0, 0, 0))), sign(site(b, cell))
     assert (s1, s2) == (1.0, -1.0)
-    values = []
-    for theta in (0.04, 0.02):
-        e = {(p, q): energy(np.linalg.eigvalsh(turned([site(a, (0, 0, 0)), site(b, cell)],
-                                                       [p * theta, q * theta])))
-             for p in (1, -1) for q in (1, -1)}
-        values.append(-s1 * s2 * (e[1, 1] - e[1, -1] - e[-1, 1] + e[-1, -1]) / (4 * theta ** 2))
-    richardson = (4 * values[1] - values[0]) / 3
-    ir = [tuple(g) for g in exchange.grid].index(cell)
-    module = exchange.couplings[ir, 0, 1]
-    assert abs(richardson - module) * MEV < 1e-3
+    for vertex, result in (("onsite", exchange), ("bond", bond)):
+        values = []
+        for theta in (0.04, 0.02):
+            e = {(p, q): energy(np.linalg.eigvalsh(turned([site(a, (0, 0, 0)), site(b, cell)],
+                                                           [p * theta, q * theta], vertex)))
+                 for p in (1, -1) for q in (1, -1)}
+            values.append(-s1 * s2 * (e[1, 1] - e[1, -1] - e[-1, 1] + e[-1, -1])
+                          / (4 * theta ** 2))
+        richardson = (4 * values[1] - values[0]) / 3
+        ir = [tuple(g) for g in result.grid].index(cell)
+        module = result.couplings[ir, 0, 1]
+        assert abs(richardson - module) * MEV < 1e-3, vertex

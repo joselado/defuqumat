@@ -759,3 +759,30 @@ def test_the_toy_ring_of_the_decision(eps):
     assert xr[0, 0, 1] == pytest.approx(ref[1], abs=1e-12)        # Fe2 of the home cell
     assert xr[11, 0, 1] == pytest.approx(ref[-1], abs=1e-12)      # Fe2 of the cell -1
     assert xr[1, 0, 0] == pytest.approx(ref[2], abs=1e-12)        # Fe1 of the cell +1
+
+
+@pytest.mark.parametrize("vertex", ["onsite", "bond"])
+def test_the_ligand_share_warns(vertex):
+    """A model whose site-ligand elements carry a tenth of ``sum_j J s s`` or more warns and
+    names the ligand share; the same model with those elements removed does not. The 0.1 is
+    not measured: silicon and nickel have none, FeO has 1.8 under the bond vertex."""
+    from defuqumat.workflows.exchange import _warn_ligand_share
+
+    result, _, _ = _result(_REAL, _REAL_SLICES, 3.5, 0.15, 0, vertex=vertex)
+    share = result.model.ligand_share
+    bonds = result.torque_balance()["bonds"]
+    assert np.abs(share / bonds).max() > 0.1
+    with pytest.warns(UserWarning, match="ligand share"):
+        _warn_ligand_share(result)
+    lig = _REAL_SLICES[2]
+    sites = np.concatenate(_REAL_SLICES[:2])
+    quiet = [_REAL[0], {r: m.copy() for r, m in _REAL[1].items()}]
+    for r, m in quiet[1].items():
+        for i, j in ((sites, lig), (lig, sites)):
+            m[np.ix_(i, j)] = _REAL[0][r][np.ix_(i, j)]
+    calm, _, _ = _result(quiet, _REAL_SLICES, 3.5, 0.15, 0, vertex=vertex)
+    assert np.abs(calm.model.ligand_share).max() < 1e-14
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _warn_ligand_share(calm)
