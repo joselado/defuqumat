@@ -32904,7 +32904,10 @@ transport, and is the identity at the same `q` (the checkpoint resume).
   U it is **1.45 to 1.49** at two `dq` and two cutoffs (12 and 40 Ry), the copy 9 to 12; without
   the U 1.21 and 1.31, the copy 1.71 and 1.87. Inside the band 0.5 to 2 fixed before the runs, so
   **6b works on a cell with one magnetic atom**: the frozen stiffness is 1.5 times the relaxed one
-  there, an excess not taken apart further. The literal ratio of the chain without the U fails at
+  there, an excess `D` = 0.0090 Ry per (r.l.u.)^2, of which 95 to 99 per cent is in the frozen
+  lengths and charge and 2 to 5 per cent in the directions the transport lays (the second read,
+  `REVIEW-TRANSPORT.md`). Near `q = 1/2` the directions take 97 per cent of a smaller excess, a
+  limit of turning overlapping tails by one factor. The literal ratio of the chain without the U fails at
   `dq = 0.04` (0.437) through the basis steps at 12 Ry.
 
 **What is outstanding.** The two-atom curvature on the oxygen chain is contaminated by the

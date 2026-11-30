@@ -126,9 +126,11 @@ Near $\mathbf q = 0.31$ the two curves have the same slope, because the frozen e
 right to first order for any start. The difference is the second order, the curvature that
 gives the spin stiffness. Here the frozen curve lies above the converged one on both sides.
 The frozen state keeps the length and the shape of the moment of $q = 0.31$, while the
-converged moment goes from 0.93 to 0.82 $\mu_B$ between $q = 0.25$ and $0.43$. Measured from the slopes
-$dE/dq$ at the converged states, the frozen curvature is 1.45 to 1.49 times the converged one
-on this chain, and 1.2 to 1.3 times without the $U$. We have not taken this excess apart.
+length of the converged moment, $\int|\mathbf m|$, goes from 0.957 to 0.915 $\mu_B$ between
+$q = 0.25$ and $0.43$. Measured from the slopes $dE/dq$ at the converged states, the frozen
+curvature is 1.45 to 1.49 times the converged one on this chain, an excess of about 0.009 Ry
+per (reciprocal lattice unit)$^2$, and 95 to 99 per cent of that excess is in the frozen lengths
+of the moment, not in the directions that the carried state lays.
 So the frozen landscape is a quick estimate of the stiffness, good to about 50 per cent
 here, and a full scan is the answer when the stiffness itself is the result.
 

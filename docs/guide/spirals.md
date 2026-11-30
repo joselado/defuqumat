@@ -354,10 +354,16 @@ The last two columns compare the frozen energies with the converged ones. Most o
 $E(\mathbf q) - E(0.25)$ is the slope, and the frozen energy has the slope right for
 any start, because the Harris-Foulkes energy is stationary. What the rigid moments
 change is the curvature, the spin stiffness. On this chain the frozen curvature is
-1.45 to 1.49 times the converged one, measured around $q = 0.31$. The frozen
-state keeps the moment of the state it starts from, while the converged moment goes
-from 0.93 to 0.82 $\mu_B$ along the scan, and we have not taken the excess apart
-further. With the state copied
+1.45 to 1.49 times the converged one, measured around $q = 0.31$. The excess is
+$D \approx 0.009$ Ry per (reciprocal lattice unit)$^2$, and $D$ is the number to
+compare, because the ratio divides by a converged curvature that is small near an
+inflection of $E(\mathbf q)$. Where does the excess come from? The frozen state keeps
+the lengths and the charge of the state it starts from, while the length of the
+converged moment, $\int|\mathbf m|$, goes from 0.957 to 0.915 $\mu_B$ between
+$q = 0.25$ and $0.43$. We split the excess point by point: 95 to 99 per cent of it is
+in these frozen lengths, and 2 to 5 per cent in the directions that the transport
+lays. So the excess is the rigid moment of the frozen-magnon picture, and not a
+defect of the transport. With the state copied
 instead of carried, the curvature comes out 9 times too large for this position of the
 atom, and the error depends on where the atom sits in the cell. So the frozen landscape
 is a quick estimate of the stiffness of a magnet with rigid moments, and a full scan is
@@ -623,7 +629,13 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     - **The frozen landscape holds the moments rigid.** It gets the slope of
       $E(\mathbf q)$ right, and the curvature only as far as the moments are
       rigid: 1.45 to 1.49 times the converged curvature on the hydrogen chain
-      with a $U$, and 1.2 to 1.3 times without the $U$.
+      with a $U$, and 1.2 to 1.3 times without the $U$. The excess is in the
+      frozen lengths of the moments.
+    - **Two overlapping atoms are turned by one factor.** The density is
+      multiplied by one factor $F$, which cannot give two overlapping tails two
+      different phases. Near $\mathbf q = 1/2$, where neighbours point opposite
+      ways, the excess of the frozen curvature is almost all in the directions,
+      and it grows with the width of the atomic weights.
 
 ??? note "All the limits of a spiral, as tables"
 
@@ -776,7 +788,7 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | `ns` carried on the oxygen chain with $U = 4$ eV on O-2p, two correlated atoms with `ortho-atomic` projectors | The state moved by a grid vector, one iteration | The moved state is self-consistent to $1\times10^{-10}$ Ry with the phase of the atom position, and $5\times10^{-2}$ Ry off with `ns` copied. |
     | The frozen energy at $q'$ under a common translation of the atoms, oxygen PAW chain with and without $U$ | The home cell | $1\times10^{-13}$ Ry and below. With the state copied, $2.5\times10^{-4}$ Ry, and $7.4\times10^{-3}$ Ry with $U$. |
     | The frozen energy of one H atom in a 12 bohr cube, $\lvert dq\rvert$ up to 0.25 | The converged energy at each $q'$ | $1.7\times10^{-6}$ Ry at 40 Ry. The copy is off by $1.25\times10^{-2}\,dq^2$ Ry, $8\times10^{-4}$ Ry at $dq = 0.25$. |
-    | The frozen curvature on the hydrogen chain with $U = 3$ eV, at 12 and 40 Ry | The curvature from $dE/dq$ at the converged states | 1.45 to 1.49 times the converged one. The copy gives 9 to 12 times. Without the $U$, 1.2 to 1.3, and the copy 1.7 to 1.9. |
+    | The frozen curvature on the hydrogen chain with $U = 3$ eV, at 12 and 40 Ry | The curvature from $dE/dq$ at the converged states | 1.45 to 1.49 times the converged one, an excess $D$ of 0.0065 to 0.0093 Ry per (r.l.u.)$^2$. The copy gives 9 to 12 times, $D$ = 0.17. Without the $U$, 1.2 to 1.3 ($D$ = 0.003 to 0.010), and the copy 1.7 to 1.9. 95 to 99 per cent of $D$ is in the frozen lengths with the $U$. |
     | The walking scan on the hydrogen chain with $U = 3$ eV, seven points, walked up and down | The cold scan, and a cold scan from another starting moment | All agree to $6\times10^{-12}$ Ry at `conv_thr = 1e-11`. |
     | The site angular momenta of the oxygen chain, ultrasoft and PAW | The four-cell supercell, turned onto each cell | $6\times10^{-11}$, of moments of 0.4 to 0.6. With symmetry, against the whole k-mesh: $2\times10^{-10}$, where the rule of a normal magnetic crystal misses by the whole moment. |
 

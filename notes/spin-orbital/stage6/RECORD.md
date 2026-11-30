@@ -12,8 +12,9 @@ The check is the ratio
 
 of the frozen curvature to the converged one, the symmetric form of the plan's
 `[E_frozen(q') - E(q) - grad E.(q' - q)] / |q' - q|^2` (the linear term cancels, so no
-`dE/dq` is needed, which `compute_spiral_gradient` does not give with a U or an
-augmentation). It is taken on a cell with one magnetic atom per cell, so that the free
+`dE/dq` is needed; the step-free form below does use `compute_spiral_gradient`, which has
+the Hubbard and the augmentation terms, so the parenthesis of the first version, which said
+it does not give them, was wrong; second read, finding 8). It is taken on a cell with one magnetic atom per cell, so that the free
 reference has no relative angle to relax, at two values of `dq`.
 
 **6b counts as working if 0.5 <= R <= 2 at both `dq`, and if the copy arm (no transport)
@@ -198,9 +199,18 @@ per cent being the steps).
 On the hydrogen chain with a U the step-free ratio is 1.45 to 1.49 at two dq and two cutoffs, inside
 0.5 to 2, and the copy is 9 to 12, outside. The literal ratio passes too (1.035 to 1.72, the copy
 1.64 to 16.7), for the reason given above. The frozen curvature is above the converged one there.
-The converged moment goes from 0.93 to 0.82 mu_B between q = 0.25 and 0.43 and the frozen state
-keeps the moment of q0, but the chain without the U, whose moment is softer, has the ratio closer
-to 1, so that is not the whole account and the excess was not taken apart. Without the U the
+The excess is D = 0.0090 Ry per (r.l.u.)^2 (mean of 0.0093 and 0.0088 at 12 Ry, dq = 0.04;
+0.0084 and 0.0072 at 40 Ry), and D is the stable number to quote: R divides by a converged
+curvature that is small near an inflection (K = 0.040 at q0 = 0.31 and 0.114 at q0 = 0.5 on the
+same chain, R = 1.46 and 1.09 for D = 0.0090 and 0.0051; second read, finding 4). The length of
+the converged moment, int |m|, goes from 0.957 to 0.915 mu_B between q = 0.25 and 0.43
+(`review/moments.log`); the 0.93 to 0.82 of the first version was the cell integral of the
+turning-frame pair, which carries the form factor at q (second read, finding 3). The split of D
+point by point into the directions and the lengths of the carried state (`review/stiffness2.py`):
+with the U at q0 = 0.31, 0.986 and 0.959 of D are the frozen lengths and charge and 0.016 and
+0.045 the directions; without the U at 0.43, 0.950 and 0.764 the lengths and 0.048 and 0.231 the
+directions; at q0 = 1/2 with the U, 0.097 the lengths and 0.973 the directions (finding 5). So
+away from q = 1/2 the excess is the rigid length of the frozen-magnon picture, not a defect. Without the U the
 step-free ratio is 1.21 and 1.31 and the copy 1.71 and 1.87, inside the range but three times
 farther from 1; **the literal ratio of that cell fails at dq = 0.04 (0.437)**, where the energies at
 12 Ry step by more than the curvature, and it was not rerun at 40 Ry. The copy's error is not a property of the copy
