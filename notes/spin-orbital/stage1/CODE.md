@@ -3,8 +3,9 @@
 This note records the code of Stage 1 of `plans/spin-orbital-model.md` (pieces 1a to 1e),
 written to the specification S1 to S9 of `CONVENTIONS.md`. It says what each new name does,
 which guard fires and where, the number of each check, and what is left. The commits are
-`f588df2f` (1a to 1e) and `c285f398` (the blocks between multiplets, the report of a broken
-symmetry, the SCF-level checks), with the slow test and this note after them.
+`f588df2f` (1a to 1e), `c285f398` (the blocks between multiplets, the report of a broken
+symmetry, the SCF-level checks), `093b097a` (the slow test and this note) and `05680bb9`
+(the closure of a kept set, `from_calculation` on a result, more runs).
 
 ## What each new name does
 
@@ -13,7 +14,14 @@ symmetry, the SCF-level checks), with the slow test and this note after them.
   operation and site.
   - `OrbitalBasis.build(system, {atom: l}, reference, gap=1e-3, group=None)` takes a `System`.
     `OrbitalBasis.from_calculation(calc, ns=..., reference=...)` reads the atoms and `l` from
-    the `HUBBARD` card, and takes the spin sum of a stated `ns` as the reference (S3).
+    the `HUBBARD` card, and takes the spin sum of a stated `ns` as the reference (S3). It also
+    takes an `SCFResult`, whose own `ns` is then the default reference.
+  - **The order of the copies follows the reference.** With the cubic reference (the
+    projector on eg) the t2g-derived copy has the lower eigenvalue and is copy 0. With the
+    `ns` of a run as the reference, the copy that holds more electrons comes second: for the
+    eg'+ seed of FeO the eg copy is copy 0 and the t2g-derived copy is copy 1, 0.5 above it.
+    So `doublets(atom)[0]` is not the same pair for the two references, and a reader names
+    the pair by its vectors or by `Multiplet.reference`.
   - The group is `system.symmetry_group(parent=True)` (S1). The reference is averaged over
     it, and the norm the average removed is kept in `reference_residual`.
   - The multiplets come from the symmetrised class sums of the site's own `D` matrices (S2).
@@ -54,7 +62,10 @@ symmetry, the SCF-level checks), with the slow test and this note after them.
 - **The group of a seed.**
   - `seed_operations(calc, ns, threshold=1e-6)` keeps the operations of the parent group with
     `||g n0 - n0|| <= threshold` and returns them as keys. A key holds the crystal rotation,
-    the folded translation, `t_rev` and the spin flip.
+    the folded translation, `t_rev` and the spin flip. The kept set must be a group: every
+    product of two kept keys (`x' = x R + t`, so `R2 R1` and `t2 R1 + t1`, the flags modulo
+    two) must be kept, or it refuses. With an exact seed the stabiliser is always a group. A
+    converged `ns` with a loose threshold can keep an operation without its inverse.
   - `System.with_kept_operations(keys)` adds a static field `kept_operations`, which filters
     `symmetry_group()` and `_respin_kpoints` as `turning_moments` does. It also rebuilds the
     k-points. `symmetry_group(parent=True)` gives the group without the filter.
@@ -86,12 +97,14 @@ symmetry, the SCF-level checks), with the slow test and this note after them.
 | the same, at `run_scf` | `driver._real_collinear_ns`, before the shape check of `starting_ns` (it covers `starting_from` too) | the same test, through `run_scf` itself |
 | a seed that the group in force does not keep | `driver._warn_if_the_ns_seed_is_not_symmetric`, before iteration 1, above `NS_SEED_RESIDUAL = 1e-3` | `test_a_seed_that_the_group_does_not_keep_warns_and_its_group_keeps_it` |
 | kept operations on a `nosym` system | `System.with_kept_operations` | the same test |
+| a kept set that is not a group | `orbitals._require_closed`, in `seed_operations` | `test_a_kept_set_that_is_not_a_group_is_refused` (E and one threefold rotation without its inverse) |
+| `from_calculation` with no reference, or with a Hund's-rule `ns` that does not split the copies | `_site_multiplets` | `test_the_basis_from_a_calculation_and_the_order_of_its_copies` |
 
 The warning names `with_seed_group`. That does not cure the Kramers average of a
 nonmagnetic spinor run, which takes the part of `tau^y` that is even in spin out of any seed.
 CONVENTIONS.md (v) already says this, and the message does not repeat it.
 
-## The numbers of the checks (`tests/unit/test_orbital_basis.py`, 23 tests)
+## The numbers of the checks (`tests/unit/test_orbital_basis.py`, 25 tests)
 
 - **The sign of `tau^y`** (tetragonal Co, D4h). `(|xz> + i|yz>)/sqrt2` in spin up goes
   through the spinor `occupation_matrix`. It gives `tau = (0, +1, 0)`, `<L_z> = +1` and
@@ -135,8 +148,11 @@ CONVENTIONS.md (v) already says this, and the message does not repeat it.
   and no doublet has a circle under the kept group. The eg'+ seed of the record also keeps 4
   operations, with a residual of 0.707.
 - **The distance of a warm start** (AlAs with a U, `nspin = 1`). It is `None` on a cold
-  start, below 1e-4 on a restart from the converged `ns`, larger for a pushed start, and
-  equal to the norm of the difference to 1e-12.
+  start, 2.0e-5 on a restart from the converged `ns` (7 iterations, as the cold run), larger
+  for a pushed start, and equal to the norm of the difference to 1e-12. The same test calls
+  `OrbitalBasis.from_calculation`, `SCFResult.orbital_order` and `SCFResult.tensor_moments`
+  on the cold result: the As p shell is one triplet at the Td site, its filling is the trace
+  of `hubbard_occupations`, and every `p = 1` moment is zero to 1e-14.
 - **The distance from a raw seed** (from the saved arrays of the record, read only, at
   2x2x2). It is not a test of whether a run stayed in its solution:
 
@@ -178,7 +194,21 @@ script is `code_checks/run_seed_scf.py`.
     is "the state keeps the group of its seed".
   - The report fires on a synthetic case: the C3 image of that `ns` has a residual of 0.604,
     and the verdict there is "the state broke more symmetry than its seed".
-- The slow file `tests/regression/test_orbital_seed_scf.py` asserts these numbers. Each bound
+- **The seed under the full group** (12 operations, 4 k-points). `run_scf` warned before
+  iteration 1 (the residual is 0.707 per iron). The run converged in 22 iterations at
+  -174.4715606969 Ry, which is the shared metallic state (a) of the record (-174.471560690),
+  65.9 mRy above (b). Its t2g `tau` and its a1g-eg' element are zero. So without the guard
+  the seed of the ordered state is averaged into the symmetric solution, and the run reports
+  nothing else.
+- **Warm starts from the converged state c** (`nosym`). The mixing loop stays: 14 iterations,
+  -174.5336366973 Ry, a distance of 8.4e-4 and 8.3e-4 per iron, the same `tau` (0.705) and
+  the same a1g-eg' element (+0.3425). The Newton-Krylov solver (40 steps) also stays: 338 s,
+  -174.5336367058 Ry, a distance of 3.2e-4 and 3.4e-4. From the raw seed of c the record
+  saw Newton walk to (d). From the converged state it does not, so no live case of a large
+  distance from a converged start was found. The large values measured are those from raw
+  seeds, in the table above.
+- The slow file `tests/regression/test_orbital_seed_scf.py` asserts the numbers of c, c3 and
+  kept. Each bound
   is ten to twenty-five times the measured number. It was **not run through pytest**, because
   of the rule on slow tests. Its three test functions were called on the D22 outputs through
   `compare`, with no SCF, and all three passed.
@@ -189,7 +219,7 @@ All were run here through `py1.sh`, one file at a time, with `-m "not slow"`:
 
 | file | passed |
 |---|---|
-| `test_orbital_basis.py` | 23 |
+| `test_orbital_basis.py` | 25 |
 | `test_hubbard_seed.py` | 6 |
 | `test_tensor_moments.py` | 19 |
 | `test_hubbard_spinor.py` | 19 |
@@ -197,6 +227,13 @@ All were run here through `py1.sh`, one file at a time, with `-m "not slow"`:
 | `test_checkpoint_scope.py` | 18 |
 | `test_torque_wedge.py` | 7 |
 | `test_rotating_moments.py` | 17 |
+| `test_calculator.py` | 52 (3 slow deselected) |
+| `test_hubbard.py` | 35 |
+| `test_textured_seeding.py` | 2 (6 slow deselected) |
+| `test_residual_solver_refusals.py` | 3 |
+| `test_rho_ddot_fit.py` | 22 |
+| `test_band_precision.py` | 36 (8 slow deselected) |
+| `test_qe_density.py` | 60 (4 slow deselected) |
 
 These are the slow files that the change touches, for the user to run:
 
@@ -210,7 +247,9 @@ The fast gate was not run.
 
 ## The trap check
 
-The review walked the diff against the twelve items.
+The review walked the whole diff from `fef7481b` against the twelve items, including the
+later commits (the blocks, `broken_symmetry`, the closure check). It was a self-review, so
+the second read of the physics code and of the bounds by another model is still open.
 
 - **Rule D4.** Only projectors on eigenspaces are used. The vectors inside a triplet enter
   only traces and norms, and the docstring of `blocks` says that its entries between
