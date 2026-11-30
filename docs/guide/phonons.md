@@ -15,7 +15,7 @@ silicon to a strain.
 | **What we compute** | The dielectric constant $\epsilon^\infty$, the Born charges $Z^\ast$, the phonon frequencies $\omega_{\mathbf q\nu}$, the phonon linewidth $\gamma_{\mathbf q\nu}$ and the coupling $\lambda_{\mathbf q\nu}$ of a metal, and the deformation potentials |
 | **What measures it** | Ellipsometry gives the refractive index $n = \sqrt{\epsilon^\infty}$. Raman and infrared spectroscopy give the phonons at the zone centre. Inelastic neutron and x-ray scattering give the phonon dispersion and the linewidths. |
 | **Where it appears** | Silicon and diamond, polar semiconductors (AlAs, GaAs), ferroelectric oxides (BaTiO$_3$, SrTiO$_3$), superconductors (Al, Pb, MgB$_2$) |
-| **The calls** | `calc.get_dielectric_tensor()`, `calc.get_born_charges()`, `calc.get_phonons()`, `calc.get_phonons_at_q(q=...)`, `calc.get_electron_phonon(q=...)`, `calc.get_strain_response()` |
+| **The calls** | `calc.get_dielectric_tensor()`, `calc.get_born_charges()`, `calc.get_phonons()`, `calc.get_phonons(method="finite")`, `calc.get_phonons_at_q(q=...)`, `calc.get_electron_phonon(q=...)`, `calc.get_strain_response()` |
 
 ## The simplest crystal that vibrates: a chain
 
@@ -303,6 +303,82 @@ while the optical mode moves by only 0.0015 cm$^{-1}$. The tighter default costs
 you see how large it is, and `acoustic_sum_rule=True` removes it from the matrix
 by hand.
 
+### Phonons from displaced crystals
+
+Can we get the same matrix without the linear response? A force constant is
+also the change of a force when one atom moves, so we can move each atom by a
+small step $\pm h$, compute the forces of the displaced crystal, and take the
+difference:
+
+$$
+C_{I\alpha,J\beta} \approx -\frac{F_{J\beta}(u_{I\alpha} = +h) - F_{J\beta}(u_{I\alpha} = -h)}{2h} ,
+$$
+
+meaning that each row of the matrix costs two SCF runs. This is the route of
+the supercell phonon codes, here at one cell and $\mathbf q = 0$. We compute it
+with `silicon.get_phonons(method="finite")`, on the same silicon as above:
+
+```python
+finite = silicon.get_phonons(method="finite")
+print(np.round(finite.frequencies, 2), "cm^-1")
+print(f"acoustic residue {finite.acoustic_residue:.2f} cm^-1")
+print(f"{len(finite.runs)} displaced runs of {finite.displacement} bohr")
+print(f"largest difference from get_phonons(): "
+      f"{np.abs(finite.matrix - gamma.matrix).max():.1e} Ry/bohr^2")
+```
+
+```
+[  2.65   3.21   3.42 519.17 519.18 519.18] cm^-1
+acoustic residue 3.42 cm^-1
+12 displaced runs of 0.02 bohr
+largest difference from get_phonons(): 5.0e-05 Ry/bohr^2
+```
+
+The optical mode is the one of the linear response, 519.20 cm$^{-1}$, to 0.03 cm$^{-1}$.
+The same twelve displaced crystals in `pw.x` give 519.18 cm$^{-1}$ from its forces. The
+step is $h = 0.02$ bohr, and you change it with `displacement=`. The code moves
+one atom of each set of atoms that the symmetry of the run relates, and fills
+the other rows with the symmetry. This silicon has no symmetry (`nosym`), so
+both atoms move, in three directions and two signs, which gives 12 runs. With
+the 48 operations of the diamond lattice the code moves one atom and needs 6
+runs. Every displaced run uses the k-points of the crystal under `nosym` and
+the same FFT grid, because a displaced crystal has less symmetry than the
+undisplaced one, and it starts from the converged state of the undisplaced
+crystal.
+
+The acoustic residue is a small number, and here it is below what this route
+can resolve. A force has an error from the SCF threshold, and the matrix
+divides it by $2h$, so a residue of a few cm$^{-1}$ moves from run to run.
+The code takes the differences of the forces before their sum is set to zero,
+so the residue is not removed by hand. `acoustic_sum_rule=True` removes it, as
+for `get_phonons()`.
+
+Why compute the phonons this way, when the linear response is cheaper and more
+precise? Because it needs nothing but the forces, so it works wherever the
+forces work. The main case is a Hubbard $U$, where the linear response gives an
+error. On FeO with $U = 4.3$ eV and its minority electron in an ordered
+orbital, the finite route moves one oxygen and the two irons in 18 SCF runs.
+In the $a_{1g}$ state, which keeps the threefold axis along $[111]$, the modes
+in which the atoms move perpendicular to $[111]$ come in doublets: the irons at
+142.0 cm$^{-1}$, the oxygens at 189.1 cm$^{-1}$. In the ordered state of notebook 65,
+whose orbital breaks the threefold axis, the iron doublet splits into 149.8 and
+162.9 cm$^{-1}$, and the oxygen doublet into 202.5 and 225.0 cm$^{-1}$. So the order
+shows in the phonon spectrum as split lines, which Raman and infrared
+spectroscopy can see. The acoustic residue is large on this
+2x2x2 mesh, about $-17$ cm$^{-1}$, so take the 2x2x2 numbers as a demonstration
+and converge the mesh before you compare with an experiment.
+
+Two things are different from the linear response. First, on a polar crystal
+the long-range electric field of a displacement at $\Gamma$ is periodic in the
+cell, so the finite route gives the dynamical matrix without the LO-TO
+splitting, the same matrix that `get_phonons()` gives. On AlAs the two agree to
+0.03 cm$^{-1}$, and the splitting comes from the Born charges and
+$\epsilon^\infty$, with `calc.get_vibrational_spectrum()`. Second, with a $U$ a
+displaced run could end in another orbital state, and then the difference of
+its forces is not a derivative. The code measures how far the occupation
+matrix of each run moved from the undisplaced one, and gives an error above
+`max_ns_distance=0.2`.
+
 ## Phonons at any wavevector
 
 Away from the zone centre, the atoms move with a phase from one cell to the next,
@@ -589,9 +665,12 @@ we compute in a metal is only the decay into electron-hole pairs.
       datasets and a GGA functional such as PBE give an error.
     - **No interpolation.** The code does not interpolate the force constants,
       so a dispersion is one calculation per wavevector.
-    - **No Hubbard $U$.** Every response gives an error for a Hubbard $U$, for a
-      potential-only meta-GGA (`tb09`, `bj06`), and for a ground state
-      converged with a magnetic field or a constrained moment.
+    - **No Hubbard $U$ in the linear response.** Every linear response gives an
+      error for a Hubbard $U$, for a potential-only meta-GGA (`tb09`, `bj06`),
+      and for a ground state converged with a magnetic field or a constrained
+      moment. The phonons at $\Gamma$ by finite displacements,
+      `get_phonons(method="finite")`, work with a $U$, because they need only
+      the forces. They give the matrix without the LO-TO splitting.
     - **The electron-phonon coupling is for one $\mathbf q$.** It needs a metal
       with `nspin = 1` and $\mathbf q \neq 0$. There is no Eliashberg function
       $\alpha^2F(\omega)$, no $\lambda$ averaged over the zone and no $T_c$.
@@ -614,6 +693,17 @@ we compute in a metal is only the decay into electron-hole pairs.
     | `tot_magnetization` with a smearing | Error | The two spin channels then have two Fermi levels. |
     | The screened response of a magnetic system with vacuum, with a GGA | Error | The exchange-correlation kernel is infinite where one spin channel is empty. With the LDA it works. |
     | With `nosym`, a shifted k-mesh for the dielectric constant, the Born charges, the phonons at $\Gamma$, the Raman tensors, the strain response or the electrostriction tensors | Error | They need an unshifted k-mesh, because a shifted mesh does not have the symmetry of the crystal. |
+
+    **The phonons at $\Gamma$ by finite displacements**, `get_phonons(method="finite")`
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A Hubbard $U$, and every other regime where the forces work | Works | One SCF per displaced crystal, and the forces of each. Where the forces give an error, this gives the same error. |
+    | A polar crystal | Works, without the LO-TO splitting | The displaced cell is periodic, so its field is too. The splitting needs the Born charges and $\epsilon^\infty$. |
+    | A displaced run with a $U$ whose occupation matrix moved more than `max_ns_distance` (0.2 per atom) from the undisplaced one | Error | The run converged to another orbital state, so the difference of the forces is not a derivative. Take a smaller `displacement`. |
+    | A ground state that did not converge | Error | The displaced runs start from it. |
+    | `displaced_calculation=` that uses symmetry | Error | A displaced crystal has less symmetry, so the displaced runs need `nosym`. |
+    | The acoustic sum rule | Not imposed | `acoustic_sum_rule=True` imposes it. |
 
     **The dielectric constant and the Born charges**
 
@@ -708,6 +798,9 @@ we compute in a metal is only the decay into electron-hole pairs.
     | The out-of-plane on-site force constant of this slab | A finite difference of the energy | It differs by about 10 per cent at `ecutrho = 160` Ry, and the modes move by several cm$^{-1}$ when the whole slab is shifted by half a grid step. At `ecutrho = 320` Ry the difference is 1 to 2 per cent. |
     | The phonons at $\mathbf q$ for `nspin = 2` with the LDA, on a magnetic hydrogen chain | The same chain doubled, at $\Gamma$ | We give no number for it. |
     | The strain response of a magnet at `nspin = 2`, triplet O2 | A finite difference of the density | About 1e-4 in each spin channel. |
+    | The phonons at $\Gamma$ by finite displacements of silicon, 16 Ry, 4x4x4 | `get_phonons()` on the same cell | The optical mode 0.03 cm$^{-1}$ lower (516.82 against 516.85 cm$^{-1}$), the force constants within 4.1e-5 Ry/bohr$^2$. At $h = 0.01$ bohr the mode is 0.015 cm$^{-1}$ higher. |
+    | The same for AlAs, a polar crystal | `get_phonons()`, which also has no LO-TO term | The optical mode 0.025 cm$^{-1}$ lower (366.33 against 366.35 cm$^{-1}$), the force constants within 4.3e-5 Ry/bohr$^2$. |
+    | The force on oxygen that an orbital order allows in FeO with $U$, 2x2x2 | A central difference of the energy | The force is $7.98\times10^{-3}$ Ry/bohr on the pair of oxygens, and the difference agrees to $3\times10^{-6}$ at $h = 0.005$ bohr and to $1.6\times10^{-5}$ for $h$ up to 0.04 bohr. In the $a_{1g}$ state the same force is $3\times10^{-6}$, as the threefold axis requires. |
 
 ## Things to try
 
