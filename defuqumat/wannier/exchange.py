@@ -75,9 +75,12 @@ differentiated and never on the SCF path, so it is written in NumPy, in the dtyp
 the arrays it is given. **Memory**: the eigenvectors are ``2 N_k n_w^2`` complex
 numbers; the sum holds ``T`` for every site on a block of k-points,
 ``n_site n_kb n_w^2`` complex, with ``n_kb`` chosen so that it stays below
-``memory`` bytes (256 MB by default), and the result is ``N_q n_site^2``. The time
-is ``N_q N_k n_site n_w^2 n_a`` multiplications, so an interpolated mesh of
-``N`` points costs ``N^2``.
+``memory`` bytes (256 MB by default), and the result is ``N_q n_site^2``. The bond
+vertex adds ``S(k)``, ``S W c^up`` and ``S W c^dn`` (and ``rho_s(k)`` while ``M_a`` is
+formed), ``4 N_k n_w^2`` complex in all, so the peak is three times the eigenvectors': 2.0
+MB for FeO at 4x4x4 (``n_w`` = 18), 2.0 GB for an 18-function model at 40^3. The time
+is ``N_q N_k n_site n_w^2 n_a`` multiplications for the onsite vertex and twice that for
+the bond vertex, so an interpolated mesh of ``N`` points costs ``N^2``.
 """
 
 from __future__ import annotations
