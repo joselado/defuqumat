@@ -203,8 +203,11 @@ class OnsiteBlock:
         cartesian coordinates (as Wannier90's ``x=``/``z=`` of a projection,
         ``y = z cross x``), a proper rotation. The labels of the result are
         Wannier90's names (``dz2``, ``dxz``, ...) read in those axes, shell by
-        shell in ascending ``l``. Refused: a partial shell, two radial parts
-        mixed in one function, and spinors.
+        shell in ascending ``l``, each radial part (a 3s beside a 4s) on its
+        own. The frame is absolute: turning a turned block gives the functions
+        in the new frame, not the composition. Refused: a shell that is not
+        whole within one radial part (``t2g`` alone), a left-handed frame, and
+        spinors.
         """
         f = _check_frame(frame)
         m = self._rotation_and_names(f)

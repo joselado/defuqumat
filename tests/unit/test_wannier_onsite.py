@@ -316,3 +316,18 @@ BONDS = ["f=0.125,0.125,0.125:s", "f=0.125,0.125,-0.375:s", "f=0.125,-0.375,0.12
 #: Set from the measured eta_2 (0.191, 0.190 eV) and the channel splitting; see the docstring.
 ETA_BOUND = 0.25
 CROSS_BOUND = 0.3
+
+
+def test_a_site_given_in_another_cell_is_its_atom(magnet):
+    """The second atom's functions given at ``f=-0.75,0.25,0.25`` (its image one cell
+    away) belong to atom 1 with the cell (-1, 0, 0), and give the same block as
+    ``Si:sp3`` (1.0e-12 eV measured). An atom with no function is refused by name."""
+    calc, _ = magnet
+    moved = calc.get_wannier(8, ["f=0,0,0:sp3", "f=-0.75,0.25,0.25:sp3"], spin=0, num_bands=8,
+                             engine_options=dict(num_iter=0))
+    assert moved.function_atoms == (0, 0, 0, 0, 1, 1, 1, 1)
+    assert moved.function_cells[4:].tolist() == [[-1, 0, 0]] * 4
+    plain = calc.get_wannier(8, ["Si:sp3"], spin=0, num_bands=8, engine_options=dict(num_iter=0))
+    assert np.abs(moved.onsite(1).matrix_ev - plain.onsite(1).matrix_ev).max() < 1e-9
+    with pytest.raises(ValueError, match="no Wannier function has its trial orbital on atom 5"):
+        moved.onsite(5)

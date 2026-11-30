@@ -231,6 +231,7 @@ for (spin, vname, symflag, a), block in blocks.items():
         partner[f"s{spin}_{vname}_{'sym' if symflag else 'free'}"] = float(
             np.abs(block.matrix_ev - other.matrix_ev).max())
 out["afm_partner_difference_eV"] = partner
+save()
 
 # The direct projection: an isolated set by index (O 2s excluded), projection only, no
 # disentanglement. The onsite block against the Loewdin projection built here from A and e.

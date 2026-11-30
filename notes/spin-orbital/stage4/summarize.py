@@ -41,7 +41,7 @@ for path in sorted(glob.glob(os.path.join(HERE, "onsite_*.json"))):
         if key.endswith("_iso") and "atoms" in r:
             print(key, {k: v for k, v in r.items() if k != "atoms"})
             for a, x in r["atoms"].items():
-                print("  ", FE[a], {k: (round(v, 9) if isinstance(v, float) else
+                print("  ", FE[a], {k: (float(f"{v:.3e}") if isinstance(v, float) else
                                        [round(y, 4) for y in v]) for k, v in x.items()})
     print("AFM partner |Fe1(s) - Fe2(1-s)| (eV):",
           {k: f"{v:.1e}" for k, v in d.get("afm_partner_difference_eV", {}).items()})
