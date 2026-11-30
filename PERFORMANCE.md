@@ -12072,3 +12072,22 @@ test on the cell "four". The guide's snippets of 2026-11-30 at `8c294c69` on D22
 a1g run 9 s (12 iterations, 12 operations), the `e_g'+` run 23 s (27 iterations, 4 operations), the
 held run at 30 degrees from the converged free state 21 s (25 iterations); the a1g SCF before the
 onsite block 16 s and each channel's projection-only Wannier set (18 functions, 24 bands) 3 to 6 s.
+
+## The exchange from one state by the force theorem (P213): no counterpart (D22, one core, 2026-11-30)
+
+Neither `pw.x` nor Elk computes `J_ij` from one state (`docs/reference-codes.md` note 26): QE's
+turboMagnon gives the transverse susceptibility, and Elk gives `E(q)` of spirals and `chi^+-`,
+not `J_ij`. So there is no reference time. On FeO of the guide at 4x4x4 under the 12 operations
+of the a1g seed (ultrasoft, U = 4.3 eV, 30/240 Ry), one D22 core through `slot.sh`, the kernel
+cache warm, the guide's snippet of 2026-11-30 at `cd10de4c`:
+
+| step | wall |
+|---|---|
+| the SCF of the antiferromagnet, 12 iterations | 25 s |
+| `get_exchange`: two projection-only Wannier sets (18 functions from 24 bands), the band check at 12 points and the sum on the 4x4x4 mesh, bond vertex | 67 s |
+| the ferromagnet's SCF for the comparison, 12 iterations | 20 s |
+| the chi0 route, per `q` at `nbnd = 40`, 60 Ry (the record) | about 280 s |
+
+The sum is `N^2` in the number of mesh points: a 12^3 mesh of 9 functions takes 43 s on this
+workstation, and fcc nickel's 20^3 sum 502 s on one D22 core. The bond vertex holds three times
+the eigenvectors, 2.0 MB for FeO at 4x4x4 (the module docstring).

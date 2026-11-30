@@ -17,3 +17,6 @@ workstation under `py1.sh`, with no SCF). Paths on the remote machine are writte
   in-plane bond keeps 2 invariants under the 12 operations and 3 under the 4 of the `e_g'` seed;
   the minimised Wannier set keeps the doublets degenerate and moves the minority levels by 0.02
   to 0.32 eV.
+- `guide_exchange.py`, `guide_exchange.log`: the spin-model page, "The exchange from one state"
+  (FeO 4x4x4, at `cd10de4c`), with the ferromagnet's energy, the Luttinger-Tisza bound and
+  `J'(q)` along a line.

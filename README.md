@@ -866,6 +866,7 @@ task of the other code that it refers to.
 | **Relaxing the spiral wavevector** | `calc.get_spiral_relaxation()` | | |
 | **$E(\mathbf q)$ and the Heisenberg exchange constants** | `calc.get_spiral_scan(wavevectors)` | | |
 | **A model of spins and orbitals fitted to the energies of many states**, with the terms the symmetry of each bond allows | `energy_mapping(states, ...)` | | |
+| **The exchange $J_{ij}$ from one collinear state**, by the magnetic force theorem on Wannier functions: every bond, $J(\mathbf q)$ and the share of each orbital | `calc.get_exchange(num_wann, projections)` | | |
 | **Dzyaloshinskii-Moriya energy of a spin spiral**, spin-orbit coupling to first order | `calc.get_spiral_spin_orbit_energy()` | | |
 | **Orbital, spin and total angular momentum on each atom** | `calc.get_angular_momenta()` | (✓)⁵ | ✓ |
 | **Orbital magnetization of the cell** | `calc.get_orbital_magnetization()` | ✓ | ⁶ |

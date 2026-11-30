@@ -1,0 +1,18 @@
+# slot 0 cpu 4 <d22> 2026-11-30 20:20:53 in <d22>/w-soall-docs2/.: <d22>/review/soall-docs/guide_exchange.py
+# defuqumat from <d22>/w-soall-docs2/defuqumat/__init__.py
+# ---- snippet 1
+# scf -174.5730275336 Ry, 12 it, 25 s
+# warning: the ligand share of the torque, the elements of H_up - H_dn between a site and a ligand, is [-151.0, -151.0] meV per site against sum_j J s s = [84.1, 84.1] meV, so J depends on how they turn (vertex = 'bond'). On FeO the onsite vertex gave J'_12(0) = 114, the bond vertex 86, and the chi0 route of defuqumat.tddft.siteexchange 77 +- 14 meV, with X_12 at (0, 0, 1/4) outside the window of the chi0 route: there the chi0 route is the number of record and this one is for the orbital resolution (notes/spin-orbital/stage5/RECORD.md, 'The vertex')
+# exchange 67 s
+vertex bond, eta_2 [0.0135, 0.0135] eV
+3.065 A: [(2, 2, 1.035), (2, 3, 1.407), (3, 3, 1.035)]
+4.334 A: [(2, 3, -15.447)]
+J'_12(0) = -86.04 meV
+LuttingerTisza(q=array([0.5, 0. , 0.5]), value=0.006557491672266046, vector=array([-0.70710669+0.00000000e+00j,  0.70710688+1.05362405e-12j]), is_exact=True, reference=0.006183996332978184, bound=-0.006557491672266046, spread=1.917101907222829e-07, multiplicity=1)
+# ---- FM energy
+# fm scf -174.5629472472 Ry, 12 it, 20 s
+E_FM - E_AF per Fe = 68.6 meV
+# ---- along
+[84.14, 83.21, 80.44, 75.89, 69.66, 61.88, 52.7, 42.29, 30.83, 18.52, 5.6]
+# total 111 s
+# exit 0 after 113 s
