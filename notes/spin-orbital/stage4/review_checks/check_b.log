@@ -1,0 +1,48 @@
+[py1] waiting for the python lock (held by: 204425 16:58:11 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-exchange/notes/spin-orbital/stage5/design_checks check_supercell.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-local-h/defuqumat/__init__.py
+converged True  nk 27
+
+=== 1. is band 8 separated from band 9 on the mesh? (num_bands = 8 cuts there) ===
+   spin 0: min over k of e9 - e8 = 3.31e-01 eV; k-points with e9 - e8 < 1e-6 eV: 0 of 27
+            min over k of e5 - e4 = 2.749 eV
+   spin 1: min over k of e9 - e8 = 3.25e-01 eV; k-points with e9 - e8 < 1e-6 eV: 0 of 27
+            min over k of e5 - e4 = 2.716 eV
+   channel difference of the eigenvalues, bands 1 to 8: max 0.350253564493609 eV
+
+=== 2. the states of the Wannier step, and the Loewdin identity ===
+   spin 0 atom 0: max |Im block| = 2.2e-07 Ry, |block - block^T| = 4.3e-07 Ry
+   spin 0 atom 1: max |Im block| = 2.8e-07 Ry, |block - block^T| = 5.7e-07 Ry
+   spin 0: |e_wannier - e_scf| own channel 2.08e-06 Ry (bound 2e-5), other channel 2.57e-02 Ry; smallest singular value of A 7.8e-06; |onsite - Loewdin| = 1.1e-13 Ry (bound 1e-12)
+   spin 1 atom 0: max |Im block| = 1.9e-07 Ry, |block - block^T| = 3.9e-07 Ry
+   spin 1 atom 1: max |Im block| = 2.8e-07 Ry, |block - block^T| = 5.7e-07 Ry
+   spin 1: |e_wannier - e_scf| own channel 3.15e-06 Ry (bound 2e-5), other channel 2.57e-02 Ry; smallest singular value of A 7.7e-06; |onsite - Loewdin| = 9.3e-14 Ry (bound 1e-12)
+   H_up - H_dn on atom 0 (eV), the object of Stage 5:
+ [[-0.253653  0.007996  0.008859  0.009486]
+ [ 0.007996 -0.247589  0.007489  0.008177]
+ [ 0.008859  0.007489 -0.251826  0.009023]
+ [ 0.009486  0.008177  0.009023 -0.254338]]
+   same trial list in both channels: True
+
+=== 3. the split atom: what the comparison compares ===
+   labels ('s', 'pz', 'px', 'py')  |split - together| = 5.289893198421951e-13 eV (bound 1e-9)
+   the s-p elements of `together` (eV): [ 0.00207-0.000003j -0.00228+0.000003j  0.00259-0.000001j]  largest 0.0025895082870591264
+   the s-s and p-p diagonal (eV): [1.787456 6.340156 6.340177 6.340213]
+   what a wrong lookup would have read for the s-p elements of `split` (eV):
+      right, H(-a1)[s, p]          : 0.002589508286835978
+      wrong sign, H(+a1)[s, p]     : 0.098208127610546
+      swapped pair, H(-a1)[p, s]   : 0.09820812761054594
+      no shift, H(0)[s, p]         : 0.09601450218950458
+   four hybrids of atom 0 in four cells: cells [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]
+      |onsite - plain| = 2.0330404027039325e-12 eV; the off-diagonal elements of plain are 1.1404110315547749 eV, so this comparison is not zero against zero
+      with R = t_n - t_m instead: |.. - plain| = 1.136294641698703 eV; with R = 0:  1.2610472319457962 eV
+
+=== 4. the band distance, own channel and other channel ===
+   fermi_energy: 5.749459580886499  up/down: 0.485996226977913 0.359158742917703
+   direct bands, channel difference on the four valence bands off the mesh: max 0.400409232356417 eV, rms 0.2980835791255974 eV
+   spin 0: eta = 0.1910 eV (bound < 0.25), cross = 0.3615 eV (bound > 0.3); on the mesh: own 2.8e-05 eV, other 0.350 eV; function_atoms (-1, -1, -1, -1)
+      onsite(-1) on the bond-centred set: symbol 'Si', labels ('s', 's', 's', 's'), indices (0, 1, 2, 3)
+   spin 1: eta = 0.1900 eV (bound < 0.25), cross = 0.3463 eV (bound > 0.3); on the mesh: own 4.3e-05 eV, other 0.350 eV; function_atoms (-1, -1, -1, -1)
+      onsite(-1) on the bond-centred set: symbol 'Si', labels ('s', 's', 's', 's'), indices (0, 1, 2, 3)
+
+=== 5. does the occupation matrix reach the solve? (the docstring's 0.28 Ry) ===
+   with ns = 0: |e_wannier - e_scf| = 0.27881029620168674 Ry
