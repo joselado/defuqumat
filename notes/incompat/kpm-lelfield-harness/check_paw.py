@@ -1,3 +1,7 @@
+"""P207 probe check: that the ultrasoft and PAW cells of probe_augmented.py are different Hamiltonians.
+
+Usage: check_paw.py <worktree> <harness dir>
+"""
 import sys
 sys.path.insert(0, sys.argv[2])
 import common
