@@ -847,9 +847,9 @@ the record. meV:
   6x6x6 it is 12.2 meV, against an error of about 1 meV from the sphere and the bands. Its
   size moves with the mesh by more than that error (7.6 against 12.2 meV), so "9.7 per cent"
   is one mesh's value, and the gap is best stated as 10 to 15 per cent.
-- In shells (Wannier route, bond vertex, 4x4x4 to 6x6x6): the second shell `J_2` goes -15.45
-  to -17.05 meV, the first shell of the other sublattice is folded with `J_2` into `J'_12(0)`.
-  No chi0 run at finite `q` exists at 6x6x6, so the two-shell fit stays at 4x4x4.
+- In shells (Wannier route, bond vertex, 4x4x4 to 6x6x6): the second shell `J_2` goes from
+  -15.45 to -17.05 meV. No chi0 run at finite `q` exists at 6x6x6, so the two-shell fit of the
+  chi0 route stays at 4x4x4.
 - Cost on one D22 core: the chi0 run 4877 s (the SCF under `nosym` 375 s, `q = 0` 3897 s with
   the Goldstone kernel), peak 3.67 GB; the Wannier runs 66, 181 and 496 s at 2, 4 and 6.
 
