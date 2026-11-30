@@ -542,15 +542,18 @@ From the ferromagnet as the reference, the same theorem gives 150.9 meV, so the 
 depends on the reference state.
 A route with no Wannier function in it is the static transverse susceptibility of the
 crystal between the exchange fields of the two iron spheres
-(`defuqumat.tddft.siteexchange`). It gives $77 \pm 14$ meV, where the error is set by its
-response sphere. With `vertex="onsite"` the theorem gives 114.0 meV, outside that range.
-At $\mathbf q = (0, 0, 1/4)$ the bond vertex still gives 15.4 meV for $|J'_{12}|$, against
-9.8 meV from the susceptibility. Even twice its 18 per cent, which is 6.3 to 13.3 meV, does not
-reach 15.4 meV. We have not measured the cause. What we know is that the elements between iron
-and oxygen carry more torque than the bonds, as the warning above says, so $J$ depends on how
-they turn. So on an oxide such as FeO the susceptibility
-route gives the number of record, and this route gives the bonds and their orbital
-resolution, with an uncertainty of this size. The susceptibility route has no
+(`defuqumat.tddft.siteexchange`). On the same 4x4x4 mesh it gives $78.5 \pm 1$ meV, with
+its response sphere converged at 90 Ry. With `vertex="onsite"` the theorem gives 114.0 meV.
+The bond vertex is above the susceptibility on every mesh we ran: 161.4 against 142.1 meV
+at 2x2x2, 86.0 against 78.5 at 4x4x4, and 96.2 against 84.1 at 6x6x6. So the gap is 10 to
+15 per cent, and neither route is converged in the k-mesh. In bonds, the second neighbour
+agrees to 1 per cent ($-16.05$ against $-15.91$ meV in a two-shell fit at 4x4x4), and the
+first neighbour of the other sublattice is 1.1 meV smaller with the bond vertex ($+1.71$
+against $+2.83$ meV). We have not measured the cause. What we know is that the elements
+between iron and oxygen carry more torque than the bonds, as the warning above says, so $J$
+depends on how they turn. So on an oxide such as FeO the susceptibility route gives the
+number of record, and this route gives the bonds and their orbital resolution, with an
+uncertainty of this size. The susceptibility route has no
 `get_*` method. Its calls are `site_vectors`, `site_energies` and `exchange_from_response`
 of `defuqumat.tddft.siteexchange`, on the static `transverse_response` of
 `defuqumat.tddft.spinchi0` of a run under `nosym` and `noinv`, one $\mathbf q$ at a time.
