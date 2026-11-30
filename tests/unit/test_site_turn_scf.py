@@ -28,8 +28,10 @@ from defuqumat.system import build_system
 
 #: Slow by the gate's rule (``test-runs``): each test is an identity above five
 #: seconds, the module's states cost about 20 s to build, and the file about 210 s
-#: on this workstation. It ran in full, twelve passed, at 371124f4 on 2026-11-30;
-#: the pieces and every refusal stay in the gate in ``test_site_turn.py``.
+#: on this workstation. Each of its twelve tests passed in its final form on
+#: 2026-11-30, in three runs of parts of the file before it was marked slow (the
+#: code at 8d5e8fa0 to 371124f4, which 9572d495 does not change); the pieces and
+#: every refusal stay in the gate in ``test_site_turn.py``.
 pytestmark = [pytest.mark.unit, pytest.mark.slow]
 
 ROOT = Path(__file__).resolve().parents[2]
