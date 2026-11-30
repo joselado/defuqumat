@@ -12091,3 +12091,23 @@ cache warm, the guide's snippet of 2026-11-30 at `cd10de4c`:
 The sum is `N^2` in the number of mesh points: a 12^3 mesh of 9 functions takes 43 s on this
 workstation, and fcc nickel's 20^3 sum 502 s on one D22 core. The bond vertex holds three times
 the eigenvectors, 2.0 MB for FeO at 4x4x4 (the module docstring).
+
+## A spiral scan that walks, and the frozen landscape (P214): no counterpart for the transport (2026-11-30)
+
+`pw.x` has no spin spirals. Elk walks a batch spin-spiral scan by restarting each point from the
+`STATE.OUT` of the one before, a copy with no phase (`docs/reference-codes.md` note 27), and has
+no one-iteration frozen energy (note 28). Elk was not run on these cells, which are
+pseudopotential cells with no all-electron counterpart here, so the pair below is the walk
+against the cold scan of this code, with the kernel cache warm.
+
+| cell, machine | cold scan | walking scan | copy walk |
+|---|---|---|---|
+| oxygen PAW chain, five points q = 0.25 to 0.37, `conv_thr = 1e-10`, one D22 core | 167.4 s, 212 iterations | 91.4 s, 109 iterations | 74.9 s, 110 iterations |
+| hydrogen chain with a U, seven points q = 0.25 to 0.43, `conv_thr = 1e-11`, this workstation through `py1.sh` | 8.1 s, 69 iterations | 6.8 s, 45 iterations | 6.0 s, 46 iterations |
+
+The oxygen walk ran with the first form of `F`, 5.6 s per point on its (45, 45, 24) grid, which
+is the 16.5 s between the walk and the copy; `F` now takes 0.63 s there (0.06 s on the hydrogen
+grid), measured alone. The hydrogen times are after that change. The gain over the cold scan is
+the warm start's: the copy walk takes the same iterations. The frozen landscape costs one
+diagonalisation at `diago_thr_init = 1e-10` per wavevector, 4 to 8 s on the oxygen chain against
+33 to 44 s for its SCF, and 1 s on the hydrogen chain against 3 to 6 s.

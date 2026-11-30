@@ -37,6 +37,10 @@ STEPS = tuple(float(x) for x in sys.argv[4].split(",")) if len(sys.argv) > 4 els
 TEXT = getattr(stage6, CELL)
 CONV = {"h_box": 1e-12, "h_u": 1e-12, "h_plain": 1e-12}.get(CELL, 1e-11)
 OPTIONS = dict(conv_thr=CONV, mixing_beta=0.3, max_iterations=400)
+# The oxygen chain with a U at mixing_beta = 0.3 did not converge in 400 iterations from either
+# start (10 mRy above the converged state); the default mixing converged it in 122 (Stage 0).
+if CELL == "o2_paw_u":
+    OPTIONS.pop("mixing_beta")
 
 
 def frozen(text, result, qs):

@@ -28,6 +28,10 @@ TEXT = getattr(stage6, CELL)
 Q, QP = 0.25, 0.31
 CONV = 1e-11 if CELL == "h_u" else 1e-10
 OPTIONS = dict(conv_thr=CONV, mixing_beta=0.3, max_iterations=400)
+# The oxygen chain with a U at mixing_beta = 0.3 did not converge in 400 iterations from either
+# start (10 mRy above the converged state); the default mixing converged it in 122 (Stage 0).
+if CELL == "o2_paw_u":
+    OPTIONS.pop("mixing_beta")
 
 if __name__ == "__main__":
     _, _, a, s = stage6.scf(TEXT(Q), **OPTIONS)
