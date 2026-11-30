@@ -22,6 +22,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[4]
 SUM = ROOT / "defuqumat" / "wannier" / "exchange.py"
 FLOW = ROOT / "defuqumat" / "workflows" / "exchange.py"
+SITE = ROOT / "defuqumat" / "tddft" / "siteexchange.py"
 
 #: MUT_TEST=test_exchange_workflow.py runs a mutation against the other fast file
 TEST_FILE = __import__("os").environ.get("MUT_TEST", "test_exchange.py")
@@ -81,6 +82,17 @@ MUTATIONS = {
         FLOW, 'j_r = np.einsum("a,b,rab->rab", signs, signs, x_r)\n', 'j_r = x_r\n'),
     "orbital_resolved without s_a s_b": (
         FLOW, "return self.signs[ia] * self.signs[ib] * table.real", "return table.real"),
+    # the fixes of 2026-11-30 (the fix log at the end of REVIEW.md)
+    "exchange_from_response without the conjugation": (
+        SITE, "return -volume * (np.conj(m) if conjugate else m)", "return -volume * m"),
+    "exchange_from_response with +Omega": (
+        SITE, "return -volume * (np.conj(m) if conjugate else m)",
+        "return volume * (np.conj(m) if conjugate else m)"),
+    "exchange_from_wannier without the home gauge": (
+        FLOW, "hu = home_gauge(raw_mesh(up, up.kpoints), up.kpoints, up.function_cells)",
+        "hu = raw_mesh(up, up.kpoints)",
+        "hd = home_gauge(raw_mesh(down, down.kpoints), down.kpoints, down.function_cells)",
+        "hd = raw_mesh(down, down.kpoints)"),
     "bond table without the second term": (
         SUM, '''        la = (np.conj(cua)[:, :, :, None] * gda[kq][:, :, None, :]
               + np.conj(gua)[:, :, :, None] * cda[kq][:, :, None, :])''',
@@ -119,11 +131,17 @@ class Collect:
 def run(name):
     path, *pairs = MUTATIONS[name]
     for key in [k for k in sys.modules if k.endswith(("test_exchange", "test_exchange_workflow"))
-                or k in ("defuqumat.wannier.exchange", "defuqumat.workflows.exchange")]:
+                or k in ("defuqumat.wannier.exchange", "defuqumat.workflows.exchange",
+                         "defuqumat.tddft.siteexchange")]:
         del sys.modules[key]
+    import defuqumat.tddft
     import defuqumat.wannier
     import defuqumat.workflows
-    if path == SUM:
+    if path == SITE:
+        importlib.import_module("defuqumat.wannier.exchange")
+        importlib.import_module("defuqumat.workflows.exchange")
+        defuqumat.tddft.siteexchange = load(SITE, "defuqumat.tddft.siteexchange", *pairs)
+    elif path == SUM:
         mod = load(SUM, "defuqumat.wannier.exchange", *pairs)
         defuqumat.wannier.exchange = mod
         importlib.import_module("defuqumat.workflows.exchange")

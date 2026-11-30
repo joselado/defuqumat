@@ -447,3 +447,121 @@ pattern 2.5 meV per Fe below the computed one, and 3.2 of its 5.1 meV come from 
 6.13 A) is read from `lt_check.log` and agrees with it. Bonds beyond 6.13 A are folded on a
 4x4x4 mesh, so that margin is not resolved by this mesh. P213 says that it is below what the
 theorem resolves; the folding is one more reason.
+
+## Fix log (2026-11-30, branch `spin-orbital-review5` from `b6bfec66`)
+
+Each finding was fixed by Opus. Every new test was run on the source of `b6bfec66` with the
+tests of the fix in place; where the code was right already, the evidence that the test can
+fail is a mutation of `review_checks/mutations.py` (four new entries), with the logs
+`mutations_fixes.log` and `mutations_fixes_workflow.log`. The fast files after the fixes:
+`tests/unit/test_exchange.py` 35 passed (58 s) and `tests/unit/test_exchange_workflow.py` 22 passed (52 s),
+each alone. On the old source the same files read 34 passed and 1 failed, and 16 passed and
+6 failed.
+
+- **Finding 1, the signs where the library applies them.** No code change; the library was
+  right. `test_the_result_object_carries_the_signs_of_an_antiparallel_pair[onsite|bond]`
+  (`test_exchange.py`) compares `ExchangeResult.couplings[ir, a, b]` with the supercell's
+  Richardson value on the antiparallel equal-channel model, for `J_01(0)`, `J_01(1,1,0)`
+  and `J_00(1,0,0)` (bound 1e-7, measured 2e-9 to 6e-9 in `sign_pin.log`), checks that
+  `J'_01(q)` averaged over the mesh is `J_01(R = 0)`, and that `orbital_resolved(a, b, R)`
+  sums to `couplings`. The two mutations of the review, "exchange_result without s_a s_b (J(R) and J(q))" and "orbital_resolved without s_a s_b", which read 31 passed before, are each killed by the two cases of the new test (`mutations_fixes.log`).
+- **Finding 2, the band check under `exclude_bands`.** `exchange_from_wannier` takes the
+  columns `_kept_bands(w)[below:below + num_wann]` of the direct solve. The test
+  `test_the_band_check_reads_the_kept_bands_under_exclude_bands` (`test_exchange_workflow.py`)
+  excludes the four valence bands of held silicon (the review's two lowest bands cut the
+  triplet at Gamma, and the two channels then hold different subspaces, which the
+  imaginary-part bound refuses at 4e-3), puts eight sp3 functions on bands 5 to 12, and
+  takes the direct bands at the mesh points, where the model's bands are the kept bands
+  themselves: `eta_2` reads 7.1e-15 and 1.0e-14 eV. On the old source: `ExchangeBasisError:
+  ... eta_2 off the mesh 6.8141, 7.0877 eV against 0.001 eV`. The imaginary-part bound is
+  lifted in that test only (sp3 on conduction bands reads 3.6e-3 of `max |J|`); it is not
+  what the test is about.
+- **Finding 3, the chi0 contraction.** No code change. `test_the_chi0_contraction_is_the_pair_sum`
+  (`test_exchange.py`) builds `X_0` from random complex matrix elements by the formula of
+  the docstring of `spinchi0.py` at `omega = 0`, with `Omega = 7.3` and `N_k = 5`, and
+  compares `exchange_from_response` with `-(1/2N_k) sum F T^a conj(T^b)`,
+  `T^a = 2 sum_G beta_a(G) M_G`, to 1e-12; `conjugate=False` misses by more than 0.1 of
+  `X`. The mutations "exchange_from_response without the conjugation" and "with +Omega" are each killed by it. The slow file `tests/regression/test_exchange_chi0.py` gets
+  `test_the_conjugation_and_the_site_phase_at_a_quarter` (edited, not run): on the 4x4x4
+  mesh at `q = (0, 0, 1/4)`, `X_12 = 6.917215 - 6.917254i` meV of `chi0_k4_n40_e60_r1.json`
+  to 0.05 meV, the phase `X_12 = -i conj(X_12)` of inversion to 1e-3 of `|X_12|`, and the
+  conjugate without the conjugation. Departure: the review asked for the point on the
+  existing 2x2x2 state, but there every `X_12` is real or a zero of symmetry
+  (`chi0_k2_n40_e60_r1.json`), so the conjugation cannot be seen; the 4x4x4 state costs
+  about 8 more minutes on one D22 core (the run file's walls).
+- **Finding 4, a held orbital order** (the user's decision of 2026-11-30: refuse now,
+  measure later). `require_an_exchange_regime` refuses a calculation whose
+  `calculation.hubbard.constraints` is not `None`, which both a `TENSOR_MOMENTS` row and
+  `Calculator.with_orbital_constraint` set, with the reason of the real-time route.
+  `test_a_held_orbital_order_is_refused_before_the_scf` builds FeO (never run) held both
+  ways, patches `get_scf` to count its calls and stop, and finds the refusal with zero
+  calls; the free FeO passes the guard. On the old source: `_NoSCF: the SCF was entered`.
+  Lifting it is `OPEN.md` Part XXXVIII item 8; the guide's Limits note and table and
+  `.claude/rules/scope.md` (the held-state list of the DFT+U entry) list it.
+- **Finding 5, the gauge and the slow supercell.** `test_the_turned_blocks_are_the_onsite_blocks_of_the_sets`
+  checks `ExchangeResult.model.deltas[i]` against `up.onsite(a).matrix - down.onsite(a).matrix`
+  to 1e-12 relative, on the held sets and on a second pair. Departure from "one line, no
+  new run": on the held sets every atom has its four functions in one cell, and on a mesh
+  of 2 the phases `exp(2 pi i k.t)` are +1 or -1, so `D = D^+` and no check there sees the
+  gauge. The second pair puts the s of atom 0 at the origin and its p one cell away
+  (`function_cells` (1, 0, 0)) on a Wannier mesh of 3, two more projection-only runs of
+  silicon. The test passes on the old source, as it should. The mutation "home gauge with D and D^+ exchanged", which every other test of the workflow file survives (the unit file kills it on its models), is killed by it alone, and "exchange_from_wannier without the home gauge" by it and by the interpolated-mesh test (`mutations_fixes_workflow.log`). The slow file
+  `test_exchange_feo.py` (edited, not run): `site()` reads the functions of an atom in the
+  cell `R - t_m` of `function_cells`, the first-shell bond `J_22(3,0,1)` is checked beside
+  `J_23(2,0,0)` with the signs `(1, 1)` and `(1, -1)` from the supercell, and the bound is
+  1e-4 meV, check 5 of `DECISION.md`.
+- **Finding 6, the order of the `num_iter` refusal, and `_gap_middle`.** The refusal moved
+  into `require_an_exchange_regime(calculation, projections, engine_options,
+  accept_minimisation)`, which the facade calls before the SCF with the two options. Its
+  text is unchanged. `test_a_minimisation_is_refused_before_the_scf` uses a fresh silicon
+  calculator with `get_scf` patched to count and stop: the refusal fires with zero calls,
+  and `accept_minimisation=True` reaches the SCF once. On the old source: `_NoSCF: the SCF
+  was entered`. `_gap_middle` now counts as occupied only the excluded bands below the kept
+  ones, refuses an excluded band among them, and its message names tetrahedra beside fixed
+  occupations. `test_the_middle_of_the_gap_for_fixed_occupations` on stand-in sets: the
+  middle 6.8 with no exclusion, with band 1 excluded below and band 7 excluded above, the
+  refusal for band 3 among the kept ones, and the degenerate cut. On the old source:
+  `assert 2.8 == 6.8` (the band above the set counted as occupied).
+- **Finding 7, the warning.** It keeps the measured part (the ligand share against
+  `sum_j J s s`, per site, and the vertex) and says that the vertex fixes how the elements
+  turn. The FeO numbers and the verdict were already on the guide's spin-model page ("What
+  can we compare with?"); the page's quote of the warning is updated, and one sentence says
+  that the warning gives only the numbers of the run. No notebook quotes the old text
+  (grep of `notebooks/`). The existing warning tests (`test_the_ligand_share_warns`, the
+  silence on silicon) match on "ligand share" and pass.
+- **Finding 8, the smaller points.**
+  - `degauss > 0` with `smearing=None` is refused by name (`test_a_smearing_width_with_no_name_is_refused`;
+    old source: `AttributeError: 'NoneType' object has no attribute 'lower'`).
+  - `ExchangeResult.vertex` is `None` with no model (`test_a_result_with_no_model_has_no_vertex`;
+    old source: `assert 'onsite' is None`).
+  - The memory line of the module docstring: 28 kept bands, 44 MB of states for the two
+    sets and about 40 MB of projectors per set, about 125 MB in all.
+  - `fermi_level_for_count` warns when a Methfessel-Paxton or cold count reaches the
+    electron count at more than one level (a scan at a quarter of the width, the gap's
+    flat count not counted); Gaussian and Fermi-Dirac are skipped.
+    `test_a_smearing_whose_count_reaches_the_electrons_twice_warns`: two levels 0.3 Ry
+    apart under Methfessel-Paxton at 0.1 Ry reach 2 electrons at three levels and warn; a
+    Gaussian on the same levels is quiet at 0.15 Ry. On the old source: `DID NOT WARN`.
+    The bisection itself is unchanged, since a continuous count always gives it a root.
+  - `_EV_WINDOW` is `_WIDTHS_ABOVE_LEVEL`.
+  - The band check forwards `k_batch` to `fixed_density_bands`. Departure: `calculation`
+    is not forwarded, because `fixed_density_states` refuses a calculation beside a
+    caller-built k-set (`_require_a_matching_calculation`), so the band check still builds
+    its own.
+  - The overlap-bound test is left as it is, as the review accepts.
+
+- **Beside the findings.** `tests/unit/test_spin_flip_symmetry.py::test_every_entry_point_behind_a_refused_method_refuses_a_direct_call`
+  failed at `b6bfec66` (run on the main checkout: `TypeError: 'NoneType' object is not
+  iterable` in `datasets_for_run`): `run_exchange` built a `Calculation` before any guard,
+  so a direct call with a spin-flip group did not reach `require_no_spin_flip`. It now calls
+  `require_no_spin_flip(system, ...)` first. The three facade-wide fast files
+  (`test_spin_flip_symmetry.py`, `test_unreachable_combinations.py`, `test_parallel.py`)
+  with the workflow file: 71 passed.
+
+The trap check of the diff found no hit: no `abs` on a differentiated path, no band diagonal
+outside an eigenvalue comparison, the caller-built k-set of the new test goes through
+`fixed_density_bands`, which applies `kpoints_for_spin`, no NumPy on a traced value, no
+complex literal or dtype in the library code, no walk over k. The refusal copied from the
+real-time route was checked for this machine: the Wannier step's states come from the
+Hubbard potential with the penalty in it (`hubbard_potential` of the held setup), so the
+reason holds here.
