@@ -1,0 +1,14 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+1. a metal under tetrahedra, 3 electrons (1.5 per channel on average)
+    returns 1.5000; kept states below it per k: up [2, 2, 1], down [2, 1, 1]
+    the count below the level changes with k, so the state is a metal; no refusal, and the message 'for a metal, use a smearing' is not reached
+2. the same bands, 2.9 electrons (8.7 states on 3 points)
+    returns 1.5000; kept states below it per k: up [2, 2, 1], down [2, 1, 1]
+    round() takes 9 states; fermi_level_for_count refuses this count, _gap_middle does not
+   spin_electron_counts(8, 2) = (5.0, 3.0)
+3. fixed occupations, 8 electrons held at a moment of 2 (the run fills 5 up, 3 down)
+    returns 6.8000; kept states below it per k: up [4, 4], down [4, 4]
+    the pooled level fills 4 and 4: not the run's occupations, and not refused, although this is the constrained moment the message names
+4. bands 1 to 3 excluded, 8 electrons at a moment of 4 (6 up, 2 down: band 3 down is empty)
+    returns 4.5500; kept states below it per k: up [2, 2], down [0, 0]
+    the run holds 3 kept up states and no kept down state per k (a level between 5.1 and 6.0); the count takes 2 per channel away for each excluded band and returns another
