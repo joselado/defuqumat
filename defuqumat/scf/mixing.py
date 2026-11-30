@@ -201,7 +201,8 @@ class Mixer:
         stepped[:size] = head.reshape(-1)
         return stepped
 
-    def rotate_history(self, transform, residual_transform=None) -> None:
+    def rotate_history(self, transform, residual_transform=None, *, refit=None,
+                       isometry: bool = True, keep_steps: bool = False) -> None:
         """Apply ``transform`` to every stored density and residual, or forget them.
 
         ``residual_transform`` is the map for the residuals when it differs from
@@ -213,6 +214,14 @@ class Mixer:
         extrapolated back towards it. A mixer that can carry its history across
         a common linear map overrides this; the default is to reset, which costs
         iterations and nothing else.
+
+        The keywords are the per-atom turn's (``scf/site_turn.py``, Stage 6d):
+        ``refit(residual)`` is the fit vector of a turned residual, which a
+        history holding fit vectors is rebuilt with instead of being dropped;
+        ``isometry = False`` says the map does not keep the fit's inner product,
+        so a cached Gram matrix is dropped; ``keep_steps`` keeps the step lengths
+        of Elk's mixer. Their defaults are the global turn's behaviour, which the
+        counts of I78, I112 and I113 were recorded with.
         """
         self.reset()
 
@@ -327,7 +336,8 @@ class AndersonMixer(Mixer):
         self._fits.clear()
         self._drop_gram()
 
-    def rotate_history(self, transform, residual_transform=None) -> None:
+    def rotate_history(self, transform, residual_transform=None, *, refit=None,
+                       isometry: bool = True, keep_steps: bool = False) -> None:
         """Turn the stored densities and residuals with the input density.
 
         ``residual_transform`` maps the residuals when the densities' map is
@@ -335,18 +345,30 @@ class AndersonMixer(Mixer):
         shift of every stored density, since its coefficients sum to one).
 
         ``transform`` is a spin rotation of every magnetization in a packed
-        vector, one map for the whole history. On the flat fit that rotation is
-        an isometry, ``|R m|`` being ``|m|`` point by point, so the cached Gram
+        vector, one map for the whole history. On the flat fit a global rotation
+        is an isometry, ``|R m|`` being ``|m|`` point by point, so the cached Gram
         matrix of the residuals is unchanged and stays valid. A metric's fit
         vectors are in that metric's own layout, which this does not unpack, so
-        a history carrying them is dropped instead.
+        without ``refit`` a history carrying them is dropped instead.
+
+        **With ``refit`` the fit vectors are recomputed** from the turned
+        residuals, one call per stored entry, and the history keeps its length
+        (the per-atom turn, ``scf/site_turn.py``: a rotation that depends on
+        position is a convolution on the Fourier coefficients the fit vectors
+        hold, so they cannot be turned block by block). ``isometry = False`` drops
+        the cached Gram matrix, which :meth:`_extend_gram` then rebuilds whole at
+        the next mix. ``keep_steps`` has no meaning here.
         """
-        if self._fits:
+        if self._fits and refit is None:
             self.reset()
             return
         residual_transform = residual_transform or transform
         self._densities[:] = [transform(v) for v in self._densities]
         self._residuals[:] = [residual_transform(v) for v in self._residuals]
+        if self._fits:
+            self._fits[:] = [np.asarray(refit(r)).ravel() for r in self._residuals]
+        if self._fits or not isometry:
+            self._drop_gram()
 
     def _drop_gram(self):
         self._gram = self._norms = self._fit_mask = None
@@ -808,6 +830,25 @@ class AdaptiveMixer(Mixer):
     def reset(self):
         self._betas = None
         self._previous = None
+
+    def rotate_history(self, transform, residual_transform=None, *, refit=None,
+                       isometry: bool = True, keep_steps: bool = False) -> None:
+        """Keep the step lengths and turn the last residual, or reset (the default).
+
+        This mixer stores no inputs, only a step length per component and the
+        previous residual whose sign the next one is compared with. The step
+        lengths are numbers between ``beta`` and ``beta_max`` whatever they are,
+        so keeping them cannot move a fixed point, and resetting them costs the
+        iterations they took to grow (22 against 94 on the toy pair of
+        ``notes/spin-orbital/stage6/TURN-DESIGN.md``). ``keep_steps`` is the
+        per-atom turn's choice; the global turn resets, as it always has.
+        """
+        if not keep_steps or self._betas is None:
+            self.reset()
+            return
+        residual_transform = residual_transform or transform
+        self._previous = np.asarray(residual_transform(self._previous)).astype(
+            self._previous.dtype).reshape(self._previous.shape)
 
     def mix(self, rho_in, rho_out, exclude=None, fit=None):
         if self.precondition is not None:
