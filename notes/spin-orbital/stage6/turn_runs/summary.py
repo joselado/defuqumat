@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-from common import count, first_below  # noqa: F401  (count is reused for cell C)
+from common import count
 
 OUT = Path(os.environ.get("SOTURN_OUT", "."))
 references = dict(arg.split("=") for arg in sys.argv[1:])
@@ -32,5 +32,5 @@ print("|---|---|---|---|---|---|---|---|---|---|---|---|")
 for r in rows:
     delta = "" if r[8] is None else f"{r[8]:.1e}"
     print(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]:.0f} | {r[6]:.0f} "
-          f"| {r[7]:.10f} | {delta} | {r[9]:.2f} | {r[10]:.3f} "
+          f"| {r[7]:.10f} | {delta} | {'' if r[9] is None else f'{r[9]:.2f}'} | {r[10]:.3f} "
           f"| {', '.join(f'{x:.4f}' for x in r[11])} |")

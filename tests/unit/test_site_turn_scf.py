@@ -6,9 +6,9 @@ Harris-Foulkes energy (grid, spiral phase, PAW and Hubbard shares), the fixed
 point, the sign in a run, the mask, the wiring of the mixer's history, and the
 projection on a density the code produced.
 
-Every cell here is cheap: the iron pair of ``fe2-canted-nosoc.in`` costs about one
-second an iteration after compiling, the hydrogen spiral a third of that. The
-converged states are module fixtures, built once.
+The iron pair of ``fe2-canted-nosoc.in`` costs about one second an iteration
+after compiling, the hydrogen spiral a third of that, the oxygen chains about
+two. The converged iron states are module fixtures, built once.
 """
 
 from pathlib import Path
@@ -26,7 +26,11 @@ from defuqumat.scf.mixing import AndersonMixer
 from defuqumat.scf.site_turn import SiteTurn, turned_start
 from defuqumat.system import build_system
 
-pytestmark = pytest.mark.unit
+#: Slow by the gate's rule (``test-runs``): each test is an identity above five
+#: seconds, the module's states cost about 20 s to build, and the file about 210 s
+#: on this workstation. It ran in full, twelve passed, at 371124f4 on 2026-11-30;
+#: the pieces and every refusal stay in the gate in ``test_site_turn.py``.
+pytestmark = [pytest.mark.unit, pytest.mark.slow]
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "tests" / "data"

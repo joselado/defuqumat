@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+LDA noncollinear_gga kubler
+LDA: dE/dphi = 1.5713387747e-03, -T_z = 1.5713381240e-03, miss = 6.507e-10 (4.141e-07 of the torque)
+PBE grad_m noncollinear_gga grad_m
+PBE grad_m: dE/dphi = 1.9973707950e-03, -T_z = 1.9059448343e-03, miss = 9.143e-05 (4.797e-02 of the torque)
