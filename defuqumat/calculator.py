@@ -1865,7 +1865,9 @@ class Calculator:
         # every refusal that needs only the arguments, before the SCF
         require_an_exchange_regime(self.calculation, projections,
                                    options.get("engine_options"),
-                                   bool(options.get("accept_minimisation", False)))
+                                   bool(options.get("accept_minimisation", False)),
+                                   options.get("exclude_bands"),
+                                   options.get("num_bands") or num_wann)
         result = self._ground_state("the exchange")
         return run_exchange(
             self.system, self.pseudos, result.density,

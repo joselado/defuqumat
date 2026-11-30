@@ -194,6 +194,15 @@ class WannierFunctions:
     #: of :func:`~defuqumat.workflows.exchange.spin_overlap`). ``N_k n_solve n_pw``
     #: complex numbers plus the projectors of an augmented dataset.
     states: object = field(default=None, repr=False)
+    #: The rank of the projection: the smallest ``s_min / s_max`` over the mesh of the
+    #: singular values of ``A_mn(k) = <psi_mk|g_n>`` on the bands of the outer window,
+    #: and the mesh point (index into :attr:`kpoints`) where it is reached. The Loewdin
+    #: step ``U = Z V^+`` gives every singular direction the weight one, so a value at
+    #: the noise of the solve means that the kept bands carry an irrep the trial
+    #: orbitals do not, or more often than they do, and a projection-only set takes
+    #: that direction from round-off (notes/spin-orbital/stage5/REVIEW-FIXES.md).
+    projection_rank: float = float("nan")
+    projection_rank_point: int = -1
 
     @property
     def omega_total(self) -> float:
@@ -808,6 +817,7 @@ def run_wannier(
     if auto:
         extra.update(outer=outer.T.copy(), frozen=frozen.T.copy())
 
+    rank, rank_point = _projection_rank(amn, result.lwindow, num_wann)
     v = np.einsum("bwk,wnk->kbn", absolute_u_opt(result), result.u_matrix)  # (nk, nb, nw)
     irvec, ndegen, hr = wannier_hamiltonian(v, energies, points, divisions, at)
     a2 = BOHR_TO_ANGSTROM ** 2
@@ -825,7 +835,25 @@ def run_wannier(
         ws_shifts=shifts, excluded_bands=excluded, solved_bands=nsolve, site_symmetry=sym,
         nsym=nsym, symmetry_fallback=fallback, spinors=spinors,
         trial=() if scdm else tuple(trial), atom_symbols=tuple(symbols), states=kept_states,
+        projection_rank=rank, projection_rank_point=rank_point,
         **_function_sites(() if scdm else trial, crystal, num_wann), **extra)
+
+
+def _projection_rank(amn, lwindow, num_wann) -> tuple:
+    """``(min_k s_min/s_max, k)`` of ``A(k)`` on the rows of the outer window; 0 at a point
+    whose window holds fewer bands than functions."""
+    amn = np.asarray(amn)
+    worst, point = np.inf, -1
+    for k in range(amn.shape[2]):
+        rows = np.flatnonzero(np.asarray(lwindow)[:, k])
+        if rows.size < num_wann:
+            ratio = 0.0
+        else:
+            s = np.linalg.svd(amn[rows, :num_wann, k], compute_uv=False)
+            ratio = float(s.min() / s.max()) if s.max() > 0 else 0.0
+        if ratio < worst:
+            worst, point = ratio, k
+    return float(worst), int(point)
 
 
 def _function_sites(trial, crystal: np.ndarray, num_wann: int) -> dict:

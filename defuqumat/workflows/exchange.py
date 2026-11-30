@@ -29,7 +29,10 @@ a fixed-density solve, and the occupied states on the mesh against the run's), t
 distance of the overlap ``S_mn(R) = <w^up_m0|S|w^dn_nR>`` from the identity on each site,
 weighted by ``Delta``, and the norm of the spin splitting outside the onsite blocks of the
 sites against theirs. A run above a bound in force is :class:`ExchangeBasisError`; there
-is no flag that skips it, and the bounds in force are on the result. On FeO only the band
+is no flag that skips it, and the bounds in force are on the result. Before any of
+them, each set's projection must have full rank (``WannierFunctions.projection_rank``
+against ``min_projection_rank``): otherwise the Loewdin step takes a direction from the
+noise of the solve. On FeO only the band
 distance separated the bases that must be refused from the recipe, so it is the one bound
 in force by default; the overlap and the splitting are reported, and bounded when a bound
 is given. A fourth number, the closure (:mod:`defuqumat.wannier.exchange`), is reported
@@ -89,6 +92,11 @@ MIN_MOMENT = 0.05
 #: ``max |Im J(R)|`` against ``max |J|``: the antisymmetric part a model with
 #: complex ``H(R)`` can carry, which a collinear run without spin-orbit coupling has not.
 MAX_IMAGINARY = 1.0e-6
+#: ``s_min / s_max`` of the projection on the kept bands (``WannierFunctions.projection_rank``):
+#: below it the Loewdin step takes a direction from the noise of the solve. Held silicon
+#: measured 2e-7 and below where the rank is missing and 1.3e-2 and above where it is not
+#: (REVIEW-FIXES.md, finding 1); the FeO runs of record are in the fix log of REVIEW.md.
+MIN_PROJECTION_RANK = 1.0e-4
 _WIDTHS_ABOVE_LEVEL = 5.0  # widths sigma: the occupied states are compared up to E_F + 5 sigma
 
 
@@ -336,7 +344,7 @@ class ExchangeResult:
     def write(self, path) -> None:
         """The bonds as a text table: atoms (1-based), R, vector (A), length (A), J (meV)."""
         lines = ["# J of E = E0 - sum_pairs J e_i.e_j, each pair once, unit vectors; meV",
-                 f"# vertex: {self.vertex}"]
+                 f"# vertex: {self.vertex if self.vertex is not None else 'not recorded'}"]
         if self.model is not None:
             balance = self.torque_balance()
             mev = RY_TO_EV * 1e3
@@ -452,6 +460,18 @@ def spin_overlap(up, down) -> np.ndarray:
     return real_space(s_k, grid, up.divisions)
 
 
+def _direct_columns(w, e_mesh):
+    """The columns of a direct solve (every solved band from the lowest) that hold the
+    model's bands: the kept bands ``below`` onwards, ``below`` the kept bands under the
+    model's lowest state at every mesh point; ``None`` when that count changes with k."""
+    below = {int(np.sum(np.asarray(w.eigenvalues[k]) < np.min(e_mesh[k]) - 1.0e-6))
+             for k in range(len(w.kpoints))}
+    if len(below) != 1:
+        return None
+    start = below.pop()
+    return _kept_bands(w)[start:start + w.num_wann]
+
+
 def _kept_bands(w) -> np.ndarray:
     solved = int(w.solved_bands or w.num_bands)
     excluded = set(int(b) for b in w.excluded_bands)
@@ -467,11 +487,13 @@ def _same_mesh(up, down) -> None:
 
 
 def require_an_exchange_regime(calculation, projections="given", engine_options=None,
-                               accept_minimisation: bool = False) -> None:
+                               accept_minimisation: bool = False, exclude_bands=None,
+                               num_bands=None) -> None:
     """Refuse, before any state is solved, what the force theorem here does not compute.
 
     Every refusal here needs only the calculation and the arguments, so the facade calls
-    it before the SCF; ``engine_options`` and ``accept_minimisation`` are those of
+    it before the SCF; ``engine_options``, ``accept_minimisation``, ``exclude_bands`` and
+    ``num_bands`` (the kept bands, ``num_wann`` when not given) are those of
     :func:`run_exchange`."""
     from defuqumat.system.symmetry import require_no_spin_flip
 
@@ -515,12 +537,18 @@ def require_an_exchange_regime(calculation, projections="given", engine_options=
             "Release the constraint (Calculator.without_orbital_constraints()) and "
             "converge first")
     options = dict(engine_options or {})
-    if int(options.get("num_iter", 0)) > 0 and not accept_minimisation:
+    if int(options.get("num_iter") or 0) > 0 and not accept_minimisation:
         raise ExchangeBasisError(
             f"num_iter = {options['num_iter']} minimises the spread of each channel apart: on "
             "FeO a minimised basis moved J_2 by 23 per cent and tripled the distance between "
             "the up and the down functions, and no acceptance number refuses it. Use "
             "projection only (num_iter = 0), or pass accept_minimisation=True to accept it")
+    if (exclude_bands and num_bands is not None
+            and str(getattr(system, "occupations", "")).startswith("tetrahedra")):
+        excluded = sorted({int(b) for b in exclude_bands})
+        kept = [b for b in range(1, int(num_bands) + len(excluded) + 1) if b not in excluded]
+        if kept and any(kept[0] < b < kept[-1] for b in excluded):
+            raise NotImplementedError(_AMONG_KEPT.format(excluded))
     if isinstance(projections, str):
         raise NotImplementedError(
             f"projections = {projections!r} is not implemented for the exchange: the "
@@ -572,7 +600,8 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
                           max_offsite_splitting=MAX_OFFSITE_SPLITTING,
                           max_occupied_mismatch=MAX_OCCUPIED_MISMATCH,
                           min_moment=MIN_MOMENT, direct_bands=None, kmesh=None,
-                          sum_degauss=None, ligand_tol=0.1, vertex="bond") -> ExchangeResult:
+                          sum_degauss=None, ligand_tol=0.1, vertex="bond",
+                          min_projection_rank=MIN_PROJECTION_RANK) -> ExchangeResult:
     """The exchange from the two channels' Wannier sets (``spin = 0`` and ``spin = 1``).
 
     Args:
@@ -593,9 +622,12 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
         sum_degauss: another width (Ry) for the sum only, the level found again at the
             electron count of the run's width; for the dependence of a metal's ``J`` on
             the smearing, which leaves the Wannier model as it is.
-        max_*, min_moment: the bounds (eV for the band distance, Ry for the occupied
-            mismatch); a basis above one is :class:`ExchangeBasisError`. The overlap and
-            the splitting outside the sites are reported and bounded only when given.
+        max_*, min_moment, min_projection_rank: the bounds (eV for the band distance,
+            Ry for the occupied mismatch); a basis outside one is
+            :class:`ExchangeBasisError`. The overlap and the splitting outside the sites
+            are reported and bounded only when given. ``min_projection_rank`` bounds
+            ``WannierFunctions.projection_rank`` of each set from below, before anything
+            is summed.
     """
     from defuqumat.scf.occupations import smearing_order
     from defuqumat.wannier.exchange import mesh_grid
@@ -612,6 +644,20 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
         raise ValueError("the two sets are of the same channel; pass spin = 0 and spin = 1")
     if up.spin == 1:
         up, down = down, up
+    if min_projection_rank is not None:
+        for name, w in (("up", up), ("down", down)):
+            rank = float(getattr(w, "projection_rank", np.nan))
+            if rank < min_projection_rank:
+                point = int(getattr(w, "projection_rank_point", -1))
+                k = np.round(np.asarray(w.kpoints)[point], 4).tolist() if point >= 0 else None
+                raise ExchangeBasisError(
+                    f"the projection of the trial orbitals on the kept bands of the {name} "
+                    f"set lacks rank at k = {k}: s_min/s_max = {rank:.2e} against "
+                    f"min_projection_rank = {min_projection_rank:.0e}. The kept bands carry an "
+                    "irrep that the trial orbitals do not, or more often than they do, and "
+                    "the Loewdin step takes that direction from the noise of the solve. "
+                    "Change the bands (num_bands, exclude_bands, the windows) or the "
+                    "projections, or lift the bound by name with min_projection_rank=None")
     if degauss and smearing is None:
         raise ValueError(f"degauss = {degauss} Ry with no smearing name: pass the run's "
                          "smearing (system.smearing), or degauss = 0 for fixed occupations")
@@ -662,14 +708,10 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
         direct = np.asarray(direct, dtype=float)
         eta = []
         for spin, w, e_mesh in ((0, up, eu), (1, down, ed)):
-            below = [int(np.sum(np.asarray(w.eigenvalues[k]) < e_mesh[k].min() - 1.0e-6))
-                     for k in range(len(w.kpoints))]
-            if len(set(below)) != 1:
+            columns = _direct_columns(w, e_mesh)
+            if columns is None:
                 eta.append(np.inf)
                 continue
-            # ``direct`` holds every solved band from the lowest, ``w.eigenvalues`` the
-            # kept ones only: the model's bands are kept bands below[0] onwards
-            columns = _kept_bands(w)[below[0]:below[0] + w.num_wann]
             interp = w.bands(points) * RY_TO_EV
             d = direct[spin][:, columns] * RY_TO_EV
             eta.append(band_distance(d, interp, fermi_energy * RY_TO_EV, nu=2.0)[0])
@@ -741,7 +783,8 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
         ligands=lig, band_check_points=points,
         bounds={"band_distance": max_band_distance, "overlap_distance": max_overlap_distance,
                 "offsite_splitting": max_offsite_splitting,
-                "occupied_mismatch": max_occupied_mismatch, "min_moment": min_moment})
+                "occupied_mismatch": max_occupied_mismatch, "min_moment": min_moment,
+                "projection_rank": min_projection_rank})
     _warn_ligand_share(result)
     scale = max(float(np.abs(result.couplings).max()), 1.0e-300)
     if result.imaginary > MAX_IMAGINARY * scale:
@@ -792,7 +835,8 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
                  max_offsite_splitting=MAX_OFFSITE_SPLITTING,
                  max_occupied_mismatch=MAX_OCCUPIED_MISMATCH,
                  min_moment=MIN_MOMENT, seed: int = 7, vertex: str = "bond",
-                 accept_minimisation: bool = False) -> ExchangeResult:
+                 accept_minimisation: bool = False,
+                 min_projection_rank=MIN_PROJECTION_RANK) -> ExchangeResult:
     """The exchange of a converged ``nspin = 2`` run by the force theorem.
 
     Two :func:`~defuqumat.workflows.wannier.run_wannier` calls (``spin = 0``, ``1``) with
@@ -822,7 +866,8 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
     degauss = float(getattr(system, "degauss", 0.0) or 0.0)
     if getattr(system, "occupations", "smearing") != "smearing":
         degauss = 0.0
-    require_an_exchange_regime(calculation, projections, engine_options, accept_minimisation)
+    require_an_exchange_regime(calculation, projections, engine_options, accept_minimisation,
+                               exclude_bands, num_wann if num_bands is None else num_bands)
     options = dict(engine_options or {})
     options.setdefault("num_iter", 0)
     options.setdefault("dis_num_iter", 0)
@@ -858,37 +903,74 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
             max_overlap_distance=max_overlap_distance,
             max_offsite_splitting=max_offsite_splitting,
             max_occupied_mismatch=max_occupied_mismatch, min_moment=min_moment,
-            direct_bands=direct, kmesh=kmesh, vertex=vertex)
+            direct_bands=direct, kmesh=kmesh, vertex=vertex,
+            min_projection_rank=min_projection_rank)
     finally:
         del up, down, sets
 
 
 def _gap_middle(calculation, up, down) -> float:
-    """The middle of the gap at the run's electron count, from the two channels' states
-    of the Wannier step; refused when no single level separates them.
+    """The level of a run without a smearing, at the middle of the gap of the two channels'
+    states of the Wannier step; refused when no single level gives the run's occupations.
 
-    An excluded band below the kept ones holds one electron per channel and k-point, and
-    one above them none; one among them is refused, since its filling is not known here.
-    A run without a smearing (fixed occupations, or tetrahedra, which this route takes as
-    a step) comes here."""
+    Fixed occupations fill the lowest ``n_sigma`` solved bands of each channel at every
+    k-point, ``(n_up, n_dn) = spin_electron_counts(nelec, tot_magnetization)``, so the
+    filling of every kept and excluded band is known: the level is the middle between the
+    highest occupied and the lowest empty kept state over the mesh and both channels, and
+    is refused when the first is not below the second (the constrained moment, whose form
+    needs the shifted denominators) or a count is not whole. Tetrahedra have no count per
+    channel: the level is taken at the pooled count, with the excluded bands below the set
+    full in both channels, and refused when the number of states under it changes with k
+    in either channel (a metal) or when an excluded band lies among the kept ones."""
+    system = calculation.system
     nelec = float(calculation.nelec)
-    energies = np.concatenate([np.asarray(up.eigenvalues).ravel(),
-                               np.asarray(down.eigenvalues).ravel()])
     nk = len(up.kpoints)
-    kept = _kept_bands(up)
-    excluded = [int(b) - 1 for b in up.excluded_bands]
-    if any(kept[0] < b < kept[-1] for b in excluded):
+    if str(getattr(system, "occupations", "fixed")).startswith("tetrahedra"):
+        kept = _kept_bands(up)
+        excluded = [int(b) - 1 for b in up.excluded_bands]
+        if any(kept[0] < b < kept[-1] for b in excluded):
+            raise NotImplementedError(_AMONG_KEPT.format([b + 1 for b in excluded]))
+        count = nelec * nk - 2 * sum(1 for b in excluded if b < kept[0]) * nk
+        flat = np.sort(np.concatenate([np.asarray(up.eigenvalues).ravel(),
+                                       np.asarray(down.eigenvalues).ravel()]))
+        n = int(round(count))
+        if abs(n - count) > 1.0e-6 or n <= 0 or n >= flat.size or flat[n] - flat[n - 1] < 1.0e-8:
+            raise NotImplementedError(
+                "tetrahedra, taken here as a step, with no gap at the electron count: no "
+                "single level separates the occupied from the empty states; use a smearing")
+        level = 0.5 * (flat[n - 1] + flat[n])
+        for w in (up, down):
+            under = np.sum(np.asarray(w.eigenvalues) < level, axis=1)
+            if np.unique(under).size != 1:
+                raise NotImplementedError(
+                    "tetrahedra, taken here as a step, on a metal: the number of states of a "
+                    f"channel under the level {level:.6f} Ry changes with k "
+                    f"({sorted(set(int(u) for u in under))}); use a smearing")
+        return float(level)
+    from defuqumat.scf.occupations import spin_electron_counts
+
+    counts = spin_electron_counts(nelec, getattr(system, "tot_magnetization", None))
+    highest, lowest = -np.inf, np.inf
+    for w, n_sigma in zip((up, down), counts):
+        if abs(n_sigma - round(n_sigma)) > 1.0e-8:
+            raise NotImplementedError(
+                f"fixed occupations with a channel count of {n_sigma} electrons, which is not "
+                "whole: the run's occupations are not a step in that channel")
+        occupied = _kept_bands(w) < int(round(n_sigma))
+        e = np.asarray(w.eigenvalues, dtype=float)
+        if occupied.any():
+            highest = max(highest, float(e[:, occupied].max()))
+        if (~occupied).any():
+            lowest = min(lowest, float(e[:, ~occupied].min()))
+    if not (np.isfinite(highest) and np.isfinite(lowest)) or lowest - highest < 1.0e-8:
         raise NotImplementedError(
-            f"an excluded band among the kept ones ({[b + 1 for b in excluded]}) under "
-            "occupations without a smearing: its filling is not known to the gap search; "
-            "exclude bands below or above the set only")
-    count = nelec * nk - 2 * sum(1 for b in excluded if b < kept[0]) * nk
-    flat = np.sort(energies)
-    n = int(round(count))
-    if n <= 0 or n >= flat.size or flat[n] - flat[n - 1] < 1.0e-8:
-        raise NotImplementedError(
-            "occupations without a smearing (fixed, or tetrahedra) where no single level "
-            "separates the occupied from the empty states of both channels: for fixed "
-            "occupations that is the constrained moment, whose form needs the shifted "
-            "denominators; for a metal, use a smearing")
-    return 0.5 * (flat[n - 1] + flat[n])
+            f"fixed occupations with {counts[0]:g} up and {counts[1]:g} down electrons whose "
+            f"highest occupied kept state ({highest:.6f} Ry) is not below the lowest empty "
+            f"one ({lowest:.6f} Ry): no single level holds the run's occupations. That is "
+            "the constrained moment, whose form needs the shifted denominators")
+    return 0.5 * (highest + lowest)
+
+
+_AMONG_KEPT = ("an excluded band among the kept ones ({}) under tetrahedra: its filling is not "
+               "known to the level search; exclude bands below or above the set only, or "
+               "use a smearing")

@@ -870,3 +870,29 @@ def test_a_smearing_whose_count_reaches_the_electrons_twice_warns():
         warnings.simplefilter("error")
         level = fermi_level_for_count(energies, 2.0, 0.1, 0)
     assert level == pytest.approx(0.15, abs=1e-12)
+
+
+def test_the_level_of_an_insulator_under_overshooting_smearings():
+    """Findings 3 and 4 of the read of the fixes. An insulator, four bands in [0, 0.4] and
+    four in [0.9, 1.3] Ry per channel on 64 points, eight electrons, width 0.02 Ry. Cold
+    occupations reach the count at one level (flat in the gap, which the scan does not
+    count) and are quiet. Methfessel-Paxton reaches it at three and warns, and the level is
+    the one the SCF's search finds, in the gap with no negative occupation; a bisection on
+    the Methfessel-Paxton count kept 0.8913, below the conduction edge with an occupation
+    of -0.0355."""
+    import warnings
+
+    from defuqumat.wannier.exchange import fermi_level_for_count, occupations
+
+    rng = np.random.default_rng(3)
+    energies = np.sort(np.concatenate([rng.uniform(0.0, 0.4, size=(2, 64, 4)),
+                                       rng.uniform(0.9, 1.3, size=(2, 64, 4))], axis=2), axis=2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cold = fermi_level_for_count(energies, 8.0, 0.02, -1)
+    with pytest.warns(UserWarning, match="at 3 levels"):
+        mp = fermi_level_for_count(energies, 8.0, 0.02, 1)
+    for level, ngauss in ((cold, -1), (mp, 1)):
+        f = occupations(energies, level, 0.02, ngauss)
+        assert energies[..., :4].max() < level < energies[..., 4:].min()
+        assert f.min() > -1e-9 and abs(f.sum() / 64 - 8.0) < 1e-9
