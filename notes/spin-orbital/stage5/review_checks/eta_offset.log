@@ -1,0 +1,15 @@
+528 cases (up to three excluded bands of 10, 4 functions, 0 to 2 kept bands under the window): the columns differ in 372, the first column in 54
+the first ones (excluded, below, the code's offset, the right one):
+   ((1, 2), 0, 1, 2)
+   ((1, 3), 1, 2, 3)
+   ((1, 4), 2, 3, 4)
+   ((2, 3), 1, 2, 3)
+   ((2, 4), 2, 3, 4)
+   ((3, 4), 2, 3, 4)
+   ((1, 2, 3), 0, 1, 3)
+   ((1, 2, 3), 1, 3, 4)
+   ((1, 2, 4), 0, 1, 2)
+   ((1, 2, 4), 1, 3, 4)
+   ((1, 2, 4), 2, 4, 5)
+   ((1, 2, 5), 0, 1, 2)
+the usual semicore case, exclude_bands = (1, 2, 3, 4), no kept band under the window: 1 against 4

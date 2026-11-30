@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-all/defuqumat/__init__.py
+onsite (0, 1, (0, 0, 0))    supercell +0.024748162 (s_a s_b -1)  result.couplings +0.024748164  without the factor -0.024748164  mean over q of jq_mesh (it is J_ab(R = 0)) +0.024748164
+onsite (0, 1, (1, 1, 0))    supercell -0.010915377 (s_a s_b -1)  result.couplings -0.010915378  without the factor +0.010915378  mean over q of jq_mesh (it is J_ab(R = 0)) +0.024748164
+onsite (0, 0, (1, 0, 0))    supercell +0.014647817 (s_a s_b +1)  result.couplings +0.014647820  without the factor +0.014647820  mean over q of jq_mesh (it is J_ab(R = 0)) -
+bond   (0, 1, (0, 0, 0))    supercell -0.273542093 (s_a s_b -1)  result.couplings -0.273542090  without the factor +0.273542090  mean over q of jq_mesh (it is J_ab(R = 0)) -0.273542090
+bond   (0, 1, (1, 1, 0))    supercell -0.064257216 (s_a s_b -1)  result.couplings -0.064257222  without the factor +0.064257222  mean over q of jq_mesh (it is J_ab(R = 0)) -0.273542090
+bond   (0, 0, (1, 0, 0))    supercell -0.010209904 (s_a s_b +1)  result.couplings -0.010209904  without the factor -0.010209904  mean over q of jq_mesh (it is J_ab(R = 0)) -

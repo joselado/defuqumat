@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 286312 21:16:19 /u/40/ladovj1/data/Documents/programs/claude/defuqumat -m pytest -q -m not slow -p no:cacheprovider tests/unit/test_exchange.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-all/defuqumat/__init__.py
+
+== exchange_result without s_a s_b (J(R) and J(q)): SURVIVES (31 passed)
+
+== exchange_result without s_a s_b on J(R) only: killed by 1 (30 passed)
+      test_the_bonds_are_canonical_and_rebuild_jq
+
+== orbital_resolved without s_a s_b: SURVIVES (31 passed)

@@ -1,0 +1,172 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-all/defuqumat/__init__.py
+
+== placement of S(k+q) and S(k) swapped: killed by 12 (19 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_orbital_tables_sum_to_the_coupling
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== site-site elements whole to each site (W = 1): killed by 13 (18 passed)
+      test_the_two_site_model_at_both_references
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_closure_and_the_imaginary_part[bond]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== site-ligand elements half (the probe, W = 1/2): killed by 12 (19 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_closure_and_the_imaginary_part[bond]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== real_space with exp(+2 pi i q.R): killed by 17 (14 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_orbital_tables_sum_to_the_coupling
+      test_the_spiral_energy_fixes_the_phase_of_jq[onsite]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== home gauge with D and D^+ exchanged: killed by 13 (18 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_degenerate_branch_and_the_free_energy_are_needed
+
+== X_ab transposed: killed by 17 (14 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_orbital_tables_sum_to_the_coupling
+      test_the_spiral_energy_fixes_the_phase_of_jq[onsite]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== df/de with the wrong sign: killed by 5 (26 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-bond]
+      test_the_degenerate_branch_and_the_free_energy_are_needed
+
+== k - q in place of k + q: killed by 17 (14 passed)
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_orbital_tables_sum_to_the_coupling
+      test_the_spiral_energy_fixes_the_phase_of_jq[onsite]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== M_a of the bond vertex without W: killed by 2 (29 passed)
+      test_the_closure_and_the_imaginary_part[bond]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+
+== prefactor 1/4 in place of 1/2 (sum and closure): killed by 24 (7 passed)
+      test_the_two_site_model_at_both_references
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[insulator, steps-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Fermi-Dirac by hand-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-onsite]
+      test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+      test_the_degenerate_branch_and_the_free_energy_are_needed
+      test_the_closure_and_the_imaginary_part[onsite]
+      test_the_closure_and_the_imaginary_part[bond]
+      test_the_spiral_energy_fixes_the_phase_of_jq[onsite]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_toy_ring_of_the_decision[-0.04]
+      test_the_toy_ring_of_the_decision[0.04]
+
+== jq with exp(-2 pi i q.R): killed by 2 (29 passed)
+      test_the_spiral_energy_fixes_the_phase_of_jq[onsite]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+
+== self term left in jq_mesh: killed by 6 (25 passed)
+      test_the_spiral_energy_fixes_the_phase_of_jq[onsite]
+      test_the_spiral_energy_fixes_the_phase_of_jq[bond]
+      test_the_bonds_are_canonical_and_rebuild_jq
+      test_a_nearest_neighbour_lattice_and_luttinger_tisza
+      test_the_ligand_share_warns[onsite]
+      test_the_ligand_share_warns[bond]
+
+== ligand share on the site-site elements: killed by 2 (29 passed)
+      test_the_ligand_share_warns[onsite]
+      test_the_ligand_share_warns[bond]
+
+== bond table without the second term: killed by 1 (30 passed)
+      test_the_orbital_tables_sum_to_the_coupling

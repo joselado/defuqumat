@@ -1,0 +1,23 @@
+[py1] waiting for the python lock (held by: 283257 21:04:40 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-all notes/spin-orbital/stage5/review_checks/mutations.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-all/defuqumat/__init__.py
+supercell spectrum against the mesh: 1.5987211554602254e-14
+
+[onsite] max |X_ab(R) - real-space sum| over all a, b, R: 7.77e-16   (max |X| 0.7145, max |Im X(R)| 1.27e-02)
+[onsite] M_a module [-0.73589967 -0.22351047], real space [-0.73589967 -0.22351047], diff 8.88e-16
+[onsite] moments module [ 0.511396   -0.18991699], real space [ 0.511396   -0.18991699]
+[onsite] closure parts: max diff 2.55e-15; sum + M_a 4.44e-16
+[onsite] ligand share: max diff 9.37e-17
+[onsite] one block, site 0: finite difference +0.02142011, -M_a - X_aa(0) +0.02142011, diff -1.4e-09
+[onsite] one block, site 1: finite difference +0.01803838, -M_a - X_aa(0) +0.01803838, diff -7.0e-10
+[onsite] k-points permuted: bonds differ by 7.81e-17, closure by 1.22e-15, torque balance by 1.01e-16; max |Im J(R)| 1.27e-02 (a complex model)
+[onsite] one_block - bonds - remainder: 6.63e-16; signs [ 1. -1.]
+
+[bond] max |X_ab(R) - real-space sum| over all a, b, R: 1.22e-15   (max |X| 0.9286, max |Im X(R)| 1.99e-02)
+[bond] M_a module [-1.07838152 -0.38956111], real space [-1.07838152 -0.38956111], diff 8.88e-16
+[bond] moments module [ 0.511396   -0.18991699], real space [ 0.511396   -0.18991699]
+[bond] closure parts: max diff 2.00e-15; sum + M_a 4.44e-16
+[bond] ligand share: max diff 9.71e-17
+[bond] one block, site 0: finite difference +0.14976230, -M_a - X_aa(0) +0.14976230, diff -1.6e-09
+[bond] one block, site 1: finite difference +0.04867953, -M_a - X_aa(0) +0.04867954, diff -1.1e-09
+[bond] k-points permuted: bonds differ by 1.39e-16, closure by 4.44e-16, torque balance by 2.22e-16; max |Im J(R)| 1.99e-02 (a complex model)
+[bond] one_block - bonds - remainder: 8.57e-16; signs [ 1. -1.]
