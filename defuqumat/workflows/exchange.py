@@ -23,9 +23,12 @@ and bounds three numbers: the band distance per channel (``eta_2`` off the mesh 
 a fixed-density solve, and the occupied states on the mesh against the run's), the
 distance of the overlap ``S_mn(R) = <w^up_m0|S|w^dn_nR>`` from the identity on each site,
 weighted by ``Delta``, and the norm of the spin splitting outside the onsite blocks of the
-sites against theirs. A run above a bound is :class:`ExchangeBasisError`; there is no
-flag that skips it, and the bounds in force are on the result. A fourth number, the
-closure (:mod:`defuqumat.wannier.exchange`), is reported without a bound.
+sites against theirs. A run above a bound in force is :class:`ExchangeBasisError`; there
+is no flag that skips it, and the bounds in force are on the result. On FeO only the band
+distance separated the bases that must be refused from the recipe, so it is the one bound
+in force by default; the overlap and the splitting are reported, and bounded when a bound
+is given. A fourth number, the closure (:mod:`defuqumat.wannier.exchange`), is reported
+without a bound.
 
 **Refused** (:func:`require_an_exchange_regime`, before any state is solved): a spin
 spiral, spin-orbit coupling, a noncollinear reference, ``nspin = 1``, a constrained moment
@@ -62,12 +65,16 @@ from defuqumat.wannier.exchange import (
 __all__ = ["ExchangeBasisError", "ExchangeResult", "LuttingerTisza", "exchange_from_wannier",
            "exchange_result", "require_an_exchange_regime", "run_exchange", "spin_overlap"]
 
-#: The placeholder bounds of the first pass; ``notes/spin-orbital/stage5/RECORD.md``
-#: says what FeO measured against them.
+#: The bounds in force by default; ``notes/spin-orbital/stage5/RECORD.md`` has what FeO
+#: measured against them. ``eta_2`` separates: 0.0084 to 0.0140 eV for the recipe on three
+#: states, 0.087 eV for d and p frozen in the gap. The overlap distance and the splitting
+#: outside the sites do not: by the rule of the design (the accepted and the refused
+#: bases more than a factor 4 apart) neither carries a refusal, so both are reported and
+#: bounded only when a bound is given (``None``: no bound).
 MAX_BAND_DISTANCE = 0.03      # eV, eta_2 off the mesh
 MAX_OCCUPIED_MISMATCH = 1.0e-8  # Ry, the occupied states on the mesh
-MAX_OVERLAP_DISTANCE = 0.05
-MAX_OFFSITE_SPLITTING = 0.2
+MAX_OVERLAP_DISTANCE = None   # FeO: 0.0046 to 0.0051 accepted, 0.0059 to 0.0201 refused
+MAX_OFFSITE_SPLITTING = None  # FeO: 0.057 to 0.087 for both; nickel 0.43
 MIN_MOMENT = 0.05
 #: ``max |Im J(R)|`` against ``max |J|``: the antisymmetric part a model with
 #: complex ``H(R)`` can carry, which a collinear run without spin-orbit coupling has not.
@@ -90,7 +97,10 @@ class LuttingerTisza:
     ``spread`` (the largest minus the smallest modulus of the normalised vector) below
     ``1e-3``: two sublattices that are equivalent only up to the noise of the two
     Wannier runs (Fe1 and Fe2 of ferromagnetic FeO, whose couplings differ by 0.07 meV)
-    give a spread of that size, a real imbalance one of order 0.1.
+    give a spread of that size, a real imbalance one of order 0.1. ``multiplicity`` is
+    the degeneracy of the largest eigenvalue at its ``q`` (to ``1e-8`` relative); above
+    one, ``vector`` is one member of the multiplet and another combination may have
+    equal moduli, so ``is_exact = False`` is then not a statement about the multiplet.
     ``reference`` is ``s^T J'(0) s / n_s``: a ``value`` above it says that the
     theorem finds the reference unstable.
     """
@@ -102,6 +112,7 @@ class LuttingerTisza:
     reference: float
     bound: float
     spread: float = 0.0
+    multiplicity: int = 1
 
 
 @dataclass(frozen=True)
@@ -248,9 +259,11 @@ class ExchangeResult:
         zero = int(np.argmin(np.linalg.norm(q - np.rint(q), axis=1)))
         reference = float((s @ self.jq(q[zero])[0] @ s).real / ns)
         spread = float(moduli.max() - moduli.min())
-        return LuttingerTisza(q=q[iq], value=float(values[iq, ib]), vector=vector,
+        top = float(values[iq, ib])
+        multiplicity = int(np.sum(np.abs(values[iq] - top) <= 1.0e-8 * max(abs(top), 1e-300)))
+        return LuttingerTisza(q=q[iq], value=top, vector=vector,
                               is_exact=bool(spread < 1.0e-3), reference=reference,
-                              bound=-0.5 * ns * float(values[iq, ib]), spread=spread)
+                              bound=-0.5 * ns * top, spread=spread, multiplicity=multiplicity)
 
     # -- orbitals ---------------------------------------------------------------
 
@@ -264,7 +277,10 @@ class ExchangeResult:
         is called up. ``basis`` is ``"wannier"`` (the functions as they are, in the order
         of ``OnsiteBlock``), ``"delta"`` (the eigenvectors of ``Delta`` on each atom, where
         the three contractions agree), or a pair of unitaries. **The resolution depends on
-        the contraction and on the basis**; only the sum does not.
+        the contraction and on the basis**; only the sum does not. In the ``"delta"``
+        basis a degenerate multiplet of ``Delta`` (the eg doublets of FeO) has no
+        preferred members: the eigensolver returns any rotation inside it, so only the
+        sum of the rows (or columns) over the multiplet is defined (rule D4).
         """
         if self.model is None:
             raise ValueError("this result holds no model to resolve")
@@ -386,10 +402,10 @@ def spin_overlap(up, down) -> np.ndarray:
     nk = len(up.kpoints)
     keep_up = _kept_bands(up)
     keep_dn = _kept_bands(down)
-    s_k = np.zeros((nk, up.num_wann, down.num_wann), dtype=complex)
-    for k in range(nk):
-        o = np.asarray(up.states.overlap_with(down.states, k, k))[np.ix_(keep_up, keep_dn)]
-        s_k[k] = up.u_matrix[k].conj().T @ o @ down.u_matrix[k]
+    # every pair at the same k, so one batched call walked over k by ``map_k``
+    o = np.asarray(up.states.overlaps([(k, k, None) for k in range(nk)], other=down.states))
+    o = o[:, keep_up][:, :, keep_dn]
+    s_k = np.einsum("kbm,kbc,kcn->kmn", up.u_matrix.conj(), o, down.u_matrix)
     s_k = home_gauge(s_k, up.kpoints, up.function_cells)
     grid = mesh_grid(up.kpoints, up.divisions)
     return real_space(s_k, grid, up.divisions)
@@ -515,7 +531,8 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
             electron count of the run's width; for the dependence of a metal's ``J`` on
             the smearing, which leaves the Wannier model as it is.
         max_*, min_moment: the bounds (eV for the band distance, Ry for the occupied
-            mismatch); a basis above one is :class:`ExchangeBasisError`.
+            mismatch); a basis above one is :class:`ExchangeBasisError`. The overlap and
+            the splitting outside the sites are reported and bounded only when given.
     """
     from defuqumat.scf.occupations import smearing_order
     from defuqumat.wannier.exchange import mesh_grid
@@ -604,10 +621,10 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
     if direct_bands is not None and max(eta) > max_band_distance:
         failed.append(f"eta_2 off the mesh {eta[0]:.4f}, {eta[1]:.4f} eV against "
                       f"{max_band_distance} eV")
-    if distance.max() > max_overlap_distance:
+    if max_overlap_distance is not None and distance.max() > max_overlap_distance:
         failed.append(f"the overlap of the up and the down functions, {distance.round(4).tolist()} "
                       f"per site, against {max_overlap_distance}")
-    if offsite["total"] > max_offsite_splitting:
+    if max_offsite_splitting is not None and offsite["total"] > max_offsite_splitting:
         failed.append(f"the spin splitting outside the onsite blocks of the sites, "
                       f"{offsite['total']:.4f}, against {max_offsite_splitting}")
     if failed:
