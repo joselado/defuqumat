@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=11s] conv_thr 1e-11 mid-gap -0.24377 Löwdin s charges (get_pdos, SCF states) [1.002522907244666, 0.9272541345479078] spilling 0.03511147910371304
+[t=16s] N = 1024, broadening 0.0121 Ry: KPM with H_E [1.002523063520397, 0.9272552552059286], |minus Löwdin| 1.121e-06; KPM today (no H_E) [0.9575040539246483, 0.9722173062952362], |minus Löwdin| 4.502e-02; split q1 - q2: Löwdin 7.5269e-02, with H_E 7.5268e-02, without -1.4713e-02
+[t=22s] N = 2048, broadening 0.0060 Ry: KPM with H_E [1.0025230547709165, 0.9272542468246364], |minus Löwdin| 1.475e-07; KPM today (no H_E) [0.9575034986405851, 0.9722168751928257], |minus Löwdin| 4.502e-02; split q1 - q2: Löwdin 7.5269e-02, with H_E 7.5269e-02, without -1.4713e-02
+[t=30s] N = 4096, broadening 0.0030 Ry: KPM with H_E [1.0025230524364093, 0.9272541193923111], |minus Löwdin| 1.452e-07; KPM today (no H_E) [0.9575034258259287, 0.9722168183031407], |minus Löwdin| 4.502e-02; split q1 - q2: Löwdin 7.5269e-02, with H_E 7.5269e-02, without -1.4713e-02
+[t=30s] done

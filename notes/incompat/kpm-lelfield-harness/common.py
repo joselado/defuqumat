@@ -136,14 +136,14 @@ def report(label, route, reference, arms=()):
 # --- the hand-built H_E --------------------------------------------------------
 
 
-def _rows_of(calculation, ik, component):
+def _rows_of(calculation, ik, component, up_rows_only=False):
     nk = calculation.system.kpoints.nk
-    if getattr(calculation, "spiral", False):
+    if getattr(calculation, "spiral", False) and not up_rows_only:
         return ik + component * nk
     return ik
 
 
-def hand_term(calculation, u, efield=None):
+def hand_term(calculation, u, efield=None, up_rows_only=False):
     """``[(nk) dense H_E on the padded ndim]`` from states ``u`` ``(nk, nocc, ndim)``, numpy only."""
     system = calculation.system
     cell = system.cell
@@ -179,7 +179,8 @@ def hand_term(calculation, u, efield=None):
         """u_{k + dk}(G) on k's sphere = u_{k'}(G + G0), with k + dk = k' + G0."""
         out = np.zeros((u.shape[1], npol * npwx), dtype=complex)
         for c in range(npol):
-            r_here, r_there = _rows_of(calculation, ik, c), _rows_of(calculation, jk, c)
+            r_here = _rows_of(calculation, ik, c, up_rows_only)
+            r_there = _rows_of(calculation, jk, c, up_rows_only)
             for ig in range(npwx):
                 if not mask[r_here, ig]:
                     continue

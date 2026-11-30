@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=13s] berry.matrix vs hand H_E, own rows: 4.337e-19
+[t=13s] berry.matrix vs hand H_E, up rows for both (the I85 control): 5.132e-04
+[t=25s] dense DOS moments, hand H_E with own rows, vs berry.matrix: |route - ref| 2.895e-13 of max |ref| 547.7
+[t=28s] dense DOS moments, hand H_E with up rows for both, vs berry.matrix: |route - ref| 3.846e-06 of max |ref| 547.7
+[t=28s] done

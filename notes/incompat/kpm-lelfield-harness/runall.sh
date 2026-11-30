@@ -11,6 +11,9 @@ for p in "$@"; do
     route-h2c) run probe_route-h2c.log probe_route.py $WT h2c ;;
     route-h4) run probe_route-h4.log probe_route.py $WT h4 ;;
     route-h2c-nc) run probe_route-h2c-nc.log probe_route.py $WT h2c-nc ;;
+    spiral-rows) run probe_spiral_rows.log probe_spiral_rows.py $WT ;;
+    charges) run probe_charges.log probe_charges.py $WT ;;
+    charges-8) run probe_charges-1e-8.log probe_charges.py $WT 1e-8 ;;
     route-hsp) run probe_route-hsp.log probe_route.py $WT hsp ;;
     scf-h2c-8) run probe_scf-h2c-1e-8.log probe_scf.py $WT h2c 1e-8 ;;
     scf-h2c-11) run probe_scf-h2c-1e-11.log probe_scf.py $WT h2c 1e-11 ;;
