@@ -22,7 +22,7 @@ for axis in ("111", "1-10"):
     c = calc.calculation
     print(f"=== axis {axis}: noncolin {c.noncolin}, lspinorb {getattr(c.system, 'lspinorb', None)}, "
           f"domag {c.system.domag}, use_symmetry {c.use_symmetry}, nelec {float(c.nelec)}, "
-          f"nk {len(np.asarray(c.system.kpoints.weights))}, nbnd {c.nbnd}, "
+          f"nk {len(np.asarray(c.system.kpoints.weights))}, "
           f"functional {c.functional.name}", flush=True)
     setup = c.hubbard
     print("hubbard atoms", setup.atoms, "ldims", setup.ldims, "noncolin", setup.noncolin,

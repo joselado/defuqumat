@@ -38,7 +38,7 @@ AXES = {
 
 
 def feo_soc(kmesh=(2, 2, 2), axis="111", moment=4.0, ecut_ry=30.0, ecutrho_ry=240.0,
-            nbands=56, conv_thr=1e-9):
+            nbands=56, conv_thr=1e-9, beta=0.3):
     """Antiferromagnetic FeO, spinor, spin-orbit coupling, U = 4.3 eV on Fe 3d, nosym.
 
     Fe1 carries ``+moment * n`` and Fe2 ``-moment * n`` (Bohr magnetons, a
@@ -58,7 +58,7 @@ def feo_soc(kmesh=(2, 2, 2), axis="111", moment=4.0, ecut_ry=30.0, ecutrho_ry=24
         nbands=nbands, smearing=0.01 * RY_TO_EV, spin="noncollinear", spin_orbit=True,
         hubbard={"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}},
         qe={"system": {"nosym": True, "hubbard_occ(2,1)": 6.0, "hubbard_occ(3,1)": 6.0},
-            "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3,
+            "electrons": {"mixing_mode": "plain", "mixing_beta": beta,
                           "conv_thr": conv_thr}})
 
 
