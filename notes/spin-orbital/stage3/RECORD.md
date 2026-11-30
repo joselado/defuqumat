@@ -154,14 +154,9 @@ All 23 tests of `tests/unit/test_mapping.py` pass in 27 s through `py1.sh`.
   bonds. Twelve random noncollinear supercells separate them.
 - **The guard, the four-state Ising form** (diamond, nearest-neighbour bond, labels with no
   stated relation).
-  - The model carries `h` and warns. The cluster energies give
-    `E(++) - E(+-) = -(8K + 8D (e.e) + 2h)` exactly. With the code's sign and four bonds per
-    cell, this is the plan's `2K + 2h`.
-  - The four states F/AF x (++, +-) are refused:
-    `+1 [offset] +1 [site 0: s] -0.25 [0-1 R=(0,0,0): s_i s_j] = 0. There are 4 rows for 5
-    parameters. The Ising labels carry a single-ion term; add the state with both labels
-    reversed`.
-  - With the two (--) states added, the fit returns `E_0, h, J, K, D` to 1e-13.
+  - The first version carried `h` only, and its claim "with the two (--) states added, the
+    fit is exact" held only for energies built without the odd bond term. The version after
+    the review is in "After the review", finding 3.
 - **Ising labels related by a site mirror** (the pair, `theta_- = 2 alpha - theta_+` for the
   named mirror of site 0).
   - 8 of 12 operations send a label to a third state, so 4 are kept: E, the mirror, the
@@ -188,11 +183,14 @@ All 23 tests of `tests/unit/test_mapping.py` pass in 27 s through `py1.sh`.
 
 ## What the checks found
 
-- **An antisymmetric orbital bond term needs a period of at least three along the bond.**
-  The term is `tau_i x tau_j` on a bond that no operation reverses, which is the case of the
-  pair's in-plane A-A bond (count 3). It sums to zero on every flat spiral, since `theta` is
-  the same in every cell. It also sums to zero on a supercell whose period along the bond is
-  two. The first version of the cluster test used period-two supercells and spirals, and the
+- **On a bond from an atom to its own image, an antisymmetric orbital bond term needs a
+  period of at least three along the bond.** The term is `tau_i x tau_j` on a bond `(i, i, R)`
+  that no operation reverses, which is the case of the pair's in-plane A-A bond (count 3). It
+  sums to zero on every flat spiral, since both ends carry the same label and are pulled back
+  with the same matrix. It also sums to zero on a supercell whose period along the bond is
+  two. Between two sublattices this is not true: under the subgroup S6 of FeO the nearest
+  Fe1-Fe2 bond keeps all four bilinear seeds, and a flat spiral with two labels fixes the
+  antisymmetric one (the review, finding 7). The first version of the cluster test used period-two supercells and spirals, and the
   guard refused the fit, naming the two antisymmetric seeds (with and without `e.e`). Period
   four along the in-plane bonds fixes them.
 - **The nearest-neighbour `J` of a spin-orbital fit is not the `J` of a physical model.** It
@@ -233,9 +231,9 @@ another model is open.
 - **`suggest_states` enumerates by brute force.** For `nmag` magnetic atoms it makes
   `2^(ncell nmag - 1)` patterns per supercell, times the orbital choices, and refuses above
   `max_candidates`. Spirals are not candidates.
-- **The slopes and the energies are weighted** by `slope_sigma` and `energy_sigma`, which
-  default to 1 in their own units (Ry per unit of `q` and Ry). A fit with slopes should state
-  both.
+- **The slopes and the energies are weighted** by `slope_sigma` and `energy_sigma`.
+  `slope_sigma` defaults to `energy_sigma`, and both to 1 (Ry per unit of `q` and Ry) when
+  neither is given; `slope_sigma` alone is refused. A fit with slopes should state both.
 - **The sign convention is a choice for the caller to confirm.** Every term carries the minus
   sign of `J`. So the plan's `2K + 2h` reads `-(8K + 2h)` here at `D = 0`, with four bonds
   per cell.
@@ -244,5 +242,83 @@ another model is open.
     atom);
   - Ising labels with a basis on a cell with spin-flip operations;
   - a hexagonal or cubic site;
-  - `slope_sigma` different from `energy_sigma`, and a mixed fit of supercells, spirals and
-    slopes with noise.
+  - a mixed fit of supercells, spirals and slopes with noise.
+
+## After the review (2026-11-30)
+
+The second read is `REVIEW.md` (commit `8c74e4d4`). First `spin-orbital-model` was merged in,
+with the Stage 1 fixes (`operation_key`, `find_operation`, `require_group` and `subgroup` in
+`system/symmetry.py`), and the 23 tests passed unchanged. Each finding, fixed or not:
+
+1. **The rank guard: fixed.** A column whose norm is below `1e-10` of the largest column norm
+   is named "is zero on every state" before the singular value decomposition, in the guard,
+   in the condition number and in `suggest_states` (`_column_scale`). The other relations come
+   from the reduced row-echelon form of the null space, one pivot with coefficient 1 per
+   relation (`_reduced_null_space`).
+   - The reviewer's FeO case (eight collinear states, `J` and `(e.e) tau` on the nearest
+     bonds, column norms below 1e-14) is now refused, and both orbital columns are named zero.
+     It was fitted with errors of 2.9e9 Ry before.
+   - On three draws of ten spirals, `tau_i tau_j` on the in-plane Fe1-Fe1 bond gives the same
+     message: `[cos(th_i) sin(th_j)] is zero on every state; +1 [offset] +0.6667 [cos(th_i)
+     cos(th_j)] = 0`. Before the fix it gave three different relations.
+2. **The test of the pull-back: fixed.** A new test moves a supercell state on the cell
+   "four" by each of its 24 operations with `D` alone (no `transform_tau`, no `O_g`). In
+   "four", 14 atom maps are not their own inverse and the two ends of a bond turn
+   differently. The model has 33 columns over three bonds, orders up to `(2, 1)`, and three
+   site orders.
+   - Every row stays the same to 7.2e-15.
+   - With `pa` and `pb` exchanged (through the new helper `_end_pullbacks`) a row moves by
+     0.55, and with `W` in place of `W^T` by 1.09.
+3. **Unrelated Ising labels: fixed.** On an orbit whose two labels no site operation
+   exchanges, the model now adds `(e_i.e_j)^p sigma_i` and `sigma_j` beside every
+   `sigma_i sigma_j` bond term, as well as `h`. These are named in `ising_added`, and the
+   note says that the exchange of a `(++)` bond may differ from that of a `(--)` bond.
+   - Diamond with `J' = 0.0006` in the hand energies:
+     `E(++) - E(+-) = -(8K + 8D (e.e) + 2h + 8J' (e.e))`.
+   - The four states are refused with two relations, asserted as the whole message:
+     `+1 [offset] +1 [site 0: s] -0.25 [s_i s_j] = 0` and
+     `+1 [(e_i.e_j)] +1 [(e_i.e_j) s_i s_j] -2 [(e_i.e_j) s_i] = 0`.
+   - The six states fix the six numbers exactly, with the odd coefficient `2 J'`, and leave
+     no degree of freedom.
+   - The record's earlier "with the two (--) states the fit is exact" held only without `J'`,
+     and it is replaced.
+4. **The errors: fixed.**
+   - With a stated `energy_sigma` the errors equal `sigma sqrt(diag (A^T A)^-1)` to 1e-12.
+   - Over 300 draws of noise on eight spirals, the scatter of the parameters and the rms of
+     the errors from the residual both equal it within 15 per cent.
+   - The leave-one-out with slopes equals a refit by hand without the rows of the state, to
+     1e-14, with noise on one slope so that the slope rows matter.
+   - `energy_sigma = 1e-3` and `slope_sigma = 1e-2` give the parameters of a weighted
+     least squares written in the test.
+5. **A stated set that is not a group: fixed.** `_group` matches operations with
+   `find_operation` (rotation and translation; the flags do not act on these terms) and calls
+   `require_group`. The identity with one threefold rotation of FeO is refused, with and
+   without a basis.
+6. **`ising=True` with the full crystal group: fixed by a note and a warning.** They say that
+   the labels are taken as invariant under every operation, and that a bond-dependent model
+   needs `symmetries=` (the group that keeps the orbital pattern) or the angles with a basis.
+   On diamond the warning names the 48 operations.
+7. **The claim on `tau_i x tau_j`: corrected** in "What the checks found" and in the comment
+   of the test. It holds for a bond from an atom to its own image, and not between two
+   sublattices.
+8. **`slope_sigma` alone: refused**, and the docstring states the defaults.
+9. **The four-state test: fixed.** The hint about the reversed state is added only when a
+   column odd in the labels is in a relation, and the test asserts the whole message.
+10. **The orbital coefficients: fixed by a test.** On "four", the column of
+    `(e_i.e_j) cos(th_i) cos(th_j)` equals `-|star|` times the average over the 24 operations
+    of the seed written through `psi`, with `D` alone, to 1e-13 on three states.
+
+The remarks of the review on the record:
+
+- **The default `count` of `suggest_states`: fixed.** It now subtracts the rank of
+  `existing`: the Ising suggestion with one existing state picks the parameters minus one.
+- **The cell "four": added.** It is the cell that sees the order of `pa` and `pb`.
+- **The trap check: corrected.** It said "the rest is clean". The residue trap did apply to
+  the rank guard (finding 1), and the index-order item rested on a test that did not see `pa`
+  and `pb` exchanged (finding 2). Both are now covered.
+
+Also changed: `BondTerm` stores its bond as `(int, int, tuple)`, so a term built from a list
+can be compared and hashed.
+
+`tests/unit/test_mapping.py` has 30 tests, all passing alone through `py1.sh` (76 s; the test
+on "four" is the longest, now one draw).

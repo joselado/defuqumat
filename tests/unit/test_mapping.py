@@ -433,17 +433,29 @@ def _ising_states(energy):
     return out
 
 
-def test_the_four_state_ising_form_names_the_single_ion_term_and_the_reversed_state_fixes_it():
-    """E = E0 - J sum e.e - K sum s s - D sum (e.e) s s - h sum s, on the four NN bonds.
+#: The refusal of the four states F/AF x (++, +-) with unrelated Ising labels: two
+#: relations, one with h and one with the odd bond term, and the hint.
+FOUR_STATE_REFUSAL = (
+    "the states do not separate these terms: on every state +1 [offset] +1 [site 0: s] "
+    "-0.25 [0-1 R=(0,0,0): s_i s_j] = 0; +1 [0-1 R=(0,0,0): (e_i.e_j)] +1 "
+    "[0-1 R=(0,0,0): (e_i.e_j) s_i s_j] -2 [0-1 R=(0,0,0): (e_i.e_j) s_i] = 0. There are "
+    "4 rows for 6 parameters. The Ising labels carry a single-ion term and bond terms odd "
+    "in the labels; add the state with both labels reversed")
 
-    With labels whose relation is not stated, the fit carries h. The four states
-    F/AF x (++, +-) cannot separate it from K, and the refusal says which state is
-    missing; E(++) - E(+-) = -(8 K + 8 D (e.e) + 2 h) there, so a four-state fit
-    without h reads K + h/4 + ... as K. With (--) added the fit is exact.
+
+def test_the_four_state_ising_form_names_the_odd_terms_and_the_reversed_state_fixes_them():
+    """E = E0 - sum_bonds [J e.e + K s s + D (e.e) s s + J' (e.e)(s_i + s_j)] - h sum s.
+
+    Labels whose relation is not stated allow every term odd in them: h, and
+    J' (the exchange of a (++) bond differs from that of a (--) bond). The model
+    adds both. E(++) - E(+-) = -(8 K + 8 D (e.e) + 2 h + 8 J' (e.e)) on the four
+    nearest bonds, so a four-state fit reads a sum of them as K. The four states
+    F/AF x (++, +-) are refused with the relations and the hint. With the two
+    (--) states the six states fix the six numbers.
     """
     system, cluster = _diamond_cluster()
     nn = cluster.shells()[0]
-    e0, j, k, d, h = -2.0, 0.003, 0.0011, -0.0004, 0.0023
+    e0, j, k, d, h, jp = -2.0, 0.003, 0.0011, -0.0004, 0.0023, 0.0006
 
     def energy(spins, orbitals):
         moments = np.array([[0, 0, spins[a]] for t, a in cluster.sites], dtype=float)
@@ -454,26 +466,31 @@ def test_the_four_state_ising_form_names_the_single_ion_term_and_the_reversed_st
                 return 0.0
             x = moments[n1] @ moments[n2]
             s = labels[n1] * labels[n2]
-            return -j * x - k * s - d * x * s
+            return -j * x - k * s - d * x * s - jp * x * (labels[n1] + labels[n2])
         single = -h * sum(orbitals)
         return e0 + cluster.energy(moments, pair) + single
 
     bond = (0, 1, (0, 0, 0))
     terms = [BondTerm(bond, 1), BondTerm(bond, 0, (1, 1)), BondTerm(bond, 1, (1, 1))]
-    with pytest.warns(UserWarning, match="both labels"):
+    with pytest.warns(UserWarning) as record:
         model = MappingModel(system.cell, system.structure, [0, 1], terms, ising=True)
-    assert model.names[1] == "site 0: s"
+    messages = " ".join(str(w.message) for w in record)
+    assert "both labels" in messages and "invariant under every one of the 48" in messages
+    odd = "0-1 R=(0,0,0): (e_i.e_j) s_i"
+    assert model.names == ("offset", "site 0: s", "0-1 R=(0,0,0): (e_i.e_j)",
+                           "0-1 R=(0,0,0): s_i s_j", "0-1 R=(0,0,0): (e_i.e_j) s_i s_j", odd)
+    assert model.ising_added == ("site 0: s", odd)
     states = _ising_states(energy)
     plus_plus, plus_minus = states[0], states[1]
-    # The trap, on the cluster energies: the difference mixes K and h.
-    assert plus_plus.energy - plus_minus.energy == pytest.approx(-(8 * k + 8 * d + 2 * h),
-                                                                 abs=1e-14)
+    assert plus_plus.energy - plus_minus.energy == pytest.approx(
+        -(8 * k + 8 * d + 2 * h + 8 * jp), abs=1e-14)
     four = [s for s in states if not np.all(s.orbitals == -1)]
     with pytest.raises(MappingRankError, match="both labels reversed") as error:
         energy_mapping(four, model=model)
-    assert "[site 0: s]" in str(error.value) and "s_i s_j" in str(error.value)
+    assert str(error.value) == FOUR_STATE_REFUSAL
     fit = energy_mapping(states, model=model)
-    assert np.allclose(fit.parameters, [e0, h, j, k, d], atol=1e-13)
+    assert np.abs(fit.residuals).max() < 1e-14
+    assert np.allclose(fit.parameters, [e0, h, j, k, d, 2 * jp], atol=1e-13)
 
 
 def test_ising_labels_related_by_a_site_mirror_have_no_single_ion_term():
@@ -696,8 +713,9 @@ def _orbital_terms(cluster, shells):
 
 
 def _orbital_states(cluster, nmag, rng, count):
-    # Period four along the in-plane bonds: an antisymmetric orbital bond term
-    # (tau_i x tau_j) sums to zero on a spiral and on a period of two.
+    # Period four along the in-plane bonds: on a bond from an atom to its own
+    # image the antisymmetric term tau_i x tau_j sums to zero on a flat spiral and
+    # on a period of two (between two sublattices a spiral can fix it).
     supercells = [np.diag([4, 1, 1]), np.diag([1, 4, 1]), [[1, 0, 0], [1, 2, 0], [0, 0, 2]],
                   np.diag([2, 2, 2]), np.diag([1, 1, 4]), [[4, 0, 0], [1, 1, 0], [0, 0, 1]]]
     states = []
@@ -887,7 +905,7 @@ def test_a_stated_subgroup_splits_the_star_of_the_in_plane_bonds():
     from defuqumat.system.symmetry import Symmetries
     foreign = Symmetries(rotations=(((1, 0, 0), (0, 1, 0), (0, 0, 1)),),
                          translations=((0.5, 0.5, 0.5),))
-    with pytest.raises(ValueError, match="not operations of the OrbitalBasis"):
+    with pytest.raises(ValueError, match="not an operation of the OrbitalBasis"):
         MappingModel(system.cell, system.structure, [2, 3], terms, basis=basis,
                      doublet=doublet, symmetries=foreign)
 
@@ -896,7 +914,7 @@ def test_suggest_states_with_ising_choices_existing_states_and_one_axis():
     system, _ = _diamond_cluster()
     bond = (0, 1, (0, 0, 0))
     terms = [BondTerm(bond, 1), BondTerm(bond, 0, (1, 1)), BondTerm(bond, 1, (1, 1))]
-    with pytest.warns(UserWarning, match="both labels"):
+    with pytest.warns(UserWarning, match="both labels|invariant under every"):
         model = MappingModel(system.cell, system.structure, [0, 1], terms, ising=True)
     existing = [SupercellState.collinear(np.eye(3), [[1, 1]], orbitals=[[1, 1]])]
     suggestion = suggest_states(model, max_cells=2, axes=(2,), orbital_choices=(1, -1),
@@ -905,7 +923,7 @@ def test_suggest_states_with_ising_choices_existing_states_and_one_axis():
     assert not suggestion.unreachable
     rows = model.design(existing + list(suggestion.states))
     assert np.linalg.matrix_rank(rows) == len(model.names)
-    assert len(suggestion.states) == len(model.names)
+    assert len(suggestion.states) == len(model.names) - 1     # existing has rank one
     fixed = suggest_states(model, max_cells=1, orbitals=[1, -1])
     assert fixed.unreachable                            # one orbital pattern cannot fix h
 
@@ -925,3 +943,288 @@ def test_the_refusals_of_the_model():
         MappingModel(cell, structure, [0, 1], [BondTerm(bond, 0, (2, 0))], ising=True)
     with pytest.raises(ValueError, match="not magnetic"):
         MappingModel(cell, structure, [0], [BondTerm((0, 0, (1, 0, 0)), 1)])
+
+
+
+# ----------------------------------------------------------------------------
+# after the second read: the guard on residues, the cell "four", the errors
+
+
+def test_a_column_that_symmetry_cancels_to_round_off_is_named_zero():
+    """FeO, eight collinear states of the primitive cell with one angle per iron:
+    (e.e) tau on the nearest bonds sums to (e.e) sum_k cos(theta + 2 pi k/3) = 0,
+    to round-off. The fit is refused and both columns are named, where a test for
+    exact zero fitted them with errors of 1e9 Ry."""
+    system = _system(FEO)
+    basis = OrbitalBasis.build(system, {2: 2, 3: 2}, {2: CUBIC, 3: CUBIC})
+    nn = (2, 3, (-1, 0, 0))
+    terms = [BondTerm(nn, 1), BondTerm(nn, 1, (1, 0)), BondTerm(nn, 1, (0, 1))]
+    model = MappingModel(system.cell, system.structure, [2, 3], terms, basis=basis,
+                         doublet=basis.doublets(2)[0])
+    rng = np.random.default_rng(4)
+    states = []
+    for signs in ((1, 1), (1, -1)):
+        for _ in range(4):
+            states.append(SupercellState.collinear(
+                np.eye(3), [signs], orbitals=[rng.uniform(0, 2 * np.pi, 2)],
+                energy=-5.0 - 0.024 * signs[0] * signs[1] + 1e-6 * rng.normal()))
+    norms = np.linalg.norm(model.design(states), axis=0)
+    assert norms[2:].max() < 1e-14 and norms[2:].min() > 0          # residues, not zeros
+    with pytest.raises(MappingRankError) as error:
+        energy_mapping(states, model=model)
+    message = str(error.value)
+    for name in model.names[2:]:
+        assert f"[{name}] is zero on every state" in message
+    assert "[2-3 R=(-1,0,0): (e_i.e_j)]" not in message.replace(model.names[2], "")
+
+
+def test_the_named_relation_is_the_same_on_every_draw():
+    """tau_i tau_j on the in-plane Fe1-Fe1 bond, on flat spirals: cos cos is -3/2 on
+    every state and cos sin cancels to round-off. Three draws of ten spirals name
+    the same two relations."""
+    system = _system(FEO)
+    basis = OrbitalBasis.build(system, {2: 2, 3: 2}, {2: CUBIC, 3: CUBIC})
+    model = MappingModel(system.cell, system.structure, [2, 3],
+                         [BondTerm((2, 2, (1, -1, 0)), 0, (1, 1))], basis=basis,
+                         doublet=basis.doublets(2)[0])
+    rng = np.random.default_rng(4)
+    messages = set()
+    for _ in range(3):
+        states = [SpiralState(rng.uniform(-0.5, 0.5, 3), rng.uniform(0, 6, 2),
+                              orbitals=rng.uniform(0, 6, 2), energy=rng.normal())
+                  for _ in range(10)]
+        with pytest.raises(MappingRankError) as error:
+            energy_mapping(states, model=model)
+        messages.add(str(error.value))
+    assert messages == {
+        "the states do not separate these terms: on every state "
+        "[2-2 R=(1,-1,0): cos(th_i) sin(th_j)] is zero on every state; "
+        "+1 [offset] +0.6667 [2-2 R=(1,-1,0): cos(th_i) cos(th_j)] = 0"}
+
+
+FOUR = """&control
+ calculation = 'scf'
+/
+&system
+ ibrav = 1, celldm(1) = 10.0, nat = 4, ntyp = 1, ecutwfc = 20,
+ occupations = 'smearing', degauss = 0.02
+/
+&electrons
+/
+ATOMIC_SPECIES
+ Fe 55.8 Fe.upf
+ATOMIC_POSITIONS {crystal}
+ Fe  0.21  0.21  0.21
+ Fe  0.21 -0.21 -0.21
+ Fe -0.21  0.21 -0.21
+ Fe -0.21 -0.21  0.21
+K_POINTS automatic
+ 2 2 2 0 0 0
+"""
+
+
+def _four():
+    """The cell "four": four sites on four <111> axes, 24 operations, 3-cycles."""
+    import warnings
+
+    from defuqumat.paw.symmetry import harmonic_rotations
+
+    system = _system(FOUR)
+    rng = np.random.default_rng(31)
+    reference = {}
+    for a in range(4):
+        x = rng.normal(size=(5, 5))
+        reference[a] = x + x.T
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)       # the average of a random X
+        basis = OrbitalBasis.build(system, {a: 2 for a in range(4)}, reference)
+    group = system.symmetry_group(parent=True)
+    d = np.asarray(harmonic_rotations(system.cell, group, 2)[2])
+    return system, basis, basis.doublets(0)[0], group, d
+
+
+def _move(system, basis, doublet, group, d, s, supercell, moments, thetas):
+    """The state g X on a diagonal supercell, with D alone: the site (T, i) goes to
+    (T M + shift, g(i)), the orbital B_i (cos th/2, sin th/2) to D psi, read with
+    B of the image. No transform_tau, no O_g."""
+    rotation = np.array(group.rotations[s])
+    translation = np.array(group.translations[s])
+    positions = np.asarray(system.structure.positions_crystal(system.cell))
+    cells = supercell_cells(supercell)
+    lookup = {tuple(c): n for n, c in enumerate(cells)}
+    size = np.diag(supercell)
+    new_m, new_t = np.zeros_like(moments), np.zeros_like(thetas)
+    for i in range(4):
+        diff = (positions[i] @ rotation + translation)[None, :] - positions
+        a = int(np.flatnonzero(np.all(np.abs(diff - np.rint(diff)) < 1e-5, axis=1))[0])
+        shift = np.rint(diff[a]).astype(int)
+        b_i, b_a = basis.doublet_vectors(i, doublet), basis.doublet_vectors(a, doublet)
+        for c, cell in enumerate(cells):
+            n = lookup[tuple(int(x) for x in (cell @ rotation + shift) % size)]
+            new_m[n, a] = moments[c, i]
+            psi = b_i @ [np.cos(thetas[c, i] / 2), np.sin(thetas[c, i] / 2)]
+            coefficients = b_a.T @ (d[s] @ psi)
+            assert abs(np.linalg.norm(coefficients) - 1) < 1e-10
+            new_t[n, a] = 2 * np.arctan2(coefficients[1], coefficients[0])
+    return new_m, new_t
+
+
+def _invariance(system, basis, doublet, group, d, terms, rng):
+    model = MappingModel(system.cell, system.structure, [0, 1, 2, 3], terms, basis=basis,
+                         doublet=doublet)
+    supercell = np.diag([3, 3, 3])
+    worst = 0.0
+    for _ in range(1):
+        moments = _random_unit(rng, (27, 4))
+        thetas = rng.uniform(0, 2 * np.pi, (27, 4))
+        row = model.rows(SupercellState(supercell, moments, orbitals=thetas))[0]
+        for s in range(group.nsym):
+            m2, t2 = _move(system, basis, doublet, group, d, s, supercell, moments, thetas)
+            row2 = model.rows(SupercellState(supercell, m2, orbitals=t2))[0]
+            worst = max(worst, float(np.abs(row - row2).max()))
+    return worst
+
+
+def test_every_row_is_invariant_under_the_group_on_the_cell_four(monkeypatch):
+    """On "four" the two ends of a bond turn differently and 14 of the 24 atom maps
+    are not their own inverse, so the order of (pa, pb) and the direction of the
+    pull-back are both seen: each mutation breaks the invariance of a row."""
+    system, basis, doublet, group, d = _four()
+    assert sum(any(int(basis.mapping[s, int(basis.mapping[s, a])]) != a for a in range(4))
+               for s in range(group.nsym)) == 14
+    bonds = [(0, 1, (0, 0, 0)), (0, 1, (0, 1, 1)), (0, 0, (1, 0, 0))]
+    terms = []
+    for bond in bonds:
+        terms.append(BondTerm(bond, 1))
+        for p in (0, 1):
+            terms += [BondTerm(bond, p, o) for o in ((1, 1), (1, 0), (0, 1), (2, 1))]
+    terms += [SiteTerm(0, n) for n in (1, 2, 3)]
+    rng = np.random.default_rng(8)
+    assert _invariance(system, basis, doublet, group, d, terms, rng) < 1e-12
+    monkeypatch.setattr(mapping, "_end_pullbacks",
+                        lambda pull, i, j: dict(pa=pull.get(j), pb=pull.get(i)))
+    assert _invariance(system, basis, doublet, group, d, terms, rng) > 0.1
+    monkeypatch.undo()
+    monkeypatch.setattr(mapping, "_pullback_matrix", lambda w: w)
+    assert _invariance(system, basis, doublet, group, d, terms, rng) > 0.1
+
+
+def test_one_seed_is_its_group_average_times_the_size_of_its_star():
+    """The column of (e_i.e_j) cos(th_i) cos(th_j) on "four" against the average over
+    the 24 operations, with D alone, of the seed written through psi:
+    cos(th) = psi^T B diag(1, -1) B^T psi. The column is -|star| times the average."""
+    system, basis, doublet, group, d = _four()
+    bond = (0, 1, (0, 0, 0))
+    model = MappingModel(system.cell, system.structure, [0, 1, 2, 3],
+                         [BondTerm(bond, 1, (1, 1))], basis=basis, doublet=doublet)
+    invariant = model.invariants[0]
+    assert invariant.name == "0-1 R=(0,0,0): (e_i.e_j) cos(th_i) cos(th_j)"
+    a_mat = {a: basis.doublet_vectors(a, doublet) @ np.diag([1.0, -1.0])
+             @ basis.doublet_vectors(a, doublet).T for a in range(4)}
+    rng = np.random.default_rng(12)
+    supercell = np.diag([3, 3, 3])
+    for _ in range(3):
+        moments = _random_unit(rng, (27, 4))
+        thetas = rng.uniform(0, 2 * np.pi, (27, 4))
+        column = model.rows(SupercellState(supercell, moments, orbitals=thetas))[0][1]
+        average = 0.0
+        for s in range(group.nsym):
+            m2, t2 = _move(system, basis, doublet, group, d, s, supercell, moments, thetas)
+            values = []
+            for c in range(27):
+                psi = [basis.doublet_vectors(a, doublet) @ [np.cos(t2[c, a] / 2),
+                                                           np.sin(t2[c, a] / 2)]
+                       for a in (0, 1)]
+                values.append((m2[c, 0] @ m2[c, 1]) * (psi[0] @ a_mat[0] @ psi[0])
+                              * (psi[1] @ a_mat[1] @ psi[1]))
+            average += np.mean(values) / group.nsym
+        assert column == pytest.approx(-len(invariant.bonds) * average, abs=1e-13)
+
+
+def _diamond_spirals(rng, count, noise=0.0, slopes=False):
+    """Spirals of diamond with the energies of J1 = 0.003 and J2 = -0.0011."""
+    system, _ = _diamond_cluster()
+    terms = [BondTerm((0, 1, (0, 0, 0)), 1), BondTerm((0, 0, (1, 0, 0)), 1)]
+    model = MappingModel(system.cell, system.structure, [0, 1], terms)
+    truth = np.array([-1.5, 0.003, -0.0011])
+    states = []
+    for _ in range(count):
+        q, phases = rng.uniform(-0.5, 0.5, 3), np.array([0.0, rng.uniform(0, 6)])
+        row, slope = model.rows(SpiralState(q, phases))
+        states.append(SpiralState(q, phases, energy=row @ truth + noise * rng.normal(),
+                                  slopes=slope @ truth if slopes else None))
+    return model, truth, states
+
+
+def test_the_errors_against_the_closed_form_and_the_scatter_of_draws():
+    sigma = 1e-4
+    rng = np.random.default_rng(41)
+    model, truth, states = _diamond_spirals(rng, 8)
+    a = model.design(states)
+    closed = sigma * np.sqrt(np.diag(np.linalg.inv(a.T @ a)))
+    draws, estimated = [], []
+    for _ in range(300):
+        noisy = [SpiralState(s.q, s.phases, energy=s.energy + sigma * rng.normal())
+                 for s in states]
+        stated = energy_mapping(noisy, model=model, energy_sigma=sigma)
+        assert np.allclose(stated.errors, closed, rtol=1e-12)
+        free = energy_mapping(noisy, model=model)
+        draws.append(free.parameters)
+        estimated.append(free.errors**2)
+    scatter = np.std(draws, axis=0)
+    assert np.allclose(scatter, closed, rtol=0.15)
+    assert np.allclose(np.sqrt(np.mean(estimated, axis=0)), closed, rtol=0.15)
+
+
+def test_the_slopes_in_the_leave_one_out_and_their_weight():
+    rng = np.random.default_rng(43)
+    model, truth, states = _diamond_spirals(rng, 3, slopes=True)
+    noisy = states[2].slopes + np.array([3e-4, -2e-4, 1e-4])
+    states[2] = SpiralState(states[2].q, states[2].phases, energy=states[2].energy,
+                            slopes=noisy)
+    sigma_e, sigma_s = 1e-3, 1e-2
+    fit = energy_mapping(states, model=model, energy_sigma=sigma_e, slope_sigma=sigma_s)
+    rows, targets, owner = [], [], []
+    for n, s in enumerate(states):
+        row, slope = model.rows(s)
+        rows.append(row / sigma_e)
+        targets.append(s.energy / sigma_e)
+        owner.append(n)
+        for c in range(3):
+            rows.append(slope[c] / sigma_s)
+            targets.append(s.slopes[c] / sigma_s)
+            owner.append(n)
+    rows, targets, owner = np.array(rows), np.array(targets), np.array(owner)
+    solution, *_ = np.linalg.lstsq(rows, targets, rcond=None)
+    assert np.allclose(fit.parameters, solution, atol=1e-14)
+    for n in range(3):
+        keep = owner != n
+        refit, *_ = np.linalg.lstsq(rows[keep], targets[keep], rcond=None)
+        assert fit.loo[n] == pytest.approx(model.rows(states[n])[0] @ refit, abs=1e-14)
+    # The loo of state 0 sees the noisy slopes of state 2; without them it is exact.
+    assert abs(fit.loo_errors[0]) > 1e-7
+    with pytest.raises(ValueError, match="needs energy_sigma"):
+        energy_mapping(states, model=model, slope_sigma=sigma_s)
+
+
+def test_a_stated_set_that_is_not_a_group_is_refused():
+    """FeO: the identity and one threefold rotation without its inverse."""
+    from defuqumat.system.symmetry import subgroup
+
+    system = _system(FEO)
+    group = system.symmetry_group()
+    at = np.asarray(system.cell.at)
+    turn = next(s for s, r in enumerate(group.rotation_array())
+                if np.linalg.det(r) > 0
+                and round(_proper_angle(at.T @ r.T @ np.linalg.inv(at.T))) == 120)
+    identity = next(s for s, r in enumerate(group.rotation_array())
+                    if np.array_equal(r, np.eye(3, dtype=int)))
+    half = subgroup(group, [identity, turn])
+    bond = (2, 2, (1, -1, 0))
+    with pytest.raises(ValueError, match="not a group"):
+        MappingModel(system.cell, system.structure, [2, 3], [BondTerm(bond, 1)],
+                     symmetries=half)
+    basis = OrbitalBasis.build(system, {2: 2, 3: 2}, {2: CUBIC, 3: CUBIC})
+    with pytest.raises(ValueError, match="not a group"):
+        MappingModel(system.cell, system.structure, [2, 3], [BondTerm(bond, 1)],
+                     symmetries=half, basis=basis, doublet=basis.doublets(2)[0])

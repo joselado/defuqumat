@@ -46,17 +46,24 @@ orbital coefficient ``K`` lowers the energy of a positive product.
 **An Ising label** is accepted as symmetric only when its two orbital states are
 related by an operation of the site. With an ``OrbitalBasis`` and the two angles
 of each site, the code reads which operations exchange the labels; without them,
-the labels are scalars, and the fit carries a single-ion term ``h`` per orbit of
-sites and says that it needs the state with both labels reversed. Without that
-state the four states of the published form (ferro and antiferro in spins and in
-orbitals) give ``E(++) - E(+-)`` as a sum of the orbital exchange and ``h``, and the
-rank guard below names the pair.
+the labels are scalars that every operation of the stated group keeps (with
+``ising=True`` and no ``symmetries=`` that is the whole crystal group, and the
+model says so). When no operation of a site exchanges its labels, every term odd
+in them is allowed: the fit carries a single-ion term ``h`` per orbit and
+``(e_i . e_j)^p (sigma_i + sigma_j)`` beside each ``sigma_i sigma_j`` bond term, and
+says that it needs the state with both labels reversed. Without that state the
+four states of the published form (ferro and antiferro in spins and in orbitals)
+give ``E(++) - E(+-)`` as a sum of the orbital exchange, ``h`` and the odd bond
+term, and the rank guard below names them.
 
 **What comes out** (:func:`energy_mapping`): the parameters with their errors, the
 residual of each state, the prediction of each state from a fit without it, and
 the condition number of the column-normalised design matrix. A design without
 full rank is refused, and the refusal names the terms that the states cannot
-separate. :func:`suggest_states` lists collinear supercell patterns up to a size
+separate: a column below ``1e-10`` of the largest column norm is named zero on
+every state (a star sum that symmetry cancels is a residue, not an exact zero),
+and the other relations are written in the reduced row-echelon form of the null
+space, so the same relation comes out for every set of states. :func:`suggest_states` lists collinear supercell patterns up to a size
 and picks them greedily for the determinant of the design matrix.
 
 Only the real orbital order ``theta`` enters: a ``tau^y`` label has no term here and
@@ -100,6 +107,12 @@ _DEPENDENT = 1e-7
 #: A singular value of the column-normalised design matrix below this fraction
 #: of the largest one is a direction the states do not fix.
 _RANK = 1e-9
+#: A column of the design matrix whose norm is below this fraction of the
+#: largest column norm is zero on the states. A star sum that symmetry cancels is
+#: a residue of round-off, not an exact zero, and must not be scaled up to unit
+#: norm (the offset column is always present, so the largest norm is a sound
+#: scale).
+_DEAD = 1e-10
 #: Two orbital angles closer than this (radians, modulo 2 pi) are the same.
 _ANGLE = 1e-6
 
@@ -129,6 +142,13 @@ class BondTerm:
     bond: tuple
     spin: int = 1
     orbital: tuple = (0, 0)
+
+    def __post_init__(self):
+        i, j, lattice = self.bond
+        values = [float(x) for x in np.asarray(lattice, dtype=float).reshape(3)]
+        lattice = tuple(int(x) if float(x).is_integer() else x for x in values)
+        object.__setattr__(self, "bond", (int(i), int(j), lattice))
+        object.__setattr__(self, "orbital", tuple(int(n) for n in self.orbital))
 
 
 @dataclass(frozen=True)
@@ -316,6 +336,16 @@ def _pullback_matrix(w: np.ndarray) -> np.ndarray:
     return w.T
 
 
+def _end_pullbacks(pull, i: int, j: int) -> dict:
+    """``pa`` and ``pb``: the pull-backs of the two ends of the ordered bond ``(i, j)``.
+
+    The label at ``g(i)`` is pulled back with the matrix of ``i``, and that at
+    ``g(j)`` with the matrix of ``j``. A module function so that a test can
+    exchange them and see the invariance of a row break.
+    """
+    return dict(pa=pull.get(i), pb=pull.get(j))
+
+
 def _angle_close(a: float, b: float) -> bool:
     return abs((a - b + np.pi) % (2 * np.pi) - np.pi) < _ANGLE
 
@@ -408,6 +438,14 @@ class MappingModel:
             int(a): (float(p), float(m)) for a, (p, m) in ising.items()}
         self.pull = self._pullbacks()
         if self.mode == "ising":
+            if ising is True and symmetries is None:
+                self.notes.append(
+                    "ising=True: the labels are taken as invariant under every one of the "
+                    f"{len(self.operations)} operations of the crystal group, so bonds that "
+                    "an orbital order makes different share one coupling. A bond-dependent "
+                    "model needs symmetries= (the group that keeps the orbital pattern), "
+                    "or the angles of the two labels with an OrbitalBasis")
+                warnings.warn(self.notes[-1], stacklevel=2)
             terms = self._ising_single_ion(terms)
         self.terms = tuple(terms)
         self.seeds = self._seeds()
@@ -416,40 +454,45 @@ class MappingModel:
     # ------------------------------------------------------------------ group
 
     def _group(self, symmetries):
-        """``[(rotation, translation, basis index or None)]``, the operations of the stars."""
-        from defuqumat.system.symmetry import find_symmetries
+        """``[(rotation, translation, basis index or None)]``, the operations of the stars.
 
-        def key(rotation, translation):
-            r = tuple(tuple(int(x) for x in row) for row in np.asarray(rotation))
-            t = tuple(round(float(x) % 1.0, 6) % 1.0 for x in translation)
-            return r, t
+        Operations are matched by rotation and translation (the flags of time
+        reversal and spin flip do not act on these terms), and the set must be a
+        group (:func:`~defuqumat.system.symmetry.require_group`).
+        """
+        from defuqumat.system.symmetry import (find_operation, find_symmetries,
+                                               operation_keys, require_group)
 
+        def plain(key):
+            return (key[0], key[1], 0, 0)
+
+        if symmetries is None and self.basis is None:
+            symmetries = find_symmetries(self.cell, self.structure)
+        stated = [] if symmetries is None else [plain(k) for k in operation_keys(symmetries)]
+        chosen, out = [], []
         if self.basis is not None:
-            by_key = {}
-            for s, (r, t, _, _) in enumerate(self.basis.operation_keys):
-                by_key.setdefault((r, t), s)
-            if symmetries is None:
-                chosen = list(by_key)
-            else:
-                chosen = [key(r, t) for r, t in zip(symmetries.rotation_array(),
-                                                     symmetries.translation_array())]
-                missing = [k for k in chosen if k not in by_key]
-                if missing:
+            base = [plain(k) for k in self.basis.operation_keys]
+            for key in (stated or base):
+                s = find_operation(base, key)
+                if s is None:
                     raise ValueError(
-                        f"MappingModel: {len(missing)} operations of the stated group are "
-                        "not operations of the OrbitalBasis, so their action on the "
-                        "orbitals is not known")
-                chosen = list(dict.fromkeys(chosen))
-            return [(np.array(r, dtype=int), np.array(t, dtype=float), by_key[(r, t)])
-                    for r, t in chosen]
-        group = symmetries if symmetries is not None else find_symmetries(self.cell,
-                                                                          self.structure)
-        seen, out = set(), []
-        for r, t in zip(group.rotation_array(), group.translation_array()):
-            k = key(r, t)
-            if k not in seen:
-                seen.add(k)
-                out.append((np.asarray(r, dtype=int), np.asarray(t, dtype=float), None))
+                        "MappingModel: an operation of the stated group is not an "
+                        "operation of the OrbitalBasis, so its action on the orbitals is "
+                        "not known")
+                if find_operation(chosen, base[s]) is None:
+                    chosen.append(base[s])
+                    out.append((np.array(base[s][0], dtype=int),
+                                np.array(base[s][1], dtype=float), s))
+        else:
+            for key in stated:
+                if find_operation(chosen, key) is None:
+                    chosen.append(key)
+                    out.append((np.array(key[0], dtype=int), np.array(key[1], dtype=float),
+                                None))
+        try:
+            require_group(chosen)
+        except ValueError as error:
+            raise ValueError(f"MappingModel: the stated operations: {error}") from None
         return out
 
     def _locate(self, point):
@@ -557,8 +600,15 @@ class MappingModel:
         return out
 
     def _ising_single_ion(self, terms):
-        """Add ``h sigma`` on every orbit whose two labels no site operation relates."""
-        done, out = set(), list(terms)
+        """The terms odd in the labels, on every orbit whose two labels no site operation relates.
+
+        Without such an operation every term odd in ``sigma`` is allowed: the
+        single-ion ``h sigma`` and, on every bond term with a ``sigma_i sigma_j``
+        seed, the seeds ``(e_i . e_j)^p sigma_i`` and ``sigma_j``, meaning that the
+        exchange of a ``(++)`` bond may differ from that of a ``(--)`` bond. They
+        are added when absent, and named in ``ising_added``.
+        """
+        done, out, odd = set(), list(terms), set()
         for a in self.orbital_atoms:
             if a in done:
                 continue
@@ -572,15 +622,39 @@ class MappingModel:
                       if self.basis is None else
                       "no operation of the site exchanges its two labels")
             self.notes.append(
-                f"Ising labels on atoms {sorted(orbit)}: {reason}, so the fit carries "
-                "a single-ion term h on them. It needs the state with both labels "
-                "reversed; without it E(++) - E(+-) is a sum of the orbital exchange "
-                "and h")
+                f"Ising labels on atoms {sorted(orbit)}: {reason}, so the fit carries the "
+                "terms odd in the labels: a single-ion term h, and (e_i.e_j)^p "
+                "(sigma_i + sigma_j) beside every sigma_i sigma_j bond term (the "
+                "exchange of a (++) bond and of a (--) bond may differ). It needs the "
+                "state with both labels reversed; without it E(++) - E(+-) is a sum of "
+                "the orbital exchange and h")
             warnings.warn(self.notes[-1], stacklevel=3)
-            if not any(isinstance(t, SiteTerm) and t.atom in orbit and t.orbital == 1
-                       for t in out):
-                out.insert(0, SiteTerm(min(orbit), 1))
+            single = next((t for t in out if isinstance(t, SiteTerm) and t.atom in orbit
+                           and t.orbital == 1), None)
+            if single is None:
+                single = SiteTerm(min(orbit), 1)
+                out.insert(0, single)
+            odd.add(single)
+            for term in list(out):
+                if not isinstance(term, BondTerm) or tuple(term.orbital) != (1, 1):
+                    continue
+                if int(term.bond[0]) not in orbit and int(term.bond[1]) not in orbit:
+                    continue
+                place = out.index(term) + 1
+                for orders in ((1, 0), (0, 1)):
+                    partner = BondTerm(term.bond, term.spin, orders)
+                    if partner not in out:
+                        out.insert(place, partner)
+                        place += 1
+                    odd.add(partner)
+        self._odd = odd
         return out
+
+    @property
+    def ising_added(self) -> tuple:
+        """The columns odd in unrelated Ising labels (``h`` and ``(e.e)^p sigma``)."""
+        odd = getattr(self, "_odd", set())
+        return tuple(inv.name for inv in self.invariants if inv.term in odd)
 
     # ------------------------------------------------------------------ seeds
 
@@ -643,7 +717,7 @@ class MappingModel:
         stabiliser = sum(1 for _, a, b, d in raw if _canonical(a, b, d) == reference)
         weight = 1.0 / stabiliser
         images = [dict(a=a, b=b, d=np.array(d, dtype=float),
-                       pa=self.pull[k].get(i), pb=self.pull[k].get(j), weight=weight,
+                       **_end_pullbacks(self.pull[k], i, j), weight=weight,
                        identity=_is_identity(self.operations[k]))
                   for k, a, b, d in raw]
         star = tuple(sorted({_canonical(a, b, d) for _, a, b, d in raw}))
@@ -968,32 +1042,75 @@ class MappingFit:
         return self.energies - self.loo
 
 
-def _null_relations(matrix, names) -> list[str]:
-    """The combinations of columns that vanish on every row, in the column scale."""
+def _column_scale(matrix):
+    """``(norms, dead)``: the column norms with the dead columns set to 1, and the mask."""
     norms = np.linalg.norm(matrix, axis=0)
-    out = []
-    for k in np.flatnonzero(norms == 0):
-        out.append(f"[{names[k]}] is zero on every state")
-    live = np.flatnonzero(norms > 0)
+    dead = norms <= _DEAD * max(float(norms.max()) if norms.size else 0.0, 1e-300)
+    norms = np.where(dead, 1.0, norms)
+    return norms, dead
+
+
+def _reduced_null_space(matrix):
+    """The null space of the live columns as rows in reduced row-echelon form.
+
+    The singular vectors of a null space of dimension two or more are an
+    arbitrary mixture, so a relation named from them changes from one set of
+    states to the next. The reduced form has one pivot column per relation, with
+    coefficient 1, and it is unique for a given subspace and column order.
+    """
+    _, values, vt = np.linalg.svd(matrix, full_matrices=True)
+    full = np.zeros(matrix.shape[1])
+    full[: len(values)] = values
+    null = vt[full <= _RANK * max(values.max(), 1e-300)]
+    rows = null.copy()
+    pivot_row = 0
+    for column in range(rows.shape[1]):
+        if pivot_row == len(rows):
+            break
+        candidate = pivot_row + int(np.argmax(np.abs(rows[pivot_row:, column])))
+        if abs(rows[candidate, column]) < 1e-8:
+            continue
+        rows[[pivot_row, candidate]] = rows[[candidate, pivot_row]]
+        rows[pivot_row] /= rows[pivot_row, column]
+        for other in range(len(rows)):
+            if other != pivot_row:
+                rows[other] -= rows[other, column] * rows[pivot_row]
+        pivot_row += 1
+    return rows
+
+
+def _null_relations(matrix, names) -> list[str]:
+    """The combinations of columns that vanish on every row.
+
+    A column below ``_DEAD`` of the largest norm is named alone ("is zero on every
+    state"). The others are scaled to unit norm, and each relation of the reduced
+    null space is written in the raw columns, its pivot (the first column of the
+    relation) with coefficient 1.
+    """
+    norms, dead = _column_scale(matrix)
+    out = [f"[{names[k]}] is zero on every state" for k in np.flatnonzero(dead)]
+    live = np.flatnonzero(~dead)
     if live.size == 0:
         return out
     scaled = matrix[:, live] / norms[live]
-    _, values, vt = np.linalg.svd(scaled, full_matrices=True)
-    full = np.zeros(scaled.shape[1])
-    full[: len(values)] = values
-    small = np.flatnonzero(full <= _RANK * max(values.max(), 1e-300))
-    for k in small:
-        vector = vt[k] / norms[live]                    # back to the raw columns
-        vector = vector / np.abs(vector).max()
+    for row in _reduced_null_space(scaled):
+        vector = row / norms[live]                     # back to the raw columns
+        first = np.flatnonzero(np.abs(row) > 1e-8)[0]
+        vector = vector / vector[first]
         parts = [f"{c:+.4g} [{names[live[n]]}]" for n, c in enumerate(vector)
-                 if abs(c) > 1e-6]
+                 if abs(c) > 1e-6 * np.abs(vector).max()]
         out.append(" ".join(parts) + " = 0")
     return out
 
 
-def _require_full_rank(matrix, names, hint=""):
+def _require_full_rank(matrix, names, hint="", triggers=()):
+    """Refuse a design without full rank, naming the relations.
+
+    ``hint`` is added when one of the column names ``triggers`` is in a relation.
+    """
     relations = _null_relations(matrix, names)
     if relations:
+        hint = hint if any(f"[{t}]" in r for t in triggers for r in relations) else ""
         message = ("the states do not separate these terms: on every state "
                    + "; ".join(relations))
         if matrix.shape[0] < matrix.shape[1]:
@@ -1005,8 +1122,7 @@ def _require_full_rank(matrix, names, hint=""):
 
 
 def _condition(matrix) -> float:
-    norms = np.linalg.norm(matrix, axis=0)
-    norms[norms == 0] = 1.0
+    norms, _ = _column_scale(matrix)
     values = np.linalg.svd(matrix / norms, compute_uv=False)
     return float(values.max() / values.min()) if values.min() > 0 else float("inf")
 
@@ -1025,8 +1141,10 @@ def energy_mapping(states, cell=None, structure=None, magnetic=None, terms=None,
         energy_sigma: the error of one energy per primitive cell, in Ry. When
             given, the parameter errors come from it; otherwise from the residual.
         slope_sigma: the error of one component of ``dE/dq``; it weighs the slope
-            rows against the energy rows (default ``energy_sigma``, or 1 Ry per
-            unit of ``q`` when neither is given).
+            rows against the energy rows. It defaults to ``energy_sigma``, and to 1
+            (Ry per unit of ``q``, against 1 Ry for an energy) when neither is
+            given. Given alone it is refused, since it says nothing without the
+            error of an energy.
 
     Refused with :class:`MappingRankError` when the states do not fix every
     parameter; the message names the combination they cannot separate.
@@ -1043,6 +1161,9 @@ def energy_mapping(states, cell=None, structure=None, magnetic=None, terms=None,
     for n, state in enumerate(states):
         if state.energy is None:
             raise ValueError(f"energy_mapping: state {n} has no energy")
+    if slope_sigma is not None and energy_sigma is None:
+        raise ValueError("energy_mapping: slope_sigma weighs the slopes against the "
+                         "energies, so it needs energy_sigma too")
     sigma_e = 1.0 if energy_sigma is None else float(energy_sigma)
     sigma_s = (sigma_e if slope_sigma is None else float(slope_sigma))
 
@@ -1063,11 +1184,10 @@ def energy_mapping(states, cell=None, structure=None, magnetic=None, terms=None,
     y = np.array([t for _, t in rows])
     owners = np.array(owners)
     names = model.names
-    hint = ""
-    if any("single-ion term h" in note for note in model.notes):
-        hint = ("The Ising labels carry a single-ion term; add the state with both "
-                "labels reversed")
-    _require_full_rank(a, names, hint)
+    triggers = tuple(name for name in model.ising_added)
+    hint = ("The Ising labels carry a single-ion term and bond terms odd in the labels; "
+            "add the state with both labels reversed")
+    _require_full_rank(a, names, hint, triggers)
     parameters, *_ = np.linalg.lstsq(a, y, rcond=None)
     residual = y - a @ parameters
     inverse = np.linalg.inv(a.T @ a)
@@ -1164,7 +1284,7 @@ def suggest_states(model: MappingModel, *, max_cells: int = 4, count: int | None
     determinant. Then, starting from ``existing`` (states whose rows are already
     in hand), each step takes the candidate that raises ``log det`` most (the
     first one on a tie, so the smaller cell). ``count`` defaults to the number of
-    reachable parameters.
+    reachable parameters less the rank of ``existing``.
     """
     nmag = len(model.magnetic)
     if supercells is None:
@@ -1210,8 +1330,10 @@ def suggest_states(model: MappingModel, *, max_cells: int = 4, count: int | None
 
     every = np.vstack([held, rows])
     unreachable = tuple(_null_relations(every, model.names))
-    norms = np.linalg.norm(every, axis=0)
-    norms[norms == 0] = 1.0
+    norms, dead = _column_scale(every)
+    every = np.where(dead, 0.0, every)
+    rows = np.where(dead, 0.0, rows)
+    held = np.where(dead, 0.0, held)
     _, values, vt = np.linalg.svd(every / norms, full_matrices=False)
     rank = int(np.sum(values > _RANK * values.max()))
     project = vt[:rank].T                                   # (ncol, rank)
@@ -1219,7 +1341,9 @@ def suggest_states(model: MappingModel, *, max_cells: int = 4, count: int | None
     information = ((held / norms) @ project).T @ ((held / norms) @ project)
     ridge = 1e-8 * max(np.trace(reduced.T @ reduced) / max(len(reduced), 1), 1e-300)
     information = information + ridge * np.eye(rank)
-    wanted = rank if count is None else int(count)
+    have = int(np.linalg.matrix_rank(information - ridge * np.eye(rank),
+                                     tol=_RANK * max(1.0, float(np.abs(information).max()))))
+    wanted = rank - have if count is None else int(count)
     picked, gains, available = [], [], list(range(len(candidates)))
     for _ in range(min(wanted, len(available))):
         inverse = np.linalg.inv(information)
