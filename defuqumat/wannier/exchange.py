@@ -25,6 +25,21 @@ angles is ``-J s_a s_b``. Without ``s_a s_b`` every antiparallel pair has the wr
 sign. ``J_ab(R)`` couples atom ``a`` of the home cell to atom ``b`` of the cell
 ``R``; ``k``, ``q`` and ``R`` are in crystal units.
 
+**The vertex** (``notes/spin-orbital/stage5/DECISION.md``). In a basis whose functions have
+tails on their neighbours, ``H^up - H^dn`` has elements between a metal and its ligands, and
+on an oxide they carry more of the restoring torque than the exchange is worth (FeO: -177 meV
+per Fe against ``sum_j J s s`` = 108 meV). The onsite vertex keeps them along ``z``; the bond
+vertex (the default) turns them with the metal, and shares an element between two sites
+half and half, so that in real space a shared element carries ``(e_a + e_b)/2``. With it the
+closure leaves only the elements between two ligands unturned. Between Bloch states,
+
+    V_a(k, k+q) = P_a S(k+q) W + W S(k) P_a,      W = P_L + P_M / 2,
+    T^a_nm = sum_{mu in a} [conj(c^up_mu,n(k)) (S(k+q) W c^dn(k+q))_mu,m
+                            + conj((S(k) W c^up(k))_mu,n) c^dn_mu,m(k+q)],
+    M_a = (1/2N) sum_k Tr[V_a(k, k) (rho^up - rho^dn)(k)],
+
+and the placement of ``S(k+q)`` is the one a supercell sees (``tests/unit/test_exchange.py``).
+
 **Why the free energy.** ``phi(e) = f (e - mu) + sigma w1`` has ``phi' = f`` for
 every smearing of the code (``dw1/dx = x dw0/dx``), so ``sum phi(e)`` is a spectral
 function of ``H`` and its second-order change is the divided difference of ``f``,
@@ -190,6 +205,8 @@ class ExchangeSum:
     eigenvalues: np.ndarray
     eigenvectors: np.ndarray
     occupations: np.ndarray
+    vertex: str = "onsite"
+    weights: np.ndarray | None = None
 
     @property
     def signs(self) -> np.ndarray:
@@ -197,7 +214,8 @@ class ExchangeSum:
 
 
 def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, ngauss, *,
-                 ligands=(), degenerate: bool = True, memory: int = 2 ** 28) -> ExchangeSum:
+                 ligands=(), vertex: str = "bond", degenerate: bool = True,
+                 memory: int = 2 ** 28) -> ExchangeSum:
     """``X_ab(q)`` on the whole mesh, the moments and the closure parts.
 
     Args:
@@ -211,6 +229,11 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
         ligands: index arrays of the onsite blocks that do not turn; with the
             sites they make the onsite part of the closure, and every other
             element of ``h_up - h_dn`` is the part between atoms.
+        vertex: what an atom turns. ``"bond"`` (the default): its onsite block,
+            every element of ``H_up - H_dn`` between it and a ligand, and half of every
+            element between it and a site (its own images included), ``V_a(k, k+q) =
+            P_a S(k+q) W + W S(k) P_a`` with ``W = P_L + P_M/2``. ``"onsite"``: the
+            onsite block alone, the convention of arXiv:2009.01910 and 1710.07533.
         degenerate: ``False`` drops the ``df/de`` branch, for the test that it
             matters.
     """
@@ -231,22 +254,49 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
     split = (hu - hd).mean(axis=0)
     deltas = tuple(split[np.ix_(b, b)] for b in blocks)
 
+    if vertex not in ("bond", "onsite"):
+        raise ValueError(f"vertex must be 'bond' or 'onsite', not {vertex!r}")
+    sites_mask = np.zeros(nw, dtype=bool)
+    for b in blocks:
+        sites_mask[b] = True
+    # W = P_L + P_M / 2: 1 on a ligand function, 1/2 on a function of any site
+    weights = np.where(sites_mask, 0.5, 1.0)
+    full = hu - hd                                                    # S(k), (nk, nw, nw)
+
     rho_u = np.einsum("kin,kn,kjn->ij", cu, fu, cu.conj()) / nk
     rho_d = np.einsum("kin,kn,kjn->ij", cd, fd, cd.conj()) / nk
     spin = rho_u - rho_d
     moments = np.array([np.trace(spin[np.ix_(b, b)]).real for b in blocks])
-    site_energy = np.array([0.5 * np.trace(d @ spin[np.ix_(b, b)]).real
-                            for b, d in zip(blocks, deltas)])
+    if vertex == "onsite":
+        site_energy = np.array([0.5 * np.trace(d @ spin[np.ix_(b, b)]).real
+                                for b, d in zip(blocks, deltas)])
+    else:
+        # M_a = (1/2N) sum_k Tr[V_a(k,k) rho_s(k)] = (1/N) sum_k Re sum_{mu in a} (S W rho_s)_mumu
+        rho_k = (np.einsum("kin,kn,kjn->kij", cu, fu, cu.conj())
+                 - np.einsum("kin,kn,kjn->kij", cd, fd, cd.conj()))
+        swr = np.einsum("kij,j,kji->ki", full, weights, rho_k) / nk   # (nk, nw) diagonal
+        site_energy = np.array([float(swr[:, b].sum().real) for b in blocks])
     nelec = float((fu.sum() + fd.sum()) / nk)
 
     ns = len(blocks)
     chunk = max(1, int(memory // max(1, 16 * (ns + 2) * nw * nw)))
+    if vertex == "bond":
+        # T^a = sum_{mu in a} conj(c_up(k))_mu (S(k+q) W c_dn(k+q))_mu
+        #                    + conj(S(k) W c_up(k))_mu c_dn(k+q)_mu
+        gd = np.matmul(full * weights[None, None, :], cd)           # S W c_dn, per k
+        gu = np.matmul(full * weights[None, None, :], cu)           # S W c_up, per k
 
-    def t_of(cu_k, cd_kq, b, d):
-        return np.einsum("kin,ij,kjm->knm", cu_k[:, b, :].conj(), d, cd_kq[:, b, :])
+    def t_sites(ks, kqs):
+        if vertex == "onsite":
+            return [np.matmul(l[ks], cd[np.ix_(kqs, b)]) for l, b in zip(left, blocks)]
+        return [np.matmul(np.conj(np.swapaxes(cu[np.ix_(np.arange(nk)[ks], b)], 1, 2)),
+                          gd[np.ix_(kqs, b)])
+                + np.matmul(np.conj(np.swapaxes(gu[np.ix_(np.arange(nk)[ks], b)], 1, 2)),
+                            cd[np.ix_(kqs, b)]) for b in blocks]
 
     # c^up^+ Delta_a on the block does not depend on q: (nk, nw, n_a), once per site
-    left = [np.matmul(np.conj(np.swapaxes(cu[:, b, :], 1, 2)), d) for b, d in zip(blocks, deltas)]
+    left = ([np.matmul(np.conj(np.swapaxes(cu[:, b, :], 1, 2)), d) for b, d in zip(blocks, deltas)]
+            if vertex == "onsite" else None)
     qgrid = kgrid.copy()
     x = np.zeros((nk, ns, ns), dtype=complex)
     for iq in range(nk):
@@ -256,17 +306,16 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
             kqs = kq[ks]
             f = _pair_kernel(eu[ks], ed[kqs], fu[ks], fd[kqs], fermi_energy, degauss, ngauss,
                              degenerate)
-            t = [np.matmul(l[ks], cd[np.ix_(kqs, b)]) for l, b in zip(left, blocks)]
+            t = t_sites(ks, kqs)
             ft = [f * ti for ti in t]
             for a in range(ns):
                 for b_ in range(ns):
                     x[iq, a, b_] += -0.5 / nk * np.vdot(t[b_], ft[a])
 
-    # The closure at q = 0: the sites, the ligand blocks, the elements between atoms.
-    onsite = np.zeros((nw, nw), dtype=split.dtype)
+    # The closure at q = 0: the sites, the ligand onsite blocks, and the rest -- for the
+    # onsite vertex every element between atoms, for the bond vertex the elements with both
+    # indices on ligands (P_L S P_L) outside their onsite blocks.
     ligand_part = np.zeros((nw, nw), dtype=split.dtype)
-    for b in blocks:
-        onsite[np.ix_(b, b)] = split[np.ix_(b, b)]
     for b in ligands:
         ligand_part[np.ix_(b, b)] = split[np.ix_(b, b)]
     closure = np.zeros((ns, 3))
@@ -274,10 +323,17 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
         ks = slice(start, min(nk, start + chunk))
         f = _pair_kernel(eu[ks], ed[ks], fu[ks], fd[ks], fermi_energy, degauss, ngauss,
                          degenerate)
-        t = np.stack([t_of(cu[ks], cd[ks], b, d) for b, d in zip(blocks, deltas)])
-        between = (hu[ks] - hd[ks]) - onsite[None] - ligand_part[None]
-        parts = [np.broadcast_to(onsite, between.shape), np.broadcast_to(ligand_part, between.shape),
-                 between]
+        t = np.stack(t_sites(ks, np.arange(nk)[ks]))
+        if vertex == "onsite":
+            turned = np.zeros((nw, nw), dtype=split.dtype)
+            for b in blocks:
+                turned[np.ix_(b, b)] = split[np.ix_(b, b)]
+            turned = np.broadcast_to(turned, full[ks].shape)
+        else:
+            lig = ~sites_mask
+            turned = full[ks] - full[ks] * (lig[:, None] & lig[None, :])[None]
+        rest = full[ks] - turned - ligand_part[None]
+        parts = [turned, np.broadcast_to(ligand_part, rest.shape), rest]
         for p, op in enumerate(parts):
             top = np.einsum("kin,kij,kjm->knm", cu[ks].conj(), op, cd[ks])
             closure[:, p] += (-0.5 / nk * np.einsum("knm,aknm,knm->a", f, t, top.conj())).real
@@ -286,7 +342,7 @@ def exchange_sum(h_up, h_dn, kpoints, divisions, blocks, fermi_energy, degauss, 
                        fermi_energy=float(fermi_energy), degauss=float(degauss or 0.0),
                        ngauss=int(ngauss), blocks=blocks, deltas=deltas, kgrid=kgrid,
                        eigenvalues=np.stack([eu, ed]), eigenvectors=np.stack([cu, cd]),
-                       occupations=np.stack([fu, fd]))
+                       occupations=np.stack([fu, fd]), vertex=vertex, weights=weights)
 
 
 def block_moments(result: ExchangeSum, blocks) -> np.ndarray:
@@ -312,6 +368,51 @@ def real_space(x, qgrid, divisions) -> np.ndarray:
     return np.einsum("qr,qab->rab", phase, x) / len(q)
 
 
+def _bond_table(result, a, b, R, contraction, rotations):
+    """The table of the bond vertex: each term of ``T^a`` has one index on atom ``a``, and is
+    labelled by it (``contraction = "site"``)."""
+    if contraction not in ("site", "symmetric"):
+        raise ValueError("the bond vertex has one index on the atom in every term, so its "
+                         "table is labelled by that index (contraction 'site'); 'up' and "
+                         f"'down' are contractions of the onsite vertex, not {contraction!r}")
+    div = np.asarray(result.divisions, dtype=np.int64)
+    kgrid = result.kgrid
+    nk = len(kgrid)
+    index = np.empty(int(np.prod(div)), dtype=np.int64)
+    index[_keys(kgrid, div)] = np.arange(nk)
+    eu, ed = result.eigenvalues
+    cu, cd = result.eigenvectors
+    fu, fd = result.occupations
+    full = (np.einsum("kin,kn,kjn->kij", cu, eu, cu.conj())
+            - np.einsum("kin,kn,kjn->kij", cd, ed, cd.conj()))
+    w = result.weights
+    gu = np.matmul(full * w[None, None, :], cu)
+    gd = np.matmul(full * w[None, None, :], cd)
+    ba, bb = result.blocks[a], result.blocks[b]
+    ua = np.eye(len(ba)) if rotations is None else np.asarray(rotations[0])
+    ub = np.eye(len(bb)) if rotations is None else np.asarray(rotations[1])
+
+    def rot(arr, block, u):                      # U^+ on the rows of the block
+        return np.einsum("ij,kin->kjn", u.conj(), arr[:, block, :])
+
+    cua, gua, cda, gda = (rot(x_, ba, ua) for x_ in (cu, gu, cd, gd))
+    cub, gub, cdb, gdb = (rot(x_, bb, ub) for x_ in (cu, gu, cd, gd))
+    r = np.asarray(R, dtype=float)
+    table = np.zeros((len(ba), len(bb)), dtype=complex)
+    for iq in range(nk):
+        q = kgrid[iq]
+        kq = index[_keys((kgrid + q) % div, div)]
+        phase = np.exp(-2j * np.pi * (q / div) @ r) / nk
+        f = _pair_kernel(eu, ed[kq], fu, fd[kq], result.fermi_energy, result.degauss,
+                         result.ngauss)
+        la = (np.conj(cua)[:, :, :, None] * gda[kq][:, :, None, :]
+              + np.conj(gua)[:, :, :, None] * cda[kq][:, :, None, :])
+        lb = (np.conj(cub)[:, :, :, None] * gdb[kq][:, :, None, :]
+              + np.conj(gub)[:, :, :, None] * cdb[kq][:, :, None, :])
+        table += phase * -0.5 / nk * np.einsum("knm,kinm,kjnm->ij", f, la, np.conj(lb))
+    return table
+
+
 def orbital_table(result: ExchangeSum, a: int, b: int, R, contraction: str = "symmetric",
                   rotations=None) -> np.ndarray:
     """The ``(n_a, n_b)`` table of ``X_ab(R)`` over the orbitals of the two sites,
@@ -326,6 +427,8 @@ def orbital_table(result: ExchangeSum, a: int, b: int, R, contraction: str = "sy
     or a pair of unitaries ``(U_a, U_b)`` whose columns are the new orbitals on the old
     ones. The resolution depends on both the contraction and the basis.
     """
+    if result.vertex == "bond":
+        return _bond_table(result, a, b, R, contraction, rotations)
     if contraction not in ("up", "down", "symmetric"):
         raise ValueError(f"contraction must be 'up', 'down' or 'symmetric', not {contraction!r}")
     div = np.asarray(result.divisions, dtype=np.int64)

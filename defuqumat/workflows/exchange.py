@@ -163,6 +163,26 @@ class ExchangeResult:
     model: ExchangeSum | None = field(default=None, repr=False)
     bond_rows: tuple = field(default=(), repr=False)
 
+    @property
+    def vertex(self) -> str:
+        """What an atom turns: ``"bond"`` or ``"onsite"``."""
+        return self.model.vertex if self.model is not None else "onsite"
+
+    def torque_balance(self) -> dict:
+        """Per site, Ry: the curvature of one block turned alone, ``-M_a - X_aa(R=0)``,
+        the same from the bonds, ``sum_j J_ij s_i s_j``, and their difference, the
+        ``remainder``: the coupling of the site to the part of ``H_up - H_dn`` that no
+        site turns (the elements between two ligands under the bond vertex, every element
+        between atoms under the onsite vertex). The three satisfy ``one_block = bonds +
+        remainder`` identically."""
+        minus_m = -np.asarray(self.site_energy)
+        jq0 = self.jq_mesh[int(np.flatnonzero(~np.any(self.grid, axis=1))[0])].real
+        s = np.asarray(self.signs, dtype=float)
+        bonds = s * (jq0 @ s)
+        remainder = minus_m * (self.closure[:, 1] + self.closure[:, 2])
+        return {"one_block": minus_m - self.self_term, "bonds": bonds,
+                "remainder": remainder}
+
     # -- units ------------------------------------------------------------------
 
     @property
@@ -510,7 +530,7 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
                           max_offsite_splitting=MAX_OFFSITE_SPLITTING,
                           max_occupied_mismatch=MAX_OCCUPIED_MISMATCH,
                           min_moment=MIN_MOMENT, direct_bands=None, kmesh=None,
-                          sum_degauss=None, ligand_tol=0.1) -> ExchangeResult:
+                          sum_degauss=None, ligand_tol=0.1, vertex="bond") -> ExchangeResult:
     """The exchange from the two channels' Wannier sets (``spin = 0`` and ``spin = 1``).
 
     Args:
@@ -526,6 +546,8 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
             (crystal points, ``(2, npts, nbnd)`` Ry from the lowest band), for ``eta_2``.
         kmesh: a finer mesh for the sum, through the interpolation of ``H^sigma(R)``,
             with the level found again at the model's electron count.
+        vertex: what an atom turns, ``"bond"`` (default) or ``"onsite"``
+            (:func:`~defuqumat.wannier.exchange.exchange_sum`).
         sum_degauss: another width (Ry) for the sum only, the level found again at the
             electron count of the run's width; for the dependence of a metal's ``J`` on
             the smearing, which leaves the Wannier model as it is.
@@ -576,7 +598,7 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
 
     # The model on the mesh: its moments first, since a site needs one.
     check = exchange_sum(hu, hd, up.kpoints, up.divisions, blocks, fermi_energy, degauss,
-                         ngauss, ligands=ligands)
+                         ngauss, ligands=ligands, vertex=vertex)
     small = [a for a, m in zip(sites, check.moments) if abs(m) < min_moment]
     if small:
         raise ValueError(f"atoms {small} have a moment below min_moment = {min_moment} in the "
@@ -653,7 +675,7 @@ def exchange_from_wannier(up, down, *, fermi_energy, degauss, smearing=None, sit
                                                 np.linalg.eigvalsh(hd_f)]),
                                       count, width, ngauss)
         model = exchange_sum(hu_f, hd_f, fine, kmesh, blocks, level, width, ngauss,
-                             ligands=ligands)
+                             ligands=ligands, vertex=vertex)
 
     if np.any(np.sign(model.moments) != np.sign(check.moments)):
         raise ValueError("the sign of a moment differs between the mesh of the run and the "
@@ -700,7 +722,8 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
                  max_band_distance=MAX_BAND_DISTANCE, max_overlap_distance=MAX_OVERLAP_DISTANCE,
                  max_offsite_splitting=MAX_OFFSITE_SPLITTING,
                  max_occupied_mismatch=MAX_OCCUPIED_MISMATCH,
-                 min_moment=MIN_MOMENT, seed: int = 7) -> ExchangeResult:
+                 min_moment=MIN_MOMENT, seed: int = 7, vertex: str = "bond",
+                 accept_minimisation: bool = False) -> ExchangeResult:
     """The exchange of a converged ``nspin = 2`` run by the force theorem.
 
     Two :func:`~defuqumat.workflows.wannier.run_wannier` calls (``spin = 0``, ``1``) with
@@ -710,6 +733,12 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
     ``band_check_points`` random points (``seed``) for ``eta_2``; then
     :func:`exchange_from_wannier`. ``fermi_energy`` is the run's level in Ry; for fixed
     occupations (``degauss = 0``) it is taken at the middle of the gap of the model.
+
+    ``vertex`` is what an atom turns (``"bond"``, the default, or ``"onsite"``).
+    ``num_iter > 0`` is refused unless ``accept_minimisation=True``: on FeO a minimised
+    basis (no site group, 200 steps) moved ``J_2`` by 23 per cent under the onsite vertex,
+    and no acceptance number in force sees it. ``dis_num_iter > 0`` was not measured and is
+    not refused.
     """
     from defuqumat.scf.driver import Calculation
     from defuqumat.system.kpoints import KPoints
@@ -725,6 +754,12 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
     options = dict(engine_options or {})
     options.setdefault("num_iter", 0)
     options.setdefault("dis_num_iter", 0)
+    if int(options["num_iter"]) > 0 and not accept_minimisation:
+        raise ExchangeBasisError(
+            f"num_iter = {options['num_iter']} minimises the spread of each channel apart: on "
+            "FeO a minimised basis moved J_2 by 23 per cent and tripled the distance between "
+            "the up and the down functions, and no acceptance number refuses it. Use "
+            "projection only (num_iter = 0), or pass accept_minimisation=True to accept it")
     sets = []
     for spin in (0, 1):
         sets.append(run_wannier(
@@ -755,7 +790,7 @@ def run_exchange(system, pseudos, density, *, num_wann, projections, fermi_energ
             max_overlap_distance=max_overlap_distance,
             max_offsite_splitting=max_offsite_splitting,
             max_occupied_mismatch=max_occupied_mismatch, min_moment=min_moment,
-            direct_bands=direct, kmesh=kmesh)
+            direct_bands=direct, kmesh=kmesh, vertex=vertex)
     finally:
         del up, down, sets
 

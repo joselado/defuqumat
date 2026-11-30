@@ -154,16 +154,33 @@ def _site(index, nw, functions, cell, cells):
     return np.array([index[tuple((np.array(cell) - cells[m]) % div)] * nw + m for m in functions])
 
 
-def _turned(hsc, sites, angles):
+def _turned_part(hsc, idx, sitemask):
+    """The part of B = (H_up - H_dn)/2 that the site ``idx`` turns, as an (n, n) matrix:
+    its onsite block (``sitemask is None``), or, for the bond vertex, every element with
+    one index on the site, whole towards a ligand and half towards a site (``sitemask``
+    marks the functions of every site in every cell)."""
+    b = 0.5 * (hsc[0] - hsc[1])
+    v = np.zeros_like(b)
+    if sitemask is None:
+        v[np.ix_(idx, idx)] = b[np.ix_(idx, idx)]
+        return v
+    w = np.where(sitemask, 0.5, 1.0)
+    v[idx, :] += b[idx, :] * w[None, :]
+    v[:, idx] += w[:, None] * b[:, idx]
+    return v
+
+
+def _turned(hsc, sites, angles, sitemask=None, azimuths=None):
     n = hsc.shape[1]
     full = np.zeros((2 * n, 2 * n), dtype=complex)
     full[:n, :n], full[n:, n:] = hsc[0], hsc[1]
-    for idx, t in zip(sites, angles):
-        b = 0.5 * (hsc[0][np.ix_(idx, idx)] - hsc[1][np.ix_(idx, idx)])
-        full[np.ix_(idx, idx)] += (np.cos(t) - 1.0) * b
-        full[np.ix_(n + idx, n + idx)] -= (np.cos(t) - 1.0) * b
-        full[np.ix_(idx, n + idx)] += np.sin(t) * b
-        full[np.ix_(n + idx, idx)] += np.sin(t) * b
+    azimuths = np.zeros(len(sites)) if azimuths is None else azimuths
+    for idx, t, p in zip(sites, angles, azimuths):
+        v = _turned_part(hsc, idx, sitemask)
+        full[:n, :n] += (np.cos(t) - 1.0) * v
+        full[n:, n:] -= (np.cos(t) - 1.0) * v
+        full[:n, n:] += np.sin(t) * np.exp(-1j * p) * v
+        full[n:, :n] += np.sin(t) * np.exp(1j * p) * v
     return full
 
 
@@ -228,7 +245,7 @@ def _supercell_sign(hsc, site, count, sigma, ngauss):
     return np.sign(m)
 
 
-def _check(h, cells, slices, nelec, sigma, ngauss, pairs, kind="free"):
+def _check(h, cells, slices, nelec, sigma, ngauss, pairs, kind="free", vertex="onsite"):
     """For each pair: the module's signed J against -s_a s_b times the Richardson value of
     the mixed second difference, with the sign from the supercell; returns the rows."""
     kpoints, grid = _mesh(DIV)
@@ -240,9 +257,15 @@ def _check(h, cells, slices, nelec, sigma, ngauss, pairs, kind="free"):
     smear = 0.0 if sigma is None else sigma
     ng = -99 if ngauss == "fd" else ngauss
     mu = _level(e_all, nelec * nk, sigma, ngauss)
-    result = exchange_sum(home[0], home[1], kpoints, DIV, slices[:2], mu, smear, ng)
+    result = exchange_sum(home[0], home[1], kpoints, DIV, slices[:2], mu, smear, ng,
+                          vertex=vertex)
     x = real_space(result.x, result.qgrid, result.divisions)
     hsc, index, nw = _supercell(raw)
+    sitemask = None
+    if vertex == "bond":
+        functions = np.zeros(nw, dtype=bool)
+        functions[np.concatenate(slices[:2])] = True
+        sitemask = np.tile(functions, len(grid))
     rows = []
     for a, b, r in pairs:
         ir = index[tuple(np.array(r) % np.asarray(DIV))]
@@ -254,7 +277,8 @@ def _check(h, cells, slices, nelec, sigma, ngauss, pairs, kind="free"):
 
         def diff(theta):
             def e(t1, t2):
-                return _energy(np.linalg.eigvalsh(_turned(hsc, [site1, site2], [t1, t2])),
+                return _energy(np.linalg.eigvalsh(_turned(hsc, [site1, site2], [t1, t2],
+                                                          sitemask)),
                                nelec * nk, sigma, ngauss, kind)
             return (e(theta, theta) - e(theta, -theta) - e(-theta, theta)
                     + e(-theta, -theta)) / (4 * theta ** 2)
@@ -290,17 +314,23 @@ _CASES = {
 }
 
 
+@pytest.mark.parametrize("vertex", ["onsite", "bond"])
 @pytest.mark.parametrize("case", sorted(_CASES))
-def test_the_formula_is_the_curvature_of_the_supercell(case):
+def test_the_formula_is_the_curvature_of_the_supercell(case, vertex):
     """The error falls as the angle squared (ratios within 0.1 of 4), and the Richardson
     value is the module's to 1e-7, for the signed J: the supercell decides the sign of each
-    moment itself, so a missing ``s_a s_b`` fails the antiparallel pairs."""
+    moment itself, so a missing ``s_a s_b`` fails the antiparallel pairs. For the bond
+    vertex the supercell turns each site's onsite block, its elements to the ligand whole and
+    its elements to every site (its own images included) half, in real space; the module
+    places ``S(k+q)`` on the side of the down state, and the pairs with ``R != 0`` see it."""
     h, cells, slices, nelec, sigma, ngauss = _CASES[case]
     pairs = _PAIRS if h is _MODEL else [(0, 1, (0, 0, 0)), (0, 0, (1, 0, 0)), (0, 1, (1, 1, 0))]
-    rows = _check(h, cells, slices, nelec, sigma, ngauss, pairs)
+    rows = _check(h, cells, slices, nelec, sigma, ngauss, pairs, vertex=vertex)
     for j_module, richardson, errors, sign, _ in rows:
         assert abs(richardson - j_module) < 1e-7, (case, j_module, richardson)
-        if abs(errors[2]) > 1e-12:
+        # the ratios mean something only where the angle-squared term is not itself small:
+        # under the bond vertex J_00(1,0,0) of the metals has errors of 1e-5 of J and less
+        if abs(errors[2]) > 2e-5 * abs(j_module):
             assert errors[0] / errors[1] == pytest.approx(4.0, abs=0.1)
             assert errors[1] / errors[2] == pytest.approx(4.0, abs=0.1)
     if h is _AF_MODEL:
@@ -319,7 +349,7 @@ def test_the_degenerate_branch_and_the_free_energy_are_needed():
     e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
     mu = _level(e_all, 2.5 * nk, 0.2, 0)
     without = exchange_sum(hk[0], hk[1], kpoints, DIV, _AF_SLICES[:2], mu, 0.2, 0,
-                           degenerate=False)
+                           degenerate=False, vertex="onsite")
     xn = real_space(without.x, without.qgrid, DIV)
     pairs = [(0, 0, (1, 0, 0)), (0, 1, (0, 0, 0))]
     rows = _check(_AF_MODEL, _AF_CELLS, _AF_SLICES, 2.5, 0.2, 0, pairs)
@@ -377,10 +407,12 @@ def test_the_hamiltonian_convention_by_an_eigenvector():
             assert residual < bound
 
 
-def test_the_closure_and_the_imaginary_part():
+@pytest.mark.parametrize("vertex", ["onsite", "bond"])
+def test_the_closure_and_the_imaginary_part(vertex):
     """``sum over every block of X_a,beta(0) = -M_a`` to 1e-10 (a guard on the
     implementation: the prefactor is on both sides), on a model with ligand and intersite
-    splittings; and a real model has ``max |Im X(R)|`` below 1e-12."""
+    splittings; and a real model has ``max |Im X(R)|`` below 1e-12. Under the bond vertex
+    the part no site turns is the ligand-ligand part only, and it is smaller."""
     kpoints, _ = _mesh(DIV)
     nk = len(kpoints)
     raw = _raw(_MODEL, _CELLS)
@@ -389,24 +421,28 @@ def test_the_closure_and_the_imaginary_part():
     e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
     mu = _level(e_all, 3.5 * nk, 0.15, 0)
     result = exchange_sum(home[0], home[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0,
-                          ligands=[_SLICES[2]])
+                          ligands=[_SLICES[2]], vertex=vertex)
+    other = exchange_sum(home[0], home[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0,
+                         ligands=[_SLICES[2]], vertex="onsite" if vertex == "bond" else "bond")
     total = result.closure.sum(axis=1)
     assert np.abs(total + result.site_energy).max() < 1e-10 * np.abs(result.site_energy).max()
     assert np.allclose(result.closure[:, 0],
                        result.x[0].sum(axis=1).real, atol=1e-12)
     # the ligand block and the splitting between atoms take a part of the torque
     assert np.abs(result.closure[:, 1:]).max() > 1e-4
+    if vertex == "bond":
+        assert np.abs(result.closure[:, 2]).max() < np.abs(other.closure[:, 2]).max()
 
     real, slices = _random_model(np.random.default_rng(11), [3, 2, 2], split=[3.0, 2.5, 0.2],
                                  real=True)
     hk = _bloch(real, kpoints)
     e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
     mu = _level(e_all, 3.5 * nk, 0.15, 0)
-    r = exchange_sum(hk[0], hk[1], kpoints, DIV, slices[:2], mu, 0.15, 0)
+    r = exchange_sum(hk[0], hk[1], kpoints, DIV, slices[:2], mu, 0.15, 0, vertex=vertex)
     x = real_space(r.x, r.qgrid, DIV)
     assert np.abs(x.imag).max() < 1e-12
     # the channels exchanged: every moment changes sign, J does not
-    swapped = exchange_sum(hk[1], hk[0], kpoints, DIV, slices[:2], mu, 0.15, 0)
+    swapped = exchange_sum(hk[1], hk[0], kpoints, DIV, slices[:2], mu, 0.15, 0, vertex=vertex)
     xs = real_space(swapped.x, swapped.qgrid, DIV)
     j = np.einsum("a,b,rab->rab", r.signs, r.signs, x.real)
     js = np.einsum("a,b,rab->rab", swapped.signs, swapped.signs, xs.real)
@@ -422,7 +458,7 @@ def test_the_orbital_tables_sum_to_the_coupling():
     hk = _bloch(_MODEL, kpoints)
     e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
     mu = _level(e_all, 3.5 * nk, 0.15, 0)
-    r = exchange_sum(hk[0], hk[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0)
+    r = exchange_sum(hk[0], hk[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0, vertex="onsite")
     x = real_space(r.x, r.qgrid, DIV)
     R = (1, 1, 0)
     ir = [tuple(g) for g in r.qgrid].index(R)
@@ -436,6 +472,16 @@ def test_the_orbital_tables_sum_to_the_coupling():
     assert np.abs(rotated["up"] - rotated["down"]).max() < 1e-12
     assert abs(rotated["up"].sum() - x[ir, 0, 1]) < 1e-12
 
+    # the bond vertex: every term has one index on the atom, and the table is labelled by it
+    rb = exchange_sum(hk[0], hk[1], kpoints, DIV, _SLICES[:2], mu, 0.15, 0, vertex="bond")
+    xb = real_space(rb.x, rb.qgrid, DIV)
+    for rot in (None, rotations):
+        table = orbital_table(rb, 0, 1, R, "site", rot)
+        assert table.shape == (3, 2)
+        assert abs(table.sum() - xb[ir, 0, 1]) < 1e-12
+    with pytest.raises(ValueError, match="contraction 'site'"):
+        orbital_table(rb, 0, 1, R, "up")
+
 
 # ---------------------------------------------------------------------------------------
 # the result object
@@ -447,22 +493,13 @@ _REAL_AF_UP, _ = _random_model(np.random.default_rng(13), _AF_ATOMS, split=[3.0,
 _REAL_AF = [_REAL_AF_UP[0], {r: m[np.ix_(_PERM, _PERM)] for r, m in _REAL_AF_UP[0].items()}]
 
 
-def _turned_with_azimuth(hsc, sites, angles, azimuths):
-    """The blocks of ``sites`` turned by a polar angle with an azimuth: ``B sigma_z`` goes to
+def _turned_with_azimuth(hsc, sites, angles, azimuths, sitemask=None):
+    """The parts of ``sites`` turned by a polar angle with an azimuth: ``B sigma_z`` goes to
     ``B (cos t sigma_z + sin t (cos p sigma_x + sin p sigma_y))``."""
-    n = hsc.shape[1]
-    full = np.zeros((2 * n, 2 * n), dtype=complex)
-    full[:n, :n], full[n:, n:] = hsc[0], hsc[1]
-    for idx, t, p in zip(sites, angles, azimuths):
-        b = 0.5 * (hsc[0][np.ix_(idx, idx)] - hsc[1][np.ix_(idx, idx)])
-        full[np.ix_(idx, idx)] += (np.cos(t) - 1.0) * b
-        full[np.ix_(n + idx, n + idx)] -= (np.cos(t) - 1.0) * b
-        full[np.ix_(idx, n + idx)] += np.sin(t) * np.exp(-1j * p) * b
-        full[np.ix_(n + idx, idx)] += np.sin(t) * np.exp(1j * p) * b
-    return full
+    return _turned(hsc, sites, angles, sitemask, azimuths)
 
 
-def _result(h, slices, nelec, sigma, ngauss, cells=None, sites=(0, 1)):
+def _result(h, slices, nelec, sigma, ngauss, cells=None, sites=(0, 1), vertex="onsite"):
     from defuqumat.workflows.exchange import exchange_result
 
     kpoints, _ = _mesh(DIV)
@@ -473,22 +510,30 @@ def _result(h, slices, nelec, sigma, ngauss, cells=None, sites=(0, 1)):
     home = [home_gauge(hk[s], kpoints, cells) for s in range(2)]
     e_all = np.concatenate([np.linalg.eigvalsh(hk[0]).ravel(), np.linalg.eigvalsh(hk[1]).ravel()])
     mu = _level(e_all, nelec * nk, sigma, ngauss)
-    model = exchange_sum(home[0], home[1], kpoints, DIV, [slices[s] for s in sites], mu, sigma, ngauss)
+    model = exchange_sum(home[0], home[1], kpoints, DIV, [slices[s] for s in sites], mu, sigma,
+                         ngauss, vertex=vertex)
     positions = np.array([[0.0, 0.0, 0.0], [0.3, 0.2, 0.45]])
     lattice = np.array([[1.0, 0.1, 0.0], [0.0, 1.3, 0.2], [0.1, 0.0, 1.7]])
     return exchange_result(model, sites, positions, lattice), raw, mu
 
 
-def test_the_spiral_energy_fixes_the_phase_of_jq():
+@pytest.mark.parametrize("vertex", ["onsite", "bond"])
+def test_the_spiral_energy_fixes_the_phase_of_jq(vertex):
     """A spiral of small polar angles on the supercell, every site turned with the azimuth
     ``2 pi q.R + phi_a``: its second-order energy per cell is ``(1/2) sum_ab t_a t_b
     [-delta_ab M_a - Re(exp(i (phi_b - phi_a)) X_ab(q))]`` with ``X = S (J' + self) S``
-    from :meth:`jq`, at a generic ``q`` with ``a != b``; the conjugate phase misses."""
-    result, raw, mu = _result(_REAL, _REAL_SLICES, 3.5, 0.15, 0)
+    from :meth:`jq`, at a generic ``q`` with ``a != b``; the conjugate phase misses. Under
+    the bond vertex the spiral sees where ``S(k+q)`` sits in the vertex."""
+    result, raw, mu = _result(_REAL, _REAL_SLICES, 3.5, 0.15, 0, vertex=vertex)
     assert result.imaginary < 1e-14
     kpoints, grid = _mesh(DIV)
     nk = len(kpoints)
     hsc, index, nw = _supercell(raw)
+    sitemask = None
+    if vertex == "bond":
+        functions = np.zeros(nw, dtype=bool)
+        functions[np.concatenate(_REAL_SLICES[:2])] = True
+        sitemask = np.tile(functions, len(grid))
     e0 = _energy(np.linalg.eigvalsh(_turned_with_azimuth(hsc, [], [], [])), 3.5 * nk, 0.15, 0)
     s = result.signs
     m = result.site_energy
@@ -513,7 +558,8 @@ def test_the_spiral_energy_fixes_the_phase_of_jq():
 
         values = []
         for t in (0.02, 0.01):
-            levels = np.linalg.eigvalsh(_turned_with_azimuth(hsc, sites, t * np.array(polar), azimuths))
+            levels = np.linalg.eigvalsh(_turned_with_azimuth(hsc, sites, t * np.array(polar),
+                                                             azimuths, sitemask))
             values.append((_energy(levels, 3.5 * nk, 0.15, 0) - e0) / (nk * t * t))
         richardson = (4 * values[1] - values[0]) / 3
         assert abs(richardson - predicted(+1)) < 2e-6, (q, richardson, predicted(+1))
@@ -588,3 +634,122 @@ def test_two_sublattices_with_unequal_weights_are_a_bound():
     lt = r.luttinger_tisza()
     assert not lt.is_exact
     assert lt.bound == pytest.approx(-lt.value, abs=1e-15)
+
+
+# ---------------------------------------------------------------------------------------
+# the toy ring of notes/spin-orbital/stage5/DECISION.md, whose exact answer is known
+
+def _ring(ncell, eps, ep=-3.0, t=1.2, delta=8.0, shift=0.0):
+    """Fe-O-Fe-O..., one d per Fe and one p per O, antiferromagnetic, the splitting onsite on
+    the d in an orthonormal "atomic" basis; the "Wannier" basis mixes each d with its two
+    p by ``eps``. Returns the two channels in both bases, the rotation and the kinds."""
+    from scipy.linalg import expm
+
+    n = 4 * ncell
+    kind = np.array(["d", "p"] * (2 * ncell))
+    h0 = np.zeros((n, n))
+    gen = np.zeros((n, n))
+    for i in range(n):
+        h0[i, i] = 0.0 if kind[i] == "d" else ep
+        j = (i + 1) % n
+        sign = 1.0 if kind[i] == "d" else -1.0
+        h0[i, j] = h0[j, i] = sign * t
+        if kind[i] == "d":
+            gen[i, j] += sign
+            gen[j, i] -= sign
+        else:
+            gen[j, i] += sign
+            gen[i, j] -= sign
+    h0[np.arange(3, n, 4), np.arange(3, n, 4)] -= shift
+    fe = np.arange(0, n, 2)
+    s = np.where((fe // 2) % 2 == 0, 1.0, -1.0)
+    split = np.zeros((n, n))
+    split[fe, fe] = -delta * s
+    r = expm(eps * gen)
+    return r.T @ (h0 + 0.5 * split) @ r, r.T @ (h0 - 0.5 * split) @ r, r, split, kind, fe
+
+
+def _ring_reference(hu, hd, r, split, kind, fe, rule, nocc):
+    """The real-space sum over the ring for the vertex ``rule``: X between Fe 0 and every Fe."""
+    eu, cu = np.linalg.eigh(hu)
+    ed, cd = np.linalg.eigh(hd)
+    f = np.zeros((len(eu), len(ed)))
+    f[:nocc, nocc:] = 1.0 / (eu[:nocc, None] - ed[None, nocc:])
+    f[nocc:, :nocc] = -1.0 / (eu[nocc:, None] - ed[None, :nocc])
+    sw = hu - hd
+    out = []
+    for a in fe:
+        v = np.zeros_like(sw)
+        if rule == "exact":
+            p = np.zeros_like(sw)
+            p[a, a] = split[a, a]
+            v = r.T @ p @ r
+        else:
+            v[a, a] = sw[a, a]
+            if rule == "bond":
+                for j in range(len(kind)):
+                    if j != a:
+                        w = 0.5 if kind[j] == "d" else 1.0
+                        v[a, j] = w * sw[a, j]
+                        v[j, a] = w * sw[j, a]
+        out.append(v)
+    ta = cu.T @ out[0] @ cd
+    return np.array([-0.5 * np.sum(f * ta * (cu.T @ vb @ cd)) for vb in out])
+
+
+def _ring_module(hu, hd, ncell, vertex, nocc_per_cell=3):
+    """The same ring in Bloch form through exchange_sum: (X(R) of Fe1 to every Fe, signs)."""
+    def bloch(h):
+        k = np.arange(ncell) / ncell
+        out = np.zeros((ncell, 4, 4), complex)
+        for cell in range(ncell):
+            rr = cell if cell <= ncell // 2 else cell - ncell
+            out += np.exp(2j * np.pi * k * rr)[:, None, None] * h[0:4, 4 * cell:4 * cell + 4][None]
+        return out
+    kpoints = np.stack([np.arange(ncell) / ncell, np.zeros(ncell), np.zeros(ncell)], axis=1)
+    hku, hkd = bloch(hu), bloch(hd)
+    e = np.sort(np.concatenate([np.linalg.eigvalsh(hku).ravel(), np.linalg.eigvalsh(hkd).ravel()]))
+    mu = 0.5 * (e[2 * nocc_per_cell * ncell - 1] + e[2 * nocc_per_cell * ncell])
+    r = exchange_sum(hku, hkd, kpoints, (ncell, 1, 1), [[0], [2]], mu, 0.0, 0,
+                     ligands=[[1], [3]], vertex=vertex)
+    return real_space(r.x, r.qgrid, r.divisions).real, r
+
+
+@pytest.mark.parametrize("eps", [-0.04, 0.04])
+def test_the_toy_ring_of_the_decision(eps):
+    """``exchange_sum`` on the ring in Bloch form gives the real-space sums of the ring, for
+    the onsite and the bond vertex, bond by bond, with the two O made different so that the
+    two first Fe-Fe bonds differ (``S(k+q)`` on the wrong side misses them by more than their
+    size). The numbers of DECISION.md: ``J'_12(0)`` exact -17.390, onsite -22.113 and bond
+    -17.927 (``eps = -0.04``); onsite -11.029 and bond -18.477 (``eps = +0.04``), in 1e-3."""
+    ncell = 24
+    hu, hd, r, split, kind, fe = _ring(ncell, eps)
+    nocc = 3 * ncell
+    reference = {rule: _ring_reference(hu, hd, r, split, kind, fe, rule, nocc)
+                 for rule in ("exact", "onsite", "bond")}
+    s = np.where((fe // 2) % 2 == 0, 1.0, -1.0)
+    jp12 = {rule: float(np.sum((s[0] * s * x)[s != s[0]])) for rule, x in reference.items()}
+    expected = {-0.04: (-17.390, -22.113, -17.927), 0.04: (-17.390, -11.029, -18.477)}[eps]
+    for rule, value in zip(("exact", "onsite", "bond"), expected):
+        assert jp12[rule] * 1e3 == pytest.approx(value, abs=2e-3)
+    # the bond vertex is within 7.8 per cent of the exact value, the onsite one is not
+    assert abs(jp12["bond"] / jp12["exact"] - 1) < 0.078
+    assert abs(jp12["onsite"] / jp12["exact"] - 1) > 0.25
+    for vertex in ("onsite", "bond"):
+        xr, model = _ring_module(hu, hd, ncell, vertex)
+        signs = model.signs
+        # cell R holds Fe1 (orbital 0, site 0) and Fe2 (orbital 2, site 1); Fe index 2R, 2R+1
+        for cell in range(ncell):
+            assert xr[cell, 0, 0] == pytest.approx(reference[vertex][2 * cell], abs=1e-12) \
+                or cell == 0
+            assert xr[cell, 0, 1] == pytest.approx(reference[vertex][2 * cell + 1], abs=1e-12)
+        assert tuple(signs) == (1.0, -1.0)
+
+    # the two O different: the two first Fe-Fe bonds differ, and the placement is seen
+    hu, hd, r, split, kind, fe = _ring(12, eps, shift=0.6)
+    ref = _ring_reference(hu, hd, r, split, kind, fe, "bond", 36)
+    xr, _ = _ring_module(hu, hd, 12, "bond")
+    assert abs(ref[1] - ref[-1]) > 1e-4
+    assert xr[0, 0, 1] == pytest.approx(ref[1], abs=1e-12)        # Fe2 of the home cell
+    assert xr[11, 0, 1] == pytest.approx(ref[-1], abs=1e-12)      # Fe2 of the cell -1
+    assert xr[1, 0, 0] == pytest.approx(ref[2], abs=1e-12)        # Fe1 of the cell +1

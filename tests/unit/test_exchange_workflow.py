@@ -126,6 +126,14 @@ def test_a_basis_above_a_bound_is_refused_with_its_numbers(held):
     assert r.bounds["overlap_distance"] == np.inf
     assert np.all(r.overlap_distance > 0)
     assert np.abs(r.closure.sum(axis=1) - 1.0).max() < 1e-8
+    # one block turned alone = the bonds + what no site turns, identically, for both vertices
+    assert r.vertex == "bond"
+    for result in (r, exchange_from_wannier(up, down, fermi_energy=level, degauss=calc.system.degauss,
+                                            smearing=calc.system.smearing, min_moment=0.0,
+                                            max_band_distance=None, vertex="onsite")):
+        balance = result.torque_balance()
+        scale = np.abs(balance["one_block"]).max()
+        assert np.abs(balance["one_block"] - balance["bonds"] - balance["remainder"]).max() < 1e-8 * scale
 
 
 def test_the_interpolated_sum_on_the_wannier_mesh_is_the_direct_one(held):
@@ -152,6 +160,14 @@ def test_the_band_distance_is_not_skipped_silently(held):
         exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
                               degauss=calc.system.degauss, smearing=calc.system.smearing,
                               min_moment=0.0)
+
+
+def test_a_minimisation_is_refused_by_name(unpolarized):
+    """``num_iter > 0`` turns the two channels apart, and no number in force sees it: refused
+    before any Wannier run unless ``accept_minimisation=True``."""
+    calc, _, _ = unpolarized
+    with pytest.raises(ExchangeBasisError, match="accept_minimisation=True"):
+        calc.get_exchange(8, PROJECTIONS, num_bands=8, engine_options=dict(num_iter=50))
 
 
 def test_two_fermi_levels_are_refused_by_the_facade(held):
