@@ -82,6 +82,22 @@ VANISHING_ROW = 1e-12
 #: still be counted as keeping them (``require_kept_targets``).
 KEPT_TARGET = 1e-8
 
+#: The largest angle between ``tau`` and its target, in radians, at which a
+#: doublet is still ``'held'`` (:func:`orbital_constraint_records`); beyond it
+#: the verdict is ``'off target'``. A penalty does not reach its target, and on
+#: FeO the largest miss measured was 2.1 degrees (lambda = 0.25 Ry at 40
+#: degrees, 2x2x2), and 0.13 at 1 Ry on 4x4x4. 5 degrees is 2.4 times the first;
+#: a run beyond it wants a larger ``lambda``.
+HELD_ANGLE = 5.0 * 3.141592653589793 / 180.0
+
+#: The polarization of the doublet, ``|tau| / Tr N`` with ``N`` its 2 x 2 block,
+#: below which a doublet is ``'collapsed'``. ``|tau| <= Tr N`` for a positive
+#: block, so this is the fraction of the doublet's electrons that the order
+#: carries, a floor tied to the doublet and not to ``THETA_THRESHOLD`` (which
+#: decides only when an angle is printed). The held FeO states carry 0.8 to 1;
+#: the a1g state of the Stage 1.0 record, which holds nothing, 3e-7.
+COLLAPSED_POLARIZATION = 0.05
+
 
 class TensorMomentConstraint:
     """The constraints of a run, resolved onto slots and moment matrices.
@@ -304,7 +320,7 @@ def _collinear_constraints(setup, entries, penalty, names, orbital):
 
     held = []
     for entry in orbital:
-        atom, spin, a, b, theta, lam, length = entry
+        atom, spin, a, b, theta, lam, length = entry[:7]
         atom = int(atom)
         if atom not in setup.atoms:
             raise ValueError(
@@ -436,10 +452,22 @@ class OrbitalConstraintRecord:
     everything but this ``tau``, ``-lambda tau_perp e_perp`` (plus
     ``-lambda (tau_par - tau_0) e_par`` with a length row), which is the slope of
     the reported energy at the **measured** ``tau``, not at the target.
-    ``verdict`` says which of the three solutions of ``tau_perp = 0`` the state
-    is on: ``'held'``, ``'opposite ray'`` (``tau_par < 0``) or ``'collapsed'``
-    (``|tau|`` below ``THETA_THRESHOLD``, a state that pays no penalty for any
-    target and holds nothing).
+    ``verdict``, tested in this order:
+
+    * ``'collapsed'``: the polarization of the doublet ``|tau| / Tr N`` is below
+      :data:`COLLAPSED_POLARIZATION`, a state that pays no penalty for any target
+      and holds nothing (``tau_perp = 0`` has this solution beside the target);
+    * ``'channel flipped'``: the entry asked for the minority (or majority)
+      channel, and the held channel is no longer it, so the row holds the other
+      kind of electron;
+    * ``'opposite ray'``: ``tau_par < 0``, the other solution of ``tau_perp = 0``;
+    * ``'off target'``: ``|theta - theta_target|`` above :data:`HELD_ANGLE` (or
+      the ``held_angle`` given), a penalty too weak for the slope;
+    * ``'held'`` otherwise.
+
+    ``miss`` is ``theta - theta_target`` folded into ``(-pi, pi]``, ``None`` with
+    no angle; ``polarization`` is ``|tau| / Tr N``; ``role`` is the channel the
+    entry asked for (``'minority'``, ``'majority'`` or ``None`` for a named one).
     """
 
     atom: int
@@ -459,13 +487,17 @@ class OrbitalConstraintRecord:
     potential: float
     penalty_energy: float
     verdict: str
+    miss: float | None = None
+    polarization: float = 0.0
+    role: str | None = None
 
 
-def orbital_constraint_records(ns, constraint) -> tuple:
+def orbital_constraint_records(ns, constraint, held_angle: float = HELD_ANGLE) -> tuple:
     """One :class:`OrbitalConstraintRecord` per orbital entry of a collinear constraint.
 
     Host arithmetic on the final ``ns``; ``()`` for no constraint or one with no
-    orbital entry.
+    orbital entry. ``held_angle`` (radians) is the largest miss of a ``'held'``
+    doublet.
     """
     from defuqumat.hubbard.orbitals import THETA_THRESHOLD
 
@@ -475,7 +507,9 @@ def orbital_constraint_records(ns, constraint) -> tuple:
     records = []
     slot_of = {int(label[0]): slot
                for slot, label in zip(constraint.slot, constraint.labels)}
-    for atom, spin, a, b, theta0, lam, length in constraint.orbital:
+    for entry in constraint.orbital:
+        atom, spin, a, b, theta0, lam, length = entry[:7]
+        role = entry[7] if len(entry) > 7 else None
         atom = int(atom)
         slot = slot_of[atom]
         a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
@@ -510,8 +544,22 @@ def orbital_constraint_records(ns, constraint) -> tuple:
             own = float(np.trace(values[int(spin), slot]))
             other = float(np.trace(values[1 - int(spin), slot]))
             minority = own < other
-        verdict = ("collapsed" if size <= THETA_THRESHOLD
-                   else "opposite ray" if tau_par < 0.0 else "held")
+        filling = float(np.trace(np.outer(a, a) @ block + np.outer(b, b) @ block))
+        polarization = size / filling if filling > 1e-12 else 0.0
+        miss = (None if angle is None
+                else float((angle - theta0 + np.pi) % (2.0 * np.pi) - np.pi))
+        flipped = ((role == "minority" and minority is False)
+                   or (role == "majority" and minority is True))
+        if polarization < COLLAPSED_POLARIZATION or angle is None:
+            verdict = "collapsed"
+        elif flipped:
+            verdict = "channel flipped"
+        elif tau_par < 0.0:
+            verdict = "opposite ray"
+        elif abs(miss) > held_angle:
+            verdict = "off target"
+        else:
+            verdict = "held"
         records.append(OrbitalConstraintRecord(
             atom=atom, spin=spin, is_minority=minority, theta_target=theta0,
             penalty=lam, length_target=None if length is None else float(length),
@@ -519,7 +567,7 @@ def orbital_constraint_records(ns, constraint) -> tuple:
             tau_perp=tau_perp, gradient=(float(gradient[0]), float(gradient[1])),
             slope_theta=slope_theta, slope_length=slope_length,
             potential=lam * abs(tau_perp), penalty_energy=float(energy),
-            verdict=verdict))
+            verdict=verdict, miss=miss, polarization=float(polarization), role=role))
     return tuple(records)
 
 
@@ -553,7 +601,6 @@ def require_kept_targets(constraint, symmetry) -> None:
     lam = np.asarray(constraint.penalty)
     linear = np.einsum("c,c,c...->...", lam, np.asarray(constraint.target), rows)
     flat = rows.reshape(len(rows), -1)
-    quadratic = np.einsum("c,ci,cj->ij", lam, flat, flat)
 
     direction_images = np.asarray(symmetry.images(constraint.direction))
     linear_images = np.asarray(symmetry.images(linear))
@@ -562,14 +609,38 @@ def require_kept_targets(constraint, symmetry) -> None:
     broken, worst = 0, 0.0
     for s in range(nsym):
         moved = row_images[s].reshape(len(rows), -1)
+        # ``Q' - Q = R'^T L R' - R^T L R`` lives in the span of the rows and of
+        # their images, so it is compared there, on a basis of side at most
+        # ``2 nfix``: never the dense ``Q`` of side ``2 nslot ldmx^2``, which is
+        # 800 MB for 200 correlated d atoms, and no difference of squared norms,
+        # which would cancel to sqrt(eps).
+        basis, _ = np.linalg.qr(np.concatenate([flat, moved]).T)
+        small, small_moved = flat @ basis, moved @ basis
+        quadratic_residual = float(np.abs(
+            np.einsum("c,ci,cj->ij", lam, small_moved, small_moved)
+            - np.einsum("c,ci,cj->ij", lam, small, small)).max())
         residual = max(
             float(np.abs(direction_images[s] - constraint.direction).max()),
             float(np.abs(linear_images[s] - linear).max()),
-            float(np.abs(np.einsum("c,ci,cj->ij", lam, moved, moved) - quadratic).max()),
+            quadratic_residual,
         )
         worst = max(worst, residual)
         if residual > KEPT_TARGET:
             broken += 1
+    card = [label for label in constraint.labels if not isinstance(label[1], str)]
+    if broken and card:
+        names = ", ".join(sorted({str(label[1]) for label in card}))
+        raise ValueError(
+            f"the group in force does not keep the TENSOR_MOMENTS moments {names} of "
+            f"this collinear run: {broken} of its {nsym} operations change them "
+            f"(largest residual {worst:.3e}), so the penalty is not invariant and the "
+            "average over the group would fight it. A card line sets one target on "
+            "every atom of its species, so the moment must be one the site group of "
+            "each such atom keeps (the charge (0,0,0) and the spin moment (0,1,1)_0 "
+            "always are; a quadrupole or hexadecapole component in general is not), "
+            "and a spin flip that swaps two atoms of the species needs the same value "
+            "on both. Run with nosym = .true., or give the atoms their own species"
+        )
     if broken:
         raise ValueError(
             f"the group in force does not keep the targets of the orbital "
@@ -605,8 +676,11 @@ def orbital_constraint_entries(calculation, basis, targets, penalty=1.0,
     the measured ``ns`` would branch on a traced value; a tie is refused. The
     read-out says when the converged trace disagrees (``is_minority``). The
     entry stores the two vectors and not the basis, so the system stays a
-    static pytree. A repeated atom and doublet replaces its entry in
-    ``existing``.
+    static pytree. A repeated atom, doublet and channel replaces its entry in
+    ``existing`` (a ``'sum'`` entry overlaps both channels); the same doublet in
+    the other channel is a second row. Each entry is ``(atom, spin, a, b, theta,
+    penalty, length, role)``, ``role`` the channel asked for when it was
+    ``'minority'`` or ``'majority'``, which the verdict checks at the end.
     """
     calculation = getattr(calculation, "calculation", calculation)
     setup = getattr(calculation, "hubbard", None)
@@ -618,10 +692,12 @@ def orbital_constraint_entries(calculation, basis, targets, penalty=1.0,
             f"this one has nspin = {int(calculation.nspin)}: the pseudospin is "
             "read in one spin channel along the atom's own axis"
         )
-    if channel not in ("minority", "majority", "sum", 0, 1):
+    if isinstance(channel, (bool, np.bool_)) or channel not in ("minority", "majority", "sum", 0, 1):
         raise ValueError(
             f"channel = {channel!r}; expected 'minority', 'majority', 'sum', 0 or 1"
         )
+    if not isinstance(channel, str):
+        channel = int(channel)          # a numpy integer would be a static leaf
 
     def per_atom(value, atom, name):
         if isinstance(value, dict):
@@ -659,10 +735,14 @@ def orbital_constraint_entries(calculation, basis, targets, penalty=1.0,
         size = per_atom(length, atom, "length")
         a, b = (tuple(float(x) for x in vectors[:, i]) for i in (0, 1))
         new.append((atom, spin, a, b, float(theta), lam,
-                    None if size is None else float(size)))
+                    None if size is None else float(size),
+                    channel if channel in ("minority", "majority") else None))
 
     def same(one, other):
+        """One atom, one doublet and one channel: the same row, which is replaced."""
         if int(one[0]) != int(other[0]):
+            return False
+        if not ("sum" in (one[1], other[1]) or one[1] == other[1]):
             return False
         pa = np.outer(one[2], one[2]) + np.outer(one[3], one[3])
         pb = np.outer(other[2], other[2]) + np.outer(other[3], other[3])

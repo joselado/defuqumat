@@ -894,6 +894,13 @@ class Calculator:
         leaves no cache behind, which is the honest state anyway: what was
         cached is no longer what this calculator is set up for.
 
+        **A start named at the call replaces the whole inherited state.** A
+        derived calculator crosses its parent's converged density, ``becsum``,
+        ``ns`` and wavefunctions as ``starting_from``. A ``starting_ns`` (or
+        density, ``becsum``, wavefunctions) passed here drops all of it, and the
+        run starts from the atomic density with what was named, with a
+        ``RuntimeWarning`` that says so (``run_scf`` refuses the two together).
+
         **A checkpoint in ``checkpoint_dir`` beats the inherited seed**, which
         is the same rule :func:`~defuqumat.scf.driver.run_scf` states for a seed
         the caller passed and for the same reason: the checkpoint is strictly
@@ -989,9 +996,17 @@ class Calculator:
         # ``with_orbital_constraint`` takes the parent's state, and a seeded
         # held run passes its own ``starting_ns`` (Stage 2 of
         # ``plans/spin-orbital-model.md``).
-        if any(merged.get(name) is not None for name in (
-                "starting_density", "starting_becsum", "starting_ns",
-                "starting_wavefunctions")):
+        named = [name for name in ("starting_density", "starting_becsum", "starting_ns",
+                                   "starting_wavefunctions")
+                 if merged.get(name) is not None]
+        if named:
+            warnings.warn(
+                f"get_scf was given {', '.join(named)}, so the converged state this "
+                "calculator inherited from the one it was derived from (its density, "
+                "becsum, ns and wavefunctions, and the magnetization mode) is not "
+                "used: the run starts from the atomic density with what was named. "
+                "Drop the argument to continue from the inherited state",
+                RuntimeWarning, stacklevel=3)
             return merged
         seeded = dict(merged)
         seeded.setdefault("starting_from", self._seed)

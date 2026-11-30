@@ -2499,6 +2499,11 @@ class SCFResult:
         ``deband`` removes it whole, so the total is ``E`` and the functional
         the state is stationary for is ``total_energy + ns_penalty_energy``.
         Not :attr:`constraint_energy`, which is the magnetic constraint's.
+
+        It is read against :attr:`hubbard_setup`, and a result read back with
+        ``load_state`` takes that setup from the calculation it is loaded
+        against: a held state reloaded on a free calculation reports ``None``,
+        and on another target the other target's penalty.
         """
         constraint = getattr(self.hubbard_setup, "constraints", None)
         if self.ns is None or constraint is None:
@@ -2515,9 +2520,11 @@ class SCFResult:
         final :attr:`ns` (``notes/spin-orbital/stage2/DESIGN.md`` point 2). The
         gradient ``(dE/dtau^z, dE/dtau^x) = -lambda tau_perp e_perp`` is the slope
         of :attr:`total_energy` at the **measured** ``tau``, and ``verdict``
-        tells a held state from one on the opposite ray or at ``tau = 0``
-        (``'collapsed'``), which pays no penalty for any target. ``()`` without
-        an orbital constraint.
+        tells a held state from one on the opposite ray, off its target, in the
+        other channel, or at ``tau = 0`` (``'collapsed'``), which pays no penalty
+        for any target. ``()`` without an orbital constraint. Like
+        :attr:`ns_penalty_energy` it is read against :attr:`hubbard_setup`, which
+        a state reloaded with ``load_state`` takes from the loading calculation.
         """
         constraint = getattr(self.hubbard_setup, "constraints", None)
         if self.ns is None or constraint is None:

@@ -156,7 +156,7 @@ def test_the_collinear_potential_is_not_zero_and_is_lambda_w_gamma(feo, held):
 
     # on the target the potential is zero, which is right
     on_target = np.zeros((2, 2, 5, 5))
-    for atom, spin, a, b, theta, lam, length in held.system.hubbard.orbital_constraints:
+    for atom, spin, a, b, theta, lam, length, role in held.system.hubbard.orbital_constraints:
         slot = [FE1, FE2].index(int(atom))
         v = np.cos(theta / 2) * np.asarray(a) + np.sin(theta / 2) * np.asarray(b)
         on_target[spin, slot] = np.outer(v, v)
@@ -274,6 +274,21 @@ def test_a_second_call_adds_atoms_and_a_repeated_doublet_replaces_its_target(feo
     second = orbital_constraint_entries(feo, basis, {FE2: (T2G, 0.2)}, existing=first)
     third = orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.3)}, existing=second)
     assert [(int(e[0]), e[4]) for e in third] == [(FE2, 0.2), (FE1, 0.3)]
+    assert [e[7] for e in third] == ["minority", "minority"]
+    # the same doublet in the other channel is a second row, not a replacement
+    other = orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.4)}, channel=0, existing=third)
+    assert [(int(e[0]), e[1], e[4]) for e in other] == [(FE2, 0, 0.2), (FE1, 1, 0.3), (FE1, 0, 0.4)]
+    assert other[-1][7] is None
+    assert len(build_constraints(feo.hubbard, (), 1.0, NAMES, orbital=other, nspin=2)) == 3
+    # a 'sum' row overlaps both channels and replaces them
+    summed_over = orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.5)}, channel="sum",
+                                             existing=other)
+    assert [(int(e[0]), e[1]) for e in summed_over] == [(FE2, 0), (FE1, "sum")]
+    # a numpy integer is stored as an int, and a boolean is not a channel
+    numpy_channel = orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.1)}, channel=np.int64(1))
+    assert type(numpy_channel[0][1]) is int
+    with pytest.raises(ValueError, match="channel = True"):
+        orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.1)}, channel=True)
     majority = orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.1)}, channel="majority")
     assert majority[0][1] == 0
     summed = orbital_constraint_entries(feo, basis, {FE1: (T2G, 0.1)}, channel="sum")
@@ -343,7 +358,6 @@ def test_the_group_must_keep_the_target_direction(feo, basis, theta0, operations
     else:
         with pytest.raises(ValueError, match="does not keep the targets of the orbital"):
             require_kept_targets(constraint, symmetry)
-    require_kept_targets(constraint, None)
 
 
 def test_the_kept_target_guard_fires_when_the_calculation_is_built(feo, basis):
@@ -377,6 +391,15 @@ def test_newton_robust_forces_stress_and_real_time_refuse_a_held_state(held, feo
     ns = jnp.asarray(_record("c"))
     with pytest.raises(NotImplementedError, match="held by a constraint on the occupation"):
         HubbardMotion.build(held, ns, 10.0)
+    # and at the door of every propagation, before the older refusals of the regime
+    # (FeO is ultrasoft, which the door refuses for DFT+U after this test)
+    from defuqumat.realtime.propagate import require_a_realtime_regime
+
+    with pytest.raises(NotImplementedError, match="held by a constraint on the occupation"):
+        require_a_realtime_regime(held, ns)
+    with pytest.raises(NotImplementedError) as raised:
+        require_a_realtime_regime(feo, ns)
+    assert "held by a constraint" not in str(raised.value)
 
 
 def _sibling_spinor_dft_u():
@@ -455,10 +478,12 @@ def test_a_start_named_at_the_call_wins_over_the_inherited_seed(feo):
     inherited = calc._seeded({"conv_thr": 1e-9})
     assert inherited["starting_from"] is parent_state
     assert inherited["magnetization"] == "auto"
-    named = calc._seeded({"conv_thr": 1e-9, "starting_ns": np.zeros((2, 2, 5, 5))})
+    with pytest.warns(RuntimeWarning, match="so the converged state this calculator inherited"):
+        named = calc._seeded({"conv_thr": 1e-9, "starting_ns": np.zeros((2, 2, 5, 5))})
     assert "starting_from" not in named and "magnetization" not in named
     for name in ("starting_density", "starting_becsum", "starting_wavefunctions"):
-        assert "starting_from" not in calc._seeded({name: np.zeros(1)})
+        with pytest.warns(RuntimeWarning, match=name):
+            assert "starting_from" not in calc._seeded({name: np.zeros(1)})
     assert calc._seeded({"starting_ns": None})["starting_from"] is parent_state
 
 
@@ -475,3 +500,185 @@ def test_the_ultracell_and_the_transverse_susceptibility_refuse_a_held_state(hel
     with pytest.raises(NotImplementedError, match="under a TENSOR_MOMENTS or an orbital constraint"):
         require_a_transverse_regime(held)
     require_a_transverse_regime(feo)
+
+
+def test_the_verdict_tests_the_miss_the_polarization_and_the_channel(feo, basis):
+    """F1 of the second read: 'held' is the target ray within HELD_ANGLE, nothing wider."""
+    from defuqumat.hubbard.ftm import COLLAPSED_POLARIZATION, HELD_ANGLE
+
+    def verdict(theta0, ns, **kwargs):
+        entries = orbital_constraint_entries(feo, basis, {FE1: (T2G, np.radians(theta0))})
+        constraint = build_constraints(feo.hubbard, (), 1.0, NAMES, orbital=entries, nspin=2)
+        return orbital_constraint_records(ns, constraint, **kwargs)[0]
+
+    def seeded(theta, weight=1.0, filling=1.0):
+        """Fe1 with its minority orbital at theta, mixed with the doublet average."""
+        v = np.real(doublet_seed(basis, FE1, T2G, np.radians(theta)))
+        a, b = basis.doublet_vectors(FE1, T2G).T
+        ns = np.zeros((2, 2, 5, 5))
+        ns[0, 0] = np.eye(5)
+        ns[1, 0] = filling * (weight * np.outer(v, v)
+                              + (1 - weight) * 0.5 * (np.outer(a, a) + np.outer(b, b)))
+        return ns
+
+    state_c = _record("c")
+    held = verdict(0.0, state_c)
+    assert held.verdict == "held" and abs(held.miss) < 1e-4
+    assert 0.7 < held.polarization <= 1.0 and held.role == "minority"
+    # (c) is 30 degrees from a target of 30: off target, not held
+    off = verdict(30.0, state_c)
+    assert off.verdict == "off target"
+    np.testing.assert_allclose(np.degrees(off.miss), -30.0, atol=1e-2)   # (c) is at 1.4e-3 deg
+    assert verdict(30.0, state_c, held_angle=np.radians(31.0)).verdict == "held"
+    # 89 degrees off with a full polarization: off target; 91: the opposite ray
+    assert verdict(89.0, seeded(0.0)).verdict == "off target"
+    assert verdict(91.0, seeded(0.0)).verdict == "opposite ray"
+    # within the held angle on each side
+    np.testing.assert_allclose(HELD_ANGLE, np.radians(5.0))
+    assert verdict(4.9, seeded(0.0)).verdict == "held"
+    assert verdict(-5.1, seeded(0.0)).verdict == "off target"
+    # |tau| = 2e-3 is above the old floor (1e-3) and below a polarization of 0.05
+    weak = verdict(80.0, seeded(0.0, weight=2e-3))
+    assert weak.length > 1e-3 and weak.polarization < COLLAPSED_POLARIZATION
+    assert weak.verdict == "collapsed"
+    assert verdict(0.0, seeded(0.0, weight=0.06)).verdict == "held"
+    # the held channel became the majority: the row holds the other electrons
+    flipped = state_c.copy()
+    flipped[0, 0] = 0.2 * np.eye(5)          # the other channel now has the smaller trace
+    record = verdict(0.0, flipped)
+    assert record.is_minority is False and record.verdict == "channel flipped"
+
+
+def test_the_card_text_of_the_kept_target_guard(feo):
+    """F3: a card row the group of FeO does not keep is refused in the card's terms."""
+    system = build_system(parse_pw_input(FEO))
+    symmetry = build_ns_symmetry(feo.hubbard, system.cell, system.structure,
+                                 system.symmetry_group(parent=True))
+    quadrupole = build_constraints(feo.hubbard, [("Fe1", 3, 2, 2, 0, 2, 0, 0.1)], 1.0,
+                                   NAMES, nspin=2)
+    with pytest.raises(ValueError, match=r"does not keep the TENSOR_MOMENTS moments w\^\(202\)_0") as raised:
+        require_kept_targets(quadrupole, symmetry)
+    assert "with_orbital_constraint" not in str(raised.value)
+    for label in ((0, 0, 0, 0), (0, 1, 1, 0)):
+        kept = build_constraints(feo.hubbard, [("Fe1", 3, 2, *label, 0.3)], 1.0, NAMES, nspin=2)
+        require_kept_targets(kept, symmetry)
+    # the sign of (0, 1, 1)_0: minus the spin moment of the shell
+    spin = build_constraints(feo.hubbard, [("Fe1", 3, 2, 0, 1, 1, 0, 0.0)], 1.0, NAMES, nspin=2)
+    ns = _record("c")
+    moment = float(np.trace(ns[0, 0]) - np.trace(ns[1, 0]))
+    assert moment > 3.0
+    np.testing.assert_allclose(measured_moments(ns, spin)[0], -moment, rtol=1e-12)
+
+
+PAIR = """&control
+ calculation = 'scf'
+/
+&system
+ ibrav = 0, celldm(1) = 8.19, nat = 2, ntyp = 1, ecutwfc = 20,
+ occupations = 'smearing', degauss = 0.02
+/
+&electrons
+/
+CELL_PARAMETERS {alat}
+0.50 0.50 1.00
+0.50 1.00 0.50
+1.00 0.50 0.50
+ATOMIC_SPECIES
+ Fe 55.8 Fe.upf
+ATOMIC_POSITIONS {crystal}
+ Fe  0.21  0.21  0.21
+ Fe -0.21 -0.21 -0.21
+K_POINTS automatic
+ 2 2 2 0 0 0
+"""
+
+
+def _subgroups(rotations):
+    """Every subgroup of a point group given by its Cartesian matrices, as index tuples."""
+    import itertools
+
+    n = len(rotations)
+
+    def index(m):
+        return next(i for i in range(n) if np.abs(rotations[i] - m).max() < 1e-8)
+
+    table = np.array([[index(rotations[i] @ rotations[j]) for j in range(n)] for i in range(n)])
+    identity = index(np.eye(3))
+    found = set()
+    for size in (1, 2):
+        for generators in itertools.combinations(range(n), size):
+            members = {identity, *generators}
+            while True:
+                grown = {int(table[i, j]) for i in members for j in members} | members
+                if grown == members:
+                    break
+                members = grown
+            found.add(tuple(sorted(members)))
+    return sorted(g for g in found if len(g) > 1)
+
+
+def test_the_guard_on_operations_that_swap_two_held_atoms_and_their_channels():
+    """F2 of the second read: the cell "pair" under use_spinflip, where operations carry
+    one held atom (and its channel) onto the other.
+
+    The guard must pass exactly when the group average keeps tau of states built on the
+    targets, on the rim and on both sheets (the brute force of ``review_checks/
+    a_guard_brute_force.py``, cut to seven angles and the subgroups of one or two
+    generators).
+    """
+    from defuqumat.system.symmetry import cartesian_rotations, collinear_symmetries
+
+    pair = build_system(parse_pw_input(PAIR))
+    full = pair.symmetry_group(parent=True)
+    group = collinear_symmetries(pair.cell, pair.structure, full,
+                                 np.array([[0, 0, 1.0], [0, 0, -1.0]]), spin_flip=True)
+    assert np.asarray(group.spin_flip_array()).any()
+    pbasis = OrbitalBasis.build(pair, {0: 2, 1: 2}, {0: CUBIC, 1: CUBIC})
+    setup = SimpleNamespace(types=[0, 0], atoms=[0, 1], noncolin=False, nslot=2, ldmx=5,
+                            ldims=(5, 5), species=[SimpleNamespace(l=2)])
+    spins = (1, 0)
+
+    def state(thetas, kind):
+        ns = np.zeros((2, 2, 5, 5))
+        for slot, (spin, theta) in enumerate(zip(spins, thetas)):
+            a, b = pbasis.doublet_vectors(slot, 0).T
+            u = pbasis.vectors[slot][2][:, 0]
+            chi = theta / 2 + (np.pi if kind == "sheet-" else 0.0)
+            beta = np.pi / 2 if kind == "rim" else np.radians(64.0)
+            v = np.cos(beta) * u + np.sin(beta) * (np.cos(chi) * a + np.sin(chi) * b)
+            ns[spin, slot] = np.outer(v, v)
+            ns[1 - spin, slot] = np.eye(5)
+        return ns
+
+    def tau(ns):
+        return np.array([pbasis.pseudospin(ns[spin, slot], slot, 0)[[0, 2]]
+                         for slot, spin in enumerate(spins)])
+
+    rotations = np.asarray(cartesian_rotations(pair.cell, group))
+    angles = np.radians([0.0, 30.0, 60.0, 90.0, 120.0, 180.0, 270.0])
+    passed = refused = 0
+    swapping = 0
+    for members in _subgroups(rotations):
+        sub = subgroup(group, members)
+        symmetry = build_ns_symmetry(setup, pair.cell, pair.structure, sub)
+        swapping += bool(np.asarray(sub.spin_flip_array()).any())
+        for t0 in angles:
+            for t1 in angles:
+                entries = tuple(
+                    (slot, spin, tuple(pbasis.doublet_vectors(slot, 0)[:, 0]),
+                     tuple(pbasis.doublet_vectors(slot, 0)[:, 1]), float(t), 1.0, None)
+                    for slot, (spin, t) in enumerate(zip(spins, (t0, t1))))
+                constraint = build_constraints(setup, (), 1.0, [], orbital=entries, nspin=2)
+                kept = all(
+                    np.abs(tau(np.asarray(symmetry.apply(jnp.asarray(state((t0, t1), kind)))))
+                           - tau(state((t0, t1), kind))).max() < 1e-9
+                    for kind in ("rim", "sheet+", "sheet-"))
+                try:
+                    require_kept_targets(constraint, symmetry)
+                    ok = True
+                except ValueError:
+                    ok = False
+                assert ok == kept, (members, np.degrees(t0), np.degrees(t1))
+                passed += ok
+                refused += not ok
+    assert swapping and passed and refused

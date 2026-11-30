@@ -28,7 +28,7 @@ T2G, A1G = 0, 2
 BETA0 = np.radians(64.0)
 
 
-def feo(kmesh=2, nosym=True):
+def feo(kmesh=2, nosym=True, tensor_moments=None, tensor_moment_penalty=None):
     from defuqumat import Calculator
     from defuqumat.units import RY_TO_EV
 
@@ -38,6 +38,8 @@ def feo(kmesh=2, nosym=True):
               "hubbard_occ(2,1)": 6.0, "hubbard_occ(3,1)": 6.0}
     if nosym:
         system["nosym"] = True
+    if tensor_moment_penalty is not None:
+        system["tensor_moment_penalty"] = float(tensor_moment_penalty)
     return Calculator.from_keywords(
         lattice=a * np.array([[0.5, 0.5, 1.0], [0.5, 1.0, 0.5], [1.0, 0.5, 0.5]]),
         atoms=[("O", (0.25, 0.25, 0.25)), ("O", (0.75, 0.75, 0.75)),
@@ -46,7 +48,7 @@ def feo(kmesh=2, nosym=True):
                  "Fe2": "Fe.pz-nd-rrkjus.UPF"}, pseudo_dir=str(PSEUDO),
         ecut=30.0 * RY_TO_EV, ecutrho=240.0 * RY_TO_EV, kmesh=(kmesh,) * 3, nbands=20,
         smearing=0.01 * RY_TO_EV, spin="collinear",
-        hubbard={"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}},
+        hubbard={"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}}, tensor_moments=tensor_moments,
         qe={"system": system,
             "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3, "conv_thr": 1e-9}})
 
@@ -114,18 +116,24 @@ def record(calc, result, basis, **extra):
 
 
 def run(targets=(30.0, 30.0), lam=1.0, free=False, group=False, frozen=False,
-        release=False, conv_thr=1e-11, kmesh=2):
-    """One FeO run seeded at ``targets`` (degrees per iron), held at ``lam`` Ry unless ``free``."""
+        release=False, conv_thr=1e-11, kmesh=2, length=None):
+    """One FeO run seeded at ``targets`` (degrees per iron), held at ``lam`` Ry unless ``free``.
+
+    ``length`` adds the row that holds ``|tau|`` too; ``group`` runs under the group
+    that keeps the seed (``with_seed_group``) instead of ``nosym``.
+    """
     parent = feo(kmesh=kmesh, nosym=not group)
     basis = basis_of(parent)
     if group:
         parent = parent.with_seed_group(seed_ns(parent.calculation, basis, targets))
     calc = parent if free else parent.with_orbital_constraint(
-        basis, {a: (T2G, np.radians(t)) for a, t in zip(FE, targets)}, penalty=lam)
+        basis, {a: (T2G, np.radians(t)) for a, t in zip(FE, targets)}, penalty=lam,
+        length=length)
     result = calc.get_scf(starting_ns=seed_ns(calc.calculation, basis, targets),
                           conv_thr=conv_thr, max_iterations=300)
     rec = record(calc, result, basis, lam=None if free else lam,
-                 nsym=int(calc.calculation.symmetries.nsym) if calc.calculation.use_symmetry else 1)
+                 nsym=int(calc.calculation.symmetries.nsym) if calc.calculation.use_symmetry else 1,
+                 nk=int(len(calc.calculation.system.kpoints.weights)))
     if frozen:
         from defuqumat.forces.energy import frozen_energy, state_from_result
 
@@ -136,6 +144,52 @@ def run(targets=(30.0, 30.0), lam=1.0, free=False, group=False, frozen=False,
         free_calc = calc.without_orbital_constraints()
         released = free_calc.get_scf(conv_thr=conv_thr, max_iterations=300)
         rec["release"] = record(free_calc, released, basis)
+    return rec
+
+
+def run_named_start(targets=(30.0, 30.0), lam=1.0, conv_thr=1e-11):
+    """The free run from the seed, then a held calculator derived from it given ``starting_ns``.
+
+    The second ``get_scf`` takes the branch of ``Calculator._seeded`` where a start named
+    at the call replaces the inherited state, with its warning, and must land on the run
+    held from the same seed on a fresh calculator (``k2_held30_l1``).
+    """
+    import warnings
+
+    free = feo()
+    basis = basis_of(free)
+    free.get_scf(starting_ns=seed_ns(free.calculation, basis, targets), conv_thr=conv_thr,
+                 max_iterations=300)
+    held = free.with_orbital_constraint(
+        basis, {a: (T2G, np.radians(t)) for a, t in zip(FE, targets)}, penalty=lam)
+    assert held._seed is not None
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = held.get_scf(starting_ns=seed_ns(held.calculation, basis, targets),
+                              conv_thr=conv_thr, max_iterations=300)
+    said = [str(w.message) for w in caught if "inherited" in str(w.message)]
+    return record(held, result, basis, lam=lam, warned=said)
+
+
+def run_card(label=(2, 0, 2, 0), shift=0.3, penalty=20.0, conv_thr=1e-11, reference=None):
+    """A collinear TENSOR_MOMENTS row on Fe1, seeded at state (c), its target the free value plus ``shift``.
+
+    ``reference`` is the ``ns`` of the free run from the same seed; its moment, in the
+    card's units, is the free value. Returns the free value, the target and the held one.
+    """
+    from defuqumat.hubbard.ftm import measured_moments
+
+    probe = feo(tensor_moments=[("Fe1-3d", *label, 0.0)])
+    free_value = float(measured_moments(np.asarray(reference),
+                                        probe.calculation.hubbard.constraints)[0])
+    target = free_value + shift
+    calc = feo(tensor_moments=[("Fe1-3d", *label, target)], tensor_moment_penalty=penalty)
+    basis = basis_of(calc)
+    result = calc.get_scf(starting_ns=seed_ns(calc.calculation, basis, (0.0, 0.0)),
+                          conv_thr=conv_thr, max_iterations=300)
+    held_value = float(measured_moments(np.asarray(result.ns), calc.calculation.hubbard.constraints)[0])
+    rec = record(calc, result, basis, label=list(label), penalty=penalty, free_value=free_value,
+                 target=target, held_value=held_value)
     return rec
 
 

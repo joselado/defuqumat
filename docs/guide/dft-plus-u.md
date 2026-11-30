@@ -339,6 +339,14 @@ The constraint is a quadratic penalty with strength `tensor_moment_penalty`, so 
 moment approaches its target as the penalty grows and does not reach it. The energy
 of the penalty is not part of the reported total energy.
 
+A collinear run (`nspin = 2`) can hold fewer moments. These are the moments with
+$p = 0$ and even $k$, and the spin moment $w^{011}_0$ along $z$. The other moments
+are zero in a collinear run or need a spin flip, so they give an error. Note the
+sign of $w^{011}_0$: it is minus the spin moment, so a shell with more up electrons
+has a negative $w^{011}_0$. A card line sets the same target on every atom of its
+species. The symmetry group must keep that target, so a quadrupole moment usually
+needs `nosym = .true.`.
+
 ## DFT+U with the Tran-Blaha potential
 
 Let us now combine $U$ with the Tran-Blaha potential (`tb09`). The two fix
@@ -456,7 +464,7 @@ occupations, as FeO shows above.
 
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
-    | A fixed tensor moment in a collinear run | Error | It needs a spinor run, because in a collinear run it reduces to the fixed spin moment that `constrained_magnetization` already gives. |
+    | A fixed tensor moment in a collinear run, other than $p = 0$ with even $k$ or $w^{011}_0$ | Error | The other moments are zero in a collinear run or need a spin flip, so they need a spinor run. |
     | The forces, the stress and the gradient in the spiral wavevector with a fixed tensor moment | Error | The energy of the penalty is not in the total energy, so the converged state is not a stationary point of the energy we differentiate, and the force would miss the derivative of the penalty. |
     | `tstress = .true.` in the input with a fixed tensor moment | Warning, and `scf.stress` is `None` | |
     | The forces with a constrained moment (`constrained_magnetization`) | Error | For the same reason. |

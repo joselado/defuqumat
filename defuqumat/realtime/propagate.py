@@ -241,6 +241,15 @@ def _require_a_hubbard_regime(calculation, ns) -> None:
     """The DFT+U regimes the moving Hubbard projectors do not cover, refused by name."""
     from defuqumat.realtime.hubbard import MOVING_PROJECTORS
 
+    if getattr(calculation.hubbard, "constraints", None) is not None:
+        # First, at the door, so that it is this refusal a held state meets
+        # whatever else its regime lacks (``HubbardMotion.build`` keeps its own).
+        raise NotImplementedError(
+            "real-time propagation of a ground state held by a constraint on the "
+            "occupation matrix (TENSOR_MOMENTS, or an orbital constraint) is not "
+            "implemented: the frozen Hubbard potential would carry the penalty's "
+            "potential, which is not part of the physical Hamiltonian. Release the "
+            "constraint (Calculator.without_orbital_constraints()) and converge first")
     if ns is None:
         raise NotImplementedError(
             "real-time propagation with DFT+U needs the ground state's occupation "

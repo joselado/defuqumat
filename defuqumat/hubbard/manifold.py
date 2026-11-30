@@ -198,10 +198,12 @@ class HubbardInput:
     #: penalty, in Ry per unit squared.
     tensor_moment_penalty: float = 1.0
     #: Orbital constraints of a collinear run, one entry ``(atom, spin, a, b,
-    #: theta, penalty, length)`` per held doublet: ``spin`` 0, 1 or ``'sum'``,
-    #: ``a`` and ``b`` the two vectors of the doublet as tuples of ``2l + 1``
-    #: floats, ``theta`` the target angle in radians, ``penalty`` ``lambda`` in
-    #: Ry and ``length`` the target ``|tau|`` or ``None``. Built by
+    #: theta, penalty, length, role)`` per held doublet: ``spin`` 0, 1 or
+    #: ``'sum'``, ``a`` and ``b`` the two vectors of the doublet as tuples of
+    #: ``2l + 1`` floats, ``theta`` the target angle in radians, ``penalty``
+    #: ``lambda`` in Ry, ``length`` the target ``|tau|`` or ``None``, and
+    #: ``role`` the channel asked for (``'minority'``, ``'majority'`` or
+    #: ``None``), which the verdict of the read-out checks. Built by
     #: :func:`~defuqumat.hubbard.ftm.orbital_constraint_entries`
     #: (``Calculator.with_orbital_constraint``); there is no card. The vectors
     #: and not the basis are stored, so the input stays hashable.
