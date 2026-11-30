@@ -812,3 +812,51 @@ timing, which is the wall time column of the measurement. The slow files the cha
 reaches are listed for the user and not run: `tests/regression/test_anisotropy.py` and
 `test_pools_reproduce_one_when_the_moments_are_turned` in `tests/unit/test_parallel.py`
 (they call `rotate_history`), and the new slow test of the iron pair.
+
+## Opus review
+
+I read the design against the code at `a501dce5` before writing any of it. I agree with the
+residual form of the torque, the partition of unity, the turned history with the fit vectors
+recomputed and the Gram matrix dropped, the kept step lengths of Elk's mixer, the joint
+stepper with its three changed rules, and the list of guards. Where the code says otherwise,
+or where the plan of the measurement could give a ratio for free, I change the following.
+
+- **The torque needs its own block.** The global torque is computed only under
+  `record_orientation` (`scf/driver.py:9750-9752`), which is false on a spiral
+  (`track_orientation` leaves spirals out, `:9734-9736`) and on PAW without
+  `rotate_moments`. The site torque is computed in its own block after `accuracy` is
+  final (`:10627`), with `potential` and `v_ns` still those of the input.
+- **The stop and the step read the projected gradient.** The global path steps and stops on
+  `acting_torque`, the torque with the frozen directions taken out (`:10686-10694`, `:10708`).
+  The raw $|\mathbf T_a|$ carries the common rotation and the turn about each moment, which
+  without the coupling are the solver's noise and which no step can remove. So the stop
+  condition is the largest per-atom norm of the projected gradient, not of $\mathbf T_a$.
+- **The partition is sharper than its width says.** The logit difference of two atoms a
+  distance $L$ apart grows as $Lx/s^2$ across their bisector, so $w$ goes from 0.12 to 0.88
+  over $4s^2/L$: 0.42 bohr on the iron pair ($L = 4.69$ bohr, grid step 0.22 bohr) and 0.50
+  bohr on the oxygen chain ($L = 3.9$ bohr). It is a smoothed Voronoi cell, two grid steps
+  wide, and not a Gaussian of width 0.7. I keep the default and the test of the projection
+  measures what it removes on a density of the code.
+- **The plain arms do not stop at `conv_thr`.** A plain run on this cell stopped at
+  iteration 128 with $+1.8\times10^{-8}$ Ry against the ferromagnet (P187, `free10.py`).
+  Such an arm never stays within $10^{-8}$, counts as 600, and the ratio passes for free. So
+  every arm runs to `conv_thr = 1e-13` or 600 iterations, the count is read on the energy
+  trace, and the iteration at which `dr2` first fell below the cell's `conv_thr` is a second
+  column.
+- **The noise floor of $\mathbf T_a$ is measured first.** One iteration with turns from each
+  converged reference gives the projected torque at self-consistency. If it is above
+  `site_torque_conv_thr = 1e-6` the turn arms would kick forever, as the cobalt helix did for
+  the global turn (`:11203-11209`).
+- **Cell C has no reference.** Stage 0 found no converged free state in 800 iterations. If C
+  runs, its reference is the tightest turn arm, shown stationary by 50 plain iterations
+  continued from it and by its projected site torques.
+- **The test cells.** `h2-texture-120.in` carries $2\times10^{-4}\,\mu_B$ unconstrained,
+  so every atom there is masked and a "no turn taken" test would pass without testing
+  anything. The SCF tests use the iron pair, which costs 2.8 s for three iterations here
+  after compiling, and the spiral tests `h2-chain-spiral.in` (0.9 s); each asserts that a
+  turn was taken where one is expected.
+- **The decision rule is the task's**: kept if the better plain arm over the best turn arm
+  is at least 3 on the cells that show the slow turn. No notebook is made for a solver
+  option, and the README row only if it is kept.
+- **The flat fit loses its Gram matrix too.** The turn followed by the projection is not an
+  isometry of the flat inner product either, so `isometry=False` drops the cache on both fits.
