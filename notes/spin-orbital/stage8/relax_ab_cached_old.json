@@ -1,0 +1,24 @@
+{
+ "flow": "cached",
+ "tag": "old",
+ "code": "/l/ladovj1/w-solat-old/defuqumat/__init__.py",
+ "steps": [
+  {
+   "index": 1,
+   "energy": -174.47156068058817,
+   "iterations": 230,
+   "max_force": 8.11065219710366e-06,
+   "a1g_occ": [
+    0.13260122174476993,
+    0.13259815177607104
+   ],
+   "a1g_E": [
+    0.00017236833590860603,
+    0.00022897838710566498
+   ],
+   "ns_moved_from_previous_step": null,
+   "ns_distance_from_start": "absent",
+   "wall": 329.580687046051
+  }
+ ]
+}

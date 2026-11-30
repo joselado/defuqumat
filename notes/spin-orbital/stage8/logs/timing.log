@@ -1,0 +1,9 @@
+# slot 5 cpu 7 d22-0161 2026-11-30 22:58:02 in /l/ladovj1/w-solat3/.: /l/ladovj1/review/solat/timing.py
+finite call 1: 32.0 s, optical [519.173, 519.177, 519.178]
+finite call 2: 30.4 s, optical [519.173, 519.177, 519.178]
+finite call 3: 30.6 s, optical [519.173, 519.177, 519.178]
+   runs 12, SCF iterations 72
+linear call 1: 45.6 s, optical [519.205, 519.205, 519.205]
+linear call 2: 45.1 s, optical [519.205, 519.205, 519.205]
+linear call 3: 42.7 s, optical [519.205, 519.205, 519.205]
+# exit 0 after 234 s

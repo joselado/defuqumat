@@ -1,0 +1,26 @@
+# slot 4 cpu 5 D22 2026-12-01 00:24:32 in <D22 worktree>/.: notes/spin-orbital/stage8/review/pz_branch_scan.py pz
+defuqumat from <D22 worktree>/defuqumat/__init__.py
+functional PZ
+centre: E -174.5350604297, 47 it, converged True, 81 s
+h -0.040: E -174.5346717659, dE/dh -1.149335043e-02, 42 it, inside 16236 (+142 -168), branch 5.235785149e-04, crossed -9.025e-07, 74 s
+h -0.030: E -174.5347828392, dE/dh -1.061729275e-02, 34 it, inside 16220 (+90 -132), branch 5.230605916e-04, crossed -1.417e-06, 62 s
+h -0.020: E -174.5348835238, dE/dh -9.740008993e-03, 31 it, inside 16254 (+64 -72), branch 5.241721391e-04, crossed -3.006e-07, 57 s
+h -0.010: E -174.5349755913, dE/dh -8.859946117e-03, 29 it, inside 16282 (+36 -16), branch 5.251120877e-04, crossed +6.428e-07, 54 s
+h -0.005: E -174.5350191944, dE/dh -8.419440262e-03, 27 it, inside 16270 (+8 -0), branch 5.247066681e-04, crossed +2.390e-07, 51 s
+h +0.000: E -174.5350604297, dE/dh -7.979385214e-03, 47 it, inside 16262 (+0 -0), branch 5.244660400e-04, crossed +0.000e+00, 2 s
+h +0.005: E -174.5350989623, dE/dh -7.537499238e-03, 27 it, inside 16270 (+12 -4), branch 5.247280842e-04, crossed +2.636e-07, 51 s
+h +0.010: E -174.5351348746, dE/dh -7.095917393e-03, 29 it, inside 16290 (+48 -20), branch 5.254030754e-04, crossed +9.399e-07, 54 s
+h +0.020: E -174.5352028986, dE/dh -6.213262810e-03, 37 it, inside 16246 (+64 -80), branch 5.239202584e-04, crossed -5.395e-07, 68 s
+h +0.030: E -174.5352607631, dE/dh -5.335263087e-03, 38 it, inside 16242 (+100 -120), branch 5.237837613e-04, crossed -6.733e-07, 69 s
+h +0.040: E -174.5353098321, dE/dh -4.467844767e-03, 42 it, inside 16240 (+158 -180), branch 5.237087810e-04, crossed -7.456e-07, 74 s
+[-0.040, -0.030]: dE -1.110733e-04, trapezoid -1.105532e-04, difference -5.20e-07, points that crossed rs = 1 give -5.15e-07, inside -16
+[-0.030, -0.020]: dE -1.006846e-04, trapezoid -1.017865e-04, difference +1.10e-06, points that crossed rs = 1 give +1.12e-06, inside +34
+[-0.020, -0.010]: dE -9.206753e-05, trapezoid -9.299978e-05, difference +9.32e-07, points that crossed rs = 1 give +9.43e-07, inside +28
+[-0.010, -0.005]: dE -4.360308e-05, trapezoid -4.319847e-05, difference -4.05e-07, points that crossed rs = 1 give -4.04e-07, inside -12
+[-0.005, +0.000]: dE -4.123534e-05, trapezoid -4.099706e-05, difference -2.38e-07, points that crossed rs = 1 give -2.39e-07, inside -8
+[+0.000, +0.005]: dE -3.853255e-05, trapezoid -3.879221e-05, difference +2.60e-07, points that crossed rs = 1 give +2.64e-07, inside +8
+[+0.005, +0.010]: dE -3.591232e-05, trapezoid -3.658354e-05, difference +6.71e-07, points that crossed rs = 1 give +6.76e-07, inside +20
+[+0.010, +0.020]: dE -6.802397e-05, trapezoid -6.654590e-05, difference -1.48e-06, points that crossed rs = 1 give -1.48e-06, inside -44
+[+0.020, +0.030]: dE -5.786447e-05, trapezoid -5.774263e-05, difference -1.22e-07, points that crossed rs = 1 give -1.34e-07, inside -4
+[+0.030, +0.040]: dE -4.906902e-05, trapezoid -4.901554e-05, difference -5.35e-08, points that crossed rs = 1 give -7.23e-08, inside -2
+# exit 0 after 710 s

@@ -1,0 +1,6 @@
+degree 3: energy residual 1.6e-09 Ry; dE/dh of the fit minus the force (Ry/bohr): -1.17e-06 -3.08e-07 +8.89e-07 +1.02e-06 +9.87e-08 -2.15e-07 +8.36e-08; mean +5.69e-08, rms about the mean 6.91e-07
+degree 4: energy residual 1.1e-10 Ry; dE/dh of the fit minus the force (Ry/bohr): +1.73e-07 -7.23e-07 +5.45e-07 +1.02e-06 +4.42e-07 +2.01e-07 -1.26e-06; mean +5.69e-08, rms about the mean 7.27e-07
+degree 5: energy residual 8.1e-12 Ry; dE/dh of the fit minus the force (Ry/bohr): -8.06e-08 -6.62e-07 +5.46e-07 +9.90e-07 +4.44e-07 +2.62e-07 -1.52e-06; mean -2.34e-09, rms about the mean 7.83e-07
+sum of the step residues -3.70e-10 Ry over 0.04 bohr: a uniform offset of the force of -9.2e-09 Ry/bohr
+the step from -0.005 to +0.005 without the centre's force: +4.32e-09 Ry; with it: +7.27e-09 Ry
+the centre's force against the mean of its two neighbours: -5.90e-07 Ry/bohr (second difference of the force over the three points next to it: +9.43e-07 at twice the step)

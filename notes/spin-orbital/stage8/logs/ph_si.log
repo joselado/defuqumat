@@ -1,0 +1,13 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 22:28:06 in /l/ladovj1/w-solat2/notes/spin-orbital/stage8: phonons_fd.py si
+defuqumat from /l/ladovj1/w-solat2/defuqumat/__init__.py
+--- si nosym: SCF 13 s, nks 64
+nosym-linear: [3.5043, 3.5048, 3.5051, 516.8507, 516.8507, 516.8507] cm^-1, asymmetry 1.30e-09, 44 s
+nosym-finite-0.02: [1.0898, 1.8901, 2.5112, 516.8191, 516.82, 516.8216] cm^-1, asymmetry 2.99e-06, 12 runs, 72 SCF iterations, centre |F| 1.98e-09, nks 64, 34 s
+   max|Phi_finite - Phi_linear| = 4.73e-05 Ry/bohr^2, frequencies [-2.4145, -1.6147, -0.994, -0.0316, -0.0307, -0.0291]
+nosym-finite-0.01: [7.3885, 7.5947, 7.7771, 516.8639, 516.8665, 516.8694] cm^-1, asymmetry 2.80e-05, 12 runs, 63 SCF iterations, centre |F| 1.98e-09, nks 64, 28 s
+   max|Phi_finite - Phi_linear| = 1.17e-04 Ry/bohr^2, frequencies [3.8842, 4.0899, 4.2719, 0.0132, 0.0158, 0.0187]
+--- si sym: SCF 10 s, nks 8
+sym-linear: [3.4879, 3.4879, 3.4879, 516.8506, 516.8506, 516.8506] cm^-1, asymmetry 1.11e-16, 8 s
+sym-finite-0.02: [2.0586, 2.0586, 2.0586, 516.8208, 516.8208, 516.8208] cm^-1, asymmetry 1.11e-16, 6 runs, 36 SCF iterations, centre |F| 2.77e-08, nks 64, 17 s
+   max|Phi_finite - Phi_linear| = 4.12e-05 Ry/bohr^2, frequencies [-1.4293, -1.4293, -1.4293, -0.0298, -0.0298, -0.0298]
+# exit 0 after 157 s

@@ -1,0 +1,16 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 22:55:45 in /l/ladovj1/w-solat3/.: notes/spin-orbital/stage8/pwx_timing.py /l/ladovj1/qe-7.5/bin/pw.x /l/ladovj1/w-solat3/tests/data/pseudo /l/ladovj1/review/solat/pwx
+si_0xp: 1.9 s, 10 iterations
+si_0xm: 1.5 s, 10 iterations
+si_0yp: 1.6 s, 10 iterations
+si_0ym: 1.5 s, 10 iterations
+si_0zp: 1.4 s, 9 iterations
+si_0zm: 1.5 s, 10 iterations
+si_1xp: 1.5 s, 10 iterations
+si_1xm: 1.5 s, 10 iterations
+si_1yp: 1.5 s, 10 iterations
+si_1ym: 1.6 s, 10 iterations
+si_1zp: 1.7 s, 10 iterations
+si_1zm: 1.5 s, 9 iterations
+pw.x total over 12 runs: 18.7 s
+pw.x forces, frequencies (cm^-1): [-0.0, 0.0, 0.0, 519.18, 519.18, 519.18]
+# exit 0 after 19 s

@@ -1,0 +1,27 @@
+{
+ "0.005": {
+  "total_minus_force": 3.1551962182910925e-06,
+  "ewald_fd_minus_slope": 0.0,
+  "remainder": 3.1551962182910925e-06
+ },
+ "0.01": {
+  "total_minus_force": 1.5779634957130764e-05,
+  "ewald_fd_minus_slope": 0.0,
+  "remainder": 1.5779634957130764e-05
+ },
+ "0.02": {
+  "total_minus_force": -4.423123620039479e-06,
+  "ewald_fd_minus_slope": -7.105427357601002e-13,
+  "remainder": -4.423122909496743e-06
+ },
+ "0.03": {
+  "total_minus_force": 1.4547112369435108e-05,
+  "ewald_fd_minus_slope": 9.473903143468003e-13,
+  "remainder": 1.4547111422044795e-05
+ },
+ "0.04": {
+  "total_minus_force": 4.116219834532711e-06,
+  "ewald_fd_minus_slope": 0.0,
+  "remainder": 4.116219834532711e-06
+ }
+}

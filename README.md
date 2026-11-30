@@ -880,6 +880,7 @@ task of the other code that it refers to.
 | **Dielectric constant** and **Born effective charges** | `calc.get_dielectric_tensor()`, `calc.get_born_charges()` | ✓ | ✓ |
 | **Phonons at $\Gamma$** | `calc.get_phonons()` | ✓ | ✓ |
 | **Phonons at $\mathbf q \neq 0$** | `calc.get_phonons_at_q(q)` | ✓ | ✓ |
+| **Phonons at $\Gamma$ by finite displacements**, from the forces of displaced ground states, so also with a Hubbard U | `calc.get_phonons(method='finite')` | ✓ | ✓ |
 | **Electron-phonon coupling**: phonon linewidths and $\lambda_{\mathbf q\nu}$ | `calc.get_electron_phonon(q)` | ✓ | (✓)¹⁸ |
 | **Raman tensors** | `calc.get_raman_tensors()` | (✓)¹⁰ | |
 | **Raman and infrared spectra** | `calc.get_vibrational_spectrum()` | ✓ | |

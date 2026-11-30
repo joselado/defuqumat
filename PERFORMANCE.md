@@ -12091,3 +12091,27 @@ cache warm, the guide's snippet of 2026-11-30 at `cd10de4c`:
 The sum is `N^2` in the number of mesh points: a 12^3 mesh of 9 functions takes 43 s on this
 workstation, and fcc nickel's 20^3 sum 502 s on one D22 core. The bond vertex holds three times
 the eigenvectors, 2.0 MB for FeO at 4x4x4 (the module docstring).
+
+## Phonons at Gamma by finite displacements (P214) against `pw.x` on the same displaced cells (D22, one core, 2026-11-30)
+
+Both reference codes have the route: QE's `PHonon/FD` (`fd.x` writes the displaced `pw.x` inputs,
+`fd_ifc.x` takes `phid = -(F+ - F-)/2de`), Elk's task 200 (`phononsc.f90`, in a supercell). The pair
+is the guide's silicon (10.20 bohr, 18 Ry, 4x4x4, `nosym`, `noinv`, `conv_thr = 1e-12`), whose 12
+displaced cells (each atom by +-0.02 bohr along x, y, z) are what `fd.x` would hand to `pw.x`
+(`notes/spin-orbital/stage8/timing.py`, `pwx_timing.py`, logs in `logs/`).
+
+| route | wall | per run | SCF iterations a run | optical mode (cm^-1) |
+|---|---|---|---|---|
+| `get_phonons(method='finite')`, call 1 | 32.0 s | 2.7 s | 6 (from the centre's state) | 519.173, 519.177, 519.178 |
+| the same, calls 2 and 3 | 30.4, 30.6 s | 2.5 s | 6 | the same |
+| `pw.x` 7.5, the 12 inputs, serial, `OMP_NUM_THREADS=1` | 18.7 s | 1.4 to 1.9 s | 9 to 10 (from scratch) | 519.18 (its own forces, differenced the same way) |
+| `get_phonons()` (linear response, `tr2 = 1e-18`), calls 1 and 2 | 45.6, 45.1 s | | | 519.205 |
+
+So 1.6x `pw.x` per displaced cell with fewer iterations a run, which is the cost of one SCF of this
+code against one of `pw.x` on a two-atom cell. What the pair does not say: it is a two-atom cell
+(the hot-path rule asks for `si8`), it was taken on the shared D22 pool while two other agents ran,
+and the two codes start each run differently. With the 48 operations of silicon on another cell
+(16 Ry, `phonons_fd.py`, one call each) the finite route moves one atom (6 runs, 17 s) and the
+linear response takes 8 s on its 8-point wedge, since the displaced runs keep the 64-point `nosym`
+set. FeO with a U at 2x2x2, 18 runs under the group of the seed: 542 s (state b) and 612 s (state
+c), one call each.
