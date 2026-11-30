@@ -1,0 +1,92 @@
+eps=+0.040 delta=8.0 ep=-3.0 t=1.2 tpp=0.0 gap=6.121 |S_dp|=0.3195 S_pp=-0.00000 S_pp'=-0.01279
+  exact   J'12=  -17.390  J_nn=   -8.695  J_3=  -0.000 J'11=   0.072  one-block=   17.461  sum_j J s s=   17.461  unturned=    0.000
+  onsite  J'12=  -11.029  J_nn=   -5.514  J_3=  -0.000 J'11=   0.046  one-block=  116.480  sum_j J s s=   11.075  unturned=  105.406
+  half    J'12=  -14.558  J_nn=   -7.279  J_3=  -0.000 J'11=   0.060  one-block=   71.532  sum_j J s s=   14.618  unturned=   56.914
+  bond    J'12=  -18.477  J_nn=   -9.238  J_3=  -0.000 J'11=   0.076  one-block=   19.045  sum_j J s s=   18.553  unturned=    0.493
+  linear extrapolation 2*half - onsite: J'12=  -18.086
+eps=-0.040 delta=8.0 ep=-3.0 t=1.2 tpp=0.0 gap=6.121 |S_dp|=0.3195 S_pp=+0.00000 S_pp'=-0.01279
+  exact   J'12=  -17.390  J_nn=   -8.695  J_3=  -0.000 J'11=   0.072  one-block=   17.461  sum_j J s s=   17.461  unturned=    0.000
+  onsite  J'12=  -22.113  J_nn=  -11.056  J_3=  -0.000 J'11=   0.093  one-block=  -65.615  sum_j J s s=   22.206  unturned=  -87.821
+  half    J'12=  -20.098  J_nn=  -10.049  J_3=  -0.000 J'11=   0.083  one-block=  -20.112  sum_j J s s=   20.181  unturned=  -40.293
+  bond    J'12=  -17.927  J_nn=   -8.963  J_3=  -0.000 J'11=   0.074  one-block=   18.181  sum_j J s s=   18.001  unturned=    0.180
+  linear extrapolation 2*half - onsite: J'12=  -18.082
+eps=+0.080 delta=8.0 ep=-3.0 t=1.2 tpp=0.0 gap=6.121 |S_dp|=0.6359 S_pp=+0.00000 S_pp'=-0.05098
+  exact   J'12=  -17.390  J_nn=   -8.695  J_3=  -0.000 J'11=   0.072  one-block=   17.461  sum_j J s s=   17.461  unturned=   -0.000
+  onsite  J'12=   -4.250  J_nn=   -2.125  J_3=  -0.000 J'11=   0.018  one-block=  222.907  sum_j J s s=    4.268  unturned=  218.640
+  half    J'12=  -12.177  J_nn=   -6.089  J_3=  -0.000 J'11=   0.049  one-block=  139.492  sum_j J s s=   12.227  unturned=  127.266
+  bond    J'12=  -23.001  J_nn=  -11.500  J_3=  -0.000 J'11=   0.092  one-block=   25.859  sum_j J s s=   23.093  unturned=    2.766
+  linear extrapolation 2*half - onsite: J'12=  -20.105
+eps=-0.080 delta=8.0 ep=-3.0 t=1.2 tpp=0.0 gap=6.121 |S_dp|=0.6359 S_pp=+0.00000 S_pp'=-0.05098
+  exact   J'12=  -17.390  J_nn=   -8.695  J_3=  -0.000 J'11=   0.072  one-block=   17.461  sum_j J s s=   17.461  unturned=   -0.000
+  onsite  J'12=  -24.360  J_nn=  -12.180  J_3=  -0.000 J'11=   0.109  one-block= -125.339  sum_j J s s=   24.469  unturned= -149.808
+  half    J'12=  -22.201  J_nn=  -11.100  J_3=  -0.000 J'11=   0.094  one-block=  -39.302  sum_j J s s=   22.294  unturned=  -61.596
+  bond    J'12=  -18.720  J_nn=   -9.360  J_3=  -0.000 J'11=   0.079  one-block=   19.115  sum_j J s s=   18.799  unturned=    0.316
+  linear extrapolation 2*half - onsite: J'12=  -20.041
+--- other parameters, eps = +-0.04
+eps=+0.040 delta=6.0 ep=-2.0 t=1.2 tpp=0.0 gap=4.252 |S_dp|=0.2396 S_pp=-0.00000 S_pp'=-0.00959
+  exact   J'12=  -36.657  J_nn=  -18.325  J_3=  -0.003 J'11=   0.455  one-block=   37.112  sum_j J s s=   37.112  unturned=   -0.000
+  onsite  J'12=  -25.768  J_nn=  -12.882  J_3=  -0.002 J'11=   0.320  one-block=  123.270  sum_j J s s=   26.088  unturned=   97.182
+  half    J'12=  -31.520  J_nn=  -15.757  J_3=  -0.003 J'11=   0.391  one-block=   83.946  sum_j J s s=   31.911  unturned=   52.034
+  bond    J'12=  -37.736  J_nn=  -18.865  J_3=  -0.003 J'11=   0.467  one-block=   38.774  sum_j J s s=   38.203  unturned=    0.570
+  linear extrapolation 2*half - onsite: J'12=  -37.272
+eps=-0.040 delta=6.0 ep=-2.0 t=1.2 tpp=0.0 gap=4.252 |S_dp|=0.2396 S_pp=+0.00000 S_pp'=-0.00959
+  exact   J'12=  -36.657  J_nn=  -18.325  J_3=  -0.003 J'11=   0.455  one-block=   37.112  sum_j J s s=   37.112  unturned=    0.000
+  onsite  J'12=  -45.666  J_nn=  -22.829  J_3=  -0.004 J'11=   0.573  one-block=  -40.980  sum_j J s s=   46.238  unturned=  -87.218
+  half    J'12=  -41.507  J_nn=  -20.750  J_3=  -0.004 J'11=   0.517  one-block=    1.306  sum_j J s s=   42.025  unturned=  -40.719
+  bond    J'12=  -37.271  J_nn=  -18.632  J_3=  -0.003 J'11=   0.464  one-block=   38.005  sum_j J s s=   37.735  unturned=    0.270
+  linear extrapolation 2*half - onsite: J'12=  -37.349
+eps=+0.040 delta=8.0 ep=-5.0 t=1.2 tpp=0.0 gap=7.040 |S_dp|=0.3195 S_pp=+0.00000 S_pp'=-0.01279
+  exact   J'12=  -10.306  J_nn=   -5.153  J_3=  -0.000 J'11=   0.024  one-block=   10.330  sum_j J s s=   10.330  unturned=   -0.000
+  onsite  J'12=   -6.750  J_nn=   -3.375  J_3=  -0.000 J'11=   0.016  one-block=   97.618  sum_j J s s=    6.766  unturned=   90.852
+  half    J'12=   -8.828  J_nn=   -4.414  J_3=  -0.000 J'11=   0.020  one-block=   57.609  sum_j J s s=    8.849  unturned=   48.760
+  bond    J'12=  -11.112  J_nn=   -5.556  J_3=  -0.000 J'11=   0.025  one-block=   11.487  sum_j J s s=   11.137  unturned=    0.350
+  linear extrapolation 2*half - onsite: J'12=  -10.906
+eps=-0.040 delta=8.0 ep=-5.0 t=1.2 tpp=0.0 gap=7.040 |S_dp|=0.3195 S_pp=+0.00000 S_pp'=-0.01279
+  exact   J'12=  -10.306  J_nn=   -5.153  J_3=  -0.000 J'11=   0.024  one-block=   10.330  sum_j J s s=   10.330  unturned=   -0.000
+  onsite  J'12=  -12.531  J_nn=   -6.266  J_3=  -0.000 J'11=   0.029  one-block=  -53.197  sum_j J s s=   12.561  unturned=  -65.758
+  half    J'12=  -11.664  J_nn=   -5.832  J_3=  -0.000 J'11=   0.027  one-block=  -18.369  sum_j J s s=   11.691  unturned=  -30.060
+  bond    J'12=  -10.644  J_nn=   -5.322  J_3=  -0.000 J'11=   0.025  one-block=   10.766  sum_j J s s=   10.669  unturned=    0.097
+  linear extrapolation 2*half - onsite: J'12=  -10.796
+eps=+0.040 delta=10.0 ep=-3.0 t=1.5 tpp=0.0 gap=7.182 |S_dp|=0.3994 S_pp=-0.00000 S_pp'=-0.01598
+  exact   J'12=  -25.948  J_nn=  -12.974  J_3=  -0.000 J'11=   0.131  one-block=   26.079  sum_j J s s=   26.079  unturned=   -0.000
+  onsite  J'12=  -16.260  J_nn=   -8.130  J_3=  -0.000 J'11=   0.082  one-block=  154.959  sum_j J s s=   16.342  unturned=  138.617
+  half    J'12=  -21.547  J_nn=  -10.773  J_3=  -0.000 J'11=   0.108  one-block=   96.666  sum_j J s s=   21.656  unturned=   75.010
+  bond    J'12=  -27.443  J_nn=  -13.721  J_3=  -0.000 J'11=   0.138  one-block=   28.275  sum_j J s s=   27.581  unturned=    0.694
+  linear extrapolation 2*half - onsite: J'12=  -26.835
+eps=-0.040 delta=10.0 ep=-3.0 t=1.5 tpp=0.0 gap=7.182 |S_dp|=0.3994 S_pp=-0.00000 S_pp'=-0.01598
+  exact   J'12=  -25.948  J_nn=  -12.974  J_3=  -0.000 J'11=   0.131  one-block=   26.079  sum_j J s s=   26.079  unturned=    0.000
+  onsite  J'12=  -33.517  J_nn=  -16.758  J_3=  -0.000 J'11=   0.172  one-block=  -86.783  sum_j J s s=   33.689  unturned= -120.472
+  half    J'12=  -30.208  J_nn=  -15.103  J_3=  -0.000 J'11=   0.153  one-block=  -24.947  sum_j J s s=   30.361  unturned=  -55.308
+  bond    J'12=  -26.722  J_nn=  -13.360  J_3=  -0.000 J'11=   0.135  one-block=   27.132  sum_j J s s=   26.857  unturned=    0.275
+  linear extrapolation 2*half - onsite: J'12=  -26.899
+eps=+0.040 delta=8.0 ep=-3.0 t=1.2 tpp=0.3 gap=6.108 |S_dp|=0.3195 S_pp=-0.00000 S_pp'=-0.01279
+  exact   J'12=  -14.546  J_nn=   -7.273  J_3=  -0.000 J'11=  -0.032  one-block=   14.514  sum_j J s s=   14.514  unturned=   -0.000
+  onsite  J'12=   -9.323  J_nn=   -4.661  J_3=  -0.000 J'11=  -0.021  one-block=  112.265  sum_j J s s=    9.301  unturned=  102.963
+  half    J'12=  -12.267  J_nn=   -6.133  J_3=  -0.000 J'11=  -0.027  one-block=   67.801  sum_j J s s=   12.240  unturned=   55.561
+  bond    J'12=  -15.526  J_nn=   -7.763  J_3=  -0.000 J'11=  -0.034  one-block=   15.987  sum_j J s s=   15.492  unturned=    0.495
+  linear extrapolation 2*half - onsite: J'12=  -15.211
+eps=-0.040 delta=8.0 ep=-3.0 t=1.2 tpp=0.3 gap=6.108 |S_dp|=0.3195 S_pp=+0.00000 S_pp'=-0.01279
+  exact   J'12=  -14.546  J_nn=   -7.273  J_3=  -0.000 J'11=  -0.032  one-block=   14.514  sum_j J s s=   14.514  unturned=   -0.000
+  onsite  J'12=  -18.233  J_nn=   -9.116  J_3=  -0.000 J'11=  -0.036  one-block=  -65.997  sum_j J s s=   18.196  unturned=  -84.193
+  half    J'12=  -16.698  J_nn=   -8.349  J_3=  -0.000 J'11=  -0.036  one-block=  -21.928  sum_j J s s=   16.663  unturned=  -38.591
+  bond    J'12=  -15.005  J_nn=   -7.502  J_3=  -0.000 J'11=  -0.035  one-block=   15.151  sum_j J s s=   14.970  unturned=    0.181
+  linear extrapolation 2*half - onsite: J'12=  -15.164
+eps=+0.040 delta=4.0 ep=-6.0 t=1.0 tpp=0.0 gap=3.793 |S_dp|=0.1597 S_pp=-0.00000 S_pp'=-0.00639
+  exact   J'12=  -10.159  J_nn=   -5.079  J_3=  -0.000 J'11=   0.043  one-block=   10.202  sum_j J s s=   10.202  unturned=    0.000
+  onsite  J'12=   -8.256  J_nn=   -4.128  J_3=  -0.000 J'11=   0.036  one-block=   53.797  sum_j J s s=    8.292  unturned=   45.506
+  half    J'12=   -9.374  J_nn=   -4.687  J_3=  -0.000 J'11=   0.040  one-block=   33.246  sum_j J s s=    9.414  unturned=   23.832
+  bond    J'12=  -10.523  J_nn=   -5.262  J_3=  -0.000 J'11=   0.045  one-block=   10.729  sum_j J s s=   10.568  unturned=    0.160
+  linear extrapolation 2*half - onsite: J'12=  -10.492
+eps=-0.040 delta=4.0 ep=-6.0 t=1.0 tpp=0.0 gap=3.793 |S_dp|=0.1597 S_pp=+0.00000 S_pp'=-0.00639
+  exact   J'12=  -10.159  J_nn=   -5.079  J_3=  -0.000 J'11=   0.043  one-block=   10.202  sum_j J s s=   10.202  unturned=   -0.000
+  onsite  J'12=  -11.198  J_nn=   -5.599  J_3=  -0.000 J'11=   0.048  one-block=  -16.962  sum_j J s s=   11.246  unturned=  -28.208
+  half    J'12=  -10.789  J_nn=   -5.394  J_3=  -0.000 J'11=   0.046  one-block=   -2.455  sum_j J s s=   10.835  unturned=  -13.290
+  bond    J'12=  -10.304  J_nn=   -5.152  J_3=  -0.000 J'11=   0.044  one-block=   10.389  sum_j J s s=   10.348  unturned=    0.041
+  linear extrapolation 2*half - onsite: J'12=  -10.380
+--- size check
+eps=-0.040 delta=8.0 ep=-3.0 t=1.2 tpp=0.0 gap=6.121 |S_dp|=0.3195 S_pp=+0.00000 S_pp'=-0.01279
+  exact   J'12=  -17.390  J_nn=   -8.695  J_3=  -0.000 J'11=   0.072  one-block=   17.461  sum_j J s s=   17.461  unturned=    0.000
+  onsite  J'12=  -22.113  J_nn=  -11.056  J_3=  -0.000 J'11=   0.093  one-block=  -65.615  sum_j J s s=   22.206  unturned=  -87.821
+  half    J'12=  -20.098  J_nn=  -10.049  J_3=  -0.000 J'11=   0.083  one-block=  -20.112  sum_j J s s=   20.181  unturned=  -40.293
+  bond    J'12=  -17.927  J_nn=   -8.963  J_3=  -0.000 J'11=   0.074  one-block=   18.181  sum_j J s s=   18.001  unturned=    0.180
+  linear extrapolation 2*half - onsite: J'12=  -18.082

@@ -1,0 +1,19 @@
+counts 6 6 6 12 12 12 second shell same sublattice: 0
+0 X12 geometry: 1st 6.0 2nd 6.0 3rd 12.0 | X11: 1st 0.0 3rd 0.0 4th 0.0
+001/4 X12 geometry: 1st 4.2426 2nd 1.4142 3rd -2.8284 | X11: 1st -4.0 3rd -10.0 4th -14.0
+1/4,1/2,3/4 X12 geometry: 1st 0.0 2nd -0.0 3rd -0.0 | X11: 1st -8.0 3rd -12.0 4th -12.0
+1/2x3 X12 geometry: 1st 0.0 2nd 0.0 3rd 0.0 | X11: 1st 0.0 3rd -12.0 4th -12.0
+chi0                   two-shell fit: J_1 (other sublattice) = +2.97 meV, J_2 = -15.82 meV
+Wannier first pass     two-shell fit: J_1 (other sublattice) = -0.06 meV, J_2 = -18.95 meV
+chi0 +18% both         two-shell fit: J_1 (other sublattice) = +3.50 meV, J_2 = -18.66 meV
+chi0 -18% both         two-shell fit: J_1 (other sublattice) = +2.43 meV, J_2 = -12.97 meV
+chi0 +18%/-18%         two-shell fit: J_1 (other sublattice) = +4.75 meV, J_2 = -19.91 meV
+chi0 -18%/+18%         two-shell fit: J_1 (other sublattice) = +1.19 meV, J_2 = -11.72 meV
+chi0     001/4        X11(q)-X11(0) =   -8.31; first shell alone would need J_1 (same sublattice) = +2.08 (geometry -4.000)
+chi0     1/4,1/2,3/4  X11(q)-X11(0) =  -28.14; first shell alone would need J_1 (same sublattice) = +3.52 (geometry -8.000)
+chi0     1/2x3        X11(q)-X11(0) =   +2.01; first shell alone would need J_1 (same sublattice) = +nan (geometry +0.000)
+Wannier  001/4        X11(q)-X11(0) =   +8.58; first shell alone would need J_1 (same sublattice) = -2.15 (geometry -4.000)
+Wannier  1/4,1/2,3/4  X11(q)-X11(0) =   +4.93; first shell alone would need J_1 (same sublattice) = -0.62 (geometry -8.000)
+Wannier  1/2x3        X11(q)-X11(0) =   +7.29; first shell alone would need J_1 (same sublattice) = +nan (geometry +0.000)
+chi0 X11 three-shell solve (J1s, J3s, J4s): [ 3.77  1.1  -1.27] cond 13.1
+Wannier X11 three-shell solve: [ 0.3   0.31 -0.92]

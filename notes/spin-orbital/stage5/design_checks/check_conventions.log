@@ -1,0 +1,15 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-exchange/defuqumat/__init__.py
+A. residual of H psi = e psi, H_mn(R) = <w_m 0|H|w_n R>: 1.86e-15; with the transposed reading: 1.97e+00
+   spectrum of the transposed supercell against the right one: 4.22e-15 (blind)
+B. |D^+ H_raw(k) D - H_home(k)| 4.46e-15; without the phase 1.05e+01
+   onsite block of atom 0 read at R = t_m - t_n against the home block: 0.00e+00
+C. real model: max |Im J(R)| 2.22e-16, max |X(q) - conj X(-q)| 6.66e-16
+   channels exchanged: max |X_swapped(q) - conj X(-q)| 2.22e-16, max |J_swapped(R) - J(R)| 2.22e-16
+   the same on a complex model: max |X_swapped(q) - conj X(-q)| 6.66e-16, max |Re J_swapped(R) - Re J(R)| 2.22e-16
+   q = [0. 0. 0.]: second-order energy per cell -0.04227863 -0.04231869 -0.04232868; predicted -0.04233201; with exp(-2 pi i q.R) -0.04233201
+   q = [0.  0.  0.5]: second-order energy per cell -0.07678480 -0.07700196 -0.07705639; predicted -0.07707455; with exp(-2 pi i q.R) -0.07707455
+   q = [0.33333333 0.         0.5       ]: second-order energy per cell -0.09092377 -0.09111234 -0.09115962; predicted -0.09117539; with exp(-2 pi i q.R) -0.13952653
+   q = [0.33333333 0.5        0.5       ]: second-order energy per cell -0.01002834 -0.01005904 -0.01006670; predicted -0.01006926; with exp(-2 pi i q.R) -0.01756568
+D. atom 0: sum over every block at q = 0 +0.6299508528, -M_a +0.6299508528, difference -1.1e-16; the two magnetic blocks alone +0.6874740826 (109.1 per cent of the total)
+D. atom 1: sum over every block at q = 0 +0.3902020128, -M_a +0.3902020128, difference -3.9e-16; the two magnetic blocks alone +0.3979165852 (102.0 per cent of the total)
+   orbital-resolved J_01(np.int64(1), np.int64(1), np.int64(0)): total +0.0106718024, sum of the 'up' contraction +0.0106718024, of the 'down' one +0.0106718024, largest difference between the two tables 1.33e-03

@@ -1,0 +1,21 @@
+{
+ "kmesh": 2,
+ "nbnd": 40,
+ "ecut_response": 60.0,
+ "order": "af",
+ "state": "b",
+ "scf": {
+  "energy": -174.5374169234965,
+  "converged": true,
+  "iterations": 12,
+  "fermi": 0.7981654715362838,
+  "wall": 13.698521137237549,
+  "nk": 8
+ },
+ "nscf_wall": 16.55850124359131,
+ "chi_wall": 67.72462368011475,
+ "nm": 2135,
+ "hubbard_pairs": 50,
+ "goldstone": 0.015566460193477185,
+ "goldstone_planewaves_alone": 0.4312140163528064
+}

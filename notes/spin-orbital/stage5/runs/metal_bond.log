@@ -1,0 +1,9 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 19:21:29 in /l/ladovj1/w-soex7/notes/spin-orbital/stage5/runs: run_metal.py --kmesh 8 --fine 16 --widths  --tag _bond
+defuqumat from /l/ladovj1/w-soex7/defuqumat/__init__.py
+defuqumat from /l/ladovj1/w-soex7/defuqumat/__init__.py
+{'energy': -85.72215473953437, 'fermi_eV': 15.293062148538548, 'wall': 6.594177722930908, 'magnetization': nan, 'degauss': 0.02, 'smearing': 'marzari-vanderbilt'}
+direct {'moments': array([0.73638009]), 'site_energy_meV': array([-341.31432168]), 'self_term_meV': array([174.53808453]), 'jq0_meV': array([[166.77623715]]), 'overlap_distance': array([8.8259812e-05]), 'offsite_splitting': {'total': 0.43304706247943, 'ligands': 0.0, 'between': 0.43304706247943}, 'closure': array([[1., 0., 0.]]), 'occupied_mismatch': 4.068967385251199e-14, 'shells': [(2.42471746692724, 7.947557146101725, 0.026315090209325275, 6), (3.42906832665144, 0.13289082849689296, 0.011049803247575226, 3), (4.199733846717691, 1.125931712146634, 0.005035707989648107, 12), (4.84943493385448, 0.25563776521682485, 0.003457754644143722, 6)]}
+identity 1.3335561433072576e-14
+fine 16 {'shells': [(2.42471746692724, 8.32820321812447, 0.046719576282086554, 6), (3.42906832665144, -0.0945651626074899, 0.006286275705216652, 3), (4.199733846717691, 1.089645179186244, 0.008479948617054759, 12), (4.84943493385448, 0.467356865694145, 0.021534738363199177, 6)], 'fermi_Ry': 1.1243131893134368, 'moment': array([0.68474463]), 'wall': 169.34463334083557}
+done
+# exit 0 after 247 s

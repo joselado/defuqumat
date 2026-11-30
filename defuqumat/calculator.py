@@ -1843,6 +1843,33 @@ class Calculator:
                                  exclude=SCF_ONLY_OPTIONS)
         )
 
+    def get_exchange(self, num_wann, projections, **options):
+        """The exchange ``J_ij`` of a collinear state, by the magnetic force theorem.
+
+        The two spin channels are wannierised on the same ``projections``
+        (projection only by default), and ``J`` is the second derivative of the
+        band energy when the exchange fields of two atoms turn: by default each
+        atom's onsite block of ``H_up - H_dn``, its elements to the ligands and
+        half of those to other sites (``vertex="bond"``; ``"onsite"`` turns the
+        block alone). The convention is ``E = E_0 - sum_pairs J e_i.e_j``
+        with unit vectors and each pair once, so a positive ``J`` is
+        ferromagnetic. The result has the bonds (``.bonds()``, ``.shells()``),
+        ``J(q)`` (``.jq(points)``, ``.along(path)``), the Luttinger-Tisza bound
+        and the orbital tables, and the numbers that accept the basis. The
+        windows are in eV as for :meth:`get_wannier`.
+        """
+        from defuqumat.workflows.exchange import require_an_exchange_regime, run_exchange
+
+        require_an_exchange_regime(self.calculation, projections)  # before the SCF
+        result = self._ground_state("the exchange")
+        return run_exchange(
+            self.system, self.pseudos, result.density,
+            num_wann=num_wann, projections=projections,
+            fermi_energy=result.fermi_energy, calculation=self.calculation,
+            **self._call_options(run_exchange, result, options,
+                                 exclude=SCF_ONLY_OPTIONS)
+        )
+
     def get_landau_levels(self, B=None, flux=None, route="peierls", wannier=None,
                           geometry="torus", width=None, nlevels=None, kappa=((0.0, 0.0),),
                           dirac=None, zeeman=False, nbnd=None, N1=None, **options):
