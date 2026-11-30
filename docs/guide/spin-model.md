@@ -438,7 +438,8 @@ $$
 
 meaning that $J$ is the static transverse susceptibility of the model between the two
 exchange fields, and $s_i = \pm1$ is the direction of the moment of atom $i$ in the
-reference state. The code takes this sum over the states of the model, with the
+reference state. Here $G^\sigma(E) = (E + i0 - H^\sigma)^{-1}$ is the retarded Green's function
+of the model, and the sign of the formula holds for this choice. The code takes this sum over the states of the model, with the
 smearing of the run. The sign convention is the one of this page, so $J > 0$ is
 ferromagnetic. One published form of this formula has the opposite sign in print. We
 fixed the sign with the second derivative of the energy of a supercell of the model,
@@ -448,11 +449,13 @@ factor $s_i s_j$ of an antiferromagnet.
 Which part of $\Delta$ belongs to an atom is a choice. With `vertex="bond"`, the
 default, an atom turns its own block, its elements to the ligand functions and half of
 its elements to the other magnetic atoms. With `vertex="onsite"` it turns its own block
-alone, which is what most published codes do. Here we take antiferromagnetic FeO in its
+alone, as the two published implementations on local orbitals do
+(arXiv:2009.01910 and arXiv:1710.07533). Here we take antiferromagnetic FeO in its
 $a_{1g}$ state on a $4\times4\times4$ mesh, with the Wannier functions of the page on
 [Wannier functions](wannier.md):
 
 ```python
+import numpy as np
 from defuqumat import Calculator
 from defuqumat.units import RY_TO_EV
 from defuqumat.hubbard import seed_occupations
@@ -533,13 +536,17 @@ antiparallel in the antiferromagnet and parallel in the ferromagnet, so
 $E_{FM} - E_{AF} = -J'_{12}(0)$ per iron, every shell included. The theorem gives 86.0
 meV, the two total energies 68.6 meV. The two need not agree, because the theorem is a
 derivative at the antiferromagnet and the ferromagnet has other moments and half the gap.
+From the ferromagnet as the reference, the same theorem gives 150.9 meV, so the number also
+depends on the reference state.
 A route with no Wannier function in it is the static transverse susceptibility of the
 crystal between the exchange fields of the two iron spheres
 (`defuqumat.tddft.siteexchange`). It gives $77 \pm 14$ meV, where the error is set by its
 response sphere. With `vertex="onsite"` the theorem gives 114.0 meV, outside that range.
 At $\mathbf q = (0, 0, 1/4)$ the bond vertex still gives 15.4 meV for $|J'_{12}|$, against
-6.3 to 13.3 meV from the susceptibility. The cause is the elements between iron and
-oxygen, which the warning above measures. So on an oxide such as FeO the susceptibility
+9.8 meV from the susceptibility. Even twice its 18 per cent, which is 6.3 to 13.3 meV, does not
+reach 15.4 meV. We have not measured the cause. What we know is that the elements between iron
+and oxygen carry more torque than the bonds, as the warning above says, so $J$ depends on how
+they turn. So on an oxide such as FeO the susceptibility
 route gives the number of record, and this route gives the bonds and their orbital
 resolution, with an uncertainty of this size. The susceptibility route has no
 `get_*` method. Its calls are `site_vectors`, `site_energies` and `exchange_from_response`
@@ -547,7 +554,9 @@ of `defuqumat.tddft.siteexchange`, on the static `transverse_response` of
 `defuqumat.tddft.spinchi0` of a run under `nosym` and `noinv`, one $\mathbf q$ at a time.
 On fcc nickel, a metal with no ligand, the
 first-neighbour $J$ is 6.3 meV with the onsite vertex and 8.3 meV with the bond vertex,
-and we have no independent number to choose between them.
+and we have no independent number to choose between them. The fit of the magnon of nickel
+above gives 9 to 21 meV, but a model with one shell puts all the longer bonds into $J_1$, so it
+cannot choose either.
 
 ## What a spin model leaves out
 
@@ -574,8 +583,8 @@ calculation with the model, which the code does not do.
       energies of your runs.
     - **The exchange from one state is collinear, and on an oxide it is uncertain.**
       `get_exchange` needs a collinear `nspin = 2` state. On FeO its numbers depend on
-      `vertex` by about a third, and the static susceptibility gives the number of
-      record.
+      `vertex`: $J'_{12}(0)$ by about a third, the second shell by 16 per cent, and one
+      first-shell bond changes sign. The static susceptibility gives the number of record.
     - **The model of spins and orbitals is isotropic in spin.** It has no
       spin-orbit term, and the orbital labels are real angles $\theta$ only.
     - **The scan starts at $\mathbf q = 0$.** `heisenberg_exchange` measures
@@ -595,11 +604,11 @@ calculation with the model, which the code does not do.
     | $J_{ij}$ with two magnetic sublattices | A set of runs at several $\mathbf q$ and angles, then `sublattice_exchange` | See the page about spin spirals. |
     | $J_{ij}$ from a small rotation of two moments in one collinear state, the force theorem | `get_exchange` | On Wannier functions of the two channels, projection only. On an oxide the result depends on how the metal-ligand elements turn (`vertex`), and the static susceptibility of `defuqumat.tddft.siteexchange` gives the number of record. |
     | $J_{ij}$ from the magnon kernel | Not in the code | You fit the magnon energies yourself, as we did for nickel above, or you use the spirals. |
-    | `get_exchange` on a spin spiral, with spin-orbit coupling, on a noncollinear or spinor state, at `nspin = 1`, under a magnetic field or a constrained moment, with two Fermi levels (a fixed `tot_magnetization`), with `use_spinflip`, or with `projections="auto"` or `"scdm"` | Error, before the SCF | The theorem here is for one collinear state with given trial orbitals. The spinor form, which would give the Dzyaloshinskii-Moriya vectors, is not built. |
-    | `get_exchange` with a Wannier model whose bands miss those of the SCF by more than 0.03 eV off the mesh (`eta_2`) | Error (`ExchangeBasisError`) | The number, the bound and the keyword are in the message. A coarse mesh is the usual cause: FeO on $2\times2\times2$ reads 0.125 eV. |
+    | `get_exchange` on a spin spiral, with spin-orbit coupling, on a noncollinear or spinor state, at `nspin = 1`, under a magnetic field or a constrained moment, with two Fermi levels under a smearing (a fixed `tot_magnetization`), with `use_spinflip`, or with `projections="auto"` or `"scdm"` | Error, before the SCF | The theorem here is for one collinear state with given trial orbitals. The spinor form, which would give the Dzyaloshinskii-Moriya vectors, is not built. |
+    | `get_exchange` with a Wannier model whose bands miss those of the SCF by more than 0.03 eV off the mesh (`eta_2`) | Error (`ExchangeBasisError`) | The number and the bound are in the message. You raise the bound with its keyword, `max_band_distance` for `eta_2`. A coarse mesh is the usual cause: FeO on $2\times2\times2$ reads 0.125 eV. |
     | `get_exchange` with a minimised basis (`num_iter > 0`) | Error, unless `accept_minimisation=True` | On FeO it moves $J_2$ by 11 per cent (bond vertex) to 23 per cent (onsite vertex), and no number of the basis sees it. |
     | A site with almost no moment | Error | It has no exchange field to turn. |
-    | The elements between a magnetic atom and a ligand carry a tenth of the torque or more | Warning | $J$ then depends on how they turn. The 0.1 is our choice and is not measured. |
+    | The elements between a magnetic atom and a ligand carry a share of the torque of 0.1 of $\sum_j J_{ij} s_i s_j$ or more | Warning | $J$ then depends on how they turn. The 0.1 is our choice and is not measured. |
     | $K$ of the cell | `get_anisotropy`, `get_torque`, `get_relaxed_anisotropy` | This is the anisotropy of the whole cell. The code does not separate a term of one atom from an anisotropic exchange between two atoms. |
     | $\mathbf D$ | `get_spiral_spin_orbit_energy`, which gives $\mathbf V(\mathbf q)$ | It is a sum over the bonds, so a single $\mathbf D_{ij}$ needs several $\mathbf q$ and a fit that you do yourself. It gives an error for an ultrasoft or PAW dataset and with DFT+U. |
     | The anisotropy of a spiral, the part of the spin-orbit energy that is even in $\mathbf q$ | Not in the code | It starts at second order in the coupling. |
@@ -630,7 +639,7 @@ calculation with the model, which the code does not do.
   when the order breaks the threefold axis?
 - **Turn the block alone.** In the snippet of the exchange of FeO, pass
   `vertex="onsite"` to `get_exchange`. Notebook 66 says that $J'_{12}(0)$ goes to
-  114.0 meV. Which shell moves most, and does the sign of the first shell change?
+  -114.0 meV. Which shell moves most, and does the sign of the first shell change?
 
 The notebooks for this page are
 [12, spin spirals](https://github.com/joselado/defuqumat/blob/master/notebooks/12_spin_spirals.ipynb),

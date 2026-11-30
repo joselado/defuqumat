@@ -20,3 +20,7 @@ workstation under `py1.sh`, with no SCF). Paths on the remote machine are writte
 - `guide_exchange.py`, `guide_exchange.log`: the spin-model page, "The exchange from one state"
   (FeO 4x4x4, at `cd10de4c`), with the ferromagnet's energy, the Luttinger-Tisza bound and
   `J'(q)` along a line.
+- `lt_check.py`, `lt_check.log`: the snippet run again with both vertices, then the eigenvalues
+  of `J'(q)` at the three `(1/2, 0, 1/2)` points, and the check that the leading vector at
+  `(1/2, 0, 1/2)` is the type-II order on another body diagonal (P213, 2026-11-30, 156 s on one
+  D22 core).

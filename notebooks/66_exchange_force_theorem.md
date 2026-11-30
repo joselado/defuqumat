@@ -65,7 +65,7 @@ The two spin channels are made into Wannier functions on the same trial orbitals
 $d$, O $p$, projection only. The exchange field of an atom is its part of
 $\Delta = H^\uparrow - H^\downarrow$. With `vertex='bond'` (the default) an atom turns its own
 block, its elements to the oxygen functions and half of its elements to the other iron.
-`vertex='onsite'` turns the block of the atom alone, as most published codes do. The run warns
+`vertex='onsite'` turns the block of the atom alone, as the two published implementations on local orbitals do (arXiv:2009.01910 and arXiv:1710.07533). The run warns
 that the elements between iron and oxygen carry a large part of the torque, so here $J$ depends on
 how they turn.
 
@@ -172,18 +172,27 @@ difference between two states with different moments and gaps, so they need not 
 decides between the vertices is the susceptibility route, which turns the exchange field of each
 iron in its sphere and has no Wannier function in it. The bond vertex is within its error bar at
 $\mathbf q = 0$ and the onsite vertex is not. At $\mathbf q = (0, 0, 1/4)$ the bond vertex still
-gives 15.4 meV for $|X_{12}|$ against 6.3 to 13.3 meV from the susceptibility. So on an oxide like
+gives 15.4 meV for $|J'_{12}|$ against 9.8 meV from the susceptibility. Even twice its 18 per cent,
+which is 6.3 to 13.3 meV, does not reach 15.4 meV. So on an oxide like
 this one the susceptibility route gives the number of record, and the Wannier route is the one
 that resolves a bond by orbitals.
 
-Two more readings. With the bond vertex the largest eigenvalue of $J'(\mathbf q)$ sits at
-$\mathbf q = (1/2, 0, 1/2)$, 89.2 meV, above the 84.1 meV of the computed order, while with the
-onsite vertex it sits at $\mathbf q = 0$. So the classical model of the bond vertex does not find
-the computed order the most stable on this mesh. What decides this is the first shell, the
-smallest and least certain bonds here. The second-shell bond is carried by the $e_g$-like
+Two more readings. With the bond vertex the largest eigenvalue of $J'(\mathbf q)$ sits at three
+equal points, of which the code prints $\mathbf q = (1/2, 0, 1/2)$. It is 89.2 meV there, above
+the 84.1 meV of the computed order. With the onsite vertex it sits at $\mathbf q = 0$. This
+$\mathbf q$, with opposite moments on the two sublattices, is the same antiferromagnetic order
+with its ferromagnetic planes normal to another body diagonal, while the $a_{1g}$ orbital stays
+along the first one. So the question is whether the magnetic axis prefers to follow the axis of
+the orbital. The energy per iron is minus half the eigenvalue. The bond vertex says no, by
+2.5 meV per iron, and the onsite vertex says yes, by 3.5 meV. The total energies of the two
+orbital states of notebook 65 make the same comparison with the orbital relaxed, and they have
+the sign of the onsite vertex, 2.2 meV per iron. The first shell sets the sign of the bond vertex
+and gives 3.0 of its 5.1 meV, and longer bonds give the rest. A margin this small is below what
+the theorem resolves here, so we do not read it as an instability. The second-shell bond is carried by the $e_g$-like
 functions of the two irons: their block gives $-18.66$ meV of the $-15.45$ meV, and the $s$
-functions give $+3.10$ meV back. This is the $\sigma$ path through the oxygen $p$ orbital along
-the bond, the superexchange of the 180 degree bond.
+functions give $+3.10$ meV back. The $e_g$ pair holds the $\sigma$ path through the oxygen $p$
+orbital along the bond, which is the superexchange of the 180 degree bond. The sum over the pair
+does not separate the $\sigma$ member from the other one.
 
 The checks of the formula, its sign and the factor $s_i s_j$ of an antiferromagnet are in the
 test suite: `tests/unit/test_exchange.py` (the second derivative of the energy of a supercell
