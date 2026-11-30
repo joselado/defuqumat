@@ -1,0 +1,14 @@
+# slot 1 cpu 6 d22-0161 2026-11-30 16:35:55 in /l/ladovj1/w-so-local-h3/notes/spin-orbital/stage4: run_onsite.py c sym --fes --froz 2.0
+defuqumat from /l/ladovj1/w-so-local-h3/defuqumat/__init__.py
+scf {'energy_Ry': -174.57270480177334, 'iterations': 42, 'converged': True, 'fermi_eV': 10.85524174032459, 'wall_s': 129.23232507705688, 'nk': 24} nsym 4
+bands (2, 16, 24)
+s0_proj_sym nsym 4 eta 0.014 res parent/seed {2: (1.00113, 0.0), 3: (2.44361, 0.0)} wall 30
+s0_proj_free nsym 1 eta 0.014 res parent/seed {2: (1.00113, 0.0), 3: (2.44361, 0.0)} wall 27
+s0_min_sym nsym 4 eta 0.0126 res parent/seed {2: (0.9586, 0.0), 3: (2.44072, 0.0)} wall 43
+s0_min_free nsym 1 eta 0.0126 res parent/seed {2: (0.95903, 0.0), 3: (2.44047, 0.0)} wall 35
+s1_proj_sym nsym 4 eta 0.014 res parent/seed {2: (2.44361, 0.0), 3: (1.00113, 0.0)} wall 27
+s1_proj_free nsym 1 eta 0.014 res parent/seed {2: (2.44361, 0.0), 3: (1.00113, 0.0)} wall 27
+s1_min_sym nsym 4 eta 0.0126 res parent/seed {2: (2.44071, 0.0), 3: (0.95859, 0.0)} wall 42
+s1_min_free nsym 1 eta 0.0126 res parent/seed {2: (2.44046, 0.0), 3: (0.95904, 0.0)} wall 35
+done
+# exit 0 after 423 s

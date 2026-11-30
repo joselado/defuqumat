@@ -33,8 +33,8 @@ in a later pass.
 
 ## The checks, with their numbers
 
-The fast file is `tests/unit/test_wannier_onsite.py`. It has 9 tests, which pass in 39 s
-here. The longest test takes 27 s with its fixture.
+The fast file is `tests/unit/test_wannier_onsite.py`. It has 9 tests, which pass in 40 s
+here. The longest test takes 25 s with its fixture.
 
 - **`rotated` against a quadrature.** The reference is written in the test as explicit
   polynomials, Wannier90's Table 3.1. It is integrated by Gauss-Legendre in cos(theta)
@@ -52,7 +52,9 @@ here. The longest test takes 27 s with its fixture.
   `H_28(-1,1,0) = -2.224463 eV`, against `H_82 = 0.096 eV`, and ours reads -2.224461. Our
   file against Wannier90's transposed differs by 2.32 eV, so the index order is pinned.
 - **`_hr.dat` read back.** It reads back within half the last printed digit (5e-7 eV) on
-  the real and on the imaginary part. The R-vectors and the degeneracies are exact.
+  the real and on the imaginary part. The R-vectors and the degeneracies are exact. The
+  method `WannierFunctions.write_hr` (Ry to eV) is read back the same way on the silicon
+  magnet, against `hoppings` times `RY_TO_EV`.
 - **`get_wannier` at `nspin = 2` with a U.** The cell is silicon held at a moment of 0.4 by
   `tot_magnetization`, with U = 2 eV on 3p, `nosym` and a 3x3x3 mesh.
   - The states of the Wannier step match the SCF eigenvalues, k-point by k-point, to
@@ -81,7 +83,9 @@ here. The longest test takes 27 s with its fixture.
   polar route gives 7e-11 and 1e-10 eV, and an SVD gives 4e-15 eV. The Wannier states of
   FeO match the SCF's to 3.8e-6 Ry in both channels.
 - **A site in another cell** gives the same block as `Si:sp3` to 1.0e-12 eV. An atom
-  with no function is refused by name.
+  with no function is refused by name. With the s of one atom at the origin and its p one
+  cell away, the block equals the one of `s;p` together (bound 1e-9 eV). So the s-p
+  elements are read at `R = t_m - t_n`, and that branch is tested.
 - The existing Wannier files pass, each alone with `-m "not slow"`: `test_wannier.py` 21,
   `test_wannier_auto.py` 16, `test_wannier_sitesym.py` 23, `test_wannier_scdm.py` 8,
   `test_wannier_projection_units.py` 3. Because of the refactor of `harmonic_rotations`,
@@ -115,7 +119,11 @@ What each row says:
   it gives is that the frozen set carries an irrep the trial orbitals do not (rank 14 of
   15). An Fe 4s state lies below E_F + 2 eV there. The free route takes it into the d + p
   set without a word, and the d blocks then break D3d by 4 to 41 meV even with no
-  minimisation. So the symmetric route is also a guard, and it fired.
+  minimisation. Under D3d the symmetric route caught it. **Under a smaller group it does
+  not**: the ordered state with its 4 operations ran the same d + p set frozen to
+  E_F + 2 eV with no refusal (`onsite_c_sym_k4_f2`). So the symmetric route is a guard
+  only where the group is large enough to separate the irreps, and a null from it is not
+  a pass.
 - **The trial site matters through Wannier90's spread formula.** With `O:p` the second O
   is at (3/4, 3/4, 3/4). Its three p functions then have a spread of 24.4 A^2 (at 4x4x4)
   against 0.89 A^2 for the first O, with Omega_D = 70 A^2 and a centre at an image of Fe2.
@@ -125,7 +133,8 @@ What each row says:
   Wannier90's behaviour, not a defect of the port. It changes the centres, so it changes
   `use_ws_distance` and the interpolation. At E_F + 0.5 eV, eta_2 falls from 0.20 to
   0.087 eV with the nearest images, and the spread objective of the minimisation is then
-  the right one. The onsite block of a projection-only set does not depend on it.
+  the right one. The onsite block of a projection-only set does not depend on it: rounds 2
+  and 3 give the same blocks to 7e-15 eV. The minimised blocks move by 15 to 32 meV.
 - **Projection only keeps the representation, with or without the group** (1e-10 eV and
   below). A free minimisation breaks it by 4 to 54 meV. With the group imposed it keeps it
   (5e-12 eV). It also moves the levels by up to 0.25 eV (the majority A1g level, 6.472 to
@@ -138,7 +147,8 @@ What each row says:
 **The degeneracies against Stage 1a.** In the recommended recipe the levels are as
 follows. The majority Fe has 4.8911 twice, 6.0405 twice and 6.4720 (A1g) eV. The minority
 Fe has 8.8561 (A1g, the occupied a1g electron), 12.1883 twice and 12.9335 twice eV. So the
-pattern is A1g + 2Eg, the multiplets of Stage 1a, and each doublet is degenerate to 3.1e-10
+pattern is A1g + 2Eg, the multiplets of Stage 1a (compared through the vectors of
+`notes/spin-orbital/stage1/orbitals.npz`, Stage 1.0's, not through `OrbitalBasis`), and each doublet is degenerate to 3.1e-10
 eV. The block of the Stage 1 a1g vector with the other four functions is below 2.2e-10
 eV, so the singlet is that vector. The two Eg copies mix through a block whose two
 singular values are equal (0.2894 and 0.2894 eV majority, 0.3654 and 0.3654 eV minority),
@@ -169,10 +179,19 @@ recipe is d + p, frozen to E_F + 0.5 eV, at the nearest images.
   a1g, more than in the empty levels.
 - The minimisation of this state did not reach `conv_tol` in 200 steps. It still keeps
   the 4-operation group to 2e-10 eV.
+- **With the recommended recipe** (Fe s + d and O p, frozen to E_F + 2 eV, nearest images,
+  `onsite_c_sym_k4_f2_fes`), the same state gives eta_2 = 0.0140 eV (projection only) and
+  0.0126 eV (minimised). The block keeps the 4 operations to 3e-10 eV and breaks D3d by
+  1.0 and 2.4 eV. The minority block reads a1g 11.998, eg'+ 9.372, eg'- 12.486, eg+ 12.659
+  and eg- 12.596 eV, with the a1g-eg'+ element +1.254 eV. Its levels are 8.868, then 12.182
+  and 12.188, then 12.900 and 12.972 eV. So the picture is the one above, and the levels
+  move by up to 0.128 eV against d + p. Fe1 in one channel equals Fe2 in the other to
+  3.2e-5 eV. Here the minimisation converged.
 
 ## The recommended recipe
 
-For an onsite block that is read as a crystal field, and for Stage 5:
+For an onsite block that is read as a crystal field, and for Stage 5. It was measured on
+both orbital states, the a1g state (b) and the ordered state (c):
 
 ```python
 ef = result.fermi_energy * RY_TO_EV
@@ -193,10 +212,15 @@ block = w.onsite(2)                      # Fe1, s and d; .rotated(frame) for loc
   here.
 - **The metal's s functions beside its d, and the ligand p**, so that the frozen window
   can reach E_F + 2 eV without freezing a state the set cannot carry. The outer window
-  starts above the ligand s bands.
+  starts above the ligand s bands. This departs from the d + p of the plan's Stage 5. The cost is two
+  functions per metal, and the gain is eta_2 = 0.0135 eV against 0.087 eV with d + p
+  frozen in the gap. The exchange field of Stage 5 then has an s block too.
 - **Leave the site symmetry on** (the default imposes it whenever the SCF has a group). It
-  costs nothing here, it takes the residual from 1e-10 to 1e-12 eV, and it refuses a
-  frozen set the trial orbitals cannot carry, which the free route accepts silently.
+  costs nothing here, and it takes the residual from 1e-10 to 1e-12 eV. Under D3d it also
+  refused a frozen set the trial orbitals cannot carry, which the free route accepted
+  silently; under the 4 operations of the ordered state it did not. So in a state of
+  reduced symmetry the Fe s functions (or a frozen window that stops in the gap) are
+  required by construction, not checked by anything.
 
 The levels of the block depend on the recipe by 0.03 to 0.25 eV (Fe s, minimisation).
 A model built on them should state the recipe beside them.
@@ -217,8 +241,8 @@ F = [s for s in calc.calculation.hubbard.species if s is not None][0].slater   #
 ```
 
 The second form is a one-liner beside the onsite block, for a run with a scalar PAW
-dataset and `hubbard_slater = 'yukawa'`. On fcc Pt with U = 3 eV on 5d it gives
-F0 3.000, F2 5.264 and F4 4.188 eV.
+dataset and `hubbard_slater = 'yukawa'`. It was checked on a scalar PAW d-shell dataset of
+the tests (U = 3 eV: F0 3.000, F2 5.264, F4 4.188 eV).
 
 ## Files
 
@@ -237,9 +261,12 @@ F0 3.000, F2 5.264 and F4 4.188 eV.
 
 `tests/regression/test_wannier_onsite_feo.py` asserts the recommended recipe on the a1g
 state: the residual and the doublets below 1e-6 eV, with and without the group; the a1g
-singlet; the antiferromagnetic partner below 2e-4 eV; eta_2 below 0.03 eV. It was not run,
-by the rule on slow tests. The same calls ran in `run_onsite.py b sym --fes --froz 2.0`;
-the assertions themselves did not run.
+singlet; the antiferromagnetic partner below 2e-4 eV; eta_2 below 0.03 eV. It makes one
+SCF and five Wannier runs. It was not run through pytest, by the rule on slow tests. The
+same calls ran in `run_onsite.py b sym --fes --froz 2.0`. The assertions on arrays (the
+doublets, the a1g singlet, the partner) were called on the saved blocks of that run with
+no SCF, and they hold: 3.1e-10, 2.2e-10 and 1.9e-5 eV. The residual through `rotated` and
+the band distance ran in the harness, not as assertions.
 
 ## What is open
 

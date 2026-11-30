@@ -9,7 +9,8 @@ outer window above the O 2s bands, the frozen window up to E_F + 2 eV. The measu
 numbers are ``run_onsite.py b sym --fes --froz 2.0`` (``onsite_b_sym_k4_f2_fes.json``),
 which makes the same calls.
 
-Slow: one SCF and four Wannier runs at 64 k-points, about 3 minutes on one D22 core.
+Slow: one SCF, one band solve and five Wannier runs at 64 k-points, about 4 minutes on
+one D22 core.
 """
 
 import sys

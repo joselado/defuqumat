@@ -249,7 +249,7 @@ def _polar(a: np.ndarray) -> np.ndarray:
     raise RuntimeError("the polar iteration did not converge")
 
 
-def test_a_magnet_with_a_u_per_channel(magnet):
+def test_a_magnet_with_a_u_per_channel(magnet, tmp_path):
     """``get_wannier`` at ``nspin = 2`` with a U, both channels.
 
     * The states of the Wannier step are the SCF's, channel by channel, to 3.1e-6 Ry
@@ -293,6 +293,11 @@ def test_a_magnet_with_a_u_per_channel(magnet):
             assert np.abs(block.matrix - h0[np.ix_(idx, idx)]).max() < 1e-12
         blocks.append(w.onsite(0).matrix_ev)
     assert np.abs(blocks[0] - blocks[1]).max() > 0.1
+    # the method writes the channel's H(R) in eV
+    w.write_hr(tmp_path / "magnet_hr.dat")
+    irvec, ndegen, hr = files.read_hr(tmp_path / "magnet_hr.dat")
+    assert (irvec == w.rvectors).all() and (ndegen == w.degeneracy).all()
+    assert np.abs(hr.real - (w.hoppings * RY_TO_EV).real).max() <= 5.0e-7 + 1e-12
 
     ef = float(result.fermi_energy) * RY_TO_EV
     rng = np.random.default_rng(5)
@@ -321,7 +326,9 @@ CROSS_BOUND = 0.3
 def test_a_site_given_in_another_cell_is_its_atom(magnet):
     """The second atom's functions given at ``f=-0.75,0.25,0.25`` (its image one cell
     away) belong to atom 1 with the cell (-1, 0, 0), and give the same block as
-    ``Si:sp3`` (1.0e-12 eV measured). An atom with no function is refused by name."""
+    ``Si:sp3`` (1.0e-12 eV measured). An atom with no function is refused by name. With
+    the s of atom 0 at the origin and its p one cell away, the block is the one of
+    ``s;p`` together, through ``H(R = t_m - t_n)`` for the s-p elements."""
     calc, _ = magnet
     moved = calc.get_wannier(8, ["f=0,0,0:sp3", "f=-0.75,0.25,0.25:sp3"], spin=0, num_bands=8,
                              engine_options=dict(num_iter=0))
@@ -331,3 +338,11 @@ def test_a_site_given_in_another_cell_is_its_atom(magnet):
     assert np.abs(moved.onsite(1).matrix_ev - plain.onsite(1).matrix_ev).max() < 1e-9
     with pytest.raises(ValueError, match="no Wannier function has its trial orbital on atom 5"):
         moved.onsite(5)
+    # two functions of one atom in different cells: the s at the origin, the p one cell
+    # away, so the s-p elements are H(R = t_s - t_p) = H(-a1)
+    split = calc.get_wannier(8, ["f=0,0,0:s", "f=1,0,0:p", "f=0.25,0.25,0.25:sp3"], spin=0,
+                             num_bands=8, engine_options=dict(num_iter=0))
+    together = calc.get_wannier(8, ["f=0,0,0:s;p", "f=0.25,0.25,0.25:sp3"], spin=0,
+                                num_bands=8, engine_options=dict(num_iter=0))
+    assert split.function_cells[:4].tolist() == [[0, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+    assert np.abs(split.onsite(0).matrix_ev - together.onsite(0).matrix_ev).max() < 1e-9
