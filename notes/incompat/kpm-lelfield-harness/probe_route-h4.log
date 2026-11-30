@@ -1,0 +1,5 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=4s] h4 nk 3 nspin 4 npol 2 efield 0.001 nocc 4 fact (-0-0.004051423422706978j)
+[t=12s] npwx 1106 ndim 2212 live [2212, 2180, 2180] nkb 0
+[t=29s] lowest dense levels of H (k=0): [-0.503947, -0.47043, -0.47043, -0.387949, -0.380207, -0.291102]
+[t=254s] T run_kpm_dos today vs dense H (no H_E): |route - ref| 1.214e-10 of max |ref| 2191
