@@ -3,7 +3,7 @@
 ``seed_occupations`` puts chosen orbital occupations on chosen atoms, along each
 atom's own spin axis, and ``occupation_eigenvalues`` (``SCFResult.
 hubbard_eigenvalues``) gives the eigenvalues ``write_ns`` and ``write_ns_nc``
-print. Both were asked for by the Fe2S2 spiral project, which seeded its spinor
+print. Both were asked for by a spiral project, which seeded its spinor
 runs with a builder of its own and could read only the spin traces back.
 
 No SCF here: the FeO cell of the guide only builds its ``Calculation``.

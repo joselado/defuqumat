@@ -1,6 +1,6 @@
 """relax_sublattice_angle (P187) with spin-orbit coupling, once.
 
-The iron pair of ``notes/fe2s2-requests/relax.py`` (simple cubic, Fe at 0 and
+The iron pair of ``notes/sublattice-requests/relax.py`` (simple cubic, Fe at 0 and
 (1/2, 1/2, 1/2), held at x and y, atom 1 turned about z), on the fully
 relativistic ``Fe.rel-pbe-spn-rrkjus_psl.0.2.1`` with ``lspinorb`` at
 ``soc_scale`` (argv[1], default 1), the cell of ``harness.py``. Prints the
@@ -10,7 +10,7 @@ against the mean torque times the step.
 Usage: relax_soc.py [soc_scale] [max_steps] [start] [step_degrees]
 
   start: 'xy' (default; atom 0 along x, atom 1 along y, turned about z, the
-         start of notes/fe2s2-requests/relax.py) or 'd45' (the converged
+         start of notes/sublattice-requests/relax.py) or 'd45' (the converged
          45-degree pair of harness.py's case D, rows of 2 mu_B along (30, 20) and
          (75, 20) degrees, atom 1 turned about the normal of their plane).
   step_degrees: the first step (default 20).

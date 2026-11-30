@@ -1,6 +1,6 @@
 #!/bin/bash
 # The force and stress of a spin spiral under two k-point pools against one
-# process, on the Fe2S2 project's regime (PAW PBE + U ortho-atomic) at the full
+# process, on the regime of P187's project (PAW PBE + U ortho-atomic) at the full
 # cutoff of P193 (25/200 Ry). One process of it peaked at 3.5 GB on the
 # workstation, so two pools do not fit its 4 GB cap; the ultrasoft + U cell ran
 # there at 20/120 Ry (us+U-small-pools.log). One job, three runs in sequence

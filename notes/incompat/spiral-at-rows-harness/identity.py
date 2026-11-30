@@ -68,7 +68,7 @@ CELLS = {
     "us": _o2("O.pz-rrkjus.UPF"),
     "us+U": _o2("O.pz-rrkjus.UPF", "HUBBARD {atomic}\nU O-2p 4.0\n"),
     "h2+U": H2 + "HUBBARD {atomic}\nU H-1s 4.0\n",
-    # the Fe2S2 project's regime: PAW PBE with U in ortho-atomic projectors
+    # the regime of P187's project: PAW PBE with U in ortho-atomic projectors
     "paw-pbe+U-ortho": _o2("O.pbe-kjpaw.UPF", "HUBBARD {ortho-atomic}\nU O-2p 4.0\n"),
 }
 # The same at 20/120 Ry, for two pools under one 4 GB cap (the identity between

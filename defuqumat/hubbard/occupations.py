@@ -807,8 +807,8 @@ def seed_occupations(calculation, seeds, base=None) -> jnp.ndarray:
     **The axis is the atom's own, read from ``base``**: collinear, the channel
     with the larger trace is the majority one (up on a tie); spinor, the
     direction of the trace of the Pauli vector of the block, so a texture keeps
-    its directions and only the orbital filling changes (the seed of the Fe2S2
-    spiral project: five majority orbitals and one chosen minority orbital).
+    its directions and only the orbital filling changes (the seed of a spiral
+    project: five majority orbitals and one chosen minority orbital).
     An atom whose block carries no moment takes ``z``.
 
     This is the matrix the first Hubbard potential is built from, so it decides

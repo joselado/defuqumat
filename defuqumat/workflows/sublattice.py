@@ -2,7 +2,7 @@
 
 A free SCF turns the relative angle of two sublattices very slowly, because the
 exchange torque between them is a soft mode the density mixing does not see
-(the Fe2S2 spiral project measured 59 degrees after 300 iterations, at 46 s
+(a spiral project measured 59 degrees after 300 iterations, at 46 s
 each). Here the angle is a coordinate instead. The directions are held by
 ``constrained_magnetization = 'atomic fsm direction'`` at each angle, and the
 derivative of the energy with respect to the angle is read off the constraining

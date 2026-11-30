@@ -370,7 +370,7 @@ def constraint_targets(
         if constraint == "atomic fsm direction":
             modulus = np.linalg.norm(targets, axis=-1, keepdims=True)
             free = modulus <= VANISHING_MOMENT
-            # **A zero row is a free atom** (the request of the Fe2S2 spiral
+            # **A zero row is a free atom** (the request of a spiral
             # project, 2026-11-26): a zero vector carries no direction, so there
             # is nothing to turn the moment towards, and the atom gets no field
             # and is left out of the stop test. Elk's ``bfieldfsm.f90:57`` does

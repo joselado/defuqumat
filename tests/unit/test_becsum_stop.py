@@ -4,7 +4,7 @@
 one-centre half of ``becsum`` (``OPEN.md`` Y2), and neither can ``pw.x``'s,
 whose ``paw_ddot`` term is commented out (``scf_mod.f90:843``). The norm of
 ``becsum_out - becsum_in`` is on every log line and on ``scf.history``; with
-this option the loop also waits for it. Asked for by the Fe2S2 spiral project,
+this option the loop also waits for it. Asked for by a spiral project,
 where a PAW run converged at ``conv_thr = 1e-8`` still moved its energy by
 0.3 mRy in the last step.
 """

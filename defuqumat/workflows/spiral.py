@@ -494,7 +494,7 @@ def sublattice_exchange(wavevectors, phases, energies, cell, structure, shells,
     ``angle2`` and ``SCFResult.site_moments`` give: 0 on sublattice A and ``phi``
     on sublattice B. With ``frame = 'cell'`` the angle is per cell instead,
     ``theta_i(R) = phi_i - 2 pi q . R``, the same state with
-    ``phi_cell = phi_turning - 2 pi q . (tau_B - tau_A)``. (The Fe2S2 spiral
+    ``phi_cell = phi_turning - 2 pi q . (tau_B - tau_A)``. (A spiral
     project pointed out that a phase read off the site moments is the turning
     one: at ``M`` its free spiral relaxed to 58.9 degrees there, which is near 0
     per cell.) The model is
@@ -504,7 +504,7 @@ def sublattice_exchange(wavevectors, phases, energies, cell, structure, shells,
     one term per pair, so a bond inside a sublattice sees only ``q`` and a bond
     between the two sees ``phi`` as well. This is what
     :func:`heisenberg_exchange` cannot write, because its bonds are lattice
-    vectors from one atom to its own images. Asked for by the Fe2S2 spiral
+    vectors from one atom to its own images. Asked for by a spiral
     project, which fitted the A-A and A-B shells of ``E(q, phi)`` by hand.
 
     Args:

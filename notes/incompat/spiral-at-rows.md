@@ -27,7 +27,7 @@ smallest is in the table) and the shear stress is not zero.
 | ultrasoft `O.pz-rrkjus` | 7.54e-2 | 2.5e-2 | 1.17e-3 | 1.6e-4 | 2.6e-15, 2.9e-15, 4.0e-15 | 1.4e-16, 1.2e-16, 2.2e-16 | 1.7e-15 / 1.4e-16 |
 | ultrasoft + U `atomic` (O-2p, 4 eV) | 9.31e-3 | 1.9e-3 | 7.0e-4 | 3.9e-5 | 3.8e-15, 2.9e-15, 1.6e-15 | 2.1e-16, 1.3e-16, 1.8e-16 | 2.1e-15 / 2.1e-16 |
 | H + U `atomic` (H-1s, 4 eV) | 2.04e-2 | 1.0e-2 | 2.6e-4 | 6.5e-5 | 6.6e-17, 1.4e-16, 1.4e-17 | 4.9e-18, 7.4e-18, 4.4e-18 | 4.9e-17 / 4.9e-18 |
-| PAW PBE + U `ortho-atomic` (O-2p, 4 eV; the Fe2S2 regime) | 7.70e-3 | 1.8e-3 | 6.5e-4 | 4.6e-5 | 2.3e-15, 2.2e-15, 2.8e-15 | 9.8e-17, 2.2e-16, 7.3e-16 | 1.3e-15 / 9.8e-17 |
+| PAW PBE + U `ortho-atomic` (O-2p, 4 eV; the regime of P187's project) | 7.70e-3 | 1.8e-3 | 6.5e-4 | 4.6e-5 | 2.3e-15, 2.2e-15, 2.8e-15 | 9.8e-17, 2.2e-16, 7.3e-16 | 1.3e-15 / 9.8e-17 |
 
 Forces in Ry/bohr, stresses in Ry/bohr^3, maxima over atoms and components. The walk
 equals the single pass to the last two or three digits of double precision on every
@@ -84,7 +84,7 @@ Logs `h2+U-pools.log`, `us+U-small-pools.log`, `h2+U-up-for-down-pools.log`; eve
 rank prints the worktree's `defuqumat/__init__.py`. The ultrasoft + U cell runs at
 20/120 Ry because two pools at 25/200 would pass the cap (2.4 GB a process above); the
 identity between one process and two pools does not depend on the cutoff. **Not run:
-the PAW PBE + U `ortho-atomic` cell under pools**, the Fe2S2 regime, since one process
+the PAW PBE + U `ortho-atomic` cell under pools**, the regime of P187's project, since one process
 of it peaks at 3.5 GB. `spiral-at-rows-harness/triton.sbatch` is prepared for it (one
 job : that cell under pools, its `up-for-down` control under
 pools, and the ultrasoft + U cell at 25/200 Ry; an estimated 12 to 20 minutes), and not submitted.

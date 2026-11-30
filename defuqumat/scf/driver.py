@@ -10515,7 +10515,7 @@ def run_scf(
             # ``becsum_out - becsum_in`` over every augmented species, printed
             # on the log line already; ``pw.x`` has no such test (its
             # ``paw_ddot`` is commented out, ``scf_mod.f90:843``). Asked for by
-            # the Fe2S2 spiral project, where the energy still moved 0.3 mRy in
+            # a PAW spiral project, where the energy still moved 0.3 mRy in
             # the last step of a run converged at ``conv_thr = 1e-8``.
             converged = False
         if (converged and stepper is not None and orientation_torque is not None

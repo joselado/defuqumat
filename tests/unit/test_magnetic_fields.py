@@ -1183,8 +1183,8 @@ def test_a_zero_direction_row_leaves_its_atom_free():
 
     A zero row carries no direction, so its atom is free: no field, and out of
     the stop test, as Elk leaves an atom that is not in ``mommtfix`` alone
-    (``bfieldfsm.f90:57``). Asked for by the Fe2S2 spiral project, where the
-    S ligands carry 0.01 mu_B, had to be given a direction, and kept a residual
+    (``bfieldfsm.f90:57``). Asked for by a spiral project, where the
+    ligands carry 0.01 mu_B, had to be given a direction, and kept a residual
     of 180 degrees, so the run never stopped. The control is the same state
     with the second atom given a target: then it reads 180 degrees, gets a
     field, and the run is not satisfied.
