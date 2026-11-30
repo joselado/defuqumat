@@ -1813,8 +1813,11 @@ class Calculator:
         density matrix at Gamma (``pw2wannier90``'s ``scdm_proj``), with
         ``scdm_mu`` and ``scdm_sigma`` from the erfc fit of the projectability
         when they are not given. The result carries the centres and spreads, the hoppings
-        ``H_mn(R)`` and the interpolated bands (``.bands(kpoints)``), and
-        writes the matrices for ``wannier90.x`` (``.write_w90(prefix)``).
+        ``H_mn(R)`` and the interpolated bands (``.bands(kpoints)``), the
+        onsite block of one atom (``.onsite(atom)``, and ``.rotated(frame)`` on
+        it for local axes), and writes the matrices for ``wannier90.x``
+        (``.write_w90(prefix)``) and ``H(R)`` as ``_hr.dat`` (``.write_hr(path)``).
+        At ``nspin = 2`` each call is one channel, ``spin = 0`` or ``1``.
         The space group of the run is imposed (Wannier90's ``site_symmetry``)
         whenever the input allows it, and ``.write_w90`` then also writes the
         ``.dmn`` file: ``symmetry=None``, the default, otherwise runs without it
