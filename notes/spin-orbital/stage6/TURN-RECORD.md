@@ -74,7 +74,14 @@ Elk's mixer, -111.1444926915 Ry in 71 iterations at 89.9997 degrees with 2.13567
 mu_B (`ref.py held`; P187's arm A had -111.1444926752 in 72), passed as `starting_density` and
 `starting_becsum` into the free system.
 
-TABLE_A
+| arm | count to 1e-8 | `dr2` below `conv_thr` | iterations | turns | Davidson steps | wall s | final E (Ry) | E - E_ref | angle or relative phase | lengths (mu_B) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A0 plain Anderson | **19** | 19 | 25 | 0 | 69 | 16 | -111.1918049301 | -2.1e-11 | 0.000 deg | 1.8682, 1.8684 |
+| A1 plain Elk 0.05 | 87 | 88 | 148 | 0 | 264 | 55 | -111.1918049301 | -2.0e-11 | 0.001 deg | 1.8682, 1.8684 |
+| A2 turns, Anderson | **26** | 26 | 36 | 22 | 89 | 36 | -111.1918049301 | -2.1e-11 | 0.000 deg | 1.8682, 1.8684 |
+| A3 turns, `'drop'` | 84 | 90 | 97 | 36 | 401 | 48 | -111.1918049301 | -2.1e-11 | 0.000 deg | 1.8682, 1.8684 |
+| A4 turns, start 1e-5 | 28 | 30 | 35 | 12 | 100 | 18 | -111.1918049301 | -2.1e-11 | 0.000 deg | 1.8682, 1.8684 |
+| A5 turns, Elk 0.05 | 55 | 60 | 104 | 44 | 184 | 31 | -111.1918049301 | -2.0e-11 | 0.001 deg | 1.8682, 1.8684 |
 
 **Cell A does not show the slow turn.** Plain Anderson takes the pair from 90 degrees to the
 ferromagnet in 19 iterations. The design's evidence of a slow turn on this cell was another
@@ -92,7 +99,14 @@ in the turning frame (`ref.py o2`). The start is the reference with the second a
 40 degrees about the spiral axis (`bstart.py`, which reads 39.97 degrees from the site moments
 of `Calculation.site_moments`).
 
-TABLE_B
+| arm | count to 1e-8 | `dr2` below `conv_thr` | iterations | turns | Davidson steps | wall s | final E (Ry) | E - E_ref | angle or relative phase | lengths (mu_B) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| B0 plain Anderson | **15** | 18 | 20 | 0 | 53 | 17 | -63.0586983786 | -2.4e-11 | 96.995 deg | 1.1331, 1.1330 |
+| B1 plain Elk 0.05 | 164 | 188 | 284 | 0 | 427 | 68 | -63.0586983786 | -2.6e-11 | 96.991 deg | 1.1331, 1.1330 |
+| B2 turns, Anderson | **12** | 13 | 21 | 11 | 52 | 14 | -63.0586983786 | -2.1e-11 | 96.993 deg | 1.1331, 1.1330 |
+| B3 turns, `'drop'` | 80 | 84 | 92 | 50 | 294 | 37 | -63.0586983786 | -2.2e-11 | 96.996 deg | 1.1331, 1.1330 |
+| B4 turns, start 1e-5 | 21 | 24 | 26 | 7 | 68 | 17 | -63.0586983786 | -2.5e-11 | 96.995 deg | 1.1331, 1.1330 |
+| B5 turns, Elk 0.05 | 21 | 34 | 116 | 17 | 158 | 38 | -63.0586983786 | -2.3e-11 | 96.991 deg | 1.1331, 1.1330 |
 
 **Cell B does not show the slow turn either**: plain Anderson reaches the reference in 15
 iterations, below the 60 of the design's branch, so the spiral half of the decision moves to
