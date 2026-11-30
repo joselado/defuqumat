@@ -57,7 +57,13 @@ Born charges and ``epsilon_inf`` (:func:`~defuqumat.response.spectra.nonanal`,
 ``Calculator.get_vibrational_spectrum``). The acoustic sum
 rule is not imposed unless asked for (``acoustic_sum_rule=True``, QE's
 ``asr = 'simple'``); the residue is reported, as the linear response reports
-it.
+it. **For that the differences are taken of the forces before ``sumfor``**,
+the net force added back (:attr:`~defuqumat.forces.Forces.
+total_before_correction`): the forces ``pw.x`` prints sum to zero by
+construction, and force constants built from them obey the sum rule over the
+force index whatever the basis did, which is the rule applied silently. On
+silicon at 2x2x2 the corrected forces gave acoustic modes of 0.003 cm^-1 where
+the linear response reads 3.6 (``PLAN.md`` P214).
 
 Cost: ``6 n_orbit`` SCFs on the ``nosym`` k-set, plus one, each holding the
 centre's state (density, ``becsum``, ``ns``, one wavefunction store) beside its
@@ -367,7 +373,13 @@ def _displaced_forces(pseudos, twin, centre, *, conv_thr, force_method, nbnd,
             starting_wavefunctions=_randomized(carried.pop()) if carried else None,
             verbose=False, **options)
         result.require_converged("a displaced run of the finite phonons")
-        forces = compute_forces(calculation, result, method=force_method).forces
+        computed = compute_forces(calculation, result, method=force_method)
+        # Before ``sumfor``: the corrected forces sum to zero by construction,
+        # so their differences would obey the sum rule over the force index
+        # whatever the calculation did. The twin uses no symmetry, so this is
+        # the force before any correction.
+        forces = (np.asarray(computed.forces)
+                  + np.asarray(computed.total_before_correction) / computed.forces.shape[0])
         distance = result.ns_distance_from_start
         record = {"energy": float(result.total_energy),
                   "iterations": int(result.iterations),
