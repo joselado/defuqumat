@@ -342,7 +342,7 @@ def test_the_turned_blocks_are_the_onsite_blocks_of_the_sets(held, split_cells):
     """Finding 5. ``Delta_a`` of the model, the block that the sum turns, is
     ``up.onsite(a) - down.onsite(a)``, which ``WannierFunctions.onsite`` reads from the
     hoppings at ``R = t_m - t_n`` by its own code: on the held sets, and on a set whose atom
-    0 has its functions in two cells on a mesh of 3, where the home gauge and the sign of
+    0 has its functions in two cells on a mesh of 3 x 2 x 2, where the home gauge and the sign of
     ``D`` are seen."""
     for calc, result, (up, down) in (held, split_cells):
         r = exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
@@ -350,12 +350,12 @@ def test_the_turned_blocks_are_the_onsite_blocks_of_the_sets(held, split_cells):
                                   max_band_distance=None, sites=[0, 1], **_OPEN)
         for i, a in enumerate(r.sites):
             delta = up.onsite(a).matrix - down.onsite(a).matrix
-            # measured: 2.5e-17 to 9.7e-17 Ry against max |Delta| 1.4e-2 (one sample)
+            # measured: 2.5e-17 to 4.9e-17 Ry against max |Delta| 1.4e-2 (one sample each)
             assert np.abs(r.model.deltas[i] - delta).max() < 1e-12 * np.abs(delta).max()
     up = split_cells[2][0]
     assert up.function_cells[:4].tolist() == [[0, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
     # the s-p elements of atom 0, read at R = -a1, are not zero, so the check sees them
-    # (measured: 1.75e-4 Ry at most)
+    # (measured: 1.07e-2 Ry at most on the mesh of 3 x 2 x 2)
     assert np.abs(up.onsite(0).matrix[0, 1:]).max() > 1e-5
 
 

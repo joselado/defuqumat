@@ -93,6 +93,21 @@ MUTATIONS = {
         "hu = raw_mesh(up, up.kpoints)",
         "hd = home_gauge(raw_mesh(down, down.kpoints), down.kpoints, down.function_cells)",
         "hd = raw_mesh(down, down.kpoints)"),
+    # the fixes of the read of the fixes (2026-12-01)
+    "columns: a contiguous slice from the first kept band of the model": (
+        FLOW, "return _kept_bands(w)[start:start + w.num_wann]",
+        "return _kept_bands(w)[start] + np.arange(w.num_wann)"),
+    "columns: below dropped": (
+        FLOW, "return _kept_bands(w)[start:start + w.num_wann]",
+        "return _kept_bands(w)[:w.num_wann]"),
+    "warning scan with the zeros of a gap counted": (
+        SUM, "signed = side[side != 0]", "signed = side"),
+    "level by a bisection on the true count": (
+        SUM, "level = float(_bisect_fermi(jnp.asarray(rows), jnp.full(rows.shape[0], 1.0 / nk),",
+        "level = float(__import__('defuqumat.scf.occupations', fromlist=['x'])._bisect("
+        "jnp.asarray(rows), jnp.full(rows.shape[0], 1.0 / nk),"),
+    "no rank guard": (
+        FLOW, "            if rank < min_projection_rank:", "            if False:"),
     "bond table without the second term": (
         SUM, '''        la = (np.conj(cua)[:, :, :, None] * gda[kq][:, :, None, :]
               + np.conj(gua)[:, :, :, None] * cda[kq][:, :, None, :])''',
