@@ -1,0 +1,116 @@
+=== a_e30.log
+# slot 1 cpu 6 d22-0161 2026-11-30 22:02:53 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 30 --q 0,1,3 --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 12.973747491836548}
+goldstone 0.03803204118229838 M_a [-0.92740144 -0.92740032] row sums [0.87594466+6.20735866e-13j 0.87594562-2.66085349e-12j]
+0 [0. 0. 0.] [[(11655.833-0j), (145.107+0j)], [(145.107-0j), (11655.8454-0j)]] wall 22
+1 [0.  0.  0.5] [[(11567.2755+0j), (-0.0006-23.705j)], [(-0.0006+23.705j), (11567.2943-0j)]] wall 20
+3 [0.  0.5 0.5] [[(11595.4162+0j), (129.0577+0j)], [(129.0577-0j), (11595.4201-0j)]] wall 20
+done
+# exit 0 after 94 s
+=== a_e75.log
+# slot 1 cpu 6 d22-0161 2026-11-30 22:04:27 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 75 --q 0,1,3,7 --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 12.928944110870361}
+goldstone 0.014678549486037494 M_a [-0.92740144 -0.92740032] row sums [0.921549 +7.61431003e-13j 0.9215499-2.93532435e-12j]
+0 [0. 0. 0.] [[(12280.4296-0j), (144.2415+0j)], [(144.2415-0j), (12280.4412-0j)]] wall 99
+1 [0.  0.  0.5] [[(12204.6833+0j), (-0.0006-2.1016j)], [(-0.0006+2.1016j), (12204.7017-0j)]] wall 91
+3 [0.  0.5 0.5] [[(12235.8371+0j), (161.2586-0j)], [(161.2586+0j), (12235.8403-0j)]] wall 92
+7 [0.5 0.5 0.5] [[(12248.4203-0j), (-0.001+2.3382j)], [(-0.001-2.3382j), (12248.4311+0j)]] wall 109
+done
+# exit 0 after 421 s
+=== a_e90.log
+# slot 1 cpu 6 d22-0161 2026-11-30 22:11:28 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 90 --q 0,1,3,7 --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 14.103628158569336}
+goldstone 0.014237587330898442 M_a [-0.92740144 -0.92740032] row sums [0.92284199+7.81226877e-13j 0.9228429 -2.95239795e-12j]
+0 [0. 0. 0.] [[(12303.9913-0j), (142.1229+0j)], [(142.1229-0j), (12304.0029-0j)]] wall 181
+1 [0.  0.  0.5] [[(12225.2589+0j), (-0.0006+0.3259j)], [(-0.0006-0.3259j), (12225.2767-0j)]] wall 157
+3 [0.  0.5 0.5] [[(12256.4501+0j), (164.0156+0j)], [(164.0156-0j), (12256.4535-0j)]] wall 154
+7 [0.5 0.5 0.5] [[(12271.6959-0j), (-0.001-0.2244j)], [(-0.001+0.2244j), (12271.7068+0j)]] wall 158
+done
+# exit 0 after 690 s
+=== a_e105.log
+# slot 1 cpu 6 d22-0161 2026-11-30 22:23:18 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 105 --q 0,1,3,7 --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 16.82745337486267}
+goldstone 0.01404850025449021 M_a [-0.92740144 -0.92740032] row sums [0.92292773+7.76496771e-13j 0.92292863-2.93019950e-12j]
+0 [0. 0. 0.] [[(12300.2414-0j), (142.21+0j)], [(142.21-0j), (12300.253-0j)]] wall 229
+1 [0.  0.  0.5] [[(12224.9107+0j), (-0.0006+0.0687j)], [(-0.0006-0.0687j), (12224.9287-0j)]] wall 222
+3 [0.  0.5 0.5] [[(12256.2682+0j), (163.7995-0j)], [(163.7995+0j), (12256.2716-0j)]] wall 220
+7 [0.5 0.5 0.5] [[(12268.8664-0j), (-0.001-0.2244j)], [(-0.001+0.2244j), (12268.8773+0j)]] wall 215
+done
+# exit 0 after 924 s
+=== a_e120.log
+# slot 1 cpu 6 d22-0161 2026-11-30 22:38:42 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 120 --q 0,1,3,7 --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 15.626571655273438}
+goldstone 0.013968304734800142 M_a [-0.92740144 -0.92740032] row sums [0.92280645+7.73089949e-13j 0.92280736-2.90648471e-12j]
+0 [0. 0. 0.] [[(12294.1453-0j), (142.422+0j)], [(142.422-0j), (12294.157-0j)]] wall 348
+1 [0.  0.  0.5] [[(12220.2719+0j), (-0.0006-0.1121j)], [(-0.0006+0.1121j), (12220.2899-0j)]] wall 324
+3 [0.  0.5 0.5] [[(12251.7541+0j), (163.575-0j)], [(163.575+0j), (12251.7574-0j)]] wall 296
+7 [0.5 0.5 0.5] [[(12263.0757-0j), (-0.001+0.0288j)], [(-0.001-0.0288j), (12263.0866+0j)]] wall 387
+done
+# exit 0 after 1393 s
+=== b_e30.log
+# slot 0 cpu 4 d22-0161 2026-11-30 22:02:53 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 30 --q 1,3,7 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 12.965968370437622}
+1 [0.  0.  0.5] [[(11614.9705+0j), (-0.0006-0j)], [(-0.0006+0j), (11614.987-0j)]] wall 24
+3 [0.  0.5 0.5] [[(11650.5489+0j), (151.0949+0j)], [(151.0949-0j), (11650.554-0j)]] wall 22
+7 [0.5 0.5 0.5] [[(11630.4745-0j), (-0.0009-0j)], [(-0.0009+0j), (11630.4862+0j)]] wall 22
+done
+# exit 0 after 98 s
+=== b_e45.log
+# slot 0 cpu 4 d22-0161 2026-11-30 22:04:31 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 45 --q 1,3,7 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 12.891363382339478}
+1 [0.  0.  0.5] [[(12013.6409+0j), (-0.0006-0j)], [(-0.0006+0j), (12013.6592-0j)]] wall 41
+3 [0.  0.5 0.5] [[(12035.7606+0j), (168.5361+0j)], [(168.5361-0j), (12035.764-0j)]] wall 48
+7 [0.5 0.5 0.5] [[(12056.0918-0j), (-0.0009-0j)], [(-0.0009+0j), (12056.1031+0j)]] wall 59
+done
+# exit 0 after 178 s
+=== b_e60.log
+# slot 0 cpu 4 d22-0161 2026-11-30 22:07:29 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 60 --q 1,3,7 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 13.918104410171509}
+1 [0.  0.  0.5] [[(12168.0437+0j), (-0.0006-0j)], [(-0.0006+0j), (12168.0617-0j)]] wall 66
+3 [0.  0.5 0.5] [[(12198.5276+0j), (160.9164+0j)], [(160.9164-0j), (12198.5314-0j)]] wall 66
+7 [0.5 0.5 0.5] [[(12212.025-0j), (-0.001-0j)], [(-0.001+0j), (12212.036+0j)]] wall 71
+done
+# exit 0 after 239 s
+=== b_e75.log
+# slot 0 cpu 4 d22-0161 2026-11-30 22:11:48 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 75 --q 1,3,7 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 13.68421745300293}
+1 [0.  0.  0.5] [[(12203.2175+0j), (-0.0006-0j)], [(-0.0006+0j), (12203.2354-0j)]] wall 111
+3 [0.  0.5 0.5] [[(12235.8426+0j), (161.7495+0j)], [(161.7495-0j), (12235.8458-0j)]] wall 108
+7 [0.5 0.5 0.5] [[(12250.9252-0j), (-0.001-0j)], [(-0.001+0j), (12250.936+0j)]] wall 123
+done
+# exit 0 after 374 s
+=== b_e90.log
+# slot 0 cpu 4 d22-0161 2026-11-30 22:18:02 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 2 --ecut 90 --q 1,3,7 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.5374169234965, 'iterations': 12, 'fermi': 0.7981654715362838, 'wall': 15.605475187301636}
+1 [0.  0.  0.5] [[(12228.4086+0j), (-0.0006-0j)], [(-0.0006+0j), (12228.4264-0j)]] wall 176
+3 [0.  0.5 0.5] [[(12259.669+0j), (163.9823+0j)], [(163.9823-0j), (12259.6724-0j)]] wall 173
+7 [0.5 0.5 0.5] [[(12272.0592-0j), (-0.001-0j)], [(-0.001+0j), (12272.0701+0j)]] wall 168
+done
+# exit 0 after 552 s
+=== k4_a.log
+# slot 1 cpu 6 d22-0161 2026-11-30 23:03:17 in /l/ladovj1/w-sochi0/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 4 --ecut 90 --q 0,1 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0/defuqumat/__init__.py
+{'energy': -174.57302753343743, 'iterations': 12, 'fermi': 0.7979286397478562, 'wall': 81.14511132240295}
+goldstone 0.013769501416584312 M_a [-0.95669165 -0.95669171] row sums [0.95217005-7.32136658e-13j 0.95216993+1.51850271e-13j]
+0 [0. 0. 0.] [[(12766.7288+0j), (78.4617-0j)], [(78.4617+0j), (12766.7271-0j)]] wall 1047
+1 [0.   0.   0.25] [[(12760.9777-0j), (7.4156-7.4156j)], [(7.4156+7.4156j), (12760.9769+0j)]] wall 1240
+done
+# exit 0 after 2489 s
+=== k4_b.log
+# slot 4 cpu 5 d22-0161 2026-11-30 23:03:17 in /l/ladovj1/w-sochi0b/notes/spin-orbital/stage5/runs: run_chi0.py --kmesh 4 --ecut 90 --q 27,42 --centre q --nowannier
+defuqumat from /l/ladovj1/w-sochi0b/defuqumat/__init__.py
+{'energy': -174.57302753343743, 'iterations': 12, 'fermi': 0.7979286397478562, 'wall': 106.02925133705139}
+27 [0.25 0.5  0.75] [[(12748.3192+0j), 0.0015j], [-0.0015j, (12748.3183-0j)]] wall 1054
+42 [0.5 0.5 0.5] [[(12769.652-0j), (-0.0003-0j)], [(-0.0003+0j), (12769.6504+0j)]] wall 1148
+done
+# exit 0 after 2437 s
