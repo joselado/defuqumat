@@ -16,8 +16,12 @@ The convention is ``notes/spin-orbital/stage6/TRANSPORT.md``. Two groups:
   ``q'`` from the transported state does not change under a common translation
   of the atoms, where the copied ``ns`` moves it.
 
-The second group converges one state and runs a few single iterations; its
-peak is that of one SCF of this cell, 0.6 GB (``transport_checks/probe_cost.log``).
+The tests that run an SCF are marked slow (each above the five seconds of the
+gate rule, and each an identity rather than a reference number); what stays in
+the gate is the synthetic part and ``continued_state`` on a stand-in result, which
+kill the same mutants except the translation identity. The slow ones converge
+one state and run a few single iterations, at the peak of one SCF of this cell,
+0.6 GB (``transport_checks/probe_cost.log``).
 """
 
 from __future__ import annotations
@@ -244,6 +248,7 @@ def _shape_distance(x, y):
     return float(np.sqrt(max(rest, 0.0) / yy))
 
 
+@pytest.mark.slow
 def test_starting_from_another_spiral_transports_the_state():
     """``continued_state`` between q = 0.25 and 0.31 against the converged state at 0.31.
 
@@ -297,6 +302,7 @@ def _one_iteration(text, density, ns):
     return result.total_energy
 
 
+@pytest.mark.slow
 def test_the_frozen_energy_does_not_move_with_a_common_translation():
     """TRANSPORT.md, "The common translation", with ``ns`` on one atom.
 
@@ -338,6 +344,7 @@ def test_the_frozen_energy_does_not_move_with_a_common_translation():
 # --- the walking scan and the frozen landscape ------------------------------
 
 
+@pytest.mark.slow
 def test_a_warm_scan_walks_to_the_same_energies_in_fewer_iterations():
     """6a on two points of the hydrogen chain with a U (one solution in 0.25 to 0.43, RECORD.md).
 
@@ -362,13 +369,9 @@ def test_a_warm_scan_walks_to_the_same_energies_in_fewer_iterations():
                         starting_ns=np.asarray(_converged(Q).ns))
 
 
-def test_the_frozen_landscape_is_the_harris_total_and_refuses_a_held_state():
-    """6b's entry point: at q' = q it returns the converged energy, and the guards fire.
-
-    A run under a field leaves the field's energy out of its total, so its
-    one-iteration total is first order (``SCFResult.total_energy``); the
-    ``'robust'`` modes add no Harris term on their bottom rung.
-    """
+@pytest.mark.slow
+def test_the_frozen_landscape_at_q_is_the_converged_energy():
+    """6b's entry point: at q' = q the one Harris iteration returns the converged energy."""
     from defuqumat.workflows.spiral import frozen_spiral_landscape
 
     source = _converged(Q)
@@ -377,11 +380,74 @@ def test_the_frozen_landscape_is_the_harris_total_and_refuses_a_held_state():
                     [(0.0, 0.0, Q), (0.0, 0.0, QP)])
     assert abs(frozen.energies[0] - source.total_energy) < 1e-9
     assert frozen.accuracies[1] > 1e3 * frozen.accuracies[0]
+
+
+def test_the_frozen_landscape_refuses_a_held_state_and_the_robust_modes():
+    """The guards fire before any state is read, so a stand-in result is enough.
+
+    A run under a field leaves the field's energy out of its total, so its
+    one-iteration total is first order (``SCFResult.total_energy``); the
+    ``'robust'`` modes add no Harris term on their bottom rung. The control: the
+    same call on the unheld system gets past both guards to the first read of
+    the result.
+    """
+    from types import SimpleNamespace
+
+    from defuqumat.workflows.spiral import frozen_spiral_landscape
+
+    system, pseudos = _build(_text(Q))
+    stand_in = SimpleNamespace(system=system)
     with pytest.raises(NotImplementedError, match="robust"):
-        frozen_spiral_landscape(system, pseudos, source, [(0.0, 0.0, QP)],
+        frozen_spiral_landscape(system, pseudos, stand_in, [(0.0, 0.0, QP)],
                                 mixing_mode="robust")
     held, _ = _build(_text(Q).replace("nosym = .true.",
                                       "nosym = .true.\n    B_field(1) = 0.001"))
     with pytest.raises(NotImplementedError, match="B_field"):
-        frozen_spiral_landscape(held, pseudos, dataclasses.replace(source, system=held),
+        frozen_spiral_landscape(held, pseudos, SimpleNamespace(system=held),
                                 [(0.0, 0.0, QP)])
+    with pytest.raises(AttributeError):
+        frozen_spiral_landscape(system, pseudos, stand_in, [(0.0, 0.0, QP)])
+
+
+def test_continued_state_carries_a_spiral_to_another_q_without_an_scf():
+    """``starting_from`` between two spirals applies the transport, on a stand-in result.
+
+    The source is the starting state of the chain with a U at q = 0.25 (a
+    moment, an ``ns``), handed to the calculation at q' = 0.31. The carried
+    ``ns[1]`` is the source's times ``exp(-2 pi i dq.x_a)`` and the transverse
+    density the source's times ``F``; the copy, which ``continued_state`` did
+    before, and the conjugate miss both. At the same q nothing changes, bit for
+    bit (the checkpoint resume), and the wavefunction span is not carried across
+    a transport.
+    """
+    from types import SimpleNamespace
+
+    from defuqumat.scf.continuation import continued_state
+
+    source_system, pseudos = _build(_text(Q))
+    source_calc = _quiet(Calculation, source_system, pseudos)
+    density = np.asarray(source_calc.starting_density())
+    ns = np.asarray(source_calc.starting_ns())
+    ns = ns.copy()
+    ns[1] = ns[1] + 0.3j * np.eye(ns.shape[-1])         # a phase that the copy keeps
+    ns[2] = np.conj(np.swapaxes(ns[1], -1, -2))
+    result = SimpleNamespace(density=density, ns=ns, becsum=(), system=source_system,
+                             wavefunctions=None, nspin=4, nspin_mag=4)
+    target_system, _ = _build(_text(QP))
+    target = _quiet(Calculation, target_system, pseudos)
+    state = continued_state(result, target, magnetization="carry", wavefunctions=False)
+    assert state.transport is not None
+
+    theta = TWO_PI * (QP - Q) * TAU[2]
+    carried = np.asarray(state.ns)[1]
+    np.testing.assert_allclose(carried, ns[1] * np.exp(-1j * theta), atol=1e-14)
+    for name, wrong in (("copy", ns[1]), ("conjugate", ns[1] * np.exp(+1j * theta))):
+        assert float(np.max(np.abs(carried - wrong))) > 0.05 * np.max(np.abs(ns[1])), name
+    f = transport_factor(density.shape[1:], state.transport)
+    np.testing.assert_allclose(_pair(state.density), _pair(density) * f, atol=1e-14)
+    np.testing.assert_array_equal(np.asarray(state.density)[[0, 3]], density[[0, 3]])
+
+    same = continued_state(result, source_calc, magnetization="carry", wavefunctions=False)
+    assert same.transport is None
+    np.testing.assert_array_equal(np.asarray(same.ns), ns)
+    np.testing.assert_array_equal(np.asarray(same.density), density)

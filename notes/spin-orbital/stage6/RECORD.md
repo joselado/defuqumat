@@ -189,10 +189,14 @@ per cent being the steps).
 
 **Verdict: 6b works on the cell with one magnetic atom, by the acceptance fixed in advance.**
 On the hydrogen chain with a U the step-free ratio is 1.45 to 1.49 at two dq and two cutoffs, inside
-0.5 to 2, and the copy is 9 to 12, outside. The frozen curvature is above the converged one there,
-the rigid-moment stiffness: the moment goes from 0.93 to 0.82 mu_B between q = 0.25 and 0.43 and
-the frozen state cannot follow. Without the U the ratio is 1.21 and 1.31 and the copy 1.71 and 1.87,
-inside the range but three times farther from 1. The copy's error is not a property of the copy
+0.5 to 2, and the copy is 9 to 12, outside. The literal ratio passes too (1.035 to 1.72, the copy
+1.64 to 16.7), for the reason given above. The frozen curvature is above the converged one there.
+The converged moment goes from 0.93 to 0.82 mu_B between q = 0.25 and 0.43 and the frozen state
+keeps the moment of q0, but the chain without the U, whose moment is softer, has the ratio closer
+to 1, so that is not the whole account and the excess was not taken apart. Without the U the
+step-free ratio is 1.21 and 1.31 and the copy 1.71 and 1.87, inside the range but three times
+farther from 1; **the literal ratio of that cell fails at dq = 0.04 (0.437)**, where the energies at
+12 Ry step by more than the curvature, and it was not rerun at 40 Ry. The copy's error is not a property of the copy
 alone: it depends on the position of the atom (the translation check), so the numbers above are for
 the atom at crystal (0.1, 0.05, 0.3). The Harris total is not a bound, and on the oxygen chain the
 frozen energy is below the converged one (D = -0.003).
@@ -228,6 +232,12 @@ about the input direction, where the default ends at -23.0 and +17.4.
 - The ratio on a cell with two magnetic atoms held along the same turning-frame rows
   (`check_o2_paw_u.py held`, 12 to 31 minutes per constrained SCF).
 - Elk's batch walk was not timed against the walk here.
+- **A scan with one `checkpoint_dir` for all its points still copies the state between two q**:
+  `load_state` attaches the caller's system to the checkpoint, which does not record its `spiral_q`,
+  so `continued_state` sees one q and does nothing. Measured (`runs/checkpoint_walk.py`, `.log`):
+  the hydrogen chain with a U at q = 0.25 then 0.31, the energies equal to the cold scan to
+  6.5e-13 Ry, `ns` moved by 5.0e-2 from the resumed start against 1.8e-3 for the warm walk.
+  `warm_start=True` is the route that transports; recording q in the checkpoint is the fix.
 - The whole fast gate was not run (it does not fit the 4 GB cap here); the files run were
   `test_spiral_transport.py`, `test_continuation_machinery.py` (with `DEFUQUMAT_QE_ROOT`),
   `test_notebook_conventions.py`, `test_spin_flip_symmetry.py`, `test_checkpoint_scope.py`: 636

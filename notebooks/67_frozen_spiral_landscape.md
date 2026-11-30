@@ -11,8 +11,7 @@ one wavevector to the next.
 The headline: the walk reaches the energies of the cold scan to a few $10^{-12}$ Ry with 57
 iterations instead of 89. The frozen energies follow the converged ones to 7 per cent of
 $E(\mathbf q') - E(\mathbf q)$ over the whole range. They have the slope right, and their
-curvature, the spin stiffness, is about 1.5 times the converged one, because the moment of
-this chain shrinks a little as $\mathbf q$ grows.
+curvature, the spin stiffness, is about 1.5 times the converged one.
 
 
 ```python
@@ -78,8 +77,8 @@ print(f"total iterations: cold {sum(cold.iterations)}, warm {sum(warm.iterations
 
 
 The two scans give the same energies, within the stop of `conv_thr`, so the walk stays on
-the solution of the cold scan. (A walk down from $q = 0.43$ and a cold scan from a smaller
-starting moment give the same energies too, so the chain has one solution in this range.) `ns moved` is how far the occupation matrix
+the solution of the cold scan. (Between $q = 0.25$ and $0.43$ a walk down and a cold scan from a smaller starting
+moment give the same energies too, so the chain has one solution there.) `ns moved` is how far the occupation matrix
 of the atom moved from the carried start. It stays near $10^{-3}$, where a run that left its
 solution would move it by a fraction of an electron.
 
@@ -125,13 +124,13 @@ for q, ec, ef in zip(q3, mry(cold.energies), mry(frozen.energies)):
 
 Near $\mathbf q = 0.31$ the two curves have the same slope, because the frozen energy is
 right to first order for any start. The difference is the second order, the curvature that
-gives the spin stiffness. Here the frozen curve lies above the converged one on both sides:
-the moment goes from 0.93 to 0.82 $\mu_B$ between $q = 0.25$ and $0.43$, and the frozen
-state keeps the length and the shape of the moment of $q = 0.31$. Measured from the slopes
+gives the spin stiffness. Here the frozen curve lies above the converged one on both sides.
+The frozen state keeps the length and the shape of the moment of $q = 0.31$, while the
+converged moment goes from 0.93 to 0.82 $\mu_B$ between $q = 0.25$ and $0.43$. Measured from the slopes
 $dE/dq$ at the converged states, the frozen curvature is 1.45 to 1.49 times the converged one
-on this chain. Without the $U$ the same chain has a softer moment, and the frozen curvature
-is 1.2 to 1.3 times the converged one. So the frozen landscape is a quick estimate of the
-stiffness when the moments are close to rigid, and a full scan is the answer otherwise.
+on this chain, and 1.2 to 1.3 times without the $U$. We have not taken this excess apart.
+So the frozen landscape is a quick estimate of the stiffness, good to about 50 per cent
+here, and a full scan is the answer when the stiffness itself is the result.
 
 The checks are in the test suite: `tests/unit/test_spiral_transport.py` (the phase of each
 part of the carried state, the energy of one iteration under a common translation of the

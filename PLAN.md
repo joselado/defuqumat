@@ -32810,8 +32810,9 @@ transport, and is the identity at the same `q` (the checkpoint resume).
   the frozen one as that plus `[E_frozen - E_conv](q0 +- dq) / dq^2`. On the hydrogen chain with a
   U it is **1.45 to 1.49** at two `dq` and two cutoffs (12 and 40 Ry), the copy 9 to 12; without
   the U 1.21 and 1.31, the copy 1.71 and 1.87. Inside the band 0.5 to 2 fixed before the runs, so
-  **6b works on a cell with one magnetic atom**, and the frozen stiffness is the rigid-moment one:
-  1.5 times the relaxed one where the moment changes from 0.93 to 0.82 `mu_B` over the scan.
+  **6b works on a cell with one magnetic atom**: the frozen stiffness is 1.5 times the relaxed one
+  there, an excess not taken apart further. The literal ratio of the chain without the U fails at
+  `dq = 0.04` (0.437) through the basis steps at 12 Ry.
 
 **What is outstanding.** The two-atom curvature on the oxygen chain is contaminated by the
 relaxed angle and its step-free ratio is in RECORD.md as far as D22 ran it. The driver's starting
@@ -32823,6 +32824,16 @@ test and the D22 runs cover it. The wavefunctions, the `tau` of a meta-GGA and t
 to the sphere of `q'` are not derived (TRANSPORT.md). A fresh-start `run_spiral_scan` does not
 check that the order of `wavevectors` is a path.
 
-**Slow files, for the user** (not run): none new. The change of `starting_from` between two spirals
-reaches any slow test that continues a spiral at another `q`; none was found by `grep` (the I67
-test crosses the plain/spiral boundary at an integer `q`, which is unchanged).
+A scan sharing one `checkpoint_dir` still copies between two `q`, because a checkpoint does not
+record `spiral_q` (measured, RECORD.md); `warm_start` is the route that transports.
+
+**Slow files, for the user** (not run): `tests/regression/test_spiral_transport_augmented.py` (new,
+the PAW chain: the frozen energy under a common translation, `becsum` through the transport), and
+the four slow tests of `tests/unit/test_spiral_transport.py`
+(`test_starting_from_another_spiral_transports_the_state`,
+`test_the_frozen_energy_does_not_move_with_a_common_translation`,
+`test_a_warm_scan_walks_to_the_same_energies_in_fewer_iterations`,
+`test_the_frozen_landscape_at_q_is_the_converged_energy`; each passed once here before it was
+marked, 56 s for the file). The change of `starting_from` between two spirals reaches any slow
+test that continues a spiral at another `q`; none was found by `grep` (the I67 test crosses the
+plain/spiral boundary at an integer `q`, which is unchanged).

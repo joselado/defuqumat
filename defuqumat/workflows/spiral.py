@@ -373,7 +373,9 @@ def run_spiral_scan(
         )
         start = None
         if warm_start:
-            previous = result
+            # Only what the next point's start reads: the wavefunctions are the
+            # largest array of the result and do not cross a transport.
+            previous = dataclasses.replace(result, wavefunctions=None)
         iterations.append(int(result.iterations))
         distances.append(result.ns_distance_from_start)
         energies.append(result.total_energy)

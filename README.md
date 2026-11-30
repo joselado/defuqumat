@@ -447,7 +447,8 @@ how well a Heisenberg model describes the energy surface.
 - **A scan that walks, and the frozen landscape**. With `warm_start=True` each
   point of a scan starts from the converged state of the point before. The code
   carries that state to the new $\mathbf q$ with the moment of each atom held
-  rigid, so a walk needs fewer iterations and stays on one solution. From one
+  rigid. A walk needs fewer iterations than a cold scan, and it stays on the
+  solution it starts on. From one
   converged spiral, `get_frozen_spiral_landscape` gives $E(\mathbf q')$ at other
   wavevectors with one iteration each. This is the frozen-magnon energy with
   rigid moments. `calc.get_spiral_scan(wavevectors, warm_start=True)`,
