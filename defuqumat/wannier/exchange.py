@@ -168,7 +168,31 @@ def fermi_level_for_count(energies, nelec, degauss, ngauss) -> float:
             hi = mid
         else:
             lo = mid
-    return 0.5 * (lo + hi)
+    level = 0.5 * (lo + hi)
+    _warn_several_levels(flat, nelec, nk, degauss, ngauss, level)
+    return level
+
+
+def _warn_several_levels(flat, nelec, nk, degauss, ngauss, level) -> None:
+    """Methfessel-Paxton and cold occupations overshoot, so their count is not monotonic in
+    the level and can reach the electron count at several levels; the bisection then takes
+    one of them. Warn, with the levels, when the count crosses it more than once on a scan
+    at a quarter of the width (inside a gap the count is flat and is not counted)."""
+    if int(ngauss) in (0, -99):        # Gaussian and Fermi-Dirac are monotonic
+        return
+    span = (flat[-1] - flat[0]) + 80.0 * degauss
+    npts = int(min(4001, max(201, np.ceil(4.0 * span / degauss))))
+    grid = np.linspace(flat[0] - 40.0 * degauss, flat[-1] + 40.0 * degauss, npts)
+    miss = np.array([occupations(flat, mu, degauss, ngauss).sum() / nk for mu in grid]) - nelec
+    side = np.where(miss > 1.0e-6, 1, np.where(miss < -1.0e-6, -1, 0))
+    signed = side[side != 0]
+    crossings = int(np.sum(signed[1:] != signed[:-1]))
+    if crossings > 1:
+        import warnings
+
+        warnings.warn(f"the count of this smearing (ngauss = {ngauss}) reaches {nelec} "
+                      f"electrons at {crossings} levels; the sum takes {level:.6f} Ry. A "
+                      "Gaussian or Fermi-Dirac smearing has one level", stacklevel=3)
 
 
 def _pair_kernel(eu, ed, fu, fd, mu, degauss, ngauss, degenerate=True):

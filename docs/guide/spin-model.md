@@ -516,7 +516,9 @@ E_FM - E_AF per Fe = 68.6 meV
 
 The run also warns: "the ligand share of the torque, the elements of H_up - H_dn
 between a site and a ligand, is [-151.0, -151.0] meV per site against sum_j J s s =
-[84.1, 84.1] meV, so J depends on how they turn". We come back to this below.
+[84.1, 84.1] meV, so J depends on how they turn, which the vertex fixes". The warning
+gives only the numbers of the run. What they mean on FeO, measured against a route with
+no Wannier function, comes below.
 
 `eta_2` is the distance between the bands of the Wannier model and the bands of the SCF,
 off the mesh, for each channel. Above 0.03 eV the code gives an error, since then the
@@ -585,6 +587,11 @@ calculation with the model, which the code does not do.
       `get_exchange` needs a collinear `nspin = 2` state. On FeO its numbers depend on
       `vertex`: $J'_{12}(0)$ by about a third, the second shell by 16 per cent, and one
       first-shell bond changes sign. The static susceptibility gives the number of record.
+    - **A held orbital order is refused.** A state converged under
+      `with_orbital_constraint` or a `TENSOR_MOMENTS` card gives an error before the
+      SCF. Its Hubbard potential carries the potential of the penalty, which is not part
+      of the physical Hamiltonian, and it would turn with the atom. You release the
+      constraint (`without_orbital_constraints()`) and converge first.
     - **The model of spins and orbitals is isotropic in spin.** It has no
       spin-orbit term, and the orbital labels are real angles $\theta$ only.
     - **The scan starts at $\mathbf q = 0$.** `heisenberg_exchange` measures
@@ -605,8 +612,9 @@ calculation with the model, which the code does not do.
     | $J_{ij}$ from a small rotation of two moments in one collinear state, the force theorem | `get_exchange` | On Wannier functions of the two channels, projection only. On an oxide the result depends on how the metal-ligand elements turn (`vertex`), and the static susceptibility of `defuqumat.tddft.siteexchange` gives the number of record. |
     | $J_{ij}$ from the magnon kernel | Not in the code | You fit the magnon energies yourself, as we did for nickel above, or you use the spirals. |
     | `get_exchange` on a spin spiral, with spin-orbit coupling, on a noncollinear or spinor state, at `nspin = 1`, under a magnetic field or a constrained moment, with two Fermi levels under a smearing (a fixed `tot_magnetization`), with `use_spinflip`, or with `projections="auto"` or `"scdm"` | Error, before the SCF | The theorem here is for one collinear state with given trial orbitals. The spinor form, which would give the Dzyaloshinskii-Moriya vectors, is not built. |
+    | `get_exchange` on a state held by `with_orbital_constraint` or a `TENSOR_MOMENTS` card | Error, before the SCF | The penalty's potential is in $H^\uparrow - H^\downarrow$ and is not physical. Release the constraint and converge first. The exchange of a held state against the same state released is not measured. |
     | `get_exchange` with a Wannier model whose bands miss those of the SCF by more than 0.03 eV off the mesh (`eta_2`) | Error (`ExchangeBasisError`) | The number and the bound are in the message. You raise the bound with its keyword, `max_band_distance` for `eta_2`. A coarse mesh is the usual cause: FeO on $2\times2\times2$ reads 0.125 eV. |
-    | `get_exchange` with a minimised basis (`num_iter > 0`) | Error, unless `accept_minimisation=True` | On FeO it moves $J_2$ by 11 per cent (bond vertex) to 23 per cent (onsite vertex), and no number of the basis sees it. |
+    | `get_exchange` with a minimised basis (`num_iter > 0`) | Error before the SCF, unless `accept_minimisation=True` | On FeO it moves $J_2$ by 11 per cent (bond vertex) to 23 per cent (onsite vertex), and no number of the basis sees it. |
     | A site with almost no moment | Error | It has no exchange field to turn. |
     | The elements between a magnetic atom and a ligand carry a share of the torque of 0.1 of $\sum_j J_{ij} s_i s_j$ or more | Warning | $J$ then depends on how they turn. The 0.1 is our choice and is not measured. |
     | $K$ of the cell | `get_anisotropy`, `get_torque`, `get_relaxed_anisotropy` | This is the anisotropy of the whole cell. The code does not separate a term of one atom from an anisotropic exchange between two atoms. |

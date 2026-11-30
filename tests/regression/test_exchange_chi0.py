@@ -9,8 +9,16 @@ agree (-927.40 and -930.41 mRy), and the row sum of the site field over the whol
 The Wannier side runs at 2x2x2 with its bounds lifted: at this mesh its ``eta_2`` is 0.125 eV,
 which the default bound refuses, and its bonds are not bonds of the crystal.
 
+At ``q = (0, 0, 1/4)`` of a 4x4x4 mesh, with ``a != b``, ``exchange_from_response`` is pinned
+against ``runs/chi0_k4_n40_e60_r1.json``: ``X_12 = 6.9172 - 6.9173i`` meV, the phase
+``exp(-i pi/4)`` that inversion about Fe1 requires (``X_12(q) = exp(-2 pi i (q1 + q2 + q3))
+conj(X_12(q))``, ``notes/spin-orbital/stage5/REVIEW.md``), and ``6.9172 + 6.9173i`` without
+the conjugation. On the 2x2x2 mesh no point sees the conjugation: every ``X_12`` there is
+real or a zero of symmetry.
+
 Slow: one SCF, a 40-band solve, one static response at q = 0 and two Wannier runs, about 3
-minutes on one D22 core.
+minutes on one D22 core; and the 4x4x4 point, one SCF (114 s), a 40-band solve and one
+response (281 s) in the run file, about 8 minutes more on one D22 core.
 """
 
 import sys
@@ -74,3 +82,41 @@ def test_the_gate_the_site_energies_and_the_row_sum(feo_whole_grid):
                           engine_options=dict(num_iter=0, dis_num_iter=0, guiding_centres=True),
                           band_check_points=0, max_band_distance=None, vertex="onsite")
     assert np.allclose(w.site_energy, energies, rtol=0.01)
+
+
+@pytest.fixture(scope="module")
+def feo_mesh4():
+    sys.path.insert(0, str(STAGE5))
+    from feo5 import seeded
+
+    calc, seed = seeded((4, 4, 4), state="b", nosym=True, noinv=True)
+    result = calc.get_scf(starting_ns=seed, max_iterations=300)
+    assert result.converged
+    return calc, result
+
+
+def test_the_conjugation_and_the_site_phase_at_a_quarter(feo_mesh4):
+    """``X_12`` at ``q = (0, 0, 1/4)``: the value of the run file, the phase ``exp(-i pi/4)``
+    of inversion (6e-6 in the run file; without the site phase ``exp(i q.(tau_a + d_a))``
+    the value turns by pi/4 and misses it), and the complex conjugate without the
+    conjugation."""
+    from defuqumat.tddft.siteexchange import exchange_from_response, site_vectors
+    from defuqumat.tddft.spinchi0 import transverse_response
+    from defuqumat.workflows.nscf import fixed_density_states
+
+    calc, result = feo_mesh4
+    calculation, _, eig, wfc = fixed_density_states(calc.system, calc.pseudos, result.density,
+                                                    nbnd=40, ns=result.ns, conv_thr=1e-10)
+    q = (0.0, 0.0, 0.25)
+    chi = transverse_response(calculation, wfc, eig, q, np.array([0.0]), ecut_response=60.0,
+                              broadening=0.0)
+    beta = site_vectors(calculation, jnp.asarray(result.density), chi, q, [2, 3],
+                        ns=np.asarray(result.ns))
+    volume = float(calculation.system.cell.volume)
+    mev = RY_TO_EV * 1e3
+    x = exchange_from_response(chi, beta, volume)[0, 1] * mev
+    plain = exchange_from_response(chi, beta, volume, conjugate=False)[0, 1] * mev
+    assert abs(x - (6.917215 - 6.917254j)) < 0.05
+    assert abs(x + 1j * np.conj(x)) < 1e-3 * abs(x)          # X_12 = -i conj(X_12)
+    assert abs(plain - np.conj(x)) < 1e-12 * abs(x)
+    assert abs(plain - x) > abs(x)

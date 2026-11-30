@@ -220,3 +220,212 @@ def test_a_group_that_swaps_the_spins_is_refused():
                  symmetry_group=lambda nosym: SimpleNamespace(spin_flip=True))
     with pytest.raises(NotImplementedError, match="use_spinflip"):
         require_an_exchange_regime(fake, ["Si:sp3"])
+
+
+# ---------------------------------------------------------------------------------------
+# the second read of 2026-11-30 (notes/spin-orbital/stage5/REVIEW.md)
+
+
+_OPEN = dict(max_overlap_distance=np.inf, max_offsite_splitting=np.inf, min_moment=0.0)
+
+
+def _direct_on_the_mesh(calc, result, w):
+    """A fixed-density solve at the points of the Wannier mesh, ``(2, nk, nbnd)`` Ry from the
+    lowest band, as ``run_exchange`` builds it for its random points."""
+    from defuqumat.system.kpoints import KPoints
+    from defuqumat.workflows.nscf import fixed_density_bands
+
+    points = np.asarray(w.kpoints, dtype=float)
+    kpoints = KPoints.from_crystal(points, np.full(len(points), 1.0 / len(points)),
+                                   calc.system.cell, precision=calc.system.kpoints.precision)
+    _, _, energies = fixed_density_bands(calc.system, calc.pseudos, result.density,
+                                         kpoints=kpoints, nbnd=16, conv_thr=1e-10)
+    return points, np.asarray(energies, dtype=float)
+
+
+def test_the_band_check_reads_the_kept_bands_under_exclude_bands(held, monkeypatch):
+    """Finding 2. The four valence bands excluded (no multiplet cut on this mesh), eight
+    functions on the next eight bands, projection only: the model's bands on the mesh are
+    the kept bands themselves, so ``eta_2`` taken at the mesh points is the solver's
+    distance only. The columns of the direct solve must be the kept bands 5 to 12; the old
+    offset took 2 to 9 and read the band spacing."""
+    calc, result, _ = held
+    sets = [calc.get_wannier(8, PROJECTIONS, spin=s, num_bands=8, exclude_bands=(1, 2, 3, 4),
+                             keep_states=True, engine_options=dict(num_iter=0)) for s in (0, 1)]
+    up, down = sets
+    assert up.excluded_bands == (1, 2, 3, 4) and up.solved_bands == 12
+    # sp3 functions on conduction bands are not one spinor model (max |Im J| / max |J| reads
+    # 3.6e-3); that bound is not what this test is about, so it is lifted here
+    import defuqumat.workflows.exchange as flow
+    monkeypatch.setattr(flow, "MAX_IMAGINARY", np.inf)
+    r = exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
+                              degauss=calc.system.degauss, smearing=calc.system.smearing,
+                              direct_bands=_direct_on_the_mesh(calc, result, up),
+                              max_band_distance=1e-3, sites=[0, 1], **_OPEN)
+    # measured: 7.1e-15 and 1.0e-14 eV (one sample); the old columns read 6.81 and 7.09 eV
+    assert max(r.band_distance) < 1e-4, r.band_distance
+
+
+@pytest.fixture(scope="module")
+def split_cells(held):
+    """The held silicon on a Wannier mesh of 3 with the s of atom 0 at the origin and its p
+    one cell away, so that the block of atom 0 has elements ``H(R = t_m - t_n)`` with
+    ``t_m != t_n``, and the gauge phases ``exp(2 pi i k.t)`` are not real (on a mesh of 2
+    they are +-1, and ``D = D^+``)."""
+    calc, result, _ = held
+    projections = ["f=0,0,0:s", "f=1,0,0:p", "f=-0.75,0.25,0.25:sp3"]
+    sets = [calc.get_wannier(8, projections, spin=s, num_bands=8, divisions=(3, 3, 3),
+                             keep_states=True, engine_options=dict(num_iter=0))
+            for s in (0, 1)]
+    return calc, result, sets
+
+
+def test_the_turned_blocks_are_the_onsite_blocks_of_the_sets(held, split_cells):
+    """Finding 5. ``Delta_a`` of the model, the block that the sum turns, is
+    ``up.onsite(a) - down.onsite(a)``, which ``WannierFunctions.onsite`` reads from the
+    hoppings at ``R = t_m - t_n`` by its own code: on the held sets, and on a set whose atom
+    0 has its functions in two cells on a mesh of 3, where the home gauge and the sign of
+    ``D`` are seen."""
+    for calc, result, (up, down) in (held, split_cells):
+        r = exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
+                                  degauss=calc.system.degauss, smearing=calc.system.smearing,
+                                  max_band_distance=None, sites=[0, 1], **_OPEN)
+        for i, a in enumerate(r.sites):
+            delta = up.onsite(a).matrix - down.onsite(a).matrix
+            assert np.abs(r.model.deltas[i] - delta).max() < 1e-12 * np.abs(delta).max()
+    up = split_cells[2][0]
+    assert up.function_cells[:4].tolist() == [[0, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+    # the s-p elements of atom 0, read at R = -a1, are not zero, so the check sees them
+    # (measured: 1.75e-4 Ry at most)
+    assert np.abs(up.onsite(0).matrix[0, 1:]).max() > 1e-5
+
+
+def test_a_smearing_width_with_no_name_is_refused(held):
+    """Finding 8: ``degauss > 0`` with ``smearing=None`` is refused by name, not by an
+    attribute error of the occupation code."""
+    calc, result, (up, down) = held
+    with pytest.raises(ValueError, match="no smearing name"):
+        exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
+                              degauss=calc.system.degauss, smearing=None,
+                              max_band_distance=None, **_OPEN)
+
+
+class _NoSCF(RuntimeError):
+    pass
+
+
+def _never_solved(calc, monkeypatch):
+    """A calculator with no cached state whose SCF counts its calls and stops."""
+    calls = []
+
+    def get_scf(*args, **kwargs):
+        calls.append(kwargs)
+        raise _NoSCF("the SCF was entered")
+
+    assert calc._scf is None
+    monkeypatch.setattr(calc, "get_scf", get_scf)
+    return calls
+
+
+def test_a_minimisation_is_refused_before_the_scf(monkeypatch):
+    """Finding 6: the ``num_iter`` refusal needs only the arguments, so it fires with no state
+    cached and the SCF never entered; ``accept_minimisation=True`` passes the guard and
+    reaches the SCF."""
+    calc = _silicon({"starting_magnetization(1)": 0.5})
+    calls = _never_solved(calc, monkeypatch)
+    with pytest.raises(ExchangeBasisError, match="accept_minimisation=True"):
+        calc.get_exchange(8, PROJECTIONS, num_bands=8, engine_options=dict(num_iter=50))
+    assert calls == []
+    with pytest.raises(_NoSCF):
+        calc.get_exchange(8, PROJECTIONS, num_bands=8, engine_options=dict(num_iter=50),
+                          accept_minimisation=True)
+    assert len(calls) == 1
+
+
+def _feo(**extra):
+    """FeO of the guide under ``nosym``, U = 4.3 eV on Fe 3d, built and never run."""
+    from defuqumat import Calculator
+    from defuqumat.units import RY_TO_EV
+
+    system = {"starting_magnetization(1)": 0.0, "starting_magnetization(2)": 0.5,
+              "starting_magnetization(3)": -0.5, "hubbard_occ(2,1)": 6.0,
+              "hubbard_occ(3,1)": 6.0, "nosym": True}
+    penalty = extra.pop("tensor_moment_penalty", None)
+    if penalty is not None:
+        system["tensor_moment_penalty"] = penalty
+    return Calculator.from_keywords(
+        lattice=8.19 * 0.529177210903 * np.array([[0.5, 0.5, 1.0], [0.5, 1.0, 0.5],
+                                                  [1.0, 0.5, 0.5]]),
+        atoms=[("O", (0.25,) * 3), ("O", (0.75,) * 3), ("Fe1", (0, 0, 0)), ("Fe2", (0.5,) * 3)],
+        pseudos={"O": "O.pz-rrkjus.UPF", "Fe1": "Fe.pz-nd-rrkjus.UPF",
+                 "Fe2": "Fe.pz-nd-rrkjus.UPF"}, pseudo_dir=PSEUDO,
+        ecut=30.0 * RY_TO_EV, ecutrho=240.0 * RY_TO_EV, kmesh=(2, 2, 2),
+        nbands=20, smearing=0.01 * RY_TO_EV, spin="collinear",
+        hubbard={"U": {"Fe1-3d": 4.3, "Fe2-3d": 4.3}}, announce=False,
+        qe={"system": system, "electrons": {"mixing_mode": "plain", "mixing_beta": 0.3}},
+        **extra)
+
+
+def test_a_held_orbital_order_is_refused_before_the_scf(monkeypatch):
+    """Finding 4 (the user's decision of 2026-11-30): a state held by a ``TENSOR_MOMENTS``
+    row or by ``with_orbital_constraint`` is refused before the SCF, with the reason of the
+    real-time route; the same FeO without a constraint passes the guard."""
+    from defuqumat.hubbard.orbitals import OrbitalBasis
+
+    projections = ["Fe1:s;d", "Fe2:s;d", "O:p"]
+    free = _feo()
+    require_an_exchange_regime(free.calculation, projections)
+    cubic = np.diag([1.0, 0.0, 0.0, 1.0, 0.0])
+    basis = OrbitalBasis.from_calculation(free, reference={2: cubic, 3: cubic})
+    held_by_doublet = free.with_orbital_constraint(basis, {2: (0, np.radians(25.0))},
+                                                   penalty=0.7)
+    held_by_card = _feo(tensor_moments=[("Fe1-3d", 2, 0, 2, 0, 0.5)],
+                        tensor_moment_penalty=20.0)
+    for calc in (held_by_doublet, held_by_card):
+        assert calc.calculation.hubbard.constraints is not None
+        calls = _never_solved(calc, monkeypatch)
+        with pytest.raises(NotImplementedError, match="held by a constraint on the occupation"):
+            calc.get_exchange(18, projections, num_bands=24)
+        assert calls == []
+
+
+def test_the_middle_of_the_gap_for_fixed_occupations():
+    """Finding 6: ``_gap_middle`` on stand-in sets. The level at the count, with an excluded
+    band below the set (occupied) and one above it (empty); refused where a degenerate pair
+    holds the cut, and where an excluded band lies among the kept ones."""
+    from defuqumat.workflows.exchange import _gap_middle
+
+    def sets(up, down, excluded=(), solved=None):
+        def one(e):
+            e = np.asarray(e, dtype=float)
+            return SimpleNamespace(eigenvalues=e, kpoints=np.zeros((len(e), 3)),
+                                   excluded_bands=tuple(excluded), num_bands=e.shape[1],
+                                   solved_bands=solved or e.shape[1] + len(excluded))
+        return one(up), one(down)
+
+    up = [[0.0, 1.0, 2.0, 3.0, 10.0, 11.0], [0.1, 1.1, 2.1, 3.1, 10.1, 11.1]]
+    down = [[0.5, 1.5, 2.5, 3.5, 10.5, 11.5], [0.6, 1.6, 2.6, 3.6, 10.6, 11.6]]
+    calculation = SimpleNamespace(nelec=8.0)
+    assert _gap_middle(calculation, *sets(up, down)) == pytest.approx(0.5 * (3.6 + 10.0))
+    # band 1 excluded below the set holds one electron per channel: two more electrons
+    below = SimpleNamespace(nelec=10.0)
+    assert _gap_middle(below, *sets(up, down, excluded=(1,))) == pytest.approx(6.8)
+    # band 7 excluded above the set is empty: the count is that of the set
+    assert _gap_middle(calculation, *sets(up, down, excluded=(7,))) == pytest.approx(6.8)
+    with pytest.raises(NotImplementedError, match="excluded band among the kept"):
+        _gap_middle(calculation, *sets(up, down, excluded=(3,)))
+    same = [[0.0, 1.0, 2.0, 3.0, 10.0, 11.0]] * 2
+    with pytest.raises(NotImplementedError, match="no single level separates"):
+        _gap_middle(SimpleNamespace(nelec=7.5), *sets(same, same))
+
+
+def test_a_result_with_no_model_has_no_vertex(held):
+    """Finding 8: ``vertex`` is ``None`` when the result holds no model, not ``"onsite"``."""
+    import dataclasses
+
+    calc, result, (up, down) = held
+    r = exchange_from_wannier(up, down, fermi_energy=float(result.fermi_energy_up),
+                              degauss=calc.system.degauss, smearing=calc.system.smearing,
+                              max_band_distance=None, **_OPEN)
+    assert r.vertex == "bond"
+    assert dataclasses.replace(r, model=None).vertex is None
