@@ -72,10 +72,15 @@ here. The longest test takes 25 s with its fixture.
 - **`onsite` against a direct projection.** We take a projection-only isolated set
   (`num_bands = num_wann`, `num_iter = 0`). From `A` and the eigenvalues we build
   `(1/N_k) sum_k O^H diag(e) O`, with `O = A (A^H A)^(-1/2)` by Newton's polar iteration.
-  That is not the SVD the engine uses. On the silicon magnet the two agree below 1e-12 Ry.
-  Forming `A^H A` and taking its inverse root disagreed by 5.6e-8 Ry. The reason is that
-  `A` has a singular value of 7.8e-6 at the crossing of bands 8 and 9, and that route loses
-  eps times its square. An SVD reference agrees bit for bit, so it could not fail.
+  That is not the SVD the engine uses. On the silicon magnet the two agree to 1.1e-13 and
+  9.3e-14 Ry (bound 1e-10 Ry since the review, see the last section). Forming `A^H A` and
+  taking its inverse root disagreed by 5.6e-8 Ry, because that route loses eps times the
+  square of the condition number. `A` has a singular value of 7.8e-6 at k = (0, 2/3, 1/3),
+  and one below 1e-3 at 12 of the 27 points. This is not a crossing at a mesh point (bands
+  8 and 9 are 0.33 eV apart there): the eight lowest bands, taken by index, do not carry
+  one combination of the hybrids at those points. So this set is an identity between two
+  routes on the same states, and its block should not be read as a crystal field. An SVD
+  reference agrees bit for bit, so it could not fail.
 - **The same on FeO** (D22, from `run_onsite.py`). The difference is 7e-14 to 4.5e-12 eV
   in the ordered state under `nosym`, where the smallest singular value of `A` is 1e-7 to
   3e-7. It is 1.8e-11 to 1.5e-9 eV where that singular value is 2e-10 to 1e-9. That
@@ -109,7 +114,7 @@ ran under its seed's group (12 operations). Its energy is the Stage 1.0 number t
 | recipe | proj, sym | proj, free | min, sym | min, free | eta_2 off the mesh (proj, min) |
 |---|---|---|---|---|---|
 | d + p, frozen to E_F + 2 eV, sites as given | refused | 4.2e-3 (majority Fe), 4.1e-2 (minority) | refused | 1.3e-2 to 0.77 | 0.18, 0.20 to 0.23 eV |
-| d + p, frozen to E_F + 0.5 eV, sites as given | 1.7e-10 | 7.8e-10 | 2.0e-12 | 6.0e-3, 5.4e-2 | 0.20 to 0.22, 0.19 to 0.21 eV |
+| d + p, frozen to E_F + 0.5 eV, sites as given | 1.7e-10 | 7.8e-10 | 2.0e-12 | 6.0e-3, 5.4e-2 | 0.20 to 0.22, 0.18 to 0.22 eV |
 | d + p, frozen to E_F + 0.5 eV, nearest images | 1.7e-10 | 7.8e-10 | 2.0e-12 | 4.3e-3, 3.6e-2 | 0.087, 0.054 eV |
 | **s + d + p, frozen to E_F + 2 eV, nearest images** | **1.4e-10** | **2.8e-10** | **4.8e-12** | **2.2e-2, 2.1e-2** | **0.0135, 0.0134 eV** |
 
@@ -141,8 +146,10 @@ What each row says:
   6.721 eV).
 - **Fe s makes the frozen window possible up to E_F + 2 eV.** eta_2 then falls to
   0.0135 eV (5e-3 eV at mesh points), against 0.087 eV with the window stopped in the gap.
-  Adding Fe s moves the d block by 0.027 eV (majority Fe) and 0.131 eV (minority Fe). That
-  is the size of the recipe dependence of these levels.
+  Between d + p frozen to E_F + 0.5 eV and s + d + p frozen to E_F + 2 eV the d block moves
+  by 0.027 eV (majority Fe) and 0.131 eV (minority Fe). That holds the Fe s functions and
+  the change of the window together, and no pair of runs separates the two. It is the size
+  of the recipe dependence of these levels.
 
 **The degeneracies against Stage 1a.** In the recommended recipe the levels are as
 follows. The majority Fe has 4.8911 twice, 6.0405 twice and 6.4720 (A1g) eV. The minority
@@ -195,11 +202,10 @@ both orbital states, the a1g state (b) and the ordered state (c):
 
 ```python
 ef = result.fermi_energy * RY_TO_EV
-w = calc.get_wannier(18, ["f=0,0,0:s;d", "f=-0.5,-0.5,0.5:s;d",
-                          "f=-0.75,0.25,0.25:p", "f=-0.25,-0.25,0.75:p"],
+w = calc.get_wannier(18, ["Fe1:s;d", "Fe2:s;d", "O:p"],
                      spin=s, num_bands=24, dis_win=(ef - 15.0, None),
                      dis_froz=(ef - 15.0, ef + 2.0),
-                     engine_options=dict(num_iter=0, dis_num_iter=0))
+                     engine_options=dict(num_iter=0, dis_num_iter=0, guiding_centres=True))
 block = w.onsite(2)                      # Fe1, s and d; .rotated(frame) for local axes
 ```
 
@@ -207,17 +213,25 @@ block = w.onsite(2)                      # Fe1, s and d; .rotated(frame) for loc
   gives the same trial orbitals in both channels, which Stage 5 needs. A minimisation
   turns the two channels apart, and without the group it breaks the site symmetry by
   tens of meV.
-- **Every trial site at the lattice image of its atom nearest the origin.** Otherwise the
-  centres, the spreads, `use_ws_distance` and any minimisation are wrong, in Wannier90 as
-  here.
+- **`guiding_centres=True`.** A trial site far from the origin otherwise puts the
+  centres at the wrong image, and the spreads, `use_ws_distance` and any minimisation are
+  wrong, in Wannier90 as here. The guiding centres take the branch of Im ln M around each
+  trial site. On FeO with the sites as given and the site symmetry on, they give the
+  spreads of the sites moved by hand to 3e-13 A^2, the same d blocks to 9e-15 eV and the
+  same eta_2 (0.0135 eV), where the same sites without them give 0.233 and 0.197 eV and a
+  spread of 24.25 A^2 (`onsite_b_sym_k4_f2_fes_given_guide`, `_given`). Moving the sites
+  to their images nearest the origin is the other cure, but it is not sufficient on a
+  coarse mesh: what must hold is |b . tau| < pi for every neighbour b, and the run now
+  warns when it does not.
 - **The metal's s functions beside its d, and the ligand p**, so that the frozen window
   can reach E_F + 2 eV without freezing a state the set cannot carry. The outer window
   starts above the ligand s bands. This departs from the d + p of the plan's Stage 5. The cost is two
   functions per metal, and the gain is eta_2 = 0.0135 eV against 0.087 eV with d + p
   frozen in the gap. The exchange field of Stage 5 then has an s block too.
 - **Leave the site symmetry on** (the default imposes it whenever the SCF has a group). It
-  costs nothing here, and it takes the residual from 1e-10 to 1e-12 eV. Under D3d it also
-  refused a frozen set the trial orbitals cannot carry, which the free route accepted
+  costs nothing here. For the projection-only recipe it buys a factor of two on the
+  largest residual (1.4e-10 eV with the group, 2.8e-10 eV without), and 1e-12 eV only on
+  the majority atom and on minimised sets. Under D3d it also refused a frozen set the trial orbitals cannot carry, which the free route accepted
   silently; under the 4 operations of the ordered state it did not. So in a state of
   reduced symmetry the Fe s functions (or a frozen window that stops in the gap) are
   required by construction, not checked by anything.
@@ -259,8 +273,8 @@ the tests (U = 3 eV: F0 3.000, F2 5.264, F4 4.188 eV).
 
 ## Slow file, not run
 
-`tests/regression/test_wannier_onsite_feo.py` asserts the recommended recipe on the a1g
-state: the residual and the doublets below 1e-6 eV, with and without the group; the a1g
+`tests/regression/test_wannier_onsite_feo.py` asserts the recommended recipe (since the
+review, with `guiding_centres=True` and the sites as given) on the a1g state: the residual and the doublets below 1e-6 eV, with and without the group; the a1g
 singlet; the antiferromagnetic partner below 2e-4 eV; eta_2 below 0.03 eV. It makes one
 SCF and five Wannier runs. It was not run through pytest, by the rule on slow tests. The
 same calls ran in `run_onsite.py b sym --fes --froz 2.0`. The assertions on arrays (the
@@ -272,12 +286,101 @@ the band distance ran in the harness, not as assertions.
 
 - `_wsvec.dat` is not written, so a reader of our `_hr.dat` alone interpolates without
   `use_ws_distance`, as with Wannier90's own `_hr.dat`.
-- Nothing warns when a trial site is far from the origin. `Atom:orb` lines use the
-  positions of the input, as Wannier90 does, and the spreads come out wrong, as they do
-  in Wannier90. A warning, or moving the site to its nearest image, is a decision for the
-  user.
+- `guiding_centres` was measured on FeO with projection only. Together with a
+  minimisation it was not run on FeO.
 - `rotated` refuses spinors. The spinor form needs an SU(2) matrix beside `D`.
 - `onsite` takes one channel per call. Stage 5 builds `H_up - H_dn` from two calls with
   the same projections.
 - The fast test takes its band distance at 3x3x3 (0.19 eV), where the mesh dominates.
   The FeO number (0.0135 eV) is only in the slow file and in the harness.
+
+## After the review
+
+A second model read the code (`REVIEW.md`, with `review_checks/`). It found the main path
+right and ten points at the edges. This is what was done with each, on the coordinator's
+instructions.
+
+1. **`onsite(-1)` returned the functions on no atom under the last atom's name.** An index
+   that is not an atom of the cell (negative, too large, or not an integer) is now refused
+   by name, before the comparison. The test fires it for -1 and for 5, and still fires
+   "no Wannier function ... on atom 0" for a set of bond-centred functions, whose atoms
+   are all -1.
+2. **`rotated` sorted the shells by `l` and kept `indices`.** The shells now keep the place
+   of their first function in the input, inside each radial part. So `"X:d"` then `"X:s"`
+   comes back unchanged from the identity frame (a new test, which read 5.2 before). The
+   docstrings say that `indices` of a rotated block names the functions it is made from,
+   not the rows.
+3. **Guards that no test fired.** Each now fires in a fast test: "not a whole shell" (five
+   d functions with `dz2` taken twice), the spinor refusal of `rotated`, a frame that is
+   not orthonormal, a frame of the wrong shape, the SCDM refusal of `onsite`, and the
+   `F12.6` refusal of `write_hr` (new). `_FIT_TOL` is deleted, since every Wannier90
+   function has l <= 3 and the fit cannot miss. The refusal "R not among the R-vectors"
+   is gone too: see point 6.
+4. **No test read `angular` of a rotated block.** A new test takes d functions in a
+   trigonal frame, where `angular` is not diagonal. It checks that `c.T @ h @ c` equals the
+   block on the code's harmonics built by quadrature, with the two minus signs written in
+   the test, below 1e-12. It checks that `c @ h @ c.T` misses by more than 0.1, and that
+   the same block comes out of a rotated block's `angular`.
+5. **Two channels with `"auto"` can keep different orbitals.** `WannierFunctions.
+   same_functions_as(other)` compares the two lists function by function (atom, cell,
+   `l`, `mr`, frame, radial part, site) and refuses with the first that differs. At
+   `nspin = 2` with `"auto"` and a semicore candidate under `semicore = "auto"`, the run
+   warns that the cut was decided on this channel alone. Tested: projection lines and
+   `"auto"` on the silicon magnet give the same lists in both channels, and two different
+   lists are refused. The `"auto"` path of `onsite` (labels `3S:s`, `3P:pz`, the prefix
+   kept by `rotated`) now has a fast test.
+6. **A vector between two sites of one atom was looked up exactly.** It is now read modulo
+   the mesh. The hoppings are the discrete transform `(1/N_k) sum_k e^{-ik.R} H(k)`, which
+   is periodic in R with the supercell, so every image holds the same number, and it is
+   the onsite element of the functions as the mesh defines them. Tested: the p of an atom
+   two cells away on a mesh of 3 (R = -2 a1, not a Wigner-Seitz vector) gives the block of
+   `s;p` together, below 1e-9 eV.
+7. **The Loewdin bound.** It is now 1e-10 Ry. The measured value is 1.1e-13 Ry; two
+   algorithms for one polar factor agree to about eps / sigma_min = 2.8e-11 per point
+   and 5e-13 Ry after the mean; and a wrong block reads 0.1 Ry. The small singular value
+   is explained in the checks above (12 of the 27 points, not a crossing), and in the
+   docstring of `_polar`.
+8. **The other-channel bound.** `ETA_BOUND = 0.25` eV against 0.191 and 0.190 eV
+   measured (30 per cent above). `CROSS_BOUND = 0.27` eV against 0.362 and 0.346 eV
+   (22 per cent below). The sharp form is added on the mesh: the interpolated bands are
+   within 1e-3 eV of their own channel's SCF (2.8e-5 and 4.3e-5 eV measured by the
+   review) and more than 0.1 eV from the other one (0.35 eV).
+9. **Labels.** A spinor component now ends in `(u)` or `(d)`. Two hydrogenic shells of one
+   `l` still share a name, and `radial` tells them apart (in the docstring). The `d` part
+   in the harness and the slow file is picked on the name after the colon, so it works on
+   pseudo-atomic labels.
+10. **Smaller points.** `write_hr` refuses a value that does not fit `F12.6`. A fast test
+    writes Wannier90's own file back and checks that the text is the same from the second
+    line on. The docstring of `OnsiteBlock` gives the side of `angular` and its two
+    conditions (one radial part per `l`; `ns` is the transpose, so a complex block is
+    compared transposed). `_standard` is cached. The 1e-5 tolerance in crystal
+    coordinates for a site on an atom is left as it is: a hexagonal site typed to four
+    decimals is on no atom, and `onsite` then says the atom has no function.
+
+**A trial site far from the origin** (the coordinator's decision: warn, and name
+`guiding_centres` if it works on FeO). `run_wannier` now warns when `|b . tau|` reaches pi
+for a neighbour b of the mesh and `guiding_centres` is off, and it names
+`engine_options=dict(guiding_centres=True)` as the cure. On the FeO sites the threshold
+separates cleanly: every site that went wrong has `max |b . tau|` between 1.125 pi and
+2.25 pi, and every site that worked is at 0.75 pi or below. On D22, with FeO in the a1g
+state, the sites as given (`Fe1:s;d`, `Fe2:s;d`, `O:p`), projection only and the site
+symmetry on (12 operations), `guiding_centres=True` gives the spreads of the sites moved
+by hand to 3e-13 A^2, the same d blocks to 9e-15 eV, and eta_2 = 0.0135 eV in both
+channels. Without it the same run gives 0.233 and 0.197 eV and a spread of 24.25 A^2. So
+the recipe now uses it, with the sites as given. In the existing fast files the warning
+fires once, in `test_wannier_sitesym.py::test_the_default_falls_back_to_the_free_run_and_says_why[rank, the free bands]`,
+whose trial sites at 0.5 and 0.75 are far on its mesh. That test passes as before.
+
+**R2, R4 and R5** are corrected above. Site symmetry buys a factor of two on the
+projection-only residual (1.4e-10 against 2.8e-10 eV), not 1e-12. The 0.027 and 0.131 eV
+shift holds Fe s and the window together. The eta_2 range of the minimised sets in
+round 2 is 0.18 to 0.22 eV. The partner differences of the two `_fes` runs (1.94e-5 and
+3.19e-5 eV) were computed from their saved blocks, since the harness saved its JSON
+before computing them; it now saves after.
+
+**Tests after the review**, each file alone with `-m "not slow"`:
+`test_wannier_onsite.py` 17 passed (72 s, no test above 25 s with its fixture),
+`test_wannier.py` 21, `test_wannier_auto.py` 16, `test_wannier_sitesym.py` 23,
+`test_wannier_scdm.py` 8, `test_wannier_projection_units.py` 3. The slow file
+`tests/regression/test_wannier_onsite_feo.py` now uses `guiding_centres` and the sites
+as given. It was not run.

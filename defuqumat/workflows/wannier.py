@@ -225,11 +225,18 @@ class WannierFunctions:
 
         An :class:`~defuqumat.wannier.onsite.OnsiteBlock`: the functions whose
         trial orbitals sit on that atom, in the order of the set, their orbital
-        names, and ``H_mn = <w_m|H|w_n>`` in Ry with both functions on the atom
-        (``H_mn(R)`` at ``R = t_m - t_n`` when a site was given in another cell).
-        At ``nspin = 2`` it is the block of this set's channel, :attr:`spin`;
-        the other channel is the other run. ``.rotated(frame)`` gives it in
-        local axes.
+        names, and ``H_mn = <w_m|H|w_n>`` in Ry with both functions on the atom.
+        When the sites of two functions of the atom were given in different cells,
+        the element is ``H_mn(R)`` at ``R = t_m - t_n``, read modulo the mesh: the
+        hoppings are the discrete transform ``(1/N_k) sum_k e^{-ik.R} H(k)``, which
+        is periodic in ``R`` with the supercell of the mesh, so every image of that
+        vector holds the same number, and it is the onsite element of the functions
+        as the mesh defines them. At ``nspin = 2`` it is the block of this set's
+        channel, :attr:`spin`; the other channel is the other run, and
+        :meth:`same_functions_as` checks that the two pair like with like.
+        ``.rotated(frame)`` gives the block in local axes. Refused by name: an
+        index that is not an atom of the cell, an atom with no function, and SCDM
+        functions, which have no trial orbitals.
         """
         from defuqumat.wannier.onsite import (
             OnsiteBlock,
@@ -241,6 +248,10 @@ class WannierFunctions:
         if not self.trial:
             raise ValueError("an onsite block needs the trial orbital of each function, to know "
                              "which atom it belongs to; SCDM functions have none")
+        nat = len(self.atom_symbols)
+        if isinstance(atom, bool) or int(atom) != atom or not 0 <= int(atom) < nat:
+            raise ValueError(f"atom = {atom!r} is not an atom of the cell: give a 0-based index "
+                             f"from 0 to {nat - 1}")
         atoms = np.asarray(self.function_atoms)
         indices = [int(n) for n in np.flatnonzero(atoms == int(atom))]
         if not indices:
@@ -248,15 +259,14 @@ class WannierFunctions:
             raise ValueError(f"no Wannier function has its trial orbital on atom {atom} "
                              f"(0-based); the atoms with functions are {have}")
         cells = np.asarray(self.function_cells)
+        divisions = np.asarray(self.divisions, dtype=np.int64)
         n = len(indices)
         matrix = np.zeros((n, n), dtype=self.hoppings.dtype)
         for i, m in enumerate(indices):
             for j, k in enumerate(indices):
                 r = cells[m] - cells[k]
-                hit = np.flatnonzero(np.all(self.rvectors == r, axis=1))
-                if len(hit) != 1:
-                    raise ValueError(f"the lattice vector {r.tolist()} between the sites of "
-                                     f"functions {m} and {k} is not among the R-vectors")
+                # every residue modulo the mesh has a vector in the Wigner-Seitz set
+                hit = np.flatnonzero(np.all((self.rvectors - r) % divisions == 0, axis=1))
                 matrix[i, j] = self.hoppings[hit[0], m, k]
         trial = [self.trial[m] for m in indices]
         names = function_names(trial)
@@ -264,6 +274,39 @@ class WannierFunctions:
         return OnsiteBlock(atom=int(atom), symbol=self.atom_symbols[int(atom)], spin=self.spin,
                            indices=tuple(indices), labels=names, matrix=matrix,
                            angular=angular, radial=radial_keys(trial), spinors=self.spinors)
+
+    def same_functions_as(self, other) -> bool:
+        """``True`` when ``other`` holds the same functions in the same order, which
+        is what pairs two channels of ``nspin = 2`` like with like (``H_up - H_dn``).
+
+        Compared: the number of functions, and per function the atom, the cell,
+        ``l`` and ``mr``, the frame, the radial part and the site. Projection lines
+        give both channels the same list; ``projections="auto"`` cuts the semicore
+        shells per channel, so two channels can differ there. Refused by name, with
+        the first function that differs, rather than returning ``False``.
+        """
+        mine, theirs = self.trial, other.trial
+        if not mine or not theirs:
+            raise ValueError("the functions cannot be compared: one of the sets has no trial "
+                             "orbitals (SCDM)")
+        if len(mine) != len(theirs):
+            raise ValueError(f"the two sets hold {len(mine)} and {len(theirs)} functions")
+        from defuqumat.wannier.onsite import function_names, radial_keys
+
+        names_a, names_b = function_names(mine), function_names(theirs)
+        keys_a, keys_b = radial_keys(mine), radial_keys(theirs)
+        for n, (p, q) in enumerate(zip(mine, theirs)):
+            same = (self.function_atoms[n] == other.function_atoms[n]
+                    and (p.l, p.m) == (q.l, q.m) and keys_a[n] == keys_b[n]
+                    and np.allclose(p.site_frac, q.site_frac, atol=1e-8)
+                    and np.allclose(p.z_axis, q.z_axis, atol=1e-8)
+                    and np.allclose(p.x_axis, q.x_axis, atol=1e-8)
+                    and np.array_equal(self.function_cells[n], other.function_cells[n]))
+            if not same:
+                raise ValueError(f"function {n} differs between the two sets: {names_a[n]} on "
+                                 f"atom {self.function_atoms[n]} against {names_b[n]} on atom "
+                                 f"{other.function_atoms[n]}")
+        return True
 
     def write_hr(self, path) -> None:
         """Write ``H(R)`` as Wannier90's ``seedname_hr.dat``, in eV.
@@ -602,6 +645,15 @@ def run_wannier(
         n_cut, semicore_note = paomod.semicore_cut(energies_ev, ortho_all, candidates, tol_ev,
                                                    mode=semicore)
         cut = set(candidates) if n_cut else set()
+        if system.nspin == 2 and candidates and semicore == "auto":
+            # semicore="auto" decides on this channel's bands alone (and True can
+            # refuse), so the other channel may keep another set of orbitals.
+            warnings.warn(
+                f"projections='auto' at nspin = 2: the semicore cut ({semicore_note}) was "
+                f"decided on the bands of channel {spin} alone, so the other channel may keep a "
+                "different set of orbitals; check the two with WannierFunctions."
+                "same_functions_as, or pass semicore=True or False to fix the choice",
+                stacklevel=3)
         keep_orbitals = [i for i in range(n_full) if i not in cut]
         n_kept = len(keep_orbitals)
         if num_wann is None:
@@ -720,6 +772,8 @@ def run_wannier(
         window.setdefault("dis_num_iter", 0)
     options = EngineOptions(**window)
     site_cart = np.array([p.site_frac for p in trial]) @ at * BOHR_TO_ANGSTROM
+    if not options.guiding_centres:
+        _warn_far_sites(site_cart, kmesh.bk[:, :, 0].T, trial)
 
     def engine(sym, outer, frozen):
         return run_engine(mmn, amn, energies.T * RY_TO_EV, kmesh, num_wann, options,
@@ -847,6 +901,32 @@ def _symmetry_obstacle(system, projections, scdm, exclude_bands, engine_options)
     if exclude_bands:
         return "exclude_bands together with symmetry was not validated"
     return None
+
+
+def _warn_far_sites(site_cart: np.ndarray, b: np.ndarray, trial) -> None:
+    """Warn when a trial site is so far from the origin that ``|b . tau| >= pi`` for a
+    neighbour vector ``b`` of the mesh.
+
+    Wannier90's centre is ``-(1/N_k) sum w_b b Im ln M_nn(k, b)``, and ``Im ln``
+    takes its branch in ``(-pi, pi]``. A function centred where ``b . tau``
+    passes ``pi`` is put at the wrong image, with a spread that is too large and
+    an ``Omega_D`` that is not small, and that reaches ``use_ws_distance``, the
+    interpolation and any minimisation (measured on FeO: one O p set at 24.4
+    against 0.89 A^2, and wannier90.x prints the same on the same matrices). The
+    hoppings of a projection-only set do not depend on it. Both units are angstrom.
+    """
+    phase = np.abs(site_cart @ b.T).max(axis=1)            # (nw,)
+    far = np.flatnonzero(phase >= np.pi * (1.0 - 1e-9))
+    if not len(far):
+        return
+    sites = sorted({tuple(round(float(x), 6) for x in trial[n].site_frac) for n in far})
+    warnings.warn(
+        f"{len(far)} trial orbitals sit far from the origin (sites {sites} in crystal "
+        f"coordinates, |b . tau| up to {phase.max() / np.pi:.2f} pi for a neighbour b of the "
+        "mesh), so Wannier90's spread formula puts their centres at the wrong image: the "
+        "centres, the spreads, use_ws_distance and any minimisation are wrong. Pass "
+        "engine_options=dict(guiding_centres=True), or give each site at the lattice image of "
+        "its atom nearest the origin", stacklevel=3)
 
 
 def _warn_fallback(reason: str) -> str:

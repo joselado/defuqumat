@@ -41,6 +41,7 @@ the onsite block and its axes to the reader. Host-side NumPy.
 
 from __future__ import annotations
 
+import functools
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -56,9 +57,6 @@ W90_NAMES = {0: ("s",), 1: ("pz", "px", "py"), 2: ("dz2", "dxz", "dyz", "dx2-y2"
 _HYBRID_NAMES = {-1: "sp", -2: "sp2", -3: "sp3", -4: "sp3d", -5: "sp3d2"}
 _LMAX = 3
 _NHARM = (_LMAX + 1) ** 2
-#: The least-squares fit of an angular function on the harmonics is exact; a
-#: residual above this means the function is not a combination of l <= 3.
-_FIT_TOL = 1.0e-10
 #: How far ``M M^T`` may be from the identity before the functions are said not
 #: to span whole shells.
 _SPAN_TOL = 1.0e-8
@@ -84,12 +82,10 @@ def _code_harmonics(directions: np.ndarray) -> np.ndarray:
 
 def _fit(values: np.ndarray, directions: np.ndarray) -> np.ndarray:
     """``(nfunc, 16)``: the coefficients ``c`` of ``values = Y c^T`` on the harmonics."""
+    # Exact: every Wannier90 function (``trial.angular_parts``) has l <= 3, so no
+    # residual check is made, since none could fire.
     y = _code_harmonics(directions)
     coef, *_ = np.linalg.lstsq(y, values, rcond=None)      # (16, nfunc)
-    residual = np.abs(y @ coef - values).max() if values.size else 0.0
-    if residual > _FIT_TOL:
-        raise ValueError(f"an angular function is not a combination of the real harmonics with "
-                         f"l <= {_LMAX} (fit residual {residual:.1e})")
     coef[np.abs(coef) < 1.0e-13] = 0.0
     return coef.T
 
@@ -108,7 +104,8 @@ def angular_expansion(trial) -> np.ndarray:
     return _fit(values.reshape(len(d), len(trial)), d)
 
 
-def _standard(l: int) -> np.ndarray:
+@functools.lru_cache(maxsize=None)
+def _standard_cached(l: int) -> np.ndarray:
     """``(2l+1, 2l+1)``: Wannier90's ``mr = 1..2l+1`` functions of ``l`` (cartesian
     axes) on the code's ``l`` block. Row ``j`` is function ``mr = j + 1``."""
     from defuqumat.wannier.trial import angular_parts
@@ -118,17 +115,28 @@ def _standard(l: int) -> np.ndarray:
     return _fit(values, d)[:, l * l:(l + 1) ** 2]
 
 
+def _standard(l: int) -> np.ndarray:
+    """A copy of :func:`_standard_cached` (the fit is made once per ``l``)."""
+    return _standard_cached(l).copy()
+
+
 def function_names(trial) -> tuple:
     """The orbital name of each trial function: Wannier90's ``dxz``, ``sp3-2``, or
-    the shell and orbital of a pseudo-atomic orbital, ``3D:dxz``."""
+    the shell and orbital of a pseudo-atomic orbital, ``3D:dxz``; a spinor
+    component ends in ``(u)`` or ``(d)``. Two hydrogenic shells of one ``l``
+    (``r=1`` and ``r=2``) get the same name; ``OnsiteBlock.radial`` tells them apart."""
     names = []
     for p in trial:
         if hasattr(p, "name") and hasattr(p, "orbital"):
-            names.append(p.name)
+            name = p.name
         elif p.l >= 0:
-            names.append(W90_NAMES[p.l][p.m - 1])
+            name = W90_NAMES[p.l][p.m - 1]
         else:
-            names.append(f"{_HYBRID_NAMES[p.l]}-{p.m}")
+            name = f"{_HYBRID_NAMES[p.l]}-{p.m}"
+        spin = getattr(p, "spin", None)
+        if spin is not None:
+            name += "(u)" if spin > 0 else "(d)"   # a spinor component, as Wannier90 writes it
+        names.append(name)
     return tuple(names)
 
 
@@ -157,8 +165,9 @@ def _check_frame(frame) -> np.ndarray:
 class OnsiteBlock:
     """``H_mn(R = 0)`` on the Wannier functions of one atom, in Ry.
 
-    ``indices`` are the functions' positions in the full set, ``labels`` their
-    orbital names, ``matrix`` the block (``matrix_ev`` in eV), ``spin`` the
+    ``indices`` are the functions' positions in the full set (on a rotated
+    block, the functions it is made from, not row by row), ``labels`` the
+    orbital name of each row, ``matrix`` the block (``matrix_ev`` in eV), ``spin`` the
     channel at ``nspin = 2`` (``None`` otherwise). ``frame`` is the set of axes
     the labels refer to: the identity for the block of
     :meth:`~defuqumat.workflows.wannier.WannierFunctions.onsite`, whose labels
@@ -166,8 +175,13 @@ class OnsiteBlock:
     frame given to :meth:`rotated` for a rotated block. ``angular`` is the
     ``(n, 16)`` expansion of each function on the code's real harmonics,
     ``A_n = sum_mu angular[n, mu] Y_mu``, ``mu = l^2 + m``, so that the block on
-    a whole shell in the code's basis (that of ``ns``) is
-    ``angular[:, s].T @ matrix @ angular[:, s]``.
+    a whole shell in the code's basis is ``angular[:, s].T @ matrix @ angular[:, s]``
+    (the transpose of ``angular`` on the left). Two conditions: the shell has one
+    radial part on the atom (with a 3s beside a 4s the formula adds the two and
+    their cross block), and the block compares with ``ns`` as it is only when it
+    is real, since the packed ``ns`` is the transpose of the density matrix
+    (``notes/spin-orbital/stage1/CONVENTIONS.md``); a collinear block is real to
+    the accuracy of the states.
     """
 
     atom: int
@@ -202,9 +216,13 @@ class OnsiteBlock:
         ``frame`` is ``3 x 3``, its rows the local ``x``, ``y``, ``z`` in
         cartesian coordinates (as Wannier90's ``x=``/``z=`` of a projection,
         ``y = z cross x``), a proper rotation. The labels of the result are
-        Wannier90's names (``dz2``, ``dxz``, ...) read in those axes, shell by
-        shell in ascending ``l``, each radial part (a 3s beside a 4s) on its
-        own. The frame is absolute: turning a turned block gives the functions
+        Wannier90's names (``dz2``, ``dxz``, ...) read in those axes, in ``mr``
+        order inside each shell; the shells keep the place of their first
+        function in the input, and each radial part (a 3s beside a 4s) is a shell
+        of its own. So a block of whole shells listed in Wannier90's order
+        (``"Fe:d"`` then ``"Fe:s"`` included) comes back unchanged from the
+        identity frame. ``indices`` of the result are still the functions of the
+        set the block is made from; its rows are combinations of them. The frame is absolute: turning a turned block gives the functions
         in the new frame, not the composition. Refused: a shell that is not
         whole within one radial part (``t2g`` alone), a left-handed frame, and
         spinors.
@@ -227,14 +245,13 @@ class OnsiteBlock:
         d_of_l = harmonic_rotation_matrices(f[None], _LMAX)
         keys = self.radial if self.radial else (None,) * len(self.indices)
         n = len(self.indices)
-        m = np.zeros((n, n))
-        names, radial = [], []
-        start = 0
+        pieces = []                        # (first input row, rows of M, names, key)
         for key in dict.fromkeys(keys):
             group = [i for i, k in enumerate(keys) if k == key]
             c = self.angular[group]                       # (ng, 16)
-            shells = [l for l in range(_LMAX + 1)
-                      if np.abs(c[:, l * l:(l + 1) ** 2]).max() > 1.0e-8]
+            weight = np.array([[np.abs(row[l * l:(l + 1) ** 2]).max() for l in range(_LMAX + 1)]
+                               for row in c])             # (ng, lmax + 1)
+            shells = [l for l in range(_LMAX + 1) if weight[:, l].max() > 1.0e-8]
             size = sum(2 * l + 1 for l in shells)
             if size != len(group):
                 raise ValueError(
@@ -245,8 +262,6 @@ class OnsiteBlock:
             j = 0
             for l in shells:
                 b[j:j + 2 * l + 1, l * l:(l + 1) ** 2] = _standard(l) @ d_of_l[l][0]
-                prefix = self._prefix(group)
-                names += [prefix + name for name in W90_NAMES[l]]
                 j += 2 * l + 1
             mg = b @ c.T                                  # (size, ng)
             error = np.abs(mg @ mg.T - np.eye(size)).max()
@@ -255,9 +270,19 @@ class OnsiteBlock:
                     f"the functions on atom {self.atom + 1} ({self.symbol}) are not a whole "
                     f"shell of the l = {shells} harmonics (|M M^T - 1| = {error:.1e}), so the "
                     "block cannot be put in other axes by a change of basis")
-            m[start:start + size, group] = mg
-            radial += [key] * size
-            start += size
+            prefix = self._prefix(group)
+            j = 0
+            for l in shells:
+                # the shell goes where its first function was in the input
+                first = min(group[r] for r in range(len(group)) if weight[r, l] > 1.0e-8)
+                row = np.zeros((2 * l + 1, n))
+                row[:, group] = mg[j:j + 2 * l + 1]
+                pieces.append((first, row, [prefix + name for name in W90_NAMES[l]], key))
+                j += 2 * l + 1
+        pieces.sort(key=lambda piece: piece[0])
+        m = np.vstack([piece[1] for piece in pieces])
+        names = [name for piece in pieces for name in piece[2]]
+        radial = [piece[3] for piece in pieces for _ in piece[2]]
         return m, tuple(names), tuple(radial)
 
     def _prefix(self, group) -> str:
