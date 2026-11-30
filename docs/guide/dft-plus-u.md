@@ -263,7 +263,7 @@ print(f"{feo_u.calculation.symmetries.nsym} operations, "
 ```
 
 ```
-OUTPUT_PLACEHOLDER
+12 operations, 4 of them keep the seed
 ```
 
 You pass `seed` as `feo_seeded.get_scf(starting_ns=seed)`. After the run,
