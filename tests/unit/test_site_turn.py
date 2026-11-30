@@ -422,3 +422,18 @@ def test_a_parallel_start_under_lsda_and_grad_m_are_admitted():
 
 def test_the_sign_constant_is_one():
     assert site_turn.TURN_SIGN == 1.0
+
+
+def test_the_options_reach_run_scf_through_the_calculator():
+    """``SHARED_OPTIONS`` and ``SCF_ONLY_OPTIONS`` name them, and ``run_scf`` takes them."""
+    import inspect
+
+    from defuqumat.calculator import SCF_ONLY_OPTIONS, SHARED_OPTIONS
+    from defuqumat.scf.driver import run_scf
+
+    names = {"turn_sites", "site_torque_conv_thr", "site_turn_trust", "site_turn_start",
+             "site_moment_min", "site_turn_width", "site_turn_history"}
+    parameters = inspect.signature(run_scf).parameters
+    assert names <= SHARED_OPTIONS and names <= SCF_ONLY_OPTIONS
+    assert names <= set(parameters)
+    assert parameters["turn_sites"].default is False

@@ -152,4 +152,5 @@ def run_arm(label, system, pseudos, reference, conv_cell, **options):
             str(k): np.round(np.asarray(v, dtype=float), 4).tolist() for k, v in eig.items()}
     print(json.dumps(summary), flush=True)
     (OUT / f"{label}.json").write_text(json.dumps({"summary": summary, "trace": trace}))
+    save_state(f"end_{label}", result)
     return result, summary
