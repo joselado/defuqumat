@@ -170,7 +170,7 @@ once**, and by the two-site model at both references.
 
 ## The plane-wave side (step 3)
 
-`tests/unit/test_exchange_workflow.py`, 13 tests, 24 s here, on silicon at `nspin = 2` (2x2x2,
+`tests/unit/test_exchange_workflow.py`, 14 tests, 23 s here, on silicon at `nspin = 2` (2x2x2,
 `nosym`, 12 Ry). The overlap test of the review, point 3. A site with no moment is refused by
 `min_moment` before any acceptance number. The two sets must be the two channels, with their
 states. A basis above a bound is `ExchangeBasisError` with the number, the bound and the keyword,
@@ -218,7 +218,9 @@ the smallest refused one, if they are more than a factor 4 apart; otherwise the 
 separate a good basis from a bad one, and no refusal is built on it.
 
 - **eta_2 separates.** Accepted 0.0084 to 0.0140 eV, refused 0.0768 and 0.0865 eV, a factor
-  5.5. The geometric mean is 0.035 eV; the bound in force stays at 0.03 eV, the bound of the
+  5.5. At the default bounds (`runs/checks_b_af_k4.json`) the recipe passes, and the d + p basis
+  is refused with `ExchangeBasisError: ... eta_2 off the mesh 0.0865, 0.0865 eV against 0.03
+  eV`. The same branch refuses the 2x2x2 mesh of FeO, whose eta_2 is 0.125 eV. The geometric mean is 0.035 eV; the bound in force stays at 0.03 eV, the bound of the
   Stage 4 slow file, which is inside the gap.
 - **d_S does not.** Accepted 0.0046 to 0.0051; refused 0.0059 (d + p) and 0.0157 and 0.0201
   (minimised). The smallest refused is 1.16 times the largest accepted, and the minimised
@@ -237,6 +239,9 @@ separate a good basis from a bad one, and no refusal is built on it.
   for a minimisation gets it, with `d_S` three times the recipe's on the result.
 
 ### J of FeO per shell
+
+These are the numbers of the first pass, the onsite blocks turning alone. Section "The closure
+in meV" says what they leave out, and the chi0 route gives two thirds of their size.
 
 `J` in meV, `E = E_0 - sum_pairs J e_i . e_j`, each pair once, unit vectors; a negative `J` is
 antiferromagnetic. The first shell has twelve neighbours at 3.065 A: six on the same
@@ -286,8 +291,8 @@ simplified U is admitted, and the check is read. (`runs/gate_b_af_k2_n40_e60.jso
 
 The a1g state under `nosym` and `noinv` (64 k-points), `nbnd = 40`, `ecut_response = 60` Ry,
 four points of the mesh (`runs/chi0_k4_n40_e60_r1.json`, 113 s for the SCF and about 280 s per
-`q` on one D22 core). The Wannier side is the recipe on the same SCF, at the default bounds
-(eta_2 0.0135 eV).
+`q` on one D22 core). The Wannier side is the recipe on the same SCF; the run lifted its
+bounds, and its numbers are inside the defaults (eta_2 0.0135 eV against 0.03).
 
 - **The Goldstone residual is 0.0152.** The site energies of the two routes agree:
   `M_a` = -956.69 mRy from `int w_a B_xc m` plus the Hubbard term, against -957.06 mRy from
@@ -340,9 +345,14 @@ state at 4x4x4 (`runs/checks_b_af_k4.json`), per Fe: `-M_a` = 13021.4 meV, the s
   is not stable against one turned block: both statements hold, and they differ by the Fe-O
   splitting.
 - **The chi0 route has the opposite remainder.** Its sites take `X_aa(0) + X_ab(0)` =
-  12777.6 meV at 4x4x4 against `-M_a` = 13016.4, so 238.8 meV below: the part of `B_xc m`
-  outside the spheres. The two routes leave out parts of the field of opposite sign and of the
-  size of the exchange.
+  12777.6 meV at 4x4x4 against `-M_a` = 13016.4, so 238.8 meV below. Two halves of about equal
+  size: the row sum over the whole field is 12897.4 meV, so 119.8 meV is the field outside the
+  Fe spheres, and the 119.0 meV between the row sum and `-M_a` is what the truncated response
+  misses (the Goldstone residual). The two routes leave out parts of the field of opposite sign
+  and of the size of the exchange.
+- **In the other bases and states**, per Fe: the ordered state -165.4 meV between atoms; the
+  minimised bases -316.1 (a1g) and -311.9 meV (ordered), twice the recipe's; the ferromagnet
+  -174.7 meV between atoms and +64.9 meV on the O blocks, which do not turn.
 - **A probe that shares the splitting out** (`runs/run_vertex.py`, not a method of the
   library): atom `a` turns `(P_a S + S P_a)/2` of the whole splitting `S = H_up - H_dn`, so that
   the Fe-O splitting turns half with the Fe and half with the O, which stays along `z`.
@@ -384,10 +394,11 @@ picture, where the energy difference lies between the two references (section 3 
 design: -0.0574 and -0.0481 around -0.0524). The measured suspect is the second assumption of
 the model: the spin splitting of the Fe-O hopping stays along `z` when an Fe block turns
 (section "The closure in meV"). Sharing it out moves the AF number from 114.0 to 93.7 meV.
-What else enters the gap to the energies is not measured: the moments change between the
-states (3.38 to 3.46 mu_B on the sites, 3.66 to 3.76 in the model), the ferromagnet has an O
-moment (0.23 in the model), and its gap is half the antiferromagnet's (0.80 against 1.77
-eV), so it is not a small turn of the antiferromagnet. The basis moves the theorem's number
+At the FM reference the O blocks, which stay along `z`, carry +64.9 meV per Fe of the torque
+beside -174.7 meV between atoms (the O moment is 0.23 in the model). What else enters the gap
+to the energies is not measured: the moments change between the states (3.38 to 3.46 mu_B on
+the sites, 3.66 to 3.76 in the model), and the gap of the ferromagnet is half the
+antiferromagnet's (0.80 against 1.77 eV), so it is not a small turn of the antiferromagnet. The basis moves the theorem's number
 by 16 to 23 per cent (recipe, d + p, minimised).
 
 ## The metal (step 7)
