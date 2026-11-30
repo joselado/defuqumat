@@ -155,7 +155,8 @@ Stage 1.0 record is read.
   - These refuse the held FeO calculation: the Newton solver, `mixing_mode = 'robust'`
     (the free FeO passes), the forces (`autodiff` and `analytic`), the stress and
     `HubbardMotion.build`.
-  - The Newton solver and robust mixing refuse the spinor BN cell with
+  - The Newton solver and robust mixing refuse the spinor DFT+U cell of
+    `test_sibling_refusals.py` with
     `TENSOR_MOMENTS`. The same cell without the constraint passes the Newton guard.
   - The release warns, and a walk or a held-to-held continuation does not.
   - `SCFResult.ns_penalty_energy` equals `collinear_constraint_energy` and the sum over

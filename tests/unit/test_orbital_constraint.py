@@ -16,7 +16,7 @@ check could fail:
   neighbouring case that passes.
 
 The SCF-level checks are ``tests/regression/test_feo_held_orbital.py``. The file
-builds four FeO calculations and the spinor BN cell, so the compiled code is
+builds four FeO calculations and the spinor cell of ``test_sibling_refusals.py``, so the compiled code is
 dropped after each test.
 """
 
@@ -379,7 +379,7 @@ def test_newton_robust_forces_stress_and_real_time_refuse_a_held_state(held, feo
         HubbardMotion.build(held, ns, 10.0)
 
 
-def _bn_spinor_dft_u():
+def _sibling_spinor_dft_u():
     """The spinor DFT+U cell with a ``TENSOR_MOMENTS`` card of ``test_sibling_refusals.py``."""
     from tests.conftest import GENERATED
 
@@ -395,7 +395,7 @@ def test_newton_refuses_the_spinor_card_too():
     """The guard the TENSOR_MOMENTS card lacked; the same cell without it passes the guard."""
     from defuqumat.scf.residual import make_residual
 
-    constrained = _bn_spinor_dft_u()
+    constrained = _sibling_spinor_dft_u()
     assert constrained.noncolin and constrained.hubbard.constraints is not None
     with pytest.raises(NotImplementedError, match="has no measured residual form here: the Newton"):
         make_residual(constrained, nbnd=8, ethr=1e-6)
