@@ -613,13 +613,17 @@ planner's.
 
 1. **The spiral with `lelfield`: lift on the dense identity, or wait for a supercell identity?**
    (a) Lift now (D5): the spiral's KPM trace with `H_E` meets the dense spiral matrix and a
-   hand-built term whose per-component gather is its own, to 3.0e-11 (DOS) and 9.3e-15 (PDOS), and
-   the I85 control misses the matrix by 5.1e-4; the SCF-level supercell identity of I85 (8.3e-12 Ry
+   hand-built term whose per-component gather is its own, to 3.0e-11 (DOS) and 9.3e-15 (PDOS) with
+   the field across the chain, and 6.8e-15 and 5.6e-15 (PDOS along `z` and along given axes) with the
+   field along `q` on `c2`; the I85 control misses the matrix by 5.1e-4 and 1.1e-1; the SCF-level supercell identity of I85 (8.3e-12 Ry
    in `E(E) - E(0)`) already holds the term itself. (b) Lift, plus a slow KPM supercell identity: the
    spiral's PDOS moments with `H_E` against the 90-degree supercell's with its own `H_E`, at one set
    of states (the spiral's unfolded and turned, the supercell's term built from them); this checks
    that the strings of the two cells give the same operator, which (a) assumes from I85. (c) Keep
-   refused. Recommended: (a), with (b) as a slow test if its states can be unfolded cheaply.
+   refused. Recommended: (a), with (b) as a slow test if its states can be unfolded cheaply. In all
+   three the default `local` axes of a spiral's KPM PDOS taken from an SCF result stay unmeasured
+   (OPEN XXXVI.5); with the field that path also builds the term from the same result, so S5 measures
+   both at once or neither.
 2. **The two-string lists of the Si8 US and PAW inputs** are not whole grids, so the PDOS, the LDOS
    and `spin_resolved` raise `whole_grid_calculation`'s `ValueError`, whose advice ("pass the whole
    grid as kpoints") a field run cannot follow (D4 refuses another k-set). (a) Keep the error, with a
