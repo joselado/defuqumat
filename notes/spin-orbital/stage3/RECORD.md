@@ -70,7 +70,7 @@ row and the `PLAN.md` entry come later, in one pass for all stages.
 
 ## The checks, with their numbers
 
-All 18 tests of `tests/unit/test_mapping.py` pass in 25 s through `py1.sh`.
+All 23 tests of `tests/unit/test_mapping.py` pass in 27 s through `py1.sh`.
 
 - **The design row against a brute-force cluster** (diamond, two H sites, `L = 4` torus).
   - The cluster finds its pairs by Cartesian distance, with no group. There are three shells
@@ -100,12 +100,15 @@ All 18 tests of `tests/unit/test_mapping.py` pass in 25 s through `py1.sh`.
   | pair | 0-0 in the plane, R = (1,-1,0) | 2 | 3 | 3 | `sin_i sin_j` depends |
   | FeO | Fe1-Fe1 in the plane, R = (1,-1,0) | 4 (C2h) | 2 | 2 | `sin_i cos_j` and `sin_i sin_j` depend |
   | FeO | Fe1-Fe2 on the threefold axis | 6 | 1 | 1 | two vanish, one depends |
+  | FeO | Fe1-Fe2 nearest neighbours, R = (-1,0,0) | 2 (E and one mirror) | 2 | 2 | two |
 
   So the two invariants of the FeO in-plane bond are `tau_i . tau_j` and one bond-dependent
   form. The antisymmetric form is killed by the inversion, which reverses the bond.
 - **The single-ion terms of the D3d doublet** (FeO): orders 1 and 2 vanish, and of order 3
-  only `cos 3 theta` survives. This matches the character count (0, 0, 1). It is the cosine
-  because the named reflection sends `theta` to `-theta`.
+  only `cos 3 theta` survives. The test computes the character count from the same table,
+  `2 T_n(chi/2)` on an operation of determinant +1 on the doublet and 0 on a reflection,
+  and gets (0, 0, 1). It is the cosine because the named reflection sends `theta` to
+  `-theta`.
 - **A bond-dependent orbital model in a cluster.** The hand model of the cluster is the
   quadrupole of each site's orbital along the bond, `w_i(u) = psi_i^T Q_u psi_i`. Here
   `Q_u` is `P2(u . r)` on the code's harmonics from a Gauss-Legendre quadrature, and
@@ -127,6 +130,23 @@ All 18 tests of `tests/unit/test_mapping.py` pass in 25 s through `py1.sh`.
     the quadrupole. This is right: the hand term `D (e.e) w_i w_j` holds a Heisenberg part,
     and the seed `(e_i . e_j)` takes it. So the name of a fitted coefficient is that of its
     seed, and a physical model maps onto the seeds only after such a split.
+- **Slopes inside a fit** (diamond, offset, J1, B1 and J2). The energies and `dE/dq` of two
+  spirals are written in the test from the bonds found by length, with a derivative written
+  by hand. The 2 + 6 rows give the four parameters to 1e-12 and the slopes to 1e-12, and with
+  `energy_sigma = 1e-5` the errors are finite. The same two states without slopes are refused.
+  With the opposite sign on the slopes, the slope residual is above 1e-3. The slope rows also
+  match a central difference of the row to 1e-8. That the slope of `SpiralGradient` is taken
+  at fixed turning-frame phases was read in `forces/spiral.py`, and not run against an SCF.
+- **A stated subgroup** (FeO, the four operations E, i, the twofold axis [1-10] and the mirror
+  of the same normal, which keep a `d_z2` minority seed).
+  - Under the 12 operations the three Fe1-Fe1 bonds in the (111) plane are one star, and the
+    seed of `R = (0,-1,1)` is named dependent on that of `R = (1,-1,0)`.
+  - Under the four the star splits into 2 (`R = (1,-1,0)` and its partner) and 1 (along
+    [1-10]).
+  - The bilinear orbital seeds keep 3 invariants on the star of 2 (stabiliser {E, i}, with i
+    reversing: (4 + 2)/2) and 2 on the star of 1 (C2h: (4 + 0 + 2 + 2)/4). Both are the hand
+    counts.
+  - An operation that the `OrbitalBasis` does not have is refused by name.
 - **The guard, biquadratic against bilinear at 2R** (simple cubic, flat spirals). The message
   is
   `-1 [offset] -0.6667 [0-0 R=(1,0,0): (e_i.e_j)^2] +0.3333 [0-0 R=(2,0,0): (e_i.e_j)] = 0`.
@@ -149,6 +169,14 @@ All 18 tests of `tests/unit/test_mapping.py` pass in 25 s through `py1.sh`.
   - The single-ion seed is named as vanishing, and there is no warning about `h`.
   - With two unrelated angles, only E and the inversion are kept. The model carries `h` and
     warns twice.
+- **`suggest_states` with its options** (diamond, Ising labels, J, K and D with the `h` it adds).
+  With `axes=(2,)`, `orbital_choices=(1, -1)` and the ferro (++) state in `existing`, it
+  picks five states. Every one keeps the first two primitive vectors, and with the existing
+  state the rows have full rank in the six parameters. With one orbital pattern
+  (`orbitals=[1, -1]`) in one cell, it names an unreachable combination.
+- **The refusals** fire with their names: a constant term, an orbital term without labels,
+  Ising angles without a basis, `sigma^2`, a group that maps a magnetic atom onto one that is
+  not, an operation outside the basis, and a complex label.
 - **`suggest_states`** (diamond, J1, B1, J2, J3, up to two cells). It finds 5 distinct rows.
   It names `-1 [offset] -0.25 [0-1 R=(0,0,0): (e_i.e_j)^2] = 0` as unreachable, since
   `(e.e)^2 = 1` on a collinear state. It picks four states of full rank in the other
@@ -176,10 +204,10 @@ All 18 tests of `tests/unit/test_mapping.py` pass in 25 s through `py1.sh`.
 
 ## The trap check
 
-I walked the twelve items over the diff. This was a self-review, and the second read by
+The twelve items were walked over the diff. This was a self-review, and the second read by
 another model is open.
 
-- **Index order (item 9).** This is the trap this stage walks into. I re-derived it from
+- **Index order (item 9).** This is the trap this stage walks into. It was re-derived from
   `F(X) = sum_g f(g^-1 X)`, with `(g^-1 X)_i = W(g, i)^T tau_{g(i)}`. In the code `pa` and
   `pb` are the pull-backs of `i` and `j` under `g`, and they are applied at `g(i)` and
   `g(j)`. The cluster test with `W` in place of `W^T` fails by 1.4e-5 (FeO) and 2.9e-5 (the
@@ -208,8 +236,13 @@ another model is open.
 - **The slopes and the energies are weighted** by `slope_sigma` and `energy_sigma`, which
   default to 1 in their own units (Ry per unit of `q` and Ry). A fit with slopes should state
   both.
+- **The sign convention is a choice for the caller to confirm.** Every term carries the minus
+  sign of `J`. So the plan's `2K + 2h` reads `-(8K + 2h)` here at `D = 0`, with four bonds
+  per cell.
 - **Not checked:**
   - a cell with more than one doublet per site used at once (the model takes one doublet per
     atom);
   - Ising labels with a basis on a cell with spin-flip operations;
-  - a hexagonal or cubic site.
+  - a hexagonal or cubic site;
+  - `slope_sigma` different from `energy_sigma`, and a mixed fit of supercells, spirals and
+    slopes with noise.

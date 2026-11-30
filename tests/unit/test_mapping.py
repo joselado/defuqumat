@@ -593,6 +593,7 @@ def _hand_count(system, bond):
     ("pair", (0, 1), (0, 0, (1, -1, 0)), 3),         # A-A in the plane, one mirror reverses it
     ("feo", (2, 3), (2, 2, (1, -1, 0)), 2),          # Fe1-Fe1 in the plane, C2h
     ("feo", (2, 3), (2, 3, (0, 0, 0)), 1),           # Fe1-Fe2 along the threefold axis
+    ("feo", (2, 3), (2, 3, (-1, 0, 0)), 2),          # Fe1-Fe2 nearest neighbours, one mirror
 ])
 def test_the_bilinear_orbital_invariants_match_a_character_count(cell, atoms, bond, expected):
     system = _system(PAIR if cell == "pair" else FEO)
@@ -616,6 +617,16 @@ def test_the_single_ion_terms_of_a_d3d_doublet():
     terms = [SiteTerm(2, n) for n in (1, 2, 3)]
     model = MappingModel(system.cell, system.structure, [2, 3], terms, basis=basis,
                          doublet=doublet)
+    # The hand count: chi_n = 2 T_n(chi / 2) on an operation of determinant +1 on
+    # the doublet (chi != 0 here), 0 on a reflection, averaged over the 12.
+    group = system.symmetry_group()
+    at = np.asarray(system.cell.at)
+    chis = [_CHI_E[round(_proper_angle(at.T @ r.T @ np.linalg.inv(at.T)))]
+            for r in group.rotation_array()]
+    assert len(chis) == 12
+    hand = [sum(0.0 if c == 0 else 2 * np.cos(n * np.arccos(c / 2)) for c in chis) / 12
+            for n in (1, 2, 3)]
+    assert np.allclose(hand, [0, 0, 1], atol=1e-12)
     assert model.names == ("offset", "site 2: cos(3 th)")
     assert set(model.vanishing) == {"site 2: cos(th)", "site 2: sin(th)", "site 2: cos(2 th)",
                                     "site 2: sin(2 th)", "site 2: sin(3 th)"}
@@ -774,3 +785,143 @@ def test_a_bond_dependent_orbital_model_in_a_cluster_is_recovered(cell, monkeypa
                          doublet=doublet)
     wrong_fit = energy_mapping(states, model=wrong)
     assert np.abs(wrong_fit.residuals).max() > 1e-4 * scale
+
+
+
+# ----------------------------------------------------------------------------
+# slopes in a fit, a stated subgroup, the options of suggest_states, refusals
+
+
+def test_two_spirals_with_slopes_fix_four_parameters_and_the_sign_of_a_slope_matters():
+    """Diamond, offset + J1 + B1 + J2. Energies and dE/dq written here from the
+    bonds found by length; two spirals give 2 + 6 rows for 4 parameters."""
+    system, cluster = _diamond_cluster()
+    cell, structure = system.cell, system.structure
+    tau = np.asarray(structure.positions_crystal(cell))
+    at = np.asarray(cell.at) / cell.alat
+    j1, b1, j2, e0 = 0.003, 0.0009, -0.0011, -1.5
+    bonds = {}
+    for i, j in itertools.product(range(2), repeat=2):
+        for lattice in itertools.product(range(-3, 4), repeat=3):
+            length = round(float(np.linalg.norm((tau[j] + np.array(lattice) - tau[i]) @ at)), 6)
+            if length in (0.433013, 0.707107):
+                bonds[min((i, j, lattice), (j, i, tuple(-x for x in lattice)))] = length
+
+    def energy_and_slope(q, phases):
+        e, g = e0, np.zeros(3)
+        for (i, j, lattice), length in bonds.items():
+            s = np.array(lattice, dtype=float) + tau[j] - tau[i]
+            delta = phases[j] - phases[i] - 2 * np.pi * q @ s
+            if length == 0.433013:
+                e -= j1 * np.cos(delta) + b1 * np.cos(delta) ** 2
+                g -= 2 * np.pi * s * (j1 * np.sin(delta) + 2 * b1 * np.cos(delta) * np.sin(delta))
+            else:
+                e -= j2 * np.cos(delta)
+                g -= 2 * np.pi * s * j2 * np.sin(delta)
+        return e, g
+
+    terms = [BondTerm((0, 1, (0, 0, 0)), 1), BondTerm((0, 1, (0, 0, 0)), 2),
+             BondTerm((0, 0, (1, 0, 0)), 1)]
+    model = MappingModel(cell, structure, [0, 1], terms)
+    spirals = [(np.array([0.13, -0.21, 0.37]), np.array([0.0, 0.9])),
+               (np.array([0.31, 0.07, -0.18]), np.array([0.0, 2.3]))]
+    states = []
+    for q, phases in spirals:
+        e, g = energy_and_slope(q, phases)
+        states.append(SpiralState(q, phases, energy=e, slopes=g))
+    fit = energy_mapping(states, model=model, energy_sigma=1e-5)
+    assert np.allclose(fit.parameters, [e0, j1, b1, j2], atol=1e-12)
+    assert max(np.abs(r).max() for r in fit.slope_residuals) < 1e-12
+    assert fit.errors is not None and np.all(np.isfinite(fit.errors))
+    assert np.abs(fit.loo_errors).max() < 1e-10       # one spiral and its slopes fix 4
+    with pytest.raises(MappingRankError):
+        energy_mapping([SpiralState(s.q, s.phases, energy=s.energy) for s in states],
+                       model=model)
+    flipped = [SpiralState(s.q, s.phases, energy=s.energy, slopes=-s.slopes) for s in states]
+    wrong = energy_mapping(flipped, model=model)
+    assert max(np.abs(r).max() for r in wrong.slope_residuals) > 1e-3
+
+
+def _feo_seed_group(system, basis):
+    """The four operations that keep a d_z2 minority seed on both irons: E, i, the
+    twofold axis [1-10] and the mirror of the same normal (CODE.md)."""
+    from defuqumat.system.symmetry import Symmetries
+
+    group = system.symmetry_group()
+    at = np.asarray(system.cell.at)
+    keep = []
+    for s, (r, t) in enumerate(zip(group.rotation_array(), group.translation_array())):
+        cart = at.T @ r.T @ np.linalg.inv(at.T)
+        proper = np.linalg.det(cart) * cart
+        axis = np.array([1.0, -1.0, 0.0]) / np.sqrt(2)
+        if np.allclose(proper, np.eye(3)) or np.allclose(proper, 2 * np.outer(axis, axis)
+                                                         - np.eye(3)):
+            keep.append(s)
+    assert len(keep) == 4
+    return Symmetries(rotations=tuple(group.rotations[s] for s in keep),
+                      translations=tuple(group.translations[s] for s in keep))
+
+
+def test_a_stated_subgroup_splits_the_star_of_the_in_plane_bonds():
+    """FeO under the group of a d_z2 seed: the three Fe1-Fe1 bonds in the (111)
+    plane split into the one along [1-10] and the two others. An operation that the
+    basis does not have is refused."""
+    system = _system(FEO)
+    basis = OrbitalBasis.build(system, {2: 2, 3: 2}, {2: CUBIC, 3: CUBIC})
+    doublet = {2: basis.doublets(2)[0], 3: basis.doublets(3)[0]}
+    sub = _feo_seed_group(system, basis)
+    terms = [BondTerm((2, 2, (1, -1, 0)), 1), BondTerm((2, 2, (0, -1, 1)), 1),
+             BondTerm((2, 2, (1, -1, 0)), 0, (1, 1))]
+    full = MappingModel(system.cell, system.structure, [2, 3], terms, basis=basis,
+                        doublet=doublet)
+    assert [len(inv.bonds) for inv in full.invariants[:1]] == [3]
+    assert "2-2 R=(0,-1,1): (e_i.e_j)" in dict(full.dependent)
+    split = MappingModel(system.cell, system.structure, [2, 3], terms, basis=basis,
+                         doublet=doublet, symmetries=sub)
+    assert len(split.operations) == 4
+    assert [len(inv.bonds) for inv in split.invariants[:2]] == [2, 1]
+    # One mirror reverses the [1-10] bond and no operation reverses or swaps the
+    # two others' members beyond E, i: the orbital seeds of the star of two keep
+    # more invariants than under the full group (2).
+    assert len([inv for inv in split.invariants if inv.term == terms[2]]) > 2
+    from defuqumat.system.symmetry import Symmetries
+    foreign = Symmetries(rotations=(((1, 0, 0), (0, 1, 0), (0, 0, 1)),),
+                         translations=((0.5, 0.5, 0.5),))
+    with pytest.raises(ValueError, match="not operations of the OrbitalBasis"):
+        MappingModel(system.cell, system.structure, [2, 3], terms, basis=basis,
+                     doublet=doublet, symmetries=foreign)
+
+
+def test_suggest_states_with_ising_choices_existing_states_and_one_axis():
+    system, _ = _diamond_cluster()
+    bond = (0, 1, (0, 0, 0))
+    terms = [BondTerm(bond, 1), BondTerm(bond, 0, (1, 1)), BondTerm(bond, 1, (1, 1))]
+    with pytest.warns(UserWarning, match="both labels"):
+        model = MappingModel(system.cell, system.structure, [0, 1], terms, ising=True)
+    existing = [SupercellState.collinear(np.eye(3), [[1, 1]], orbitals=[[1, 1]])]
+    suggestion = suggest_states(model, max_cells=2, axes=(2,), orbital_choices=(1, -1),
+                                existing=existing)
+    assert all(s.supercell[0, 0] == 1 and s.supercell[1, 1] == 1 for s in suggestion.states)
+    assert not suggestion.unreachable
+    rows = model.design(existing + list(suggestion.states))
+    assert np.linalg.matrix_rank(rows) == len(model.names)
+    assert len(suggestion.states) == len(model.names)
+    fixed = suggest_states(model, max_cells=1, orbitals=[1, -1])
+    assert fixed.unreachable                            # one orbital pattern cannot fix h
+
+
+def test_the_refusals_of_the_model():
+    system, _ = _diamond_cluster()
+    cell, structure = system.cell, system.structure
+    bond = (0, 1, (0, 0, 0))
+    with pytest.raises(ValueError, match="constant"):
+        MappingModel(cell, structure, [0, 1], [BondTerm(bond, 0, (0, 0))])
+    with pytest.raises(ValueError, match="no orbital labels"):
+        MappingModel(cell, structure, [0, 1], [BondTerm(bond, 0, (1, 1))])
+    with pytest.raises(ValueError, match="need the OrbitalBasis"):
+        MappingModel(cell, structure, [0, 1], [BondTerm(bond, 0, (1, 1))],
+                     ising={0: (0.0, 1.0), 1: (0.0, 1.0)})
+    with pytest.raises(ValueError, match="sigma\\^2"):
+        MappingModel(cell, structure, [0, 1], [BondTerm(bond, 0, (2, 0))], ising=True)
+    with pytest.raises(ValueError, match="not magnetic"):
+        MappingModel(cell, structure, [0], [BondTerm((0, 0, (1, 0, 0)), 1)])
