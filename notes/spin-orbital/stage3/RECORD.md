@@ -172,7 +172,7 @@ All 23 tests of `tests/unit/test_mapping.py` pass in 27 s through `py1.sh`.
 - **`suggest_states` with its options** (diamond, Ising labels, J, K and D with the `h` it adds).
   With `axes=(2,)`, `orbital_choices=(1, -1)` and the ferro (++) state in `existing`, it
   picks five states. Every one keeps the first two primitive vectors, and with the existing
-  state the rows have full rank in the six parameters. With one orbital pattern
+  state the rows have full rank in the five parameters (offset, h, J, K, D). With one orbital pattern
   (`orbitals=[1, -1]`) in one cell, it names an unreachable combination.
 - **The refusals** fire with their names: a constant term, an orbital term without labels,
   Ising angles without a basis, `sigma^2`, a group that maps a magnetic atom onto one that is
