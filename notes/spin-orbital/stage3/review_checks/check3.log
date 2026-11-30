@@ -1,0 +1,93 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+
+== A. columns that vanish to round-off ==
+  _null_relations on [1, random, 1e-16 * random]: []  _condition: 1.4461861571929164
+  feo: J(nn) and (e.e) tau_i, (e.e) tau_j on the nn bond
+     columns: ('offset', '2-3 R=(-1,0,0): (e_i.e_j)', '2-3 R=(-1,0,0): (e_i.e_j) cos(th_i)', '2-3 R=(-1,0,0): (e_i.e_j) cos(th_j)')
+     column norms on 12 collinear primitive states: [3.46e+00 2.08e+01 9.53e-16 8.93e-16]
+     NO refusal. condition 3.05, max |parameter| 0.402, max |residual| 1.93
+  feo: J(in-plane) and (e.e) tau_i on the in-plane bond
+     columns: ('offset', '2-3 R=(-1,0,0): (e_i.e_j)', '2-2 R=(1,-1,0): (e_i.e_j) cos(th_i)')
+     column norms on 12 collinear primitive states: [3.46e+00 2.08e+01 4.76e-16]
+     NO refusal. condition 1.95, max |parameter| 0.402, max |residual| 1.93
+  feo: J(nn) and tau_i tau_j on the in-plane bond
+     columns: ('offset', '2-3 R=(-1,0,0): (e_i.e_j)', '2-2 R=(1,-1,0): cos(th_i) cos(th_j)', '2-2 R=(1,-1,0): cos(th_i) sin(th_j)')
+     column norms on 12 collinear primitive states: [3.46e+00 2.08e+01 5.20e+00 1.45e-16]
+     refused: the states do not separate these terms: on every state +1 [offset] +0.6667 [2-2 R=(1,-1,0): cos(th_i) cos(th_j)] -0.8335 [2-2 R=(1,-1,0): cos(th_i) sin(th_j)] = 0
+  pair: J(nn) and (e.e) tau_i, (e.e) tau_j on the nn bond
+     columns: ('offset', '0-1 R=(-1,0,0): (e_i.e_j)', '0-1 R=(-1,0,0): (e_i.e_j) cos(th_i)')
+     column norms on 12 collinear primitive states: [3.46e+00 1.04e+01 6.50e-16]
+     NO refusal. condition 1.09, max |parameter| 0.465, max |residual| 1.41
+  pair: J(in-plane) and (e.e) tau_i on the in-plane bond
+     columns: ('offset', '0-1 R=(-1,0,0): (e_i.e_j)', '0-0 R=(1,-1,0): (e_i.e_j) cos(th_i)', '0-0 R=(1,-1,0): (e_i.e_j) sin(th_i)')
+     column norms on 12 collinear primitive states: [3.46e+00 1.04e+01 1.30e-15 1.18e-15]
+     NO refusal. condition 3.93, max |parameter| 0.465, max |residual| 1.41
+  pair: J(nn) and tau_i tau_j on the in-plane bond
+     columns: ('offset', '0-1 R=(-1,0,0): (e_i.e_j)', '0-0 R=(1,-1,0): cos(th_i) cos(th_j)', '0-0 R=(1,-1,0): cos(th_i) sin(th_j)', '0-0 R=(1,-1,0): sin(th_i) cos(th_j)')
+     column norms on 12 collinear primitive states: [3.46e+00 1.04e+01 1.04e+01 1.38e-15 1.38e-15]
+     refused: the states do not separate these terms: on every state +1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0; +1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0
+
+== B. errors against a Monte Carlo ==
+  scatter of the fitted parameters (400 draws): [8.75276405e-05 3.81402743e-05 1.74942498e-05]
+  rms of errors from the residual           : [8.93083999e-05 3.61642609e-05 1.73609920e-05]
+  errors with energy_sigma stated           : [9.00008042e-05 3.64446409e-05 1.74955911e-05]
+  exact sigma sqrt(diag (A^T A)^-1)         : [9.00008042e-05 3.64446409e-05 1.74955911e-05]
+  neither sigma                             : parameters - truth [ 6.65e-05 -9.89e-07  9.26e-06 -1.15e-06]  max |energy residual| 4.75e-05
+  slope_sigma = 1e-4 alone                  : parameters - truth [ 6.58e-05 -7.81e-07  8.91e-06 -1.18e-06]  max |energy residual| 4.79e-05
+  energy_sigma = 1, slope_sigma = 1e-4      : parameters - truth [ 6.58e-05 -7.81e-07  8.91e-06 -1.18e-06]  max |energy residual| 4.79e-05
+  energy_sigma = 1e-4, slope_sigma = 1e-4   : parameters - truth [ 6.65e-05 -9.89e-07  9.26e-06 -1.15e-06]  max |energy residual| 4.75e-05
+
+== C. the four-state Ising count on diamond, by hand ==
+  bonds per cell from atom 0 to atom 1: 4 [(0, -1, 0), (0, -1, 1), (0, 0, 0), (1, -1, 0)]
+  e.e = +1: E(++) - E(+-) = -0.010200; -(8K + 8D e.e + 2h) = -0.010200; E(++) - E(--) = -0.009200 = -4h = -0.009200
+  e.e = -1: E(++) - E(+-) = -0.016600; -(8K + 8D e.e + 2h) = -0.016600; E(++) - E(--) = -0.009200 = -4h = -0.009200
+  columns: ('offset', 'site 0: s', '0-1 R=(0,0,0): (e_i.e_j)', '0-1 R=(0,0,0): s_i s_j', '0-1 R=(0,0,0): (e_i.e_j) s_i s_j')  notes: 1
+  design of F/AF x (++, +-, --):
+ [[ 1. -2. -4. -4. -4.]
+ [ 1. -0. -4.  4.  4.]
+ [ 1.  2. -4. -4. -4.]
+ [ 1. -2.  4. -4.  4.]
+ [ 1. -0.  4.  4. -4.]
+ [ 1.  2.  4. -4.  4.]]
+  hand energies against the design row: 2.220446049250313e-16
+  four states: the states do not separate these terms: on every state +1 [offset] +1 [site 0: s] -0.25 [0-1 R=(0,0,0): s_i s_j] = 0. There are 4 rows for 5 parameters. The Ising labels carry a single-ion term; add the state with both labels reversed
+  four states without h: [E0, J, K, D] = [-2.0023e+00  3.0000e-03  1.6750e-03 -4.0000e-04]  K + h/4 = 0.001675  E0 - h = -2.0023
+
+== D. unrelated labels: J(++) != J(--) ==
+  model with the automatic h only: parameters [-2.0e+00  2.3e-03  3.0e-03  1.1e-03 -4.0e-04]
+     truth [E0, h, J, K, D] = [-2.0, 0.0023, 0.003, 0.0011, -0.0004]  J' = 0.0006
+     residuals [-4.8000000e-03 -4.4408921e-16  4.8000000e-03  4.8000000e-03 -4.4408921e-16 -4.8000000e-03]  errors [0.00415692 0.0024     0.00103923 0.00103923 0.00103923]
+  with BondTerm(bond, 1, (1, 0)) and (0, 1): columns ('offset', 'site 0: s', '0-1 R=(0,0,0): (e_i.e_j)', '0-1 R=(0,0,0): s_i s_j', '0-1 R=(0,0,0): (e_i.e_j) s_i s_j', '0-1 R=(0,0,0): (e_i.e_j) s_i')
+     dependent: (('0-1 R=(0,0,0): (e_i.e_j) s_j', '+1 [0-1 R=(0,0,0): (e_i.e_j) s_i]'),)
+     parameters [-2.0e+00  2.3e-03  3.0e-03  1.1e-03 -4.0e-04  1.2e-03]  max |residual| 8.881784197001252e-16
+  notes of the model: ('Ising labels on atoms [0, 1]: no relation between the two labels is stated, so the fit carries a single-ion term h on them. It needs the state with both labels reversed; without it E(++) - E(+-) is a sum of the orbital exchange and h',)
+
+== E. the cluster of the tests ==
+  diamond: 3584 directed pairs, repeated (n1, n2): 0, self pairs: 0
+     shells (directed pairs per cell) torus: {(0.433013, 0, 0): 8.0, (0.707107, 0, 0): 24.0, (0.829156, 0, 0): 24.0}
+     the same from a reach of 4, no torus  : {(0.433013, 0, 0): 8, (0.707107, 0, 0): 24, (0.829156, 0, 0): 24}
+  feo: 1536 directed pairs, repeated (n1, n2): 0, self pairs: 0
+     shells (directed pairs per cell) torus: {(0.707107, 1, 1): 6.0, (0.707107, 1, 2): 12.0, (0.707107, 2, 2): 6.0}
+     the same from a reach of 4, no torus  : {(0.707107, 1, 1): 6, (0.707107, 1, 2): 12, (0.707107, 2, 2): 6}
+  pair: 1152 directed pairs, repeated (n1, n2): 0, self pairs: 0
+     shells (directed pairs per cell) torus: {(0.506754, 0, 0): 6.0, (0.707107, 0, 0): 12.0}
+     the same from a reach of 4, no torus  : {(0.506754, 0, 0): 6, (0.707107, 0, 0): 12}
+
+== F. a stated set that is not a group ==
+  E and one threefold rotation, with a basis: accepted; the star has 2 bonds (the group C3 gives 3)
+  E and one threefold rotation, without a basis: accepted; the star has 2 bonds (the group C3 gives 3)
+
+== G. tau_i x tau_j between Fe1 and Fe2 under S6 (E, 2 C3, i, 2 S6) ==
+  operations: 6
+  columns: ('offset', '2-3 R=(-1,0,0): cos(th_i) cos(th_j)', '2-3 R=(-1,0,0): cos(th_i) sin(th_j)', '2-3 R=(-1,0,0): sin(th_i) cos(th_j)', '2-3 R=(-1,0,0): sin(th_i) sin(th_j)')  dependent: ()  vanishing: ()
+  design on 8 flat spirals (two labels):
+ [[ 1.      2.5015 -1.6561  1.6561  2.5015]
+ [ 1.      0.3149  2.9834 -2.9834  0.3149]
+ [ 1.      0.6469  2.9294 -2.9294  0.6469]
+ [ 1.     -0.3095  2.984  -2.984  -0.3095]
+ [ 1.      0.0361 -2.9998  2.9998  0.0361]
+ [ 1.     -2.9246  0.6685 -0.6685 -2.9246]
+ [ 1.     -1.9631  2.2686 -2.2686 -1.9631]
+ [ 1.      2.5026 -1.6544  1.6544  2.5026]]
+  cs - sc on the spirals: [-3.3122  5.9669  5.8589  5.968  -5.9996  1.337   4.5371 -3.3087]
+  -nbonds sin(th_j - th_i): [-3.3122  5.9669  5.8589  5.968  -5.9996  1.337   4.5371 -3.3087]

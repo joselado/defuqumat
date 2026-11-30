@@ -1,0 +1,40 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-mapping/defuqumat/__init__.py
+
+== A. the in-plane A-A bond of the pair cell, bilinear orbital seeds ==
+names     : ('offset', '0-0 R=(1,-1,0): cos(th_i) cos(th_j)', '0-0 R=(1,-1,0): cos(th_i) sin(th_j)', '0-0 R=(1,-1,0): sin(th_i) cos(th_j)')
+vanishing : ()
+dependent : (('0-0 R=(1,-1,0): sin(th_i) sin(th_j)', '+1 [0-0 R=(1,-1,0): cos(th_i) cos(th_j)] +0.57735 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] +0.57735 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)]'),)
+star      : ((0, 0, (-1, 0, 1)), (0, 0, (-1, 1, 0)), (0, 0, (0, -1, 1)), (1, 1, (-1, 0, 1)), (1, 1, (-1, 1, 0)), (1, 1, (0, -1, 1)))
+  12 flat spirals: max |column| per invariant: 3.000e+00 4.718e-16 4.718e-16
+  kept cs index 2  kept sc index 3
+  cs - sc on spirals: max 0.0  exact zeros: 12 of 12
+  24 supercells of period <= 2 on every axis: max |column| per invariant: 2.140e+00 1.153e+00 1.153e+00
+  cs - sc on these: max 8.326672684688674e-17  exact zeros: 22 of 24
+
+== B. does the rank guard fire when the antisymmetric direction is absent? ==
+  spirals only: refused: the states do not separate these terms: on every state +1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0; +1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0
+  period-2 supercells only: refused: the states do not separate these terms: on every state +1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0
+  spirals + period-2: refused: the states do not separate these terms: on every state +1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0
+
+== C. a model whose only orbital column is the antisymmetric one ==
+  spirals only: column norms [3.464e+00 1.039e+01 1.054e-15 1.054e-15]  singular values (scaled) [1.485e+00 1.340e+00 2.938e-16 1.054e-16]
+  period-2 supercells only: column norms [4.899 5.425 3.074 3.074]  singular values (scaled) [1.527e+00 1.103e+00 6.705e-01 1.550e-16]
+
+== D. tau_i x tau_j between two sublattices: pair 0-1 and FeO 2-3 ==
+  pair (0, 1, (0, 0, 0)): names ('0-1 R=(0,0,0): cos(th_i) cos(th_j)',)
+     max |column| on 10 spirals: 4.998e-01  rank 2 of 2
+     row(labels) - row(labels swapped): max 4.712e-15
+  pair (0, 1, (-1, 0, 0)): names ('0-1 R=(-1,0,0): cos(th_i) cos(th_j)', '0-1 R=(-1,0,0): sin(th_i) sin(th_j)')
+     max |column| on 10 spirals: 1.456e+00 1.456e+00  rank 2 of 3
+     row(labels) - row(labels swapped): max 1.429e-14 1.418e-14
+  feo (2, 3, (0, 0, 0)): names ('2-3 R=(0,0,0): cos(th_i) cos(th_j)',)
+     max |column| on 10 spirals: 9.882e-01  rank 2 of 2
+     row(labels) - row(labels swapped): max 0.000e+00
+  feo (2, 3, (-1, 0, 0)): names ('2-3 R=(-1,0,0): cos(th_i) cos(th_j)', '2-3 R=(-1,0,0): sin(th_i) sin(th_j)')
+     max |column| on 10 spirals: 2.990e+00 2.990e+00  rank 2 of 3
+     row(labels) - row(labels swapped): max 0.000e+00 0.000e+00
+
+== E. suggest_states with one orbital pattern per cell: is the antisymmetric column named? ==
+  unreachable: ('+1 [0-0 R=(1,-1,0): cos(th_i) sin(th_j)] -1 [0-0 R=(1,-1,0): sin(th_i) cos(th_j)] = 0',)
+  picked 3 states; condition 1.2774493989431386
+  rank of picked rows: 3 of 4  singular values: [3.751 1.399 0.783]
