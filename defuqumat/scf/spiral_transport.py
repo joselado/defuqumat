@@ -180,14 +180,17 @@ def transport_factor(shape, transport: SpiralTransport, sign: float = 1.0) -> np
     width2 = float(transport.width) ** 2
     axes = [np.arange(n, dtype=float) / n for n in shape]
     x = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)      # (n1, n2, n3, 3)
+    r = x @ lattice                                                # bohr
+    # exp(i s dq.(x - c)) = exp(i s dq.x) exp(-i s dq.c): one grid factor for
+    # every image, and a number per image.
+    wave = np.exp(sign * 2j * np.pi * (x @ dq))
     # Fold each atom into the cell for the image search only: ``F`` is a sum
     # over all images, so which image is stored does not change it.
     homes = np.asarray(transport.positions, dtype=float).reshape(-1, 3)
     homes = homes - np.floor(homes)
 
-    def displacement(home, shift):
-        d = x - home - shift
-        return d, np.sum((d @ lattice) ** 2, axis=-1)
+    def distance2(centre):
+        return np.sum((r - centre @ lattice) ** 2, axis=-1)
 
     # An upper bound on the distance from any point to the nearest image of
     # each atom, from the 27 images around the cell (``x - home`` is inside
@@ -195,22 +198,33 @@ def transport_factor(shape, transport: SpiralTransport, sign: float = 1.0) -> np
     neighbours = _image_range(lattice, 0.0)
     farthest = 0.0
     for home in homes:
-        nearest = np.min([displacement(home, s)[1] for s in neighbours], axis=0)
+        nearest = np.min([distance2(home + s) for s in neighbours], axis=0)
         farthest = max(farthest, float(np.sqrt(np.max(nearest))))
-    shifts = _image_range(lattice, farthest + IMAGE_REACH * np.sqrt(width2))
+    reach = farthest + IMAGE_REACH * np.sqrt(width2)
+    # An image whose centre is farther than ``reach`` from every point of the
+    # cell is skipped: the cell lies inside the sphere of its circumradius
+    # about its centre.
+    middle = 0.5 * np.ones(3) @ lattice
+    corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)],
+                       dtype=float) @ lattice
+    circumradius = float(np.max(np.linalg.norm(corners - middle, axis=1)))
 
     lowest = np.full(tuple(shape), np.inf)
     numerator = np.zeros(tuple(shape), dtype=complex)
     denominator = np.zeros(tuple(shape))
     for home in homes:
-        for shift in shifts:
-            d, distance2 = displacement(home, shift)
-            new_lowest = np.minimum(lowest, distance2)
+        for shift in _image_range(lattice, reach):
+            centre = home + shift
+            if np.linalg.norm(centre @ lattice - middle) > reach + circumradius:
+                continue
+            d2 = distance2(centre)
+            new_lowest = np.minimum(lowest, d2)
             # ``lowest`` is infinite at the first image only, where the sums
             # are zero and the rescale is ``exp(-inf) = 0``.
             rescale = np.exp(-(lowest - new_lowest) / width2)
-            weight = np.exp(-(distance2 - new_lowest) / width2)
-            numerator = numerator * rescale + weight * np.exp(sign * 2j * np.pi * (d @ dq))
+            weight = np.exp(-(d2 - new_lowest) / width2)
+            phase = np.exp(-sign * 2j * np.pi * float(centre @ dq))
+            numerator = numerator * rescale + (weight * phase) * wave
             denominator = denominator * rescale + weight
             lowest = new_lowest
     return numerator / denominator

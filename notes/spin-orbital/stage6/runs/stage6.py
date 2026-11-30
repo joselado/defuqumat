@@ -43,17 +43,26 @@ assert "spiral_q(3) = 0.25" in H_OFFSET and "spiral_q(3) = 0.25" in O2_US
 
 
 def _at(text, q3):
-    return text.replace("spiral_q(3) = 0.25", f"spiral_q(3) = {q3!r}")
+    return text.replace("spiral_q(3) = 0.25", f"spiral_q(3) = {float(q3)!r}")
+
+
+#: ``ecutwfc`` of the hydrogen cells, Ry; ``frozen.py`` sets it from the command line to
+#: see the steps of the plane-wave basis move (12 Ry is the value of the files).
+H_ECUT = [12.0]
+
+
+def _ecut(text):
+    return text.replace("ecutwfc = 12.0", f"ecutwfc = {float(H_ECUT[0])!r}")
 
 
 def h_u(q3, magnetization=0.6):
-    text = _at(H_OFFSET, q3) + "HUBBARD {ortho-atomic}\nU H-1s 3.0\n"
+    text = _ecut(_at(H_OFFSET, q3)) + "HUBBARD {ortho-atomic}\nU H-1s 3.0\n"
     return text.replace("starting_magnetization(1) = 0.6",
                         f"starting_magnetization(1) = {magnetization!r}")
 
 
 def h_plain(q3):
-    return _at(H_OFFSET, q3)
+    return _ecut(_at(H_OFFSET, q3))
 
 
 def o2_paw(q3):
@@ -67,7 +76,7 @@ def o2_paw_u(q3):
 
 def h_box(q3, side=12.0):
     """One H atom at crystal (0.1, 0.05, 0.3) of a cube of ``side`` bohr, 1 k-point."""
-    return f""" &control
+    return _ecut(f""" &control
     calculation = 'scf'
  /
  &system
@@ -79,7 +88,7 @@ def h_box(q3, side=12.0):
     nosym = .true.
     starting_magnetization(1) = 0.6
     angle1(1) = 90.0
-    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = {q3!r}
+    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = {float(q3)!r}
     nbnd = 4
  /
  &electrons
@@ -92,7 +101,7 @@ ATOMIC_POSITIONS (crystal)
  H 0.1 0.05 0.3
 K_POINTS {{automatic}}
  1 1 1 0 0 0
-"""
+""")
 
 
 def build(text):

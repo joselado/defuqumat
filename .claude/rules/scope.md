@@ -93,6 +93,23 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   magnetic group is not checked (V8 of the P203 plan, not run).
   A *tabulated* augmentation table takes `dE/dq` since P158 (I121): its extent is read
   on the host from the frozen wavevector, not from the traced `q`.
+- **Carrying a spiral state to another `q`** (P214, `scf/spiral_transport.py`; the convention is
+  `notes/spin-orbital/stage6/TRANSPORT.md`). The density of a spiral is in the turning frame and
+  `becsum` and `ns` are laboratory values of the atom at its **stored** position, so a state
+  carried from `q` to `q'` with each atom's turning-frame angle held takes two different phases:
+  the transverse density times `F(r)`, a weighted average of `exp(+i dq.(r - tau_a - R))` over
+  every atom and image (periodic for any `dq`, `|F| <= 1`, moves with the atoms), and
+  `becsum[1] + i becsum[2]` and `ns[1]` times `exp(-i dq.tau_a)`, `ns[2]` the conjugate. A copy
+  of the density is the frozen-`U` state and is not wrong; a copy of `becsum` and `ns` is wrong
+  at zeroth order. **`starting_from` between two spirals at different `q` applies it**, at the
+  same `q` (the checkpoint resume) nothing is touched, and a continuation that applies it drops
+  a meta-GGA's `tau`. The wavefunctions do not cross. Two users: `run_spiral_scan(warm_start=True)`
+  (6a, each point from the one before, with `ns_distance_from_start` on every point), and
+  `frozen_spiral_landscape` (6b, one Harris iteration per `q'` at `diago_thr_init = 1e-10`, the
+  SCF told an unreachable `conv_thr` so the total is the Harris-Weinert-Foulkes one; refused for
+  a source under a field or a constraint and for the `'robust'` modes, whose totals are first
+  order there). The frozen energies are right only where the moments are rigid; the measured
+  ratios are in P214.
 - **Spin-orbit coupling on a spiral, to first order** (P123, `workflows/spiral_soc.py`).
   The spiral runs on a fully-relativistic dataset at `soc_scale = 0`, the one form of the
   pair the reader admits, and the operator is `dvan_so(1) - dvan_so(0)`. It is the *same*

@@ -279,6 +279,88 @@ For an incommensurate helimagnet, the relaxed $\mathbf q$ is the pitch of the
 spiral, which no supercell can give. The slope is zero at $q = 0$ and at the zone
 boundary by symmetry, because $E(\mathbf q) = E(-\mathbf q)$.
 
+## A scan that walks, and the frozen landscape
+
+Can a converged spiral at one $\mathbf q$ tell us the energy at the next one? We
+now carry a converged state to a new wavevector, with the moment of each atom held
+rigid. This is the frozen-magnon picture: the moments turn as rigid arrows, and
+nothing inside an atom changes. The carried state is a good start for the SCF at
+the new $\mathbf q$, and it also gives an energy of its own after one iteration.
+
+The state of a spiral has two kinds of parts. The density is kept in the frame that
+turns with $\mathbf q$. Near an atom whose moment is rigid in the laboratory, the
+transverse part is $m'_+ \propto e^{i\mathbf q\cdot(\mathbf r-\boldsymbol\tau_a)}$, so
+a new $\mathbf q'$ turns it by $e^{i(\mathbf q'-\mathbf q)\cdot(\mathbf r-\boldsymbol\tau_a)}$
+around each atom. The occupations of the projectors, `becsum`, and the DFT+U
+occupation matrix `ns` are the laboratory values at the atom. Their transverse part
+takes only the phase $e^{-i(\mathbf q'-\mathbf q)\cdot\boldsymbol\tau_a}$ of the atom
+position. If we copy them without this phase, the moment of the density and the
+moment of `ns` no longer point the same way, and the energy then depends on where
+the origin of the cell is.
+
+The code does this when a run starts from another spiral, with
+`get_scf(starting_from=result)`. `get_spiral_scan(wavevectors, warm_start=True)` uses
+it at every point: each point starts from the carried state of the point before.
+`get_frozen_spiral_landscape(wavevectors)` takes the cached ground state, carries it
+to each wavevector and runs one iteration there. Its energy is the
+Harris-Foulkes energy of the carried state, which is right to second order in how
+far that state is from the converged one. We take the hydrogen chain with its atom
+at a general position and a $U$ of 3 eV on the 1s shell, which keeps a moment of
+about 0.95 $\mu_B$ at every $\mathbf q$:
+
+```python
+def chain_with_u(q3):
+    return Calculator.from_keywords(
+        lattice="tetragonal", a=12.0 * bohr, c=5.0 * bohr,
+        atoms=[("H", (0.1, 0.05, 0.3), (0.6, 0, 0))], pseudos={"H": "H.pz-vbc.UPF"},
+        pseudo_dir="tests/data/pseudo",
+        ecut=12.0 * RY_TO_EV, kmesh=(1, 1, 4), nbands=6, smearing=0.10 * RY_TO_EV,
+        spin="noncollinear",
+        hubbard={"U": {"H-1s": 3.0}}, hubbard_projectors="ortho-atomic",
+        qe={"system": {"spiral_q(3)": q3, "nosym": True},
+            "electrons": {"conv_thr": 1e-11, "mixing_beta": 0.3}})
+
+chain = chain_with_u(0.25)
+qs = [(0.0, 0.0, q) for q in (0.25, 0.28, 0.31, 0.34)]
+cold = chain.get_spiral_scan(qs)
+warm = chain.get_spiral_scan(qs, warm_start=True)
+frozen = chain.get_frozen_spiral_landscape(qs)
+print("q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen")
+for i, q in enumerate(qs):
+    moved = warm.ns_distances[i]
+    moved = "   -    " if moved is None else f"{moved[0]:.1e}"
+    print(f"{q[2]:.2f}   {cold.iterations[i]:5d}   {warm.iterations[i]:6d}   {moved}   "
+          f"{warm.energies[i] - cold.energies[i]:+.1e} Ry       "
+          f"{cold.relative[i]:+.3f} mRy     {frozen.relative[i]:+.3f} mRy")
+```
+
+```
+q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen
+0.25      10       10      -       +0.0e+00 Ry       +0.000 mRy     -0.000 mRy
+0.28      10        6   2.0e-03   -1.9e-12 Ry       -0.530 mRy     -0.520 mRy
+0.31      10        6   1.8e-03   -1.1e-12 Ry       -1.157 mRy     -1.122 mRy
+0.34       9        6   1.7e-03   -3.6e-12 Ry       -1.711 mRy     -1.640 mRy
+```
+
+The walk gives the energies of the cold scan to $4\times10^{-12}$ Ry, inside the stop
+of `conv_thr`, with 6 iterations per point instead of 9 or 10. Most of this gain comes
+from starting at a converged state at all. A copy of the old state also takes 6 or 7
+iterations here, but its first density is 60 times farther from self-consistency than
+the carried one. `ns_distances` says how far `ns` moved from the carried start, about
+$2\times10^{-3}$ here. A run that leaves its solution moves `ns` by a fraction of an
+electron, so this number tells you if the walk stayed on one solution.
+
+The last two columns compare the frozen energies with the converged ones. Most of
+$E(\mathbf q) - E(0.25)$ is the slope, and the frozen energy has the slope right for
+any start, because the Harris-Foulkes energy is stationary. What the rigid moments
+change is the curvature, the spin stiffness. On this chain the frozen curvature is
+1.45 times the converged one, because the moment shrinks from 0.93 to 0.82 $\mu_B$
+between $q = 0.25$ and $0.43$ and the frozen state cannot follow. With the state copied
+instead of carried, the curvature comes out 9 times too large for this position of the
+atom, and the error depends on where the atom sits in the cell. So the frozen landscape
+is a quick estimate of the stiffness of a magnet with rigid moments, and a full scan is
+the answer when the moment changes with $\mathbf q$.
+
 ## Two magnetic sublattices
 
 A lattice with two magnetic atoms in the cell has a second coordinate besides
@@ -536,6 +618,9 @@ state and differ on a canted or spiral one, so when you compare such a state wit
       are almost equal.
     - **No magnons of a spiral.** A spin spiral has no orbital magnetization and
       no magnons in the code.
+    - **The frozen landscape holds the moments rigid.** It gets the slope of
+      $E(\mathbf q)$ right, and the curvature only as far as the moments are
+      rigid: 1.45 times the converged curvature on the hydrogen chain with a $U$.
 
 ??? note "All the limits of a spiral, as tables"
 
@@ -555,6 +640,11 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | Starting moments along the rotation axis $z$ | Do not use | A moment along $z$ does not turn, and the run would converge to the ferromagnet. Set `angle1` or give the moments a transverse part. |
     | The sphere of the spiral does not fit in the FFT box | Works | The box is made one size larger along that axis. The energy then changes a little, because the grid is finer. |
     | A box that you give yourself, or a $\mathbf q$ that you change on a frozen basis, when the sphere does not fit | Error | |
+    | `get_scf(starting_from=result)` from a spiral at another $\mathbf q$ | Works, the state is carried with rigid moments | The transverse density is turned around each atom, and `becsum` and `ns` take the phase of the atom position. The wavefunctions and the kinetic energy density of a meta-GGA are not carried. At the same $\mathbf q$ nothing changes. |
+    | `get_spiral_scan(wavevectors, warm_start=True)` | Works | Each point starts from the carried state of the point before, so the order of `wavevectors` is the order of the walk. A starting state passed as well gives an error. |
+    | `get_frozen_spiral_landscape(wavevectors)` | Works | One iteration at each wavevector, at `diago_thr_init = 1e-10`. The energy is the Harris-Foulkes energy of the carried state. |
+    | `get_frozen_spiral_landscape` after a run under a field or with a constrained moment | Error | The energy of the field is not in the total, so one iteration is right only to first order. Converge the state without it. |
+    | `get_frozen_spiral_landscape` with `mixing_mode='robust'` | Error | Its last rung mixes the Hamiltonian and has no Harris-Foulkes term. |
 
     **Mixing and solvers**
 
@@ -694,6 +784,7 @@ state and differ on a canted or spiral one, so when you compare such a state wit
 
 The notebooks for this page are
 [12, spin spirals](https://github.com/joselado/defuqumat/blob/master/notebooks/12_spin_spirals.ipynb),
-[14, spiral relaxation](https://github.com/joselado/defuqumat/blob/master/notebooks/14_spiral_relaxation.ipynb)
+[14, spiral relaxation](https://github.com/joselado/defuqumat/blob/master/notebooks/14_spiral_relaxation.ipynb),
+[48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb)
 and
-[48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb).
+[67, the frozen spiral landscape](https://github.com/joselado/defuqumat/blob/master/notebooks/67_frozen_spiral_landscape.ipynb).

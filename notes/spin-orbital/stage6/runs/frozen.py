@@ -29,6 +29,11 @@ from defuqumat.workflows.spiral import frozen_spiral_landscape
 
 MODE = sys.argv[1]
 CELL = sys.argv[2] if len(sys.argv) > 2 else "h_box"
+# Optional: ``ecutwfc`` of a hydrogen cell, and the list of dq of the curvature.
+if len(sys.argv) > 3:
+    stage6.H_ECUT[0] = float(sys.argv[3])
+    print(f"ecutwfc = {stage6.H_ECUT[0]} Ry", flush=True)
+STEPS = tuple(float(x) for x in sys.argv[4].split(",")) if len(sys.argv) > 4 else (0.02, 0.04)
 TEXT = getattr(stage6, CELL)
 CONV = {"h_box": 1e-12, "h_u": 1e-12, "h_plain": 1e-12}.get(CELL, 1e-11)
 OPTIONS = dict(conv_thr=CONV, mixing_beta=0.3, max_iterations=400)
@@ -144,7 +149,7 @@ def curvature():
     print(f"{CELL}: SCF at q0 = {q0}: it={a.iterations} "
           f"|m|={np.linalg.norm(a.magnetization_vector):.4f} E={a.total_energy:.12f} {s:.0f}s",
           flush=True)
-    for dq in (0.02, 0.04):
+    for dq in STEPS:
         qs = [q0 - dq, q0 + dq]
         states = [converged_from(TEXT, a, q) for q in qs]
         conv = [r.total_energy for r in states]
