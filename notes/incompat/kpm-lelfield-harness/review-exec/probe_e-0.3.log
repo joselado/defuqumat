@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 76393 12:39:20 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/notes/incompat/kpm-lelfield-harness exec_spiral.py /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/lift 1e-11 1024 2048 4096)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=14s] efield 0.001, q = 0.3 b3, npwx moved 285 built 285: {'moved with at_spiral_q': 'TypeError: cannot reshape array of shape (12, 1, 2, 284) (size 6816) into shape (12, 1, 570) (size 6840)', 'built at q': (-0.8988968889278542, -7.1362568133027886e-06, True, 7)}
+[t=18s] efield 0.0, q = 0.3 b3, npwx moved 285 built 285: {'moved with at_spiral_q': 'TypeError: cannot reshape array of shape (12, 1, 2, 284) (size 6816) into shape (12, 1, 570) (size 6840)', 'built at q': (-0.898893320871458, 0.0, True, 7)}
+done

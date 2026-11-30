@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=2s] 1. spin_resolved on two strings of weights 1 and 2: NotImplementedError: a run with lelfield traces its own strings, and these have unequal weights, so a per-orbital, per-point or spi; Hamiltonians built before it: 0
+[t=8s] 2. h2c, k_batch = 1 (the calculation's 1): exact DOS 1.538e-12 (dropped 1.071e-02); PDOS 8.216e-15 (dropped 5.212e-02)
+[t=11s] 2. h2c, k_batch = 3 (the calculation's 3): exact DOS 1.599e-12 (dropped 1.071e-02); PDOS 9.215e-15 (dropped 5.212e-02)
+[t=14s] 2. h2c, k_batch = None (the calculation's None): exact DOS 1.595e-12 (dropped 1.071e-02); PDOS 8.993e-15 (dropped 5.212e-02)
+[t=15s] 3. at_spiral_q [0.0, 0.0, 0.25] -> [0.0, 0.0, 0.1]: the copy keeps the setup (True), kcrystal equal True, gather shapes kept (4, 2, 108) fresh (4, 2, 116)
+[t=16s] 3. at_spiral_q [0.0, 0.0, 0.25] -> [0.0, 0.0, 0.37]: the copy keeps the setup (True), kcrystal equal True, gather shapes kept (4, 2, 108) fresh (4, 2, 108), forward gather entries that differ 780 of 815; passes require_field_states; term of the kept setup against the hand-built term on the moved basis 5.899e-02, of a fresh setup 3.576e-17, of max |H_E| 4.685e-02
+[t=16s] done

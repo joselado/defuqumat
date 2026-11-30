@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] spiral SCF conv_thr 1e-10, efield 0.001: field active True, 8 iterations, accuracy [1.59e-08, 7.99e-10, 3.40e-12], nk 12, nocc 1, nbnd 4, gap 0.1136 Ry
+[t=12s] 1. V10 by band, max over k, |eig - e_SCF| in Ry: with T' 7.562e-07, 1.265e-05, 2.818e-06, 1.177e-04; without 4.901e-06, 1.265e-05, 4.053e-06, 1.177e-04 (bands 1 to 1 occupied)
+[t=12s] 2. occupied state, 1 - |<dense|SCF>|^2, max over k: H + T' 9.478e-11, H 6.864e-06
+[t=12s] 3. V12 against -(QHP + PHQ), max |T'| 4.955e-04: T' (attached) 5.598e-07; hand, own rows 5.598e-07; hand, both on the up rows (I85) 4.139e-04; T' against hand, own rows 2.169e-19
+[t=13s] 4. charges below mid-gap along z: SCF states (S5's reference) [0.4992724, 0.4992795] total 0.9985519; dense H + T' [0.4992726, 0.4992793] total 0.9985519, |minus reference| 2.467e-07; dense H [0.4992753, 0.4992819] total 0.9985572, |minus reference| 2.901e-06
+[t=13s] 4. charges below mid-gap along x: SCF states (S5's reference) [0.9714747, 0.0270772] total 0.9985519; dense H + T' [0.9714768, 0.0270751] total 0.9985519, |minus reference| 2.148e-06; dense H [0.9714828, 0.0270744] total 0.9985572, |minus reference| 8.158e-06
+[t=13s] done

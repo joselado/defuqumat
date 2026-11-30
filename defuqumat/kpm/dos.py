@@ -352,6 +352,12 @@ FIELD_KPOINTS_REFUSED = (
     "from the occupied states on the run's own strings, so another k-set has no term. Pass "
     "no kpoints")
 
+FIELD_MOVED_REFUSED = (
+    "the KPM traces of a run with lelfield need the calculation the SCF ran on: this one was "
+    "moved to another cell or another spiral wavevector (at_cell, at_strain, at_spiral_q) "
+    "and keeps the old field setup, whose strings, Miller gathers and |a_gdir| are of the old "
+    "basis, so H_E built from it is another operator. Pass the SCF's own calculation")
+
 FIELD_CONDUCTIVITY_REFUSED = (
     "the KPM conductivity of a run with lelfield is not implemented: the field's term E . r "
     "commutes with r and adds no velocity, but H_E at one k-point is built from the occupied "
@@ -398,7 +404,9 @@ def require_field_states(calculation, result, trace) -> None:
     trace outside :data:`FIELD_TRACES` (the conductivity and the unfolding, by
     their own messages), a calculation on another k-set than the one the field setup was
     built on (``BerryFieldSetup.kcrystal``, which sees a calculation moved with
-    ``at_kpoints``, since that copy keeps the old strings and gathers), no
+    ``at_kpoints``, since that copy keeps the old strings and gathers), a
+    calculation moved to another spiral ``q`` or another cell (``spiral_q`` and
+    ``length`` recorded on the setup, :data:`FIELD_MOVED_REFUSED`), no
     ``result`` (:data:`FIELD_NEEDS_STATES`), and a ``result`` whose
     ``wavefunctions`` are not ``(nchannel, nk, >= nocc, npol npwx)``.
 
@@ -418,6 +426,16 @@ def require_field_states(calculation, result, trace) -> None:
     if (built is None or built.shape != own.shape
             or float(np.abs(built - own).max(initial=0.0)) > 1e-10):
         raise NotImplementedError(FIELD_KPOINTS_REFUSED)
+    # the basis the gathers were built on: the spiral wavevector and |a_gdir| (a move with
+    # at_spiral_q, at_cell or at_strain keeps the setup and the k-set, the Fable read of P207)
+    q_now = getattr(system, "spiral_q", None)
+    q_built = getattr(field, "spiral_q", None)
+    length = float(np.linalg.norm(np.asarray(system.cell.at)[field.gdir]))
+    if ((q_now is None) != (q_built is None)
+            or (q_now is not None and float(np.abs(np.asarray(q_now, dtype=float)
+                                                   - q_built).max()) > 1e-12)
+            or abs(length - field.length) > 1e-10 * max(1.0, field.length)):
+        raise NotImplementedError(FIELD_MOVED_REFUSED)
     if result is None:
         raise NotImplementedError(FIELD_NEEDS_STATES)
     store = getattr(result, "wavefunctions", None)

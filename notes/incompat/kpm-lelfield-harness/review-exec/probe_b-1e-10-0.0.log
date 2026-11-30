@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 79551 12:44:36 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/notes/incompat/kpm-lelfield-harness exec_mutants.py /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield 3)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=5s] spiral SCF conv_thr 1e-10, efield 0.0: field active False, 9 iterations, accuracy [7.11e-10, 1.22e-09, 7.46e-11], nk 12, nocc 1, nbnd 4, gap 0.1136 Ry
+[t=12s] 1. V10 by band, max over k, |eig - e_SCF| in Ry: with T' 6.064e-06, 2.896e-06, 6.123e-06, 1.260e-04; without 6.064e-06, 2.896e-06, 6.123e-06, 1.260e-04 (bands 1 to 1 occupied)
+[t=12s] 2. occupied state, 1 - |<dense|SCF>|^2, max over k: H + T' 2.392e-11, H 2.392e-11
+[t=12s] 3. V12 against -(QHP + PHQ), max |T'| 0.000e+00: T' (attached) 7.329e-07
+[t=12s] 4. charges below mid-gap along z: SCF states (S5's reference) [0.4993039, 0.4992533] total 0.9985572; dense H + T' [0.4993022, 0.499255] total 0.9985572, |minus reference| 1.724e-06; dense H [0.4993022, 0.499255] total 0.9985572, |minus reference| 1.724e-06
+[t=12s] 4. charges below mid-gap along x: SCF states (S5's reference) [0.9714827, 0.0270745] total 0.9985572; dense H + T' [0.9714834, 0.0270738] total 0.9985572, |minus reference| 6.995e-07; dense H [0.9714834, 0.0270738] total 0.9985572, |minus reference| 6.995e-07
+[t=16s] 5. efield = 0, facade get_kpm_pdos(spin_axis='z', N = 1024): charges [0.4993027, 0.4992555], shapes (1, 2) and (2, 1); curve by curve |KPM - reference| 2.249e-06; broadcast as the S5 harness took it 4.943e-05
+[t=27s] 5. efield = 0, facade get_kpm_pdos(spin_axis='z', N = 4096): charges [0.4993022, 0.499255], shapes (1, 2) and (2, 1); curve by curve |KPM - reference| 1.738e-06; broadcast as the S5 harness took it 4.892e-05
+[t=27s] done

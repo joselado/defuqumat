@@ -1,0 +1,9 @@
+[py1] waiting for the python lock (held by: 74835 12:33:55 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/notes/incompat/kpm-lelfield-harness exec_spiral.py /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/lift 1e-8 1024 2048 4096)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=3s] 1. spin_resolved on two strings of weights 1 and 2: NotImplementedError: a run with lelfield traces its own strings, and these have unequal weights, so a per-orbital, per-point or spi; Hamiltonians built before it: 0
+[t=9s] 2. h2c, k_batch = 1 (the calculation's 1): exact DOS 1.538e-12 (dropped 1.071e-02); PDOS 8.216e-15 (dropped 5.212e-02)
+[t=16s] 2. h2c, k_batch = 3 (the calculation's 3): exact DOS 1.599e-12 (dropped 1.071e-02); PDOS 9.215e-15 (dropped 5.212e-02)
+[t=19s] 2. h2c, k_batch = None (the calculation's None): exact DOS 1.595e-12 (dropped 1.071e-02); PDOS 8.993e-15 (dropped 5.212e-02)
+[t=20s] 3. at_spiral_q [0.0, 0.0, 0.25] -> [0.0, 0.0, 0.1]: the copy keeps the setup (True), kcrystal equal True, gather shapes kept (4, 2, 108) fresh (4, 2, 116)
+[t=22s] 3. at_spiral_q [0.0, 0.0, 0.25] -> [0.0, 0.0, 0.37]: the copy keeps the setup (True), kcrystal equal True, gather shapes kept (4, 2, 108) fresh (4, 2, 108), forward gather entries that differ 780 of 815; refused: NotImplementedError: the KPM traces of a spin spiral with lelfield are not implem; term of the kept setup against the hand-built term on the moved basis 5.899e-02, of a fresh setup 3.576e-17, of max |H_E| 4.685e-02
+[t=22s] done

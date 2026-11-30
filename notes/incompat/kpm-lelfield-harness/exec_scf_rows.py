@@ -11,8 +11,9 @@ Usage: exec_scf_rows.py <worktree> <cell> <conv_thr> [charges N ...]
 At the lifted commit, no patch on the route. The Hamiltonians are those of
 ``kpm_setup(..., result=result)``, which attaches ``H_E`` rebuilt from the result.
 
-  V10  the lowest nbnd dense eigenvalues of H + T' at result.density against the SCF's
-       eigenvalues, per channel; arm: no term.
+  V10  the lowest nocc dense eigenvalues of H + T' at result.density against the SCF's
+       occupied eigenvalues, per channel; arm: no term. (The logs before 2026-11-30 13:00
+       took all nbnd bands; the occupied ones are the rows that see the term.)
   V12  |T' + (Q H P + P H Q)| elementwise, P the projector on the SCF's occupied rows,
        H the dense fixed-density matrix with no h.berry; of max |T'| (the no-term arm).
   DOS  (h2c, h2c-s2) get_kpm_dos(trace="exact", N=40) against the dense moments of
@@ -91,15 +92,18 @@ for s, (h, hb) in enumerate(zip(bare, attached)):
         p = psi @ psi.conj().T
         q = np.eye(p.shape[0]) - p
         coupling = q @ m @ p + p @ m @ q
-        e_with = np.linalg.eigvalsh(m + t)[:nbnd]
-        e_without = np.linalg.eigvalsh(m)[:nbnd]
-        v10 = max(v10, float(np.abs(e_with - eigenvalues[s, ik]).max()))
-        v10_arm = max(v10_arm, float(np.abs(e_without - eigenvalues[s, ik]).max()))
+        # V10 on the occupied bands: the top computed band carries the eigensolver's loose
+        # empty-band threshold (1.1e-4 Ry on the spiral, with and without the term, the
+        # Fable read of P207), which no term moves
+        e_with = np.linalg.eigvalsh(m + t)[:nocc]
+        e_without = np.linalg.eigvalsh(m)[:nocc]
+        v10 = max(v10, float(np.abs(e_with - eigenvalues[s, ik, :nocc]).max()))
+        v10_arm = max(v10_arm, float(np.abs(e_without - eigenvalues[s, ik, :nocc]).max()))
         v12 = max(v12, float(np.abs(t + coupling).max()))
         scale = max(scale, float(np.abs(t).max()))
         per_k.append((live, m, coupling))
     blocks.append(per_k)
-    print(common.stamp(), f"channel {s}: V10 dense H + T' vs SCF eigenvalues {v10:.3e} Ry "
+    print(common.stamp(), f"channel {s}: V10 (occupied) dense H + T' vs SCF eigenvalues {v10:.3e} Ry "
           f"(no term {v10_arm:.3e}); V12 |T' + QHP + PHQ| {v12:.3e} of max |T'| {scale:.3e}",
           flush=True)
 

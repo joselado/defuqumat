@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 79744 12:45:23 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield -m pytest tests/unit/test_kpm_lelfield.py tests/unit/test_kpm_spiral.py -q -p no:cacheprovider -k spiral_with_lelfield or lelfield_and_a_meta --durations=2)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
+[t=6s] 1. call 1: compilations logged, run_kpm_pdos 228, run_kpm_dos (stochastic, variate) 28
+[t=6s] 1. call 2: compilations logged, run_kpm_pdos 0, run_kpm_dos (stochastic, variate) 0
+[t=6s] 1. call 3: compilations logged, run_kpm_pdos 0, run_kpm_dos (stochastic, variate) 0
+[t=10s] 2. selenium, nocc 18: |H_E(u U) - H_E(u)| 3.646e-18 of max |H_E| 2.127e-03, the states moved by 1.209e+00
+done

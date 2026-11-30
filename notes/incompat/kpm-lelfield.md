@@ -1,6 +1,9 @@
 # The KPM traces of a run with `lelfield`: inventory and plan (2026-11-30, branch `kpm-lelfield` from `9a0416fb`)
 
-**Status: inventory, probes and plan, no code in `defuqumat/` or `tests/`. Reviewed by a Fable
+**Status (2026-11-30, the executor): done on branch `kpm-lelfield`, stages 1 to 4; section 14 is
+the fix log, `PLAN.md` P207 the record. Below, the plan as it was executed.**
+
+**Status of the plan: inventory, probes and plan, no code in `defuqumat/` or `tests/`. Reviewed by a Fable
 agent on 2026-11-30 (sections 12 and 13): sections 2 and 4 to 10 are the corrected plan, and an
 executor reads them as they stand. Sections 1 and 3 are the planner's record, with the review's
 additions marked.** This is `OPEN.md` Part
@@ -1166,3 +1169,77 @@ names `kpm.moments.recursion` in a docstring, for a Wannier tight-binding torus 
 again at every call" names the Berry-phase string loop as a past site: `term` and `host_term`
 go through the module-level `_duals` and `_augment`, with the states as arguments, so a KPM
 call adds no eager loop. The other traps were checked against the list in `CLAUDE.md`.
+
+## 14. Fix log (the executor, 2026-11-30)
+
+Commits on `kpm-lelfield`: `30c5d98a` stage 1, `ca83ed1c` stage 2, `64eab681` stage 3 (the spiral
+lifted), `15847cf4` (refused again, on a misread number), `af7577af` (lifted again), and the record
+commit after them. Harness: `kpm-lelfield-harness/exec_*.py` with their logs; the Fable read's
+probes are `kpm-lelfield-harness/review-exec/`.
+
+**Stage 1, as planned (D1 to D4, D8, D9), plus one field.** `kpm/dos.py`: `FIELD_TRACES`,
+`field_is_active` (the calculation's setup, or `System.berry_field[2]` at a door with no
+calculation), `require_field_states` (before `fixed_density_hamiltonians`: the trace, the spiral
+in stages 1 and 2, `kcrystal`, `result`, the shape) and `with_berry_terms` (after it, before
+`symmetrized`; `term` on a device store, `host_term` and one whole `BerryTerm` on a host store; the
+dtype checked, not cast). The `kpoints=` refusal is at the door of `run_kpm_dos` and in `kpm_setup`,
+both before `threaded_calculation` and any constructor. `whole_grid_calculation` returns a field
+run's strings as they are and refuses unequal weights; the conductivity and the unfolding refuse at
+their doors; `get_kpm_dos` and `get_kpm_ldos` pass `result`. `BerryFieldSetup.kcrystal` is set in
+`build`. **Added after the Fable read**: `BerryFieldSetup.spiral_q` and a check of it and of
+`|a_gdir|` against the calculation (`FIELD_MOVED_REFUSED`), since `at_spiral_q`, `at_cell` and
+`at_strain` keep the setup and the k-set (the reviewer: the kept setup's term misses the hand-built
+one on a moved spiral basis by 5.9e-2 of 4.7e-2, and it passed `kcrystal`).
+
+**The numbers** are `PLAN.md` P207's table. The ones that share no code of `scf/berryfield.py`: at
+h2c's SCF, `H + T' = P H P + Q H Q` to 7.5e-6 (`conv_thr = 1e-8`) and 1.6e-7 (1e-11) of 1.07e-2, the
+DOS, PDOS and LDOS of the facade against it to 1.5e-9, 8.8e-6 and 1.5e-7 at 1e-8, and the KPM
+charges against `get_pdos()` to 6.9e-6 at 1e-8 (N = 1024) and 1.5e-7 at 1e-11 (N = 2048), with no
+`H_E` 4.5e-2 and the split of the wrong sign. These reproduce the planner's numbers at the lifted
+commit, with no patch (`exec_scf_rows-h2c-*.log`).
+
+**Stage 2.** No code. The PDOS of the Si cube (US, PAW) at 8 Ry and N = 16 meets `eigh(H + H_E, S)`
+to 1.9e-14 and 1.4e-14 (dropped 2.9e-3); the fold forced on equals the term dropped to 3.0e-14 and
+misses by 3.4e-3. **F12 was measured**, so spin-orbit coupling stays admitted: trigonal selenium on
+one string at 6 Ry (18 occupied spinor bands), the term against the hand-built one 2.3e-18 of
+2.1e-3, the exact DOS 2.3e-13 (dropped 1.1e-3), the LDOS 2.4e-16 with its three arms (8.2e-5,
+1.6e-4, 7.9e-5). The SG15 dataset has no `PP_CHI`, so the first-order row is the LDOS, not the
+PDOS. S4 at an SCF: `si8-paw-lelfield.in` at 12/96 Ry, residual 7.9e-6 (no term 3.8e-3), charges
+per atom 3.2e-5 at N = 4096 (no `H_E` 1.3e-3); the unfolded trace costs 1.41x the folded one.
+
+**Stage 3, and the number that was misread.** D5's harness (`exec_spiral.py`) first compared the
+KPM `z` charges, shape `(1, 2)`, with the reference, `(2, 1)`; numpy broadcast them, and the 7e-6
+"at both `conv_thr`" and 4.5e-5 "with no field" were the up/down split of the orbital. On those
+numbers `15847cf4` restored `SPIRAL_LELFIELD_REFUSED` with them in its message. The Fable read found
+the broadcast (`review-exec/probe_c*.log`); the harness now puts the columns on rows by `s_z` and
+asserts the shapes (`exec_spiral-*.log`, the old logs kept as `*-broadcast.log`). Read correctly,
+at `conv_thr = 1e-11` and N = 1024, 2048, 4096: `z` 7.7e-7, 3.8e-7, 2.6e-7 against 3.4e-6, 3.0e-6,
+2.9e-6 with no `H_E`; local 1.2e-5, 5.9e-7, 1.9e-6 against 1.2e-5, 6.6e-6, 8.0e-6; at 1e-8 the local
+row is the SCF's floor (5.8e-6 to 7.2e-6, the reference itself moving by 7.1e-6). So D5 holds and
+`af7577af` lifts the spiral again. **The arm is thin** (the field across the chain moves the on-axis
+charge at second order, 4x to 11x), and what holds the spiral at its SCF strongly is V12 (5.6e-7
+against the I85 control's 4.1e-4, of 5.0e-4) and, in the reviewer's probe, the occupied state
+against the dense eigenvector (9.5e-11 with `T'`, 6.9e-6 without). A cell with a first-order arm at
+an SCF (`c2` with the field along `q`) was not run. **This is the decision most open to the
+coordinator**: keeping the spiral refused is `git revert af7577af` plus the record.
+
+**The review's other findings, and what was done.** F0's bounds had a margin of 1.5 to 2.5 at the
+worst stop `conv_thr = 1e-8` admits (seven `mixing_beta`, `review-exec/probe_a.log`): loosened to
+5e-8, 1e-4, 1e-4, 2e-6 and 1e-4, all far below their arms; S1 to 2e-6 and S2's h2c row to 2e-6 by
+the same scaling (arithmetic, not measured at 1e-11). V10 over all bands read the top empty band
+(1.1e-4 with and without the term on the spiral): V10 is now on the occupied bands
+(`exec_scf_rows-*-occ.log`), and on the magnetized spinor (3.1e-6 against 6.9e-6) its arm is too
+thin to assert, so V12 holds that row. S5's local bound sits on a crossing: 5e-6 with no arm, the
+`z` row and V12 with the I85 control asserted. F12's arms are absolute floors. Not done: a test of
+`spin_resolved=True` on strings of unequal weights (refused by name before any build, measured by
+the reviewer); spin-orbit coupling and an ultrasoft dataset at an SCF.
+
+**Departures from the plan.** (1) F9, F12, the axes/DOS/LDOS half of F11, S3 (V9, 16 s) are slow
+tests, each over 5 s; their computations are in `exec_numbers*.log` and `exec_v9.log`. (2) F10
+stays fast at 7.5 to 8.8 s warm: it is the one fast test where the two fold mutants die. (3) The
+magnetized spinor at an SCF is `h-chain-90deg-lelfield.in` at 12 Ry (3.71 bohr magnetons): at 8 Ry
+it converges nonmagnetic. (4) The revert check ran the new fast file in a scratch worktree of
+`90effbd9` (the same code as `7f80e6df`): 21 of 22 fail, the one that passes asserts that nothing
+changes at `efield = 0`. (5) The S4 cell is PAW only. (6) The notebook section uses
+`Calculator.from_keywords` with `efield_cart` on an automatic 1x1x4 grid, and the zero-field chain
+without `lelfield` (an automatic grid with a zero field is refused by the builder).

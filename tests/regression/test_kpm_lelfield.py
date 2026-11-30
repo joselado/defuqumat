@@ -79,9 +79,11 @@ def _fixed_point_rows(calculator):
             psi = states[s, ik, :nocc][:, live].T
             p = psi @ psi.conj().T
             q = np.eye(p.shape[0]) - p
-            nb = eigenvalues.shape[-1]
-            v10 = max(v10, np.abs(np.linalg.eigvalsh(m + t)[:nb] - eigenvalues[s, ik]).max())
-            v10_0 = max(v10_0, np.abs(np.linalg.eigvalsh(m)[:nb] - eigenvalues[s, ik]).max())
+            # the occupied bands: the top computed band carries the eigensolver's loose
+            # empty-band threshold, which no term moves (the Fable read of P207)
+            occupied = eigenvalues[s, ik, :nocc]
+            v10 = max(v10, np.abs(np.linalg.eigvalsh(m + t)[:nocc] - occupied).max())
+            v10_0 = max(v10_0, np.abs(np.linalg.eigvalsh(m)[:nocc] - occupied).max())
             v12 = max(v12, np.abs(t + q @ m @ p + p @ m @ q).max())
             scale = max(scale, np.abs(t).max())
         rows.append((float(v10), float(v10_0), float(v12), float(scale)))
@@ -93,8 +95,9 @@ def test_the_kpm_charges_are_the_loewdin_charges_at_a_tight_scf(monkeypatch):
 
     ``exec_scf_rows-h2c-1e-11.log``: 1.475e-7 at N = 2048 (1.121e-6 at N = 1024, so the
     count is part of the bound), the arm with no ``H_E`` 4.502e-2, and the field-induced
-    split 7.5269e-2 against -1.4713e-2 without the term. The bound 1e-6 is 7 times the
-    agreement.
+    split 7.5269e-2 against -1.4713e-2 without the term. The bound 2e-6: at a stop just
+    under 1e-11 the agreement scales to about 1.5 times the fixture's (the Fable read's
+    scaling of F0, arithmetic, not measured at 1e-11).
     """
     import defuqumat.kpm.dos as kdos
 
@@ -105,23 +108,24 @@ def test_the_kpm_charges_are_the_loewdin_charges_at_a_tight_scf(monkeypatch):
     charges = np.asarray(calculator.get_kpm_pdos(n_moments=2048).charges_at(mid))[0]
     monkeypatch.setattr(kdos, "with_berry_terms", lambda calc, hs, result: hs)
     bare = np.asarray(calculator.get_kpm_pdos(n_moments=2048).charges_at(mid))[0]
-    assert np.abs(charges - lowdin).max() < 1e-6
+    assert np.abs(charges - lowdin).max() < 2e-6
     assert np.abs(bare - lowdin).max() > 1e-2
     assert np.sign(charges[0] - charges[1]) == np.sign(lowdin[0] - lowdin[1])
 
 
 @pytest.mark.parametrize("cell, conv_thr, bounds", [
-    # (V10 bound, V10 no-term floor, V12 bound): measured, and the log
-    # exec_scf_rows-h2c-1e-11.log: V10 4.918e-7 (no term 1.821e-3), V12 1.563e-7 of 1.065e-2
-    pytest.param("h2c", 1e-11, (2e-6, 1e-3, 1e-6), id="h2c"),
-    # exec_scf_rows-h2c-s2-1e-11.log: V10 1.720e-7 / 1.219e-7 (no term 1.822e-3), V12 3.797e-8
-    # and 3.260e-8 of 1.065e-2 per channel
+    # (V10 bound on the occupied bands, V10 no-term floor, V12 bound), each measured:
+    # exec_scf_rows-h2c-1e-11-occ.log: V10 4.918e-7 (no term 1.821e-3), V12 1.563e-7 of
+    # 1.065e-2; the bounds allow about 1.5 times for a stop just under 1e-11
+    pytest.param("h2c", 1e-11, (2e-6, 1e-3, 2e-6), id="h2c"),
+    # exec_scf_rows-h2c-s2-1e-11-occ.log: V10 1.720e-7 / 1.219e-7 (no term 1.822e-3), V12
+    # 3.797e-8 and 3.260e-8 of 1.065e-2 per channel
     pytest.param("h2c-s2", 1e-11, (1e-6, 1e-3, 3e-7), id="nspin2"),
-    # exec_scf_rows-h4-12-1e-10.log: the 90-degree spinor chain at 12 Ry, absolute moment 3.71
-    # bohr magnetons: V12 4.630e-7 of 4.550e-4; V10 7.118e-6, and with no term 7.123e-6, so
-    # the eigenvalues cannot see this field (0.001 across the chain) at this conv_thr and the
-    # row holding the term is V12
-    pytest.param("h4-12", 1e-10, (5e-5, None, 5e-6), id="magnetized-spinor"),
+    # exec_scf_rows-h4-12-1e-10-occ.log: the 90-degree spinor chain at 12 Ry, absolute moment
+    # 3.71 bohr magnetons: V12 4.630e-7 of 4.550e-4; V10 on the occupied bands 3.1e-6 against
+    # 6.9e-6 with no term, too thin an arm to assert (the field is 0.001 across the chain),
+    # so V12 is the row that holds the term here
+    pytest.param("h4-12", 1e-10, (1e-5, None, 5e-6), id="magnetized-spinor"),
 ])
 def test_the_scf_states_are_eigenstates_of_h_plus_the_rebuilt_term(cell, conv_thr, bounds):
     """S2 (V10, V12): at the SCF, ``H + T' = P H P + Q H Q`` and the SCF's eigenvalues are those of ``H + T'``.
@@ -276,7 +280,7 @@ def test_a_spinor_with_spin_orbit_coupling_carries_h_e():
     reference = fast._dos_moments(calc, h, terms, dos.centre, dos.half_width, n)
     dropped = fast._dos_moments(calc, h, None, dos.centre, dos.half_width, n)
     assert fast._gap(dos.samples[0, 0], reference) < 1e-9
-    assert fast._gap(dropped, reference) > 1e3 * fast._gap(dos.samples[0, 0], reference)
+    assert fast._gap(dropped, reference) > 3e-4  # 1.1e-3
     ldos = run_kpm_ldos(calc.system, calc.pseudos, density, [fast.POINT], calculation=calc,
                         result=stand_in, n_moments=n, fermi_energy=0.0)
     arms = {"dropped": None, "other sign": [-t for t in terms],
@@ -284,9 +288,9 @@ def test_a_spinor_with_spin_orbit_coupling_carries_h_e():
     reference = fast._projected_moments(calc, h, terms, None, ldos.centre, ldos.half_width,
                                         n)[1]
     assert fast._gap(ldos.moments[0], reference) < 1e-11
-    for label, wrong in arms.items():
+    for label, wrong in arms.items():  # 8.2e-5, 1.6e-4, 7.9e-5
         arm = fast._projected_moments(calc, h, wrong, None, ldos.centre, ldos.half_width, n)[1]
-        assert fast._gap(arm, reference) > 1e3 * fast._gap(ldos.moments[0], reference), label
+        assert fast._gap(arm, reference) > 2e-5, label
 
 
 def test_a_spiral_with_lelfield_along_axes():
@@ -347,8 +351,12 @@ def test_the_spiral_with_lelfield_at_its_scf(monkeypatch):
     7.1e-6 between the two), and with no field the same rows read 1.7e-6 and 1.1e-6
     (``exec_spiral-zero-1e-11.log``), the floor of the spiral's own route. The arm is thin
     (the field across the chain moves the on-axis charge at second order), so V12 is
-    asserted too: 5.6e-7 of ``max |T'|`` 5.0e-4. Bounds: 1.5e-6 and 2e-6, the arms above
-    2.5e-6 and 4e-6, V12 3e-6.
+    asserted too, with the I85 control (the hand-built term with both spinor components
+    gathered on the up rows): 5.6e-7 against 4.1e-4 of ``max |T'|`` 5.0e-4 (the Fable read,
+    ``review-exec/probe_b.log``). Bounds: ``z`` 1.5e-6 with its arm above 2.5e-6 (measured
+    3.0e-6, a thin arm); ``local`` 5e-6 and no arm asserted, since the KPM value crosses the
+    reference as N grows (1.2e-5, 5.9e-7, 1.9e-6 at N = 1024, 2048, 4096) and the arm
+    (6.6e-6) cannot be told from that; V12 3e-6 and its control above 1e-4.
     """
     import defuqumat.kpm.dos as kdos
     from defuqumat.kpm.moments import live_mask
@@ -377,6 +385,18 @@ def test_the_spiral_with_lelfield_at_its_scf(monkeypatch):
         v12 = max(v12, np.abs(t + q @ m @ p + p @ m @ q).max())
         scale = max(scale, np.abs(t).max())
     assert v12 < 3e-6 and scale > 1e-4
+    stand_in = types.SimpleNamespace(wavefunctions=result.wavefunctions)
+    control = fast._hand_terms(calc, stand_in, up_rows_only=True)
+    worst = 0.0
+    for ik in range(calc.system.kpoints.nk):
+        live = mask[ik]
+        m = np.asarray(h.matrix(ik))[np.ix_(live, live)]
+        t = control[ik][np.ix_(live, live)]
+        psi = states[0, ik, :1][:, live].T
+        p = psi @ psi.conj().T
+        q = np.eye(p.shape[0]) - p
+        worst = max(worst, np.abs(t + q @ m @ p + p @ m @ q).max())
+    assert worst > 1e-4  # the I85 control: 4.1e-4
     labels = [c for c in calculation_channels(calc) if c.s_z > 0]
     below = (e < mid).astype(float)
     k_weights = np.asarray(calc.system.kpoints.weights)
@@ -398,11 +418,12 @@ def test_the_spiral_with_lelfield_at_its_scf(monkeypatch):
 
     original = kdos.with_berry_terms
     for label, options, bound, arm in (("z", dict(spin_axis="z"), 1.5e-6, 2.5e-6),
-                                       ("local", {}, 2e-6, 4e-6)):
+                                       ("local", {}, 5e-6, None)):
         monkeypatch.setattr(kdos, "with_berry_terms", original)
         kpm = calculator.get_kpm_pdos(n_moments=2048, **options)
         ref = reference("z") if label == "z" else reference("local", kpm.spin_axes)
         monkeypatch.setattr(kdos, "with_berry_terms", lambda c, hs, r: hs)
         bare = calculator.get_kpm_pdos(n_moments=2048, **options)
         assert np.abs(charges(kpm, label) - ref).max() < bound, label
-        assert np.abs(charges(bare, label) - ref).max() > arm, label
+        if arm is not None:
+            assert np.abs(charges(bare, label) - ref).max() > arm, label

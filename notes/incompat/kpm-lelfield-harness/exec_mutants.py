@@ -105,6 +105,10 @@ MUTANTS = [
     ("3", "the spiral's two components gathered on the up rows (I85)", "defuqumat/scf/berryfield.py",
      "states._alignment(nk + ik, nk + jk, shift)", "states._alignment(ik, jk, shift)",
      TEST, "spiral_with_lelfield"),
+    # after the Fable read: a spiral moved with at_spiral_q keeps the setup and the k-set
+    ("4", "the moved-basis check removed", DOS,
+     "        raise NotImplementedError(FIELD_MOVED_REFUSED)", "        pass",
+     TEST, "spiral_with_lelfield"),
 ]
 
 

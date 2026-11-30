@@ -513,7 +513,7 @@ def test_the_conductivity_refuses_a_field_at_its_door(nothing_built):
 
 
 def test_kpoints_with_the_spin_trace_is_refused_at_the_door(nothing_built):
-    """F4, V5: ``spin_resolved`` against ``<psi_n|sigma|psi_n>`` of the dense states of ``H`` plus the hand-built ``H_E``.
+    """F7: ``kpoints=`` with ``spin_resolved=True`` is refused before any build.
 
     The refusal of ``kpoints=`` with ``spin_resolved=True`` is at the door of
     ``run_kpm_dos``: the spin route moves the calculation itself and hands
@@ -873,6 +873,14 @@ def test_a_spiral_with_lelfield():
     dropped = _projected_moments(calc, h, None, vectors, pdos.centre, pdos.half_width)[0]
     assert _gap(pdos.moments[0], reference) < 1e-11
     assert _gap(dropped, reference) > 1e-1
+    # a spiral moved to another q keeps the field setup and the k-set; the gathers of the
+    # kept setup miss the hand-built term on the moved basis by 5.9e-2 of 4.7e-2 (the Fable
+    # read of P207, review-exec/probe_d.log), so the move is refused by name
+    moved = calc.at_spiral_q((0.0, 0.0, 0.37))
+    assert moved.berry_field is calc.berry_field
+    with pytest.raises(NotImplementedError, match="was moved"):
+        kpm_setup(moved.system, moved.pseudos, density, calculation=moved, trace="dos",
+                  result=stand_in)
 
 # -- the SCF through the Calculator ---------------------------------------------------
 
@@ -937,7 +945,9 @@ def test_the_facade_traces_the_scf_operator(at_the_scf):
                          for (e, _), w in zip(_scf_spectra(calc, h, blocks, kind), weights))
                for kind in KINDS}
     reference = moments["fixed point"]
-    assert _gap(out.samples[0, 0], reference) < 2e-8  # 1.6e-9 of 366.5 at conv_thr 1e-8
+    # 1.5e-9 of 366.5 at the fixture's stop; 1.1e-8 at the worst stop conv_thr 1e-8 admits
+    # (the Fable read, seven mixing_beta, review-exec/probe_a.log)
+    assert _gap(out.samples[0, 0], reference) < 5e-8
     assert _gap(moments["no term"], reference) > 5e-3  # 1.5e-2
     assert _gap(moments["other sign"], reference) > 2e-2  # 6.0e-2
 
@@ -953,7 +963,7 @@ def test_the_attached_term_is_the_scf_fixed_point(at_the_scf):
     for ik, (live, _, coupling) in blocks.items():
         term = np.asarray(attached.berry.matrix(ik))[np.ix_(live, live)]
         scale = max(scale, float(np.abs(term).max()))
-        assert _gap(term, -coupling) < 5e-5  # 7.5e-6 at conv_thr 1e-8
+        assert _gap(term, -coupling) < 1e-4  # 7.5e-6; 2.0e-5 at the worst admitted stop
     assert scale > 5e-3  # 1.07e-2 over the k-points: the no-term arm
 
 
@@ -977,8 +987,9 @@ def test_the_facade_projected_and_local_traces_at_the_scf(at_the_scf):
 
     # bound, no-term arm, other-sign arm (measured 8.8e-6, 6.4e-2, 1.26e-1 for the PDOS
     # of 2 and 1.5e-7, 4.3e-4, 8.6e-4 for the LDOS of 1.43, at conv_thr 1e-8)
-    for route, index, bound, dropped, flipped in ((pdos, 0, 5e-5, 2e-2, 5e-2),
-                                                  (ldos, 1, 1e-6, 1e-4, 3e-4)):
+    # (8.8e-6 and 1.5e-7 at the fixture's stop, 1.5e-5 and 4.6e-7 at the worst admitted one)
+    for route, index, bound, dropped, flipped in ((pdos, 0, 1e-4, 2e-2, 5e-2),
+                                                  (ldos, 1, 2e-6, 1e-4, 3e-4)):
         reference = projected("fixed point", route)[index]
         assert _gap(route.moments[0], reference) < bound
         assert _gap(projected("no term", route)[index], reference) > dropped
@@ -1001,7 +1012,7 @@ def test_the_kpm_charges_are_the_loewdin_charges_under_the_field(at_the_scf, mon
     charges = np.asarray(calculator.get_kpm_pdos(n_moments=1024).charges_at(mid))[0]
     monkeypatch.setattr(kdos, "with_berry_terms", lambda calc, hamiltonians, result: hamiltonians)
     bare = np.asarray(calculator.get_kpm_pdos(n_moments=1024).charges_at(mid))[0]
-    assert _gap(charges, lowdin) < 5e-5  # 6.9e-6, the SCF's floor at conv_thr 1e-8
+    assert _gap(charges, lowdin) < 1e-4  # 6.9e-6; 1.1e-5 at the worst admitted stop
     assert _gap(bare, lowdin) > 1e-2  # 4.5e-2
     split = lowdin[0] - lowdin[1]
     assert abs(split) > 5e-2  # 7.53e-2

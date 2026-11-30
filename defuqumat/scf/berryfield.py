@@ -332,6 +332,10 @@ class BerryFieldSetup:
     #: (:func:`~defuqumat.kpm.dos.require_field_states`, P207). ``None`` for a
     #: setup that does not say which k-set it belongs to.
     kcrystal: np.ndarray | None = None
+    #: ``(3,)`` crystal ``spiral_q`` the gathers were built at (``None`` off a spiral).
+    #: ``Calculation.at_spiral_q`` keeps this setup with the k-set unchanged, so the
+    #: k-set alone does not see a spiral moved to another ``q`` (the Fable read of P207).
+    spiral_q: np.ndarray | None = None
 
     @classmethod
     def build(cls, calculation, settings):
@@ -413,6 +417,8 @@ class BerryFieldSetup:
             charges=np.asarray(calculation.charges, dtype=float),
             spin_orbit=bool(system.lspinorb),
             kcrystal=kcrystal.copy(),
+            spiral_q=(np.asarray(system.spiral_q, dtype=float).copy()
+                      if getattr(system, "spiral_q", None) is not None else None),
         )
 
     # --- the operator ---------------------------------------------------------
