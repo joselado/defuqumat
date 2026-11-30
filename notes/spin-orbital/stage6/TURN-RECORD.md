@@ -9,7 +9,24 @@ The runs are the scripts of `turn_runs/`, on D22, one core each through `slot.sh
 
 ## The outcome in short
 
-VERDICT_PLACEHOLDER
+**Measured not to win, and left off by default** (`turn_sites=False`), as P85 was recorded.
+The plan keeps the piece if the better plain arm over the best turn arm is at least 3 on the
+cells that show the slow turn. On the iron pair (A) and the ultrasoft spiral (B) plain Anderson
+reaches the reference in 19 and 15 iterations, so neither cell shows the slow turn, and the
+best turn arms take 26 and 12 (ratios 0.73 and 1.25). On the PAW + U chain (C), the one cell
+that does show it, none of the seven runs reaches a stationary state in 800 iterations, so
+there is no count; on the one milestone the arms that cross reach, the relative phase passing
+180 degrees, the best turn arm is 1.76 times faster than the better plain arm (164 against
+289). Plain Anderson never leaves 92 degrees there, and of the Anderson arms with turns only
+the one that drops the history at every turn crosses (at 232) and comes near a stationary state.
+
+What the turn does do, beside the verdict: **under Elk's mixer it is a large gain** (A 87 to 55,
+1.6 times; B 164 to 21, 7.8 times; C to 180 degrees 289 to 164, 1.76 times), but plain Anderson
+is still faster than Elk's mixer with turns on A and B. The torque is the gradient of the
+Harris-Foulkes energy to 2e-6 where the design says it should be, the fixed point does not move
+(no turn and the plain numbers to 1e-12 Ry from a converged state), the off path is unchanged
+(A0 and B0 rerun on the final code give the same energies and `dr2` to the bit), and every arm
+of A and B ends on its reference to 3e-11 Ry.
 
 ## What the tests hold
 
@@ -40,8 +57,7 @@ parallel start under LSDA, `'grad_m'` with an axis, are admitted), a run with sy
 `lelfield`, `mixing_mode = 'robust'`, a residual solver, `mixing_space = 'g'`, and k-point
 pools; and `site_turn_history` outside `'rotate'`, `'drop'`.
 
-**Each test fails on its mutation** (`patch, run, git checkout`, `git diff` of the mutated files
-empty after the seven):
+**Each test fails on its mutation** (patch, run, `git checkout`):
 
 | mutation | tests that failed |
 |---|---|
@@ -52,6 +68,17 @@ empty after the seven):
 | another atom's weight on the PAW share (`at_atoms[::-1]`) | 1 of 1: the PAW share against the difference |
 | `refit` dropped from the history's turn | 1 of 1: the wiring of the fit vectors |
 | the projection dropped | 1 of 1: the change on the dense sphere |
+| the step's sign reversed in `projected_gradient`, after the driver's block moved there (`8ee41cca`) | 1 of 44 of the gate's file: the step closes an exchange pair |
+| the mask dropped in `projected_gradient` | 1 of 44 of the gate's file: a small moment is masked |
+
+The first seven ran on `371124f4`, where the sign and the mask of the driver were caught only by
+the SCF tests, now slow; the last two put both in the gate. After each, `git checkout` of the
+mutated file, and `git diff --stat` of the mutated files was empty after all nine.
+The calculator's neighbours (`test_calculator.py`, `test_empty_band_threshold.py`,
+`test_degeneracy_tolerance.py`, `test_startingwfc.py`, `test_state_across_boundaries.py`,
+`test_robust_mixing.py`, `test_orbital_constraint.py`, not slow) pass, 172, with the seven new
+options in `SHARED_OPTIONS`; `test_rotating_moments.py` and `test_rho_ddot_fit.py` pass unchanged
+(81 with `test_site_turn.py`).
 
 ## The measurement
 
@@ -116,17 +143,107 @@ degrees.
 
 ### Cell C, the PAW + U chain on its ordered branch
 
-CELL_C
+The chain of Stage 0, `o2-chain-spiral-us.in` with `O.pbe-kjpaw.UPF` and `HUBBARD
+{ortho-atomic}` / `U O-2p 4.0` at q = b3/4, PBE under `'grad_m'` (so the PAW share is a search
+direction, and the cross product misses 4.8 per cent on the ultrasoft PBE chain). The start
+(`cprep.py`): the free spiral under Anderson converges on the symmetric branch in 122 iterations
+(-82.4263653708 Ry, relative phase 3.76 degrees, occupation eigenvalues 0.021, 0.483, 0.512 on
+both oxygens, as Stage 0 has it); from it 300 iterations of Elk's mixer at 0.2 leave the
+symmetric branch for the ordered one (-82.4510961626 Ry, `dr2` 1.2e-5, relative phase 56.60
+degrees, lengths 1.6986 and 1.5843 mu_B, third eigenvalue 0.8805 and 0.9356), still turning.
+Arm 1 runs twice, at Elk's 0.05 of the design and at the 0.2 that made the start (the review
+of the advisor: the plain arm must not be weaker than the one that made the start).
+
+**No arm reaches a stationary state in 800 iterations**, so the cell has no reference and gives
+no count to 1e-8 Ry. What can be compared is how fast each arm turns (`cphase.py`): the first
+iteration at which the relative phase passes a level, and the energy and phase at fixed
+iterations.
+
+| arm (800 iterations each, none converged) | phase 120 at | 150 at | 180 at | 200 at | E(200) | phase(200) | E(400) | phase(400) | E(800) | phase(800) | lengths at 800 | smallest dr2 | turns | Davidson |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C0 plain Anderson | - | - | - | - | -82.452227 | 88.3 | -82.452078 | 83.4 | -82.451689 | 77.7 | 1.681, 1.571 | 2.3e-06 | 0 | 2247 |
+| C1 plain Elk 0.05 | 247 | 268 | 297 | 382 | -82.452473 | 92.2 | -82.467906 | 201.6 | -82.468108 | 208.4 | 1.549, 1.539 | 7.8e-08 | 0 | 1617 |
+| C1 plain Elk 0.2 | 240 | 260 | 289 | 373 | -82.452617 | 94.4 | -82.467919 | 202.3 | -82.468140 | 208.8 | 1.549, 1.539 | 8.4e-08 | 0 | 1672 |
+| C2 turns, Anderson | 696 | - | - | - | -82.451959 | 78.9 | -82.452054 | 87.7 | -82.452537 | 99.8 | 1.634, 1.565 | 2.4e-06 | 786 | 2211 |
+| C3 turns, `'drop'` | 204 | 221 | 232 | 290 | -82.453392 | 112.7 | -82.467952 | 205.5 | -82.467946 | 205.6 | 1.544, 1.542 | 9.5e-09 | 660 | 1442 |
+| C4 turns, start 1e-5 | 256 | - | - | - | -82.451032 | 115.0 | -82.451069 | 120.2 | -82.452123 | 88.6 | 1.659, 1.570 | 2.4e-06 | 107 | 2121 |
+| C5 turns, Elk 0.05 | 153 | 164 | 164 | 242 | -82.467337 | 193.6 | -82.467991 | 206.6 | -82.470555 | 229.7 | 1.580, 1.536 | 1.6e-07 | 783 | 1827 |
+
+The reading:
+
+- **Anderson does not converge on the ordered branch, with or without turns.** C0 wanders
+  between 77 and 92 degrees with `dr2` never below 2.3e-6, C2 between 79 and 100 degrees
+  (786 turns, the largest 0.05 rad, most below 0.01), and C4 (turns from `dr2` 1e-5, 107 of
+  them) between 86 and 120. The turn does not cure what keeps
+  Anderson there, which is not the angle.
+- **The one Anderson arm that leaves 100 degrees is the one with the history dropped** (C3): it
+  passes 180 degrees at iteration 232 and settles near 205.6 degrees, -82.4679455 Ry, with
+  `dr2` 9.6e-9 at 800 and still falling; it is the only arm of the cell near a stationary state,
+  and its energy rose by 3.6e-5 Ry over its last 200 iterations. Dropping the history at every
+  turn takes Anderson out of the cycle it is stuck in, which is the mixer, not the angle. Its
+  turns do not stop: 82 of the 147 iterations from 651 to 797 take one, at projected torques of
+  1e-7 to 4e-6 Ry/rad around `site_torque_conv_thr = 1e-6`, and each drops the history again.
+  The torque is linear in the residual, and at `dr2` near 1e-8 this cell's residual torque is
+  still at the threshold, so on this cell the threshold sits at the level the SCF itself has
+  reached, not at a noise floor (the ferromagnet of cell A has 4e-7 at self-consistency).
+- **Under Elk's mixer the turn crosses the barrier earlier**: the phase passes 180 degrees at
+  iteration 164 with turns (C5) against 289 and 297 plain (C1 at 0.2 and 0.05), a factor of
+  1.76. Both plain arms cross it in a burst (C1 at 0.2: 94 degrees at 200, 186 at 300, with the
+  lengths falling from 1.64 to 1.53 mu_B), so the gain is when the burst comes, not a steady
+  slow turn sped up.
+- **After the crossing every Elk arm keeps moving.** C1 at 0.2 goes from 202.3 to 208.8 degrees
+  between iterations 400 and 800 with the energy falling 0.22 mRy and `dr2` rising from 9e-8 to
+  1.8e-6; C5 goes from 206.6 to 229.7 degrees with the lengths growing from 1.546 to 1.580 mu_B
+  and the energy falling 2.6 mRy, to -82.4705555 Ry, 2.4 mRy below every plain arm at 800. So
+  at least one slow mode here is not the relative angle (the lengths and the occupations move
+  with it), and C5 may be heading for a lower state than the plain arms. Which state is the
+  ordered stationary one at q = b3/4 is not settled by 800 iterations of any arm.
 
 ## The decision
 
-DECISION
+| cell | shows the slow turn | better plain arm | best turn arm | ratio | by the rule |
+|---|---|---|---|---|---|
+| A | no (plain Anderson 19) | 19 (A0) | 26 (A2) | 0.73 | does not win |
+| B | no (plain Anderson 15, below the design's 60) | 15 (B0) | 12 (B2) | 1.25 | does not win |
+| C | yes (no arm stationary in 800) | no count; 289 to pass 180 degrees (C1 at 0.2) | no count; 164 (C5) | 1.76 on the milestone | does not win |
+
+So the piece is recorded as measured not to win and stays off by default. Its code stays, as
+an option with its tests, because the Elk-mixer gain on B is real and the next pieces of Stage
+6 may change cell C. Nothing in the README, the guide or `.claude/rules/scope.md` is added for
+it, since the task asks for those only if it is kept.
+
+What would change the verdict, in the order I would try it:
+
+- **A cell whose plain Anderson run is slow in the angle alone.** Neither stand-in here is: the
+  iron pair and the ultrasoft spiral close fast, and the PAW + U chain is slow in a mode that is
+  not the angle (the lengths and the occupations keep moving after the crossing).
+- **The secant on the measured motion** of the site moments between two inputs, which includes
+  the mixer's own step, in place of the step alone (the section below).
+- **The states turned** with the density, four transforms per band, if a cell shows the cold
+  start in its Davidson count, which A and B do not.
 
 ## What the turn costs, and what is left out
 
-- The states are not turned (the design). TO_FILL
-- The PAW check of the design's setup line, the smallest `w_a` on each augmentation sphere with
-  a warning below 0.9, is not written. On cells A and B no dataset is PAW; on cell C the two
-  oxygens are 3.9 bohr apart with an augmentation radius well inside half of it.
-- `turn_runs/` keeps every script; the JSON traces of the arms are on D22 in
-  `/l/ladovj1/review/soturn/` and copied in `turn_runs/results/`.
+- **The states are not turned** (the design), and the cold start does not show: Davidson steps
+  per iteration are 2.47 with turns against 2.76 plain on cell A (A2, A0) and 2.48 against 2.65
+  on cell B (B2, B0). Dropping the history costs them instead (4.1 per iteration on A3, 3.2 on
+  B3), since the mixer then restarts from a linear step.
+- **The design's setup line for PAW**, the smallest `w_a` on each augmentation sphere with a
+  warning below 0.9, is not in the code. Measured on cell C instead (`turn_runs/pawweights.py`,
+  `pawweights.log`): 0.9953 and 0.9951 on the two oxygens inside `cutoff_r = 1.3` bohr, 3.85
+  bohr apart. Cells A and B are ultrasoft, where nothing reads the input `becsum` on the
+  real-space layout.
+- **`'grad_m'`**: the cross product misses the exact gradient by 4.8 per cent on the oxygen
+  chain (the table of the tests). The exact form is one vector-Jacobian product of `v_of_rho`
+  per iteration, not written.
+- **The stepper's secant is measured on the step alone**, not on the motion of the site moments
+  between two inputs, which includes the mixer's own step. Near convergence this gives steps
+  too long for the torque: on the iron pair from an atomic seed (a local smoke run, not an arm)
+  a step of 9e-4 rad at a torque of 1.1e-6 Ry/rad took `dr2` from 4e-11 to 1.2e-8 at iteration
+  38, where the curvature of the relative angle, about 0.05 Ry/rad^2 from the 47 mRy between
+  90 degrees and the ferromagnet, asks for 2e-5 rad. The arms of cells A and B ended on their
+  references to 3e-11 Ry all the same.
+- `turn_runs/` keeps every script; the logs and the JSON traces of the arms (gzipped; `gunzip`
+  them into a folder named by `SOTURN_OUT` before `summary.py` or `cphase.py`) are in
+  `turn_runs/results/`, and on D22 with the saved states in `/l/ladovj1/review/soturn/`. The
+  reruns of A0 and B0 on the final code are `A0_verbose=False` and `B0_verbose=False`.
