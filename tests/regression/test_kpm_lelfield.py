@@ -287,3 +287,122 @@ def test_a_spinor_with_spin_orbit_coupling_carries_h_e():
     for label, wrong in arms.items():
         arm = fast._projected_moments(calc, h, wrong, None, ldos.centre, ldos.half_width, n)[1]
         assert fast._gap(arm, reference) > 1e3 * fast._gap(ldos.moments[0], reference), label
+
+
+def test_a_spiral_with_lelfield_along_axes():
+    """F11, the rest (V3, V1, V4): the spiral ``c2`` with the field along ``q``, along given axes, the DOS and the LDOS.
+
+    ``exec_numbers-f11.log`` (the same computations): the PDOS along two given axes 1.1e-14
+    of 1 (dropped 3.1e-1), the exact DOS at N = 16 1.1e-13 of 212 (dropped 4.2e-1), the LDOS
+    8.3e-16 of 0.50 (dropped 2.9e-3). Moved from the fast file at 10 s with them.
+    """
+    from defuqumat.kpm.traces import (axis_start_vectors, point_vectors, run_kpm_ldos,
+                                      run_kpm_pdos)
+    from defuqumat.projwfc.projections import atomic_orbitals, calculation_channels
+    from defuqumat.workflows.pdos import laboratory_to_turned
+
+    calc, density, h, stand_in = fast._spiral_with_field()
+    terms = fast._hand_terms(calc, stand_in)
+    axes = np.array([[1.0, 0.0, 0.0], [0.3, 0.8, -0.52]])
+    axes /= np.linalg.norm(axes, axis=1)[:, None]
+    orbitals = jax.numpy.swapaxes(atomic_orbitals(calc), 1, 2)
+    common = dict(calculation=calc, result=stand_in, n_moments=fast.N, fermi_energy=0.0)
+    pdos = run_kpm_pdos(calc.system, calc.pseudos, density, spin_axis="local", axes=axes,
+                        **common)
+    starts, _ = axis_start_vectors(calc, orbitals, calculation_channels(calc),
+                                   laboratory_to_turned(axes, calc))
+    vectors = np.swapaxes(np.asarray(starts), 1, 2)
+    reference = fast._projected_moments(calc, h, terms, vectors, pdos.centre,
+                                        pdos.half_width)[0]
+    dropped = fast._projected_moments(calc, h, None, vectors, pdos.centre, pdos.half_width)[0]
+    assert fast._gap(pdos.moments.reshape(-1, fast.N), reference) < 1e-11
+    assert fast._gap(dropped, reference) > 1e-1
+    dos = fast._exact_dos(calc, density, stand_in, n=16)
+    reference = fast._dos_moments(calc, h, terms, dos.centre, dos.half_width, 16)
+    assert fast._gap(dos.samples[0, 0], reference) < 1e-9
+    assert fast._gap(fast._dos_moments(calc, h, None, dos.centre, dos.half_width, 16),
+                     reference) > 1e-2
+    ldos = run_kpm_ldos(calc.system, calc.pseudos, density, [fast.POINT], **common)
+    cell = calc.system.cell
+    vectors = np.swapaxes(np.asarray(point_vectors(
+        h, np.asarray(calc.basis_kpoints.crystal(cell)), [fast.POINT], float(cell.volume))),
+        1, 2)
+    reference = fast._projected_moments(calc, h, terms, vectors, ldos.centre,
+                                        ldos.half_width)[0]
+    dropped = fast._projected_moments(calc, h, None, vectors, ldos.centre, ldos.half_width)[0]
+    reference, dropped = reference[:1] + reference[1:], dropped[:1] + dropped[1:]
+    assert fast._gap(ldos.moments[0], reference) < 1e-11
+    assert fast._gap(dropped, reference) > 1e-3
+
+
+def test_the_spiral_with_lelfield_at_its_scf(monkeypatch):
+    """S5 (D5's condition): ``h-chain-spiral-lelfield.in`` at 8 Ry, its SCF at ``conv_thr = 1e-11``, end to end.
+
+    ``get_kpm_pdos(spin_axis="z")`` and ``get_kpm_pdos()`` (the default ``"local"``, its
+    axes from the SCF's own states, the result that also gives the term) at N = 2048:
+    the charge of each curve below mid-gap against P203's weights of the SCF's states
+    (``atomic_projections(components="spin")``, ``resolve_spin_axis``). ``exec_spiral-1e-11.log``:
+    ``z`` 3.8e-7 (no ``H_E`` 3.0e-6), ``local`` 5.9e-7 (no ``H_E`` 6.6e-6). At ``conv_thr =
+    1e-8`` the ``local`` row reads 5.8e-6, the SCF's floor (the reference itself moves by
+    7.1e-6 between the two), and with no field the same rows read 1.7e-6 and 1.1e-6
+    (``exec_spiral-zero-1e-11.log``), the floor of the spiral's own route. The arm is thin
+    (the field across the chain moves the on-axis charge at second order), so V12 is
+    asserted too: 5.6e-7 of ``max |T'|`` 5.0e-4. Bounds: 1.5e-6 and 2e-6, the arms above
+    2.5e-6 and 4e-6, V12 3e-6.
+    """
+    import defuqumat.kpm.dos as kdos
+    from defuqumat.kpm.moments import live_mask
+    from defuqumat.projwfc.projections import atomic_projections, calculation_channels
+    from defuqumat.workflows.nscf import fixed_density_hamiltonians
+    from defuqumat.workflows.pdos import laboratory_to_turned, resolve_spin_axis
+
+    calculator = _calculator("h-chain-spiral-lelfield.in", 1e-11,
+                             (("ecutwfc = 25.0", "ecutwfc = 8.0"),))
+    result = calculator.get_scf()
+    calc = calculator.calculation
+    e = np.asarray(result.eigenvalues)
+    mid = 0.5 * (e[:, 0].max() + e[:, 1].min())
+    (h,) = fixed_density_hamiltonians(calc, result.density)
+    (hb,) = kdos.with_berry_terms(calc, (h,), result)
+    states = np.asarray(result.wavefunctions)
+    mask = np.asarray(live_mask(h))
+    v12 = scale = 0.0
+    for ik in range(calc.system.kpoints.nk):
+        live = mask[ik]
+        m = np.asarray(h.matrix(ik))[np.ix_(live, live)]
+        t = np.asarray(hb.berry.matrix(ik))[np.ix_(live, live)]
+        psi = states[0, ik, :1][:, live].T
+        p = psi @ psi.conj().T
+        q = np.eye(p.shape[0]) - p
+        v12 = max(v12, np.abs(t + q @ m @ p + p @ m @ q).max())
+        scale = max(scale, np.abs(t).max())
+    assert v12 < 3e-6 and scale > 1e-4
+    labels = [c for c in calculation_channels(calc) if c.s_z > 0]
+    below = (e < mid).astype(float)
+    k_weights = np.asarray(calc.system.kpoints.weights)
+    components = atomic_projections(calc, result.wavefunctions, components="spin")
+
+    def reference(spin_axis, axes=None):
+        weights, _, _ = resolve_spin_axis(
+            components, labels, None, calc.system.structure.nat, spin_axis, spiral=True,
+            axes=None if axes is None else laboratory_to_turned(axes, calc))
+        return np.einsum("k,skpb,kb->sp", k_weights, np.asarray(weights), below)
+
+    def charges(kpm, label):
+        q = np.asarray(kpm.charges_at(mid))
+        if label == "z":  # (1, 2 nproj) columns onto (2, nproj) rows by s_z
+            up = [i for i, c in enumerate(kpm.channels) if c.s_z > 0]
+            down = [i for i, c in enumerate(kpm.channels) if c.s_z < 0]
+            q = np.stack([q[0, up], q[0, down]])
+        return q
+
+    original = kdos.with_berry_terms
+    for label, options, bound, arm in (("z", dict(spin_axis="z"), 1.5e-6, 2.5e-6),
+                                       ("local", {}, 2e-6, 4e-6)):
+        monkeypatch.setattr(kdos, "with_berry_terms", original)
+        kpm = calculator.get_kpm_pdos(n_moments=2048, **options)
+        ref = reference("z") if label == "z" else reference("local", kpm.spin_axes)
+        monkeypatch.setattr(kdos, "with_berry_terms", lambda c, hs, r: hs)
+        bare = calculator.get_kpm_pdos(n_moments=2048, **options)
+        assert np.abs(charges(kpm, label) - ref).max() < bound, label
+        assert np.abs(charges(bare, label) - ref).max() > arm, label

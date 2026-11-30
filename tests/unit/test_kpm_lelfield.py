@@ -812,7 +812,7 @@ def _selenium():
     return calc, density, h, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
 
 
-# -- c2: the conical spin spiral with the field along q, still refused -----------------
+# -- c2: the conical spin spiral with the field along q -------------------------------
 
 
 def _spiral_with_field():
@@ -838,40 +838,41 @@ def _spiral_with_field():
     return calc, density, h, types.SimpleNamespace(wavefunctions=jnp.asarray(states))
 
 
-def test_a_spiral_with_lelfield_stays_refused(nothing_built):
-    """F11: a spin spiral with ``lelfield`` is refused by every field trace, with a result, before any build.
+def test_a_spiral_with_lelfield():
+    """F11, V2, V3: the conical spiral ``c2`` of P206 with ``efield_cart(3) = 0.01`` along ``q``.
 
-    The lift was measured and not taken (D5 of the plan): at the starting density the
-    attached term, the DOS, the PDOS and the LDOS meet the dense spiral (``exec_numbers.log``,
-    row F11, the guard bypassed there), but at the spiral's SCF the KPM charges miss the
-    SCF's own projections by a floor that does not follow ``conv_thr``
-    (``exec_spiral-*.log``). What is kept here is the refusal, and the term itself on the
-    spiral: ``with_berry_terms`` gathers each spinor component on its own rows, which the
-    I85 control (both on the up rows) misses by 1.1e-1.
+    One string of 4 along ``z``, ``dk = b3/4 = q``, at the starting density with
+    stand-in states. The attached term is the hand-built one, whose gather puts each
+    spinor component on its own rows (``ik`` and ``nk + ik``); the I85 control, both
+    components on the up rows, misses the matrix by 1.1e-1. The PDOS along ``z`` meets
+    the dense states of ``H`` plus the hand-built term, the term dropped as the arm
+    (``exec_numbers-f11.log``: 9.2e-15 of 1, dropped 3.3e-1). The PDOS along given axes,
+    the exact DOS and the LDOS are the slow ``test_a_spiral_with_lelfield_along_axes``
+    (this test is 10 s with them). Not the spiral of I85 (``hsp``), whose PDOS arm is
+    second order (plan section 2.2); that one is held at its SCF by the harness
+    ``exec_spiral.py`` (D5).
     """
-    from defuqumat.kpm import dos, traces
+    from defuqumat.kpm.dos import kpm_setup
+    from defuqumat.kpm.traces import run_kpm_pdos
+    from defuqumat.projwfc.projections import atomic_orbitals
 
     calc, density, h, stand_in = _spiral_with_field()
     assert calc.spiral and calc.berry_field.active
-    common = dict(calculation=calc, result=stand_in, n_moments=8, fermi_energy=0.0)
-    for call in (lambda: dos.run_kpm_dos(calc.system, calc.pseudos, density, trace="exact",
-                                         control_variate=False, **common),
-                 lambda: traces.run_kpm_pdos(calc.system, calc.pseudos, density,
-                                             spin_axis="z", **common),
-                 lambda: traces.run_kpm_ldos(calc.system, calc.pseudos, density, [POINT],
-                                             **common)):
-        with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
-            call()
-    # the regime guard below kpm_setup keeps its own branch, for a direct caller
-    with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
-        dos.require_a_kpm_regime(calc, (h,), "dos")
-    (attached,) = dos.with_berry_terms(calc, (h,), stand_in)
+    nk = calc.system.kpoints.nk
+    _, (attached,), _ = kpm_setup(calc.system, calc.pseudos, density, calculation=calc,
+                                  trace="dos", result=stand_in)
     terms = _hand_terms(calc, stand_in)
     control = _hand_terms(calc, stand_in, up_rows_only=True)
-    nk = calc.system.kpoints.nk
     for ik in range(nk):
         assert _gap(attached.berry.matrix(ik), terms[ik]) < 1e-12  # 3.0e-17 of 6.4e-2
     assert max(_gap(attached.berry.matrix(ik), control[ik]) for ik in range(nk)) > 1e-2
+    pdos = run_kpm_pdos(calc.system, calc.pseudos, density, spin_axis="z", calculation=calc,
+                        result=stand_in, n_moments=N, fermi_energy=0.0)
+    vectors = np.asarray(atomic_orbitals(calc))  # (nk, ndim, r)
+    reference = _projected_moments(calc, h, terms, vectors, pdos.centre, pdos.half_width)[0]
+    dropped = _projected_moments(calc, h, None, vectors, pdos.centre, pdos.half_width)[0]
+    assert _gap(pdos.moments[0], reference) < 1e-11
+    assert _gap(dropped, reference) > 1e-1
 
 # -- the SCF through the Calculator ---------------------------------------------------
 

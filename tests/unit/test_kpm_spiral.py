@@ -476,12 +476,13 @@ def _with_field(text):
 
 
 def test_lelfield_and_a_meta_gga_are_refused_on_real_cells(no_recursion):
-    """The refusals of ``lelfield`` and a meta-GGA, on cells that carry them.
+    """What ``lelfield`` and a meta-GGA still refuse, on cells that carry them.
 
-    The guard reads ``Calculation.berry_field``: the fixed-density Hamiltonians carry
-    ``h.berry`` only once ``kpm_setup`` attaches it, which a spiral is refused before
-    (P207 kept the spiral refused: its trace at an SCF reads a floor that does not
-    follow ``conv_thr``, ``notes/incompat/kpm-lelfield.md``, fix log). The
+    Since P207 the DOS, PDOS and LDOS of a spiral with ``lelfield`` carry ``H_E``,
+    built from the SCF's states (``tests/unit/test_kpm_lelfield.py::
+    test_a_spiral_with_lelfield``), so without ``result`` they are refused before any
+    recursion; the guard reads ``Calculation.berry_field``, since the fixed-density
+    Hamiltonians do not carry ``h.berry`` until ``kpm_setup`` attaches it. The
     conductivity of a plain noncollinear run with ``lelfield`` is refused at its door.
     """
     from defuqumat.kpm import conductivity, dos, traces
@@ -496,7 +497,7 @@ def test_lelfield_and_a_meta_gga_are_refused_on_real_cells(no_recursion):
                                              spin_axis="z", **common),
                  lambda: traces.run_kpm_ldos(field.system, field.pseudos, density,
                                              [(0.1, 0.2, 0.3)], **common)):
-        with pytest.raises(NotImplementedError, match="spin spiral with lelfield"):
+        with pytest.raises(NotImplementedError, match="pass result=scf_result"):
             call()
     plain = _from_text(_with_field(_text(*CELLS["h2-plain"])))
     assert not plain.spiral and plain.berry_field.active

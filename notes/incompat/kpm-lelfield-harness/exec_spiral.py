@@ -101,6 +101,14 @@ for n in counts:
         bare = calculator.get_kpm_pdos(n_moments=n, **options)
         kdos.with_berry_terms = original
         q, q0 = np.asarray(kpm.charges_at(mid)), np.asarray(bare.charges_at(mid))
+        if label == "z":
+            # (1, 2 nproj) with up and down columns, against the reference's (2, nproj) rows:
+            # put the columns on rows by their s_z (the first version broadcast (1, 2) against
+            # (2, 1) and read the up/down split, the Fable read of P207)
+            up = [i for i, c in enumerate(kpm.channels) if c.s_z > 0]
+            down = [i for i, c in enumerate(kpm.channels) if c.s_z < 0]
+            q, q0 = (np.stack([x[0, up], x[0, down]]) for x in (q, q0))
+        assert q.shape == ref.shape, (q.shape, ref.shape)
         axes = "" if kpm.spin_axes is None else f", axes {np.round(kpm.spin_axes, 4).tolist()}"
         print(common.stamp(), f"S5 N = {n}, spin_axis {label} ({took:.1f} s){axes}: charges "
               f"{np.round(q, 6).tolist()}, |KPM - P203 weights| {np.abs(q - ref).max():.3e}; "

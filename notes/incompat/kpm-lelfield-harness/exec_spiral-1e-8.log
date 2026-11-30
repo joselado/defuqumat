@@ -1,10 +1,10 @@
-defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/kpm-lelfield/defuqumat/__init__.py
-[t=13s] spiral SCF at conv_thr 1e-08: 11.1 s, converged True, nk 12, nocc 1, gap 0.1136 Ry, mid -0.36913; absolute moment 0.9164 bohr magnetons
-[t=18s] V10 1.109e-04 Ry (no term 1.109e-04); V12 2.573e-06 of max |T'| 4.955e-04
-[t=27s] S5 N = 1024, spin_axis z (4.5 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499273, 0.49928]], |KPM - P203 weights| 7.992e-06; arm no H_E 1.065e-05; rows exchanged 7.992e-06
-[t=34s] S5 N = 1024, spin_axis local (default) (3.5 s), axes [[1.0, 0.0, -0.0]]: charges [[0.971462], [0.027091]], |KPM - P203 weights| 7.032e-06; arm no H_E 6.331e-06; rows exchanged 9.444e-01
-[t=47s] S5 N = 2048, spin_axis z (6.9 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499272, 0.49928]], |KPM - P203 weights| 7.610e-06; arm no H_E 1.027e-05; rows exchanged 7.610e-06
-[t=59s] S5 N = 2048, spin_axis local (default) (5.9 s), axes [[1.0, 0.0, -0.0]]: charges [[0.971473], [0.027079]], |KPM - P203 weights| 5.840e-06; arm no H_E 1.185e-05; rows exchanged 9.444e-01
-[t=83s] S5 N = 4096, spin_axis z (12.4 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499272, 0.49928]], |KPM - P203 weights| 7.497e-06; arm no H_E 1.015e-05; rows exchanged 7.497e-06
-[t=105s] S5 N = 4096, spin_axis local (default) (11.2 s), axes [[1.0, 0.0, -0.0]]: charges [[0.971475], [0.027077]], |KPM - P203 weights| 7.201e-06; arm no H_E 1.321e-05; rows exchanged 9.444e-01
-[t=105s] done
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/63741356-fe55-4a26-abcb-14b76d12fa9c/scratchpad/lift/defuqumat/__init__.py
+[t=9s] spiral (efield 0.001) SCF at conv_thr 1e-08: 6.3 s, converged True, nk 12, nocc 1, gap 0.1136 Ry, mid -0.36913; absolute moment 0.9164 bohr magnetons
+[t=14s] V10 1.109e-04 Ry (no term 1.109e-04); V12 2.573e-06 of max |T'| 4.955e-04
+[t=22s] S5 N = 1024, spin_axis z (3.9 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499273], [0.49928]], |KPM - P203 weights| 7.912e-07; arm no H_E 3.447e-06; rows exchanged 7.992e-06
+[t=29s] S5 N = 1024, spin_axis local (default) (4.2 s), axes [[1.0, 0.0, -0.0]]: charges [[0.971462], [0.027091]], |KPM - P203 weights| 7.032e-06; arm no H_E 6.331e-06; rows exchanged 9.444e-01
+[t=41s] S5 N = 2048, spin_axis z (6.7 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499272], [0.49928]], |KPM - P203 weights| 4.090e-07; arm no H_E 3.064e-06; rows exchanged 7.610e-06
+[t=53s] S5 N = 2048, spin_axis local (default) (5.6 s), axes [[1.0, 0.0, -0.0]]: charges [[0.971473], [0.027079]], |KPM - P203 weights| 5.840e-06; arm no H_E 1.185e-05; rows exchanged 9.444e-01
+[t=76s] S5 N = 4096, spin_axis z (11.7 s), axes [[0.0, 0.0, 1.0]]: charges [[0.499272], [0.49928]], |KPM - P203 weights| 2.957e-07; arm no H_E 2.950e-06; rows exchanged 7.497e-06
+[t=101s] S5 N = 4096, spin_axis local (default) (12.6 s), axes [[1.0, 0.0, -0.0]]: charges [[0.971475], [0.027077]], |KPM - P203 weights| 7.201e-06; arm no H_E 1.321e-05; rows exchanged 9.444e-01
+[t=101s] done

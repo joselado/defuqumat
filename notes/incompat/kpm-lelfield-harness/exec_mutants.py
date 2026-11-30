@@ -97,18 +97,13 @@ MUTANTS = [
     ("2", "the fold forced on with the term", "defuqumat/kpm/overlap.py",
      '            and getattr(hamiltonian, "berry", None) is None\n', "",
      TEST, "fold_stays"),
-    ("3", "the spiral refusal removed from require_field_states", DOS,
-     "    if calculation.spiral:\n        raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)\n"
-     "    field = calculation.berry_field",
-     "    field = calculation.berry_field", TEST, "spiral_with_lelfield"),
-    ("3", "the spiral refusal removed from require_field_states (the spiral test)", DOS,
-     "    if calculation.spiral:\n        raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)\n"
-     "    field = calculation.berry_field",
-     "    field = calculation.berry_field", "tests/unit/test_kpm_spiral.py",
-     "lelfield_and_a_meta"),
-    ("3", "the spiral branch of require_a_kpm_regime removed", DOS,
-     "        if carries_a_berry_field(calculation, hamiltonians):\n"
-     "            raise NotImplementedError(SPIRAL_LELFIELD_REFUSED)\n", "",
+    # stage 3 as lifted (the refusal mutants of 15847cf4 are in exec_mutants-stage23.log)
+    ("3", "no term on a spiral", DOS,
+     "    if not field_is_active(calculation):\n        return hamiltonians\n    import equinox as eqx\n",
+     "    if not field_is_active(calculation) or calculation.spiral:\n        return hamiltonians\n"
+     "    import equinox as eqx\n", TEST, "spiral_with_lelfield"),
+    ("3", "the spiral's two components gathered on the up rows (I85)", "defuqumat/scf/berryfield.py",
+     "states._alignment(nk + ik, nk + jk, shift)", "states._alignment(ik, jk, shift)",
      TEST, "spiral_with_lelfield"),
 ]
 
