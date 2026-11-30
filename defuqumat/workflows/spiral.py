@@ -477,6 +477,11 @@ class FrozenSpiralLandscape:
     #: ``(nq,)`` Ry, the first-order term in each total
     #: (``energy_terms['harris_correction']``).
     harris_corrections: np.ndarray
+    #: ``(nq,)`` the Davidson rows of each one diagonalisation that did not settle
+    #: at ``diago_thr_init`` (``history[0]['davidson_unconverged']``). A row that
+    #: stopped at its budget leaves a total that is too high with no other sign,
+    #: so a nonzero entry is also warned about.
+    unsettled: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=int))
 
     @property
     def relative(self) -> np.ndarray:
@@ -562,7 +567,7 @@ def frozen_spiral_landscape(
 
     reject_potential_only(base)
     widths = scan_widths(base, wavevectors)
-    energies, accuracies, corrections = [], [], []
+    energies, accuracies, corrections, unsettled = [], [], [], []
     for q in wavevectors:
         calculation = point = None
         calculation = base.at_spiral_q(q, widths=widths)
@@ -584,6 +589,15 @@ def frozen_spiral_landscape(
         energies.append(float(point.total_energy))
         accuracies.append(float(point.accuracy))
         corrections.append(float(point.energy_terms["harris_correction"]))
+        history = getattr(point, "history", None) or [{}]
+        unsettled.append(int(history[0].get("davidson_unconverged", 0) or 0))
+        if unsettled[-1]:
+            warnings.warn(
+                f"the one diagonalisation at q' = {tuple(float(x) for x in q)} left "
+                f"{unsettled[-1]} Davidson rows above diago_thr_init = "
+                f"{float(diago_thr_init):g}, so its total is too high by an "
+                "unknown amount; raise the Davidson budget or loosen the threshold "
+                "and compare", RuntimeWarning, stacklevel=2)
     return FrozenSpiralLandscape(
         reference=np.asarray(source.spiral_q, dtype=float).reshape(3),
         reference_energy=float(result.total_energy),
@@ -591,6 +605,7 @@ def frozen_spiral_landscape(
         energies=np.array(energies),
         accuracies=np.array(accuracies),
         harris_corrections=np.array(corrections),
+        unsettled=np.array(unsettled, dtype=int),
     )
 
 

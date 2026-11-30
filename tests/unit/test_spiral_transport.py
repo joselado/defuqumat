@@ -364,9 +364,6 @@ def test_a_warm_scan_walks_to_the_same_energies_in_fewer_iterations():
     assert warm.ns_distances[0] is None and set(warm.ns_distances[1]) == {0}
     assert warm.ns_distances[1][0] < 1e-2
     assert warm.iterations[1] < cold.iterations[1]
-    with pytest.raises(ValueError, match="two states"):
-        run_spiral_scan(system, pseudos, qs, warm_start=True,
-                        starting_ns=np.asarray(_converged(Q).ns))
 
 
 @pytest.mark.slow
@@ -455,3 +452,219 @@ def test_continued_state_carries_a_spiral_to_another_q_without_an_scf():
     assert same.transport is None
     np.testing.assert_array_equal(np.asarray(same.ns), ns)
     np.testing.assert_array_equal(np.asarray(same.density), density)
+
+
+
+# --- the wiring, without an SCF (the second read, finding 1) ----------------
+
+
+def _direct_factor(shape, lattice, positions, dq, width, images=4):
+    """``F`` as the plain sum over every atom and image of ``exp(-|d|^2/w^2)``."""
+    x = np.stack(np.meshgrid(*[np.arange(n) / n for n in shape], indexing="ij"), axis=-1)
+    numerator = np.zeros(shape, complex)
+    denominator = np.zeros(shape)
+    span = range(-images, images + 1)
+    for tau in np.asarray(positions, float):
+        for shift in ([i, j, k] for i in span for j in span for k in span):
+            d = x - tau - np.asarray(shift, float)
+            weight = np.exp(-np.sum((d @ lattice) ** 2, axis=-1) / width**2)
+            numerator += weight * np.exp(2j * np.pi * (d @ np.asarray(dq)))
+            denominator += weight
+    return numerator / denominator
+
+
+def test_the_factor_of_two_atoms_is_the_direct_sum_of_their_images():
+    """``F`` of a chain with two atoms against the plain sum, and its value on the mid plane.
+
+    The cell is short along q (5 bohr), so an atom and its image share the mid
+    plane and a point 2 bohr from an atom still feels the image 3 bohr away
+    (weight 7e-3 of the atom's). The direct sum with width 1 bohr is the reference,
+    to 1e-12, through ``SpiralTransport.between`` and its default width. Halfway
+    between an atom and its image ``|F| = cos(pi dq.a)`` with equal weights, on a grid
+    that holds the plane (z = 0.3 + 0.5 = 0.8, grid point 8 of 10). The mutants it
+    kills: ``F / |F|``, another width, a reach of two widths, one atom only.
+    """
+    from types import SimpleNamespace
+
+    lattice = np.diag([12.0, 12.0, 5.0])
+    positions = np.array([[0.1, 0.05, 0.3], [0.6, 0.55, 0.3]])
+    system = SimpleNamespace(
+        structure=SimpleNamespace(positions_crystal=lambda cell: positions),
+        cell=SimpleNamespace(at=lattice))
+    dq = (0.0, 0.0, 0.25)
+    transport = SpiralTransport.between(system, (0.0, 0.0, 0.25), (0.0, 0.0, 0.5))
+    shape = (24, 24, 10)
+    f = transport_factor(shape, transport)
+    reference = _direct_factor(shape, lattice, positions, dq, 1.0)
+    assert float(np.max(np.abs(f - reference))) < 1e-12
+    # On the axis of the first atom, at the mid plane between it and its image.
+    mid = f[np.rint(0.1 * 24).astype(int) % 24, np.rint(0.05 * 24).astype(int) % 24, 8]
+    assert abs(abs(mid) - np.cos(np.pi * 0.25)) < 1e-6
+
+
+def test_between_keeps_the_stored_position_and_the_source_geometry():
+    """``SpiralTransport.between`` reads the positions as stored, not folded."""
+    system, _ = _build(_text(Q, tau=np.array([0.1, 0.05, 1.3])))
+    transport = SpiralTransport.between(system, (0.0, 0.0, Q), (0.0, 0.0, QP))
+    np.testing.assert_allclose(transport.positions[0], [0.1, 0.05, 1.3], atol=1e-12)
+    np.testing.assert_allclose(transport.angles, [TWO_PI * (QP - Q) * 1.3], atol=1e-12)
+    assert SpiralTransport.between(system, (0.0, 0.0, 0.31), (0.0, 0.0, 0.25 + 0.06)).is_identity
+
+
+O2_TWO_SPECIES = (
+    ("ntyp = 1", "ntyp = 2"),
+    ("ecutwfc = 25.0, ecutrho = 200.0", "ecutwfc = 6.0, ecutrho = 48.0"),
+    (" 1 1 4 0 0 0", " 1 1 2 0 0 0"),
+    ("starting_magnetization(1) = 0.6\n    angle1(1) = 90.0",
+     "starting_magnetization(1) = 0.6\n    angle1(1) = 90.0\n"
+     "    starting_magnetization(2) = 0.6\n    angle1(2) = 90.0"),
+    (" O  16.0  O.pz-rrkjus.UPF", " O1 16.0 O.pz-kjpaw.UPF\n O2 16.0 O.pz-kjpaw.UPF"),
+    (" O 0.0000000000 0.0000000000 0.7000000000", " O1 0.0000000000 0.0000000000 0.7000000000"),
+)
+
+
+def _o2_text(q3, b_z):
+    """The PAW oxygen chain as two species, a U on the second only, atom B at ``z = b_z`` bohr."""
+    text = (QE / "o2-chain-spiral-us.in").read_text()
+    for old, new in O2_TWO_SPECIES:
+        assert old in text, old
+        text = text.replace(old, new)
+    old = " O 3.0000000000 1.0000000000 2.9000000000"
+    assert old in text
+    text = text.replace(old, f" O2 3.0000000000 1.0000000000 {b_z:.10f}")
+    text = text.replace("spiral_q(3) = 0.25", f"spiral_q(3) = {q3!r}")
+    return text + "HUBBARD {ortho-atomic}\nU O2-2p 4.0\n"
+
+
+def test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms():
+    """The wiring of ``continued_state`` on a PAW chain with a U on one of two atoms.
+
+    Atom B (the only correlated one, slot 0, atom 1) is stored one lattice vector
+    up in the source and at home in the target, so the source's stored position
+    sets the site phase. ``becsum`` of each species, ``ns`` of the slot, the span
+    and ``tau`` across a transport, and a seeded magnetization (no transport) are
+    each checked against their rule. A stand-in result built from the starting
+    state, so no SCF. The mutants it kills: ``becsum`` not transported, the slot
+    read as the atom, folded positions, the target's geometry, the span or ``tau``
+    crossing, and the transport of a seeded magnetization.
+    """
+    from types import SimpleNamespace
+
+    from defuqumat.scf.continuation import carried_tau, continued_state
+
+    c = 5.2
+    source_system, pseudos = _quiet(_build, _o2_text(Q, 2.9 + c))
+    target_system, _ = _quiet(_build, _o2_text(QP, 2.9))
+    target = _quiet(Calculation, target_system, pseudos)
+    assert tuple(target.hubbard.atoms) == (1,)
+    # The arrays only need the right shapes, so the target's own start serves.
+    density = np.asarray(target.starting_density())
+    becsum = tuple(np.array(b, dtype=float) for b in target.starting_becsum())
+    for b in becsum:                       # a transverse part with both components
+        b[2] = 0.5 * b[1] + 0.1
+    ns = np.array(target.starting_ns())
+    ns[1] = ns[1] + 0.2j * np.eye(ns.shape[-1])
+    ns[2] = np.conj(np.swapaxes(ns[1], -1, -2))
+    nk, npwx = target.system.kpoints.nk, target.basis.npwx
+    span = np.zeros((1, nk, 4, 2 * npwx), dtype=complex)
+    result = SimpleNamespace(density=density, ns=ns, becsum=becsum, system=source_system,
+                             wavefunctions=span, nspin=4, nspin_mag=4)
+    state = _quiet(continued_state, result, target, magnetization="carry", wavefunctions=True)
+
+    x = np.asarray(source_system.structure.positions_crystal(source_system.cell), float)
+    assert abs(x[1, 2] - (2.9 + c) / c) < 1e-12          # stored, not folded
+    theta = TWO_PI * (QP - Q) * x[:, 2]
+    np.testing.assert_allclose(np.asarray(state.ns)[1], ns[1] * np.exp(-1j * theta[1]),
+                               atol=1e-14)
+    for t, atoms in enumerate(target.augmentation.species_atoms):
+        plus = becsum[t][1] + 1j * becsum[t][2]
+        got = np.asarray(state.becsum[t])
+        np.testing.assert_allclose(got[1] + 1j * got[2],
+                                   plus * np.exp(-1j * theta[list(atoms)])[:, None, None],
+                                   atol=1e-14)
+    assert state.wavefunctions is None
+    assert carried_tau(state, np.ones_like(density), density.shape) is None
+
+    seeded = _quiet(continued_state, result, target, magnetization="seed", wavefunctions=False)
+    assert seeded.transport is None
+    np.testing.assert_allclose(np.asarray(seeded.density)[1:3],
+                               np.asarray(target.starting_density())[1:3], atol=1e-14)
+
+
+def test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration(monkeypatch):
+    """The guards on each side, ``checkpoint_dir``, and what the one iteration is asked for.
+
+    ``run_scf`` and ``continued_state`` are stand-ins, so no SCF runs: the call must
+    ask for one iteration at an unreachable ``conv_thr`` and ``diago_thr_init =
+    1e-10``, and a total without its Harris term is refused.
+    """
+    from types import SimpleNamespace
+
+    import defuqumat.scf.continuation as continuation
+    import defuqumat.workflows.spiral as spiral
+
+    system, pseudos = _build(_text(Q))
+    held, _ = _quiet(_build, _text(Q).replace("nosym = .true.",
+                                              "nosym = .true.\n    B_field(1) = 0.001"))
+    with pytest.raises(NotImplementedError, match="B_field"):
+        spiral.frozen_spiral_landscape(system, pseudos, SimpleNamespace(system=held),
+                                       [(0.0, 0.0, QP)])
+    with pytest.raises(NotImplementedError, match="B_field"):
+        spiral.frozen_spiral_landscape(held, pseudos, SimpleNamespace(system=system),
+                                       [(0.0, 0.0, QP)])
+    with pytest.raises(ValueError, match="checkpoint_dir"):
+        spiral.frozen_spiral_landscape(system, pseudos, SimpleNamespace(system=system),
+                                       [(0.0, 0.0, QP)], checkpoint_dir="anywhere")
+
+    asked = []
+
+    def one(*args, **options):
+        asked.append(options)
+        return SimpleNamespace(total_energy=-1.0, accuracy=1e-6, energy_terms={},
+                               history=[{"davidson_unconverged": 0}])
+
+    monkeypatch.setattr(spiral, "run_scf", one)
+    monkeypatch.setattr(continuation, "continued_state", lambda *a, **k: None)
+    source = SimpleNamespace(system=system, total_energy=-1.0)
+    with pytest.raises(RuntimeError, match="Harris"):
+        spiral.frozen_spiral_landscape(system, pseudos, source, [(0.0, 0.0, QP)])
+    assert asked[0]["max_iterations"] == 1
+    assert asked[0]["conv_thr"] < 1e-100
+    assert asked[0]["diago_thr_init"] <= 1e-10
+
+
+def test_a_warm_scan_hands_each_point_the_state_before_it(monkeypatch):
+    """6a's wiring with stand-ins: the second point gets ``starting_from``, the first does not.
+
+    And a starting state passed beside ``warm_start`` is refused before any SCF.
+    """
+    from types import SimpleNamespace
+
+    import defuqumat.scf.continuation as continuation
+    import defuqumat.workflows.spiral as spiral
+
+    system, pseudos = _build(_text(Q))
+    qs = [(0.0, 0.0, Q), (0.0, 0.0, QP)]
+    with pytest.raises(ValueError, match="two states"):
+        spiral.run_spiral_scan(system, pseudos, qs, warm_start=True,
+                               starting_ns=np.zeros((4, 1, 1, 1), complex))
+    asked = []
+
+    @dataclasses.dataclass
+    class Point:
+        total_energy: float = -1.0
+        magnetization_vector: tuple = (0.0, 0.0, 0.0)
+        converged: bool = True
+        iterations: int = 3
+        ns_distance_from_start: object = None
+        wavefunctions: object = None
+
+    def fake_result(*args, **options):
+        asked.append(options)
+        return Point()
+
+    monkeypatch.setattr(spiral, "run_scf", fake_result)
+    monkeypatch.setattr(continuation, "continued_state", lambda *a, **k: "carried")
+    spiral.run_spiral_scan(system, pseudos, qs, warm_start=True)
+    assert "starting_from" not in asked[0]
+    assert asked[1]["starting_from"] == "carried"

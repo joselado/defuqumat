@@ -92,6 +92,12 @@ __all__ = [
 #: ``q'`` with the length change scaled out (the copy 3.68e-2), so the narrower one.
 TRANSPORT_WIDTH = 1.0
 
+#: Two wavevectors closer than this, in lattice units, are one: no transport, so
+#: the state crosses bit for bit and the span is kept. A wavevector written as
+#: ``0.25 + 0.06`` and one written as ``0.31`` differ in the last digit, and an exact
+#: comparison would transport between them and drop the span for nothing.
+SAME_Q = 1.0e-10
+
 #: An image is summed while its weight is above ``exp(-IMAGE_REACH^2)`` of the
 #: nearest image's at that point: 2.3e-16, so a dropped image changes ``F``
 #: below round-off.
@@ -118,7 +124,7 @@ class SpiralTransport:
 
     @property
     def is_identity(self) -> bool:
-        return not np.any(np.asarray(self.dq, dtype=float))
+        return float(np.max(np.abs(np.asarray(self.dq, dtype=float)))) < SAME_Q
 
     @property
     def angles(self) -> np.ndarray:
