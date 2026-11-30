@@ -11,7 +11,13 @@ The read found no error in the phases, in the factor $F$ or in the frozen energy
 excess of the frozen stiffness is the physics of rigid moments and not a defect, and it is
 taken apart below. The findings are about what the fast tests do not see, one missing
 refusal, and two sentences of the record and of the guide that read a number wrongly.
-Nothing blocks the merge.
+
+No finding is an error of the transport, so the code can merge. Two corrections go in
+before the merge, because both are small and both are in what a user meets: the refusal of
+finding 2, and the sentence about the moment of finding 3 in the guide and in notebook 67.
+The tests of finding 1, the two decisions and the other findings can follow the merge.
+The first decision should not wait long: the driver's start loses the moment of an atom
+stored far from the origin (see the decision).
 
 ## What was checked and found right
 
@@ -23,11 +29,12 @@ Nothing blocks the merge.
   $e^{-i\theta_a}$ and `ns[2]` by the conjugate, with $\theta_a = 2\pi\,\delta\mathbf
   q\cdot\mathbf x_a$ from the stored position. The slot map is `HubbardSetup.atoms` and the
   rows of `becsum` follow `species_atoms`. `positions_crystal` does not fold.
-- **The held angle is the right one, measured from the energy.** The global rotation that
-  brings the carried state closest to the converged one at $\mathbf q'$ is 0.0000 to 0.0003
-  degrees on the three cells below, and a global rotation of the carried state moves the
-  one-iteration energy by $10^{-15}$ Ry. So the transport holds the turning-frame angle, and
-  the frozen energy has the rotation symmetry it must have.
+- **The frozen energy has the rotation symmetry it must have.** A global rotation of the
+  carried state (the pair and `ns[1]` by one angle, `ns[2]` by the opposite) moves the
+  one-iteration energy by $10^{-15}$ Ry. That the held angle is the turning-frame one is
+  not shown by this read: with one atom the global angle is a zero mode, and our converged
+  references started from the carried state. The evidence for it is the author's site
+  identity of `ns` against the density (`TRANSPORT.md`).
 - **The twist inside the atom has the right size.** With $F$ built from $\lambda\,\delta
   \mathbf q$, the frozen energy is a parabola in $\lambda$ with its minimum at $\lambda =
   0.99$, $1.02$ and $1.03$ (hydrogen chain with a $U$ at $q' = 0.27$, $0.35$ and $0.46$).
@@ -49,8 +56,9 @@ Nothing blocks the merge.
   when the displacement halves, the total falls by 3.98 and 4.00, and the total without
   `harris_correction` by 1.95 and 1.96 (`becsum_order.log`). The density alone gives 3.92
   and 3.97.
-- **The one diagonalization settles.** Every one-iteration run of this read reports zero
-  Davidson rows not settled at `diago_thr_init = 1e-10`.
+- **The one diagonalization settles.** Every one-iteration run of this read that printed
+  it (the converged and the carried arms of `stiffness.py`, and `becsum_order.py`) reports
+  zero Davidson rows not settled at `diago_thr_init = 1e-10`.
 - **The sphere.** The carried pair $F\,m'_+$ has $1.4$ to $4.0\times10^{-4}$ of its norm
   outside the density sphere. Cutting it moves the frozen energy by at most
   $3.6\times10^{-8}$ Ry, against a second-order part of $1.4\times10^{-5}$ Ry. So the
@@ -76,7 +84,9 @@ Nothing blocks the merge.
    term not asserted, the transport applied to a
    seeded magnetization, `checkpoint_dir` not refused, and only the first atom weighing in
    $F$. *Correction*: five tests without an SCF. $F$ on two atoms (near each atom its own
-   plane wave, and $|F| = \cos(\pi\,\delta\mathbf q\cdot\mathbf a)$ halfway to the image).
+   plane wave, and $|F| = \cos(\pi\,\delta\mathbf q\cdot\mathbf a)$ halfway to the image, on a
+   grid that holds the mid plane: `factor_midplane.py` has grids that do, and the grid of
+   the SCF at 12 Ry does not, its smallest $|F|$ is 0.99579 against 0.99211).
    `continued_state` on a stand-in with two correlated atoms, one stored a lattice vector
    away, and with a `becsum` on an augmented `Calculation`. `wavefunctions=True` across a
    transport gives no span, and `carried_tau` gives `None`. The frozen guards with only the
@@ -132,6 +142,29 @@ Nothing blocks the merge.
     was written and not run, and the four slow tests of the unit file passed once. They
     are for the user to run.
 
+## The bounds of the tests
+
+Every bound below is in a slow test, so none was exercised by this read. They were read
+against the numbers of the author's logs and of ours.
+
+| assert | bound | measured | nearest wrong arm |
+|---|---|---|---|
+| distance of the carried pair to the converged one, length scaled out | $2\times10^{-2}$, and the copy and the conjugate twice farther | $8.4\times10^{-3}$ | copy $4.3\times10^{-2}$ |
+| `ns[1]` in the gauge of the carried density | $10^{-2}$, and the two arms three times farther | $2.7\times10^{-3}$ | copy $5.5\times10^{-2}$ |
+| frozen energy, home against moved cell, hydrogen with $U$ | $10^{-9}$ Ry, the copy 100 times more | $10^{-14}$ Ry | `ns` copied, not printed for this cell |
+| the same on the PAW oxygen chain | $10^{-9}$ Ry, the copy above $10^{-5}$ | $1.1\times10^{-13}$ Ry | copy $2.5\times10^{-4}$ Ry |
+| first `dr2` of the carried state, PAW oxygen chain | $3\times10^{-5}$ | $6.8\times10^{-6}$ | copy $4.65\times10^{-5}$ |
+| warm against cold energies at `conv_thr = 1e-12` | $10^{-9}$ Ry | $10^{-13}$ Ry | |
+| frozen energy at $\mathbf q' = \mathbf q$ | $10^{-9}$ Ry | $6\times10^{-14}$ to $2\times10^{-12}$ Ry here | |
+| warm iterations at the second point | fewer than cold | 6 against 11 | the copy walk takes 6 or 7 too |
+
+The bounds sit between the measured value and the wrong arm, and none is tighter than its
+`conv_thr` gives. Two remarks. The iteration assert does not test the transport, since the
+copy walk gains the same (the record says so); it would also move by one with the new
+default start. And the two distance bounds are a factor of 2.4 and 3.7 above the measured
+values, which the width 2 bohr (1.11e-2) and $F/|F|$ pass, so these tests do not fix the
+shape of $F$.
+
 ## The two decisions
 
 **The starting `ns` and `becsum` of a spiral: make the turned start the default.** The
@@ -140,12 +173,22 @@ own starting density lays the same direction in the turning frame. The two disag
 $2\pi\,\mathbf q\cdot\mathbf x_a$, an angle that has no bound: it is 12 and 50 degrees on
 the oxygen chain, and it is 180 degrees for an atom at $\mathbf q\cdot\mathbf x_a = 1/2$.
 The arm that was off by 24 and 100 degrees reached another solution, 6.05 mRy higher. So
-the default is safe on the cells measured because their angles are small, and nothing
-keeps it safe elsewhere. The code already states the rule for the collinear case
-(`_becsum_split`: the two guesses must agree, or the first iteration contradicts itself).
+the default is safe on the cells of the record because their angles are small, and nothing
+keeps it safe elsewhere: at 162 degrees it loses the moment (below). The code already
+states the rule for the collinear case (`_becsum_split`: the two guesses must agree, or
+the first iteration contradicts itself).
 
-Two things were measured for this decision (`start_translation.py`).
+Three things were measured for this decision (`start_far.py`, `start_translation.py`).
 
+- **The driver's start loses the moment when the angle is large.** The hydrogen chain with
+  a $U$ at $q = 0.25$, the atom stored at crystal $z = 0.3$, $1.3$ and $1.8$, which is one
+  crystal up to a translation. The angle $2\pi\,\mathbf q\cdot\mathbf x_a$ is 27, 117 and
+  162 degrees. The driver's start takes 10, 11 and 18 iterations, and at 162 degrees it
+  converges to the state without a moment, 43.4 mRy above the magnetic one, with no
+  warning. The turned start takes 9 iterations at each position, with the same first `dr2`
+  ($2.23\times10^{-3}$) and the same energy. So this is not a matter of a few iterations.
+  An atom inside the cell reaches the same angle at a larger wavevector ($z = 0.99$ at
+  $q = 0.45$ by arithmetic, not run).
 - On the ultrasoft oxygen chain the default and the turned start give the same run to the
   last digit (49 and 49 iterations, equal energies). A starting `becsum` is not read
   without one-centre terms, so the change touches PAW and DFT+U spirals only.
@@ -174,9 +217,12 @@ asserts that a moment survives and the iteration counts.
 - Notebook 67 stores iteration counts of the hydrogen chain with a $U$.
 
 **The checkpoint: record `spiral_q`, a small fix.** A checkpoint read at another
-wavevector is not a resume. Today it is treated as one: the state is copied, the span is
-carried to spheres centred elsewhere, the mixer history of the other wavevector is read,
-and the loop counter and `ethr` continue. The energies are right (6.5e-13 Ry), and the
+wavevector is not a resume. Today it is treated as one. The state is copied and the loop
+counter continues (measured, `runs/checkpoint_walk.log`). By reading `run_scf`, the span is carried to
+spheres centred elsewhere, the mixer history of the other wavevector is read, and `ethr`
+continues. Also by reading: with `warm_start=True` and a `checkpoint_dir` together, the
+explicit start wins after the first point, and the first point of a resubmitted scan reads
+a file that another wavevector left. The energies are right (6.5e-13 Ry), and the
 point takes 9 iterations where the warm walk takes 6 and the cold run 10, so the route
 gains nothing. The site objects are off by $2\pi\,\delta\mathbf q\cdot\mathbf x_a$, the
 same kind of error as in the first decision. The fix has three parts. `save_state` writes
@@ -217,8 +263,9 @@ Q(T - C)/\delta q^2$.
 = (K\chi_0)\,E_{MM}\,(dM/dq)^2 = (K\chi_0)\,E_{qM}^2/E_{MM}$. A soft moment has a small
 $E_{MM}$ and a large $dM/dq$, so softness does not decide the excess. The measured chains
 say the same: with the $U$ the pair is stiff and changes little (0.4 per cent per $\delta
-q = 0.04$, one-iteration stiffness 0.32 Ry per unit relative change squared), without the
-$U$ it is soft and changes much (2.7 and 6.9 per cent, 0.0026 Ry), and the two excesses
+q = 0.04$; shrinking the pair by 2 and by 4 per cent costs 0.320 and 0.259 Ry per unit
+relative change squared, so this is not yet the quadratic range), without the
+$U$ it is soft and changes much (2.7 and 6.9 per cent, 0.0026 and 0.0025 Ry), and the two excesses
 are of the same order.
 
 **The split, measured** (`stiffness2.py`). Two states are built point by point from $C$
@@ -235,10 +282,13 @@ leaves from 1.
 | H, no U, 0.43, 0.47 | 0.00314 | 0.231 | 0.764 | 0.996 |
 | H + U, 0.50, 0.46 | 0.00510 | 0.973 | 0.097 | 1.071 |
 
-So away from $q = 1/2$ the excess is the frozen lengths and charge, 95 to 99 per cent of
-it, and the directions that the transport lays cost 2 to 5 per cent. This is the rigid
-moment of the frozen-magnon picture. At $q_0 = 1/2$ the lengths cannot change at first
-order, the excess halves, and what is left is in the directions (finding 5). The ratios
+So away from $q = 1/2$ the excess is the frozen lengths and charge, 76 to 99 per cent of
+it, and the directions that the transport lays cost 2 to 23 per cent. The share of the
+directions grows toward $q = 1/2$: it is 2 to 5 per cent at $q' = 0.27$ to $0.39$, 23 per
+cent at $0.47$ and 97 per cent at $q_0 = 1/2$. The frozen lengths are the rigid moment of
+the frozen-magnon picture. At $q_0 = 1/2$ the common factor of the pair moves only at
+second order ($c - 1 = -0.0005$ on both sides), the lengths are 10 per cent of an excess
+that is half as large, and the rest is in the directions (finding 5). The ratios
 are $R = 1.458$ ($K = 0.0395$), $1.306$ ($K = 0.0414$) and $1.090$ ($K = 0.1140$), all at
 12 Ry and $\delta q = 0.04$; the first two repeat the record's.
 
@@ -272,6 +322,7 @@ near the nucleus and changes in the tails), which is why the split above is poin
 - `review/becsum_order.py`, `becsum_order.log`: the order of the total in `becsum` alone.
 - `review/guards.py`, `guards.log`: what the frozen landscape refuses.
 - `review/factor_midplane.py`, `factor_midplane.log`: $F$ against a direct sum.
+- `review/start_far.py`, `start_far.log`: the two starts with the atom stored far away.
 - `review/start_translation.py` with `start_translation_o2_us.log`,
   `start_translation_o2_paw.log`: the two starts in the home and the moved cell.
 - `review/moments.py`, `moments.log`: three measures of the moment along $\mathbf q$.
