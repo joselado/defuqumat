@@ -547,3 +547,19 @@ start found the other one after a translation of the atoms by a grid vector
 - The size of the spurious curvature of the frozen energy without the transport, which the
   plan states as "of the order of the real one", is not measured here beyond the numbers of
   part B.
+
+## Closed since (2026-11-30, the code of Stage 6, `RECORD.md` beside this file)
+
+- `ns` on two correlated atoms with `ortho-atomic` projectors: `check_o2_paw_u.py` ran on D22
+  (`check_o2_paw_u.log`). The site identity holds to 0.08 degrees on both atoms, the moved state
+  with `ns` turned is self-consistent to 1.0e-10 Ry (copied 4.9e-2 Ry off), and the frozen energy
+  at q' is translation invariant to 1.4e-14 Ry (`ns` copied 7.6e-3).
+- Which energy `run_scf(max_iterations=1)` returns: the Harris-Weinert-Foulkes total of the input,
+  measured second order (`runs/harris_order.log`).
+- The weights `g_a`: Gaussians of 1 bohr, relative to the nearest image at each point
+  (`scf/spiral_transport.py`). The atomic charge was not tried.
+- The docstring of `paw/gradient.py` now has `e^{-i q.tau}` on `M_+`.
+- The spurious curvature without the transport, measured: on one H atom in a 12 bohr cube it is
+  `1.25e-2 dq^2` Ry, against 1.7e-6 Ry at dq = 0.25 with the transport; on the hydrogen chain with
+  a U the copy gives a curvature 9 to 12 times the converged one (`RECORD.md`, 6b).
+- The starting `ns` and `becsum` laid without the turn: measured on two atoms, see `RECORD.md`.
