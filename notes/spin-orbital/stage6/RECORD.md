@@ -215,4 +215,22 @@ about the input direction, where the default ends at -23.0 and +17.4.
 
 ## What is not done
 
-(OPEN)
+- The driver's own starting `ns` and `becsum` of a spiral are not changed. On the oxygen PAW chain
+  the turned start reaches the same state with 6 fewer iterations of 35; on the oxygen chain with a
+  U the first attempt at `mixing_beta = 0.3` did not converge in 400 iterations from either start
+  (both 10 mRy above the converged state, `turn_o2_paw_u_beta03.log`), and the rerun with the
+  default mixing is in the table above when D22 finished it. A new default moves the start of
+  every augmented or DFT+U spiral with q.x_a not zero, on cells with two solutions, so it is a
+  decision with the slow spiral files run, not taken here.
+- A fast SCF test of `becsum` through `continued_state` (about 40 s); the slow file
+  `tests/regression/test_spiral_transport_augmented.py` is written and was not run.
+- The wavefunctions, the `tau` of a meta-GGA and the cut of `F m'_+` to the sphere of q' (TRANSPORT.md).
+- The ratio on a cell with two magnetic atoms held along the same turning-frame rows
+  (`check_o2_paw_u.py held`, 12 to 31 minutes per constrained SCF).
+- Elk's batch walk was not timed against the walk here.
+- The whole fast gate was not run (it does not fit the 4 GB cap here); the files run were
+  `test_spiral_transport.py`, `test_continuation_machinery.py` (with `DEFUQUMAT_QE_ROOT`),
+  `test_notebook_conventions.py`, `test_spin_flip_symmetry.py`, `test_checkpoint_scope.py`: 636
+  passed and one failure that is not this branch's,
+  `test_spin_flip_symmetry.py::test_every_entry_point_behind_a_refused_method_refuses_a_direct_call`
+  on `workflows.exchange.run_exchange` (P213), which reads its `pseudos` before the spin-flip guard.
