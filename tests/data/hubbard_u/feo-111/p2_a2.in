@@ -1,0 +1,47 @@
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ecutwfc = 30.0
+    ecutrho = 240.0
+    nbnd = 20
+    starting_magnetization(1) = 0.0
+    starting_magnetization(2) = 0.5
+    starting_magnetization(3) = -0.5
+    occupations = 'smearing'
+    smearing = 'gauss'
+    degauss = 0.01
+    nspin = 2
+    hubbard_occ(2,1) = 6.0
+    hubbard_occ(3,1) = 6.0
+    ibrav = 0
+    nat = 4
+    ntyp = 3
+ /
+ &electrons
+    mixing_mode = 'plain'
+    mixing_beta = 0.3
+    conv_thr = 1e-10
+    startingpot = 'file'
+    startingwfc = 'file'
+    diago_thr_init = 1e-10
+ /
+CELL_PARAMETERS {bohr}
+  4.095 4.095 8.19
+  4.095 8.19 4.095
+  8.19 4.095 4.095
+ATOMIC_SPECIES
+  O 1. O.pz-rrkjus.UPF
+  Fe1 1. Fe.pz-nd-rrkjus.UPF
+  Fe2 1. Fe.pz-nd-rrkjus.UPF
+ATOMIC_POSITIONS {bohr}
+  O 4.095 4.095 4.095
+  O 12.285 12.284999999999998 12.284999999999998
+  Fe1 0.0 0.0 0.0
+  Fe2 8.19 8.19 8.19
+K_POINTS {automatic}
+  2 2 2 0 0 0
+HUBBARD {atomic}
+  U Fe1-3d 1e-08
+  U Fe2-3d 1e-08
+  ALPHA Fe1-3d 0.05

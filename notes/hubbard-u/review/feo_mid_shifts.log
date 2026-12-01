@@ -1,0 +1,13 @@
+defuqumat from <worktree>/defuqumat/__init__.py
+supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
+atom 3: chi0_II = -1.14704 1/eV, chi_II = -0.16996 1/eV, linearity residual 1.5e-04 (bare) 4.2e-06 (screened) electrons
+atom 4: chi0_II = -1.14705 1/eV, chi_II = -0.16995 1/eV, linearity residual 1.5e-04 (bare) 6.4e-06 (screened) electrons
+bare offset at alpha = 0: 1.3e-04 electrons
+U(atom 3) = 2.2364 eV
+U(atom 4) = 2.2365 eV
+bare secants [-1.15189, 0.9689] [-1.14626, 0.96334] extrapolated [-1.15297, 0.96996] least squares [-1.14704, 0.96411]
+screened secants [-0.16986, 0.04398] [-0.16997, 0.04417] least squares [-0.16996, 0.04414]
+neutral least squares {2: 2.2364, 3: 2.2365} extrapolated bare [2.2379, 2.2379]
+no least squares {2: 3.3392, 3: 3.3395} extrapolated bare [3.3417, 3.3419]
+the author's: (0.05, 0.1) 2.2310 / 3.3307; (0.01, 0.02) at 1e-12 2.2368 / 3.3401
+exit 0

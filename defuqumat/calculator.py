@@ -647,6 +647,11 @@ class Calculator:
         #: that the method can return the quantity that was asked for.
         self.dos_states = None
         self.pdos_states = None
+        #: The parsed input this calculator was read from, or ``None`` for one
+        #: built from a ``System`` or derived by a ``with_*`` method. Only
+        #: :meth:`get_hubbard_u` reads it: it writes the input of a supercell,
+        #: which needs the input rather than the built system.
+        self.source_input = None
 
     # ------------------------------------------------------------------
     # construction
@@ -748,9 +753,11 @@ class Calculator:
                 (path.parent / str(named).strip(), path.parent)
                 if named else path.parent
             )
-        return cls(build_system(pwin),
-                   pseudo_dir=pseudo_dir,
-                   **{**electrons_defaults(pwin), **defaults})
+        calculator = cls(build_system(pwin),
+                         pseudo_dir=pseudo_dir,
+                         **{**electrons_defaults(pwin), **defaults})
+        calculator.source_input = pwin
+        return calculator
 
     @classmethod
     def from_text(cls, text: str, pseudo_dir, **defaults) -> "Calculator":
@@ -762,8 +769,10 @@ class Calculator:
         from defuqumat.io.pwin import parse_pw_input
 
         pwin = parse_pw_input(text)
-        return cls(build_system(pwin), pseudo_dir=pseudo_dir,
-                   **{**electrons_defaults(pwin), **defaults})
+        calculator = cls(build_system(pwin), pseudo_dir=pseudo_dir,
+                         **{**electrons_defaults(pwin), **defaults})
+        calculator.source_input = pwin
+        return calculator
 
     @classmethod
     def from_keywords(cls, pseudo_dir=".", **keywords) -> "Calculator":
@@ -1858,6 +1867,43 @@ class Calculator:
             **self._call_options(run_conductivity, result, options,
                                  exclude=SCF_ONLY_OPTIONS)
         )
+
+    def get_hubbard_u(self, supercell=(1, 1, 1), alphas=None,
+                      background: str = "neutral", **options):
+        """The Hubbard ``U`` of this run's projectors, by linear response.
+
+        Cococcioni and de Gironcoli's method in a ``supercell`` of this cell: the
+        bare and the screened response of every shell's occupation to a shift
+        ``alpha`` (eV) of one shell (``None`` is ``DEFAULT_ALPHAS``, -0.1, -0.05,
+        0.05 and 0.1 eV), and ``U = (chi0^-1 - chi^-1)_II``, with the
+        neutral background of the paper by default -- see
+        :func:`defuqumat.workflows.hubbard_u.hubbard_u_response`, which returns
+        the :class:`~defuqumat.workflows.hubbard_u.HubbardResponse` with the
+        slopes, their linearity, the matrices and ``.U``. The ``HUBBARD`` card of
+        the input names the shells and the projectors; its values of ``U`` are
+        not used, since the response is measured on the ground state without
+        ``U``. Needs a calculator read from an input (``from_file``,
+        ``from_text``, ``from_keywords``).
+        """
+        from defuqumat.workflows.hubbard_u import DEFAULT_ALPHAS, hubbard_u_response
+
+        if self.source_input is None:
+            raise ValueError(
+                "get_hubbard_u writes the input of a supercell, so it needs a "
+                "calculator read from an input (from_file, from_text or "
+                "from_keywords); this one was built from a System or derived by a "
+                "with_* method")
+        conv_thr = options.pop("conv_thr", min(1.0e-10, self.defaults.get("conv_thr", 1.0)))
+        diago_thr_init = options.pop("diago_thr_init", 1.0e-10)
+        verbose = options.pop("verbose", False)
+        shared = self._shared_scf_options(
+            withheld=("nbnd", "conv_thr"), workflow="get_hubbard_u", named=options,
+            cure="Every perturbed run starts from the supercell's ground state")
+        return hubbard_u_response(
+            self.system, self.source_input, self.pseudos, supercell,
+            DEFAULT_ALPHAS if alphas is None else alphas, background=background,
+            conv_thr=conv_thr, diago_thr_init=diago_thr_init, verbose=verbose,
+            scf_options={**shared, **options})
 
     def get_quantum_metric(self, **options):
         """The quantum metric ``g_ab(k)`` and the localization tensor of an insulator.

@@ -3325,6 +3325,10 @@ def _hubbard(pwin: PwInput, structure):
             "Hund coupling, and QE refuses them together ('Hund J is not "
             "compatible with Hund J0', card_hubbard)"
         )
+    if not full and any(entry.get("alpha", 0.0) for entry in entries.values()):
+        # the simplified functional only: under the full one ``init_hubbard``
+        # refuses ALPHA itself, and that refusal (``_liechtenstein_species``) wins
+        _refuse_alpha_with_a_u(entries)
     double_counting = pwin.get("system", "hubbard_double_counting")
     slater = pwin.get("system", "hubbard_slater")
     radial_cutoff = pwin.get("system", "hubbard_radial_cutoff")
@@ -3361,6 +3365,41 @@ def _hubbard(pwin: PwInput, structure):
         starting_ns=tuple(starting_ns),
         full=full,
     )
+
+
+def _refuse_alpha_with_a_u(entries: dict) -> None:
+    """``ALPHA`` runs only on a card whose ``U`` is a marker and has no ``J0``.
+
+    ``pw.x`` 7.5 holds the whole Hubbard potential at the starting occupation
+    matrix as soon as one ``Hubbard_alpha`` is nonzero (``hub_pot_fix``,
+    ``ldaU.f90:344-356``; ``rho%ns = rhoin%ns`` after every ``sum_band``,
+    ``electrons.f90:776``), while this code takes the potential as the
+    derivative of ``alpha Tr n + E_U`` at the current occupation matrix. The two
+    differ by ``U dn`` in the potential, so with a finite ``U`` the same card
+    would be a different response in the two codes. With a ``U`` at or below
+    :data:`~defuqumat.hubbard.manifold.ALPHA_MARKER_U` eV, the marker the
+    linear-response recipe puts on every measured shell so that ``pw.x`` counts
+    it as a Hubbard shell, they differ by less than that many eV times the change
+    of the occupation (``PLAN.md`` P219). ``BETA`` is linear in ``ns``, so its
+    potential is the same frozen or not, and it is allowed.
+    """
+    from defuqumat.hubbard.manifold import ALPHA_MARKER_U
+
+    for label, entry in entries.items():
+        # ``BETA`` is linear in ns, so its potential does not depend on ns and
+        # ``hub_pot_fix`` changes nothing for it: allowed (the second read of P219)
+        large = [name.upper() for name in ("u", "j0")
+                 if abs(entry.get(name, 0.0)) * RY_TO_EV > (ALPHA_MARKER_U if name == "u" else 0.0)]
+        if large:
+            raise NotImplementedError(
+                f"the HUBBARD card gives ALPHA together with {' and '.join(large)} on "
+                f"{label}: pw.x then holds the whole Hubbard potential at the "
+                "ground state's occupation matrix (hub_pot_fix, PRB 98, 085127) and "
+                "this code follows the occupation matrix, so the two would compute "
+                "different responses. ALPHA runs on a ground state without U: give "
+                f"each measured shell a U of at most {ALPHA_MARKER_U} eV as a marker "
+                "(Calculator.get_hubbard_u does this)"
+            )
 
 
 def _is_bands(calculation) -> bool:

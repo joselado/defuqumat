@@ -59,6 +59,7 @@ from defuqumat.hubbard.ftm import build_constraints
 from defuqumat.pseudo.upf import Pseudopotential
 
 __all__ = [
+    "ALPHA_MARKER_U",
     "DOUBLE_COUNTING",
     "NORM_FLOOR",
     "SLATER_SOURCES",
@@ -102,6 +103,15 @@ NORM_FLOOR = 0.7
 #: any value but 1 or 2. There is no reference implementation to check it
 #: against, which is the reason rather than the effort.
 DOUBLE_COUNTING = ("fll", "amf")
+
+#: The largest ``U``, in eV, that a card with ``ALPHA`` may carry. Such a ``U``
+#: is the marker of the linear-response recipe (``pw.x`` counts a shell as a
+#: Hubbard shell only if one of its parameters is nonzero, so every measured
+#: shell gets ``U = 1e-8``), and below it the Hubbard potential that ``pw.x``
+#: holds fixed under ``ALPHA`` and the one this code recomputes from the current
+#: occupation matrix differ by less than this times the change of that matrix.
+#: A larger ``U`` with ``ALPHA`` is refused (``system/builder.py``).
+ALPHA_MARKER_U = 1.0e-6
 
 _SPDF = "SPDF"
 

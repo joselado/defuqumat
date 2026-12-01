@@ -237,6 +237,15 @@ def test_local_fields_and_tensor_moments_write_their_cards():
     assert "TENSOR_MOMENTS\n  Fe-3d  1 1 0 0  -2.5\n" in text
 
 
+def test_alpha_is_a_hubbard_keyword():
+    """``ALPHA``, the shift of the linear-response U, in eV like the rest of the card."""
+    case = dict(CARD_CASES["alas-ldau.in"], hubbard={"U": {"As-4p": 1e-8}, "ALPHA": {"As-4p": 0.05}})
+    text = pw_input_text(**case)
+    assert "  ALPHA  As-4p  0.05\n" in text
+    system = build_system(parse_pw_input(text))
+    assert system.hubbard.parameters[0][5] == pytest.approx(0.05 / RY_TO_EV)
+
+
 def test_a_card_passes_through_and_a_keyword_card_is_refused():
     text = pw_input_text(**DIAMOND_KEYWORDS,
                          cards={"ATOMIC_FORCES": ("", ["C 0 0 0", "C 0 0 0"])})

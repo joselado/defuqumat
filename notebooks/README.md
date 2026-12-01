@@ -65,6 +65,7 @@ instead, which means the physics is selected in the input file rather than at th
 | An altermagnet: the operations that swap the two spin channels, and the spin splitting they fix | `use_spinflip = .true.` | [64](64_altermagnet.ipynb) |
 | The orbital order of a magnetic ion: which orbital its electron fills, the symmetry group that keeps a start, and the energy against the orbital angle | `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)` | [65](65_orbital_order.ipynb) |
 | The exchange of each bond from one magnetic state, by the force theorem, its $J(\mathbf q)$ and its orbitals | `calc.get_exchange(num_wann, projections)` | [66](66_exchange_force_theorem.ipynb) |
+| The Hubbard $U$ of the projectors of the run, by linear response in a supercell | `calc.get_hubbard_u(supercell)` | [70](70_hubbard_u_linear_response.ipynb) |
 | A spin-spiral scan that walks from one wavevector to the next, and the frozen-magnon energy of one spiral at other wavevectors with rigid moments | `calc.get_spiral_scan(q, warm_start=True)`, `calc.get_frozen_spiral_landscape(q)` | [68](68_frozen_spiral_landscape.ipynb) |
 | Spin-orbit split bands | `noncolin`, `lspinorb` | [08](08_spin_orbit_coupling.ipynb) |
 | Magnetism as a vector, fields, constrained moments | `nspin = 4`, `B_field` | [11](11_noncollinear_magnetism_and_fields.ipynb) |
@@ -220,6 +221,7 @@ want a number.
 | [`67_lattice_under_orbital_order.ipynb`](67_lattice_under_orbital_order.ipynb) | Phonons at Gamma from displaced crystals: silicon at 516.82 against 516.85 cm$^{-1}$ from the linear response, then FeO with $U$, where an orbital order with different orbitals on the two irons puts a force of $4.0\times10^{-3}$ Ry/bohr on the oxygens along $[11\bar 2]$, which the threefold axis of the $a_{1g}$ state forbids, and the slope of the energy agrees with it |
 | [`68_frozen_spiral_landscape.ipynb`](68_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 7e-12 Ry with 56 iterations against 84, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
 | [`69_two_dimensional_cutoff.ipynb`](69_two_dimensional_cutoff.ipynb) | The 2D Coulomb cutoff on hBN: the flat layer of `ph_2d/scf.in` at -26.70549012 Ry, the value of `pw.x` 7.5, and a buckled layer whose force on boron stays within 5e-5 Ry/bohr between cell heights of 22 and 48 bohr with the cutoff and moves by 9e-4 Ry/bohr, as $1/c$, without it |
+| [`70_hubbard_u_linear_response.ipynb`](70_hubbard_u_linear_response.ipynb) | Antiferromagnetic FeO, the $3d$ shell of one iron shifted by $\pm0.05$ and $\pm0.1$ eV: the bare response $-1.153$ (at zero shift, from a cubic) and the screened $-0.170$ per eV, $U = 2.236$ eV with the neutral background and 3.340 without it in the two-iron cell, the same as `pw.x` to $5\times10^{-4}$ and $2\times10^{-3}$ eV, and 4.013 eV in the 16-iron supercell (quoted), so not converged in size |
 
 ## Conventions
 

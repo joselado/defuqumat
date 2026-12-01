@@ -12257,3 +12257,20 @@ to 3.4 s at the first call, tracing included, and 1.19 to 1.29 s at each later o
 the fix alike, against `pw.x`'s `PAW_pot` at 0.35 s a call on the same cell; that is about 0.85 s of
 each iteration's gap to `pw.x`. The peak RSS of a process (setup and three iterations) is 2.53 to
 2.64 GB in both arms, so the fix moves no memory that matters.
+
+## The linear-response U (P219) against `pw.x` run the same way (D22, one core each, 2026-12-01)
+
+The same inputs in both codes: FeO of the DFT+U guide page (`ecutwfc = 30`, `ecutrho = 240` Ry,
+smeared, `nspin = 2`, U = 1e-8 eV on both irons), one ground state of the supercell and eight
+perturbed runs (both irons, shifts of -0.1, -0.05, 0.05 and 0.1 eV), each restarted from the
+ground state at `diago_thr_init = 1e-10` and converged to `conv_thr = 1e-10` with plain mixing at
+0.3. `pw.x` 7.5 serial, a copy of the ground state's outdir per run.
+
+| cell | this code | `pw.x` | ratio |
+|---|---|---|---|
+| 1x1x1 (4 atoms, 2x2x2 mesh) | 77.7 s (second call; 87.5 s first) | 72.6 s | 1.07 |
+| 2x2x2 (32 atoms, Gamma, 160 bands) | 4009 s (one call, compilation included), peak 4.1 GB | 2649 s (ground state 508 s), 384 MB | 1.51 |
+
+The perturbed runs of the large cell took 28 to 37 iterations here and 26 to 31 in `pw.x`, from
+the same ground state, so part of the 1.51 is the mixing path. The first call of the large cell
+was not repeated, so its time holds the compilation of a 32-atom cell.

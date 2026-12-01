@@ -12,7 +12,7 @@ it does to the occupations and to the density of states.
 | **What we compute** | The Hubbard energy $E_U$, the occupation matrix $n^{I\sigma}$ of a localized shell and its eigenvalues, the orbital order of the shell in the local orbitals of the site, and the bands and the density of states with $U$ |
 | **What measures it** | Photoemission and inverse photoemission give the occupied and the empty $d$ states, so the gap between them. Optical absorption gives the gap. Neutron diffraction gives the moment. |
 | **Where it appears** | The monoxides of the $3d$ metals (MnO, FeO, CoO, NiO), the parent compounds of the cuprates (La$_2$CuO$_4$), oxides of the $f$ elements (UO$_2$) |
-| **The calls** | `Calculator.from_keywords(..., hubbard={"U": {"Fe-3d": 4.3}})`, `calc.get_scf()`, `seed_occupations(...)`, `occupation_eigenvalues(...)`, `OrbitalBasis.from_calculation(...)`, `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)` |
+| **The calls** | `Calculator.from_keywords(..., hubbard={"U": {"Fe-3d": 4.3}})`, `calc.get_scf()`, `seed_occupations(...)`, `occupation_eigenvalues(...)`, `OrbitalBasis.from_calculation(...)`, `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)`, `calc.get_hubbard_u(supercell)` |
 
 ## What does a local functional miss?
 
@@ -617,12 +617,122 @@ alone, the total energy is not the energy of any functional, so forces and
 stress give an error. A spinor run (`noncolin`) and `lmbj` with a $U$ also give
 an error, because we have not checked them.
 
+## Which value of U? A measurement by linear response
+
+So far $U$ was a number that we chose. Which number should we take? A value of
+$U$ belongs to the projectors it is used with, so a value from another code, or
+from another choice of projectors, belongs to another functional. We can
+measure $U$ for the projectors of our own run with the linear-response method of
+Cococcioni and de Gironcoli. The idea is to ask how hard it is to change the
+number of electrons in one shell.
+
+We add to the energy a shift of the potential on the shell of one atom $I$,
+$\alpha\,\mathrm{Tr}\,n^I$. This is the `ALPHA` of the `HUBBARD` card of
+`pw.x`, in eV. The occupation $N_J = \mathrm{Tr}\,n^J$ of every shell changes,
+and we read the change twice. At the first iteration, starting from the
+potential of the ground state, the other electrons have not moved yet. At
+self-consistency they have moved, and they screen the shift. The two slopes are
+the bare and the screened response:
+
+$$
+\chi^0_{IJ} = \frac{\partial N_J}{\partial \alpha_I}\bigg|_{\text{first iteration}},
+\qquad
+\chi_{IJ} = \frac{\partial N_J}{\partial \alpha_I}\bigg|_{\text{self-consistent}},
+\qquad
+U_I = \left(\chi_0^{-1} - \chi^{-1}\right)_{II} .
+$$
+
+The bare response holds only the band energy, the curvature that a
+non-interacting system already has. The screened one holds also the
+interaction, so the difference of the two inverses is the interaction alone,
+meaning that $U$ is the part of the curvature of the energy in $N_I$ that the
+band structure does not give. The ground state is computed without $U$, and the
+perturbation is repeated in every copy of the supercell. A larger supercell
+isolates one atom better. With the neutral background of the method, one more
+row and column make every row and column of both matrices sum to zero, so that
+a constant shift of the potential moves no charge.
+
+`calc.get_hubbard_u(supercell, alphas)` makes these runs: one ground state of the
+supercell, and one run for each shift on each atom with a $U$ in the primitive
+cell. Each perturbed atom gets a species of its own, so that no symmetry
+operation averages it with its copies. The `HUBBARD` card of the calculator
+names the shells and the projectors. Its values of $U$ are not used, and every
+shell gets $U = 10^{-8}$ eV, which only marks it as measured. Here we take the
+FeO of this page, in its own cell with two iron atoms:
+
+```python
+calc = feo({"U": {"Fe1-3d": 1e-8, "Fe2-3d": 1e-8}})
+response = calc.get_hubbard_u(supercell=(1, 1, 1), alphas=(-0.1, -0.05, 0.05, 0.1))
+print(response.summary())
+print("U without the background:", {atom + 1: round(u, 4) for atom, u in response.u("no").items()})
+```
+
+```
+supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
+atom 3: chi0_II = -1.15274 1/eV (cubic; D(0.05) = -1.14626, D(0.1) = -1.12684), chi_II = -0.17002 1/eV (residual 7.3e-06 electrons)
+atom 4: chi0_II = -1.15274 1/eV (cubic; D(0.05) = -1.14627, D(0.1) = -1.12685), chi_II = -0.17002 1/eV (residual 6.3e-06 electrons)
+bare offset at alpha = 0: 6.9e-05 electrons
+U(atom 3) = 2.2364 eV
+U(atom 4) = 2.2365 eV
+U without the background: {3: 3.3399, 4: 3.3399}
+```
+
+The shift on iron 3 changes its own shell by $-1.15$ electrons per eV at the
+first iteration, and by $-0.17$ at self-consistency. So the other electrons undo
+85 per cent of the shift. The two iron atoms give the same numbers, since they
+are mirror images.
+
+The first iteration is not quite linear in the shift. This is a metal, and the
+bare shift moves states at the Fermi level by a sizeable part of the smearing.
+The secants $D(a) = [N(a) - N(-a)]/2a$ show it: $-1.146$ per eV at 0.05 eV and
+$-1.127$ at 0.1 eV. A straight line through the four points would keep this
+third order in its slope, $-1.131$ per eV. So the code fits a cubic in $\alpha$
+to the bare points and takes its slope at zero shift, which here is
+$[4D(0.05) - D(0.1)]/3 = -1.153$ per eV. Shifts of 0.01 and 0.02 eV, where the
+bend is negligible, give $-1.152$ with a straight line. The screened response
+is straight to $10^{-5}$ electrons, and its residual is the one printed. The
+offset is the distance of the bare fit from the ground state at $\alpha = 0$.
+It is the residual of the ground state, which the first iteration multiplies by
+$\chi^0$, and it does not enter the slopes. The response object keeps the
+occupations (`response.bare`, `response.screened`), the secants
+(`response.bare_secants`), the slopes, the matrices `response.chi0` and
+`response.chi`, and `response.U`.
+
+We ran `pw.x` on the same inputs, with `ALPHA` on its card and each run
+restarted from the ground state, and we put its printed occupations through the
+same fit. The slopes agree to $10^{-4}$ per eV and $U$ to
+$5\times10^{-4}$ eV with the background, $2\times10^{-3}$ eV without it. The
+total energy of a run with `ALPHA` differs between the two codes by exactly
+$\alpha N_I$ of the ground state. The reason for this is that `pw.x` holds the
+Hubbard potential at the ground state when `ALPHA` is set, and its total then
+counts the shift once more. This code reports $E_{\mathrm{DFT}} + \alpha N_I$,
+whose slope in $\alpha$ is $N_I$ itself.
+
+How large must the supercell be? In the cell with two irons the shift acts on a
+whole sublattice of iron at once. We ran the same measurement in the
+$2\times2\times2$ supercell, `get_hubbard_u(supercell=(2, 2, 2))`, with 16 irons
+and 32 atoms. Its k-mesh is the $\Gamma$ point, which samples the zone as the
+$2\times2\times2$ mesh of the small cell, so the change is the size alone:
+
+| supercell | irons | $\chi^0_{II}$ (1/eV) | $\chi_{II}$ (1/eV) | $U$, neutral (eV) | $U$, no background (eV) | `pw.x`, neutral and no background (eV) |
+|---|---|---|---|---|---|---|
+| $1\times1\times1$ | 2 | -1.1527 | -0.1700 | 2.236 | 3.340 | 2.2360 to 2.2361, 3.3381 to 3.3385 |
+| $2\times2\times2$ | 16 | -1.7309 | -0.2029 | 4.013 | 4.167 | 4.0121 to 4.0130, 4.1671 to 4.1683 |
+
+The background changes $U$ by 1.1 eV in the small cell and by 0.15 eV in the
+larger one, as it should, since its effect goes to zero as the supercell grows.
+But $U$ itself moves by 1.8 eV between the two sizes, so it is not converged
+at 16 irons, and we did not run a larger cell. The larger cell took 67 minutes
+on one core with this code and 44 minutes with `pw.x`.
+
 ## What DFT+U leaves out
 
 DFT+U is a static correction on one shell, and three things are outside it. The
 first one is the value of $U$. It is a parameter of the calculation, it belongs
 to one choice of projectors, and quantities such as the gap and the exchange
-constants move with it. The second one is that the gap needs an order. $U$
+constants move with it. The linear response above measures it, but only as the
+curvature of a local functional in a supercell, and it depends on the size of
+that supercell. The second one is that the gap needs an order. $U$
 opens a gap only between orbitals that are full and orbitals that are empty, so
 the calculation has to break the spin or the orbital symmetry. A Mott insulator
 above its Néel temperature, with moments that have no order, is outside this
@@ -655,6 +765,11 @@ occupations, as FeO shows above.
       or `hubbard_slater = 'yukawa'` gives an error.
     - **No $U$ in the linear response.** A Hubbard $U$ gives an error in the
       linear response and in the force theorem for the anisotropy.
+    - **The measured $U$ is that of the ground state without $U$.**
+      `get_hubbard_u` replaces the values of $U$ on the card by $10^{-8}$ eV.
+      `ALPHA` together with a larger $U$ or a `J0` gives an error,
+      because `pw.x` then holds the Hubbard potential fixed and the two codes
+      would compute different responses.
     - **With `tb09` there are no forces.** DFT+U with the Tran-Blaha potential
       gives an error for forces and stress, and for a spinor run.
 
@@ -673,6 +788,8 @@ occupations, as FeO shows above.
     | The `wf` and `pseudo` projectors | Error | |
     | `hubbard_double_counting = 'amf'` without a `J` on the card and without `hubbard_slater = 'yukawa'` | Error | `'amf'` needs the full form of DFT+U, which a `J` on the card or `hubbard_slater = 'yukawa'` selects. The simple form of DFT+U is the fully localized limit itself. |
     | `ALPHA`, `J0` or `BETA` together with a `J` | Error | As in `pw.x`. |
+    | `ALPHA` together with a `U` above $10^{-6}$ eV or a `J0` | Error | `pw.x` then holds the whole Hubbard potential at the occupation matrix of the ground state (`hub_pot_fix`), and this code takes the potential at the current one. With a $U$ of $10^{-6}$ eV or less, the marker of the linear-response method, the two differ by less than $10^{-6}$ eV times the change of the occupation. |
+    | `ALPHA` in a run that starts from the atoms | Runs | `pw.x` gives an error and needs a restart from a converged potential. Here the run is the self-consistent state of the functional with the term $\alpha\,\mathrm{Tr}\,n^I$. |
     | Slater or Racah integrals given directly (Elk's `inpdftu = 2` and `3`) | No input for them | They are the same three numbers as $U$, $J$ and $B$. |
     | An interpolation between the fully localized limit and around mean field | Not in the code | |
 
@@ -723,6 +840,22 @@ occupations, as FeO shows above.
     | A partial wave with a norm below 0.7 inside the cutoff | Error | The cutoff is by default the augmentation radius of the dataset, and you can set a larger one with `hubbard_radial_cutoff`. The run keeps, with each manifold, the cutoff it used and the norm inside it, and this norm tells you whether the shell is bound inside the cutoff. |
     | `J0`, `ALPHA` or `BETA` with `'yukawa'` | Error | |
 
+    **The linear-response $U$ (`get_hubbard_u`)**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | A `HUBBARD` card with lines other than `U` (`J0`, `BETA`, `ALPHA`, `J`, `V`, orbital indices) | Error | The response is measured on the ground state without $U$, so the card only names the shells. |
+    | A supercell that is not a repetition along the three cell vectors | Error | Only diagonal supercells $(n_1, n_2, n_3)$. |
+    | A k-mesh given as a list, or, in a supercell larger than the cell, a shifted mesh or one not divisible by the supercell | Error | The mesh of the supercell is the mesh of the cell divided by $(n_1, n_2, n_3)$, so that both sample the zone alike. The cell itself, `supercell=(1, 1, 1)`, keeps any automatic mesh. |
+    | `mixing_fixed_ns` or `scf_solver='newton-krylov'` in the input or the call | The ground state uses them, the shifted runs do not, with a warning | The bare response is the first iteration of each shifted run. `mixing_fixed_ns` would reset its occupation matrix to the ground state, and the Newton-Krylov solver converges before it. A guard gives an error if the first iteration still equals the ground state or the converged run. |
+    | Shifts that are not symmetric about zero, or a ground state whose images of one atom differ in occupation | Warning | The even part of the bare response enters the slope, or the fill by translation does not hold. |
+    | Fewer than four shifts | The bare slope is a straight line | The cubic needs four points. |
+    | A spinor run, `use_spinflip`, a card other than the cell, positions, species, k-points, `HUBBARD` and `STARTING_MOMENTS`, or a `&system` variable it does not know how to repeat | Error | The supercell is written from the input, and the code does not guess how to repeat what it does not know. |
+    | A calculator built from a `System` or derived by a `with_*` method | Error | The supercell needs the input. Use `from_keywords`, `from_file` or `from_text`. |
+    | Fewer perturbed runs by symmetry, the extrapolation to larger supercells of the original paper, the linear response of `hp.x` on a mesh of $\mathbf q$ | Not in the code | Each atom with a $U$ in the cell is perturbed once. |
+    | The neutral background with one atom with a $U$ in the supercell | Warning, and a quarter of the value without it | The shift then acts on every copy of the only site, so the background is the only other place for the charge. Use a supercell with more than one such atom, or `background='no'`. |
+    | A perturbed atom that a symmetry operation of the run maps onto another atom | Error | The average over the group would mix its response with that of its copies. The code gives each perturbed atom its own species, so this guard fires only on a calculation built by hand. |
+
     **Other quantities**
 
     | What you ask for | What happens | Why, or what to do |
@@ -754,8 +887,23 @@ occupations, as FeO shows above.
     | The slope $-\lambda\tau_\perp\tau_\parallel$ of a held order ($2\times2\times2$, 0.25 Ry) | The energy difference of two held runs 5 degrees apart | Ratios 0.9969 to 0.9974. Using the target angles in place of the angles reached gives 1.040 to 1.055. |
     | The penalty is not in the total energy | The energy of the free functional at the held state | $10^{-12}$ Ry. A penalty in the total would show at $10^{-4}$. |
     | A held state released | The free run | Back to $\theta = 0$ and to the free energy within $6\times10^{-12}$ Ry. |
+    | `ALPHA` of $\pm0.1$ eV on Fe1 of FeO, restarted from the ground state | `pw.x` | The occupations at the first iteration and at the end agree to the five decimals that `pw.x` prints. The total energies differ by $\alpha N_I$ of the ground state, 0.0510000 Ry, as the fixed Hubbard potential of `pw.x` predicts, to $2\times10^{-8}$ Ry. |
+    | The slope of the total energy in $\alpha$ ($\pm0.02$ eV on FeO, $\pm0.02$ eV on AlAs) | The occupation $N_I$ of the ground state | $2.4\times10^{-9}$ on FeO and $1.8\times10^{-6}$ on AlAs. |
+    | The occupations at the first iteration | One fixed-density solve at the density and occupation matrix of the ground state | $3.4\times10^{-7}$. The same with `diago_thr_init` at $10^{-8}$ in place of $10^{-10}$ moves them by $3.3\times10^{-7}$. |
+    | The slopes and $U$ of FeO in the $1\times1\times1$ and $2\times2\times2$ supercells | `pw.x` on the same inputs, through the same fit | The slopes to $1.3\times10^{-4}$ per eV, $U$ to $8\times10^{-4}$ eV with the background and $1.8\times10^{-3}$ eV without it. |
+    | The same on AlAs, `nspin = 1` with fixed occupations, the As $4p$ shell | `pw.x` | $\chi^0$ to $1.7\times10^{-4}$ per eV and $U$ to $1.4\times10^{-2}$ eV, within the five decimals that `pw.x` prints on a change of 0.02 electrons, which the cubic fit amplifies. |
+    | The marker $U$ at $10^{-6}$ eV in place of $10^{-8}$ eV, on AlAs | | $U$ moves by $3.4\times10^{-7}$ eV. |
+    | `ALPHA` of 0.05 eV from the atoms, on AlAs | The restart from the ground state | The energy to $4\times10^{-13}$ Ry. |
+    | The $2\times2\times2$ rows summed over each iron sublattice | The $1\times1\times1$ slopes, since a shift on one iron of every image is a shift on the sublattice | Screened to $7\times10^{-5}$ per eV, bare to $2.9\times10^{-4}$ with the cubic fit. A straight bare line misses by $1.6\times10^{-2}$ in both codes, because the bare response is not linear at 0.1 eV. |
+    | The inversion with the neutral background | The inverses on the space orthogonal to the uniform vector, and a constant from $10^{-3}$ to 7 added before inverting | $10^{-9}$. |
 
 ## Things to try
+
+- **Shift two sublattices at once.** In the snippet of the linear response, the
+  shift acts on one iron sublattice. Run `get_hubbard_u` with
+  `alphas=(-0.02, -0.01, 0.01, 0.02)` and compare `response.chi0` with the
+  sum of its rows. Is the sum of each row small, and what does the neutral
+  background then change?
 
 - **Change $U$.** Run `feo({"U": {"Fe1-3d": 2.0, "Fe2-3d": 2.0}})` and the same
   with 6.0, and print the traces again. Does the minority shell lose electrons
@@ -770,6 +918,7 @@ occupations, as FeO shows above.
   the 2.058 mRy of both irons, or do the two irons couple?
 
 The notebooks for this page are
-[13, DFT+U](https://github.com/joselado/defuqumat/blob/master/notebooks/13_dft_plus_u.ipynb)
+[13, DFT+U](https://github.com/joselado/defuqumat/blob/master/notebooks/13_dft_plus_u.ipynb),
+[65, the orbital order of FeO](https://github.com/joselado/defuqumat/blob/master/notebooks/65_orbital_order.ipynb)
 and
-[65, the orbital order of FeO](https://github.com/joselado/defuqumat/blob/master/notebooks/65_orbital_order.ipynb).
+[70, the Hubbard U from linear response](https://github.com/joselado/defuqumat/blob/master/notebooks/70_hubbard_u_linear_response.ipynb).

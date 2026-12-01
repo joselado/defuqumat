@@ -1,0 +1,25 @@
+[py1] waiting for the python lock (held by: <another run>)
+1. the 1x1x1 bare chi0_II (atom 3), 1/eV
+  here  D(0.05) -1.14626 D(0.1) -1.12684 least squares -1.13073 extrapolated -1.15274 c +2.589 1/eV^3; chi0_12 extrapolated +0.96973 (lsq +0.94801)
+  here  screened D(0.05) -0.16997 D(0.1) -0.17004 extrapolated -0.16995 c -0.0084
+  pw.x  D(0.05) -1.14620 D(0.1) -1.12685 least squares -1.13072 extrapolated -1.15265 c +2.580 1/eV^3; chi0_12 extrapolated +0.96968 (lsq +0.94798)
+  pw.x  screened D(0.05) -0.17000 D(0.1) -0.17005 extrapolated -0.16998 c -0.0067
+  the author's run at 0.01 and 0.02 eV: -1.15206 (chi0_12 +0.96906), conv_thr 1e-12
+  cubic coefficient from the logged slopes at (0.05, 0.1) and (0.01, 0.02): +2.614 1/eV^3
+  cubic coefficient from the logged slopes at (0.1, 0.2) and (0.01, 0.02): +2.347 1/eV^3
+2. the sum rule of the tiling, bare, extrapolated slopes (1/eV)
+  here  least squares 2x2x2 summed [-1.14637, 0.96385] 1x1x1 [-1.13073, 0.94801] worst difference 1.6e-02
+  here  extrapolated  2x2x2 summed [-1.15302, 0.97001] 1x1x1 [-1.15274, 0.96973] worst difference 2.9e-04
+  pw.x  least squares 2x2x2 summed [-1.1463, 0.9639] 1x1x1 [-1.13072, 0.94798] worst difference 1.6e-02
+  pw.x  extrapolated  2x2x2 summed [-1.15253, 0.96985] 1x1x1 [-1.15265, 0.96968] worst difference 1.7e-04
+3. U at 1x1x1 with the extrapolated chi0 and the straight-line chi (eV)
+  here  neutral extrapolated [2.2364, 2.2365]  least squares [2.231, 2.231]
+  here  no      extrapolated [3.3399, 3.3399]  least squares [3.3307, 3.3307]
+  pw.x  neutral extrapolated [2.2361, 2.236]  least squares [2.2308, 2.2305]
+  pw.x  no      extrapolated [3.3385, 3.3381]  least squares [3.3299, 3.3292]
+  the author's run at 0.01 and 0.02 eV: 2.2368 (neutral), 3.3401 (no)
+4. bias of the least-squares bare slope, c = 2.5 1/eV^3, chi0 = -1.153 1/eV
+  +-(0.01, 0.02): +8.50e-04 1/eV, 0.07 per cent
+  +-(0.02, 0.05): +5.53e-03 1/eV, 0.48 per cent
+  +-(0.025, 0.05): +5.31e-03 1/eV, 0.46 per cent
+  +-(0.05, 0.1): +2.13e-02 1/eV, 1.84 per cent

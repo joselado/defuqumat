@@ -1,0 +1,5 @@
+# slot 0 cpu 4 <host> 2026-12-01 03:53:57 in <worktree>/notebooks: -m nbconvert --to notebook --execute --inplace 70_hubbard_u_linear_response.ipynb
+[NbConvertApp] Converting notebook 70_hubbard_u_linear_response.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 62789 bytes to 70_hubbard_u_linear_response.ipynb
+# exit 0 after 84 s

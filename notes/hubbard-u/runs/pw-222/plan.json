@@ -1,0 +1,154 @@
+{
+ "plan": {
+  "supercell": [
+   2,
+   2,
+   2
+  ],
+  "ground": " &control\n    calculation = 'scf'\n /\n &system\n    ecutwfc = 30.0\n    ecutrho = 240.0\n    nbnd = 160\n    starting_magnetization(1) = 0.0\n    starting_magnetization(2) = 0.5\n    starting_magnetization(3) = -0.5\n    starting_magnetization(4) = 0.5\n    starting_magnetization(5) = -0.5\n    occupations = 'smearing'\n    smearing = 'gauss'\n    degauss = 0.01\n    nspin = 2\n    hubbard_occ(2,1) = 6.0\n    hubbard_occ(3,1) = 6.0\n    hubbard_occ(4,1) = 6.0\n    hubbard_occ(5,1) = 6.0\n    ibrav = 0\n    nat = 32\n    ntyp = 5\n /\n &electrons\n    mixing_mode = 'plain'\n    mixing_beta = 0.3\n    conv_thr = 1e-09\n /\nCELL_PARAMETERS {bohr}\n  8.19 8.19 16.38\n  8.19 16.38 8.19\n  16.38 8.19 8.19\nATOMIC_SPECIES\n  O 1. O.pz-rrkjus.UPF\n  Fe1 1. Fe.pz-nd-rrkjus.UPF\n  Fe2 1. Fe.pz-nd-rrkjus.UPF\n  Fe3 1. Fe.pz-nd-rrkjus.UPF\n  Fe4 1. Fe.pz-nd-rrkjus.UPF\nATOMIC_POSITIONS {bohr}\n  O 4.095 4.095 4.095\n  O 12.285 12.284999999999998 12.284999999999998\n  Fe3 0.0 0.0 0.0\n  Fe4 8.19 8.19 8.19\n  O 12.285 8.19 8.19\n  O 20.475 16.38 16.38\n  Fe1 8.19 4.095 4.095\n  Fe2 16.38 12.285 12.285\n  O 8.19 12.285 8.19\n  O 16.38 20.474999999999998 16.38\n  Fe1 4.095 8.19 4.095\n  Fe2 12.285 16.38 12.285\n  O 16.38 16.38 12.285\n  O 24.57 24.57 20.474999999999998\n  Fe1 12.285 12.285 8.19\n  Fe2 20.475 20.475 16.38\n  O 8.19 8.19 12.285\n  O 16.38 16.38 20.474999999999998\n  Fe1 4.095 4.095 8.19\n  Fe2 12.285 12.285 16.38\n  O 16.38 12.285 16.38\n  O 24.57 20.474999999999998 24.57\n  Fe1 12.285 8.19 12.285\n  Fe2 20.475 16.38 20.475\n  O 12.285 16.38 16.38\n  O 20.475 24.57 24.57\n  Fe1 8.19 12.285 12.285\n  Fe2 16.38 20.475 20.475\n  O 20.474999999999998 20.474999999999998 20.474999999999998\n  O 28.665 28.665 28.665\n  Fe1 16.38 16.38 16.38\n  Fe2 24.57 24.57 24.57\nK_POINTS {automatic}\n  1 1 1 0 0 0\nHUBBARD {atomic}\n  U Fe1-3d 1e-08\n  U Fe2-3d 1e-08\n  U Fe3-3d 1e-08\n  U Fe4-3d 1e-08\n",
+  "species_parent": [
+   0,
+   1,
+   2,
+   1,
+   2
+  ],
+  "sites": [
+   2,
+   3,
+   6,
+   7,
+   10,
+   11,
+   14,
+   15,
+   18,
+   19,
+   22,
+   23,
+   26,
+   27,
+   30,
+   31
+  ],
+  "site_atom": [
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  "site_cell": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    1,
+    1
+   ],
+   [
+    0,
+    1,
+    1
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    1
+   ],
+   [
+    1,
+    0,
+    1
+   ],
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1
+   ]
+  ],
+  "perturbed_atoms": {
+   "2": [
+    2,
+    "Fe3",
+    "3d"
+   ],
+   "3": [
+    3,
+    "Fe4",
+    "3d"
+   ]
+  },
+  "nspin": 2
+ },
+ "alphas": [
+  -0.1,
+  -0.05,
+  0.05,
+  0.1
+ ]
+}

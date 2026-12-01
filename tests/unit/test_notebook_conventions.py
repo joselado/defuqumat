@@ -35,6 +35,7 @@ NOTEBOOKS = Path(__file__).resolve().parents[2] / "notebooks"
 #: the same commit that rewrites it; never remove one to make a test pass.
 REWRITTEN = {
     "69_two_dimensional_cutoff",
+    "70_hubbard_u_linear_response",
     "67_lattice_under_orbital_order",
     "68_frozen_spiral_landscape",
     "66_exchange_force_theorem",
