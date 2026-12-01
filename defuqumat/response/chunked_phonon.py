@@ -75,7 +75,8 @@ overlap_derivatives` does, and the pull-back's frozen energy is
 own, with the bare ``dvan_so`` and ``qq_so``. Against the whole-k route on one
 ground state the Raman tensors and the matrix read 1e-15 to 1.5e-13 relative on
 norm-conserving, ultrasoft and PAW spinors with and without spin-orbit
-coupling (``plans/spinor-raman-walk.md``); the regimes without such a row stay
+coupling (``plans/spinor-raman-walk.md``), and on a card, for an ``atoms=``
+subset and from a device store on one cell each; the regimes without such a row stay
 whole-k (:func:`~defuqumat.response.phonon._spinor_walk_lacks`).
 
 **What it does not change**: a response handed in through ``response=``, a

@@ -2250,9 +2250,9 @@ def _require_no_spinor(calculation) -> None:
     **Since ``PLAN.md`` P229 it walks too** in memory mode: the two collinear
     passes of :mod:`~defuqumat.response.chunked_phonon` have their spinor form,
     and the walked matrix is the whole-k one to 1e-15 to 1.5e-13 relative on one
-    ground state (``plans/spinor-raman-walk.md``). The regimes with no such
-    row, a fully relativistic PAW dataset, a metal, a card and an ``atoms=``
-    subset, keep the whole-k route (:func:`_spinor_walk_lacks`).
+    ground state (``plans/spinor-raman-walk.md``), on a card and for an
+    ``atoms=`` subset too. The regimes with no such row, a fully relativistic
+    PAW dataset and a metal, keep the whole-k route (:func:`_spinor_walk_lacks`).
 
     **A magnetized spinor is refused for a separate reason**: the induced
     potential is then ``dv_0 I + dm . sigma`` through a 4x4 kernel, and the
@@ -2479,12 +2479,13 @@ def _spinor_walk_lacks(calculation, chosen) -> str | None:
     coupling, ultrasoft scalar and fully relativistic, PAW scalar, each on a
     ``nosym`` cell and on a wedge, at one k-point a chunk and at a padded chunk.
     Each line below names a regime with no such row, which then takes the
-    whole-k route it has always taken (the second read of the plan, finding 1).
+    whole-k route it has always taken (the second read of the plan, finding 1);
+    the card, a subset and a device store, the other three regimes of that
+    finding, have their row and walk.
     A magnetized spinor is not here: it is refused on both routes
     (:func:`_require_no_spinor`), with the walked route's own backstop in
     :func:`dynamical_matrix`.
     """
-    from defuqumat.batching import _backend
     from defuqumat.response.electrostriction import fully_relativistic_paw
 
     if fully_relativistic_paw(calculation):
@@ -2498,14 +2499,14 @@ def _spinor_walk_lacks(calculation, chosen) -> str | None:
         # walked ``ldos``, ``shift`` and the metal's state weights were never
         # run on a spinor.
         return "a route identity for a spinor metal (the walked ldos and Fermi shift)"
-    if _backend() != "cpu":
-        # In memory mode on a card the rule always walks; every row of the
-        # identity is a CPU number.
-        return "a route identity for a spinor on a card"
-    if chosen is not None:
-        # ``atoms=`` on a ``nosym`` run walks through the row map of I54,
-        # measured on collinear cells only.
-        return "a route identity for a subset of a spinor's atoms"
+    # Three regimes walk with one row each, on the fully relativistic ultrasoft
+    # AlAs pair at one k-point a chunk (D22, P229): **a card** (memory mode on a
+    # card always walks; the RTX A2000's walk against the CPU's whole-k arm,
+    # 1.0e-13 on the Raman tensors, 7.9e-13 and 2.5e-13 on the matrix from the
+    # kept response and solved alone), **an ``atoms=`` subset** on a ``nosym``
+    # run (I54's row map; 1.2e-15 solved for the subset, 4.7e-15 from the
+    # Raman tensors' kept response) and **a device store**, ``run_scf``'s on a
+    # CPU, which ``get_phonons`` walks as it is (1.1e-14).
     return None
 
 

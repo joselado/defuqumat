@@ -4,8 +4,9 @@
 magnetization walks wherever the walked Raman tensors and dynamical matrix were
 put against the whole-k ones on one ground state: norm-conserving with and
 without spin-orbit coupling, ultrasoft scalar and fully relativistic, PAW
-scalar. :func:`~defuqumat.response.phonon._walk_lacks` names every other spinor
-regime, and :func:`~defuqumat.response.efield._streams` then takes the whole-k
+scalar, and with one row each on a card, for an ``atoms=`` subset and from a
+device store. :func:`~defuqumat.response.phonon._walk_lacks` names every other
+spinor regime (a fully relativistic PAW dataset, a metal), and :func:`~defuqumat.response.efield._streams` then takes the whole-k
 route for it (the second read of the plan, finding 1). The Raman tensors ask the
 same function (``nonlinear.raman_tensors``), so the two cannot disagree.
 
@@ -72,8 +73,7 @@ def test_a_measured_spinor_walks(case, overrides):
     # Norm-conserving, so that the overlap metal's own line cannot answer.
     ("se-trigonal-soc", {"occupations": "smearing", "degauss": 0.01}, None,
      "spinor metal"),
-    ("alas-epsilon-us-unshifted-nosym", {"noncolin": True}, (0,), "subset"),
-], ids=["relativistic-paw", "metal", "atoms-subset"])
+], ids=["relativistic-paw", "metal"])
 def test_a_spinor_without_an_identity_row_takes_the_whole_k_route(
         case, overrides, atoms, name):
     calculation = _calculation(case, **overrides)
@@ -101,20 +101,33 @@ def test_the_two_named_spinor_datasets_are_the_raman_door_s():
     assert not fully_relativistic_paw(_calculation("si-paw-nosym", noncolin=True))
 
 
-def test_a_spinor_on_a_card_keeps_the_whole_k_route(monkeypatch):
-    """Every row of the identity is a CPU number; on a card the rule always walks."""
+def test_a_spinor_on_a_card_walks(monkeypatch):
+    """Memory mode on a card always walks, and a spinor now does too.
+
+    One row: the fully relativistic ultrasoft AlAs pair walked on D22's RTX
+    A2000 against the CPU's whole-k arm, 1.0e-13 on the Raman tensors and
+    7.9e-13 on the matrix (``PLAN.md`` P229).
+    """
     from defuqumat import batching
 
     spinor = _calculation("alas-epsilon-us-soc")
-    scalar = _calculation("si-us-nosym")
     monkeypatch.setattr(batching, "_backend", lambda: "gpu")
-    lacks = phonon._walk_lacks(spinor, None)
-    assert lacks is not None and "card" in lacks
-    states = _device_states(spinor)
-    assert _streams(spinor, states, False)
-    with pytest.warns(RuntimeWarning, match="whole-k route"):
-        assert not _streams(spinor, states, False, whole_k=lacks)
-    assert phonon._walk_lacks(scalar, None) is None
+    assert phonon._walk_lacks(spinor, None) is None
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert _streams(spinor, _device_states(spinor), False, whole_k=None)
+
+
+def test_a_subset_of_a_nosym_spinor_walks():
+    """``atoms=`` on a ``nosym`` spinor walks through I54's row map (1.2e-15 and
+    4.7e-15 against whole-k, ``PLAN.md`` P229); with symmetry the closed
+    subset keeps its own line, for every regime."""
+    plain = _calculation("alas-epsilon-us-unshifted-nosym", noncolin=True)
+    assert plain.noncolin and not plain.use_symmetry
+    assert phonon._walk_lacks(plain, (0,)) is None
+    wedge = _calculation("alas-epsilon-us-soc")
+    assert wedge.use_symmetry
+    assert "closed subset" in phonon._walk_lacks(wedge, (0,))
 
 
 class _Walked:

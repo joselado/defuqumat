@@ -395,8 +395,10 @@ def main():
 
             source = inspect.getsource(ph.dynamical_matrix)
             line = "    if streamed and calculation.noncolin:\n"
-            if not flag(flags, "real"):
-                assert source.count(line) == 1, "phonon.py moved"
+            # After step 3 the line is narrowed in the package itself, and the
+            # bypass of ``_walk_lacks`` above is what admits a regime it names
+            # (the card, a subset) for an arm that measures it.
+            if not flag(flags, "real") and source.count(line) == 1:
                 source = source.replace(
                     line, "    if streamed and calculation.noncolin "
                           "and calculation.nspin_mag == 4:\n")

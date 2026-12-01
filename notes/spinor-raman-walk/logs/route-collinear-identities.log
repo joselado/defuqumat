@@ -1,0 +1,9 @@
+si-electrostriction: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+si-us-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+si-paw-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+si-epsilon: memory_mode = memory, k_batch = 4, nk = 10; the device store walks: True
+al2-metal: memory_mode = memory, k_batch = 3, nk = 32; the device store walks: True
+alas-epsilon-us-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+si-epsilon-paw: memory_mode = memory, k_batch = 3, nk = 10; the device store walks: True
+si-epsilon-paw-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+si-epsilon-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 64; the device store walks: True
