@@ -210,7 +210,8 @@ def magnetoelectric_tensor(
     # (``checkpoint.scan_directories``). The digest holds the ordered fields
     # and ``chain``, since a chained walk starts each run from the one before.
     from defuqumat.scf.checkpoint import (
-        point_options, scan_directories, value_names)
+        scan_directories, value_names, walk_point_options)
+    from defuqumat.scf.driver import SCF_CHECKPOINT
 
     fields = []
     for axis in directions:
@@ -218,9 +219,9 @@ def magnetoelectric_tensor(
             field = base.copy()
             field[axis] += sign * 0.5 * delta
             fields.append(field)
+    names = value_names("B", fields)
     folders, automatic = scan_directories(
-        "magnetoelectric", system, pseudos, fields, value_names("B", fields),
-        chain, scf_options)
+        "magnetoelectric", system, pseudos, fields, names, chain, scf_options)
     run_index = 0
 
     for axis in directions:
@@ -236,9 +237,11 @@ def magnetoelectric_tensor(
             # Each field in its own folder, or none; never the automatic folder
             # of a plain SCF. With ``chain`` the state of the run before is the
             # seed, and a field that has its own state on disk resumes it.
-            options = point_options(
+            seeded = chain and previous is not None
+            options = walk_point_options(
                 scf_options, None if folders is None else folders[run_index],
-                automatic)
+                automatic, SCF_CHECKPOINT,
+                names[run_index - 1] if seeded else None, True if seeded else None)
             run_index += 1
             if chain and previous is not None:
                 options["starting_from"] = previous

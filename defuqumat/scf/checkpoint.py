@@ -101,7 +101,7 @@ __all__ = ["save_state", "load_state", "state_fingerprint",
            "resolve_auto", "loop_keys",
            "auto_root", "automatic_directory", "system_fingerprint",
            "CheckpointedOnSignal", "SCAN_PREFIX", "value_names", "scan_root",
-           "scan_directories", "point_options"]
+           "scan_directories", "point_options", "walk_point_options"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -403,10 +403,13 @@ class CheckpointedOnSignal(BaseException):
     """A SIGTERM stopped an SCF with a checkpoint, after its state was written.
 
     ``directory`` holds the state and the mixer history of the last completed
-    iteration (``iterations``), so the same command resumes there. A
-    ``BaseException``, as ``KeyboardInterrupt`` is: the process was asked to
-    stop, and a workflow's ``except Exception`` must not carry on to its next
-    point.
+    iteration (``iterations``), so the same command resumes there. On one
+    process ``run_scf`` first raises the signal again with the caller's handler
+    back in place, so with the default handler the process dies of SIGTERM and
+    this is never seen; it is raised when that handler returns, and under
+    k-point pools. A ``BaseException``, as ``KeyboardInterrupt`` is: the
+    process was asked to stop, and a workflow's ``except Exception`` must not
+    carry on to its next point.
     """
 
     def __init__(self, directory, iterations):
@@ -464,8 +467,10 @@ def scan_directories(kind, system, pseudos, values, names, chain, options,
     and ``None`` for none. **The digest is the whole scan input**: the base
     system's fingerprint with its named seeds and loop options
     (:func:`system_fingerprint`), the full ordered list of ``values``, the
-    ``chain`` choice and ``extra``, the other options that change the start of
-    a point.
+    ``chain`` choice, the ``magnetization`` option of ``run_scf`` (how a
+    seed's moment crosses into a point) and ``extra``, the other options that
+    change the start of a point. A scan keeps one state per value, and the code
+    deletes none of them.
 
     **Why the walk is in the name.** A warm-started scan starts each point from
     the converged state of the one before it, and with a U or several magnetic
@@ -495,6 +500,9 @@ def scan_directories(kind, system, pseudos, values, names, chain, options,
         "base": system_fingerprint(system, pseudos, seeds=seeds, loop=loop),
         "values": [np.asarray(v, dtype=float) for v in values],
         "chain": bool(chain),
+        # How a continuation's magnetization crosses into each point
+        # (``run_scf(magnetization=...)``), which the walk forwards.
+        "magnetization": str(options.get("magnetization", "auto")),
         "extra": dict(extra or {}),
     })
     folder = root.absolute() / f"{SCAN_PREFIX}{kind}-{digest}"
@@ -520,6 +528,52 @@ def point_options(options, directory, automatic) -> dict:
         out["checkpoint_automatic"] = True
     if options.get("starting_from") is None:
         out["resume_over_seed"] = True
+    return out
+
+
+def walk_point_options(options, directory, automatic, state_name, seed_name=None,
+                       seed_converged=None) -> dict:
+    """:func:`point_options` for a point of a warm walk, with its seed recorded.
+
+    ``seed_name`` is the folder name of the point the seed came from (``None``
+    for the first point, which has no seed), ``seed_converged`` whether that
+    point converged. Both go into every state file of this point
+    (``checkpoint_note``, the metadata key ``note``).
+
+    **A state seeded from an unconverged point is not resumed over a converged
+    seed.** A walk hands each point the state of the one before whether it
+    converged or not, and with a U or several minima a point started from an
+    unconverged state can sit on another branch than the walk from a converged
+    one. So when the file of this point says its seed was unconverged and the
+    seed handed now converged, ``resume_over_seed`` is dropped: the point
+    starts from the seed, with a warning, and its first write replaces the
+    file. Measured on the hydrogen chain at 16 Ry (review of ``531f2e11``):
+    two points stopped at two iterations, then the same scan to convergence,
+    resumed point 2 from its own file, seeded from point 1 at iteration 2.
+    ``state_name`` is the file name of the state in ``directory``.
+    """
+    out = point_options(options, directory, automatic)
+    if directory is None:
+        return out
+    out["checkpoint_note"] = {
+        "seed": seed_name,
+        "seed_converged": None if seed_name is None else bool(seed_converged)}
+    if seed_name is None or not seed_converged or not out.get("resume_over_seed"):
+        return out
+    path = Path(directory) / state_name
+    if not path.exists():
+        return out
+    try:
+        note = checkpoint_meta(path).get("note") or {}
+    except UnreadableCheckpoint:
+        return out
+    if note.get("seed_converged") is False:
+        out.pop("resume_over_seed")
+        warnings.warn(
+            f"the state in {directory} was started from {note.get('seed')!r} "
+            f"before that point converged, and the seed handed now from "
+            f"{seed_name!r} is converged; starting from the converged seed, and "
+            "the first write replaces the file", UserWarning, stacklevel=3)
     return out
 
 
@@ -1078,6 +1132,12 @@ def _state_payload(result, run=None) -> dict:
         meta["spiral_q"] = [float(x) for x in spiral_q]
     if run is not None:
         meta["run_fingerprint"] = dict(run)
+    # What a workflow wants to know about how this state was started
+    # (``walk_point_options``): the seed of a warm walk and whether it had
+    # converged. JSON, never read by a resume of ``run_scf`` itself.
+    note = getattr(result, "checkpoint_note", None)
+    if note is not None:
+        meta["note"] = dict(note)
     return _with_meta(payload, meta)
 
 

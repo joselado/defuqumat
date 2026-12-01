@@ -7,7 +7,7 @@ direction of the moment, a field -- gives each SCF a folder of its own,
 named in the call or, with the automatic switch on, ``./defuqumat-checkpoints``.
 The digest holds the whole scan input (the base system, the ordered values,
 the warm or cold walk), so a rerun of the same command finds its folder and
-resumes the finished points in one iteration each, and another list, order or
+resumes the finished points at the next iteration (one or two more), and another list, order or
 walk starts fresh in another. A SIGTERM during an SCF with a checkpoint writes
 the state and raises ``CheckpointedOnSignal``.
 
@@ -56,14 +56,20 @@ assert "ecutwfc = 16.0" in CHAIN and " 1 1 2 0 0 0" in CHAIN
 FLAT = CHAIN.replace(
     "    spiral_q(1) = 0.0, spiral_q(2) = 0.0, spiral_q(3) = 0.25\n", "")
 Q = np.array([[0.0, 0.0, 0.25], [0.0, 0.0, 0.2], [0.0, 0.0, 0.15]])
-CONV = 1.0e-8
+CONV = 1.0e-10
 #: A converged point resumed takes one more iteration from its output density,
 #: so it agrees with the uninterrupted walk to the threshold and not to
-#: round-off. Measured 2026-12-01 on the cells here at ``CONV``: 9.5e-10 and
-#: 1.6e-9 Ry on the two resumed spiral points, 5.0e-10 Ry on the resumed
-#: direction ``x``; the killed spiral point and the killed direction ``z``,
-#: which continue their own paths, agreed to 1.1e-16 and 7.8e-16 Ry.
+#: round-off. At ``conv_thr = 1e-8`` the resumed spiral points moved 9.5e-10 and
+#: 1.6e-9 Ry on the 16 Ry chain and 1.3e-8 and 2.3e-8 Ry on the 25 Ry one, at
+#: the floor of their own threshold; so ``CONV`` is 1e-10 and the bound 1e-8
+#: (second read of ``531f2e11``). Measured at ``CONV`` in the record.
 AGREE = 1.0e-8
+#: How many iterations a converged point takes again when it is resumed. At
+#: ``CONV`` on these cells it is two (at 1e-8 it was one): the first iteration
+#: from the output density does not meet 1e-10 by itself. A fresh start takes
+#: nine or more, and a resume is told apart by the absolute iteration it starts
+#: at, the first run's count plus one.
+RESUMED = 2
 
 
 @pytest.fixture(autouse=True)
@@ -108,7 +114,7 @@ def test_a_killed_warm_scan_reruns_only_from_the_killed_point(pseudo_dir, tmp_pa
 
     The kill is injected: the third ``run_scf`` of the scan runs two iterations
     (an unconverged exit, which writes) and then raises. The rerun resumes the
-    first two points from their converged states, one iteration each, and the
+    first two points from their converged states, one or two iterations each, and the
     third from its write at iteration 2. The energies are the uninterrupted
     walk's. The walk is warm, so the rerun also shows that a point's own state
     wins over the seed carried from the point before.
@@ -147,7 +153,7 @@ def test_a_killed_warm_scan_reruns_only_from_the_killed_point(pseudo_dir, tmp_pa
 
     again = _scan(calc, Q, warm_start=True, checkpoint_dir="ck")
     assert _scan_folders("ck") == [scan]
-    assert [len(r.history) for r in again.results[:2]] == [1, 1]
+    assert all(len(r.history) <= RESUMED for r in again.results[:2])
     assert _first_iterations(again) == [metas[0]["iterations"] + 1,
                                         metas[1]["iterations"] + 1, 3]
     assert all(again.converged)
@@ -157,7 +163,7 @@ def test_a_killed_warm_scan_reruns_only_from_the_killed_point(pseudo_dir, tmp_pa
 def test_another_order_or_walk_takes_another_scan_folder(pseudo_dir, tmp_path):
     """The walk is in the name: another order or ``warm_start`` starts fresh.
 
-    The control is the same command again, which resumes in one iteration a
+    The control is the same command again, which resumes each
     point; the guard that the folders exist comes first.
     """
     calc = _calc(CHAIN, pseudo_dir)
@@ -173,7 +179,8 @@ def test_another_order_or_walk_takes_another_scan_folder(pseudo_dir, tmp_path):
 
     again = _scan(calc, pair, warm_start=True, checkpoint_dir="ck")
     assert len(_scan_folders("ck")) == 3
-    assert [len(r.history) for r in again.results] == [1, 1]
+    assert _first_iterations(again) == [i + 1 for i in first.iterations]
+    assert all(len(r.history) <= RESUMED for r in again.results)
     assert np.max(np.abs(again.energies - first.energies)) < AGREE
 
 
@@ -184,7 +191,7 @@ def test_the_automatic_root_gives_the_scan_its_folders(pseudo_dir, tmp_path,
     The first scan is the functional call with the keyword, the reruns go
     through ``Calculator.get_spiral_scan`` with it. Every point is handed
     ``checkpoint_automatic``, so its folder is read as the automatic one. The
-    rerun resumes each point in one iteration, and another order starts fresh
+    rerun resumes each point, and another order starts fresh
     in another scan folder. No folder of a plain SCF is written by the scan, so
     a plain SCF of the chain at its own ``q`` does not resume a point.
     """
@@ -200,7 +207,7 @@ def test_the_automatic_root_gives_the_scan_its_folders(pseudo_dir, tmp_path,
         return real(*args, **options)
 
     monkeypatch.setattr(spiral, "run_scf", recording)
-    _scan(calc, pair, auto_checkpoint=True)
+    start = _scan(calc, pair, auto_checkpoint=True)
     monkeypatch.setattr(spiral, "run_scf", real)
     assert [o.get("checkpoint_automatic") for o in calls] == [True, True]
     root = tmp_path / FOLDER
@@ -218,7 +225,8 @@ def test_the_automatic_root_gives_the_scan_its_folders(pseudo_dir, tmp_path,
 
     again = facade(pair)
     assert len(_scan_folders(root)) == 1
-    assert [len(r.history) for r in again.results] == [1, 1]
+    assert _first_iterations(again) == [i + 1 for i in start.iterations]
+    assert all(len(r.history) <= RESUMED for r in again.results)
     backwards = facade(pair[::-1])
     assert len(_scan_folders(root)) == 2
     assert _first_iterations(backwards) == [1, 1]
@@ -237,7 +245,7 @@ def test_a_relaxed_anisotropy_killed_in_its_second_direction_reruns_only_that_on
     The kill is injected: the second SCF runs two iterations and raises. Each
     direction has its folder; the rerun, through
     ``Calculator.get_relaxed_anisotropy(checkpoint_dir=...)``, resumes ``x``
-    from its converged state in one iteration and ``z`` from its write at
+    from its converged state (one or two more iterations) and ``z`` from its write at
     iteration 2, which then takes the uninterrupted run's own path. Before step
     3c one ``checkpoint_dir`` for two directions was refused.
     """
@@ -280,7 +288,7 @@ def test_a_relaxed_anisotropy_killed_in_its_second_direction_reruns_only_that_on
         warnings.simplefilter("ignore")
         again = calc.get_relaxed_anisotropy(checkpoint_dir="ck", **options)
     assert _scan_folders("ck") == [scan]
-    assert again.results[0].iterations == x["iterations"] + 1
+    assert x["iterations"] < again.results[0].iterations <= x["iterations"] + RESUMED
     assert again.results[1].iterations == whole.results[1].iterations
     for one, other in zip(whole.results, again.results):
         assert abs(one.total_energy - other.total_energy) < AGREE
@@ -386,9 +394,10 @@ CHILD = textwrap.dedent("""
 def test_a_sigterm_writes_the_state_and_the_same_command_resumes(pseudo_dir, tmp_path):
     """A subprocess SCF sent SIGTERM during its first iteration.
 
-    It exits with ``CheckpointedOnSignal`` named in its traceback, not killed by
-    the signal, and leaves the state and mixer pair of iteration 1 (the cadence
-    is 1000, so only the handler's write can be there). The same command then
+    It writes the state and mixer pair of iteration 1 (the cadence is 1000, so
+    only the stop's write can be there), prints a line naming the folder, and
+    then dies of the SIGTERM it was sent (return code -15, exit 143 in a
+    shell), as a script with the default handler should. The same command then
     resumes at iteration 2.
     """
     from defuqumat.scf.checkpoint import checkpoint_meta
@@ -401,8 +410,8 @@ def test_a_sigterm_writes_the_state_and_the_same_command_resumes(pseudo_dir, tmp
          str(pseudo_dir), str(out), "signal"],
         env=env, cwd=REPO, capture_output=True, text=True, timeout=300)
     assert child.stdout.startswith(str(REPO / "defuqumat")), child.stdout
-    assert child.returncode == 1, (child.returncode, child.stderr[-2000:])
-    assert "CheckpointedOnSignal" in child.stderr, child.stderr[-2000:]
+    assert child.returncode == -signal.SIGTERM, (child.returncode, child.stderr[-2000:])
+    assert "a SIGTERM stopped the SCF after iteration 1" in child.stderr, child.stderr[-2000:]
     assert str(out) in child.stderr
 
     assert (out / SCF_CHECKPOINT).exists() and (out / SCF_MIXER).exists()
@@ -473,3 +482,184 @@ def test_the_handler_is_installed_only_with_a_checkpoint_and_gives_the_signal_ba
         assert signal.getsignal(signal.SIGTERM) is caller
     finally:
         signal.signal(signal.SIGTERM, original)
+
+
+def _signal_in_the_first_iteration(monkeypatch):
+    import defuqumat.scf.driver as driver
+
+    real, calls = driver.next_ethr, []
+
+    def signalled(*args, **kwargs):
+        calls.append(signal.getsignal(signal.SIGTERM))
+        if len(calls) == 1:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(driver, "next_ethr", signalled)
+    return calls
+
+
+def _with_handler(handler, function):
+    original = signal.signal(signal.SIGTERM, handler)
+    try:
+        return function()
+    finally:
+        signal.signal(signal.SIGTERM, original)
+
+
+def test_a_handler_that_returns_sees_the_signal_then_checkpointed_on_signal(
+        pseudo_dir, tmp_path, monkeypatch, capfd):
+    """The signal goes on to the caller's handler; if that returns, the named exception.
+
+    In process, with a recorder as the caller's handler: the stop writes the
+    pair of iteration 1, prints the folder on stderr, the recorder receives
+    SIGTERM once, and then ``CheckpointedOnSignal`` names the folder.
+    """
+    from defuqumat.scf.checkpoint import CheckpointedOnSignal, checkpoint_meta
+
+    calc = _calc(ATOM, pseudo_dir)
+    received = []
+    _signal_in_the_first_iteration(monkeypatch)
+    out = tmp_path / "ck"
+
+    def run():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with pytest.raises(CheckpointedOnSignal) as caught:
+                run_scf(calc.system, calc.pseudos, conv_thr=1.0e-30, max_iterations=50,
+                        checkpoint_dir=out, checkpoint_every=1000, verbose=False)
+        return caught.value
+
+    stop = _with_handler(lambda signum, frame: received.append(signum), run)
+    assert received == [signal.SIGTERM]
+    assert stop.directory == out and stop.iterations == 1
+    assert checkpoint_meta(out / SCF_CHECKPOINT)["iterations"] == 1
+    assert str(out) in capfd.readouterr().err
+
+
+def test_a_failed_write_claims_no_state_and_hands_the_signal_on(
+        pseudo_dir, tmp_path, monkeypatch):
+    """A directory that cannot be made: no ``CheckpointedOnSignal``, the signal goes on.
+
+    The parent of the directory is a regular file, so every write fails with an
+    ``OSError``. The stop finds no written pair, so it says nothing about a
+    state; the caller's handler (a recorder here) receives SIGTERM and returns,
+    and the run returns its result as a run without a checkpoint would.
+    """
+    calc = _calc(ATOM, pseudo_dir)
+    (tmp_path / "afile").write_text("x")
+    received = []
+    _signal_in_the_first_iteration(monkeypatch)
+
+    def run():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return run_scf(calc.system, calc.pseudos, conv_thr=1.0e-30, max_iterations=50,
+                           checkpoint_dir=tmp_path / "afile" / "ck",
+                           checkpoint_every=1000, verbose=False)
+
+    result = _with_handler(lambda signum, frame: received.append(signum), run)
+    assert received == [signal.SIGTERM]
+    assert result.iterations == 1 and not result.converged
+    assert not (tmp_path / "afile").is_dir()
+
+
+def test_a_process_that_ignores_sigterm_is_not_stopped(pseudo_dir, tmp_path,
+                                                       monkeypatch):
+    """Under ``SIG_IGN`` nothing is installed: the SIGTERM stays ignored and the run goes on."""
+    calc = _calc(ATOM, pseudo_dir)
+    seen = _signal_in_the_first_iteration(monkeypatch)
+
+    def run():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return run_scf(calc.system, calc.pseudos, conv_thr=1.0e-30, max_iterations=3,
+                           checkpoint_dir=tmp_path / "ck", checkpoint_every=1000,
+                           verbose=False)
+
+    result = _with_handler(signal.SIG_IGN, run)
+    assert result.iterations == 3
+    assert all(handler == signal.SIG_IGN for handler in seen)
+
+
+def test_a_nested_run_keeps_the_handler_of_the_running_one(monkeypatch):
+    """``install`` takes the handler of a ``run_scf`` still running as the one to give back.
+
+    Two stand-ins named ``run_scf``, one inside the other, each holding its
+    ``signal_stop``; the caller's handler is a recorder. The inner one must
+    keep the outer one's handler, and give it back, where unwrapping it would
+    hand the caller's handler back inside the outer run.
+    """
+    from defuqumat.scf.driver import _SignalStop
+
+    def caller(signum, frame):
+        pass
+
+    def run_scf(inner):
+        signal_stop = _SignalStop()
+        assert signal_stop.install()
+        if inner is not None:
+            inner(None)
+            assert signal.getsignal(signal.SIGTERM) == signal_stop._note
+        else:
+            assert getattr(signal_stop.previous, "__func__", None) is _SignalStop._note
+        signal_stop.restore()
+        return signal_stop
+
+    _with_handler(caller, lambda: run_scf(run_scf))
+    assert True
+
+
+def test_the_magnetization_option_is_in_the_scan_folder(pseudo_dir, tmp_path):
+    """``run_scf(magnetization=...)``, forwarded by a walk, names another scan folder."""
+    from defuqumat.scf.checkpoint import scan_directories, value_names
+
+    calc = _calc(CHAIN, pseudo_dir)
+    names = value_names("q", Q)
+
+    def folder(**options):
+        folders, _ = scan_directories("spiral", calc.system, calc.pseudos, Q, names,
+                                      True, {"checkpoint_dir": "ck", **options})
+        return folders[0].parent
+
+    assert folder() == folder(magnetization="auto")
+    assert folder(magnetization="seed") != folder()
+
+
+def test_a_point_seeded_from_an_unconverged_point_starts_again_from_a_converged_one(
+        pseudo_dir, tmp_path):
+    """The case of the second read of ``531f2e11``, on its cell.
+
+    The hydrogen chain at 16 Ry, two ``q``, warm. The first and second
+    submissions stop every point at two iterations, so point 2 is seeded from
+    point 1 unconverged and its file says so. The third runs to convergence:
+    point 1 resumes and converges, and point 2, whose seed is converged now,
+    starts again from it at iteration 1 with a warning, where ``531f2e11``
+    resumed it from its own file at iteration 5.
+    """
+    from defuqumat.scf.checkpoint import checkpoint_meta
+
+    calc = _calc(CHAIN, pseudo_dir)
+    pair = Q[:2]
+    first = _scan(calc, pair, warm_start=True, checkpoint_dir="ck", max_iterations=2,
+                  conv_thr=1.0e-8)
+    (scan,) = _scan_folders("ck")
+    assert not any(first.converged)
+    before = checkpoint_meta(scan / "q_0_0_0.2" / SCF_CHECKPOINT).get("note")
+
+    second = _scan(calc, pair, warm_start=True, checkpoint_dir="ck", max_iterations=2,
+                   conv_thr=1.0e-8)
+    assert _first_iterations(second) == [3, 3], "both unconverged: both resume"
+
+    from defuqumat.workflows.spiral import run_spiral_scan
+
+    with pytest.warns(UserWarning, match="before that point converged"):
+        third = run_spiral_scan(calc.system, calc.pseudos, pair,
+                                calculation=calc.calculation, keep_results=True,
+                                warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
+    assert all(third.converged)
+    assert _first_iterations(third) == [5, 1]
+    assert before == {"seed": "q_0_0_0.25", "seed_converged": False}
+    after = checkpoint_meta(scan / "q_0_0_0.2" / SCF_CHECKPOINT).get("note")
+    assert after == {"seed": "q_0_0_0.25", "seed_converged": True}
+

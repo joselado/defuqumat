@@ -345,8 +345,11 @@ several cards are in
     fifth point and you run the same command again, the first four points
     continue from their converged states and take about one iteration each
     (one on the hydrogen chain at 16 and 25 Ry, two at 12 Ry), and the
-    fifth continues from its last checkpoint. Another list, another order or
-    another walk uses another folder and starts again. A checkpoint also
+    fifth continues from its last checkpoint. In a warm walk, a point that
+    was started from a point that had not converged starts again, with a
+    warning, once the point before it has converged. Another list, another order or
+    another walk uses another folder and starts again. A scan keeps one
+    state for each value, and the code deletes none of them. A checkpoint also
     stores what decides the ground state. This is
     the positions, the cell, the pseudopotentials, the cutoffs, the k-points,
     the starting moments and angles, the Hubbard input, the field, the spiral
@@ -370,13 +373,20 @@ several cards are in
     except the three scans above, which make their own scan folder there.
 
     While an SCF with a checkpoint runs, named or automatic, a SIGTERM does
-    not stop the process at once. The SCF finishes the iteration, writes its
-    state, and then stops with the error `CheckpointedOnSignal`, which names
-    the folder. Slurm sends a SIGTERM some seconds before it kills a job at
-    its time limit, so the same command then continues from that iteration.
-    Without a checkpoint, a SIGTERM stops the process as before. The solve of
-    a `scf_solver` such as `'newton-krylov'`, which comes before the mixing
-    loop, does not catch the SIGTERM.
+    not stop the process at once. The SCF first finishes the iteration it is
+    in, and writes its state. Then it prints a line that names the folder, and
+    the SIGTERM goes on to the handler the process had before, so a normal
+    script then ends as a SIGTERM ends it (exit code 143). If that handler
+    does not stop the process, the SCF stops with the error
+    `CheckpointedOnSignal`. If the state could not be written, nothing says
+    that it was. A scheduler sends a SIGTERM some time before it kills a job
+    at its time limit. The iteration in progress and the write must fit in
+    that time, so on a large cell you ask for the signal earlier, with the
+    `--signal` option of `sbatch`. Then the same command continues from that
+    iteration. Without a checkpoint, or if the process ignores SIGTERM, a
+    SIGTERM acts as before. The solve of a `scf_solver` such as
+    `'newton-krylov'`, which comes before the mixing loop, does not catch the
+    SIGTERM.
 
     `k_batch="fit"` is chosen for the k-points of the SCF, and a band path or
     an NSCF run uses the same number. It grows the number of k-points only when
