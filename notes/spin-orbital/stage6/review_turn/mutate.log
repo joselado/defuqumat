@@ -1,0 +1,31 @@
+imports /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/mirror/defuqumat/__init__.py
+baseline                                                rc=0  69 passed in 7.16s
+T sign: cross(B, dm) in site_torques                    KILLED   1 failed, 4 passed in 3.55s
+TURN_SIGN = -1                                          KILLED   1 failed, 41 passed in 4.98s
+gradient = +T in projected_gradient                     KILLED   1 failed, 43 passed in 5.14s
+mask dropped in projected_gradient                      KILLED   1 failed, 44 passed in 4.75s
+masked atom rows not frozen                             KILLED   1 failed, 13 passed in 4.51s
+common rotation not projected                           KILLED   1 failed, 13 passed in 4.58s
+turn about each own moment not projected                KILLED   1 failed, 13 passed in 4.71s
+mask hysteresis removed                                 KILLED   1 failed, 13 passed in 4.58s
+halve rule back to no-fall                              KILLED   1 failed, 9 passed in 4.68s
+fallback step does not grow                             KILLED   1 failed, 10 passed in 4.58s
+bound on the whole vector, not per atom                 SURVIVED 69 passed in 5.81s
+no forget on a change of the active set                 KILLED   1 failed, 16 passed in 4.82s
+becsum turned at the wrong atom                         KILLED   1 failed, 3 passed in 2.91s
+projection removed from the turn                        SURVIVED 69 passed in 6.01s
+PAW share off                                           SURVIVED 69 passed in 5.97s
+Hubbard share off                                       SURVIVED 69 passed in 5.76s
+ligand share given to nobody (at_atoms -> eye)          SURVIVED 69 passed in 6.33s
+omega at atoms read off the wrong axis                  SURVIVED 69 passed in 6.27s
+nosym guard removed                                     KILLED   1 failed, 33 passed in 4.75s
+# resumed from mutation 19 (the first pattern matched twice in the driver)
+plan's form in the driver (m_in -> 0)                   SURVIVED 69 passed in 5.95s
+stop condition ignores the torque                       SURVIVED 69 passed in 6.12s
+history not turned (driver)                             SURVIVED 69 passed in 5.89s
+history refit=None, so dropped (driver)                 SURVIVED 69 passed in 5.72s
+history: becsum blocks left unturned (driver)           SURVIVED 69 passed in 5.88s
+Anderson refit skipped                                  KILLED   1 failed, 17 passed in 4.79s
+Anderson Gram kept after a turn                         KILLED   1 failed, 17 passed in 4.67s
+Elk previous residual not turned                        KILLED   1 failed, 19 passed in 4.64s
+Elk steps reset at a turn                               KILLED   1 failed, 19 passed in 4.83s

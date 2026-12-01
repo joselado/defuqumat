@@ -1,0 +1,49 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+1. iron pair, ultrasoft, the history under the default fit
+  Calculation of fe2-canted-nosoc.in: 2.7 s
+  history 8 entries, packed length 65092, fit length 60168
+  zero step: history kept at 8 entries: True
+  zero step: refit of each packed residual vs _mix's fit vector  0.00e+00  (bound 1e-12)  ok
+  zero step: stored inputs unchanged                             0.00e+00  (bound 1e-13)  ok
+  zero step: Gram matrix dropped: True
+  equal steps: every history block is the global rotation        6.83e-16  (bound 1e-12)  ok
+  equal steps: the next input is the global rotation             8.88e-16  (bound 1e-12)  ok
+  equal steps: the next becsum is the global rotation            4.44e-16  (bound 1e-12)  ok
+  equal steps: each fit vector is the metric of its turned residual 0.00e+00  (bound 1e-12)  ok
+  one-atom turn: change outside the dense list / inside          3.15e-16  (bound 1e-12)  ok
+  one turn of a history of 8 entries: 0.213 s median of 3 (first call 0.216 s)
+  the grid torque and site moments: 4.2 ms median of 3
+  'drop': history emptied: True
+  Elk's mixer: step lengths kept: True
+  Elk's mixer: last residual is the global rotation              5.55e-17  (bound 1e-12)  ok
+2. PAW oxygen chain (spiral): the PAW share through at_atoms
+  Calculation of o2-chain-spiral-us.in: 3.8 s
+  PAW: torque
+[[-30.732262   8.371045  28.467183]
+ [-37.968192  12.016418  19.855078]]
+  central difference
+[[-30.732262   8.371045  28.467183]
+ [-37.968192  12.016418  19.855078]]
+  PAW: share against the difference of the turned pairing        1.67e-09  (bound 1e-06)  ok
+  PAW, atom 1 as a ligand of atom 0: torque
+[[-68.700454  20.387463  48.322261]]
+  central difference
+[[-68.700454  20.387463  48.322261]]
+  PAW, atom 1 as a ligand of atom 0: share against the difference of the turned pairing 1.67e-09  (bound 1e-06)  ok
+3. hydrogen spiral with a U: the Hubbard share through turn_ns
+  Calculation of h2-chain-spiral.in: 1.2 s
+  ns shape (4, 2, 1, 1), slot atoms (0, 1)
+  Hubbard: torque
+[[-1.507946  2.712713 -3.056151]
+ [-0.8083    1.299796  2.526809]]
+  central difference
+[[-1.507946  2.712713 -3.056151]
+ [-0.8083    1.299796  2.526809]]
+  Hubbard: share against the difference of the turned pairing    1.67e-09  (bound 1e-06)  ok
+4. cell C's own layout (PAW PBE, ortho-atomic U, spiral): density, becsum, ns
+  Calculation of o2-chain-spiral-us.in: 3.9 s
+  history 6 entries, packed length 195056, fit length 160712 (ns term included)
+  zero step: refit (density and ns) vs _mix's fit vector         0.00e+00  (bound 1e-12)  ok
+  equal z-steps: density and becsum blocks are the global rotation 1.22e-15  (bound 1e-12)  ok
+  equal z-steps: every ns block is rotate_ns                     0.00e+00  (bound 1e-12)  ok
+  equal z-steps: the next ns is rotate_ns                        0.00e+00  (bound 1e-12)  ok

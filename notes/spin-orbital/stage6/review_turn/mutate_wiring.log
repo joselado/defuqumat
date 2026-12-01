@@ -1,0 +1,9 @@
+baseline: wiring.py passes in the mirror
+projection removed from the turn                        KILLED   ['one-atom turn: change outside the dense list / inside          3.26e-01  (bound 1e-12)  FAIL']
+PAW share off                                           KILLED   ['PAW: share against the difference of the turned pairing        1.00e+00  (bound 1e-06)  FAIL']
+Hubbard share off                                       KILLED   ['Hubbard: share against the difference of the turned pairing    1.00e+00  (bound 1e-06)  FAIL']
+ligand share given to nobody (at_atoms -> eye)          KILLED   ['PAW, atom 1 as a ligand of atom 0: share against the difference of the turned pairing 5.53e-01  (bound 1e-06)  FAIL']
+omega at atoms read off the wrong axis                  KILLED   ['equal steps: every history block is the global rotation        3.33e-01  (bound 1e-12)  FAIL']
+history not turned (driver)                             KILLED   ['zero step: Gram matrix dropped: False']
+history refit=None, so dropped (driver)                 KILLED   ['zero step: history kept at 0 entries: False']
+history: becsum blocks left unturned (driver)           KILLED   ['equal steps: every history block is the global rotation        3.33e-01  (bound 1e-12)  FAIL']
