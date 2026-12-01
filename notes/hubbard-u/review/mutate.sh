@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Mutation check of P219's fast tests (second read). Usage: mutate.sh <throwaway worktree of hubbard-u-lr>
+# Mutation check of P219's fast tests (second read).
+# Usage: PY1=... DEFUQUMAT_QE_ROOT=... [ONLY=<regex>] mutate.sh <throwaway worktree of hubbard-u-lr>
 # Each mutation is applied to a clean checkout of defuqumat/ in that worktree, then the gate's
 # tests/unit/test_hubbard_u.py (the AlAs SCF test only where the mutation can reach it) and the
 # review's candidate tests (test_review_candidates.py) are run, one Python at a time (py1.sh).
 set -u
 MUT=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
-PY1=/u/40/ladovj1/data/Documents/programs/claude/defuqumat/tools/local/py1.sh
-QE=/u/40/ladovj1/data/Documents/programs/claude/defuqumat/quantum_espresso/qe-7.5-ReleasePack/qe-7.5
+PY1=${PY1:?set PY1 to the one-Python wrapper tools/local/py1.sh of the main checkout}
+QE=${DEFUQUMAT_QE_ROOT:?set DEFUQUMAT_QE_ROOT to quantum_espresso/qe-7.5-ReleasePack/qe-7.5 of the main checkout}
 mkdir -p "$MUT/notes/hubbard-u/review"
 cp "$HERE/test_review_candidates.py" "$MUT/notes/hubbard-u/review/"
 W=defuqumat/workflows/hubbard_u.py

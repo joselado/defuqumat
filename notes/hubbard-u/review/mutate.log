@@ -1,4 +1,4 @@
-defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/rev2-mut/defuqumat/__init__.py
+defuqumat from <throwaway worktree>/defuqumat/__init__.py
 baseline                     gate: 13 passed in 12.63s                      candidates: 2 passed in 11.26s
 M1a-alpha-sign-energy        gate: 1 failed, 12 passed in 10.61s            candidates: 1 failed, 1 passed in 10.05s
 M1b-alpha-sign-card          gate: 1 failed, 11 passed, 1 deselected in 3.87s candidates: 1 failed, 1 passed in 10.25s

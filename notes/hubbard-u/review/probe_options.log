@@ -1,5 +1,5 @@
-[py1] waiting for the python lock (held by: 518879 04:44:35 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/rev2-mut -m pytest -q -p no:cacheprovider notes/hubbard-u/review/test_review_candidates.py)
-defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/hubbard-u-lr/defuqumat/__init__.py
+[py1] waiting for the python lock (held by: <another run>)
+defuqumat from <worktree>/defuqumat/__init__.py
 default: ground 5.53168118 bare [5.54150372, 5.53663844, 5.52662415, 5.52146143] screened [5.53890386, 5.53532234, 5.52797823, 5.52421208]
    bare slope -0.100198 screened slope -0.073455
    U no {1: 3.633453893018112}, U neutral {1: 0.9083634732545214}

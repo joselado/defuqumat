@@ -1,4 +1,4 @@
-[py1] waiting for the python lock (held by: 518063 04:43:08 /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/rev2-mut -m pytest -q -p no:cacheprovider notes/hubbard-u/review/test_review_candidates.py)
+[py1] waiting for the python lock (held by: <another run>)
 1. the 1x1x1 bare chi0_II (atom 3), 1/eV
   here  D(0.05) -1.14626 D(0.1) -1.12684 least squares -1.13073 extrapolated -1.15274 c +2.589 1/eV^3; chi0_12 extrapolated +0.96973 (lsq +0.94801)
   here  screened D(0.05) -0.16997 D(0.1) -0.17004 extrapolated -0.16995 c -0.0084
