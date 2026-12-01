@@ -6,6 +6,10 @@ Writes the outcome, the iteration and diagonalization counts, the energy and
 moments, and the per-iteration accuracy and energy, so that a run is judged
 by the state it reached and not only by its count.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import math
 import os

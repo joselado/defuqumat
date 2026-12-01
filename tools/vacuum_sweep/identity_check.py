@@ -1,4 +1,8 @@
 """Two checks of the prototype that share no code with its solve."""
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import numpy as np
 import jax.numpy as jnp
 

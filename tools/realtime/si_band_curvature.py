@@ -38,6 +38,10 @@ the size of the whole answer, and 7e-21 on 16^3.
 
     JAX_PLATFORMS=cpu python3 tools/realtime/si_band_curvature.py OUT.json ECUT GRID[,GRID...] [STEP4]
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import math
 import re

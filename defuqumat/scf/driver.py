@@ -2336,7 +2336,10 @@ class SCFResult:
     #: seed in 3z2-r2 that left its orbital by 1.25. Read the orbital order of
     #: the result there (``orbital_order``). The start is the ``ns`` the first
     #: iteration was built from, so on a checkpoint resume it is the
-    #: checkpoint's, and the distance covers the resumed span only. A run with
+    #: checkpoint's, and the distance covers the resumed span only, **except**
+    #: when the line also names a ``starting_ns``: that seed is in the run
+    #: fingerprint, so the resume is of the run that started from it, and the
+    #: distance is measured from the named matrix. A run with
     #: ``rotate_moments`` turns ``ns`` with the moments, so its distance holds
     #: that turn as well as any change of the orbital state. ``None`` for
     #: a cold start from ``init_ns`` and for a run without a U.
@@ -9019,6 +9022,13 @@ def _turn_sites(site_turn, step, mixer, rho, becsum_state, ns_state, history_mod
     return rho, becsum_new, ns_state
 
 
+def _loop_keys(rotate_moments, turn_sites):
+    """:func:`~defuqumat.scf.checkpoint.loop_keys`, imported where it is used."""
+    from defuqumat.scf.checkpoint import loop_keys
+
+    return loop_keys(rotate_moments, turn_sites)
+
+
 #: Bytes of the path :func:`_broadcast_directory` carries between pools.
 _DIRECTORY_BYTES = 4096
 
@@ -9026,15 +9036,17 @@ _DIRECTORY_BYTES = 4096
 def _broadcast_directory(pools, directory):
     """Rank 0's automatic checkpoint directory on every pool, ``None`` for none.
 
-    The broadcast carries a fixed-size array, so every pool calls it with the
-    same shape whatever its own answer was. The first entry says what came:
-    0 none, 1 a path, 2 a path too long to carry, which every pool refuses.
-    The bytes travel as ``int32``, the integer type the other flags of
-    :class:`~defuqumat.parallel.Pools` already send (``broadcast_flag``); a
-    ``uint8`` array through the transport was never run here.
+    First one ``broadcast_flag``, the primitive every pooled run already uses,
+    saying whether rank 0 resolved a folder; so a run with the switch off makes
+    that one collective and nothing else. Only when it did, a fixed array of
+    ``int32`` follows (the integer type of ``broadcast_flag``), the same shape on
+    every pool whatever its own answer was. Its first entry is 1 for a path, 2
+    for a path too long to carry, which every pool refuses.
     """
+    if not pools.broadcast_flag(pools.rank == 0 and directory is not None):
+        return None
     payload = np.zeros(_DIRECTORY_BYTES, dtype=np.int32)
-    if pools.rank == 0 and directory is not None:
+    if pools.rank == 0:
         text = str(directory).encode("utf-8")
         if len(text) < _DIRECTORY_BYTES:
             payload[0] = 1
@@ -9048,8 +9060,6 @@ def _broadcast_directory(pools, directory):
             f"{_DIRECTORY_BYTES - 1} bytes and cannot be carried to every k-point "
             f"pool; set DEFUQUMAT_CHECKPOINT_ROOT to a shorter one, or name "
             f"checkpoint_dir")
-    if int(payload[0]) == 0:
-        return None
     body = bytes(int(x) for x in payload[1:]).rstrip(b"\0")
     return Path(body.decode("utf-8"))
 
@@ -9460,6 +9470,10 @@ def run_scf(
     # towards another solution does not resume this directory's
     # (``checkpoint.seed_digest``).
     seeds = None
+    # A ``starting_ns`` the caller named, kept when a resume drops it below, so
+    # that ``ns_distance_from_start`` is still measured from it (it is in the
+    # run fingerprint, so the resumed run is the one that started from it).
+    named_ns_start = None
     # **The automatic directory** (step 3b of ``plans/memory-management.md``),
     # resolved before anything reads ``checkpoint_dir``: from here on it is a
     # directory like a named one, with two differences kept in ``automatic``
@@ -9469,12 +9483,17 @@ def run_scf(
     # read another folder (``_broadcast_directory``).
     automatic = False
     if checkpoint_dir is None and auto_checkpoint is not False:
-        from defuqumat.scf.checkpoint import automatic_directory
+        from defuqumat.scf.checkpoint import (
+            automatic_directory, loop_keys, resolve_auto)
 
+        # Read on every pool, so a misspelt switch is refused by every one of
+        # them and not by rank 0 alone, which would leave the others waiting.
+        switched_on = resolve_auto(auto_checkpoint)
         resolved = None
-        if not pooled or pools.rank == 0:
+        if switched_on and (not pooled or pools.rank == 0):
             resolved = automatic_directory(
-                calculation, auto_checkpoint, starting_from=starting_from,
+                calculation, True, loop=loop_keys(rotate_moments, turn_sites),
+                starting_from=starting_from,
                 starting_density=starting_density, starting_becsum=starting_becsum,
                 starting_wavefunctions=starting_wavefunctions,
                 starting_tau=starting_tau, starting_ns=starting_ns,
@@ -9509,10 +9528,25 @@ def run_scf(
     # replaces the file; under ``'raise'`` it stops naming the keys.
     resumable = (checkpoint_dir is not None and starting_from is None
                  and (Path(checkpoint_dir) / SCF_CHECKPOINT).exists())
+    # Why an automatic folder's state is not resumed, for the one warning below;
+    # ``None`` while it is.
+    not_resumed = None
     if resumable:
-        from defuqumat.scf.checkpoint import checkpoint_meta, resume_allowed
+        from defuqumat.scf.checkpoint import (
+            UnreadableCheckpoint, checkpoint_meta, resume_allowed)
 
-        meta = checkpoint_meta(Path(checkpoint_dir) / SCF_CHECKPOINT)
+        # **In an automatic folder a state that cannot be read starts the run
+        # fresh** (a file truncated by a kill of the filesystem, another
+        # ``FORMAT_VERSION``), as the electron count does below. In a named
+        # directory it stays an error, which names the file
+        # (``checkpoint.UnreadableCheckpoint``).
+        try:
+            meta = checkpoint_meta(Path(checkpoint_dir) / SCF_CHECKPOINT)
+        except UnreadableCheckpoint as failure:
+            if not automatic:
+                raise
+            meta, not_resumed, resumable = None, failure, False
+    if resumable:
         # In an automatic folder a file of another run (an old file, or one put
         # there by hand) always starts the run fresh: the folder is the code's,
         # so there is nothing for the caller to rename (review finding 1).
@@ -9520,7 +9554,7 @@ def run_scf(
             Path(checkpoint_dir) / SCF_CHECKPOINT, calculation,
             policy="fresh" if automatic else checkpoint_mismatch,
             require=checkpoint_requires_fingerprint,
-            meta=meta, seeds=seeds)
+            meta=meta, seeds=seeds, loop=_loop_keys(rotate_moments, turn_sites))
         resumed_pair = state_pair = meta.get("pair") if resumable else None
     if resumable:
         from defuqumat.scf.checkpoint import load_state
@@ -9535,11 +9569,14 @@ def run_scf(
             )
             unreadable = None
         except (ValueError, OSError) as failure:
-            if not pooled:
+            if not pooled and not automatic:
                 raise
             unreadable = failure
-        if pooled and float(np.asarray(pools.allreduce_sum(
-                np.asarray([0.0 if unreadable is None else 1.0])))[0]) > 0:
+        failed = unreadable is not None
+        if pooled:
+            failed = float(np.asarray(pools.allreduce_sum(
+                np.asarray([1.0 if failed else 0.0])))[0]) > 0
+        if failed and not automatic:
             # **Every pool refuses together.** A pool whose rows are missing would
             # raise alone and the others would wait in their next collective
             # until the heartbeat aborted them, a hundred seconds later and with
@@ -9548,37 +9585,45 @@ def run_scf(
                 f"the checkpoint in {checkpoint_dir} could not be read by every "
                 f"k-point pool; this pool (rank {pools.rank}): "
                 f"{'read its rows' if unreadable is None else unreadable}")
-        if automatic:
-            # **A state that fails the electron count starts the run fresh in
-            # an automatic directory** (``OPEN.md`` Part XXXII item 10). At a
-            # cutoff below the dataset's a mid-run density can miss the count
-            # (8.999881 of 9 on tetragonal Co at 12/96 Ry), and the
-            # continuation below refuses it by name. A directory the caller
-            # named keeps that refusal; in one the code named, a rerun that
-            # stopped there would fail where it used to start over. Fresh as
-            # on a fingerprint mismatch: no mixer history, no supervisor, and
-            # the first write replaces the file. Decided on rank 0's count.
-            from defuqumat.scf.continuation import (
-                ElectronCountMismatch, check_electron_count)
+        if failed:
+            # Every pool together, as above, but fresh: the folder is the code's.
+            not_resumed = (unreadable if unreadable is not None
+                           else "another k-point pool could not read it")
+            starting_from = None
+            resumable = False
+            resumed_pair = state_pair = None
+    if resumable and automatic:
+        # **A state that fails the electron count starts the run fresh in
+        # an automatic directory** (``OPEN.md`` Part XXXII item 10). At a
+        # cutoff below the dataset's a mid-run density can miss the count
+        # (8.999881 of 9 on tetragonal Co at 12/96 Ry), and the
+        # continuation below refuses it by name. A directory the caller
+        # named keeps that refusal; in one the code named, a rerun that
+        # stopped there would fail where it used to start over. Fresh as
+        # on a fingerprint mismatch: no mixer history, no supervisor, and
+        # the first write replaces the file. Decided on rank 0's count.
+        from defuqumat.scf.continuation import (
+            ElectronCountMismatch, check_electron_count)
 
-            try:
-                check_electron_count(starting_from, calculation)
-                miss = None
-            except ElectronCountMismatch as failure:
-                miss = failure
-            fresh = miss is not None
-            if pooled:
-                fresh = pools.broadcast_flag(fresh)
-            if fresh:
-                why = miss if miss is not None else "rank 0 refused its electron count"
-                warnings.warn(
-                    f"the checkpoint in the automatic directory {checkpoint_dir} "
-                    f"is not resumed: {why}. Starting from this run's own start; "
-                    "the file will be overwritten by this run's first write",
-                    UserWarning, stacklevel=2)
-                starting_from = None
-                resumable = False
-                resumed_pair = state_pair = None
+        try:
+            check_electron_count(starting_from, calculation)
+            miss = None
+        except ElectronCountMismatch as failure:
+            miss = failure
+        fresh = miss is not None
+        if pooled:
+            fresh = pools.broadcast_flag(fresh)
+        if fresh:
+            not_resumed = miss if miss is not None else "rank 0 refused its electron count"
+            starting_from = None
+            resumable = False
+            resumed_pair = state_pair = None
+    if not_resumed is not None:
+        warnings.warn(
+            f"the checkpoint in the automatic directory {checkpoint_dir} "
+            f"is not resumed: {not_resumed}. Starting from this run's own start; "
+            "the file will be overwritten by this run's first write",
+            UserWarning, stacklevel=2)
     if resumable:
         # **A checkpoint of another spiral wavevector is a seed, not a resume**:
         # its site objects belong to another q, and its loop counter, ``ethr``
@@ -9619,6 +9664,8 @@ def run_scf(
                 f"to start from the seed instead",
                 RuntimeWarning, stacklevel=2,
             )
+            if not another_q:
+                named_ns_start = starting_ns
             starting_density = starting_becsum = None
             starting_ns = starting_wavefunctions = None
         if (not another_q and mixing_from is None
@@ -9814,7 +9861,8 @@ def run_scf(
         resolve_mismatch(checkpoint_mismatch)
         # Once per run: what every write of this run stores and what a resume
         # compares (``checkpoint.run_fingerprint``).
-        run_print = run_fingerprint(calculation, seeds=seeds)
+        run_print = run_fingerprint(calculation, seeds=seeds,
+                                    loop=_loop_keys(rotate_moments, turn_sites))
     if mixing_from is not None:
         # Poured into a mixer built the normal way, which is what supplies the
         # settings ``save_mixer`` deliberately does not store. Same shape as
@@ -9913,7 +9961,17 @@ def run_scf(
     # ``starting_from``, a checkpoint resume and a scan point all arrive here as
     # ``starting_ns``.
     ns_start = None
-    if ns_state is not None and starting_ns is not None:
+    if ns_state is not None and named_ns_start is not None:
+        # **A resume of a run started from a named ``starting_ns`` measures
+        # from that matrix**, not from the checkpoint's: the named seed is in
+        # the run fingerprint, so this is the same run, and a distance from the
+        # resumed ``ns`` read about 2.7e-6 on the AlAs cell where the run had
+        # moved 1.187 from its seed (second read of ``fc16a8fe``). In a named
+        # directory and in an automatic one alike. The first run warned about
+        # an unsymmetric seed already.
+        ns_start = np.array(named_ns_start if calculation.noncolin
+                            else _real_collinear_ns(named_ns_start))
+    elif ns_state is not None and starting_ns is not None:
         ns_start = np.array(ns_state)
         _warn_if_the_ns_seed_is_not_symmetric(calculation, ns_start)
 

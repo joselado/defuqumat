@@ -34,6 +34,10 @@ hierarchy (:mod:`tools.realtime.si_dense_orders`), ``chi(3w)`` is 8.4e-3 off at
 artefact (:mod:`tools.realtime.si_band_curvature`), ``chi^(1)`` 206 on 2^3 and
 59 on 4^3 against about 15; the dense series is the one that converges.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import math
 import re

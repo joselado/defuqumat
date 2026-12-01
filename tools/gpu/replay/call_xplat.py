@@ -8,6 +8,10 @@ This is how the card's stall was located: the same call took 3 steps on a CPU an
 card took 6 on the CPU's inputs and the CPU 3 on the card's, 3 with only the ``eigh`` on the host and 63
 with only the Cholesky there. Sets the ``ethr`` floor to 1e-13 explicitly. Norm-conserving cells only.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import os, sys, warnings, dataclasses
 warnings.filterwarnings("ignore")
 os.environ.setdefault("DEFUQUMAT_CACHE_DIR", os.path.expanduser("~/.cache/defuqumat/jax"))

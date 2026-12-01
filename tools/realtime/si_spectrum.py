@@ -8,6 +8,10 @@ solve. One JSON record per frequency, and the run's wall clock.
 
     JAX_PLATFORMS=cpu python3 tools/realtime/si_spectrum.py OUT.json ECUT GRID ETA W0 W1 DW
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import math
 import re

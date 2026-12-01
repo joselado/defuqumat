@@ -380,7 +380,10 @@ def _centre(system, pseudos, reference, calculation, displaced_calculation, *,
                          calculation=twin, mixing_mode=mixing_mode,
                          mixing_beta=mixing_beta, starting_density=density,
                          starting_becsum=becsum if density is not None else None,
-                         starting_ns=reference.ns, verbose=verbose, **scf_options)
+                         starting_ns=reference.ns, verbose=verbose,
+                         # No automatic checkpoint folder inside one workflow
+                         # call (memory plan, step 3c).
+                         **{**scf_options, "auto_checkpoint": False})
         centre.require_converged("the centre of the finite displacements")
     forces = np.asarray(compute_forces(twin, centre, method=force_method).forces)
     if twin is not calculation:
@@ -444,7 +447,7 @@ def _displaced_forces(pseudos, twin, centre, *, conv_thr, force_method, nbnd,
             mixing_beta=mixing_beta, starting_density=density,
             starting_becsum=becsum, starting_ns=centre.ns,
             starting_wavefunctions=_randomized(carried.pop()) if carried else None,
-            verbose=False, **options)
+            verbose=False, **{**options, "auto_checkpoint": False})
         result.require_converged("a displaced run of the finite phonons")
         computed = compute_forces(calculation, result, method=force_method)
         # Before ``sumfor``: the corrected forces sum to zero by construction,

@@ -367,9 +367,12 @@ def run_spiral_scan(
             start = {"starting_from": continued_state(previous, calculation,
                                                       wavefunctions=False)}
             previous = None
+        # No automatic checkpoint folder for the SCFs inside one workflow call
+        # until step 3c of ``plans/memory-management.md``; a checkpoint_dir the
+        # caller names is unchanged.
         result = run_scf(
             calculation.system, pseudos, calculation=calculation, **start,
-            **scf_options
+            **{**scf_options, "auto_checkpoint": False}
         )
         start = None
         if warm_start:
@@ -579,7 +582,8 @@ def frozen_spiral_landscape(
             warnings.filterwarnings("ignore", message="the SCF stopped without converging")
             point = run_scf(calculation.system, pseudos, calculation=calculation,
                             starting_from=state, conv_thr=1.0e-300, max_iterations=1,
-                            diago_thr_init=float(diago_thr_init), **scf_options)
+                            diago_thr_init=float(diago_thr_init),
+                            **{**scf_options, "auto_checkpoint": False})
         state = None
         if "harris_correction" not in point.energy_terms:
             raise RuntimeError(

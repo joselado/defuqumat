@@ -2829,7 +2829,10 @@ def run_relaxed_anisotropy(
         run_relaxed_direction(
             system, pseudos, direction=direction,
             require_spin_orbit=require_spin_orbit, soc_scale=soc_scale,
-            **options,
+            # No automatic checkpoint folder for the directions of one call
+            # until step 3c of ``plans/memory-management.md``; a direct
+            # ``run_relaxed_direction`` is one SCF and keeps the switch.
+            **{**options, "auto_checkpoint": False},
         )
         for direction in directions
     )

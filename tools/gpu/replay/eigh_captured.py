@@ -11,6 +11,10 @@ block's own norm; the error of generalised_eigh on the padded matrix, on the car
 parked value at 1000 and at 4 times the largest diagonal element. Stage 3: synthetic pairs of the same
 structure from m = 128 to 4096.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import os, sys, json, time
 import numpy as np, scipy.linalg as sl
 import jax, jax.numpy as jnp

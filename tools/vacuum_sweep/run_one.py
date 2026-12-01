@@ -1,4 +1,8 @@
 """One SCF of the vacuum sweep: python3 run_one.py <input> <mode> <flat|ddot> <out.json> [beta]."""
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import math
 import sys

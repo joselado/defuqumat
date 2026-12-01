@@ -9,6 +9,10 @@ threshold), then perturbs its starting states by 1e-13 relative noise ``seeds`` 
 took exactly 3 steps for every seed where a card took 3 to 100 (``PERFORMANCE.md``, "The endgame on a
 card is a stall"). One process per configuration, and nothing else on the card meanwhile.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import os, sys, time
 os.environ.setdefault("DEFUQUMAT_CACHE_DIR", os.path.expanduser("~/.cache/defuqumat/jax"))
 os.environ.setdefault("DEFUQUMAT_MEMORY_MODE", "speed")

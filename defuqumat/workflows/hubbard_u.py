@@ -690,9 +690,13 @@ def hubbard_u_response(
     gs_calc = Calculation(gs_system, datasets, **setup)
     perturbed = tuple(plan.perturbed_atoms)
     require_alone_in_its_orbit(gs_calc, [plan.perturbed_atoms[a][0] for a in perturbed])
+    # No automatic checkpoint folder for the SCFs inside one workflow call
+    # until step 3c of ``plans/memory-management.md``; a checkpoint_dir the
+    # caller names is unchanged.
     gs = run_scf(gs_system, datasets, calculation=gs_calc, conv_thr=conv_thr,
                  verbose=verbose,
-                 **{k: v for k, v in options.items() if k not in _SETUP})
+                 **{**{k: v for k, v in options.items() if k not in _SETUP},
+                    "auto_checkpoint": False})
     if not gs.converged:
         raise RuntimeError("the ground state of the linear-response U did not converge")
     atoms = tuple(gs.hubbard_setup.atoms)
@@ -740,7 +744,7 @@ def hubbard_u_response(
                     "species should have given both the same group")
             result = run_scf(system, datasets, starting_from=gs, conv_thr=conv_thr,
                              diago_thr_init=diago_thr_init, verbose=verbose,
-                             **perturbed_options)
+                             **{**perturbed_options, "auto_checkpoint": False})
             if not result.converged:
                 raise RuntimeError(
                     f"the run with alpha = {alpha} eV on atom {atom} did not converge")

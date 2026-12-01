@@ -9,6 +9,10 @@ multiple of BLOCK, so no padded steps), with the fixed-density solve on the
 field's wedge timed apart. The current is saved for the comparison with Elk's
 JTOT_TD.OUT.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import os
 import sys

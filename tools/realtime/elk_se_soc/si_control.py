@@ -5,6 +5,10 @@ On a quiet core 0 it read 1.21 ms per k-point and step (486 s for 4000 steps on 
 
     taskset -c 0 python3 si_control.py
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import os
 import time
