@@ -34110,3 +34110,43 @@ What is outstanding:
   They would move dials, which this branch does not do.
 - The pooled collective of the check has run only with a stand-in `Pools` object here. The slow
   pooled tests of `tests/unit/test_parallel.py` are the real check, and are the user's to run.
+
+### P226 -- Every `get_*` of the facade is on one of two lists: sized, or unsized with a reason (the first part of Phase 4 of `plans/memory-management.md`). DONE 2026-12-01 on branch `memory-inventory` from master `544d5397`, merged to master at `63ea087b`, not pushed (`defuqumat/memory.py` `StepSize`, `SIZED_GET`, `UNSIZED_GET`, `entry_point`, `facade_registry_problems`; tests `tests/unit/test_memory_registry.py` (8, fast, 2.1 s); `notes/memory-inventory.md`)
+
+What was built. `memory.SIZED_GET` maps the four `get_*` whose peak is the step
+`check_step` sizes (`get_scf`, `get_bands`, `get_nscf`, `get_dos`) to `step_estimate` and to
+the entry point that runs the check, which takes `memory_check`. `memory.UNSIZED_GET` maps the
+other 79 to the reason each has no size line. Both are `MappingProxyType`, keyed by name, so
+the module does not import the calculator. `facade_registry_problems` lists a method in neither,
+a stale name in either, a name in both and an empty reason. No route, dial or estimate changed.
+
+The numbers:
+
+- 83 public `get_*`, 4 sized, 79 unsized. `UNSIZED_CEILING = 79` in the test must equal the
+  count, so a rise fails and a fall forces the constant down.
+- `tests/unit/test_memory_registry.py`, 8 tests in 2.1 s. Each check is also run on an injected
+  registry: a new name, a stale name, a doubled name, an empty reason, one name more and one
+  name less than the ceiling each give a problem. The first run, before two reasons were written, failed on
+  `get_angular_momenta` and `get_structure_factors`, which is the guard firing on real omissions.
+  At `544d5397` the file does not import.
+- The ranking on `calculations/nbse2-fermi-surface/nbse2.in` (43 k-points, 144 on the full grid,
+  24 bands, `npwx` 9804, `nkb` 54): the KPM conductivity 4.88 GB (on the whole grid of
+  144 points, where it moves any wedge, `kpm/conductivity.py:787`), the Raman tensor and the
+  vibrational spectrum 2.27 GB, the electrostriction and the phonon at q 1.74 GB, the phonon at Gamma
+  1.58 GB, the exchange 1.26 GB, the strain response 1.05 GB, the KPM PDOS 813 MB (at an assumed
+  18 orbitals) and the piezoelectric tensor 688 MB, against a state set of 162 MB.
+- The fast files `test_memory_budget` (23), `test_sizing` (23), `test_facade_documentation` (6)
+  and `test_calculator` (55) pass, one process each.
+
+What is outstanding:
+
+- Five methods have the checked solve as their whole peak and lack only the keyword
+  (`get_qpi_bands`, `get_tunnelling_states`, `get_nesting`, `get_first_order_soc`,
+  `get_spiral_spin_orbit_energy`). They are candidates for forwarding `memory_check`, after the
+  gamma unfold and their extra `Calculation`s are checked against the criterion.
+- A response estimator (MEMORY-AUDIT D6): the stores are `6 O` per field set and `6 nat O` per
+  displacement set, so a line from shapes exists for the stores. The tapes need
+  `memory_analysis()`.
+- The walk of the KPM conductivity's projector table, the largest route on the reference cell.
+- The second half of Phase 4: walk the stacked routes in the order of the ranking, each with an
+  identity against the whole-k route on a small cell.
