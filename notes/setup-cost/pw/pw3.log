@@ -1,0 +1,32 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 04:01:20 in /l/ladovj1/w-setup1/.: -c import runpy,sys; sys.argv=['runpw.py','slab-noinv-k12']; runpy.run_path('/l/ladovj1/review/setup/pw/runpw.py')
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-noinv-k12 0 status 0 wall 216.86 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-noinv-k12 1 status 0 wall 245.42 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-noinv-k12 2 status 0 wall 212.04 s
+# exit 0 after 675 s

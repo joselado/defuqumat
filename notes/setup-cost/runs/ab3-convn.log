@@ -1,0 +1,5 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 03:56:36 in /l/ladovj1/w-setup2/.: /l/ladovj1/w-setup2/notes/setup-cost/ab.py /l/ladovj1/review/setup/ab3 0 oldconvn=/l/ladovj1/w-setup1 newconvn=/l/ladovj1/w-setup2 -- --sym nosym --iterations 100
+# ab: cpu [4], arms [['oldconvn', '/l/ladovj1/w-setup1'], ['newconvn', '/l/ladovj1/w-setup2']], args ['--sym', 'nosym', '--iterations', '100']
+oldconvn-w: exit 0, process 126.9 s, setup 36.63917526899604, to first iteration 26.256786268000724, iterations [18.55, 5.91, 6.84, 5.7, 7.83, 5.46, 6.46, 5.46, 5.92, 5.73, 5.96, 6.02, 5.45, 7.4], E -830.2070341181317
+newconvn-w: exit 0, process 103.8 s, setup 13.514798146003159, to first iteration 7.2698891410036595, iterations [14.27, 5.83, 7.07, 5.64, 7.78, 5.5, 6.43, 5.58, 6.23, 5.75, 5.73, 5.94, 5.48, 7.59], E -830.2070341181318
+# exit 0 after 231 s

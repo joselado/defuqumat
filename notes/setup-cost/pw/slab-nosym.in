@@ -1,0 +1,33 @@
+&control
+    prefix = 'slab'
+/
+&system
+  ibrav = 4
+  A = 3.14
+  C = 22.0
+  nat = 3
+  ntyp = 2
+  ecutwfc = 30.0
+  ecutrho = 240.0
+  occupations = 'smearing'
+  smearing = 'marzari-vanderbilt'
+  degauss = 0.01
+  nspin = 2
+  nosym = .true.
+  starting_magnetization(1) = 0.1
+/
+&electrons
+  conv_thr = 1e-09
+  mixing_beta = 0.3
+/
+ATOMIC_SPECIES
+  Pt  195.078  Pt.pbe-n-kjpaw_psl.0.1.UPF
+  O  15.9994  O.pbe-kjpaw.UPF
+ATOMIC_POSITIONS crystal
+  Pt  0.0  0.0  0.5
+  O  0.3333333333333333  0.6666666666666666  0.5454545454545454
+  O  0.6666666666666666  0.3333333333333333  0.45454545454545453
+HUBBARD ortho-atomic
+  U  Pt-5d  4.0
+K_POINTS automatic
+  6 6 1 0 0 0

@@ -1,0 +1,10 @@
+== oldconv vs newconv (converged)
+energy       ()                       identical True  max |diff| 0.000e+00  relative 0.000e+00
+eigenvalues  (2, 7, 15)               identical False max |diff| 8.871e-14  relative 5.115e-14
+density      (2, 30, 30, 216)         identical False max |diff| 3.622e-14  relative 6.645e-14
+ns           (2, 1, 5, 5)             identical False max |diff| 5.906e-14  relative 5.972e-14
+== oldconvn vs newconvn (converged)
+energy       ()                       identical False max |diff| 1.137e-13  relative 1.369e-16
+eigenvalues  (2, 36, 15)              identical False max |diff| 2.198e-14  relative 1.267e-14
+density      (2, 30, 30, 216)         identical False max |diff| 2.848e-14  relative 5.225e-14
+ns           (2, 1, 5, 5)             identical False max |diff| 1.288e-14  relative 1.302e-14

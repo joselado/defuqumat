@@ -1,0 +1,10 @@
+== old vs new (3 iterations)
+energy       ()                       identical False max |diff| 1.137e-13  relative 1.369e-16
+eigenvalues  (2, 36, 15)              identical False max |diff| 3.131e-14  relative 1.793e-14
+density      (2, 30, 30, 216)         identical False max |diff| 1.055e-14  relative 1.927e-14
+ns           (2, 1, 5, 5)             identical False max |diff| 8.660e-15  relative 8.751e-15
+== oldsym vs newsym (3 iterations)
+energy       ()                       identical False max |diff| 1.137e-13  relative 1.369e-16
+eigenvalues  (2, 7, 15)               identical False max |diff| 3.042e-14  relative 1.742e-14
+density      (2, 30, 30, 216)         identical False max |diff| 8.105e-15  relative 1.481e-14
+ns           (2, 1, 5, 5)             identical False max |diff| 7.994e-15  relative 8.077e-15

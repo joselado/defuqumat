@@ -1,0 +1,62 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 03:31:45 in /l/ladovj1/w-setup1/.: -c import runpy,sys; sys.argv=['runpw.py','slab-nosym','slab-sym']; runpy.run_path('/l/ladovj1/review/setup/pw/runpw.py')
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-nosym 0 status 0 wall 47.66 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-nosym 1 status 0 wall 46.42 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-nosym 2 status 0 wall 53.02 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-sym 0 status 0 wall 26.21 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-sym 1 status 0 wall 26.59 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+slab-sym 2 status 0 wall 25.64 s
+# exit 0 after 226 s
