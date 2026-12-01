@@ -16,10 +16,13 @@ cell, arm = label[0], label[1:]
 ARMS = {
     "0": dict(),
     "1": dict(mixing_mode="adaptive", mixing_beta=0.05),
-    "2": dict(turn_sites=True),
-    "3": dict(turn_sites=True, site_turn_history="drop"),
-    "4": dict(turn_sites=True, site_turn_start=1e-5),
-    "5": dict(turn_sites=True, mixing_mode="adaptive", mixing_beta=0.05),
+    # The arms of the record ran with the first version's absolute stop, 1e-6 Ry/rad;
+    # the default is sqrt(conv_thr) since the second read.
+    "2": dict(turn_sites=True, site_torque_conv_thr=1e-6),
+    "3": dict(turn_sites=True, site_turn_history="drop", site_torque_conv_thr=1e-6),
+    "4": dict(turn_sites=True, site_turn_start=1e-5, site_torque_conv_thr=1e-6),
+    "5": dict(turn_sites=True, mixing_mode="adaptive", mixing_beta=0.05,
+              site_torque_conv_thr=1e-6),
 }
 options = dict(ARMS[arm[0]])
 for extra in sys.argv[2:]:

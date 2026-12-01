@@ -9028,7 +9028,7 @@ def run_scf(
     rotation_freeze_phase: bool = True,
     rotation_flat_curvature: float | None = None,
     turn_sites: bool | list | tuple = False,
-    site_torque_conv_thr: float = 1.0e-6,
+    site_torque_conv_thr: float | None = None,
     site_turn_trust: float = 0.3,
     site_turn_start: float = 1.0e-3,
     site_moment_min: float = 0.1,
@@ -9264,7 +9264,13 @@ def run_scf(
     torque ``T_a = int w_a (m_out - m_in) x B_in`` with its PAW and Hubbard
     shares, which is zero at self-consistency, so the fixed point does not move.
     The run is converged when ``dr2 < conv_thr`` and the largest per-atom norm of
-    the projected torque is below ``site_torque_conv_thr`` (Ry per radian).
+    the projected torque is below ``site_torque_conv_thr`` (Ry per radian), which
+    is also the torque below which no step is taken. ``None``, the default, is
+    ``sqrt(conv_thr)`` (:func:`~defuqumat.scf.site_turn.resolve_site_torque_conv_thr`
+    says why): the torque is linear in the residual where ``dr2`` is quadratic,
+    and on every cell measured it is 0.01 to 0.19 of ``sqrt(dr2)``, so the
+    default never holds a run past ``conv_thr`` there, while an absolute number
+    did by up to five orders.
     ``site_turn_trust`` bounds each atom's turn per step (radians),
     ``site_turn_start`` is the ``dr2`` below which steps are taken,
     ``site_moment_min`` (Bohr magnetons) masks an atom with a smaller site moment,
@@ -9965,15 +9971,29 @@ def run_scf(
     site_torque_max = None
     site_torques_now = None
     if turned_atoms:
-        from defuqumat.scf.site_turn import SiteStepper, SiteTurn, projected_gradient
+        from defuqumat.scf.site_turn import (
+            SiteStepper,
+            SiteTurn,
+            projected_gradient,
+            resolve_site_torque_conv_thr,
+        )
 
         site_turn = SiteTurn(calculation, turned_atoms, site_turn_width)
+        site_torque_conv_thr = resolve_site_torque_conv_thr(site_torque_conv_thr,
+                                                            conv_thr)
+        if calculation.is_paw:
+            # The design's setup line: the smallest own weight in each PAW sphere.
+            paw_weights = site_turn.warn_on_paw_spheres()
+            if verbose and paw_weights:
+                print(f"     smallest own weight inside each PAW sphere: "
+                      f"{ {a: round(w, 4) for a, w in paw_weights.items()} }")
         site_stepper = SiteStepper(len(turned_atoms), trust=site_turn_trust,
                                    start=site_turn_start)
         if verbose:
             print(f"     turning atoms {list(turned_atoms)} one by one "
                   f"(history {site_turn_history!r}, trust {site_turn_trust} rad, "
-                  f"start {site_turn_start:.1e}, width {site_turn_width} bohr)")
+                  f"start {site_turn_start:.1e}, width {site_turn_width} bohr, "
+                  f"torque threshold {site_torque_conv_thr:.1e} Ry/rad)")
     # The occupations the *next* iteration's per-band thresholds are built from
     # (:func:`band_thresholds`). ``None`` until the first diagonalisation has
     # happened, which is ``btype`` coming out of ``init_run.f90:149`` all ones.

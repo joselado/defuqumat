@@ -492,3 +492,88 @@ def test_run_scf_reaches_the_guard_before_the_loop():
                     for s in system.structure.species)
     with pytest.raises(ValueError, match="at least two turned atoms"):
         run_scf(system, pseudos, turn_sites=True, max_iterations=1)
+
+
+# -- the second read: the bound, the settings, the stop ----------------------
+
+def test_the_bound_is_per_atom_and_reaches_the_trust_on_unequal_atoms():
+    """Grown to the radius, the largest per-atom step equals the trust exactly.
+
+    A bound on the norm of the whole vector would leave every atom of three
+    unequal ones below it, which the old test (``<= trust``) could not see.
+    """
+    stepper = SiteStepper(3, trust=0.3, first_step=0.05)
+    g = np.array([[0.0, 0.0, 3.0], [0.0, 2.0, 0.0], [1.0, 0.0, 0.0]])
+    frozen = np.zeros((0, 9))
+    for _ in range(8):
+        step = stepper.propose(g, 0.0, frozen)
+    norms = np.linalg.norm(step, axis=1)
+    assert abs(norms.max() - 0.3) < 1e-15
+    assert np.linalg.norm(step) > 0.3
+
+
+def test_the_width_and_the_trust_must_be_positive(iron):
+    system, grid, _ = iron
+    with pytest.raises(ValueError, match="site_turn_width"):
+        build_site_weights(system.cell, system.structure, grid, (0, 1), width=0.0)
+    with pytest.raises(ValueError, match="site_turn_trust"):
+        SiteStepper(2, trust=0.0)
+
+
+def test_the_default_torque_stop_follows_conv_thr():
+    from defuqumat.scf.site_turn import resolve_site_torque_conv_thr
+
+    assert resolve_site_torque_conv_thr(None, 1e-10) == pytest.approx(1e-5)
+    assert resolve_site_torque_conv_thr(2e-7, 1e-10) == 2e-7
+    with pytest.raises(ValueError, match="positive"):
+        resolve_site_torque_conv_thr(0.0, 1e-10)
+
+
+def test_a_low_own_weight_in_a_paw_sphere_warns(monkeypatch):
+    from defuqumat.scf.site_turn import SiteTurn
+
+    turn = SiteTurn.__new__(SiteTurn)
+    monkeypatch.setattr(SiteTurn, "paw_sphere_weights", lambda self: {0: 0.5, 1: 0.99})
+    with pytest.warns(RuntimeWarning, match="atom\\(s\\) \\[0\\]"):
+        assert turn.warn_on_paw_spheres() == {0: 0.5, 1: 0.99}
+
+
+def test_the_history_turn_refuses_a_mixer_layout_in_g():
+    """The backstop behind the guard of ``mixing_space = 'g'``."""
+    from defuqumat.scf.driver import _turn_sites
+
+    mixer = AndersonMixer(beta=0.3)
+    mixer.layout = object()
+    stub = SimpleNamespace(turn=lambda rho, b, ns, step: (rho, b, ns), slot_atoms=())
+    with pytest.raises(NotImplementedError, match="mixing_space"):
+        _turn_sites(stub, np.zeros((2, 3)), mixer, np.zeros((4, 2, 2, 2)), (), None,
+                    "rotate")
+
+
+def _hydrogen_spiral():
+    from defuqumat.pseudo import read_upf
+
+    system = _system("h2-chain-spiral.in")
+    return system, tuple(read_upf(DATA.parent / "pseudo" / s.pseudo_file)
+                         for s in system.structure.species)
+
+
+def test_the_torque_stop_holds_and_releases_a_run():
+    """The stop of the driver reads the torque against its threshold.
+
+    One hydrogen spiral from atoms, ``conv_thr`` so loose that ``dr2`` meets it at
+    the first iteration: with a threshold of 1e3 Ry/rad the run stops there, with
+    1e-12 it does not, and the default ``sqrt(conv_thr)`` = 10 stops it.
+    """
+    from defuqumat.scf.driver import run_scf
+
+    system, pseudos = _hydrogen_spiral()
+    common = dict(turn_sites=True, conv_thr=1e2, max_iterations=2, site_turn_start=0.0)
+    loose = run_scf(system, pseudos, site_torque_conv_thr=1e3, **common)
+    assert loose.converged and len(loose.history) == 1
+    assert loose.history[0]["site_torque_max"] > 1e-12
+    with pytest.warns(RuntimeWarning, match="without converging"):
+        tight = run_scf(system, pseudos, site_torque_conv_thr=1e-12, **common)
+    assert not tight.converged and len(tight.history) == 2
+    default = run_scf(system, pseudos, **common)
+    assert default.converged and len(default.history) == 1

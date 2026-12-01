@@ -30,8 +30,12 @@ from defuqumat.system import build_system
 #: seconds, the module's states cost about 20 s to build, and the file about 210 s
 #: on this workstation. Each of its twelve tests passed in its final form on
 #: 2026-11-30, in three runs of parts of the file before it was marked slow (the
-#: code at 8d5e8fa0 to 371124f4, which 9572d495 does not change); the pieces and
-#: every refusal stay in the gate in ``test_site_turn.py``.
+#: code at 8d5e8fa0 to 371124f4). Since then the projected gradient moved into one
+#: function (8ee41cca, the same arithmetic), the default torque threshold became
+#: sqrt(conv_thr) (the fixed-point test passes conv_thr = 1e-10 for it) and the
+#: PAW sphere warning was added; the file has not run since, by the rule on slow
+#: tests. The pieces, the wiring and every refusal stay in the gate in
+#: ``test_site_turn.py`` and ``test_site_turn_wiring.py``.
 pytestmark = [pytest.mark.unit, pytest.mark.slow]
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -143,13 +147,16 @@ def test_a_converged_state_takes_no_turn_and_gives_the_plain_numbers(iron):
     # A first diagonalisation at 1e-10: from atomic orbitals at the default 1e-2
     # the first output is the eigensolver's noise, whose torque is a real
     # residual of that input and is stepped on.
+    # The noise of the torque at the fixed point, 3.8e-7 to 4.1e-7 Ry/rad, is set by
+    # this first threshold. conv_thr = 1e-10, at which the ferromagnet was well
+    # converged (1e-11), gives the default torque threshold sqrt(1e-10) = 1e-5.
     start = dict(rho=iron.fm.density, becsum=tuple(iron.fm.becsum), max_iterations=3,
-                 diago_thr_init=1e-10)
+                 diago_thr_init=1e-10, conv_thr=1e-10)
     plain = _run(iron, **start)
     turned = _run(iron, turn_sites=True, **start)
     print("torque at the fixed point", [h["site_torque_max"] for h in turned.history])
     assert all("site_turn" not in h for h in turned.history)
-    assert max(h["site_torque_max"] for h in turned.history) < 1e-6
+    assert max(h["site_torque_max"] for h in turned.history) < 1e-6  # measured 4.1e-7
     for a, b in zip(plain.history, turned.history):
         assert abs(a["total_energy"] - b["total_energy"]) < 1e-12
         assert a["accuracy"] == b["accuracy"]

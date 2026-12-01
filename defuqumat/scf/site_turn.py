@@ -55,7 +55,7 @@ __all__ = [
     "rotation_field", "turn_vectors", "turn_density", "rotation_matrices",
     "turn_becsum", "turn_ns", "turned_ns_first_order", "site_torques",
     "atom_pairing_torques", "site_frozen_rows", "update_mask", "turned_start",
-    "projected_gradient",
+    "projected_gradient", "resolve_site_torque_conv_thr",
     "refuse_turning_sites", "SITE_TURN_HISTORIES",
 ]
 
@@ -69,6 +69,9 @@ TURN_SIGN = 1.0
 #: worth, as I112 measured it for the global torque.
 PAW_SHARE = True
 HUBBARD_SHARE = True
+
+#: Below this smallest own weight inside a PAW sphere the setup warns.
+PAW_WEIGHT_FLOOR = 0.9
 
 #: The width ``s`` of the partition, bohr.
 DEFAULT_WIDTH = 0.7
@@ -307,6 +310,35 @@ def update_mask(lengths, previous, minimum: float) -> np.ndarray:
                     lengths > MASK_HYSTERESIS * minimum)
 
 
+def resolve_site_torque_conv_thr(threshold, conv_thr: float) -> float:
+    """``site_torque_conv_thr`` for a run: the number asked for, or ``sqrt(conv_thr)``.
+
+    **Why the default follows ``conv_thr``, and not an angle.** The residual
+    torque is linear in the residual and ``dr2`` is quadratic in it, so a torque
+    threshold of ``sqrt(conv_thr)`` asks for a residual of the order ``conv_thr``
+    already asks for. Measured on the arms of the record (the second read,
+    ``review_turn/traces.log``), the median of ``T / sqrt(dr2)`` is 0.19 on the
+    iron pair, 0.07 to 0.15 on the ultrasoft spiral and 0.01 on the PAW + U
+    chain, all below one, so the torque stop holds none of them past
+    ``conv_thr``; the absolute 1e-6 of the first version held the iron pair to
+    ``dr2`` of 4e-12 to 1e-11 whatever ``conv_thr`` was. It still holds a run
+    whose residual is mostly the turn of the angles, the case the stop is for.
+    An angle on the step the stepper would take was the other choice, and it is
+    not taken: that step comes from the BFGS curvature, which near convergence
+    is measured on the step alone while the mixer also moves the angles, and on
+    the iron pair it was 40 times too small (a step of 9e-4 rad at a torque of
+    1.1e-6, ``TURN-RECORD.md``), so an angle tolerance would have held the run
+    on the stepper's error.
+    """
+    if threshold is None:
+        return float(np.sqrt(float(conv_thr)))
+    threshold = float(threshold)
+    if threshold <= 0.0:
+        raise ValueError(f"site_torque_conv_thr = {threshold} must be positive "
+                         "(Ry per radian), or None for sqrt(conv_thr)")
+    return threshold
+
+
 def projected_gradient(torques, moments, previous_active, moment_min: float,
                        phase_only: bool = False):
     """What the stepper moves along and what the stop reads, from the torques.
@@ -447,7 +479,12 @@ def refuse_turning_sites(calculation, *, mixing_mode, scf_solver, mixing_space,
     """Every regime ``turn_sites`` does not take, by name; returns the turned atoms.
 
     ``TURN-DESIGN.md``, "Guards", one clause each. ``atoms`` is ``True`` (the atoms
-    with a nonzero starting moment) or a list of atom indices.
+    with a nonzero starting moment of the *system*, ``System.local_moments``) or a
+    list of atom indices. So a run seeded by ``starting_density`` on a system with
+    no starting moments is refused as having fewer than two turned atoms under
+    ``True``; name the atoms then. ``mixing_space`` is resolved as the driver
+    resolves it (``None`` is ``DEFAULT_MIXING_SPACE``), so a default that moved
+    to ``'g'`` would be refused here too.
     """
     from defuqumat.scf.solvers import get_scf_solver
 
@@ -529,7 +566,11 @@ def refuse_turning_sites(calculation, *, mixing_mode, scf_solver, mixing_space,
         raise NotImplementedError(
             f"turn_sites with scf_solver = {scf_solver!r}: the turn acts after the "
             "mix, and a residual solver has no mix")
-    if mixing_space is not None and str(mixing_space).lower() in ("g", "reciprocal"):
+    from defuqumat.scf.mixing import DEFAULT_MIXING_SPACE, MIXING_SPACES
+
+    space = (DEFAULT_MIXING_SPACE if mixing_space is None
+             else MIXING_SPACES.get(str(mixing_space).lower(), str(mixing_space)))
+    if space == "g":
         raise NotImplementedError(
             "turn_sites with mixing_space = 'g': the stored density is the smooth "
             "sphere with the shell rebuilt from becsum, and a turn in real space of "
@@ -575,6 +616,53 @@ class SiteTurn:
                               if augmentation is not None else ())
         self.slot_atoms = (tuple(int(a) for a in calculation.hubbard.atoms)
                            if calculation.is_hubbard else ())
+
+    def paw_sphere_weights(self) -> dict:
+        """``{atom: smallest w_a inside its own PAW sphere}`` for each turned PAW atom.
+
+        Inside the sphere the grid density turns by ``Omega(r)`` and ``becsum`` by
+        ``Omega(tau_a)``; where the sphere reaches the taper the two differ, which
+        is first order in the step and zero at the fixed point (``TURN-DESIGN.md``,
+        "``becsum`` and ``ns``"). The radius is the dataset's ``cutoff_r``. Measured
+        0.995 on the PAW oxygen chain (``turn_runs/pawweights.log``).
+        """
+        from defuqumat.scf.locals import _grid_points, _minimum_image_distances
+
+        system = self.calculation.system
+        pseudos = getattr(self.calculation, "pseudos", ())
+        types = np.asarray(system.structure.types, dtype=int)
+        positions = np.asarray(system.structure.positions_crystal(system.cell)) % 1.0
+        out = {}
+        points = None
+        for a, atom in enumerate(self.atoms):
+            pseudo = pseudos[types[atom]] if len(pseudos) > types[atom] else None
+            paw = getattr(pseudo, "paw", None)
+            if paw is None:
+                continue
+            radius = float(np.asarray(pseudo.r)[min(int(paw.cutoff_index), len(pseudo.r)) - 1])
+            if points is None:
+                points = _grid_points(self.grid)
+            distance = _minimum_image_distances(points, positions[[atom]],
+                                                np.asarray(system.cell.at))[:, 0]
+            inside = distance <= radius
+            if inside.any():
+                out[int(atom)] = float(np.asarray(self.weights.weights[a]).reshape(-1)[inside].min())
+        return out
+
+    def warn_on_paw_spheres(self, floor: float = PAW_WEIGHT_FLOOR) -> dict:
+        """Warn when a turned atom's own weight falls below ``floor`` inside its PAW sphere."""
+        import warnings
+
+        weights = self.paw_sphere_weights()
+        low = {atom: w for atom, w in weights.items() if w < floor}
+        if low:
+            warnings.warn(
+                f"turn_sites: inside the PAW sphere of atom(s) {sorted(low)} the atom's "
+                f"own weight falls to {min(low.values()):.3f} (below {floor}), so the grid "
+                f"density and becsum turn by different vectors there; a smaller "
+                f"site_turn_width keeps the sphere inside the atom's cell",
+                RuntimeWarning, stacklevel=3)
+        return weights
 
     # -- the operation ---------------------------------------------------
     def omega_at(self, omegas) -> np.ndarray:
