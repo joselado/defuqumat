@@ -112,7 +112,7 @@ def test_the_measured_regime_passes_the_guard(tmp_path):
 
 def test_a_u_without_ns_is_refused(tmp_path):
     system, pseudos = _system(tmp_path)
-    with pytest.raises(NotImplementedError, match="needs the converged occupation"):
+    with pytest.raises(NotImplementedError, match="it is an opt-in"):
         A._refuse_system(system, pseudos, carries_ns=True)
     with pytest.raises(NotImplementedError, match="spinor ns"):
         A._refuse_system(system, pseudos, ns=np.zeros((2, 1, 5, 5)), carries_ns=True)
@@ -142,3 +142,63 @@ def test_the_routes_that_carry_no_ns_keep_refusing_a_u(tmp_path):
         A.run_torque(system, pseudos, None)
     with pytest.raises(NotImplementedError, match="hands no ns over"):
         A.frozen_expectation(system, pseudos, None)
+
+
+class _Reached(Exception):
+    pass
+
+
+@pytest.mark.parametrize("entry", ["run_force_theorem", "run_anisotropy"])
+def test_the_ns_that_reaches_the_hamiltonian_is_the_turned_one(tmp_path, monkeypatch, entry):
+    """The wiring: the ``ns`` handed to ``fixed_density_states`` is ``_turned_ns``'s.
+
+    A stub stands in for the diagonalisation and records what it was handed, so
+    a route that drops ``ns``, hands it over unturned or turns it off another
+    axis fails here without an SCF.
+    """
+    system, pseudos = _system(tmp_path)
+    ns, a, b = _collinear_ns(np.random.default_rng(5))
+    density = _density_along((0, 0, 1))
+    seen = {}
+
+    def stub(*args, **kwargs):
+        seen.update(kwargs)
+        raise _Reached
+
+    monkeypatch.setattr(A, "fixed_density_states", stub)
+    direction = (0.3, -0.5, 0.81)
+    with pytest.raises(_Reached):
+        if entry == "run_force_theorem":
+            A.run_force_theorem(system, pseudos, density, direction=direction,
+                                soc_scale=0.0, ns=ns)
+        else:
+            A.run_anisotropy(system, pseudos, density, directions=[direction],
+                             soc_scale=0.0, ns=ns)
+    n = np.asarray(direction) / np.linalg.norm(direction)
+    assert np.max(np.abs(np.asarray(seen["ns"]) - _laid_along(a, b, n))) < 1e-12
+
+
+def test_a_run_without_nosym_or_with_amf_is_refused(tmp_path):
+    for swap, match in ((("nosym = .true.,", "nosym = .false.,"), "nosym"),):
+        system, pseudos = _system(tmp_path, text=NI.read_text().replace(*swap))
+        with pytest.raises(NotImplementedError, match=match):
+            A._refuse_system(system, pseudos, ns=np.zeros((4, 1, 5, 5)), carries_ns=True)
+    system, pseudos = _system(tmp_path)
+    import dataclasses
+    amf = dataclasses.replace(system, hubbard=dataclasses.replace(
+        system.hubbard, double_counting="amf"))
+    with pytest.raises(NotImplementedError, match="amf"):
+        A._refuse_system(amf, pseudos, ns=np.zeros((4, 1, 5, 5)), carries_ns=True)
+
+
+def test_the_front_door_checks_an_ns_it_is_handed_and_forwards_none(tmp_path):
+    """``ns`` is an opt-in: nothing passed is nothing checked, a wrong one is refused."""
+    system, pseudos = _system(tmp_path)
+    A.checked_leg_ns({}, pseudos, pseudos)
+    A.checked_leg_ns({"ns": None}, pseudos, pseudos)
+    A.checked_leg_ns({"ns": np.zeros((4, 1, 5, 5))}, pseudos, pseudos)
+    with pytest.raises(ValueError, match="does not belong to the spinor leg"):
+        A.checked_leg_ns({"ns": np.zeros((2, 1, 5, 5))}, pseudos, pseudos)
+    other = tuple(read_upf(PSEUDO / "Ni.pbe-nc-sg15.UPF") for _ in pseudos)
+    with pytest.raises(ValueError, match="does not belong to the spinor leg"):
+        A.checked_leg_ns({"ns": np.zeros((4, 1, 5, 5))}, other, pseudos)

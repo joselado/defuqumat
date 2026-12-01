@@ -279,7 +279,13 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   the piezoelectric tensor, optical conductivity and the Kerr angle, Fermi-surface nesting,
   the shift current, second-harmonic generation, LO-TO splitting, magnetocrystalline
   anisotropy and the magnetic torque, structure factors, magnons, the orbital
-  magnetization, STM images and vertical tunnelling transport.
+  magnetization, STM images and vertical tunnelling transport. **The force theorem takes a
+  Hubbard U since P221** (I131): the first leg's spinor `ns` crosses beside the density on
+  the one-file route (`ns_for_leg`) and is turned with the moment (`_turned_ns`), on a
+  norm-conserving dataset with atomic projectors and `U` alone. Refused by name: a U without
+  `ns`, a collinear `ns`, ultrasoft or PAW, other projectors, a J, `J0`, `alpha`, `beta`, an
+  orbital or tensor-moment constraint, and the torque, orientation-torque and first-order
+  routes, which hand no `ns` over.
 - **Running a calculation too large for one job** (P67): `defuqumat/sizing.py` budgets a
   run's peak before it starts, the SCF checkpoints, and a dynamical matrix can be built
   one atom's column at a time across jobs.

@@ -512,19 +512,27 @@ def _refuse_hubbard(system: System, pseudos, ns) -> None:
       ``Hubbard_beta``: ``beta`` acts on the moment along a fixed axis, and
       the others were not measured;
     * an orbital constraint or a tensor-moment constraint, whose Lagrange
-      term is an energy outside the band sum, as a field's is.
+      term is an energy outside the band sum, as a field's is;
+    * ``hubbard_double_counting = 'amf'`` and a run without ``nosym``, neither
+      of which was measured.
     """
     hubbard = system.hubbard
     if ns is None:
         raise NotImplementedError(
             "the force theorem with a Hubbard U needs the converged occupation "
-            "matrix beside the density: v_ns is built from ns, which is a "
-            "property of the wavefunctions and cannot be rebuilt from rho. "
-            "Pass ns = scf_result.ns from a first leg that ran *this* "
-            "fully-relativistic norm-conserving dataset with soc_scale = 0 "
-            "(Calculator.get_anisotropy does it on that route); ns is turned "
-            "with the moment like the density. QE's average_pp refuses "
-            "lda_plus_u on its two-file path (average_pp.f90:34)"
+            "matrix beside the density, and it is an opt-in: v_ns is built "
+            "from ns, which is a property of the wavefunctions, and with v_ns "
+            "frozen the theorem leaves out the response of ns and of the "
+            "density to the coupling, which with a U is of the same order as "
+            "the anisotropy. On the one cell measured (body-centred "
+            "tetragonal nickel, U = 3 eV, PLAN.md P221) it gave -27.2 micro-eV "
+            "for E(x) - E(z) where get_relaxed_anisotropy gave +29.4, and at "
+            "U = 1.5 eV -85 against -155, while without a U the two agree to "
+            "6 per cent. get_relaxed_anisotropy is the route that accepts a "
+            "U; to run the theorem anyway, pass ns = scf.ns from a first leg "
+            "that ran *this* fully-relativistic norm-conserving dataset with "
+            "soc_scale = 0, and ns is turned with the moment like the density. "
+            "QE's average_pp refuses lda_plus_u on its path (average_pp.f90:34)"
         )
     shape = tuple(np.shape(ns))
     if len(shape) != 4 or shape[0] != 4:
@@ -560,6 +568,20 @@ def _refuse_hubbard(system: System, pseudos, ns) -> None:
             "P221); Hubbard_beta acts on the moment along a fixed axis and "
             "does not turn with it"
         )
+    if hubbard.double_counting != "fll":
+        raise NotImplementedError(
+            f"the force theorem with hubbard_double_counting = "
+            f"{hubbard.double_counting!r}: measured with 'fll' only (PLAN.md "
+            "P221)"
+        )
+    if not system.nosym:
+        raise NotImplementedError(
+            "the force theorem with a Hubbard U needs nosym = .true.: each "
+            "direction off the input's own axis is solved on the wedge of its "
+            "own magnetic group, and whether the frozen ns, which is not "
+            "symmetrised onto that group, completes on the wedge was not "
+            "measured (PLAN.md P221)"
+        )
     if hubbard.orbital_constraints or hubbard.tensor_moments:
         raise NotImplementedError(
             "the force theorem with an orbital or tensor-moment constraint: "
@@ -581,6 +603,26 @@ def ns_for_leg(ns, source, pseudos):
     if np.ndim(ns) != 4 or np.shape(ns)[0] != 4:
         return None
     return ns
+
+
+def checked_leg_ns(options: dict, source, pseudos) -> None:
+    """The front door's check of an ``ns`` the caller passed, by name.
+
+    ``ns`` is never forwarded from the first leg on its own (I131, ``PLAN.md``
+    P221): the force theorem with a U is an opt-in, ``ns = scf.ns`` in the call,
+    because on the one cell measured it differs from the relaxed anisotropy at
+    leading order in the coupling, in sign at U = 3 eV. What is passed has to belong to this leg's
+    dataset, which :func:`ns_for_leg` decides by the files and the shape.
+    """
+    if options.get("ns") is None:
+        return
+    if ns_for_leg(options["ns"], source, pseudos) is None:
+        raise ValueError(
+            "the ns passed to the force theorem does not belong to the spinor "
+            "leg: it has to be the spinor ns (4, nslot, ldim, ldim) of a first "
+            "leg on the same fully-relativistic files at soc_scale = 0, whose "
+            "Hubbard projectors are this leg's"
+        )
 
 
 def _turned_ns(ns, density, direction):
