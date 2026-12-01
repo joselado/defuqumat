@@ -64,7 +64,7 @@ collective for one that has stopped.
 **Which ``get_*`` have a size line** (Phase 4 of the plan) is
 :data:`SIZED_GET`, and every other public ``get_*`` of the facade is on
 :data:`UNSIZED_GET` with its reason; ``tests/unit/test_memory_registry.py`` fails
-when a method is in neither, and when the unsized count grows. The reading
+when a method is in neither, and when the unsized count moves off its constant. The reading
 behind both is ``notes/memory-inventory.md``.
 
 No state is kept here: every call reads the files and the environment again,
@@ -498,9 +498,10 @@ SIZED_GET = MappingProxyType({
 
 #: **Every other public ``get_*``, with the reason it has no size line.** The
 #: test ``tests/unit/test_memory_registry.py`` fails when a public ``get_*`` is
-#: in neither mapping, when a name here is no longer a method, and when this
-#: list grows past the count the inventory set. A landing that sizes a route
-#: moves its name to :data:`SIZED_GET` and lowers that count.
+#: in neither mapping, when a name here is no longer a method, and when the
+#: length of this list is not the count the test holds (79 on 2026-12-01). A
+#: landing that sizes a route moves its name to :data:`SIZED_GET` and lowers
+#: that count.
 UNSIZED_GET = MappingProxyType({
     # -- no step: a file is read into one density -----------------------------
     "get_elk_seed": "reads Elk's STATE.OUT onto the dense grid, host numpy; no "

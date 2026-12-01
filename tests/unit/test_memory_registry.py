@@ -8,9 +8,10 @@ method, with the reason it has no size line). The inventory behind the reasons i
 ``notes/memory-inventory.md``.
 
 A new ``get_*`` that is in neither list fails here, and so does a name in either
-list that is no longer a method. The count of unsized methods may only go down:
-:data:`UNSIZED_CEILING` is the acceptance number of the inventory, and a landing
-that sizes a route lowers it. Each check is also run on an injected registry to
+list that is no longer a method. The count of unsized methods must equal
+:data:`UNSIZED_CEILING`, the acceptance number of the inventory: a rise fails, and
+so does a fall, so that a landing that sizes a route lowers the constant and leaves
+no slack for a new unsized method. Each check is also run on an injected registry to
 show that it fires. Nothing here builds a ``Calculation``.
 """
 
@@ -40,10 +41,8 @@ def _public_getters() -> list[str]:
                   if name.startswith("get_") and callable(value))
 
 
-def test_there_are_eighty_three_getters_and_the_lists_split_them():
-    names = _public_getters()
-    assert len(names) == 83
-    assert len(SIZED_GET) + len(UNSIZED_GET) == len(names)
+def test_the_two_lists_split_the_getters():
+    assert len(SIZED_GET) + len(UNSIZED_GET) == len(_public_getters())
 
 
 def test_every_public_getter_is_sized_or_on_the_unsized_list():
@@ -73,22 +72,28 @@ def test_the_registry_check_fires_on_a_missing_a_stale_and_a_doubled_name():
 
 
 def _count_problem(unsized, ceiling: int = UNSIZED_CEILING) -> str | None:
-    if len(unsized) <= ceiling:
+    """``None`` when the count equals the ceiling. Above it, a new method went on
+    the list; below it, a landing sized a route and must lower the constant, so
+    that the slack it leaves cannot be taken by a new unsized method."""
+    if len(unsized) == ceiling:
         return None
-    return (f"{len(unsized)} unsized get_* against a ceiling of {ceiling}: a new method "
-            "needs a size line (memory.SIZED_GET), not a place on the unsized list")
+    if len(unsized) > ceiling:
+        return (f"{len(unsized)} unsized get_* against a ceiling of {ceiling}: a new "
+                "method needs a size line (memory.SIZED_GET), not a place on the "
+                "unsized list")
+    return (f"{len(unsized)} unsized get_* against a ceiling of {ceiling}: lower "
+            "UNSIZED_CEILING to the new count")
 
 
-def test_the_unsized_count_does_not_grow():
+def test_the_unsized_count_is_the_ceiling():
     assert _count_problem(UNSIZED_GET) is None, _count_problem(UNSIZED_GET)
 
 
-def test_the_count_guard_fires_when_one_more_name_is_unsized():
-    padded = {**UNSIZED_GET}
-    padded.update({f"get_padding_{i}": "a reason"
-                   for i in range(UNSIZED_CEILING - len(UNSIZED_GET) + 1)})
-    assert _count_problem(padded) is not None
-    assert _count_problem(UNSIZED_GET, ceiling=len(UNSIZED_GET) - 1) is not None
+def test_the_count_guard_fires_on_one_more_and_on_one_less():
+    padded = {**UNSIZED_GET, "get_padding": "a reason"}
+    assert "a new method needs" in _count_problem(padded)
+    fewer = dict(list(UNSIZED_GET.items())[1:])
+    assert "lower UNSIZED_CEILING" in _count_problem(fewer)
 
 
 def test_the_registry_is_frozen():

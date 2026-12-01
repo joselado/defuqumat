@@ -23,8 +23,9 @@ Everything else in the table is the readers' reading, with the line they cite.
 ## The count, and what "sized" means
 
 There are **83** public `get_*` methods on `Calculator` at this commit. **4 are sized and 79
-are not.** The acceptance number of Phase 4 is the 79, and the test constant
-`UNSIZED_CEILING = 79` fails when it grows.
+are not.** The acceptance number of Phase 4 is the 79. The test constant
+`UNSIZED_CEILING = 79` must equal the count: a rise fails, and a fall fails until the constant
+is lowered, so a landing cannot leave slack for a new unsized method.
 
 A method counts as sized only when its peak **is** the step that `memory.check_step` sizes
 before it starts, with `memory.step_estimate`: the SCF at the start of `run_scf`
@@ -42,7 +43,9 @@ slice, a chi_0), or keeps a second set beside it. Five of them have the checked 
 whole peak and miss only the keyword: `get_qpi_bands` and `get_tunnelling_states`
 (`whole_grid_states`), `get_nesting` (`run_nesting`), `get_first_order_soc`
 (`frozen_expectation`) and `get_spiral_spin_orbit_energy`. Forwarding `memory_check` through
-those five entry points is the cheapest next landing, and it would take the count to 74.
+those five entry points is the cheapest next landing. They are candidates, not yet sized: the
+gamma unfold of `whole_grid_states` (`transport.py:897`) and the extra `Calculation`s of
+`get_nesting` and `get_first_order_soc` were not checked against the criterion.
 
 ## Conventions of the table
 
@@ -84,15 +87,15 @@ needs a `memory_analysis()`.
 
 | rank | method | what is held | formula | bytes |
 |---|---|---|---|---|
-| 1 | `get_kpm_conductivity` | the projector table of the whole grid and one jvp tangent of it per direction | `(1 + ndir) nk_g npwx nkb zc`, `ndir = 3`, `nk_g = 144` | 4.88 GB |
-| 2 | `get_vibrational_spectrum` | refined states, the field's 6 sets, the displacements' 6 nat sets, and on the whole route a second refined set | `2 S + (6 + 6 nat) O` | 2.43 GB |
-| 3 | `get_raman_tensors` | refined states, the field's 6 sets, the displacements' 6 nat sets | `S + (6 + 6 nat) O` | 2.27 GB |
+| 1 | `get_kpm_conductivity` | the projector table of the whole grid and one jvp tangent of it per direction | `(1 + ndir) nk_g npwx nkb zc`, `ndir = 3`, `nk_g = 144`: a wedge is moved to the whole grid (`kpm/conductivity.py:787`); 1.46 GB on the 43-point wedge | 4.88 GB |
+| 2 | `get_raman_tensors` | refined states (a copy of the store on the walk, `electrostriction.py:368`), the field's 6 sets, the displacements' 6 nat sets | `S + (6 + 6 nat) O` | 2.27 GB |
+| 2 | `get_vibrational_spectrum` | the Raman peak with the displacement response kept; on the whole route (a spinor, speed mode) a second refined set, `2 S + (6 + 6 nat) O` = 2.43 GB | `S + (6 + 6 nat) O` | 2.27 GB |
 | 4 | `get_electrostriction` | refined states, the field's 6 sets, the strain response's 12 sets, then the elastic tape | `S + 18 O`, plus a tape not determined | 1.74 GB |
 | 4 | `get_phonons_at_q` | the states at k+q and 6 nat sets at k+q (`get_electron_phonon` the same, plus `g` of 3.6 MB) | `S + 6 nat O` | 1.74 GB |
 | 6 | `get_phonons` | bare and first-order states of 3 nat displacements | `6 nat O` | 1.58 GB |
 | 7 | `get_exchange` | two Wannier solves, one per channel, both kept | `2 nk_g (nbnd + 4) npwx zc` | 1.26 GB |
 | 8 | `get_strain_response` | 6 bare and 6 first-order sets (the whole route's bare is `S`-shaped: 1.50 GB) | `12 O` | 1.05 GB |
-| 9 | `get_kpm_pdos` | the atomic orbitals of the whole grid and their `S^(-1/2)` images | `2 nk_g natw npwx zc` | 813 MB |
+| 9 | `get_kpm_pdos` | the atomic orbitals of the whole grid and their `S^(-1/2)` images | `2 nk_g natw npwx zc`, on the whole grid (`kpm/traces.py:291`) | 813 MB |
 | 10 | `get_piezoelectric_tensor` | refined states and the field's 6 sets, kept on the result | `S + 6 O` | 688 MB |
 | 11 | `get_wannier` | the states of the whole mesh at `nbnd + 4` | `nk_g (nbnd + 4) npwx zc` | 632 MB |
 | 12 | `get_orbital_magnetization` | the states of the volume mesh, with the Hamiltonians kept | `nk_g nbnd npwx zc`, plus the Hamiltonians | 542 MB |
@@ -251,12 +254,15 @@ calls. Line numbers are at `544d5397`.
   (`sizing.py:1058-1066`), and `step_estimate` adds it to the SCF's check. The audit still
   says open.
 - D6: open. No step of the response stack has an estimate.
-- D7 was not read again.
+- D7 was not read again, and neither were B2, C2, A16, A17, D1, D4 and D8, which no `get_*`
+  row leads to. This section says nothing about them.
 
 ## Found here, in no list
 
 - `PiezoelectricTensor.dielectric` keeps the field response's internals (the solver, `bare`,
-  `dpsi` or the `StreamedField`) after the call (`response/piezo.py:1756-1760`), so the result
+  `dpsi` or the `StreamedField`) after the call: `_piezoelectric_from_states` returns the field
+  as `dielectric_tensor` filled it (`response/piezo.py:1859`) and nothing in `piezo.py` sets
+  `internals` to `None` before it is stored (`:1756-1760`), so the result
   holds `6 O`. `get_piezoelectric_kmesh_ladder` keeps one per rung.
 - The band slice of the conductivity, the shift current, the SHG and the kubo quantum metric
   is a second state set on a device store (`workflows/conductivity.py:167`), formed after the
@@ -289,16 +295,17 @@ a stale name in either, a name in both and an empty reason. No route, dial or es
 
 The numbers:
 
-- 83 public `get_*`, 4 sized, 79 unsized. `UNSIZED_CEILING = 79` in the test fails when the
-  count grows.
+- 83 public `get_*`, 4 sized, 79 unsized. `UNSIZED_CEILING = 79` in the test must equal the
+  count, so a rise fails and a fall forces the constant down.
 - `tests/unit/test_memory_registry.py`, 8 tests in 2.1 s. Each check is also run on an injected
-  registry: a new name, a stale name, a doubled name, an empty reason and one name over the
-  ceiling each give a problem. The first run, before two reasons were written, failed on
+  registry: a new name, a stale name, a doubled name, an empty reason, one name more and one
+  name less than the ceiling each give a problem. The first run, before two reasons were written, failed on
   `get_angular_momenta` and `get_structure_factors`, which is the guard firing on real omissions.
   At `544d5397` the file does not import.
 - The ranking on `calculations/nbse2-fermi-surface/nbse2.in` (43 k-points, 144 on the full grid,
-  24 bands, `npwx` 9804, `nkb` 54): the KPM conductivity 4.88 GB, the vibrational spectrum 2.43 GB,
-  the Raman tensor 2.27 GB, the electrostriction and the phonon at q 1.74 GB, the phonon at Gamma
+  24 bands, `npwx` 9804, `nkb` 54): the KPM conductivity 4.88 GB (on the whole grid of
+  144 points, where it moves any wedge, `kpm/conductivity.py:787`), the Raman tensor and the
+  vibrational spectrum 2.27 GB, the electrostriction and the phonon at q 1.74 GB, the phonon at Gamma
   1.58 GB, the exchange 1.26 GB, the strain response 1.05 GB, the KPM PDOS 813 MB (at an assumed
   18 orbitals) and the piezoelectric tensor 688 MB, against a state set of 162 MB.
 - The fast files `test_memory_budget` (23), `test_sizing` (23), `test_facade_documentation` (6)
@@ -308,7 +315,8 @@ What is outstanding:
 
 - Five methods have the checked solve as their whole peak and lack only the keyword
   (`get_qpi_bands`, `get_tunnelling_states`, `get_nesting`, `get_first_order_soc`,
-  `get_spiral_spin_orbit_energy`). Forwarding `memory_check` takes the count to 74.
+  `get_spiral_spin_orbit_energy`). They are candidates for forwarding `memory_check`, after the
+  gamma unfold and their extra `Calculation`s are checked against the criterion.
 - A response estimator (MEMORY-AUDIT D6): the stores are `6 O` per field set and `6 nat O` per
   displacement set, so a line from shapes exists for the stores. The tapes need
   `memory_analysis()`.
