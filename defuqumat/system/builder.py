@@ -3268,7 +3268,9 @@ def _hubbard(pwin: PwInput, structure):
             "Hund coupling, and QE refuses them together ('Hund J is not "
             "compatible with Hund J0', card_hubbard)"
         )
-    if any(entry.get("alpha", 0.0) for entry in entries.values()):
+    if not full and any(entry.get("alpha", 0.0) for entry in entries.values()):
+        # the simplified functional only: under the full one ``init_hubbard``
+        # refuses ALPHA itself, and that refusal (``_liechtenstein_species``) wins
         _refuse_alpha_with_a_u(entries)
     double_counting = pwin.get("system", "hubbard_double_counting")
     slater = pwin.get("system", "hubbard_slater")
