@@ -34458,7 +34458,7 @@ regardless, so the pair alone is not the whole story. The peak of task 0 was 13.
   `test_meta_hubbard`, `test_parallel`, `test_spiral_projections`, `test_streaming`,
   `test_unreachable_combinations`, `test_velocity_locality`.
 
-### P229 -- The Raman tensors, the vibrational spectrum and the `Gamma` phonon of a nonmagnetic spinor walked over k-chunks (a piece of Phase 4 of `plans/memory-management.md`, `plans/spinor-raman-walk.md` with its second read `plans/spinor-raman-walk-review.md`). DONE 2026-12-02 on branch `spinor-raman-walk` from master `99ab9be2` (`9fd2d655` steps 1 and 2, `e44ee8a3` step 3, `36f232cd` the card and the subset, `5edf860a` the slow cells' builders in a fast test, the record `20fe5f7b`, `aeaa231e`, `e5131cc2` and the commit of this line), not merged, not pushed (`defuqumat/response/chunked.py` `frozen_separable`, moved to module level from `_born_passes`; `defuqumat/response/chunked_phonon.py` `mixed.overlap_matrix` spinor branch, `pull_us` on `frozen_separable`; `defuqumat/response/phonon.py` `_walk_lacks`, `_spinor_walk_lacks`, the backstop of `dynamical_matrix` narrowed to `nspin_mag != 1`; `defuqumat/response/nonlinear.py` `raman_tensors` routing from `phonon._walk_lacks`; `defuqumat/response/electrostriction.py` `fully_relativistic_paw`; `defuqumat/memory.py` `UNSIZED_GET` lines of `get_phonons` and `get_raman_tensors`; tests `tests/unit/test_spinor_walked_phonon_passes.py` (2, fast, 19 s with a 7.4 s setup), `tests/unit/test_spinor_walk_routing.py` (10, fast, 22 s), retargeted `test_spinor_third.py`, `test_spinor_phonons.py`, `test_partial_walked_phonons.py`, slow and not run `test_streamed_third.py` (10 new) and `test_streamed_phonons.py` (9 new); harness `notes/spinor-raman-walk/` (`probe.py` with `piezo`, `--device`, `--atoms`; `mutate.py`, `mutants.sh`, `route_i79.py`, `route_collinear_identities.py`; `d22/impl-*.sh`, logs in `d22/logs/impl/`))
+### P229 -- The Raman tensors, the vibrational spectrum and the `Gamma` phonon of a nonmagnetic spinor walked over k-chunks (a piece of Phase 4 of `plans/memory-management.md`, `plans/spinor-raman-walk.md` with its second read `plans/spinor-raman-walk-review.md`). DONE 2026-12-02 on branch `spinor-raman-walk` from master `99ab9be2` (`9fd2d655` steps 1 and 2, `e44ee8a3` step 3, `36f232cd` the card and the subset, `5edf860a` the slow cells' builders in a fast test, the record `20fe5f7b`, `aeaa231e`, `e5131cc2` and the commit of this line), not merged, not pushed (`defuqumat/response/chunked.py` `frozen_separable`, moved to module level from `_born_passes`; `defuqumat/response/chunked_phonon.py` `mixed.overlap_matrix` spinor branch, `pull_us` on `frozen_separable`; `defuqumat/response/phonon.py` `_walk_lacks`, `_spinor_walk_lacks`, the backstop of `dynamical_matrix` narrowed to `nspin_mag != 1`; `defuqumat/response/nonlinear.py` `raman_tensors` routing from `phonon._walk_lacks`; `defuqumat/response/electrostriction.py` `fully_relativistic_paw`; `defuqumat/memory.py` `UNSIZED_GET` lines of `get_phonons` and `get_raman_tensors`; tests `tests/unit/test_spinor_walked_phonon_passes.py` (2, fast, 19 s with a 7.4 s setup), `tests/unit/test_spinor_walk_routing.py` (12, fast, 22 s), retargeted `test_spinor_third.py`, `test_spinor_phonons.py`, `test_partial_walked_phonons.py`, slow and not run `test_streamed_third.py` (10 new) and `test_streamed_phonons.py` (9 new); harness `notes/spinor-raman-walk/` (`probe.py` with `piezo`, `--device`, `--atoms`; `mutate.py`, `mutants.sh`, `route_i79.py`, `route_collinear_identities.py`; `d22/impl-*.sh`, logs in `d22/logs/impl/`))
 
 What was built. A spinor without a magnetization (`noncolin`, `nspin_mag = 1`, with or without
 spin-orbit coupling) took the whole-k route for the Raman tensors, the vibrational spectrum and
@@ -34584,26 +34584,27 @@ the PAW one, each `nk x 8 x 2 npwx` complex numbers.
 
 | cell | nk | setup | walked step (spread) | walked step minus stores | whole-k step (spread) | whole-k step minus stores |
 |---|---|---|---|---|---|---|
-| AlAs NC spinor, 25 Ry (`npwx` 634), stores 2.94 MiB a k-point | 8 | 425.4 | 661.0 (21.1) | 637.5 | 670.9 (11.9) | 647.4 |
-| | 27 | 433.6 | 728.3 (5.1) | 648.9 | 997.4 (4.7) | 918.0 |
-| | 64 | 450.7 | 832.4 (19.5) | 644.2 | 1536.4 (48.4) | 1348.2 |
+| AlAs NC spinor, 25 Ry (`npwx` 636), stores 2.95 MiB a k-point | 8 | 425.4 | 661.0 (21.1) | 637.4 | 670.9 (11.9) | 647.3 |
+| | 27 | 433.6 | 728.3 (5.1) | 648.6 | 997.4 (4.7) | 917.7 |
+| | 64 | 450.7 | 832.4 (19.5) | 643.6 | 1536.4 (48.4) | 1347.6 |
 | AlAs PAW spinor (`alas-piezo-tiny-paw.in`, `npwx` 169), stores 1.16 MiB a k-point | 8 | 825.4 | 3265.1 (0.9) | 3255.9 | 4266.9 (10.0) | 4257.7 |
 | | 27 | 828.1 | 3287.4 (0.7) | 3256.2 | 4401.2 (68.7) | 4370.0 |
 
 In MiB, `n = 3` in every cell. The whole-k arm's setup is 3 to 17 MiB above the walked arm's at the
 same `nk`, and the whole-k numbers above take their own setup off.
 
-What it says. **The walked step minus its stores does not grow with `nk`**: 637.5, 648.9 and 644.2
-MiB at 8, 27 and 64 k-points on the larger sphere, a spread of 11.4 MiB that is inside one arm's own
+What it says. **The walked step minus its stores does not grow with `nk`**: 637.4, 648.6 and 643.6
+MiB at 8, 27 and 64 k-points on the larger sphere, a spread of 11.2 MiB that is inside one arm's own
 sample spread (5 to 21 MiB), and 3255.9 against 3256.2 on the PAW cell. The whole-k step minus the
-same stores grows by 12.5 MiB a k-point on the norm-conserving sphere (647.4 to 1348.2 from 8 to 64)
-and by 5.9 MiB a k-point on the PAW cell. So at 64 k-points the walk takes 704 MiB off the step on
+same stores grows by 12.5 MiB a k-point on the norm-conserving sphere (647.3 to 1347.6 from 8 to 64)
+and by 5.9 MiB a k-point on the PAW cell, a slope that rests on a 27-point arm whose three samples
+spread by 68.7 MiB. So at 64 k-points the walk takes 704 MiB off the step on
 the larger sphere, and its whole peak is 1283 MiB against 2004 whole-k. On the PAW cell the gap is
 1.0 GB already at 8 k-points and 1.1 GB at 27, and most of it is not the k axis (the planning's
 cache-on probes put the whole-k route 2.3 GB above the walk at one k-point); where it sits in the
 whole-k passes is not located. The walked peak grows by 3.51 MiB a k-point on the larger sphere
-(1086.4 to 1283.1 from 8 to 64), against the stores' 2.94 plus the setup's own 0.45, 3.39; the
-0.12 left is below what three samples resolve (a spread of up to 21 MiB over 56 k-points).
+(1086.4 to 1283.1 from 8 to 64), against the stores' 2.95 plus the setup's own 0.45, 3.40; the
+0.11 left is below what three samples resolve (a spread of up to 21 MiB over 56 k-points).
 
 This **rewords Phase 4's acceptance** (`plans/memory-management.md`, "a peak that does not grow
 with `nk`") into "the walked peak minus its stores does not grow with `nk`". On a CPU the stores
@@ -34650,6 +34651,11 @@ What is outstanding:
   Part XXXIV item 1), is untouched: the electrostriction of a spinor stays whole-k. What it adds
   over a displacement is `kind = 'strain'` (`at_strain`, `_kcart`, the strained spin-orbit
   projectors) and the unprojected state tangent (`project=False`).
+- Some assertions of the new slow tests have no D22 arm: the Born charges beyond norm-conserving
+  AlAs, ultrasoft silicon and the fully relativistic ultrasoft pair, and the Raman activities of the
+  end-to-end spectrum test. Only two whole-k arms (norm-conserving and fully relativistic ultrasoft
+  AlAs) were run again on the branch; every other reference is master's arm of the planning, which
+  the whole-k route, unchanged, reproduces bit for bit where it was rerun.
 - The collinear route identities of the two slow files compare the walk with itself (`OPEN.md`
   Part XLI item 1); not changed here.
 - The fast gate was not run (it does not fit this workstation; on Triton it is the user's
