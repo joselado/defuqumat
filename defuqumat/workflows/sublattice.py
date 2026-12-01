@@ -123,6 +123,18 @@ def relax_sublattice_angle(system, pseudos, rotated, *, axis=(0.0, 0.0, 1.0),
     (1.868 each). Read ``result.site_moments`` along with the angle. Each SCF starts from the previous state, and
     a step whose SCF does not converge stops the search, since its torque is
     not a derivative of anything.
+
+    **With a Hubbard U the gain decides whether the held SCFs converge**
+    (``OPEN.md`` Part XXXVIII item 1, measured at one wavevector). On the
+    two-oxygen PAW chain with ``U O-2p 4.0`` at q = b3/4, Elk's mixer at 0.05:
+    ``lambda = 0.02`` (the iron pair's value) and 0.005 do not converge, 0.08
+    holds the angles to 0.005 degrees with ``dr2`` flat near 1e-6, and 0.2 holds
+    them to 1e-4 degrees, five of six constrained SCFs converging in 468 to 1060
+    iterations with the torque meeting the energy to 0.4 per cent. So with a U
+    set ``lambda = 0.2`` in ``&system`` and ``max_iterations`` near 1200; the
+    default 200 stops at the first angle. Not yet checked: the other two
+    wavevectors of that record at 0.2, and that the iron pair keeps its 51 to
+    128 iterations at 0.2.
     """
     from defuqumat.scf.driver import run_scf
     from defuqumat.system.symmetry import require_no_spin_flip
@@ -157,11 +169,21 @@ def relax_sublattice_angle(system, pseudos, rotated, *, axis=(0.0, 0.0, 1.0),
                          max_iterations=max_iterations,
                          **{"startingwfc": startingwfc, **scf_options})
         if not result.converged:
+            advice = ("raise max_iterations, or use mixing_mode = 'adaptive' "
+                      "with mixing_beta = 0.05")
+            if system.hubbard is not None and system.constraint_lambda < 0.2:
+                advice = (
+                    f"with a Hubbard U the gain decides it: this run has lambda = "
+                    f"{system.constraint_lambda:g}, and on a PAW chain with a U "
+                    "lambda = 0.2 converged five of six held SCFs in 468 to 1060 "
+                    "iterations where 0.02 converged none (OPEN.md Part XXXVIII "
+                    "item 1, one wavevector). Set lambda = 0.2 in &system and "
+                    "max_iterations near 1200, with mixing_mode = 'adaptive' and "
+                    "mixing_beta = 0.05")
             raise RuntimeError(
                 f"relax_sublattice_angle: the constrained SCF at phi = "
                 f"{np.degrees(phi):.4f} degrees did not converge, so its torque is "
-                "not a derivative of the energy; raise max_iterations, or use "
-                "mixing_mode = 'adaptive' with mixing_beta = 0.05")
+                f"not a derivative of the energy; {advice}")
         state["previous"] = result
         moments = np.asarray(result.site_moments, dtype=float)
         fields = np.asarray(result.magnetic_field.atomic, dtype=float)

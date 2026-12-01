@@ -62,6 +62,31 @@ def test_the_workflow_refuses_what_gives_no_torque():
         relax_sublattice_angle(system, pseudos, [1])
 
 
+@pytest.mark.parametrize("hubbard,advice", [
+    ("HUBBARD {atomic}\nU Fe-3d 3.0\n", "lambda = 0.2"),
+    ("", "mixing_beta = 0.05"),
+])
+def test_an_unconverged_held_scf_names_the_gain_when_there_is_a_u(monkeypatch, hubbard, advice):
+    """``OPEN.md`` Part XXXVIII item 1: with a U the gain, not the mixer, decided it.
+
+    The SCF is replaced by one that does not converge, so only the message is
+    tested; the numbers it quotes are the record's.
+    """
+    from types import SimpleNamespace
+
+    import defuqumat.scf.driver as driver
+
+    system, pseudos = _iron(rows="  1.868 0 0\n  0 1.868 0\n" + hubbard)
+    assert (system.hubbard is not None) == bool(hubbard)
+    monkeypatch.setattr(driver, "run_scf",
+                        lambda *a, **k: SimpleNamespace(converged=False))
+    with pytest.raises(RuntimeError, match="did not converge") as caught:
+        relax_sublattice_angle(system, pseudos, [1])
+    assert advice in str(caught.value)
+    if not hubbard:
+        assert "lambda = 0.2" not in str(caught.value)
+
+
 @pytest.mark.slow
 def test_the_canted_iron_pair_relaxes_to_the_ferromagnet():
     """Measured 2026-11-26 (209 s): six constrained SCFs, the torque 0.0632,
