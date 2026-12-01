@@ -272,3 +272,16 @@ plausible wrong answer rather than an error. `PLAN.md` has the phase that found 
   electronic term at once. **So a finite difference of the energy on a Perdew-Zunger dataset has a
   floor of about 1e-6 Ry over 2h**; a check that needs less sets `functional="sla+pw"` or takes a
   PBE dataset (Perdew-Wang correlation), and the forces are not to blame.
+
+- **A calculator rebuilt from a `System` runs at the library's defaults.** `Calculator.from_file`
+  and `from_text` read `&electrons` (`conv_thr`, the mixing, `electron_maxstep`) into the
+  calculator's `defaults`, and a `System` does not carry them, so `Calculator(calc.system,
+  pseudo_dir=...)` stops its SCF at the default `conv_thr` while the script's input says 1e-13,
+  and prints nothing. In the second read of P217 (`notes/incompat/iso-2d-REVIEW.md` finding 7)
+  the 3D control stress read -9.1794e-4 and -1.29976e-3 that way, against -9.18654e-4 and
+  -1.30056e-3 at the input's 1e-13, and every number of `fd_tilt.py` was taken at the default.
+  **Rebuild with `calc.with_system(system)`** (or `with_positions`, `with_cell`), which keeps
+  every option but `RUN_STATE_OPTIONS`; `basis=calc.calculation.basis` freezes the G sphere for
+  a finite difference. `tests/unit/test_calculator.py::test_with_system_keeps_the_namelist_where_the_constructor_does_not`
+  holds both halves. The tell is `calc.defaults` without `conv_thr` on a calculator whose input
+  has one.

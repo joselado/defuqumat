@@ -530,6 +530,40 @@ def test_an_explicit_option_still_wins_over_the_input_file(pseudo_dir):
     assert calc.defaults["mixing_beta"] == pytest.approx(0.3)   # untouched
 
 
+def test_with_system_keeps_the_namelist_where_the_constructor_does_not(pseudo_dir):
+    # The trap of P217's second read (finding 7): a ``System`` does not carry
+    # ``&electrons``, so a calculator rebuilt with the constructor runs at the
+    # default ``conv_thr``. ``with_system`` is the route that keeps it, and the
+    # first assertion is the trap itself, so the test fails if the two stop
+    # differing for a reason nobody wrote down.
+    calc = Calculator.from_text(SILICON_ELECTRONS, pseudo_dir, announce=False,
+                                checkpoint_dir="parent-only")
+    rebuilt = Calculator(calc.system, pseudo_dir=pseudo_dir, announce=False)
+    assert "conv_thr" not in rebuilt.defaults
+    moved = calc.system.with_b_field((0.0, 0.0, 0.0))
+    with pytest.warns(UserWarning, match="checkpoint_dir"):
+        derived = calc.with_system(moved)
+    assert derived.system is moved
+    assert derived.pseudos is calc.pseudos
+    assert derived.defaults["conv_thr"] == pytest.approx(1.0e-9)
+    assert derived.defaults["max_iterations"] == 42
+    assert "checkpoint_dir" not in derived.defaults   # RUN_STATE_OPTIONS
+    assert derived.scf_result is None
+    basis = object()
+    assert rebuilt.with_system(moved, basis=basis)._basis is basis
+
+
+def test_with_system_refuses_other_species(pseudo_dir):
+    calc = Calculator.from_text(SILICON, pseudo_dir, announce=False)
+    other = build_system(parse_pw_input(SILICON_PAW))
+    with pytest.raises(ValueError, match="species must be the same"):
+        calc.with_system(other)
+    polarized = build_system(parse_pw_input(SILICON.replace(
+        "ecutwfc = 12.0", "ecutwfc = 12.0, nspin = 2, tot_magnetization = 0")))
+    with pytest.raises(ValueError, match="Use with_spin"):
+        calc.with_system(polarized)
+
+
 def test_an_absent_variable_is_absent_rather_than_defaulted(pseudo_dir):
     # Whatever ``run_scf`` already defaults to keeps deciding: inventing a
     # default here would hide that QE's are context-dependent.

@@ -327,8 +327,8 @@ several cards are in
     `checkpoint_dir` when you create the calculator, it is the directory of
     `get_scf` of this calculator, and `get_relax` keeps the files of the
     relaxation there too. A calculator that you derive from it with
-    `with_positions`, `with_cell`, `with_kpoints`, `with_spin`, `with_moments`,
-    `with_turning_moments` or `relaxed` is another run, so it does not get the
+    `with_positions`, `with_cell`, `with_kpoints`, `with_system`, `with_spin`,
+    `with_moments`, `with_turning_moments` or `relaxed` is another run, so it does not get the
     directory, and the code gives a warning. To write a checkpoint for the
     derived calculator you give it a directory of its own in the call,
     `child.get_scf(checkpoint_dir=...)`. The same holds for `mixing_from`.

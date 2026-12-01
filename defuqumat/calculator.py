@@ -571,6 +571,13 @@ class Calculator:
             but the ``Calculation`` every run goes through, so giving one per
             call rebuilds it and it stays.
 
+    **The options are only what is passed here.** :meth:`from_file` and
+    :meth:`from_text` read the input's ``&electrons`` (``conv_thr``, the
+    mixing) into ``defaults``, but a ``System`` does not carry them, so
+    ``Calculator(calc.system, ...)`` runs at the library's defaults. To
+    rebuild a run on a changed ``System``, use :meth:`with_system` (or
+    :meth:`with_positions`, :meth:`with_cell`), which keep the options.
+
     A minimal script::
 
         from defuqumat import Calculator
@@ -3227,6 +3234,46 @@ class Calculator:
         cell that has moved is a different grid.
         """
         return self._derived(self.system.with_cell(at, positions))
+
+    def with_system(self, system: System, *, basis=None) -> "Calculator":
+        """A calculator on another ``System``, with this one's datasets and options.
+
+        **The way to rebuild a run on a ``System`` changed by hand.** A
+        ``System`` does not carry the input's ``&electrons`` namelist, so
+        ``Calculator(calc.system, pseudo_dir=...)`` starts from the library's
+        defaults: its SCF stops at the default ``conv_thr`` while the input
+        says 1e-13, and nothing reports it. The stress of the 2D cutoff's 3D
+        control (P217, ``notes/incompat/iso-2d-REVIEW.md`` finding 7) moved
+        by 7e-7 (xx) and 8e-7 (zz) Ry/bohr^3 that way. This method keeps
+        every option but :data:`RUN_STATE_OPTIONS`, as :meth:`with_cell`
+        does, and has an empty cache; nothing crosses as a starting guess,
+        since the new ``System`` may have another grid.
+
+        ``basis`` is a prebuilt plane-wave set handed to the child, as the
+        constructor's ``basis`` is: its Miller indices and FFT grid are kept
+        and the kinetic energy is rebuilt on the new cell, which is the fixed
+        set of a finite difference in the strain
+        (``basis=calc.calculation.basis``). Left ``None``, the child builds its
+        own. The species must be this calculator's, name and file, because the
+        datasets are shared, and so must the spin regime, because ``nbnd`` is
+        inherited unscaled (:meth:`with_spin` rescales it).
+        """
+        mine = [(s.name, s.pseudo_file) for s in self.system.structure.species]
+        theirs = [(s.name, s.pseudo_file) for s in system.structure.species]
+        if mine != theirs:
+            raise ValueError(
+                f"with_system shares this calculator's datasets, so the species "
+                f"must be the same: {mine} here, {theirs} given. Build a new "
+                "Calculator(system, pseudo_dir=...) and pass the options again"
+            )
+        if system.nspin != self.system.nspin:
+            raise ValueError(
+                f"with_system keeps this calculator's options, nbnd among them, "
+                f"so it does not change the spin regime (nspin {self.system.nspin} "
+                f"here, {system.nspin} given). Use with_spin, which rescales nbnd "
+                "and carries the state across the change"
+            )
+        return self._derived(system, basis=basis)
 
     def with_kpoints(self, kpoints) -> "Calculator":
         """A calculator on the same crystal, sampled differently.

@@ -18,7 +18,7 @@ converge them for the quantity we want.
 | **What we compute** | The total energy of a crystal of your own, and how it converges with the cutoff and with the k-mesh |
 | **What measures it** | X-ray diffraction gives the structure that goes in. What comes out is compared with experiment on the other pages of this guide. |
 | **Where it appears** | Insulators (diamond, Si), metals (Al), magnets (Fe, Ni), slabs and molecules in a box, heavy elements (Bi, Pt) |
-| **The calls** | `Calculator.from_keywords(...)`, `Calculator.from_file(path)`, `Calculator.from_text(text)`, `calc.with_positions(positions)`, `calc.with_cell(at)`, `calc.with_kpoints(kpoints)` |
+| **The calls** | `Calculator.from_keywords(...)`, `Calculator.from_file(path)`, `Calculator.from_text(text)`, `calc.with_positions(positions)`, `calc.with_cell(at)`, `calc.with_kpoints(kpoints)`, `calc.with_system(system)` |
 
 ## The two numerical choices: plane waves and k-points
 
@@ -373,7 +373,7 @@ These are the points of the left panel of the figure above.
 
 ## Changing the crystal from Python
 
-We can also change the crystal without writing a new input. Three methods
+We can also change the crystal without writing a new input. Four methods
 give a new calculator with a changed crystal, and the old calculator does not
 change. When this makes sense, each method passes the converged density to the
 new calculator as a starting guess.
@@ -387,6 +387,14 @@ new calculator as a starting guess.
 - **`calc.with_kpoints(kpoints)`**: the same crystal on another k-set, for
   example the full mesh next to its irreducible wedge. The two must give the same
   energy, so this is a check of the symmetry reduction.
+- **`calc.with_system(system, basis=None)`**: any other `System` with the same
+  species, for example one changed with `calc.system.with_b_field(...)`. Use this
+  and not `Calculator(calc.system, ...)`. A `System` does not keep the input's
+  `&electrons` namelist, so a new `Calculator` runs at the default `conv_thr`
+  even when the input asks for 1e-13. `with_system` keeps the options of
+  `calc`. With `basis=calc.calculation.basis` the new crystal uses the same
+  plane waves, which is what a finite difference at a fixed basis needs. The
+  spin regime must stay the same. To change it, use `calc.with_spin(...)`.
 
 ## Before you trust a new crystal
 
