@@ -3311,7 +3311,7 @@ def _hubbard(pwin: PwInput, structure):
 
 
 def _refuse_alpha_with_a_u(entries: dict) -> None:
-    """``ALPHA`` runs only on a card whose ``U`` is a marker and has no ``J0`` or ``BETA``.
+    """``ALPHA`` runs only on a card whose ``U`` is a marker and has no ``J0``.
 
     ``pw.x`` 7.5 holds the whole Hubbard potential at the starting occupation
     matrix as soon as one ``Hubbard_alpha`` is nonzero (``hub_pot_fix``,
@@ -3323,12 +3323,15 @@ def _refuse_alpha_with_a_u(entries: dict) -> None:
     :data:`~defuqumat.hubbard.manifold.ALPHA_MARKER_U` eV, the marker the
     linear-response recipe puts on every measured shell so that ``pw.x`` counts
     it as a Hubbard shell, they differ by less than that many eV times the change
-    of the occupation (``PLAN.md`` P219).
+    of the occupation (``PLAN.md`` P219). ``BETA`` is linear in ``ns``, so its
+    potential is the same frozen or not, and it is allowed.
     """
     from defuqumat.hubbard.manifold import ALPHA_MARKER_U
 
     for label, entry in entries.items():
-        large = [name.upper() for name in ("u", "j0", "beta")
+        # ``BETA`` is linear in ns, so its potential does not depend on ns and
+        # ``hub_pot_fix`` changes nothing for it: allowed (the second read of P219)
+        large = [name.upper() for name in ("u", "j0")
                  if abs(entry.get(name, 0.0)) * RY_TO_EV > (ALPHA_MARKER_U if name == "u" else 0.0)]
         if large:
             raise NotImplementedError(

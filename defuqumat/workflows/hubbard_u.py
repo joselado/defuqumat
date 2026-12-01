@@ -34,20 +34,28 @@ sites of the supercell.
    marker is what makes ``pw.x`` count the shell. Any ``U`` on the input card is
    replaced by the marker; only its shells and its projector type are kept.
 2. Each perturbed run starts from the ground state (``starting_from``: density,
-   ``becsum``, ``ns`` and wavefunctions) with ``diago_thr_init`` tight, so its
+   ``becsum``, ``ns`` and wavefunctions), always in the mixing loop with
+   ``mixing_fixed_ns = 0`` whatever the input asks (a reset of ``ns`` or a solver
+   that converges first would take away the first iteration; the ground state keeps
+   the input's choice), and :func:`require_a_first_iteration` checks that it was
+   recorded. It runs with ``diago_thr_init`` tight, so its
    first diagonalisation is at the ground state's potential plus ``alpha P_I``.
    ``history[0]['hubbard_traces']`` is the occupation matrix of that
    diagonalisation before any mixing, which is what ``pw.x`` prints at its first
    iteration; the converged ``ns`` gives the screened response. The Fermi level
    is found again in both, so the electron count is kept.
-3. ``dN_J/dalpha`` is the least-squares slope of ``N_J`` against ``alpha``: the
-   screened one over the ground state (``alpha = 0``) and the given ``alphas``,
-   the bare one over the ``alphas`` alone, since the first iteration at zero
+3. ``dN_J/dalpha`` is a least-squares slope of ``N_J`` against ``alpha``: the
+   screened one of a straight line over the ground state (``alpha = 0``) and the
+   given ``alphas``, the bare one at zero shift of a cubic over the ``alphas``
+   alone (with four shifts or more; a line with fewer), because the first
+   iteration of a metal is not linear at 0.1 eV and a line keeps the third order
+   (FeO: -1.1307 per eV from a line, -1.1527 from the cubic, -1.1521 from a line
+   at 0.01 and 0.02 eV). The bare fit leaves the ground state out, since the first iteration at zero
    shift is the ground state's output, offset from it by its residual times
-   ``chi0``, and a line through the shifts alone also misses the ground state
-   by the even part of the bare response (:attr:`HubbardResponse.bare_offset`).
-   With shifts symmetric about zero the slope is the same either way. The
-   largest residual of each line is kept, as the check of linearity.
+   ``chi0`` (:attr:`HubbardResponse.bare_offset`). The screened residual is the
+   check of the screened line, and the odd secants ``D(a)`` of the bare points
+   (:attr:`HubbardResponse.bare_secants`) show the nonlinearity the cubic takes
+   out.
 4. The supercell matrices are filled by translation: perturbing primitive atom
    ``p`` in the first image gives the row of every site ``(p, R)``, since
    ``chi_{(p,R),(q,R')} = chi_{(p,0),(q,R'-R)}`` on the periodic ground state.
@@ -75,6 +83,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import warnings
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -93,12 +102,15 @@ __all__ = [
     "hubbard_u_response",
     "plan_response",
     "read_pw_outputs",
+    "require_a_first_iteration",
+    "require_alone_in_its_orbit",
     "write_pw_inputs",
 ]
 
-#: The potential shifts, in eV, small enough to stay in the linear regime on the
-#: oxide of the record (``PLAN.md`` P219) and large enough for the five decimals
-#: that ``pw.x`` prints its traces with.
+#: The potential shifts, in eV: large enough for the five decimals that ``pw.x``
+#: prints its traces with and for a small scatter of the screened slope at
+#: ``conv_thr = 1e-10``. The bare response of a metal is not linear at 0.1 eV,
+#: which the cubic bare fit takes out (``PLAN.md`` P219).
 DEFAULT_ALPHAS = (-0.1, -0.05, 0.05, 0.1)
 
 #: The ``U``, in eV, on every measured shell: the marker of the recipe, which
@@ -282,7 +294,7 @@ def plan_response(pwin: PwInput, supercell=(1, 1, 1), *, marker: float = MARKER_
         raise _refuse("needs K_POINTS automatic, so that the mesh can be divided by the supercell")
     values = [int(x) for x in kcard.lines[0].split()]
     mesh, shift = values[:3], values[3:6]
-    if any(shift) or any(m % k for m, k in zip(mesh, n)):
+    if n != (1, 1, 1) and (any(shift) or any(m % k for m, k in zip(mesh, n))):
         raise _refuse(
             f"the mesh {tuple(mesh)} shifted by {tuple(shift)} does not fold onto the "
             f"supercell {n}: give an unshifted mesh divisible by it, so that both cells "
@@ -354,7 +366,8 @@ def plan_response(pwin: PwInput, supercell=(1, 1, 1), *, marker: float = MARKER_
             f"{label} " + " ".join(repr(float(x)) for x in r)
             for label, r in zip(labels, positions))),
         "K_POINTS": Card("K_POINTS", "automatic",
-                         (" ".join(str(m // k) for m, k in zip(mesh, n)) + " 0 0 0",)),
+                         (" ".join(str(m // k) for m, k in zip(mesh, n)) + " "
+                          + " ".join(str(x) for x in (shift or [0, 0, 0])),)),
         "HUBBARD": Card("HUBBARD", projectors, hubbard_lines),
     }
     moments = pwin.card("STARTING_MOMENTS")
@@ -430,20 +443,27 @@ class HubbardResponse:
     extra: dict = field(default_factory=dict)
 
     # -- slopes ----------------------------------------------------------
-    def _fit(self, occupations, with_ground: bool):
+    def _fit(self, occupations, with_ground: bool, cubic: bool = False):
         """Slopes, largest residuals and intercepts of ``N_j`` against ``alpha``.
 
-        The screened line takes the ground state as its point at ``alpha = 0``,
-        since that is the converged run at zero shift. The bare line does not:
-        the first iteration from a ground state converged to ``conv_thr`` is
-        that state's output, which differs from it by the state's own residual
-        amplified by ``chi0`` (a constant offset in every bare point, +-2e-4
-        electrons between the two codes on FeO at ``conv_thr = 1e-10``,
-        ``PLAN.md`` P219). It cancels in the slope and would show in the
-        residual as curvature the response does not have.
+        The screened line is straight and takes the ground state as its point at
+        ``alpha = 0``, since that is the converged run at zero shift. The bare
+        line does not take it: the first iteration from a ground state converged
+        to ``conv_thr`` is that state's output, which differs from it by the
+        state's own residual amplified by ``chi0`` (a constant offset in every
+        bare point, +-2e-4 electrons between the two codes on FeO at
+        ``conv_thr = 1e-10``, ``PLAN.md`` P219). It cancels in the slope.
+
+        ``cubic`` adds ``alpha^2`` and ``alpha^3`` to the line, which the bare
+        fit takes when there are four shifts or more: the first iteration of a
+        metal is not linear at 0.1 eV (FeO's odd secants are -1.14626 at 0.05 eV
+        and -1.12684 at 0.1 eV), and a straight line over symmetric shifts keeps
+        that third order in its slope. With the shifts ``+-a`` and ``+-2a`` the
+        slope is ``(4 D(a) - D(2a)) / 3``, ``D(a) = (N(a) - N(-a)) / 2a``.
         """
         x = np.concatenate([[0.0], self.alphas]) if with_ground else self.alphas
-        design = np.vstack([np.ones_like(x), x]).T
+        powers = (0, 1, 2, 3) if cubic else (0, 1)
+        design = np.vstack([x ** k for k in powers]).T
         slopes = np.zeros(occupations.shape[::2])
         intercepts = np.zeros(occupations.shape[::2])
         residual = np.zeros(occupations.shape[0])
@@ -451,14 +471,23 @@ class HubbardResponse:
             y = (np.vstack([self.ground[None, :], occupations[p]]) if with_ground
                  else occupations[p])
             coef, *_ = np.linalg.lstsq(design, y, rcond=None)
-            intercepts[p], slopes[p] = coef
+            intercepts[p], slopes[p] = coef[0], coef[1]
             residual[p] = np.max(np.abs(design @ coef - y))
         return slopes, residual, intercepts
 
     @property
+    def bare_fit(self) -> str:
+        """``'cubic'`` with four shifts or more, ``'line'`` with fewer."""
+        return "cubic" if np.unique(self.alphas).size >= 4 else "line"
+
+    @property
     def bare_slopes(self) -> np.ndarray:
-        """``dN_j/dalpha`` at the first iteration, ``(nperturbed, nsites)``, 1/eV."""
-        return self._fit(self.bare, with_ground=False)[0]
+        """``dN_j/dalpha`` at the first iteration, ``(nperturbed, nsites)``, 1/eV.
+
+        The slope at zero shift of a cubic in ``alpha`` (:attr:`bare_fit`), so
+        the third order of the first iteration is not in it.
+        """
+        return self._fit(self.bare, False, self.bare_fit == "cubic")[0]
 
     @property
     def screened_slopes(self) -> np.ndarray:
@@ -466,28 +495,45 @@ class HubbardResponse:
         return self._fit(self.screened, with_ground=True)[0]
 
     @property
-    def residuals(self) -> dict:
-        """The largest distance of a point from its fitted line, per perturbed atom.
+    def bare_secants(self) -> dict:
+        """``{a: D(a)}`` for every pair of shifts ``+-a``, ``D = (N(a) - N(-a)) / 2a``.
 
-        ``{'bare': (nperturbed,), 'screened': (nperturbed,)}``, in electrons: the
-        check that the occupations are linear in ``alpha`` over the range used.
+        Each ``(nperturbed, nsites)``, 1/eV. The constant offset of the bare
+        points cancels in a secant, and their spread over ``a`` is the odd
+        nonlinearity that the cubic fit removes: the linearity check of the bare
+        response, where the residual of a line is not one.
         """
-        return {"bare": self._fit(self.bare, False)[1],
+        out = {}
+        for k, a in enumerate(self.alphas):
+            if a > 0 and np.any(np.isclose(self.alphas, -a)):
+                m = int(np.flatnonzero(np.isclose(self.alphas, -a))[0])
+                out[float(a)] = (self.bare[:, k] - self.bare[:, m]) / (2.0 * a)
+        return dict(sorted(out.items()))
+
+    @property
+    def residuals(self) -> dict:
+        """The largest distance of a point from its fitted curve, per perturbed atom.
+
+        ``{'bare': (nperturbed,), 'screened': (nperturbed,)}``, in electrons. The
+        screened one is the check that the screened response is linear over the
+        shifts. The bare one is the residual of the cubic (zero with four
+        shifts); its linearity is in :attr:`bare_secants`.
+        """
+        return {"bare": self._fit(self.bare, False, self.bare_fit == "cubic")[1],
                 "screened": self._fit(self.screened, True)[1]}
 
     @property
     def bare_offset(self) -> float:
-        """``max |N_j(alpha -> 0) - N_j(ground)|`` of the bare lines, in electrons.
+        """``max |N_j(alpha -> 0) - N_j(ground)|`` of the bare fit, in electrons.
 
-        The intercept of the bare line minus the ground state. It holds two
-        things: the ground state's residual seen through ``chi0`` (the first
-        iteration of a restart at ``alpha = 0`` lands 1.7e-7 from the ground
-        state on AlAs at ``conv_thr = 1e-12``, 9.4e-7 on FeO), and the even
-        part of the bare response over the shifts (1.2e-4 on AlAs with shifts
-        of 0.05 and 0.1 eV). Neither enters the slope of shifts symmetric about
-        zero; read it beside the residual of the bare line.
+        The intercept of the bare fit minus the ground state: the ground state's
+        residual seen through ``chi0`` (the first iteration of a restart at
+        ``alpha = 0`` lands 1.7e-7 from the ground state on AlAs at ``conv_thr =
+        1e-12``, 9.4e-7 on FeO), and, for a straight line, the even part of the
+        bare response over the shifts. Neither enters the slope.
         """
-        return float(np.max(np.abs(self._fit(self.bare, False)[2] - self.ground[None, :])))
+        fit = self._fit(self.bare, False, self.bare_fit == "cubic")
+        return float(np.max(np.abs(fit[2] - self.ground[None, :])))
 
     # -- matrices --------------------------------------------------------
     def _matrix(self, slopes) -> tuple[np.ndarray, float]:
@@ -530,6 +576,13 @@ class HubbardResponse:
         The keys count the atoms from 0, as ``SCFResult.hubbard_occupations``
         does; :meth:`summary` counts them from 1, as ``pw.x`` prints them.
         """
+        if (background or self.background) == "neutral" and len(self.plan.sites) == 1:
+            warnings.warn(
+                "background = 'neutral' with one Hubbard site in the supercell: the shift "
+                "then acts on every copy of the only site, the background is the only "
+                "other place for the charge, and U comes out as a quarter of the value "
+                "without it (AlAs: 0.908 against 3.633 eV). Use background = 'no' or a "
+                "supercell with more than one Hubbard site", RuntimeWarning, stacklevel=2)
         diagonal = np.diag(self.matrix(background))
         return {a: float(diagonal[j]) for j, (a, c) in
                 enumerate(zip(self.plan.site_atom, self.plan.site_cell)) if not any(c)}
@@ -544,12 +597,14 @@ class HubbardResponse:
         lines = [f"supercell {self.plan.supercell}, {len(self.plan.sites)} Hubbard sites, "
                  f"background {self.background!r}"]
         res = self.residuals
+        secants = self.bare_secants
         for p, atom in enumerate(self.perturbed):
             j = self.plan.sites.index(atom)
+            odd = ", ".join(f"D({a:g}) = {d[p, j]:+.5f}" for a, d in secants.items())
             lines.append(
-                f"atom {atom + 1}: chi0_II = {self.bare_slopes[p, j]:+.5f} 1/eV, "
-                f"chi_II = {self.screened_slopes[p, j]:+.5f} 1/eV, linearity residual "
-                f"{res['bare'][p]:.1e} (bare) {res['screened'][p]:.1e} (screened) electrons")
+                f"atom {atom + 1}: chi0_II = {self.bare_slopes[p, j]:+.5f} 1/eV "
+                f"({self.bare_fit}; {odd}), chi_II = {self.screened_slopes[p, j]:+.5f} 1/eV "
+                f"(residual {res['screened'][p]:.1e} electrons)")
         lines.append(f"bare offset at alpha = 0: {self.bare_offset:.1e} electrons")
         for atom, value in self.U.items():
             lines.append(f"U(atom {atom + 1}) = {value:.4f} eV")
@@ -618,6 +673,11 @@ def hubbard_u_response(
         raise ValueError("alphas: at least two nonzero shifts in eV (the bare line is fitted on them alone)")
     if background not in ("neutral", "no"):
         raise ValueError(f"background = {background!r}: 'neutral' or 'no'")
+    if not np.allclose(np.sort(alphas), np.sort(-alphas)):
+        warnings.warn(
+            f"the shifts {alphas.tolist()} are not symmetric about zero, so the even part "
+            "of the bare response (about 0.05 per eV^2 on FeO) enters its slope; give "
+            "pairs +-a", RuntimeWarning, stacklevel=2)
     plan = plan_response(pwin, supercell, marker=marker)
     options = dict(scf_options or {})
     for name in ("starting_from", "diago_thr_init", "conv_thr"):
@@ -639,6 +699,33 @@ def hubbard_u_response(
     ground = _site_totals(np.einsum("snmm->ns", np.asarray(gs.ns)).real, atoms,
                           plan.sites, plan.nspin)
     nk = gs_system.kpoints.nk
+    # The fill by translation needs the ground state to keep the period of the
+    # primitive cell: the occupation of every image of an atom must be the same.
+    spread = max(float(np.ptp(ground[np.asarray(plan.site_atom) == a]))
+                 for a in set(plan.site_atom))
+    if spread > max(1e-4, 100.0 * float(np.sqrt(conv_thr))):
+        warnings.warn(
+            f"the occupations of the images of one atom in the supercell differ by "
+            f"{spread:.1e} in the ground state, so it has not kept the period of the "
+            "primitive cell and the fill of the matrices by translation does not hold",
+            RuntimeWarning, stacklevel=2)
+    # The bare response is the first iteration, so the perturbed runs need one in
+    # which ns is measured and nothing is solved before it: ``mixing_fixed_ns``
+    # resets the measured ns to the starting one (every bare point is then the
+    # ground state, and U came back as 1e16 eV on AlAs), and the Newton-Krylov
+    # solver converges before its first recorded iteration (bare equal to
+    # screened, U = 0). The ground state keeps what the input asks.
+    forced = {"mixing_fixed_ns": 0, "scf_solver": "mixing"}
+    changed = [f"{name} = {options[name]!r}" for name in forced
+               if name in options and options[name] != forced[name]]
+    if changed:
+        warnings.warn(
+            f"the perturbed runs of the linear-response U ignore {', '.join(changed)} "
+            "and run the mixing loop with mixing_fixed_ns = 0, since the bare response "
+            "is the occupation of their first iteration; the ground state used them",
+            RuntimeWarning, stacklevel=2)
+    perturbed_options = {**{k: v for k, v in options.items() if k != "scf_solver_options"},
+                         **forced}
 
     shape = (len(perturbed), alphas.size, len(plan.sites))
     bare, screened = np.zeros(shape), np.zeros(shape)
@@ -652,7 +739,8 @@ def hubbard_u_response(
                     "the perturbed run has another k-set than the ground state; the split "
                     "species should have given both the same group")
             result = run_scf(system, datasets, starting_from=gs, conv_thr=conv_thr,
-                             diago_thr_init=diago_thr_init, verbose=verbose, **options)
+                             diago_thr_init=diago_thr_init, verbose=verbose,
+                             **perturbed_options)
             if not result.converged:
                 raise RuntimeError(
                     f"the run with alpha = {alpha} eV on atom {atom} did not converge")
@@ -661,13 +749,43 @@ def hubbard_u_response(
             screened[p, k] = _site_totals(
                 np.einsum("snmm->ns", np.asarray(result.ns)).real, atoms, plan.sites,
                 plan.nspin)
+            require_a_first_iteration(bare[p, k], ground, screened[p, k], alpha, atom)
             iterations[p, k] = result.iterations
             energies[p, k] = result.total_energy
             del result
-    return HubbardResponse(plan=plan, alphas=alphas, perturbed=perturbed, ground=ground,
-                           bare=bare, screened=screened, background=background,
-                           iterations=iterations, energies=energies,
-                           ground_energy=float(gs.total_energy))
+    response = HubbardResponse(plan=plan, alphas=alphas, perturbed=perturbed, ground=ground,
+                               bare=bare, screened=screened, background=background,
+                               iterations=iterations, energies=energies,
+                               ground_energy=float(gs.total_energy))
+    diagonal = [(response.bare_slopes[p, plan.sites.index(a)],
+                 response.screened_slopes[p, plan.sites.index(a)])
+                for p, a in enumerate(perturbed)]
+    if any(abs(c0) <= abs(c) for c0, c in diagonal):
+        warnings.warn(
+            "a bare response is not larger than the screened one on its own site "
+            f"({diagonal}), so U comes out negative: the screening of the shift is "
+            "not what the method measures", RuntimeWarning, stacklevel=2)
+    return response
+
+
+def require_a_first_iteration(bare, ground, screened, alpha, atom) -> None:
+    """The first-iteration occupations must differ from the ground state's and the converged ones.
+
+    Both coincidences are what a perturbed run looks like when its first
+    recorded iteration is not the first diagonalisation at the ground state's
+    potential: a reset of ``ns`` (``mixing_fixed_ns``) gives the ground state's,
+    a solver that converges before it the converged ones. The bound, 1e-6 per eV
+    of shift, is far below any response the method measures (AlAs, an
+    insulator, gives 0.1 per eV).
+    """
+    floor = 1.0e-6 * abs(float(alpha))
+    for name, other in (("the ground state's", ground), ("the converged run's", screened)):
+        if float(np.max(np.abs(np.asarray(bare) - np.asarray(other)))) < floor:
+            raise RuntimeError(
+                f"the occupations of the first iteration with alpha = {alpha} eV on atom "
+                f"{atom} equal {name}, so the run did not record the first "
+                "diagonalisation at the ground state's potential and the bare response "
+                "cannot be read from it")
 
 
 # -- the same runs in pw.x --------------------------------------------------

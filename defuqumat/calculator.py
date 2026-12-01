@@ -1868,13 +1868,14 @@ class Calculator:
                                  exclude=SCF_ONLY_OPTIONS)
         )
 
-    def get_hubbard_u(self, supercell=(1, 1, 1), alphas=(-0.1, -0.05, 0.05, 0.1),
+    def get_hubbard_u(self, supercell=(1, 1, 1), alphas=None,
                       background: str = "neutral", **options):
         """The Hubbard ``U`` of this run's projectors, by linear response.
 
         Cococcioni and de Gironcoli's method in a ``supercell`` of this cell: the
         bare and the screened response of every shell's occupation to a shift
-        ``alpha`` (eV) of one shell, and ``U = (chi0^-1 - chi^-1)_II``, with the
+        ``alpha`` (eV) of one shell (``None`` is ``DEFAULT_ALPHAS``, -0.1, -0.05,
+        0.05 and 0.1 eV), and ``U = (chi0^-1 - chi^-1)_II``, with the
         neutral background of the paper by default -- see
         :func:`defuqumat.workflows.hubbard_u.hubbard_u_response`, which returns
         the :class:`~defuqumat.workflows.hubbard_u.HubbardResponse` with the
@@ -1884,7 +1885,7 @@ class Calculator:
         ``U``. Needs a calculator read from an input (``from_file``,
         ``from_text``, ``from_keywords``).
         """
-        from defuqumat.workflows.hubbard_u import hubbard_u_response
+        from defuqumat.workflows.hubbard_u import DEFAULT_ALPHAS, hubbard_u_response
 
         if self.source_input is None:
             raise ValueError(
@@ -1899,7 +1900,8 @@ class Calculator:
             withheld=("nbnd", "conv_thr"), workflow="get_hubbard_u", named=options,
             cure="Every perturbed run starts from the supercell's ground state")
         return hubbard_u_response(
-            self.system, self.source_input, self.pseudos, supercell, alphas, background=background,
+            self.system, self.source_input, self.pseudos, supercell,
+            DEFAULT_ALPHAS if alphas is None else alphas, background=background,
             conv_thr=conv_thr, diago_thr_init=diago_thr_init, verbose=verbose,
             scf_options={**shared, **options})
 

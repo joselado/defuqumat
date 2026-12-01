@@ -137,6 +137,10 @@ def test_the_plan_refuses_what_it_cannot_repeat():
     pwin = read_pw_input(FEO)
     with pytest.raises(NotImplementedError, match="fold"):
         plan_response(pwin, (3, 1, 1))
+    # at (1, 1, 1) nothing is folded, so a shifted mesh is the input's own
+    shifted = parse_pw_input(format_pw_input(pwin).replace("2 2 2 0 0 0", "2 2 2 1 1 1"))
+    assert parse_pw_input(plan_response(shifted, (1, 1, 1)).ground).card("K_POINTS").lines == (
+        "2 2 2 1 1 1",)
     j0 = read_pw_input(CASES / "ni-ldau-j0.in")
     with pytest.raises(NotImplementedError, match="J0"):
         plan_response(j0, (1, 1, 1))
@@ -209,6 +213,11 @@ def test_alpha_with_a_finite_u_is_refused_at_the_card():
     marked = base.replace("U As-4p 3.0", "U As-4p 1e-8\n  ALPHA As-4p 0.1")
     system = build_system(parse_pw_input(marked))
     assert system.hubbard is not None
+    # J0 is refused with ALPHA; BETA is linear in ns, so hub_pot_fix changes nothing for it
+    with pytest.raises(NotImplementedError, match="J0"):
+        build_system(parse_pw_input(marked.replace("ALPHA As-4p 0.1", "ALPHA As-4p 0.1\n  J0 As-4p 0.5")))
+    beta = build_system(parse_pw_input(marked.replace("ALPHA As-4p 0.1", "ALPHA As-4p 0.1\n  BETA As-4p 0.2")))
+    assert beta.hubbard.parameters[0][6] == pytest.approx(0.2 / 13.605693122994, rel=1e-6)
 
 
 def _qe_root():
@@ -273,11 +282,13 @@ def test_the_pw_runs_of_feo_give_their_u():
 
     response = read_pw_outputs(ROOT / "tests" / "data" / "hubbard_u" / "feo-111")
     assert response.perturbed == (2, 3) and response.plan.sites == (2, 3)
-    assert response.bare_slopes[0, 0] == pytest.approx(-1.13072, abs=1e-5)
+    # the bare slope from the cubic: (4 D(0.05) - D(0.1)) / 3
+    assert response.bare_fit == "cubic"
+    assert response.bare_slopes[0, 0] == pytest.approx(-1.15265, abs=1e-5)
     assert response.screened_slopes[1, 1] == pytest.approx(-0.17006, abs=1e-5)
-    assert response.u("neutral") == pytest.approx({2: 2.23078, 3: 2.23055}, abs=1e-5)
-    assert response.u("no") == pytest.approx({2: 3.32989, 3: 3.32920}, abs=1e-5)
-    assert response.bare_offset == pytest.approx(4.4e-4, abs=5e-5)
+    assert response.u("neutral") == pytest.approx({2: 2.23611, 3: 2.23597}, abs=1e-5)
+    assert response.u("no") == pytest.approx({2: 3.33851, 3: 3.33811}, abs=1e-5)
+    assert response.bare_offset == pytest.approx(1.65e-4, abs=3e-5)
 
 
 def test_a_moment_per_atom_is_repeated_with_its_atom():
@@ -295,3 +306,136 @@ def test_a_moment_per_atom_is_repeated_with_its_atom():
     labels = [line.split()[0] for line in ground.card("ATOMIC_POSITIONS").lines]
     assert labels == ["Fe1", "O", "Fe", "O"]
     assert ground.card("K_POINTS").lines == ("1 2 2 0 0 0",)
+
+
+# ---------------------------------------------------------------------------
+# The workflow itself, end to end on AlAs (nspin = 1, fixed occupations, the As
+# 4p shell, one Hubbard site), and the two options that would take the first
+# iteration away (the second read of P219, findings 1, 2 and 5).
+# ---------------------------------------------------------------------------
+
+def _alas_text(electrons=""):
+    text = format_pw_input(read_pw_input(CASES / "alas-ldau.in"))
+    text = text.replace("4 4 4 0 0 0", "2 2 2 0 0 0")
+    return text.replace("    mixing_beta = 0.7\n", "    mixing_beta = 0.7\n" + electrons)
+
+
+def _alas_u(electrons="", **options):
+    import warnings
+
+    from defuqumat import Calculator
+
+    calc = Calculator.from_text(_alas_text(electrons), pseudo_dir=PSEUDO)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        response = calc.get_hubbard_u(supercell=(1, 1, 1), conv_thr=1e-12, **options)
+    return response, [str(w.message) for w in caught]
+
+
+@pytest.fixture(scope="module")
+def alas_default():
+    return _alas_u()[0]
+
+
+def test_alas_end_to_end(alas_default):
+    """The record's numbers here and in pw.x: chi0 -0.10020 (line; the cubic gives
+    -0.10012), chi -0.07346, U without the background 3.6335 (pw.x 3.6285)."""
+    r = alas_default
+    assert r.bare_slopes[0, 0] == pytest.approx(-0.10016, abs=2e-4)
+    assert r.screened_slopes[0, 0] == pytest.approx(-0.07345, abs=1e-4)
+    assert r.u("no")[1] == pytest.approx(3.631, abs=2e-2)
+    assert r.background == "neutral"
+    # the bare line is the first iteration: far from the screened one
+    assert r.bare_slopes[0, 0] < 1.2 * r.screened_slopes[0, 0]
+    # one Hubbard site under the neutral background: a quarter of U, said by name
+    with pytest.warns(RuntimeWarning, match="one Hubbard site"):
+        quarter = r.u("neutral")[1]
+    assert quarter == pytest.approx(r.u("no")[1] / 4, rel=1e-6)
+
+
+def test_mixing_fixed_ns_in_the_input_does_not_reach_the_perturbed_runs(alas_default):
+    """``mixing_fixed_ns`` resets the measured ns at the first iteration, which made
+    every bare point the ground state and U 1e16 eV; the perturbed runs now ignore it."""
+    r, said = _alas_u("    mixing_fixed_ns = 2\n")
+    assert r.bare_slopes[0, 0] == pytest.approx(alas_default.bare_slopes[0, 0], abs=1e-6)
+    assert r.u("no")[1] == pytest.approx(alas_default.u("no")[1], abs=1e-4)
+    assert any("mixing_fixed_ns" in text for text in said)
+
+
+def test_newton_krylov_does_not_reach_the_perturbed_runs(alas_default):
+    """The Newton-Krylov solver converges before its first recorded iteration, which
+    made bare equal to screened and U zero; the perturbed runs now mix."""
+    r, said = _alas_u(scf_solver="newton-krylov")
+    assert r.bare_slopes[0, 0] == pytest.approx(alas_default.bare_slopes[0, 0], abs=1e-5)
+    assert r.u("no")[1] == pytest.approx(alas_default.u("no")[1], abs=1e-3)
+    assert any("scf_solver" in text for text in said)
+
+
+def test_the_first_iteration_guard_fires():
+    from defuqumat.workflows.hubbard_u import require_a_first_iteration
+
+    ground = np.array([5.53, 7.0])
+    screened = ground - 0.05 * np.array([0.0735, 0.01])
+    bare = ground - 0.05 * np.array([0.1, 0.02])
+    require_a_first_iteration(bare, ground, screened, 0.05, 1)
+    with pytest.raises(RuntimeError, match="ground state's"):
+        require_a_first_iteration(ground + 1e-12, ground, screened, 0.05, 1)
+    with pytest.raises(RuntimeError, match="converged run's"):
+        require_a_first_iteration(screened, ground, screened, 0.05, 1)
+
+
+def _chain_plan():
+    n = 3
+    cells = [(c, 0, 0) for c in range(n)]
+    sites, site_atom, site_cell = [], [], []
+    for ci, c in enumerate(cells):
+        for a in (0, 1):
+            sites.append(ci * 2 + a)
+            site_atom.append(a)
+            site_cell.append(c)
+    return ResponsePlan(supercell=(n, 1, 1), ground="", species_parent=(0, 1),
+                        sites=tuple(sites), site_atom=tuple(site_atom),
+                        site_cell=tuple(site_cell),
+                        perturbed_atoms={0: (0, "X1", "3d"), 1: (1, "X2", "3d")}, nspin=2)
+
+
+def test_translation_fill_with_two_sublattices_and_three_cells():
+    """With one site and n = 2, R and -R are the same image; here the response from
+    one sublattice to the other is not even in R, so R' - R written R - R' fails."""
+    plan = _chain_plan()
+    n = 3
+    f00 = {0: -1.0, 1: 0.2, 2: 0.2}
+    f11 = {0: -0.9, 1: 0.15, 2: 0.15}
+    f01 = {0: 0.5, 1: 0.3, 2: 0.07}
+    f10 = {r: f01[(-r) % n] for r in range(n)}
+    f = {(0, 0): f00, (1, 1): f11, (0, 1): f01, (1, 0): f10}
+    size = len(plan.sites)
+    full = np.zeros((size, size))
+    for i, (a, c) in enumerate(zip(plan.site_atom, plan.site_cell)):
+        for j, (b, d) in enumerate(zip(plan.site_atom, plan.site_cell)):
+            full[i, j] = f[(a, b)][(d[0] - c[0]) % n]
+    assert np.allclose(full, full.T)
+    rows = np.array([full[plan.sites.index(0)], full[plan.sites.index(1)]])
+    alphas = np.array([-0.1, 0.1])
+    ground = np.full(size, 7.0)
+    bare = ground[None, None, :] + alphas[None, :, None] * rows[:, None, :]
+    response = HubbardResponse(plan=plan, alphas=alphas, perturbed=(0, 1), ground=ground,
+                               bare=bare, screened=0.2 * bare + 0.8 * ground, background="no")
+    assert response.asymmetry["bare"] < 1e-12
+    assert np.allclose(response.chi0, full)
+
+
+def test_the_cubic_bare_fit_is_the_odd_extrapolation():
+    """With +-a and +-2a the bare slope is (4 D(a) - D(2a)) / 3, whatever the even part."""
+    plan = ResponsePlan(supercell=(1, 1, 1), ground="", species_parent=(0,), sites=(0,),
+                        site_atom=(0,), site_cell=((0, 0, 0),),
+                        perturbed_atoms={0: (0, "X", "3d")}, nspin=2)
+    alphas = np.array([-0.1, -0.05, 0.05, 0.1])
+    n = 7.0 - 1.15 * alphas + 0.05 * alphas ** 2 + 2.6 * alphas ** 3 + 3e-4
+    r = HubbardResponse(plan=plan, alphas=alphas, perturbed=(0,), ground=np.array([7.0]),
+                        bare=n[None, :, None], screened=(7.0 - 0.17 * alphas)[None, :, None])
+    d = r.bare_secants
+    assert r.bare_fit == "cubic"
+    assert r.bare_slopes[0, 0] == pytest.approx((4 * d[0.05][0, 0] - d[0.1][0, 0]) / 3, abs=1e-12)
+    assert r.bare_slopes[0, 0] == pytest.approx(-1.15, abs=1e-12)
+    assert r.bare_offset == pytest.approx(3e-4, abs=1e-12)
