@@ -10517,3 +10517,36 @@ No LO-TO term (the Born charges and `epsilon_inf` give it; `response/spectra.py:
 
 **What was measured** (`notes/incompat/I131.md` section 5, `notes/incompat/I131-harness/selfcheck.py`, logs in `notes/incompat/I131-harness/logs-us/`). Body-centred tetragonal nickel, one atom, `Ni.rel-pbe-spn-rrkjus_psl.1.0.0`, 45/360 Ry, 4x4x4 `nosym`, `lspinorb`, `mv` smearing 0.02 Ry, `run_scf(..., conv_thr = 1e-12, mixing_beta = 0.3)` from the default cold start, the moment laid along z or x by `_with_quantization_axis` at `soc_scale = 1`. With U = 3 eV: 800 iterations, accuracies 2.9e-2 (z) and 1.5e-3 Ry (x), band sums -44.72 and -55.55 Ry. Without a U: 300 iterations, accuracies 0.68 and 5.6 Ry, band sums -44.87 and -633.29 Ry. The same inputs at `soc_scale = 0` converge (157 and 82 iterations, band sums -23.567 and -23.521 Ry), and the norm-conserving `Ni.rel-pbe-nc-dojo` cell at `soc_scale = 1` with the U converges in 23. A band sum 20 to 600 Ry below the leg's is a state that ran away, not a slow mixer. **What to do:** the same run from the turned `soc_scale = 0` leg (`starting_from`), at `mixing_beta = 0.1` and under `mixing_mode = 'adaptive'`; the same input through `pw.x` 7.5 on D22 (it has this dataset); and a ultrasoft fully relativistic cell the suite already converges (`Co.rel-pbe-nd-rrkjus` of `test_anisotropy_one_calculation.py`, `Pt` of the spin-orbit tests) at this mixing, to see whether the dataset or the cell decides it. **How to know it worked:** the run converges to the leg's band sum within the anisotropy's scale, or the cause is named with a number. Until then item 2's ultrasoft lift has no operator check, and `get_relaxed_anisotropy` on this cell has no converged state.
 
+
+# Part XLI -- seen while walking the spinor Raman tensors (P229), 2026-12-02
+
+## 1. The collinear route identities of `test_streamed_third.py` and `test_streamed_phonons.py` compare the walk with itself **[open 2026-12-02, P229; a test defect, the cause of the `test_streamed_phonons.py` failure listed in Part XXXII item 11]**
+
+**What was read, with no SCF** (`notes/spinor-raman-walk/route_collinear_identities.py`, log
+`notes/spinor-raman-walk/logs/route-collinear-identities.log`). Both files build one calculation with
+`Calculator.from_file(..., k_batch=3 or 4)` and hand the SCF's device store to the arm they call whole
+and a numpy copy to the walked arm. Since memory mode became the CPU default (2026-10-21) a device store
+walks too wherever the chunk is smaller than the mesh (`forces.chunked.walks_chunks`). For all nine
+collinear cases of the two files, from `si-electrostriction` to `si-epsilon-unshifted-nosym`,
+`efield._streams` on the device store reads `True`. So `test_the_walked_raman_tensors_are_the_whole_route`,
+`test_the_walked_vibrational_spectrum_is_the_whole_route`, `test_the_walked_electrostriction_is_the_whole_route`
+and `test_the_streamed_phonon_is_the_whole_k_phonon` put the walk against the walk, and pass whatever the
+walk does; `test_a_partial_matrix_from_a_kept_response_is_its_rows` fails on its `kept.walked is None`
+(Part XXXII item 11, "walked is not None"), which is the same cause read from the other side.
+
+**What to do.** Build the whole arm with `memory_mode='speed'` on the same ground state and assert the route
+of each arm, as the spinor tests of P229 do (`_spinor_arms` in `test_streamed_third.py`,
+`_spinor_matrices` in `test_streamed_phonons.py`). Not done here: the tests are slow and outside this
+phase, and the change is one for the user to run.
+
+## 2. Two slow I79 tests of a magnetized spinor stopped at the walked backstop **[fixed on branch `spinor-raman-walk` 2026-12-02, not run; P229]**
+
+`test_an_antiferromagnetic_spinor_metal_gives_the_lsda_force_constants` and
+`test_the_textured_wedge_is_the_whole_zone` (`tests/regression/test_spinor_phonons.py`) build
+`Calculation(system, pseudos)` with the defaults and bypass `_require_no_spinor`. In memory mode at one
+k-point a chunk the chain (2 k-points) and the helix (3 and 4) walk, and the walk refuses a magnetized
+spinor by its backstop in `dynamical_matrix`, so since 2026-10-21 the two tests measured nothing (the second
+read of `plans/spinor-raman-walk.md`, finding 4; the route read with no SCF is
+`notes/spinor-raman-walk/logs/route-i79.log`). Their helper `_magnetic` now asks for
+`memory_mode='speed'`, the route I79 measured on 2026-10-16, where the same read gives the whole-k route.
+The two tests are slow and were not run.
