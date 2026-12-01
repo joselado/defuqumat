@@ -54,7 +54,7 @@ import numpy as np
 
 from defuqumat.basis.gvectors import GVectors, modulus
 from defuqumat.pseudo.coupling import harmonic_products
-from defuqumat.pseudo.formfactors import bessel_transform
+from defuqumat.pseudo.formfactors import bessel_transform, on_distinct
 from defuqumat.pseudo.harmonics import real_spherical_harmonics
 from defuqumat.pseudo.projectors import projector_channels
 from defuqumat.pseudo.radial import simpson_weights
@@ -463,8 +463,10 @@ def radial_augmentation_transforms(
     condition ``init_tab_qrad`` applies. The rest stay zero.
     """
     r, weights, pairs, functions = _radial_pairs(pseudo, nl)
-    return _radial_rows(jnp.atleast_1d(jnp.asarray(q)), r, weights, pairs,
-                        functions, FPI / omega, pseudo.nbeta)
+    return on_distinct(
+        lambda x: _radial_rows(x, r, weights, pairs, functions, FPI / omega,
+                               pseudo.nbeta),
+        jnp.atleast_1d(jnp.asarray(q)))
 
 
 def _radial_pairs(pseudo: Pseudopotential, nl: int):

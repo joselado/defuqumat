@@ -16,9 +16,11 @@ is not counted.
 
 What is measured:
 
-* the wall time from ``Calculator.from_keywords`` to the top of the first SCF
-  iteration, and the first three iterations (marked by ``next_ethr``, called
-  once at the top of every iteration);
+* the wall time from ``Calculator.from_keywords`` to the first call of
+  ``Calculation.diagonalize`` (``setup_s``, what ``pw.x`` calls ``init_run``:
+  the starting wavefunctions and the first potential are built inside the first
+  iteration here), to the top of the first iteration, and the first three
+  iterations (marked by ``next_ethr``, called once at the top of every one);
 * inclusive and exclusive wall time of the named setup builders, patched with a
   timer that blocks on the arrays they return;
 * every JAX compile event (``jax.monitoring``: tracing, lowering, backend
@@ -44,6 +46,8 @@ parser.add_argument("--vacuum", type=float, default=20.0)
 parser.add_argument("--iterations", type=int, default=3)
 parser.add_argument("--projectors", default="ortho-atomic")
 parser.add_argument("--no-u", action="store_true")
+parser.add_argument("--sync", action="store_true",
+                    help="synchronous CPU dispatch, so a profile charges each op to its caller")
 parser.add_argument("--out", default=None)
 parser.add_argument("--profile", default=None)
 parser.add_argument("--write-pwx", default=None,
@@ -57,6 +61,9 @@ import numpy as np  # noqa: E402
 import jax  # noqa: E402
 import jax.monitoring  # noqa: E402
 
+if args.sync:
+    jax.config.update("jax_cpu_enable_async_dispatch", False)
+
 import defuqumat  # noqa: E402
 from defuqumat import Calculator  # noqa: E402
 from defuqumat.units import RY_TO_EV  # noqa: E402
@@ -65,7 +72,10 @@ print("defuqumat from", defuqumat.__file__, flush=True)
 T_IMPORT = time.perf_counter()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PSEUDO = os.path.join(HERE, "..", "..", "tests", "data", "pseudo")
+# The datasets of the checkout whose package is imported, so the same script
+# runs against another worktree's code (an A/B) from anywhere.
+PSEUDO = os.path.join(os.path.dirname(os.path.dirname(defuqumat.__file__)),
+                      "tests", "data", "pseudo")
 
 A = 3.14          # angstrom, in-plane
 DZ = 1.00         # angstrom, height of O above Pt
@@ -206,6 +216,21 @@ def _marked(*a, **k):
 
 driver.next_ethr = _marked
 
+# The first diagonalization is where ``pw.x``'s ``init_run`` has ended: its
+# ``wfcinit``, ``potinit`` and ``newd`` are all before it, and here the starting
+# wavefunctions and the first potential are built inside the first iteration.
+FIRST_DIAG: list[float] = []
+_diagonalize = driver.Calculation.diagonalize
+
+
+def _diag_marked(self, *a, **k):
+    if not FIRST_DIAG:
+        FIRST_DIAG.append(time.perf_counter())
+    return _diagonalize(self, *a, **k)
+
+
+driver.Calculation.diagonalize = _diag_marked
+
 # ----------------------------------------------------------------------------
 # the run
 # ----------------------------------------------------------------------------
@@ -255,6 +280,9 @@ info = dict(
     import_s=T_IMPORT - T_PROCESS,
     from_keywords_s=T1 - T0, calculation_s=T2 - T1,
     to_first_iteration_s=(ITER_TOP[0] - T0) if ITER_TOP else None,
+    setup_s=(FIRST_DIAG[0] - T0) if FIRST_DIAG else None,
+    first_iteration_after_setup_s=(
+        (ITER_TOP[1] if len(ITER_TOP) > 1 else T3) - FIRST_DIAG[0]) if FIRST_DIAG else None,
     iterations_s=[(ITER_TOP[i + 1] if i + 1 < len(ITER_TOP) else T3) - t
                   for i, t in enumerate(ITER_TOP)],
     total_s=T3 - T0,
@@ -284,8 +312,11 @@ info["rows"] = rows
 info["event_names"] = sorted({k for ev in EVENTS.values() for k in ev})
 
 print(json.dumps({k: v for k, v in info.items() if k != "rows"}, indent=1))
+# ``#exe`` counts the executables requested (``backend_compile_duration`` events,
+# which JAX emits on a persistent-cache hit too); ``cache`` in the json says how
+# many of them were hits.
 print(f"{'stage':48s} {'n':>4s} {'incl':>8s} {'excl':>8s} {'trace':>7s} {'lower':>7s} "
-      f"{'compile':>8s} {'cache':>7s} {'#xla':>5s}")
+      f"{'compile':>8s} {'cache':>7s} {'#exe':>5s}")
 for r in rows:
     if "events" in r:
         continue
@@ -296,7 +327,8 @@ for r in rows:
 if args.energies:
     np.savez(args.energies, energy=scf.total_energy,
              eigenvalues=np.asarray(scf.eigenvalues_by_spin),
-             density=np.asarray(scf.density), ns=np.asarray(scf.ns) if getattr(scf, "ns", None) is not None else 0)
+             density=np.asarray(scf.density),
+             ns=np.asarray(scf.ns) if scf.ns is not None else np.zeros(0))
 if args.out:
     with open(args.out, "w") as f:
         json.dump(info, f, indent=1)

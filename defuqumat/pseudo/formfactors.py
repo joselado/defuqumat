@@ -13,6 +13,15 @@ makes the velocity operator fall out of ``jacfwd`` of ``H(k)`` (rule D2). The
 price is arithmetic, mitigated by chunking; if it ever matters, the replacement
 is a *differentiable* interpolation, not a lookup.
 
+**A concrete** ``q`` **is transformed once per distinct value** (:func:`on_distinct`).
+That is the part of QE's table that costs nothing in exactness: ``|G|`` and
+``|k+G|`` repeat across a shell, across ``G -> -G`` and across ``k -> -k``, and on a
+slab across ``G_z -> -G_z`` as well, so the integral at a repeated value is the
+same integral. On a PtO2-like PAW slab with 20 angstrom of vacuum this is 79759
+dense ``|G|`` against 5562 distinct ones, and 126936 ``|k+G|`` of a 6x6x1 mesh
+against 8342 (``PLAN.md`` P220); a traced ``q`` (a strain, a moved k-point) takes
+the whole array as before.
+
 Conventions follow ``upflib``: ``vloc_mod.f90``, ``rhoat_mod.f90``,
 ``rhoc_mod.f90`` and ``beta_mod.f90``. Units are Rydberg atomic units, ``q`` in
 1/bohr, volumes in bohr^3.
@@ -46,6 +55,7 @@ __all__ = [
     "RADIAL_CHUNK_BYTES",
     "radial_chunk",
     "bessel_transform",
+    "on_distinct",
 ]
 
 #: The most q values transformed at once. The intermediate is (chunk, mesh); the
@@ -136,6 +146,45 @@ def _chunks(nq: int, mesh: int) -> tuple[int, int]:
         return 1, nq
     nchunks = -(-nq // bound)
     return nchunks, -(-nq // nchunks)
+
+
+#: The distinct values :func:`on_distinct` transforms are padded to a multiple of
+#: this, with zeros, so that k-chunks and cells of about the same size share one
+#: compiled shape rather than each compiling its own.
+DISTINCT_PAD = 256
+
+
+def on_distinct(transform, q):
+    """``transform(q)``, evaluated once per distinct value of ``q`` and gathered back.
+
+    ``transform`` maps a ``(nq,)`` array to ``(..., nq)`` elementwise in ``q`` --
+    every radial transform here does, since each value is its own integral.
+    For a concrete ``q`` the distinct values are found on the host
+    (``np.unique``, which is exact: two values are shared only when they are the
+    same float), transformed, and gathered with the inverse index, so each
+    entry is the integral at its own ``|q|``. The values agree with the whole
+    array's to the last bits of the radial sum and not always to every bit,
+    because the transform walks ``q`` in blocks (:func:`radial_chunk`) whose
+    size follows ``nq``, and a contraction of another shape may add the same
+    terms in another order (``PLAN.md`` P220 gives the measured difference).
+
+    A traced ``q`` -- a strain, a k-point moved under ``at_kcart``, a spiral
+    wavevector differentiated through -- is passed straight to ``transform``,
+    since its values are not known and its derivative must reach every entry;
+    the gather would be differentiable in ``q`` too, but the distinct set
+    cannot be read off a tracer. The padding rows are ``q = 0``, where every
+    kernel here is finite, and no index reads them.
+    """
+    if isinstance(q, jax.core.Tracer):
+        return transform(q)
+    host = np.asarray(q)
+    if host.ndim != 1:
+        raise ValueError(f"on_distinct takes a (nq,) array, not {host.shape}")
+    values, inverse = np.unique(host, return_inverse=True)
+    padded = -(-max(values.size, 1) // DISTINCT_PAD) * DISTINCT_PAD
+    values = np.pad(values, (0, padded - values.size))
+    table = transform(jnp.asarray(values, dtype=host.dtype))
+    return jnp.take(table, jnp.asarray(inverse.reshape(-1)), axis=-1)
 
 
 def _sinc(x):
@@ -365,9 +414,13 @@ def local_potential_of_g(pseudo: Pseudopotential, q, omega: float,
     at_zero = r * (r * vloc + z * E2)
 
     if cutoff is not None:
+        # ``v(G)`` follows the direction of G, so the table is not a function
+        # of |G| alone and every point is its own.
         return _vloc_kernel_2d(jnp.atleast_1d(jnp.asarray(q)), r, weights, short, z,
                                omega, jnp.atleast_1d(jnp.asarray(cutoff)))
-    return _vloc_kernel(jnp.atleast_1d(jnp.asarray(q)), r, weights, short, at_zero, z, omega)
+    return on_distinct(
+        lambda x: _vloc_kernel(x, r, weights, short, at_zero, z, omega),
+        jnp.atleast_1d(jnp.asarray(q)))
 
 
 @jax.jit
@@ -405,7 +458,8 @@ def atomic_charge_of_g(pseudo: Pseudopotential, q, omega: float) -> jnp.ndarray:
     r, weights, msh = _truncated(pseudo)
     rho = jnp.asarray(pseudo.rho_atom[:msh])
 
-    return _rhoat_kernel(jnp.atleast_1d(jnp.asarray(q)), r, weights, rho, omega)
+    return on_distinct(lambda x: _rhoat_kernel(x, r, weights, rho, omega),
+                       jnp.atleast_1d(jnp.asarray(q)))
 
 
 @jax.jit
@@ -428,7 +482,8 @@ def core_charge_of_g(pseudo: Pseudopotential, q, omega: float) -> jnp.ndarray:
     r, weights, msh = _truncated(pseudo)
     rho = jnp.asarray(pseudo.rho_core[:msh])
 
-    return _rhocore_kernel(jnp.atleast_1d(jnp.asarray(q)), r, weights, rho, omega)
+    return on_distinct(lambda x: _rhocore_kernel(x, r, weights, rho, omega),
+                       jnp.atleast_1d(jnp.asarray(q)))
 
 
 @jax.jit
@@ -463,16 +518,17 @@ def projector_form_factors(pseudo: Pseudopotential, q, omega: float) -> jnp.ndar
     r = jnp.asarray(pseudo.r[:cutoff])
     weights = simpson_weights(jnp.asarray(pseudo.rab[:cutoff]))
 
-    rows = []
-    for projector in pseudo.projectors:
-        beta = jnp.asarray(projector.beta[:cutoff])
-        l = projector.l
-
-        rows.append(_beta_kernel(q, r, weights, beta, prefactor, l))
-
-    if not rows:
+    if not pseudo.projectors:
         return jnp.zeros((0,) + q.shape)
-    return jnp.stack(rows, axis=0)
+
+    def rows(x):
+        return jnp.stack([
+            _beta_kernel(x, r, weights, jnp.asarray(projector.beta[:cutoff]),
+                         prefactor, projector.l)
+            for projector in pseudo.projectors
+        ], axis=0)
+
+    return on_distinct(rows, q)
 
 
 def projector_origin_slopes(pseudo: Pseudopotential, omega) -> jnp.ndarray:
@@ -628,15 +684,18 @@ def atomic_form_factors(pseudo: Pseudopotential, q, omega) -> jnp.ndarray:
     q = jnp.atleast_1d(jnp.asarray(q))
     r, weights, _ = _truncated(pseudo)
 
-    rows = [
-        _beta_kernel(q, r, weights, jnp.asarray(orbital.chi[: r.shape[0]]),
-                     prefactor, orbital.l)
-        for orbital in pseudo.orbitals
-        if orbital.occupation >= 0.0
-    ]
-    if not rows:
+    kept = [orbital for orbital in pseudo.orbitals if orbital.occupation >= 0.0]
+    if not kept:
         return jnp.zeros((0,) + q.shape)
-    return jnp.stack(rows, axis=0)
+
+    def rows(x):
+        return jnp.stack([
+            _beta_kernel(x, r, weights, jnp.asarray(orbital.chi[: r.shape[0]]),
+                         prefactor, orbital.l)
+            for orbital in kept
+        ], axis=0)
+
+    return on_distinct(rows, q)
 
 
 @partial(jax.jit, static_argnames=("l",))
