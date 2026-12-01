@@ -135,6 +135,9 @@ def test_the_walk_holds_one_k_point_of_tables_at_a_time(monkeypatch):
 
     Called with the default arguments only, so the commit before the walk fails
     here on the count (it builds the eight points at once), not on a keyword.
+    The compiled table build (``chunk_tables``) calls ``at_kcart`` only while it
+    is traced, once per owner, with the chunk's static shape, so the count is
+    that shape.
     """
     calc, result = _silicon()
     seen = _counted(monkeypatch)

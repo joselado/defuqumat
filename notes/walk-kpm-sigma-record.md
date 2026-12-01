@@ -36,11 +36,16 @@ objects, and nothing is symmetrised.
 The chunk follows the dial. It is one k-point on a CPU in both modes, and on a card the `'fit'`
 chunk or the whole axis. `table_chunk` returns `None`, the whole route, for a dial of the whole
 axis or at least `nk`, for `walk_k=False`, and for a calculation carrying a moved k-list
-(`_kcart`, which `at_rows` drops). The whole route is the code of `bae3ff06` unchanged, so a card
-in speed mode, or in memory mode where `'fit'` gives the whole axis, runs the old code.
+(`_kcart`, which `at_rows` drops). The whole route is the route of `bae3ff06`, refactored
+(`conductivity_moments` goes through `_moment_sums`, `variate_block` takes `row=`, the variate
+loop is `channel_variates`): on the card the `sigma_xx` checksum of `bae3ff06` and of the branch
+agree in all 12 printed digits in every arm. A card in speed mode, or in memory mode where
+`'fit'` gives the whole axis, takes it.
 
 The table build is compiled (`84742b59`). Built eagerly, one k-point's tables cost about 90 ms of
-dispatch on this workstation. `chunk_tables` is one `jax.jit` over the chunk's k-indexed
+dispatch on this workstation. The compile is paid once per owner: 1.45 s on Si2 at 12 Ry with
+`DEFUQUMAT_CACHE_DIR=off`, three fresh owners alike, then 5 ms a chunk. A direct call without
+`calculation`, a derived calculator and each copy of a calculation are new owners. `chunk_tables` is one `jax.jit` over the chunk's k-indexed
 attributes (the `row_leaves` set put on the caller's calculation by `with_rows`), its k-points
 and the directions. It is cached on the caller's calculation, keyed on its identity as
 `response/chunked.py` keys its passes, so a second call compiles nothing. Under `jit` the
@@ -85,11 +90,10 @@ The numbers:
   | whole, process | 898 MiB | 2170 MiB | +1272 MiB |
 
   The formula predicts 246 and 1141 MiB of tables on the whole route, a growth of 895 MiB; the
-  measured growth is 1176 MiB, 1.31 times, the rest being the transients of the build. The
-  walked step does not grow. Its process peak still rises 97 MiB, from the whole-grid
+  measured growth is 1176 MiB, 1.31 times. The walked step does not grow: 462, 463 and 465 MiB
+  at 8, 27 and 125 k-points (the 8-point run, `peak.py 2`, with the eager build). Its process peak still rises 97 MiB, from the whole-grid
   `Calculation` itself (its per-k basis tables and projector core), which both arms hold. The
-  whole arm is the same code in both commits. The step's flat 460 MiB is mostly the compile of the
-  recursion and the variate, which a process of either arm pays.
+  whole arm is the same code in both commits.
 - The time on this workstation's CPU (`notes/walk-kpm-sigma/cpu_pair.py`): eight-atom silicon at
   12 Ry on 27 k-points, N = 48, R = 2, three directions, the variate on, the two arms alternating
   in one process, warm, median of 3. With the eager build: walked 12.49 s against 10.56 s whole,
@@ -112,8 +116,11 @@ The numbers:
   the compiled build took it to 1.01. What is left at `k_batch = 1` is about 0.1 s per chunk,
   mostly the launch of one recursion program per k-point: one chunk's call took 0.196 s against
   its 0.144 s share of the whole call, and at a chunk of four 0.484 against 0.477 s
-  (`notes/walk-kpm-sigma/call_cost.py`). One k-point is not a card preset; it takes an explicit
-  `k_batch = 1`.
+  (`notes/walk-kpm-sigma/call_cost.py`). One k-point is not a card preset, but `'fit'` resolves
+  to one when only one fits, and then the whole-table arm may not fit at all.
+- The facade forwards both keywords: `calc.get_kpm_conductivity(memory_check="refuse")` under
+  `DEFUQUMAT_MEMORY_LIMIT=1M` raises `MemoryBudgetExceeded`, `walk_k=False` reaches the whole
+  route (`walked_moments` not called) and the default the walk, 2.8e-16 apart.
 - The tests at `bae3ff06` (the tree unpacked, the new test files copied in, `PYTHONPATH` on it):
   all ten of `test_kpm_sigma_walk.py` fail and so does the new spiral test. The guard, called
   with the default arguments only, fails on the count, `{'orbitals': [8], 'tables': [8, 8, 8]}`;
@@ -128,8 +135,10 @@ The numbers:
   `test_kpm_lelfield` 22, `test_spiral_projections` 27, `test_notebook_conventions` 545,
   `test_memory_registry` 8, `test_memory_budget` 23, `test_sizing` 23,
   `test_facade_documentation` 6, `test_calculator` 55, all passed. `test_kpm_sigma_walk`,
-  `test_kpm_conductivity`, `test_kpm_spiral`, `test_kpm_lelfield` and the four memory and facade
-  files ran at `84742b59`; the other KPM files, `test_spiral_projections`,
+  `test_kpm_conductivity`, `test_kpm_spiral`, `test_kpm_lelfield`, `test_kpm_augmented`,
+  `test_kpm_spinor_augmented` and the four memory and facade files ran at `84742b59` or after
+  (the conductivity appears in those two augmented files only as a refusal, in fast tests); the
+  other KPM files, `test_spiral_projections`,
   `test_notebook_conventions` and `test_calculator` at `57984352`, before the build was compiled.
 
 What is outstanding:
@@ -142,6 +151,9 @@ What is outstanding:
   the user's decision in the plan, and the measured pair is above.
 - The variate's Ritz pairs are still a Python loop over k-points (`ritz_pairs` and
   `variate_block` per k), on both routes.
+- `plans/memory-management.md` (its opening paragraph) still reads "4 sized, 79 unsized";
+  `notes/memory-inventory.md` is updated on the branch.
+- Not run: the NbSe2 reference cell in either arm, and the fast gate.
 - The slow file `tests/regression/test_kpm_spiral.py` calls `conductivity_moments`, whose
   signature and values are unchanged; it was not run. Notebook 62 (`get_kpm_conductivity`) now
   walks on a CPU and was not executed again.

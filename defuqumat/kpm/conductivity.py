@@ -992,11 +992,12 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
         lanczos_steps, edge_margin: the interval (:func:`~defuqumat.kpm.bounds.spectral_interval`).
         ns, tau, becsum, field, field_scale: the rest of the converged state.
         calculation: the SCF's own.
-        k_batch: the k dial. The velocity tables (the moving projectors and
-            one tangent per direction) are built a chunk of this many k-points
-            at a time (:func:`walked_moments`): one on a CPU, the ``'fit'``
-            chunk or the whole axis on a card. ``None`` is the whole grid at
-            once.
+        k_batch: the k dial, read only when no ``calculation`` is given; with
+            one (the facade always passes the SCF's) the calculation's own dial
+            is used. The velocity tables (the moving projectors and one tangent
+            per direction) are built a chunk of that many k-points at a time
+            (:func:`walked_moments`): one on a CPU, the ``'fit'`` chunk or the
+            whole axis on a card. ``None`` is the whole grid at once.
         walk_k: ``False`` builds the tables of the whole grid at once whatever
             the dial says, the route before the walk, kept as its reference.
         memory_check: ``'warn'``, ``'off'`` or ``'refuse'``, the check of the
@@ -1101,8 +1102,9 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
             kpm_conductivity_estimate, ndir=len(vectors), n_moments=n_moments,
             chunk=chunk, variate=use_variate, n_random=n_random),
         hint=("Fewer moments (a larger broadening) or directions lower it"
-              + (", and a k_batch below the number of k-points walks the velocity "
-                 "tables a chunk at a time" if chunk is None else "") + "."),
+              + (", and a calculation whose k_batch is below the number of k-points "
+                 "walks the velocity tables a chunk at a time" if chunk is None else "")
+              + "."),
         memory_check=memory_check)
 
     def guard(norms):

@@ -12295,12 +12295,12 @@ tensors agree to 3.5e-15 (CPU) or in all twelve printed digits of a checksum (ca
 
 The CPU pair alternates the two arms in one process (`notes/walk-kpm-sigma/cpu_pair.py`), three
 samples each; the card arms are separate processes on cores 0-3 with the card otherwise idle
-(`card_time.py`), five samples each. At both card presets both arms ran the whole route, the same
-code. The eager build cost about 90 ms of dispatch per k-point on the CPU, which the compiled build
+(`card_time.py`), five samples each. At both card presets both arms ran the whole route, the
+route of `bae3ff06` refactored. The eager build cost about 90 ms of dispatch per k-point on the CPU, which the compiled build
 removes. What is left at `k_batch = 1` on the card is about 0.1 s per chunk, mostly the launch of
 one recursion program per k-point: one chunk's call took 0.196 s against its 0.144 s share of the
 whole call (`call_cost.py`), and 1.01 at a chunk of four. The card's memory mode resolves `'fit'`,
-not one k-point, so this case needs an explicit `k_batch = 1`.
+which gives one k-point only when no more fit, and then the whole tables may not fit at all.
 
 The memory of the step (cgroup `memory.peak` after the setup to after the call, one process per
 point, 30 Ry, N = 8, R = 1, `notes/walk-kpm-sigma/peak.py`): walked 463 and 465 MiB at 27 and 125
