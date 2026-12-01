@@ -1,0 +1,15 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 03:46:08 in /l/ladovj1/w-setup2/.: /l/ladovj1/w-setup2/notes/setup-cost/ab.py /l/ladovj1/review/setup/ab1 3 oldsym=/l/ladovj1/w-setup1 newsym=/l/ladovj1/w-setup2 -- --sym sym
+# ab: cpu [4], arms [['oldsym', '/l/ladovj1/w-setup1'], ['newsym', '/l/ladovj1/w-setup2']], args ['--sym', 'sym']
+oldsym-w: exit 0, process 36.7 s, setup 26.149340121999558, to first iteration 19.933769098002813, iterations [9.54, 2.56, 2.72], E -830.2005213273778
+newsym-w: exit 0, process 28.1 s, setup 17.055522213006043, to first iteration 11.645675785002823, iterations [8.92, 2.82, 2.73], E -830.2005213273779
+oldsym-1: exit 0, process 35.4 s, setup 23.750801438000053, to first iteration 17.547042109006725, iterations [10.25, 2.56, 2.95], E -830.2005213273778
+newsym-1: exit 0, process 21.8 s, setup 11.49468020900531, to first iteration 6.15852250700118, iterations [8.61, 2.56, 2.77], E -830.2005213273779
+newsym-2: exit 0, process 22.2 s, setup 11.962745074997656, to first iteration 6.505882909994398, iterations [8.82, 2.46, 2.66], E -830.2005213273779
+oldsym-2: exit 0, process 31.5 s, setup 21.32650727299915, to first iteration 15.488684484997066, iterations [9.09, 2.51, 2.69], E -830.2005213273778
+oldsym-3: exit 0, process 39.9 s, setup 29.56683506200352, to first iteration 22.363053159002448, iterations [10.76, 2.51, 2.6], E -830.2005213273778
+newsym-3: exit 0, process 21.4 s, setup 11.207813663000707, to first iteration 5.93207948700001, iterations [8.61, 2.51, 2.69], E -830.2005213273779
+# oldsym setup_s: median 23.75 s over 3 (23.75, 21.33, 29.57)
+# oldsym to_first_iteration_s: median 17.55 s over 3 (17.55, 15.49, 22.36)
+# newsym setup_s: median 11.49 s over 3 (11.49, 11.96, 11.21)
+# newsym to_first_iteration_s: median 6.16 s over 3 (6.16, 6.51, 5.93)
+# exit 0 after 237 s

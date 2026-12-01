@@ -1,0 +1,5 @@
+== old12 vs new12 (one iteration, 12x12x1)
+energy       ()                       identical False max |diff| 1.137e-13  relative 1.369e-16
+eigenvalues  (2, 144, 15)             identical False max |diff| 1.377e-14  relative 7.708e-15
+density      (2, 30, 30, 216)         identical False max |diff| 8.882e-16  relative 1.595e-15
+ns           (2, 1, 5, 5)             identical False max |diff| 6.994e-15  relative 7.080e-15

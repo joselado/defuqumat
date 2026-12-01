@@ -1,0 +1,14 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 03:31:30 in /l/ladovj1/w-setup1/.: /l/ladovj1/review/setup/series_base.py
+# series nosym: cpu [4], PYTHONPATH /l/ladovj1/w-setup1
+nosym-w: exit 0, process 104.0 s, to first iteration 37.33420673899673, iterations [48.687813017000735, 8.260526997000852, 7.427186430999427], E -830.2005235196013
+nosym-1: exit 0, process 72.4 s, to first iteration 32.50610616700578, iterations [24.333109539998986, 6.595187514998543, 7.202635898996959], E -830.2005235196013
+nosym-2: exit 0, process 62.2 s, to first iteration 28.43081970599451, iterations [19.10366501200042, 6.0335391930057085, 6.989117366996652], E -830.2005235196013
+nosym-3: exit 0, process 66.5 s, to first iteration 30.153924541999004, iterations [21.658126781003375, 6.052960904999054, 7.144410064996919], E -830.2005235196013
+# nosym: to first iteration median 30.15 s over 3 samples (32.51, 28.43, 30.15)
+# series sym: cpu [4], PYTHONPATH /l/ladovj1/w-setup1
+sym-w: exit 0, process 42.4 s, to first iteration 18.580800395997358, iterations [17.013609775996883, 2.5985461000018404, 2.5976166899999953], E -830.2005213273778
+sym-1: exit 0, process 34.6 s, to first iteration 17.596329934996902, iterations [9.370392040000297, 2.5151110330043593, 3.171467529995425], E -830.2005213273778
+sym-2: exit 0, process 33.9 s, to first iteration 16.801697832001082, iterations [9.774409391997324, 2.7191775100000086, 2.9210772509977687], E -830.2005213273778
+sym-3: exit 0, process 37.0 s, to first iteration 18.02592368900514, iterations [11.940114999997604, 2.64074473400251, 2.637428600995918], E -830.2005213273778
+# sym: to first iteration median 17.60 s over 3 samples (17.60, 16.80, 18.03)
+# exit 0 after 453 s

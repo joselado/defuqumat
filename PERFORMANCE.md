@@ -12149,3 +12149,111 @@ includes its forces and stress; the defuqumat forces and stress after the SCF ar
 The cutoff itself is one factor per G-vector, computed again in each `v_of_rho` (an `exp` and a
 `cos` over `ngm`), and costs nothing measurable beside the FFTs; the first calls were 86 s and
 27.5 s for the trilayer, compile included. The hBN cell is small enough that fixed costs decide it.
+
+## The setup of a PAW slab with a U, before and after the distinct-value transforms (P220), against `pw.x`'s `init_run` (D22, one core, 2026-12-01)
+
+**Setup on this cell was arithmetic, not compilation.** The line under "What A9 is worth
+against `pw.x`" says `setup / init_run` is almost entirely XLA compiling, and "Compilation, not
+arithmetic" says the same of silicon. That held for small bulk cells; with the kernel cache warm, on a PAW slab with a U, about 28 of the 38 s
+before the first diagonalization were radial Bessel transforms evaluated at every `|G|` and
+`|k+G|`, and every executable the run asked for was a cache hit.
+
+**The cell is a stand-in**, chosen for cost: a PtO2-like layer (Pt at the centre, two O at
+`+-1.0` angstrom, `a = 3.14` angstrom, `c = 22` angstrom, so 20 angstrom of vacuum), PAW on both
+species (`Pt.pbe-n-kjpaw_psl.0.1`, `O.pbe-kjpaw`), PBE, 30/240 Ry, `U Pt-5d 4.0` on `ortho-atomic`
+projectors, `nspin = 2`, Marzari-Vanderbilt 0.01 Ry, a 6x6x1 mesh. Dense grid 30x30x216 (`ngm`
+79759), smooth 24x24x150, `npwx` 3526; `nosym` gives 36 k-points here, the 12 operations 7. The
+script is `notes/setup-cost/profile_setup.py`, the samples and logs `notes/setup-cost/runs/`.
+
+**How it was measured.** "Setup" is the wall time from `Calculator.from_keywords` to the first
+call of `Calculation.diagonalize`, which is where `pw.x`'s `init_run` ends: here the starting
+wavefunctions and the first potential are built inside the first iteration, so the top of the
+loop is too early a mark (it misses 6.3 s of `wfcinit` before the fix). Each sample is a new
+process with the kernel cache on disk warm (one warm-up process per arm, not counted), so the
+in-memory caches start empty as in a user's second run; the two arms of an A/B run interleaved
+(A B B A A B) in one `slot.sh` job, so on one core (`notes/setup-cost/ab.py`). Medians of three.
+Another agent's two jobs shared the 16-core pool (load 3 to 5).
+
+| | before (master) | after | `pw.x` `init_run` |
+|---|---|---|---|
+| 6x6x1, `nosym` (36 k here; `pw.x` `noinv`, 36 k) | **37.66 s** (37.62, 37.66, 39.68) | **14.26 s** (14.15, 14.26, 15.98) | 2.94 s (2.93 to 2.94) |
+| 6x6x1, 12 operations (7 k on both sides) | **23.75 s** (21.33, 23.75, 29.57) | **11.49 s** (11.21, 11.49, 11.96) | 1.76 s (1.74 to 1.77) |
+| 12x12x1, `nosym` (144 k; `pw.x` `noinv`), one sample after a warm-up | 93.0 s (warm-up 97.9) | 30.5 s (warm-up 36.4) | 7.71 s (7.35, 7.71, 8.36) |
+| ratio to `pw.x`, 36 k / 7 k / 144 k | 12.8x / 13.5x / 12.1x | 4.9x / 6.5x / 4.0x | |
+
+`pw.x` under plain `nosym` keeps time reversal and runs 20 k-points (`init_run` 2.29 to 2.71 s);
+this code's `nosym` takes the whole grid (`build_system`, "return the complete grid"), so the 36 k pair is `noinv`
+against `nosym`. An SCF iteration is 6.0 to 7.0 s here against `pw.x`'s 4.2 s at 36 k, and 2.5 to
+2.7 s against 1.7 s at 7 k; the first iteration after setup is 8.35 s (8.42 before) and 3.33 s
+(3.56 before).
+
+**Where the setup went, nosym, medians** (each stage blocks on what it returns; "first
+potential" is found by subtraction, setup less the top of the loop less `wfcinit`, and holds the
+local potential, the PAW one-centre terms, `D_ij`, the Hubbard potential and part of the first
+iteration's tracing):
+
+| stage | before | after |
+|---|---|---|
+| projectors' radial table and its assembly (`_projector_core`) | **9.33 s** | 2.42 s |
+| starting wavefunctions (`wfcinit`) | **6.31 s** | 2.17 s |
+| augmentation `Q_ij(G)` | **6.24 s** | 1.83 s |
+| Hubbard projectors (`wfcU`, Löwdin) | 5.43 s | 1.24 s |
+| first potential | 4.35 s | **4.42 s** |
+| local, core and atomic charge tables | 2.71 s | 0.45 s |
+| starting density | 1.75 s | 0.28 s |
+| PAW one-centre setup | 0.87 s | 0.93 s |
+| parse, `System`, k-points; G-vectors and FFT; symmetry; Ewald | 0.27 s | 0.27 s |
+
+With the 12 operations the three largest before were `Q_ij(G)` 7.06 s, the charge tables 2.98 s
+and the projectors 1.95 s, and after, the first potential 4.42 s, `Q_ij(G)` 1.91 s and `wfcinit`
+0.91 s. A synchronous profile (`jax_cpu_enable_async_dispatch` off, so each op is charged to its
+caller; with asynchronous dispatch the 7.8 s of the projector transforms read as a check of
+`k + G = 0`) put the radial transforms at `atomic_form_factors` 9.43 s (four calls: `wfcinit`
+and `wfcU`, each on both datasets), `projector_form_factors` 8.90 s,
+`radial_augmentation_transforms` 5.45 s, `atomic_charge_of_g` 2.59 s, the local potential 0.97 s
+and the core charge 0.87 s.
+
+**The fix** (`pseudo/formfactors.py` `on_distinct`): a concrete `|q|` is transformed once per
+distinct value and gathered back, which is the part of QE's interpolation table that costs nothing
+in exactness. The values repeat across a shell, `G -> -G`, `k -> -k` and on a slab `G_z -> -G_z`:
+79759 dense `|G|` hold 5562 distinct values, the 126936 `|k+G|` of the 36 k-points 8342, of the 7
+k-points 24682 and 6038. The ratio is a property of the cell. Measured with the lattice vectors
+given explicitly (the floats differ from `ibrav = 4`'s): 8.9x dense and 10.0x for `|k+G|`; a shifted
+mesh 5.2x for `|k+G|`; the same layer sheared by 1 per cent 4.0x and 3.6x, which is `G -> -G` and
+`G_z -> -G_z` alone. On a bulk cell, the guide's antiferromagnetic FeO (ultrasoft, 30/240 Ry,
+`notes/setup-cost/probes/uniq_feo.py`): 17255 dense `|G|`, 1070 distinct (16.1x); `|k+G|` 6.4x at
+2x2x2 and 5.2x at 4x4x4 with its group (4 and 13 k), 11.1x and 20.4x under `nosym` (8 and 64 k).
+A cell of no symmetry keeps the factor 2 of `G -> -G` for `|G|`; no timing was taken on a bulk
+cell.
+
+**What it changes in the numbers.** Against master the tables are identical to the bit except the
+projectors, where 115 of 136626 entries (Pt) and 51 of 91084 (O) move by one ulp (1.1e-16): the
+radial sum is walked in blocks whose size follows the number of values. After three iterations
+the total energy moves by 1.1e-13 Ry, the eigenvalues by 3e-14 Ry, the density by 1.9e-14 and
+`ns` by 8.7e-15, relative; converged at `conv_thr = 1e-9` the energy is -830.2070341181703 Ry in
+both arms with symmetry, to the bit (13 iterations each; the eigenvalues 8.9e-14 Ry apart), and
+-830.2070341181317 against -830.2070341181318 under `nosym` (14 iterations each).
+
+**Measured and not taken.** One Bessel kernel per `l` for the projectors of a channel (a PAW
+dataset has two per `l`) changes 128749 of 136626 Pt projector entries at 1e-15 relative, for at
+most the 0.96 s the projector kernels still cost after the fix. Padding the distinct values to a
+multiple of 1024 rather than 256, to share compiled shapes across k-chunks (`baac7b9a`, reverted
+in `9b7be4b9`): 13.93 s against 13.48 s without symmetry and 10.88 s against 11.39 s with it, medians
+of three interleaved, the states identical to the bit; the projector table asks for 80
+executables instead of 89 and lowers 0.15 s faster, and pays that back in padded rows.
+
+**The compile of the first iteration that the cache does not hold: none.** Warm, the first
+iteration asks for 153 executables (`nosym`; 188 with symmetry) and all 153 are cache hits; what a
+process still pays for them is tracing 2.5 s, lowering 1.65 s and retrieval 0.85 s, the same before
+and after the fix. That is most of why the first iteration after setup (8.35 s) is longer than the
+second (6.0 s).
+
+**What is left, and it is not the transforms.** After the fix about 9.6 s of each process, setup
+and three iterations, is tracing 3.3 s, lowering 4.7 s and cache retrieval 1.5 s, over about 600
+executables, all of them cache hits: a warm cache still traces and lowers every function to find
+its key. The first potential, 4.4 s, is the largest stage. Inside it the PAW one-centre energy
+and potential (`Calculation.onecenter`, timed per call in `runs/ab5`, two samples an arm) take 3.1
+to 3.4 s at the first call, tracing included, and 1.19 to 1.29 s at each later one, before and after
+the fix alike, against `pw.x`'s `PAW_pot` at 0.35 s a call on the same cell; that is about 0.85 s of
+each iteration's gap to `pw.x`. The peak RSS of a process (setup and three iterations) is 2.53 to
+2.64 GB in both arms, so the fix moves no memory that matters.

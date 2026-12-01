@@ -1,0 +1,15 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 04:00:33 in /l/ladovj1/w-setup3/.: /l/ladovj1/w-setup3/notes/setup-cost/ab.py /l/ladovj1/review/setup/ab4 3 p256=/l/ladovj1/w-setup2 p1024=/l/ladovj1/w-setup3 -- --sym nosym
+# ab: cpu [4], arms [['p256', '/l/ladovj1/w-setup2'], ['p1024', '/l/ladovj1/w-setup3']], args ['--sym', 'nosym']
+p256-w: exit 0, process 40.7 s, setup 13.983013293996919, to first iteration 7.454562902996258, iterations [18.5, 6.11, 7.13], E -830.2005235196012
+p1024-w: exit 0, process 43.6 s, setup 18.737323774999822, to first iteration 12.467526770000404, iterations [15.78, 6.07, 7.14], E -830.2005235196012
+p256-1: exit 0, process 37.0 s, setup 13.39380415899359, to first iteration 7.21730312499858, iterations [15.01, 6.07, 7.09], E -830.2005235196012
+p1024-1: exit 0, process 40.6 s, setup 13.5242794079968, to first iteration 7.226835369001492, iterations [16.96, 5.98, 8.77], E -830.2005235196012
+p1024-2: exit 0, process 36.8 s, setup 13.926418826005829, to first iteration 7.826169342006324, iterations [14.48, 5.78, 6.85], E -830.2005235196012
+p256-2: exit 0, process 38.8 s, setup 13.478495848998136, to first iteration 7.25710105500184, iterations [16.06, 6.73, 7.2], E -830.2005235196012
+p256-3: exit 0, process 42.0 s, setup 14.620907581003848, to first iteration 7.5383579680055846, iterations [17.11, 7.0, 8.58], E -830.2005235196012
+p1024-3: exit 0, process 43.9 s, setup 15.673889400000917, to first iteration 8.058140064000327, iterations [17.94, 7.54, 8.64], E -830.2005235196012
+# p256 setup_s: median 13.48 s over 3 (13.39, 13.48, 14.62)
+# p256 to_first_iteration_s: median 7.26 s over 3 (7.22, 7.26, 7.54)
+# p1024 setup_s: median 13.93 s over 3 (13.52, 13.93, 15.67)
+# p1024 to_first_iteration_s: median 7.83 s over 3 (7.23, 7.83, 8.06)
+# exit 0 after 323 s

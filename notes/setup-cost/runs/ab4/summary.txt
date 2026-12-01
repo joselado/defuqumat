@@ -1,0 +1,118 @@
+== p256: 3 samples, nosym, nk 36, npwx 3526, ngm 79759, cpu [4]
+   setup_s                          median   13.48 s (13.39, 13.48, 14.62)
+   to_first_iteration_s             median    7.26 s (7.22, 7.26, 7.54)
+   first_iteration_after_setup_s    median    9.84 s (8.84, 9.84, 10.02)
+   iteration 1                      median   16.06 s
+   iteration 2                      median    6.73 s
+   iteration 3                      median    7.20 s
+   stage                                             incl    excl  trace  lower  cache  #exe
+   iteration 1                                      16.06   13.96   2.60   1.49   0.81   153
+   iteration 3                                       7.20    7.20   0.02   0.00   0.00     0
+   Calculation (other)                               6.81    0.28   0.03   0.14   0.03    45
+   iteration 2                                       6.73    6.73   0.02   0.06   0.02     7
+   beta radial tables (_projector_core)              2.31    2.31   0.16   0.63   0.11    89
+   starting wavefunctions (wfcinit)                  2.13    2.13   0.13   0.22   0.05    15
+   augmentation Q_ij(G)                              1.76    1.76   0.15   0.65   0.13   110
+   Hubbard projectors (_setup_hubbard)               1.12    0.02   0.00   0.01   0.00     4
+   Hubbard wfcU (orthoUwfc)                          1.10    1.10   0.10   0.42   0.07    56
+   PAW one-centre setup                              0.85    0.85   0.02   0.47   0.09   127
+   local, core, atomic radial (species_*)            0.42    0.42   0.04   0.14   0.03    22
+   run_scf before the loop (other)                   0.32    0.06   0.01   0.04   0.01    10
+   starting density                                  0.26    0.26   0.01   0.09   0.02    19
+   from_keywords (parse, System, k-points)           0.12    0.09   0.00   0.03   0.01     9
+   G-vectors and FFT (build_basis)                   0.07    0.07   0.00   0.01   0.00     4
+   symmetry search                                   0.03    0.03   0.01   0.02   0.00     1
+   Ewald                                             0.01    0.01   0.00   0.01   0.00     2
+   starting ns                                       0.00    0.00   0.00   0.00   0.00     1
+   beta at positions (vkb)                           0.00    0.00   0.00   0.00   0.00     0
+   Hubbard setup (build_hubbard_setup)               0.00    0.00   0.00   0.00   0.00     0
+   whole run, compile work: trace 3.37 s, lower 4.40 s, cache_retrieval 1.36 s, backend_compile 1.68 s
+== p1024: 3 samples, nosym, nk 36, npwx 3526, ngm 79759, cpu [4]
+   setup_s                          median   13.93 s (13.52, 13.93, 15.67)
+   to_first_iteration_s             median    7.83 s (7.23, 7.83, 8.06)
+   first_iteration_after_setup_s    median   10.33 s (10.66, 8.38, 10.33)
+   iteration 1                      median   16.96 s
+   iteration 2                      median    5.98 s
+   iteration 3                      median    8.64 s
+   stage                                             incl    excl  trace  lower  cache  #exe
+   iteration 1                                      16.96   14.81   2.44   1.65   0.83   153
+   iteration 3                                       8.64    8.64   0.02   0.00   0.00     0
+   Calculation (other)                               7.33    0.31   0.04   0.15   0.03    45
+   iteration 2                                       5.98    5.98   0.02   0.05   0.02     7
+   beta radial tables (_projector_core)              2.65    2.65   0.16   0.48   0.11    80
+   starting wavefunctions (wfcinit)                  2.15    2.15   0.12   0.21   0.05    15
+   augmentation Q_ij(G)                              1.85    1.85   0.15   0.65   0.14   110
+   Hubbard projectors (_setup_hubbard)               1.14    0.02   0.00   0.01   0.00     4
+   Hubbard wfcU (orthoUwfc)                          1.12    1.12   0.10   0.41   0.07    56
+   PAW one-centre setup                              0.79    0.79   0.02   0.41   0.09   127
+   local, core, atomic radial (species_*)            0.48    0.48   0.04   0.20   0.03    22
+   run_scf before the loop (other)                   0.32    0.05   0.01   0.03   0.01    10
+   starting density                                  0.26    0.26   0.01   0.09   0.02    19
+   from_keywords (parse, System, k-points)           0.12    0.09   0.00   0.03   0.01     9
+   G-vectors and FFT (build_basis)                   0.07    0.07   0.00   0.01   0.00     4
+   symmetry search                                   0.03    0.03   0.01   0.01   0.00     1
+   Ewald                                             0.01    0.01   0.00   0.01   0.00     2
+   starting ns                                       0.00    0.00   0.00   0.00   0.00     1
+   beta at positions (vkb)                           0.00    0.00   0.00   0.00   0.00     0
+   Hubbard setup (build_hubbard_setup)               0.00    0.00   0.00   0.00   0.00     0
+   whole run, compile work: trace 3.12 s, lower 4.39 s, cache_retrieval 1.39 s, backend_compile 1.71 s
+== p256sym: 3 samples, sym, nk 7, npwx 3526, ngm 79759, cpu [4]
+   setup_s                          median   11.39 s (11.39, 10.79, 12.23)
+   to_first_iteration_s             median    6.12 s (6.12, 5.78, 6.81)
+   first_iteration_after_setup_s    median    3.21 s (3.19, 3.21, 3.37)
+   iteration 1                      median    8.46 s
+   iteration 2                      median    2.50 s
+   iteration 3                      median    2.58 s
+   stage                                             incl    excl  trace  lower  cache  #exe
+   iteration 1                                       8.46    7.58   2.19   1.60   0.94   188
+   Calculation (other)                               5.60    0.47   0.04   0.22   0.05    65
+   iteration 3                                       2.58    2.58   0.02   0.00   0.00     0
+   iteration 2                                       2.50    2.50   0.02   0.06   0.01     7
+   augmentation Q_ij(G)                              1.93    1.93   0.20   0.69   0.15   110
+   starting wavefunctions (wfcinit)                  0.88    0.88   0.07   0.18   0.04    15
+   beta radial tables (_projector_core)              0.85    0.85   0.08   0.34   0.07    57
+   PAW one-centre setup                              0.83    0.83   0.02   0.43   0.10   127
+   Hubbard projectors (_setup_hubbard)               0.82    0.08   0.00   0.02   0.00     6
+   Hubbard wfcU (orthoUwfc)                          0.75    0.75   0.08   0.34   0.05    52
+   local, core, atomic radial (species_*)            0.53    0.53   0.05   0.22   0.03    22
+   run_scf before the loop (other)                   0.36    0.10   0.02   0.04   0.01    11
+   starting density                                  0.26    0.26   0.01   0.09   0.02    19
+   from_keywords (parse, System, k-points)           0.14    0.10   0.00   0.03   0.01     9
+   symmetry maps on the grid                         0.08    0.08   0.00   0.01   0.00     2
+   G-vectors and FFT (build_basis)                   0.06    0.06   0.00   0.01   0.00     4
+   symmetry search                                   0.04    0.04   0.01   0.02   0.00     1
+   Ewald                                             0.01    0.01   0.00   0.01   0.00     2
+   starting ns                                       0.00    0.00   0.00   0.00   0.00     1
+   beta at positions (vkb)                           0.00    0.00   0.00   0.00   0.00     0
+   Hubbard setup (build_hubbard_setup)               0.00    0.00   0.00   0.00   0.00     0
+   whole run, compile work: trace 2.83 s, lower 4.35 s, cache_retrieval 1.55 s, backend_compile 1.87 s
+== p1024sym: 3 samples, sym, nk 7, npwx 3526, ngm 79759, cpu [4]
+   setup_s                          median   10.88 s (10.88, 10.80, 14.90)
+   to_first_iteration_s             median    5.84 s (5.84, 5.81, 7.48)
+   first_iteration_after_setup_s    median    3.24 s (3.22, 3.24, 3.40)
+   iteration 1                      median    8.26 s
+   iteration 2                      median    2.49 s
+   iteration 3                      median    2.58 s
+   stage                                             incl    excl  trace  lower  cache  #exe
+   iteration 1                                       8.26    7.38   2.19   1.73   0.85   188
+   Calculation (other)                               5.36    0.54   0.04   0.29   0.05    65
+   iteration 3                                       2.58    2.58   0.02   0.00   0.00     0
+   iteration 2                                       2.49    2.49   0.02   0.07   0.02     7
+   augmentation Q_ij(G)                              1.88    1.88   0.14   0.71   0.15   110
+   starting wavefunctions (wfcinit)                  0.88    0.88   0.06   0.19   0.05    15
+   beta radial tables (_projector_core)              0.81    0.81   0.08   0.31   0.07    57
+   PAW one-centre setup                              0.84    0.84   0.02   0.44   0.10   127
+   Hubbard projectors (_setup_hubbard)               0.74    0.06   0.00   0.02   0.00     6
+   Hubbard wfcU (orthoUwfc)                          0.67    0.67   0.07   0.32   0.06    52
+   local, core, atomic radial (species_*)            0.44    0.44   0.04   0.14   0.04    22
+   run_scf before the loop (other)                   0.37    0.09   0.02   0.04   0.01    11
+   starting density                                  0.27    0.27   0.00   0.09   0.02    19
+   from_keywords (parse, System, k-points)           0.13    0.09   0.00   0.03   0.01     9
+   symmetry maps on the grid                         0.09    0.09   0.00   0.01   0.00     2
+   G-vectors and FFT (build_basis)                   0.05    0.05   0.00   0.01   0.00     4
+   symmetry search                                   0.04    0.04   0.01   0.02   0.00     1
+   Ewald                                             0.01    0.01   0.00   0.01   0.00     2
+   starting ns                                       0.00    0.00   0.00   0.00   0.00     1
+   beta at positions (vkb)                           0.00    0.00   0.00   0.00   0.00     0
+   Hubbard setup (build_hubbard_setup)               0.00    0.00   0.00   0.00   0.00     0
+   whole run, compile work: trace 2.72 s, lower 4.37 s, cache_retrieval 1.38 s, backend_compile 1.68 s

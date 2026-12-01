@@ -1,0 +1,11 @@
+# slot 3 cpu 10 d22-0161 2026-12-01 03:54:51 in /l/ladovj1/w-setup2/.: /l/ladovj1/w-setup2/notes/setup-cost/ab.py /l/ladovj1/review/setup/ab2 1 old12=/l/ladovj1/w-setup1 new12=/l/ladovj1/w-setup2 -- --sym nosym --kmesh 12 --iterations 1
+# ab: cpu [10], arms [['old12', '/l/ladovj1/w-setup1'], ['new12', '/l/ladovj1/w-setup2']], args ['--sym', 'nosym', '--kmesh', '12', '--iterations', '1']
+old12-w: exit 0, process 130.8 s, setup 97.91609443799825, to first iteration 67.85098157899483, iterations [61.25], E -830.311273563338
+new12-w: exit 0, process 63.0 s, setup 36.3543109050006, to first iteration 25.135313566999685, iterations [36.13], E -830.3112735633379
+old12-1: exit 0, process 120.2 s, setup 93.01293637600611, to first iteration 64.68501769800059, iterations [53.9], E -830.311273563338
+new12-1: exit 0, process 58.6 s, setup 30.546647076000227, to first iteration 19.127206498000305, iterations [37.32], E -830.3112735633379
+# old12 setup_s: median 93.01 s over 1 (93.01)
+# old12 to_first_iteration_s: median 64.69 s over 1 (64.69)
+# new12 setup_s: median 30.55 s over 1 (30.55)
+# new12 to_first_iteration_s: median 19.13 s over 1 (19.13)
+# exit 0 after 372 s

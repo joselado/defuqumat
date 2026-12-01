@@ -1,0 +1,10 @@
+== p256 vs p1024
+energy       ()                       identical True  max |diff| 0.000e+00  relative 0.000e+00
+eigenvalues  (2, 36, 15)              identical True  max |diff| 0.000e+00  relative 0.000e+00
+density      (2, 30, 30, 216)         identical True  max |diff| 0.000e+00  relative 0.000e+00
+ns           (2, 1, 5, 5)             identical True  max |diff| 0.000e+00  relative 0.000e+00
+== p256sym vs p1024sym
+energy       ()                       identical True  max |diff| 0.000e+00  relative 0.000e+00
+eigenvalues  (2, 7, 15)               identical True  max |diff| 0.000e+00  relative 0.000e+00
+density      (2, 30, 30, 216)         identical True  max |diff| 0.000e+00  relative 0.000e+00
+ns           (2, 1, 5, 5)             identical True  max |diff| 0.000e+00  relative 0.000e+00

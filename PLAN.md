@@ -204,6 +204,10 @@ new phase is started. Each entry names the missing term rather than the missing 
 because that is what decides whether it is a session or a phase.
 
 - **Wyckoff input** (P6, the one part of that phase not done).
+- **The setup and the iteration of a PAW cell beyond P220**: the PAW one-centre energy and
+  potential, 1.2 to 1.3 s a call on P220's stand-in slab (3.1 s at the first, with its tracing)
+  against `pw.x`'s 0.35 s, in the first potential and in every iteration; the tracing and lowering of some 600 executables per process
+  with a warm cache (about 9.6 s there); the atomic orbitals built twice (`wfcinit`, `wfcU`).
 - **The kernel polynomial method beyond P167 to P171** (`plans/kpm.md`): the stochastic STM map at
   fixed energies; the conductivity's reactive part, the Kubo-Bastin `sigma_xy` and DFT+U there;
   ultrasoft and PAW for the LDOS, the unfolding and the conductivity (P171 gives the DOS and PDOS on
@@ -33043,3 +33047,73 @@ and the Fable read of the physics code is the caller's next step.
 **Slow files, for the user** (not run as slow files): `tests/unit/test_site_turn_scf.py` (12 tests, about 210 s here; each passed in runs of parts of the file before it was marked slow, at `371124f4`; not run since the refactor `8ee41cca`, the `sqrt(conv_thr)` stop and the PAW warning, by the rule on slow tests) and `tests/regression/test_site_turn_iron.py` (new, never executed; about two minutes on one core). The global turn's slow files that call `rotate_history`, whose defaults keep the old behaviour: `tests/regression/test_anisotropy.py`, `test_pools_reproduce_one_when_the_moments_are_turned` in `tests/unit/test_parallel.py`.
 
 **Timing.** Neither `pw.x` nor Elk turns each atom during the SCF (`pw.x` mixes the density, Elk's `mixadapt` the potential, with no step on the angles). The wall time of every arm is in `TURN-RECORD.md`: on one D22 core the iron pair 16 to 55 s, the ultrasoft spiral 14 to 68 s, the PAW + U chain about 2.4 s per iteration. A turn costs one transform pair per stored history entry and a forward derivative of `3 nat` columns for each of the PAW and Hubbard shares.
+
+### P220 -- The setup of a PAW cell with a U: the radial transforms on the distinct values of `|q|` (Stage 9a of `plans/spin-orbital-model.md`). DONE 2026-12-01 on branch `setup-cost` from master `cad7913c` (the profile `6c068e5d`, the fix `1d12f658`, the tests `a563b9fc`, the padding `baac7b9a` and its revert `9b7be4b9`, and the record after them), not merged, not pushed; numbered P220 because master holds P218 and another branch takes P219, so it may need renumbering at the merge (runs on D22; `defuqumat/pseudo/formfactors.py` `on_distinct`, `DISTINCT_PAD`, and its use in `local_potential_of_g` (3D only), `atomic_charge_of_g`, `core_charge_of_g`, `projector_form_factors`, `atomic_form_factors`; `pseudo/augmentation.py` `radial_augmentation_transforms`; tests `tests/unit/test_on_distinct.py` (5, fast); the scripts, `pw.x` inputs and outputs, probes and logs `notes/setup-cost/`; `PERFORMANCE.md`, "The setup of a PAW slab with a U")
+
+**Why.** The plan's Stage 9a: a PAW cell with a U spent minutes before its first SCF iteration.
+The cost that matters is a few atoms with a lot of vacuum, so the cell is a **stand-in** chosen
+for that: a PtO2-like layer (`a = 3.14` angstrom, O at `+-1.0` angstrom, `c = 22` angstrom),
+PAW on both species, PBE, 30/240 Ry, `U Pt-5d 4.0` on `ortho-atomic` projectors, `nspin = 2`,
+6x6x1, `nosym` (36 k-points) as the slow case and the 12 operations (7 k-points) as the other.
+No PAW + U input of `benchmarks/` or `tests/data/qe/` has vacuum.
+
+**What was measured.** Setup is the wall time from `Calculator.from_keywords` to the first
+`Calculation.diagonalize`, the end of `pw.x`'s `init_run`, with the kernel cache warm: each sample
+a new process after a warm-up process, medians of three, the old and new code interleaved on one
+D22 core. Every executable the warm runs asked for was a cache hit, so no static argument changes
+between runs. **Before: 37.66 s `nosym`, 23.75 s with symmetry, 93.0 s at 12x12x1 `nosym`;
+`pw.x`'s `init_run` 2.94 s (36 k, `noinv`), 1.76 s (7 k), 7.71 s (144 k), medians of three.** The three largest
+parts were the projectors' radial table (9.33 s), `wfcinit` (6.31 s) and `Q_ij(G)` (6.24 s), with
+the Hubbard projectors next (5.43 s); with symmetry `Q_ij(G)` (7.06 s), the local, core and atomic
+charge tables (2.98 s) and the projectors (1.95 s). A profile with synchronous dispatch puts 28 of
+the 38 s in radial Bessel transforms evaluated at every `|G|` and `|k+G|`: the atomic orbitals
+9.43 s (built twice, for `wfcinit` and for `wfcU`), the projectors 8.90 s, `Q_ij` 5.45 s, the
+charges and the local potential 4.43 s. The G-vectors, the symmetry search, the k-points and the
+Ewald sum are 0.27 s together.
+
+**The fix.** `on_distinct`: a concrete `q` is transformed once per distinct value (`np.unique`,
+exact, so two values share an integral only when they are the same float) and gathered back; a
+traced `q` (a strain, `at_kcart`, a spiral derivative) takes the whole array as before, and the 2D
+cutoff's local potential, whose factor follows the direction of G, too. On the stand-in the 79759
+dense `|G|` hold 5562 distinct values and the 126936 `|k+G|` 8342. **After: 14.26 s `nosym`
+(2.64x), 11.49 s with symmetry (2.07x), 30.5 s at 12x12x1 (3.05x); against `pw.x` 4.9x, 6.5x and
+4.0x, from 12.8x, 13.5x and 12.1x.** The three largest parts now: the first potential before the
+first diagonalization (4.42 s, unchanged, by subtraction; the PAW one-centre terms are 3.1 to 3.4 s
+of it at the first call, tracing included, and 1.2 to 1.3 s at every later call, against `pw.x`'s
+`PAW_pot` at 0.35 s), the projectors (2.42 s,
+of which about 1 s is tracing and lowering 89 executables) and `wfcinit` (2.17 s).
+
+**The numbers.** Against master the tables are identical to the bit except 115 of 136626 Pt and 51
+of 91084 O projector entries, one ulp apart (the radial sum is walked in blocks sized from the
+number of values). After three iterations the energy moves by 1.1e-13 Ry and the eigenvalues by
+3e-14 Ry; converged at `conv_thr = 1e-9`, -830.2070341181703 Ry in both arms with symmetry, to the bit, and
+-830.2070341181317 against -830.2070341181318 under `nosym`, at the same iteration counts (13, 14).
+**The gain is a property of the cell**: 8.9x and 10.0x on the same layer given by its vectors, 4.0x
+and 3.6x sheared by 1 per cent (only `G -> -G` and `G_z -> -G_z` left); on the guide's bulk FeO
+16.1x for `|G|` and 5.2x to 20.4x for `|k+G|` (counted, not timed); 2x for `|G|` in a cell of no
+symmetry. No compile is missed warm: the first iteration's 153 executables are all cache hits, and
+the process pays 2.5 s of tracing, 1.65 s of lowering and 0.85 s of retrieval for them. The guard is shown to fire: without the tracer test four of the five fast tests
+fail, and the tangent in `q` of a projector table matches a central difference.
+
+**Measured and not taken.** One Bessel kernel per `l` (two projectors per channel share it): it
+changes 128749 of 136626 Pt entries at 1e-15 relative for at most 0.96 s. Padding the distinct
+values to 1024 rather than 256 (`baac7b9a`, reverted in `9b7be4b9`): 80 executables instead of
+89 for the projectors, and no gain (13.93 against 13.48 s, 10.88 against 11.39 s, the states
+identical to the bit).
+
+**What is outstanding.** (1) The PAW one-centre energy and potential, 1.2 to 1.3 s a call on this
+cell after the first (3.1 to 3.4 s with its tracing) against 0.35 s in `pw.x`, paid in the first
+potential and in every iteration. The peak RSS is 2.53 to 2.64 GB before and after. (2) About 9.6 s a process of tracing (3.3 s), lowering (4.7 s) and
+cache retrieval (1.5 s) over some 600 executables, every one a hit: a warm cache still traces and
+lowers each function to find its key, so the lever is fewer executables (the eager op chains of
+the PAW setup, 127 of them, and of `Q_ij`, 110). (3) The atomic orbitals are still built twice,
+about 0.6 s now. (4) `nosym` here takes the whole grid where `pw.x` keeps `k -> -k` (36 against
+20 k-points on this cell, every per-k cost 1.8x); this is `build_system`'s rule and was not changed.
+
+**Slow files that touch the change** (not run, by the rule on slow tests; every radial table of
+every run goes through `on_distinct`, so any slow file that holds a number to round-off is in
+scope; the forces and stress differentiate with a traced `q` in part and take the old route
+there): `tests/regression/test_uspp.py`, `test_ldau.py`, `test_ldau_flavours.py`,
+`test_paw_noncollinear.py`, `test_forces.py`, `test_stress.py`, `test_spinor_forces.py`,
+`test_spiral_forces_augmented.py`, `test_orientation_paw.py`, `test_piezoelectric_paw.py`,
+`test_piezoelectric_paw_reference.py`, `tests/unit/test_paw_atom_batch.py`.

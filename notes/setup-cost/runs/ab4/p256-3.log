@@ -1,0 +1,67 @@
+defuqumat from /l/ladovj1/w-setup2/defuqumat/__init__.py
+{
+ "sym": "nosym",
+ "kmesh": 6,
+ "vacuum": 20.0,
+ "projectors": "ortho-atomic",
+ "hubbard": true,
+ "nk": 36,
+ "nsym": 12,
+ "dense_grid": [
+  30,
+  30,
+  216
+ ],
+ "smooth_grid": [
+  24,
+  24,
+  150
+ ],
+ "ngm": 79759,
+ "npwx": 3526,
+ "threads": "1",
+ "affinity": [
+  4
+ ],
+ "import_s": 0.7631317310006125,
+ "from_keywords_s": 0.12552489600057015,
+ "calculation_s": 7.079920292002498,
+ "to_first_iteration_s": 7.5383579680055846,
+ "setup_s": 14.620907581003848,
+ "first_iteration_after_setup_s": 10.024878740994609,
+ "iterations_s": [
+  17.107428353992873,
+  6.998825659000431,
+  8.57597669200186
+ ],
+ "total_s": 40.22058867300075,
+ "energy": -830.2005235196012,
+ "event_names": [
+  "/jax/compilation_cache/cache_retrieval_time_sec",
+  "/jax/compilation_cache/compile_time_saved_sec",
+  "/jax/core/compile/backend_compile_duration",
+  "/jax/core/compile/jaxpr_to_mlir_module_duration",
+  "/jax/core/compile/jaxpr_trace_duration"
+ ]
+}
+stage                                               n     incl     excl   trace   lower  compile   cache  #exe
+iteration 1                                         1   17.107   14.948   2.604   1.791    1.016   0.898   153
+iteration 3                                         1    8.576    8.576   0.027   0.000    0.000   0.000     0
+Calculation (other)                                 1    7.080    0.301   0.034   0.148    0.046   0.034    45
+iteration 2                                         1    6.999    6.999   0.025   0.083    0.028   0.025     7
+beta radial tables (_projector_core)                1    2.317    2.317   0.190   0.596    0.148   0.104    89
+starting wavefunctions (wfcinit)                    1    2.159    2.159   0.126   0.226    0.058   0.049    15
+augmentation Q_ij(G)                                1    1.882    1.882   0.169   0.683    0.208   0.145   110
+Hubbard projectors (_setup_hubbard)                 1    1.121    0.019   0.000   0.012    0.003   0.002     4
+Hubbard wfcU (orthoUwfc)                            1    1.102    1.102   0.102   0.416    0.095   0.065    56
+PAW one-centre setup                                1    0.944    0.944   0.020   0.525    0.142   0.105   127
+local, core, atomic radial (species_*)              5    0.429    0.429   0.039   0.142    0.036   0.028    22
+run_scf before the loop (other)                     1    0.333    0.063   0.006   0.037    0.009   0.006    10
+starting density                                    1    0.265    0.265   0.005   0.091    0.024   0.015    19
+from_keywords (parse, System, k-points)             1    0.126    0.091   0.003   0.032    0.010   0.008     9
+G-vectors and FFT (build_basis)                     1    0.076    0.076   0.001   0.010    0.003   0.002     4
+symmetry search                                     2    0.035    0.035   0.013   0.015    0.004   0.003     1
+Ewald                                               1    0.009    0.009   0.000   0.005    0.001   0.001     2
+starting ns                                         1    0.005    0.005   0.000   0.003    0.001   0.000     1
+beta at positions (vkb)                             1    0.000    0.000   0.000   0.000    0.000   0.000     0
+Hubbard setup (build_hubbard_setup)                 1    0.000    0.000   0.000   0.000    0.000   0.000     0
