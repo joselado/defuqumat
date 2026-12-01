@@ -54,15 +54,39 @@ if mode == "nsrelaxed":
     from defuqumat.scf.driver import Calculation
     A._turned_ns = COPY
     calculation = Calculation(system, pseudos)
+    def dc_of(m):
+        eth, v, _ = calculation.hubbard_terms(jnp.asarray(m))
+        return float(eth) - float(jnp.real(jnp.sum(jnp.asarray(m) * v))), float(eth), v
+
+    # Two checks of the mode before its numbers are read. (1) The pairing:
+    # a central difference of eth along ns_rel - R ns_leg against
+    # Re sum(delta v_ns). (2) Fed the leg's ns turned, it must give the force
+    # theorem's own free energies, with dc equal for z and x.
+    s0 = float(sys.argv[2])
+    ns_z = np.load(os.path.join(OUT, f"relaxed-{s0:g}-z.npz"))["ns"]
+    delta = ns_z - TURN(ns, density, DIRS["z"])
+    h = 1.0e-3
+    _, ep, _ = dc_of(ns_z + h * delta)
+    _, em, _ = dc_of(ns_z - h * delta)
+    _, _, v_z = dc_of(ns_z)
+    record("nsrel-pairing", dict(fd=(ep - em) / (2 * h),
+                                 pairing=float(jnp.real(jnp.sum(jnp.asarray(delta) * v_z)))))
+    leg_free, leg_dc = [], []
+    for name in ("z", "x"):
+        turned = TURN(ns, density, DIRS[name])
+        r = A.run_force_theorem(system, pseudos, density, direction=DIRS[name],
+                                soc_scale=s0, ns=turned)
+        leg_free.append(r.free_energy)
+        leg_dc.append(dc_of(turned)[0])
+    record(f"nsrel-legcheck-{s0:g}", dict(soc_scale=s0, free=leg_free, dc=leg_dc))
     for s in [float(x) for x in sys.argv[2:]]:
         free, dc = [], []
         for name in ("z", "x"):
             ns_rel = np.load(os.path.join(OUT, f"relaxed-{s:g}-{name}.npz"))["ns"]
             r = A.run_force_theorem(system, pseudos, density, direction=DIRS[name],
                                     soc_scale=s, ns=ns_rel)
-            eth, v_ns, _ = calculation.hubbard_terms(jnp.asarray(ns_rel))
             free.append(r.free_energy)
-            dc.append(float(eth) - float(jnp.real(jnp.sum(jnp.asarray(ns_rel) * v_ns))))
+            dc.append(dc_of(ns_rel)[0])
         record(f"nsrel-{s:g}", dict(soc_scale=s, free=free, dc=dc))
     sys.exit(0)
 ARMS = (("turned", TURN), ("copied", COPY)) if system.hubbard else (("turned", TURN),)
