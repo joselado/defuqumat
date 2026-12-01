@@ -296,7 +296,18 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   the piezoelectric tensor, optical conductivity and the Kerr angle, Fermi-surface nesting,
   the shift current, second-harmonic generation, LO-TO splitting, magnetocrystalline
   anisotropy and the magnetic torque, structure factors, magnons, the orbital
-  magnetization, STM images and vertical tunnelling transport.
+  magnetization, STM images and vertical tunnelling transport. **The force theorem takes a
+  Hubbard U since P221 (I131), as an opt-in only**: the caller passes the first leg's spinor
+  `ns` (`ns = scf.ns`, the one-file route, checked by `checked_leg_ns`) and it is turned with
+  the moment (`_turned_ns`), on a norm-conserving dataset with atomic projectors, `U` alone,
+  `fll` and `nosym`. Nothing forwards `ns` on its own, because with a U the frozen `v_ns`
+  misses the first-order response of `ns`, a gap of the order of the anisotropy (bct nickel,
+  U = 3 eV: -27.2 against the relaxed +29.4 micro-eV in free energy; the band sum, the
+  result's headline, reads +23.5). Refused by name: a U without `ns`, a first leg that is not
+  noncollinear and free of the coupling, an `ns` transverse to the density's axis above
+  `NS_TRANSVERSE_TOL`, `yukawa`, a collinear `ns`, ultrasoft or PAW, other projectors, a J, `J0`, `alpha`, `beta`, `amf`, a run
+  without `nosym`, an orbital or tensor-moment constraint, and the torque, orientation-torque
+  and first-order routes, which hand no `ns` over.
 - **Running a calculation too large for one job** (P67): `defuqumat/sizing.py` budgets a
   run's peak before it starts, the SCF checkpoints, and a dynamical matrix can be built
   one atom's column at a time across jobs.

@@ -33169,3 +33169,88 @@ there): `tests/regression/test_uspp.py`, `test_ldau.py`, `test_ldau_flavours.py`
 `test_paw_noncollinear.py`, `test_forces.py`, `test_stress.py`, `test_spinor_forces.py`,
 `test_spiral_forces_augmented.py`, `test_orientation_paw.py`, `test_piezoelectric_paw.py`,
 `test_piezoelectric_paw_reference.py`, `tests/unit/test_paw_atom_batch.py`.
+
+### P221 -- The force theorem with a Hubbard U: `ns` handed over and turned with the moment, as an opt-in (I131, Stage 7b of `plans/spin-orbital-model.md`). PARTIAL 2026-12-01 on branch `anisotropy-u` from master `8b68d62c` (the harness `a768de29`, the lift `5f11359f`, the tests `67fd901b`, the Harris arm `8c34e32b` to `3d350de7`, the opt-in `4da87535` and the record after it), not merged, not pushed; numbered P221 because master holds P220 and another branch takes P219, so it may need renumbering at the merge (runs on D22; `defuqumat/workflows/anisotropy.py` `_refuse_system(ns=, carries_ns=)`, `_refuse_hubbard`, `ns_for_leg`, `checked_leg_ns`, `_turned_ns`, `run_force_theorem(ns=)`, `run_anisotropy(ns=)`, `_force_theorem(ns=)`; `calculator.py` `get_anisotropy`, `get_force_theorem` (check an `ns` passed, forward none); input `tests/data/qe/ni-bct-u-soc.in`; tests `tests/unit/test_anisotropy_hubbard.py` (fast, new, 30), `tests/regression/test_anisotropy.py::test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling` (slow, new, not run), `tests/unit/test_calculator.py::test_the_force_theorem_forwards_an_ns_only_when_it_is_passed` (fast, new); the record `notes/incompat/I131.md` with the harness `notes/incompat/I131-harness/`; the guide's anisotropy page; the README's anisotropy bullet; `OPEN.md` Part XL)
+
+**Why.** I131: the force theorem refused a U, because `v_ns` is built from `ns`, a property of
+the wavefunctions that did not cross with the density. QE refuses the pair too
+(`average_pp.f90:34`), so the reference is internal: the plan named the relaxed anisotropy,
+which accepts a U, "to first order in the coupling".
+
+**What was missing.** Only the handoff. `fixed_density_states(ns=)` already builds `v_ns`
+from a given `ns`. The first leg's spinor `ns` (the one-file route, this fully relativistic
+dataset at `soc_scale = 0`) is turned onto each direction by `rotate_ns` with the rotation that
+takes the density's own axis to the direction (`_turned_ns`), the rotation
+`nc_magnetization_from_lsda` applies to the density, so the Hubbard field turns with the
+exchange field.
+
+**The numbers** (body-centred tetragonal nickel, one atom, `c/a = 1.55`, `Ni.rel-pbe-nc-dojo`,
+45 Ry, 4x4x4 `nosym`, MP 0.02 Ry, `U Ni-3d` on atomic projectors, `conv_thr = 1e-11`; a cell
+chosen for cost and for being uniaxial). `E(x) - E(z)` in micro-eV, from free energies:
+
+| check | lift | control |
+|---|---|---|
+| `soc_scale = 0`: spread of six directions (z, x, y, [111], -z, (0.6, 0.8, 0)), and of `run_anisotropy`'s turned calculation | 2.1e-14 Ry | `ns` copied unturned: 1.24e-2 Ry (x 4.43e-3 above z) |
+| `soc_scale = 0`: own axis minus the leg's band energy | -1.26e-6 Ry at accuracy 9.3e-13, -5.4e-8 at 4.4e-15; +6.6e-6 without a U | |
+| `soc_scale = 1`, U = 3 eV: force theorem against relaxed | -27.22 against +29.35 | copied: 71184 |
+| `soc_scale = 0.2`, U = 3 eV | -1.106 against +0.297 | copied: 71326 |
+| `soc_scale = 1`, U = 1.5 eV | -85.18 against -154.81 | |
+| `soc_scale = 1` and 0.2, no U | -50.96 against -47.84; -2.599 against -2.507 | |
+| `soc_scale = 1`, U = 3 eV, Harris at (rho_0 turned, `ns` relaxed) | +5.21 | |
+
+The handoff is exact: the identity holds to round-off and its own-axis offset is the SCF's
+stop (it falls with the square root of the accuracy and is the same size without a U).
+**The plan's check does not hold with a U.** Divided by `soc_scale^2` the theorem is -27.2 to
+-27.7 and the gap to the relaxed anisotropy 56.6, 45.5, 38.9, 35.1 at 1, 0.6, 0.35, 0.2, so
+the gap is of the order of the anisotropy; without a U it is 3.1 to 2.3, 6.5 to 4 per cent. At
+U = 1.5 eV it is -70 to -78, so the gap changes sign with U. The relaxed `ns` moves from the
+leg's turned one linearly in the coupling (`max |delta ns|` 1.4e-2 at 1, 2.7e-3 at 0.2) on the
+same branch, and the Harris arm, the relaxed `ns` in the frozen density, closes 57, 61, 62 and
+63 per cent of the gap at 1, 0.6, 0.35 and 0.2 (-27.2 to +5.2 of the relaxed +29.4 at 1): the
+response of `ns`, which a frozen `v_ns` leaves out, is that share; the remaining 24 micro-eV
+at full coupling, eight times the whole gap without a U, is likely the density's response and
+was not measured. The pairing of the Hubbard double counting in that arm meets a central
+difference of `eth` to 1e-11 relative, and fed the leg's turned `ns` the arm returns the
+theorem's own energies to the last digit. **The operator with both on** (`selfcheck.py`): the
+relaxed runs along z and x at `soc_scale = 1`, converged to 3.6e-15 and 5.7e-15, diagonalised
+once at their own density and `ns`, give their own band energies to 4.0e-7 and 1.8e-8 Ry, so
+`E(x) - E(z)` to 3.8e-7 Ry against a gap of 4.2e-6 Ry: the gap is the approximation's, not
+the handoff's, to a tenth of it (the z offset, larger than the 5.4e-8 of the tight leg, was
+not traced).
+
+**So the lift is an opt-in.** `run_force_theorem`, `run_anisotropy`, `get_force_theorem` and
+`get_anisotropy` take `ns = scf.ns` (checked against the leg's files by `checked_leg_ns`), and
+nothing forwards it on its own; a U without `ns` refuses with the numbers above and names
+`get_relaxed_anisotropy`. Whether the front door should forward it is the user's choice
+(`OPEN.md` Part XL item 1). The numbers it quotes are free energies (`free_energies`); the
+band sum, the headline of `MagneticAnisotropy`, reads +23.5 micro-eV on the same run, and the
+message and the guide say so. After the second read (`notes/incompat/I131-REVIEW.md`, fix log):
+`checked_leg_ns` refuses a first leg that is not noncollinear and free of the coupling, and
+`_turned_ns` refuses an `ns` whose up-down blocks in the frame of the density's axis exceed
+`NS_TRANSVERSE_TOL = 1e-4` of its diagonal (1.7e-6 on the leg, 1.2e-3 on a state at
+`soc_scale = 0.2`); `yukawa` is refused with the J; `rotate_ns` promotes a real `ns`.
+
+**Still refused, by name.** A U without `ns`; a first leg with the coupling on or collinear; an
+`ns` transverse to the density's axis; `hubbard_slater = 'yukawa'`; a collinear `ns` (the two-file route); ultrasoft
+and PAW (`S` carries `qq_so`, so the turn is not exact there); projectors other than `atomic`;
+a J, `J0`, `Hubbard_alpha`, `Hubbard_beta`; `amf`; a run without `nosym`; orbital and
+tensor-moment constraints; the torque, the orientation torque and the first-order term, which
+hand no `ns` over ("it hands no ns over", Part XL items 2 and 3). Each has a fast test, and two
+wiring mutants (the `ns` handed over unturned, and not handed over) each fail two of them.
+
+**Tests.** Fast: `tests/unit/test_anisotropy_hubbard.py` (the turn against `N0 + M sigma.n`
+written down, `y` and `-z` included; the axis read off the density; the wiring through a stub
+of `fixed_density_states` for both entry points; `ns_for_leg`, `checked_leg_ns`; every
+refusal). Slow, written and not run: `tests/regression/test_anisotropy.py::
+test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling`, the identity at
+`conv_thr = 1e-11` with the bound 1e-5 Ry on the own axis (set by the stop: 1.26e-6 measured,
+6.6e-6 without the U) and 1e-10 on the spread, and the copied control above 1e-3. Its
+computation is the harness's `ft.py identity`, which ran on D22.
+
+**Timing.** No reference code has the pair. On one D22 core the soc_scale = 0 leg is 50 to
+60 s (17 iterations) and a one-shot direction 10 to 30 s, against 40 to 60 s per direction for
+the relaxed route.
+
+**Not done.** Notebook 36 is not extended (the theorem with a U is an opt-in whose answer
+differs from the relaxed one in sign on the one cell measured, which is not yet a thing to
+teach). The cell is one metal; an insulator (FeO of P215) was not run.

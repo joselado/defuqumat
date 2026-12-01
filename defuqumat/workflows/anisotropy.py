@@ -89,8 +89,21 @@ same file with the coupling on, so that both legs share a projector set by
 construction and ``becsum`` crosses by shape. It is rotated onto the requested
 direction with the density, off the axis the *density* defines.
 
-**Refused by name.** A Hubbard ``U``, whose ``ns`` is not in the handoff;
-a potential-only meta-GGA, whose ``tau`` is not; a converged magnetic field or
+**A Hubbard ``U``** is an opt-in: the caller hands the first leg's ``ns``
+over (``ns = scf.ns``) and it is turned with the moment (:func:`_turned_ns`),
+on the one-file route with a norm-conserving dataset, atomic projectors, ``U``
+alone and ``nosym`` (I131, ``PLAN.md`` P221). Nothing forwards it on its own,
+because with a U the frozen ``v_ns`` leaves out the response of ``ns`` to the
+coupling, which is of the order of the anisotropy: on body-centred tetragonal
+nickel at U = 3 eV the theorem gives -27.2 micro-eV for ``E(x) - E(z)`` in
+free energy (``MagneticAnisotropy.free_energies``, the band sum plus ``-TS``)
+where the relaxed totals give +29.4; the band sum, which is the headline of the
+result (``anisotropy``, ``difference``, ``easy_axis``), reads +23.5 on the same
+run, so on a metal it is the free energies that are compared. Every other Hubbard regime is refused by name
+(:func:`_refuse_hubbard`).
+
+**Refused by name.** A potential-only meta-GGA, whose ``tau`` is not in the
+handoff; a converged magnetic field or
 constrained moment, whose energy is outside the reported total; and a spin
 spiral, which has no spin-orbit coupling to switch on.
 """
@@ -394,7 +407,8 @@ def _checked_becsum(becsum, pseudos) -> tuple:
 
 
 def _refuse_system(
-    system: System, pseudos, require_spin_orbit: bool = True, becsum: tuple = ()
+    system: System, pseudos, require_spin_orbit: bool = True, becsum: tuple = (),
+    ns=None, carries_ns: bool = False,
 ) -> None:
     """Everything this handoff cannot carry, from the input alone.
 
@@ -410,7 +424,10 @@ def _refuse_system(
 
     Each entry is a quantity that is a property of the *wavefunctions* rather
     than of the density, so it does not cross with ``rho``: QE's own handoff is
-    ``read_rhog`` and nothing else (``potinit.f90:96``).
+    ``read_rhog`` and nothing else (``potinit.f90:96``). ``becsum`` and ``ns``
+    are the two that this code hands over beside the density when the caller
+    passes them; a U without ``ns`` is refused here, and so is every Hubbard
+    regime the handoff was not measured on (:func:`_refuse_hubbard`).
     """
     if any(pseudo.is_paw for pseudo in pseudos) and not becsum:
         raise NotImplementedError(
@@ -427,12 +444,16 @@ def _refuse_system(
             "this, its augmentation charge being inside the density that "
             "crosses"
         )
-    if system.hubbard:
+    if system.hubbard and not carries_ns:
         raise NotImplementedError(
-            "the force theorem with a Hubbard U: ns is a property of the "
-            "wavefunctions and is not in the handoff, and QE's average_pp "
-            "refuses lda_plus_u on the same path (average_pp.f90:34)"
+            "this force-theorem route with a Hubbard U: it hands no ns over, "
+            "so v_ns would not turn with the moment. Only run_force_theorem "
+            "and run_anisotropy (Calculator.get_anisotropy) carry ns, on a "
+            "norm-conserving dataset (PLAN.md P221); QE's average_pp refuses "
+            "lda_plus_u on the force theorem's path (average_pp.f90:34)"
         )
+    if system.hubbard:
+        _refuse_hubbard(system, pseudos, ns)
     if system.input_dft and system.input_dft.strip().lower() in ("tb09", "bj06"):
         raise NotImplementedError(
             f"the force theorem under {system.input_dft}: tau is a property of "
@@ -473,6 +494,235 @@ def _refuse_system(
             "it anyway, which is the control for exactly that identity"
         )
 
+
+
+def _refuse_hubbard(system: System, pseudos, ns) -> None:
+    """The Hubbard regimes the force theorem does not carry (I131, ``PLAN.md`` P221).
+
+    With a U the frozen potential has a third part beside ``V_H + V_xc`` and
+    ``ddd_paw``: ``v_ns``, built from the occupation matrix ``ns``, which is a
+    property of the wavefunctions and does not cross with the density. It
+    crosses when the caller hands it over, turned with the moment by
+    :func:`_turned_ns`, and only on the regime that was measured: the one-file
+    route (the self-consistent leg is this dataset at ``soc_scale = 0``, a
+    spinor ``ns`` of leading size 4), a norm-conserving dataset, atomic
+    projectors and the simplified functional with ``U`` alone. What stays
+    refused, and why each one is not the same statement:
+
+    * an ultrasoft or PAW dataset: ``wfcU = S phi`` and with the coupling on
+      ``S`` carries ``qq_so``, so the projector set is not spin-rotation
+      invariant and the turn of ``ns`` with the moment was not measured there
+      (:func:`~defuqumat.scf.orientation.rotate_ns`);
+    * ``ortho-atomic`` and the other projector kinds: the Lowdin step of the
+      projectors was not measured under the turn;
+    * ``lda_plus_u_kind = 1`` (a J), ``J0``, ``Hubbard_alpha`` and
+      ``Hubbard_beta``: ``beta`` acts on the moment along a fixed axis, and
+      the others were not measured;
+    * an orbital constraint or a tensor-moment constraint, whose Lagrange
+      term is an energy outside the band sum, as a field's is;
+    * ``hubbard_double_counting = 'amf'`` and a run without ``nosym``, neither
+      of which was measured.
+    """
+    hubbard = system.hubbard
+    if ns is None:
+        raise NotImplementedError(
+            "the force theorem with a Hubbard U needs the converged occupation "
+            "matrix beside the density, and it is an opt-in: v_ns is built "
+            "from ns, which is a property of the wavefunctions, and with v_ns "
+            "frozen the theorem leaves out the response of ns and of the "
+            "density to the coupling, which with a U is of the same order as "
+            "the anisotropy. On the one cell measured (body-centred "
+            "tetragonal nickel, U = 3 eV, PLAN.md P221) it gave -27.2 micro-eV "
+            "for E(x) - E(z) in free energy (free_energies, band sum plus -TS) "
+            "where get_relaxed_anisotropy gave +29.4; the band sum, the "
+            "headline of the result (anisotropy, difference, easy_axis), read "
+            "+23.5 on the same run. At U = 1.5 eV the free energy gave -85 "
+            "against -155, and without a U the two agree to 6.5 per cent. "
+            "Compare free_energies with get_relaxed_anisotropy. "
+            "get_relaxed_anisotropy is the route that accepts a "
+            "U; to run the theorem anyway, pass ns = scf.ns from a first leg "
+            "that ran *this* fully-relativistic norm-conserving dataset with "
+            "soc_scale = 0, and ns is turned with the moment like the density. "
+            "QE's average_pp refuses lda_plus_u on its path (average_pp.f90:34)"
+        )
+    shape = tuple(np.shape(ns))
+    if len(shape) != 4 or shape[0] != 4:
+        raise NotImplementedError(
+            f"the force theorem with a Hubbard U was handed an ns of shape "
+            f"{shape}, where the one-shot leg needs a spinor ns "
+            "(4, nslot, ldim, ldim). A collinear ns comes from a run on the "
+            "scalar-relativistic partner file, whose Hubbard projectors are "
+            "not this dataset's; run the self-consistent leg on this file with "
+            "noncolin = .true. and soc_scale = 0"
+        )
+    augmented = [p.element for p in pseudos if p.is_ultrasoft or p.is_paw]
+    if augmented:
+        raise NotImplementedError(
+            "the force theorem with a Hubbard U on an ultrasoft or PAW "
+            f"dataset ({', '.join(augmented)}): the Hubbard projectors are "
+            "S phi and with the coupling S carries qq_so, so turning ns with "
+            "the moment is not exact there and was not measured. Measured on "
+            "a norm-conserving fully-relativistic dataset only (PLAN.md P221)"
+        )
+    if hubbard.projectors != "atomic":
+        raise NotImplementedError(
+            f"the force theorem with Hubbard_projectors = "
+            f"{hubbard.projectors!r}: the turn of ns with the moment was "
+            "measured with 'atomic' projectors only (PLAN.md P221)"
+        )
+    extra = [name for name, *_, j0, alpha, beta in hubbard.parameters
+             if j0 or alpha or beta]
+    # ``lda_plus_u_kind = 1`` is chosen by a J and also by ``hubbard_slater =
+    # 'yukawa'`` with U alone (``hubbard/manifold.py``), so both are read here.
+    if hubbard.full or extra or hubbard.slater != "parameters":
+        raise NotImplementedError(
+            "the force theorem with a J, J0, Hubbard_alpha, Hubbard_beta or "
+            "hubbard_slater = 'yukawa' (both of the first and the last select "
+            "the full functional): measured with the simplified functional "
+            "and U alone (PLAN.md P221); Hubbard_beta acts on the moment along "
+            "a fixed axis and does not turn with it"
+        )
+    if hubbard.double_counting != "fll":
+        raise NotImplementedError(
+            f"the force theorem with hubbard_double_counting = "
+            f"{hubbard.double_counting!r}: measured with 'fll' only (PLAN.md "
+            "P221)"
+        )
+    if not system.nosym:
+        raise NotImplementedError(
+            "the force theorem with a Hubbard U needs nosym = .true.: each "
+            "direction off the input's own axis is solved on the wedge of its "
+            "own magnetic group, and whether the frozen ns, which is not "
+            "symmetrised onto that group, completes on the wedge was not "
+            "measured (PLAN.md P221)"
+        )
+    if hubbard.orbital_constraints or hubbard.tensor_moments:
+        raise NotImplementedError(
+            "the force theorem with an orbital or tensor-moment constraint: "
+            "its Lagrange term is an energy outside the band sum, so two "
+            "directions would differ by a term no total energy accounts for"
+        )
+
+
+def ns_for_leg(ns, source, pseudos):
+    """The first leg's ``ns`` when it belongs to this leg's dataset, else ``None``.
+
+    :func:`becsum_for_leg`'s rule for the Hubbard occupations: ``ns`` crosses on
+    the one-file route, where the two legs are the same files and differ by
+    ``soc_scale`` alone, and only as a spinor matrix. Anywhere else nothing is
+    handed over and a U then refuses by name, with the route in the message.
+    """
+    if ns is None or _files(source) != _files(pseudos):
+        return None
+    if np.ndim(ns) != 4 or np.shape(ns)[0] != 4:
+        return None
+    return ns
+
+
+def checked_leg_ns(options: dict, source, pseudos, first=None) -> None:
+    """The front door's check of an ``ns`` the caller passed, by name.
+
+    ``ns`` is never forwarded from the first leg on its own (I131, ``PLAN.md``
+    P221): the force theorem with a U is an opt-in, ``ns = scf.ns`` in the call,
+    because on the one cell measured it differs from the relaxed anisotropy at
+    leading order in the coupling, in sign at U = 3 eV. What is passed has to belong to this leg's
+    dataset, which :func:`ns_for_leg` decides by the files and the shape, and
+    ``first``, the first leg's :class:`System`, has to be noncollinear and free
+    of the coupling (``soc_scale = 0``, or no ``lspinorb``): with the coupling
+    on, its ``ns`` carries a transverse spin part that the density's handoff
+    drops and the turn of ``ns`` would keep (``_turned_ns`` measures it too).
+    """
+    if options.get("ns") is None:
+        return
+    if first is not None and not (
+        first.noncolin and (first.soc_scale == 0.0 or not first.lspinorb)
+    ):
+        raise ValueError(
+            "the ns passed to the force theorem comes from a first leg that is "
+            f"not a noncollinear run without the coupling (noncolin = "
+            f"{first.noncolin}, lspinorb = {first.lspinorb}, soc_scale = "
+            f"{first.soc_scale}): the first leg is the same fully-relativistic "
+            "file with noncolin = .true. and soc_scale = 0"
+        )
+    if ns_for_leg(options["ns"], source, pseudos) is None:
+        raise ValueError(
+            "the ns passed to the force theorem does not belong to the spinor "
+            "leg: it has to be the spinor ns (4, nslot, ldim, ldim) of a first "
+            "leg on the same fully-relativistic files at soc_scale = 0, whose "
+            "Hubbard projectors are this leg's"
+        )
+
+
+def _turned_ns(ns, density, direction):
+    """``ns`` turned onto ``direction`` by the rotation the density takes.
+
+    :func:`~defuqumat.scf.continuation.nc_magnetization_from_lsda` lays the
+    moment ``a . m`` along ``direction``, with ``a`` the axis the density
+    defines (``_collinear_axis``, ``z`` when it returns ``None``), so on a
+    collinear state it is the rotation ``R`` that takes ``a`` to ``n``. ``ns``
+    is turned by that ``R`` (:func:`~defuqumat.scf.orientation.rotate_ns`,
+    ``conj(U) N U^T`` in the spin indices), so the Hubbard field and the
+    exchange field point the same way. The axis is read off the density and
+    never off ``ns``, for the reason the ``becsum`` turn gives: one sublattice
+    of an antiferromagnet points against the cell's axis. Any ``R`` with
+    ``R a = n`` gives the same ``ns`` when ``ns`` is collinear along ``a``;
+    for ``n = -a`` the axis of the half turn is any vector normal to ``a``.
+    """
+    from defuqumat.scf.continuation import _collinear_axis
+    from defuqumat.scf.orientation import rotate_ns
+
+    density = np.asarray(density)
+    axis = None if density.shape[0] != 4 else _collinear_axis(density)
+    a = np.asarray(axis if axis is not None else (0.0, 0.0, 1.0), dtype=float)
+    a = a / np.linalg.norm(a)
+    ns = np.asarray(ns)
+    # ``ns`` has to be collinear along the density's axis, orbital by orbital:
+    # the density is projected on that axis, and a transverse spin part of
+    # ``ns`` would be kept and turned by one rotation among the many that take
+    # ``a`` to ``n``. Measured in the frame of ``a``, the up-down blocks.
+    along_z = rotate_ns(ns, _rotation_between(a, np.array([0.0, 0.0, 1.0])))
+    transverse = float(np.max(np.abs(along_z[1:3])))
+    scale = float(np.max(np.abs(along_z[0::3])))
+    if transverse > NS_TRANSVERSE_TOL * scale:
+        raise NotImplementedError(
+            f"the ns handed to the force theorem has a spin part transverse to "
+            f"the density's axis {tuple(np.round(a, 6))}: its largest up-down "
+            f"element is {transverse:.2e} of a largest diagonal one of "
+            f"{scale:.2e}, above {NS_TRANSVERSE_TOL:g} of it. The first leg has "
+            "to be collinear and free of the coupling (soc_scale = 0); a leg "
+            "with the coupling on carries this part (1.2e-3 on the measured "
+            "nickel at soc_scale = 0.2, against 1.7e-6 at 0)"
+        )
+    n = np.asarray(direction, dtype=float)
+    n = n / np.linalg.norm(n)
+    return rotate_ns(ns, _rotation_between(a, n))
+
+
+#: The largest up-down element of a handed ``ns``, in the frame of the density's
+#: axis, as a fraction of its largest diagonal element (I131, ``PLAN.md`` P221).
+#: Measured on bct nickel: 1.7e-6 for the norm-conserving leg at ``soc_scale =
+#: 0``, 8.6e-5 for the ultrasoft one, 1.2e-3 for a leg at ``soc_scale = 0.2``.
+NS_TRANSVERSE_TOL = 1.0e-4
+
+
+def _rotation_between(a, n):
+    """The rotation vector of the shortest turn taking unit ``a`` to unit ``n``.
+
+    For ``n = -a`` it is the half turn about an axis normal to ``a``.
+    """
+    cross = np.cross(a, n)
+    sine = float(np.linalg.norm(cross))
+    cosine = float(np.clip(np.dot(a, n), -1.0, 1.0))
+    if sine > 1.0e-12:
+        omega = cross / sine * np.arctan2(sine, cosine)
+    elif cosine > 0.0:
+        omega = np.zeros(3)
+    else:
+        normal = np.cross(a, (1.0, 0.0, 0.0))
+        if np.linalg.norm(normal) < 1.0e-6:
+            normal = np.cross(a, (0.0, 1.0, 0.0))
+        omega = normal / np.linalg.norm(normal) * np.pi
+    return omega
 
 
 def _refuse_single_band_side(
@@ -519,6 +769,7 @@ def run_force_theorem(
     require_spin_orbit: bool = True,
     soc_scale: float | None = None,
     becsum: tuple = (),
+    ns=None,
 ) -> ForceTheorem:
     """One direction: rotate the density onto ``n``, diagonalise once, sum.
 
@@ -567,6 +818,14 @@ def run_force_theorem(
     with the density and with the axis the *density* defines, so that the
     one-centre field and the grid field point the same way.
 
+    ``ns`` is the first leg's converged Hubbard occupation matrix
+    (``SCFResult.ns``), which a run with a U needs for the reason a PAW one
+    needs ``becsum``: ``v_ns`` is built from it, and it is a property of the
+    wavefunctions. It is turned onto ``direction`` with the density
+    (:func:`_turned_ns`), so the Hubbard field turns with the exchange field,
+    and it crosses on the one-file route only, a spinor ``ns`` from this
+    dataset at ``soc_scale = 0`` (:func:`_refuse_hubbard` lists the rest).
+
     ``require_spin_orbit = False`` runs the same assembly on a
     *scalar-relativistic* one-shot leg, where the answer is known in advance:
     the Hamiltonian without spin-orbit coupling commutes with a global spin
@@ -580,13 +839,13 @@ def run_force_theorem(
     _refuse_single_band_side(system)
     return _force_theorem(
         system, pseudos, density, direction, nbnd, conv_thr, k_batch, ef_0,
-        projected, require_spin_orbit, soc_scale, becsum,
+        projected, require_spin_orbit, soc_scale, becsum, ns=ns,
     )[0]
 
 
 def _force_theorem(system, pseudos, density, direction, nbnd, conv_thr, k_batch,
                    ef_0, projected, require_spin_orbit, soc_scale, becsum,
-                   calculation=None):
+                   calculation=None, ns=None):
     """:func:`run_force_theorem`, and the calculation it diagonalised in.
 
     ``calculation`` is one an earlier direction of the same scan returned: it is
@@ -598,7 +857,8 @@ def _force_theorem(system, pseudos, density, direction, nbnd, conv_thr, k_batch,
     if soc_scale is not None:
         system = system.with_soc_scale(soc_scale)
     becsum = _checked_becsum(becsum, pseudos)
-    _refuse_system(system, pseudos, require_spin_orbit, becsum)
+    _refuse_system(system, pseudos, require_spin_orbit, becsum,
+                   ns=ns if system.hubbard else None, carries_ns=True)
     turned = False
     if direction is None:
         direction = _reference_axis(system)
@@ -640,13 +900,17 @@ def _force_theorem(system, pseudos, density, direction, nbnd, conv_thr, k_batch,
         else nc_magnetization_from_lsda(values, direction, axis_from=density)
         for values in becsum
     )
+    # ``v_ns`` turns with the moment too: the occupation matrix is turned by
+    # the rotation the density took, in its spin indices (I131).
+    rotated_ns = (None if ns is None or not system.hubbard
+                  else _turned_ns(ns, density, direction))
 
     # The states are read only by the projected decomposition; without it the
     # solve keeps the energies alone and, where the store streams, never stacks
     # the states (``notes/GPU-MEMORY-NEXT.md`` item 1).
     calculation, system, eigenvalues, wavefunctions = fixed_density_states(
         system, pseudos, rotated, nbnd=nbnd, conv_thr=conv_thr, k_batch=k_batch,
-        becsum=rotated_becsum, keep_states=bool(projected),
+        becsum=rotated_becsum, ns=rotated_ns, keep_states=bool(projected),
         calculation=None if calculation is None else calculation.with_texture(system),
     )
 
@@ -775,6 +1039,7 @@ def run_anisotropy(
     projected: bool = False,
     soc_scale: float | None = None,
     becsum: tuple = (),
+    ns=None,
 ) -> MagneticAnisotropy:
     """The band energy of every direction in ``directions``, and their spread.
 
@@ -788,6 +1053,9 @@ def run_anisotropy(
     density, so what differs between two entries is the spin-orbit coupling and
     nothing else -- which is the whole reason the difference of two numbers of
     order 100 Ry can be trusted in its eighth decimal.
+
+    ``ns`` is :func:`run_force_theorem`'s: the first leg's Hubbard occupations,
+    turned onto each direction with the density.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_anisotropy")
@@ -801,7 +1069,7 @@ def run_anisotropy(
     for direction in directions:
         result, calculation = _force_theorem(
             system, pseudos, density, direction, nbnd, conv_thr, k_batch, None,
-            projected, True, soc_scale, becsum, calculation,
+            projected, True, soc_scale, becsum, calculation, ns=ns,
         )
         results.append(result)
     results = tuple(results)

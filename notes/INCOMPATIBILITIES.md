@@ -510,11 +510,12 @@ Only identities remain; the entry names the one available.
 ### I131. Force-theorem anisotropy x DFT+U
 
 - Axis: DFT+U.
-- Guard: `defuqumat/workflows/anisotropy.py:_refuse_system:429`.
-- Test: none.
+- Guard: `defuqumat/workflows/anisotropy.py:_refuse_hubbard` (from `_refuse_system`), since P221.
+- Test: `tests/unit/test_anisotropy_hubbard.py` (the refusals, the turn, the wiring), since P221.
 - Missing: `ns` is a property of the wavefunctions and is not in the handoff (sweep-workflows).
-- Check: the relaxed anisotropy, which accepts a U, to first order in the coupling.
+- Check: the relaxed anisotropy, which accepts a U, to first order in the coupling. Measured in P221: with a U the gap is of the order of the anisotropy itself, so this check does not hold; the identity at `soc_scale = 0` is the check of the handoff.
 - QE/Elk: QE refuses: `average_pp.f90:34` refuses `lda_plus_u` on this path.
+- Partial, 2026-12-01 (P221, branch `anisotropy-u`, record `notes/incompat/I131.md`): the handoff is written and exact, as an opt-in. `run_force_theorem`, `run_anisotropy` and the facade take `ns = scf.ns` from the one-file leg and turn it with the moment (`_turned_ns`); at `soc_scale = 0` every direction is equal to 2e-14 Ry and the unturned control is 4.4e-3 Ry off. Against the relaxed anisotropy the theorem with a U differs at leading order (bct nickel, U = 3 eV: -27.2 against +29.4 micro-eV; without a U 6.5 per cent), so nothing forwards `ns` on its own (`OPEN.md` Part XL item 1). Still refused: a U without `ns`, ultrasoft and PAW, projectors other than `atomic`, J, `J0`, `alpha`, `beta`, `amf`, a run without `nosym`, orbital and tensor-moment constraints, and the torque routes (Part XL items 2 and 3).
 
 ### I132. Any Sternheimer response x applied field or constrained moment
 
@@ -634,6 +635,7 @@ Not ranked with the pairs. A committed reference is named where one exists.
 
 ## Closed since the notes were written
 
+- I131, the force theorem with a U, partly, on 2026-12-01 in P221 (branch `anisotropy-u`, record `notes/incompat/I131.md`): an opt-in `ns = scf.ns`, turned with the moment, exact at `soc_scale = 0` (directions equal to 2e-14 Ry, the unturned control 4.4e-3 Ry off); on bct nickel at U = 3 eV the theorem gives -27.2 micro-eV against the relaxed +29.4, so it is not forwarded on its own.
 - `assume_isolated = '2D'`, the 2D Coulomb cutoff, landed on 2026-12-01 in P217 (branch `iso-2d`, record `notes/incompat/iso-2d.md`): `ph_2d/scf.in` -26.70549012 Ry against `pw.x` 7.5's -26.70549012, `2dcutoff.in` (ultrasoft) -68.25616862 against -68.25616862 at `conv_thr = 1e-10`, the stress equal to the printed digits on both; QE's cut stress formulas equal to the autodiff ones to 1e-9.
 
 Landed on 2026-10-16 in P154 (branch `incompat-night`), each with its record in `notes/incompat/<ID>.md`:

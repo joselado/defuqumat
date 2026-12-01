@@ -1683,3 +1683,54 @@ def test_the_rotation_plane_must_be_orthogonal():
     with pytest.raises(ValueError, match="orthogonal"):
         run_torque(spinor.system, spinor.pseudos, np.zeros((2, 4, 4, 4)),
                    plane=((0, 0, 1), (0, 0.3, 1)))
+
+
+@lru_cache(maxsize=2)
+def _nickel_u_leg():
+    """I131: body-centred tetragonal nickel with a U, the ``soc_scale = 0`` leg.
+
+    One file for both legs (``Ni.rel-pbe-nc-dojo``, norm-conserving), so the
+    spinor ``ns`` crosses. ``conv_thr`` is passed again because the run is
+    rebuilt from the ``System`` at ``soc_scale = 0``.
+    """
+    from defuqumat.scf.driver import run_scf
+
+    calc = Calculator.from_file(GENERATED / "ni-bct-u-soc.in",
+                                pseudo_dir=GENERATED.parent / "pseudo",
+                                announce=False)
+    leg = run_scf(calc.system.with_soc_scale(0.0), calc.pseudos,
+                  conv_thr=1.0e-11, mixing_beta=0.3, max_iterations=200)
+    return calc, leg
+
+
+@pytest.mark.slow
+def test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling(monkeypatch):
+    """I131 (``PLAN.md`` P221): with ``ns`` turned, every direction is the leg's own state.
+
+    At ``soc_scale = 0`` the one-shot Hamiltonian commutes with a global spin
+    turn, so the band energy of every direction is the same, and the own axis
+    gives the leg's band energy to the SCF's stop. Measured on D22
+    (``notes/incompat/I131.md``): the directions equal to 2e-14 Ry, the own axis
+    1.26e-6 Ry from the leg at ``conv_thr = 1e-11`` (5.4e-8 at an accuracy of
+    4e-15, about the square root of the stop; 6.6e-6 on the same cell without
+    the U, so the bound of 1e-5 is set by the stop and not by the handoff). The
+    control, ``ns`` copied unturned, puts ``x`` 4.4e-3 Ry above ``z``.
+    """
+    import defuqumat.workflows.anisotropy as anisotropy
+
+    calc, leg = _nickel_u_leg()
+    system, pseudos = calc.system, calc.pseudos
+    r3 = 1.0 / np.sqrt(3.0)
+    directions = [(0, 0, 1), (1, 0, 0), (0, 1, 0), (r3, r3, r3), (0, 0, -1)]
+    scan = run_anisotropy(system, pseudos, leg.density, directions=directions,
+                          soc_scale=0.0, ns=leg.ns)
+    bands = np.asarray(scan.band_energies)
+    own = float(np.sum(np.asarray(leg.occupations) * np.asarray(leg.eigenvalues)))
+    assert np.max(np.abs(bands - bands[0])) < 1.0e-10
+    assert abs(bands[0] - own) < 1.0e-5
+
+    monkeypatch.setattr(anisotropy, "_turned_ns",
+                        lambda ns, density, direction: np.asarray(ns))
+    copied = run_anisotropy(system, pseudos, leg.density,
+                            directions=directions[:2], soc_scale=0.0, ns=leg.ns)
+    assert copied.band_energies[1] - copied.band_energies[0] > 1.0e-3

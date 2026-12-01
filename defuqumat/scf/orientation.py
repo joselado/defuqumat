@@ -139,7 +139,13 @@ def rotate_ns(ns, omega):
     """
     u = spinor_rotation(omega)
     ns = np.asarray(ns)
-    u = u.astype(ns.dtype)
+    # A real ``ns`` is promoted, never cast down: ``U`` is complex, and casting
+    # it to a real dtype drops its imaginary part (the turn onto y then lands
+    # along -z at half length, with only a warning). A complex ``ns`` keeps its
+    # own precision.
+    dtype = ns.dtype if np.iscomplexobj(ns) else np.result_type(ns.dtype, u.dtype)
+    ns = ns.astype(dtype)
+    u = u.astype(dtype)
     blocks = _ns_spin_blocks(ns)
     turned = np.einsum("su,uv...,tv->st...", np.conj(u), blocks, u)
     return turned.reshape(ns.shape)

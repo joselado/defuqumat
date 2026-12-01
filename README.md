@@ -479,7 +479,9 @@ how well a Heisenberg model describes the energy surface.
   diagonalisation per direction with spin-orbit coupling, and compares the sums
   of the band energies. `calc.get_anisotropy(spinor)`, notebook
   [36](notebooks/36_magnetic_anisotropy.ipynb). Here `spinor` is the same
-  crystal as a spin-orbit calculator.
+  crystal as a spin-orbit calculator. A Hubbard $U$ runs only when you pass the
+  occupation matrix, `ns=calc.get_scf().ns`, on a norm-conserving dataset. With a $U$ the
+  result can differ from the relaxed one below by as much as the anisotropy.
 - **Relaxed magnetocrystalline anisotropy**. This is the same energy, but from
   total energies. The code does one self-consistent noncollinear run per
   direction, and the density can respond. It allows a Hubbard $U$, and it tells

@@ -1,0 +1,31 @@
+! ni-bct-u.in with U = 1.5 eV instead of 3.0: how the gap between the force
+! theorem and the relaxed anisotropy moves with U (I131).
+!
+! Chosen for cost and for one property: the cell is uniaxial (c/a = 1.55 against
+! the 1.414 of fcc), so its anisotropy starts at second order in the coupling,
+! where a cubic cell's starts at fourth. One atom, a fully relativistic
+! norm-conserving dataset (the Hubbard projectors then have a spin-diagonal
+! overlap, so turning ns with the moment is exact), a low cutoff and a 4x4x4
+! mesh. The numbers are a route identity, not a property of nickel.
+! nosym: the scan runs every direction on the one whole grid.
+ &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 7, celldm(1) = 4.70, celldm(3) = 1.55, nat = 1, ntyp = 1,
+    ecutwfc = 45.0,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.02, nosym = .true.,
+    noncolin = .true., lspinorb = .true.,
+    starting_magnetization(1) = 0.3, angle1(1) = 0.0, angle2(1) = 0.0
+ /
+ &electrons
+    conv_thr = 1.0d-11, mixing_beta = 0.3
+ /
+ATOMIC_SPECIES
+ Ni 58.69 Ni.rel-pbe-nc-dojo.UPF
+ATOMIC_POSITIONS crystal
+ Ni 0.00 0.00 0.00
+K_POINTS (automatic)
+ 4 4 4 0 0 0
+HUBBARD {atomic}
+U Ni-3d 1.5

@@ -1,0 +1,1 @@
+{"tag": "relaxed-1-z", "soc_scale": 1.0, "direction": [0.0, 0.0, 1.0], "total_energy": -332.6834600111114, "converged": true, "iterations": 18, "accuracy": 5.0074001459565206e-12, "fermi_energy": 1.2195744723354276, "moment": [6.920032042607785e-06, -1.3259846045930887e-05, 0.5396106664610655], "band_energy": -25.78227554399463, "seconds": 41.38228726387024}
