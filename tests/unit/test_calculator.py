@@ -872,7 +872,8 @@ def test_the_force_theorem_forwards_an_ns_only_when_it_is_passed(pseudo_dir,
         _spy(monkeypatch, anisotropy, name, seen)
     import dataclasses
 
-    calc = Calculator.from_text(SILICON, pseudo_dir, announce=False)
+    spinor_first = SILICON.replace("ecutwfc = 12.0", "ecutwfc = 12.0, noncolin = .true.")
+    calc = Calculator.from_text(spinor_first, pseudo_dir, announce=False)
     spinor = Calculator.from_text(SILICON, pseudo_dir, announce=False)
     # A first leg that has a spinor ns of the same files, so a front door that
     # forwarded it on its own would be seen doing so.
@@ -889,6 +890,11 @@ def test_the_force_theorem_forwards_an_ns_only_when_it_is_passed(pseudo_dir,
         calc.get_anisotropy(spinor, ns=np.zeros((2, 1, 3, 3)))
     with pytest.raises(ValueError, match="does not belong to the spinor leg"):
         calc.get_force_theorem(spinor, ns=np.zeros((2, 1, 3, 3)))
+    # A first leg that is collinear is not the one-file route's leg.
+    collinear = Calculator.from_text(SILICON, pseudo_dir, announce=False)
+    collinear._scf = _converged_stub()
+    with pytest.raises(ValueError, match="not a noncollinear run without the coupling"):
+        collinear.get_anisotropy(spinor, ns=ns)
 
 
 def test_the_same_conv_thr_still_reaches_a_workflow_with_no_opinion(pseudo_dir,

@@ -2821,7 +2821,9 @@ class Calculator:
             soc = Calculator.from_file("par.in")
             mae = sr.get_anisotropy(soc, directions="xyz")
 
-        With a Hubbard U, ``ns=sr.get_scf().ns`` is the opt-in (I131); see
+        With a Hubbard U the first calculator is not ``sr`` but the same
+        fully-relativistic file with ``noncolin`` and ``soc_scale = 0``, and
+        ``ns=`` its own ``get_scf().ns`` is the opt-in (I131); see
         :mod:`defuqumat.workflows.anisotropy`.
         """
         from defuqumat.workflows.anisotropy import becsum_for_leg, checked_leg_ns, run_anisotropy
@@ -2839,7 +2841,7 @@ class Calculator:
         for name, value in leg.items():
             forwarded.setdefault(name, value)
         forwarded.setdefault("becsum", becsum_for_leg(result.becsum, self.pseudos, pseudos))
-        checked_leg_ns(forwarded, self.pseudos, pseudos)
+        checked_leg_ns(forwarded, self.pseudos, pseudos, self.system)
         return run_anisotropy(
             system, pseudos, result.density, directions=directions, **forwarded,
         )
@@ -2994,7 +2996,7 @@ class Calculator:
                                     exclude=_SPINOR_LEG_OPTIONS)
         for name, value in leg.items():
             merged.setdefault(name, value)
-        checked_leg_ns(merged, self.pseudos, pseudos)
+        checked_leg_ns(merged, self.pseudos, pseudos, self.system)
         return run_force_theorem(
             system, pseudos, result.density, direction=direction, **merged,
         )

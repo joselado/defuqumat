@@ -43,10 +43,16 @@ def _system(tmp_path, text=None, **swap):
 
 
 def _collinear_ns(rng, nslot=2, ldim=5):
-    """A spinor ns collinear along z: up-up block A, down-down block B, per slot."""
-    a = rng.normal(size=(nslot, ldim, ldim))
-    b = rng.normal(size=(nslot, ldim, ldim))
-    a, b = a + a.transpose(0, 2, 1), b + b.transpose(0, 2, 1)
+    """A spinor ns collinear along z: up-up block A, down-down block B, per slot.
+
+    A and B are complex Hermitian, not real symmetric, so a turn that also
+    transposed the orbital indices would show (the second read's M4a).
+    """
+    def hermitian():
+        m = rng.normal(size=(nslot, ldim, ldim)) + 1j * rng.normal(size=(nslot, ldim, ldim))
+        return m + np.conj(m.transpose(0, 2, 1))
+
+    a, b = hermitian(), hermitian()
     # The second slot points the other way, as one sublattice of an antiferromagnet.
     a[1], b[1] = b[1].copy(), a[1].copy()
     ns = np.zeros((4, nslot, ldim, ldim), dtype=complex)
@@ -90,9 +96,10 @@ def test_the_axis_is_read_off_the_density_and_not_off_ns():
     ns_x = _laid_along(a, b, (1, 0, 0))
     turned = A._turned_ns(ns_x, _density_along((1, 0, 0)), (0, 1, 0))
     assert np.max(np.abs(turned - _laid_along(a, b, (0, 1, 0)))) < 1e-12
-    # The control: the same ns with a density along z is turned off the wrong axis.
-    wrong = A._turned_ns(ns_x, _density_along((0, 0, 1)), (0, 1, 0))
-    assert np.max(np.abs(wrong - _laid_along(a, b, (0, 1, 0)))) > 1e-2
+    # The control: the same ns with a density along z is transverse to that
+    # axis, and is refused rather than turned off the wrong one.
+    with pytest.raises(NotImplementedError, match="transverse"):
+        A._turned_ns(ns_x, _density_along((0, 0, 1)), (0, 1, 0))
 
 
 def test_ns_crosses_only_as_a_spinor_matrix_of_the_same_files(tmp_path):
@@ -146,6 +153,88 @@ def test_the_routes_that_carry_no_ns_keep_refusing_a_u(tmp_path):
 
 class _Reached(Exception):
     pass
+
+
+def test_each_direction_of_a_scan_gets_its_own_turned_ns(tmp_path, monkeypatch):
+    """``run_anisotropy`` over two directions: the second call is turned to the second.
+
+    The stub records every call and returns, so a turn hoisted out of the loop
+    of directions would hand the first direction's ``ns`` to both.
+    """
+    system, pseudos = _system(tmp_path)
+    ns, a, b = _collinear_ns(np.random.default_rng(7))
+    density = _density_along((0, 0, 1))
+    calls = []
+
+    class _Calc:
+        def with_texture(self, system):
+            return self
+
+        def occupations(self, eigenvalues):
+            return np.zeros_like(np.asarray(eigenvalues)), {}
+
+    def stub(system, *args, **kwargs):
+        calls.append(np.asarray(kwargs["ns"]))
+        return _Calc(), system, np.zeros((1, 1)), None
+
+    monkeypatch.setattr(A, "fixed_density_states", stub)
+    directions = [(1.0, 0.0, 0.0), (0.0, 0.6, 0.8)]
+    A.run_anisotropy(system, pseudos, density, directions=directions,
+                     soc_scale=0.0, ns=ns)
+    assert len(calls) == 2
+    for seen, n in zip(calls, directions):
+        assert np.max(np.abs(seen - _laid_along(a, b, n))) < 1e-12
+
+
+def test_a_real_ns_is_promoted_and_not_cast_down():
+    """``rotate_ns`` on a real ``ns`` keeps the imaginary part of the turn."""
+    rng = np.random.default_rng(11)
+    a = rng.normal(size=(1, 5, 5))
+    b = rng.normal(size=(1, 5, 5))
+    a, b = a + a.transpose(0, 2, 1), b + b.transpose(0, 2, 1)
+    ns = np.zeros((4, 1, 5, 5))
+    ns[0], ns[3] = a, b
+    turned = A._turned_ns(ns, _density_along((0, 0, 1)), (0, 1, 0))
+    assert np.iscomplexobj(turned)
+    assert np.max(np.abs(turned - _laid_along(a, b, (0, 1, 0)))) < 1e-12
+
+
+def test_an_ns_transverse_to_the_density_is_refused():
+    """A first leg with the coupling on hands a transverse spin part; it is refused."""
+    ns, a, b = _collinear_ns(np.random.default_rng(13))
+    ns[1] += 1.0e-2 * np.max(np.abs(ns))
+    ns[2] += 1.0e-2 * np.max(np.abs(ns))
+    with pytest.raises(NotImplementedError, match="transverse"):
+        A._turned_ns(ns, _density_along((0, 0, 1)), (1, 0, 0))
+
+
+def _hubbard_changes(hub):
+    name, n, l, u, *_ = hub.parameters[0]
+    return {
+        "J (full)": (dict(full=((name, 0.05, 0.0, 0.0, 0.0),)), "a J"),
+        "J0": (dict(parameters=((name, n, l, u, 0.03, 0.0, 0.0),)), "J0"),
+        "Hubbard_alpha": (dict(parameters=((name, n, l, u, 0.0, 0.02, 0.0),)), "Hubbard_alpha"),
+        "Hubbard_beta": (dict(parameters=((name, n, l, u, 0.0, 0.0, 0.02),)), "Hubbard_beta"),
+        "yukawa": (dict(slater="yukawa"), "yukawa"),
+        "orbital constraint": (dict(orbital_constraints=(
+            (0, 0, (1.0,), (0.0,), 0.1, 1.0, None, None),)), "constraint"),
+        "tensor moment": (dict(tensor_moments=((name, 3, 2, 0, 1, 1, 0, 0.1),)), "constraint"),
+    }
+
+
+@pytest.mark.parametrize("label", ["J (full)", "J0", "Hubbard_alpha", "Hubbard_beta",
+                                   "yukawa", "orbital constraint", "tensor moment"])
+def test_each_hubbard_clause_is_refused_by_name(tmp_path, label):
+    """The second read's ``check_refusals.py`` as a test: every clause fires on its own."""
+    import dataclasses
+
+    system, pseudos = _system(tmp_path)
+    change, match = _hubbard_changes(system.hubbard)[label]
+    changed = dataclasses.replace(
+        system, hubbard=dataclasses.replace(system.hubbard, **change))
+    with pytest.raises(NotImplementedError, match=match):
+        A._refuse_system(changed, pseudos, ns=np.zeros((4, 1, 5, 5), dtype=np.zeros(1).dtype),
+                         carries_ns=True)
 
 
 @pytest.mark.parametrize("entry", ["run_force_theorem", "run_anisotropy"])

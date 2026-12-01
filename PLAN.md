@@ -33118,7 +33118,7 @@ there): `tests/regression/test_uspp.py`, `test_ldau.py`, `test_ldau_flavours.py`
 `test_spiral_forces_augmented.py`, `test_orientation_paw.py`, `test_piezoelectric_paw.py`,
 `test_piezoelectric_paw_reference.py`, `tests/unit/test_paw_atom_batch.py`.
 
-### P221 -- The force theorem with a Hubbard U: `ns` handed over and turned with the moment, as an opt-in (I131, Stage 7b of `plans/spin-orbital-model.md`). PARTIAL 2026-12-01 on branch `anisotropy-u` from master `8b68d62c` (the harness `a768de29`, the lift `5f11359f`, the tests `67fd901b`, the Harris arm `8c34e32b` to `3d350de7`, the opt-in `4da87535` and the record after it), not merged, not pushed; numbered P221 because master holds P220 and another branch takes P219, so it may need renumbering at the merge (runs on D22; `defuqumat/workflows/anisotropy.py` `_refuse_system(ns=, carries_ns=)`, `_refuse_hubbard`, `ns_for_leg`, `checked_leg_ns`, `_turned_ns`, `run_force_theorem(ns=)`, `run_anisotropy(ns=)`, `_force_theorem(ns=)`; `calculator.py` `get_anisotropy`, `get_force_theorem` (check an `ns` passed, forward none); input `tests/data/qe/ni-bct-u-soc.in`; tests `tests/unit/test_anisotropy_hubbard.py` (fast, new, 20), `tests/regression/test_anisotropy.py::test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling` (slow, new, not run), `tests/unit/test_calculator.py::test_the_force_theorem_forwards_an_ns_only_when_it_is_passed` (fast, new); the record `notes/incompat/I131.md` with the harness `notes/incompat/I131-harness/`; the guide's anisotropy page; the README's anisotropy bullet; `OPEN.md` Part XL)
+### P221 -- The force theorem with a Hubbard U: `ns` handed over and turned with the moment, as an opt-in (I131, Stage 7b of `plans/spin-orbital-model.md`). PARTIAL 2026-12-01 on branch `anisotropy-u` from master `8b68d62c` (the harness `a768de29`, the lift `5f11359f`, the tests `67fd901b`, the Harris arm `8c34e32b` to `3d350de7`, the opt-in `4da87535` and the record after it), not merged, not pushed; numbered P221 because master holds P220 and another branch takes P219, so it may need renumbering at the merge (runs on D22; `defuqumat/workflows/anisotropy.py` `_refuse_system(ns=, carries_ns=)`, `_refuse_hubbard`, `ns_for_leg`, `checked_leg_ns`, `_turned_ns`, `run_force_theorem(ns=)`, `run_anisotropy(ns=)`, `_force_theorem(ns=)`; `calculator.py` `get_anisotropy`, `get_force_theorem` (check an `ns` passed, forward none); input `tests/data/qe/ni-bct-u-soc.in`; tests `tests/unit/test_anisotropy_hubbard.py` (fast, new, 30), `tests/regression/test_anisotropy.py::test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling` (slow, new, not run), `tests/unit/test_calculator.py::test_the_force_theorem_forwards_an_ns_only_when_it_is_passed` (fast, new); the record `notes/incompat/I131.md` with the harness `notes/incompat/I131-harness/`; the guide's anisotropy page; the README's anisotropy bullet; `OPEN.md` Part XL)
 
 **Why.** I131: the force theorem refused a U, because `v_ns` is built from `ns`, a property of
 the wavefunctions that did not cross with the density. QE refuses the pair too
@@ -33170,9 +33170,16 @@ not traced).
 `get_anisotropy` take `ns = scf.ns` (checked against the leg's files by `checked_leg_ns`), and
 nothing forwards it on its own; a U without `ns` refuses with the numbers above and names
 `get_relaxed_anisotropy`. Whether the front door should forward it is the user's choice
-(`OPEN.md` Part XL item 1).
+(`OPEN.md` Part XL item 1). The numbers it quotes are free energies (`free_energies`); the
+band sum, the headline of `MagneticAnisotropy`, reads +23.5 micro-eV on the same run, and the
+message and the guide say so. After the second read (`notes/incompat/I131-REVIEW.md`, fix log):
+`checked_leg_ns` refuses a first leg that is not noncollinear and free of the coupling, and
+`_turned_ns` refuses an `ns` whose up-down blocks in the frame of the density's axis exceed
+`NS_TRANSVERSE_TOL = 1e-4` of its diagonal (1.7e-6 on the leg, 1.2e-3 on a state at
+`soc_scale = 0.2`); `yukawa` is refused with the J; `rotate_ns` promotes a real `ns`.
 
-**Still refused, by name.** A U without `ns`; a collinear `ns` (the two-file route); ultrasoft
+**Still refused, by name.** A U without `ns`; a first leg with the coupling on or collinear; an
+`ns` transverse to the density's axis; `hubbard_slater = 'yukawa'`; a collinear `ns` (the two-file route); ultrasoft
 and PAW (`S` carries `qq_so`, so the turn is not exact there); projectors other than `atomic`;
 a J, `J0`, `Hubbard_alpha`, `Hubbard_beta`; `amf`; a run without `nosym`; orbital and
 tensor-moment constraints; the torque, the orientation torque and the first-order term, which

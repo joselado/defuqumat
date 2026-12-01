@@ -188,3 +188,39 @@ the cross term is small.
 - The remaining 37 to 43 per cent of the gap, the complementary arm above, and the
   dependence on the k-mesh and the smearing: every number is on one 4x4x4 mesh with
   Methfessel-Paxton at 0.02 Ry.
+
+## Fix log (2026-12-01, the author, on `anisotropy-u`)
+
+1. **The curve is named.** The refusal message of `_refuse_hubbard`, the module docstring of
+   `workflows/anisotropy.py` and the guide's row of checks say that -27.2 micro-eV is the free
+   energy (`free_energies`, band sum plus `-TS`) and that the band sum, the headline
+   (`anisotropy`, `difference`, `easy_axis`), reads +23.5 on the same run; the guide's Limits
+   bullet and its Limits row on the U say to compare `free_energies` with
+   `get_relaxed_anisotropy()`.
+2. **The first leg and the collinearity of `ns` are checked.** `checked_leg_ns(options, source,
+   pseudos, first)` refuses unless the first leg's `System` is `noncolin` and has no coupling
+   (`soc_scale = 0`, or no `lspinorb`); both facade calls pass `self.system`. `_turned_ns` turns
+   `ns` into the frame of the density's axis and refuses when its largest up-down element
+   exceeds `NS_TRANSVERSE_TOL = 1e-4` of its largest diagonal one. Measured on the D22 legs:
+   1.7e-6 (norm-conserving, `soc_scale = 0`, U = 3 eV), 1.5e-6 (U = 1.5 eV), 8.6e-5 (the
+   ultrasoft leg), 1.2e-3 (the relaxed state at `soc_scale = 0.2`). The leg's own diagonal
+   blocks are real to 4e-13 and Hermitian to 1e-17, so M4a was equivalent on the measured
+   regime, as you suspected. The turn is now written through `_rotation_between`.
+3. **The J clause reads `hubbard.slater`** as well as `full`, `J0`, `alpha` and `beta`, so
+   `yukawa` with U alone is refused there.
+4. **`rotate_ns` promotes a real `ns`** with `np.result_type(ns.dtype, u.dtype)` and keeps a
+   complex one's own dtype; a test turns a real collinear `ns` onto y and gets the right matrix.
+5. **The test gaps.** `_collinear_ns` draws complex Hermitian blocks (M4a, the orbital
+   transpose, now fails 11 tests); the clauses of `check_refusals.py` plus `yukawa` are one
+   parametrized test (M10, the constraint clause removed, now fails 2); a stub that records
+   every call runs `run_anisotropy` over two directions and checks each one's `ns`; a test of
+   the transverse refusal. `tests/unit/test_anisotropy_hubbard.py` is 30 tests, all pass, as do
+   the not-slow parts of `test_calculator.py` (the facade test now also refuses a collinear
+   first leg), `test_rotating_moments.py`, `test_orientation_torque.py` and `test_site_turn.py`.
+6. **The facade docstring** of `get_anisotropy` says that with a U the first calculator is the
+   same fully relativistic file with `noncolin` and `soc_scale = 0`, and `ns=` its own
+   `get_scf().ns`.
+
+Not done: the seventh point (`_ground_state` runs the first leg's SCF before any refusal), and
+the complementary Harris arm (the relaxed density with the turned leg `ns`), which is now in
+`OPEN.md` Part XL item 1's "What to measure first".

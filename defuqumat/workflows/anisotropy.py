@@ -95,8 +95,11 @@ on the one-file route with a norm-conserving dataset, atomic projectors, ``U``
 alone and ``nosym`` (I131, ``PLAN.md`` P221). Nothing forwards it on its own,
 because with a U the frozen ``v_ns`` leaves out the response of ``ns`` to the
 coupling, which is of the order of the anisotropy: on body-centred tetragonal
-nickel at U = 3 eV the theorem gives -27.2 micro-eV for ``E(x) - E(z)`` where
-the relaxed totals give +29.4. Every other Hubbard regime is refused by name
+nickel at U = 3 eV the theorem gives -27.2 micro-eV for ``E(x) - E(z)`` in
+free energy (``MagneticAnisotropy.free_energies``, the band sum plus ``-TS``)
+where the relaxed totals give +29.4; the band sum, which is the headline of the
+result (``anisotropy``, ``difference``, ``easy_axis``), reads +23.5 on the same
+run, so on a metal it is the free energies that are compared. Every other Hubbard regime is refused by name
 (:func:`_refuse_hubbard`).
 
 **Refused by name.** A potential-only meta-GGA, whose ``tau`` is not in the
@@ -530,9 +533,13 @@ def _refuse_hubbard(system: System, pseudos, ns) -> None:
             "density to the coupling, which with a U is of the same order as "
             "the anisotropy. On the one cell measured (body-centred "
             "tetragonal nickel, U = 3 eV, PLAN.md P221) it gave -27.2 micro-eV "
-            "for E(x) - E(z) where get_relaxed_anisotropy gave +29.4, and at "
-            "U = 1.5 eV -85 against -155, while without a U the two agree to "
-            "6.5 per cent. get_relaxed_anisotropy is the route that accepts a "
+            "for E(x) - E(z) in free energy (free_energies, band sum plus -TS) "
+            "where get_relaxed_anisotropy gave +29.4; the band sum, the "
+            "headline of the result (anisotropy, difference, easy_axis), read "
+            "+23.5 on the same run. At U = 1.5 eV the free energy gave -85 "
+            "against -155, and without a U the two agree to 6.5 per cent. "
+            "Compare free_energies with get_relaxed_anisotropy. "
+            "get_relaxed_anisotropy is the route that accepts a "
             "U; to run the theorem anyway, pass ns = scf.ns from a first leg "
             "that ran *this* fully-relativistic norm-conserving dataset with "
             "soc_scale = 0, and ns is turned with the moment like the density. "
@@ -565,12 +572,15 @@ def _refuse_hubbard(system: System, pseudos, ns) -> None:
         )
     extra = [name for name, *_, j0, alpha, beta in hubbard.parameters
              if j0 or alpha or beta]
-    if hubbard.full or extra:
+    # ``lda_plus_u_kind = 1`` is chosen by a J and also by ``hubbard_slater =
+    # 'yukawa'`` with U alone (``hubbard/manifold.py``), so both are read here.
+    if hubbard.full or extra or hubbard.slater != "parameters":
         raise NotImplementedError(
-            "the force theorem with a J, J0, Hubbard_alpha or Hubbard_beta: "
-            "measured with the simplified functional and U alone (PLAN.md "
-            "P221); Hubbard_beta acts on the moment along a fixed axis and "
-            "does not turn with it"
+            "the force theorem with a J, J0, Hubbard_alpha, Hubbard_beta or "
+            "hubbard_slater = 'yukawa' (both of the first and the last select "
+            "the full functional): measured with the simplified functional "
+            "and U alone (PLAN.md P221); Hubbard_beta acts on the moment along "
+            "a fixed axis and does not turn with it"
         )
     if hubbard.double_counting != "fll":
         raise NotImplementedError(
@@ -609,17 +619,31 @@ def ns_for_leg(ns, source, pseudos):
     return ns
 
 
-def checked_leg_ns(options: dict, source, pseudos) -> None:
+def checked_leg_ns(options: dict, source, pseudos, first=None) -> None:
     """The front door's check of an ``ns`` the caller passed, by name.
 
     ``ns`` is never forwarded from the first leg on its own (I131, ``PLAN.md``
     P221): the force theorem with a U is an opt-in, ``ns = scf.ns`` in the call,
     because on the one cell measured it differs from the relaxed anisotropy at
     leading order in the coupling, in sign at U = 3 eV. What is passed has to belong to this leg's
-    dataset, which :func:`ns_for_leg` decides by the files and the shape.
+    dataset, which :func:`ns_for_leg` decides by the files and the shape, and
+    ``first``, the first leg's :class:`System`, has to be noncollinear and free
+    of the coupling (``soc_scale = 0``, or no ``lspinorb``): with the coupling
+    on, its ``ns`` carries a transverse spin part that the density's handoff
+    drops and the turn of ``ns`` would keep (``_turned_ns`` measures it too).
     """
     if options.get("ns") is None:
         return
+    if first is not None and not (
+        first.noncolin and (first.soc_scale == 0.0 or not first.lspinorb)
+    ):
+        raise ValueError(
+            "the ns passed to the force theorem comes from a first leg that is "
+            f"not a noncollinear run without the coupling (noncolin = "
+            f"{first.noncolin}, lspinorb = {first.lspinorb}, soc_scale = "
+            f"{first.soc_scale}): the first leg is the same fully-relativistic "
+            "file with noncolin = .true. and soc_scale = 0"
+        )
     if ns_for_leg(options["ns"], source, pseudos) is None:
         raise ValueError(
             "the ns passed to the force theorem does not belong to the spinor "
@@ -651,8 +675,41 @@ def _turned_ns(ns, density, direction):
     axis = None if density.shape[0] != 4 else _collinear_axis(density)
     a = np.asarray(axis if axis is not None else (0.0, 0.0, 1.0), dtype=float)
     a = a / np.linalg.norm(a)
+    ns = np.asarray(ns)
+    # ``ns`` has to be collinear along the density's axis, orbital by orbital:
+    # the density is projected on that axis, and a transverse spin part of
+    # ``ns`` would be kept and turned by one rotation among the many that take
+    # ``a`` to ``n``. Measured in the frame of ``a``, the up-down blocks.
+    along_z = rotate_ns(ns, _rotation_between(a, np.array([0.0, 0.0, 1.0])))
+    transverse = float(np.max(np.abs(along_z[1:3])))
+    scale = float(np.max(np.abs(along_z[0::3])))
+    if transverse > NS_TRANSVERSE_TOL * scale:
+        raise NotImplementedError(
+            f"the ns handed to the force theorem has a spin part transverse to "
+            f"the density's axis {tuple(np.round(a, 6))}: its largest up-down "
+            f"element is {transverse:.2e} of a largest diagonal one of "
+            f"{scale:.2e}, above {NS_TRANSVERSE_TOL:g} of it. The first leg has "
+            "to be collinear and free of the coupling (soc_scale = 0); a leg "
+            "with the coupling on carries this part (1.2e-3 on the measured "
+            "nickel at soc_scale = 0.2, against 1.7e-6 at 0)"
+        )
     n = np.asarray(direction, dtype=float)
     n = n / np.linalg.norm(n)
+    return rotate_ns(ns, _rotation_between(a, n))
+
+
+#: The largest up-down element of a handed ``ns``, in the frame of the density's
+#: axis, as a fraction of its largest diagonal element (I131, ``PLAN.md`` P221).
+#: Measured on bct nickel: 1.7e-6 for the norm-conserving leg at ``soc_scale =
+#: 0``, 8.6e-5 for the ultrasoft one, 1.2e-3 for a leg at ``soc_scale = 0.2``.
+NS_TRANSVERSE_TOL = 1.0e-4
+
+
+def _rotation_between(a, n):
+    """The rotation vector of the shortest turn taking unit ``a`` to unit ``n``.
+
+    For ``n = -a`` it is the half turn about an axis normal to ``a``.
+    """
     cross = np.cross(a, n)
     sine = float(np.linalg.norm(cross))
     cosine = float(np.clip(np.dot(a, n), -1.0, 1.0))
@@ -665,7 +722,7 @@ def _turned_ns(ns, density, direction):
         if np.linalg.norm(normal) < 1.0e-6:
             normal = np.cross(a, (0.0, 1.0, 0.0))
         omega = normal / np.linalg.norm(normal) * np.pi
-    return rotate_ns(np.asarray(ns), omega)
+    return omega
 
 
 def _refuse_single_band_side(

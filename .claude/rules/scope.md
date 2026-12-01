@@ -285,8 +285,10 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   the moment (`_turned_ns`), on a norm-conserving dataset with atomic projectors, `U` alone,
   `fll` and `nosym`. Nothing forwards `ns` on its own, because with a U the frozen `v_ns`
   misses the first-order response of `ns`, a gap of the order of the anisotropy (bct nickel,
-  U = 3 eV: -27.2 against the relaxed +29.4 micro-eV). Refused by name: a U without `ns`, a
-  collinear `ns`, ultrasoft or PAW, other projectors, a J, `J0`, `alpha`, `beta`, `amf`, a run
+  U = 3 eV: -27.2 against the relaxed +29.4 micro-eV in free energy; the band sum, the
+  result's headline, reads +23.5). Refused by name: a U without `ns`, a first leg that is not
+  noncollinear and free of the coupling, an `ns` transverse to the density's axis above
+  `NS_TRANSVERSE_TOL`, `yukawa`, a collinear `ns`, ultrasoft or PAW, other projectors, a J, `J0`, `alpha`, `beta`, `amf`, a run
   without `nosym`, an orbital or tensor-moment constraint, and the torque, orientation-torque
   and first-order routes, which hand no `ns` over.
 - **Running a calculation too large for one job** (P67): `defuqumat/sizing.py` budgets a

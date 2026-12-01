@@ -364,10 +364,12 @@ anisotropy itself.
       and collinear, and the second needs `noncolin` and `lspinorb`.
     - **A Hubbard $U$ only on request.** The force theorem takes a $U$ only when
       you pass the occupation matrix of the first run,
-      `get_anisotropy(spinor, ns=calc.get_scf().ns)`, and
-      only on a norm-conserving dataset with `nosym`. With a $U$ it can differ
-      from `get_relaxed_anisotropy()` in sign, so check it there. The torques
-      still give an error for a $U$.
+      `get_anisotropy(spinor, ns=calc.get_scf().ns)`, and only on a
+      norm-conserving dataset with `nosym`. Here the first run is the same fully
+      relativistic file with `noncolin` and `soc_scale = 0`. With a $U$ it can
+      differ from `get_relaxed_anisotropy()` in sign, so check it there, and
+      compare `free_energies`, not the band sum. The torques still give an error
+      for a $U$.
     - **No field, no spiral.** The force theorem and the torques give an error
       for a potential-only meta-GGA, for a converged magnetic field or
       constrained moment, and for a spin spiral.
@@ -390,7 +392,7 @@ anisotropy itself.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | A Hubbard $U$, without `ns=` | Error | The message gives the numbers of the row below. |
-    | A Hubbard $U$ with `ns=calc.get_scf().ns`, on a norm-conserving fully relativistic dataset, atomic projectors, `U` alone and `nosym` | Works | The first run is the same file with `soc_scale = 0`. The occupation matrix turns with the moment. With a $U$ the answer can differ from `get_relaxed_anisotropy()` by as much as the anisotropy, so compare the two. |
+    | A Hubbard $U$ with `ns=calc.get_scf().ns`, on a norm-conserving fully relativistic dataset, atomic projectors, `U` alone and `nosym` | Works | The first run is the same file with `noncolin` and `soc_scale = 0`. The occupation matrix turns with the moment. With a $U$ the answer can differ from `get_relaxed_anisotropy()` by as much as the anisotropy, so compare the two: on a metal compare `free_energies`, the band sum plus $-TS$, with the energies of `get_relaxed_anisotropy()`. The headline `anisotropy` is the band sum. |
     | A Hubbard $U$ on an ultrasoft or PAW dataset, with `ortho-atomic` or other projectors, with a J, `J0`, `Hubbard_alpha`, `Hubbard_beta`, `amf`, a constraint, or without `nosym` | Error | We did not check these. |
     | A potential-only meta-GGA | Error | The same reason, with $\tau$. |
     | A converged magnetic field or constrained moment | Error | The energy of the field is not in the reported total. |
@@ -465,7 +467,7 @@ anisotropy itself.
     | `rotate_moments` with a Hubbard $U$, on tetragonal cobalt with $U = 1$ eV | | We found six states, spread over 1.6e-3 Ry, which is about fifty times the anisotropy. Three of them converged, and three were still moving after 200 iterations. |
     | `get_relaxed_anisotropy` with one `checkpoint_dir` for two directions, on tetragonal cobalt | Two separate runs | The shared directory gave the same energy for $x$ and $z$, so an anisotropy of 0.000 meV, where the two separate runs differ by 0.4225 meV. This is why the call gives an error. |
     | The force theorem with $U = 3$ eV and `soc_scale = 0`, on tetragonal nickel, along six directions | The first run, which has no coupling | Every direction gives the same band energy to $2\times10^{-14}$ Ry. With the occupation matrix not turned, the directions differ by $4\times10^{-3}$ Ry. |
-    | $E(x) - E(z)$ by the force theorem on the same nickel, with the full coupling | `get_relaxed_anisotropy()` | Without a $U$: $-51.0$ against $-47.8$ $\mu$eV. With $U = 1.5$ eV: $-85$ against $-155$ $\mu$eV. With $U = 3$ eV: $-27.2$ against $+29.4$ $\mu$eV. |
+    | $E(x) - E(z)$ by the force theorem on the same nickel, with the full coupling, from `free_energies` | `get_relaxed_anisotropy()` | Without a $U$: $-51.0$ against $-47.8$ $\mu$eV. With $U = 1.5$ eV: $-85$ against $-155$ $\mu$eV. With $U = 3$ eV: $-27.2$ against $+29.4$ $\mu$eV. The band sum, the headline `anisotropy`, reads $+23.5$ $\mu$eV with $U = 3$ eV and $-338$ $\mu$eV without a $U$, so on a metal the band sum is not the number to compare. |
 
 ## Things to try
 
