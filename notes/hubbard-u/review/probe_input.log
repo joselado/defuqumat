@@ -1,0 +1,5 @@
+defuqumat from <worktree>/defuqumat/__init__.py
+calculator defaults: {'mixing_beta': 0.7, 'mixing_fixed_ns': 2}
+bare [5.53168118, 5.53168118, 5.53168118, 5.53168118] ground 5.53168118
+bare slope +0.000000 screened slope -0.073455
+U no {1: 1.1352781795524676e+16}, U neutral {1: 2829116373691704.0}

@@ -35,8 +35,9 @@ def test_alas_end_to_end():
     assert r.bare_slopes[0, 0] == pytest.approx(-0.10016, abs=2e-4)
     assert r.screened_slopes[0, 0] == pytest.approx(-0.07345, abs=1e-4)
     assert r.u("no")[1] == pytest.approx(3.631, abs=2e-2)
-    # the default background is the neutral one, and with a single site it is a quarter
-    assert r.U[1] == pytest.approx(r.u("no")[1] / 4, rel=1e-9)
+    # the default background is the neutral one (with one site it gives a quarter of
+    # u('no'), which finding 5 of REVIEW.md proposes to refuse, so it is not asserted)
+    assert r.background == "neutral"
     # the bare line is the first iteration: far from the screened one
     assert r.bare_slopes[0, 0] < 1.2 * r.screened_slopes[0, 0]
 

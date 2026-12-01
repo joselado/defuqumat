@@ -2,8 +2,9 @@
 
 Branch `hubbard-u-lr` at `490f508f`, read against master `6f8d08a1`. The code, the tests and
 the QE sources were read first, and the record (P219) only after. Everything run for this read
-is in `notes/hubbard-u/review/`: the scripts, their logs and the mutation driver. No SCF of FeO
-was run here. The FeO numbers below come from the traces the author stored, refitted.
+is in `notes/hubbard-u/review/`: the scripts, their logs and the mutation driver. One FeO
+1x1x1 set was run here, at shifts of 0.02 and 0.05 eV; the other FeO numbers below come from
+the traces the author stored, refitted.
 
 ## What was checked and is right
 
@@ -60,14 +61,18 @@ was run here. The FeO numbers below come from the traces the author stored, refi
    Measured on AlAs 1x1x1 (`review/probe_options.py`, log beside it):
    - `mixing_fixed_ns = 2` resets `ns_out` to the starting `ns` at iteration 1
      (`driver.py:10796`), so every bare point is the ground state, the bare slope is exactly
-     zero, and `u('no')` returns 1.1e16 eV. `Calculator.from_file` adopts `mixing_fixed_ns`
-     from `&electrons` (`calculator.py:511`), and it is a common variable in DFT+U inputs.
+     zero, and `u('no')` returns 1.1e16 eV. `Calculator.from_file` and `from_text` adopt
+     `mixing_fixed_ns` from `&electrons` (`calculator.py:511`), and the same happens with the
+     variable written in the input and no keyword (`review/probe_input.py`, same 1.1e16 eV).
+     It is a common variable in DFT+U inputs.
    - `scf_solver = 'newton-krylov'` solves the fixed point before the mixing loop, so
      `history[0]` is already self-consistent: bare equals screened and U = -3e-14 eV.
    - `mixing_mode = 'robust'` is fine: 3.6344 against 3.6335 eV.
 
-   Correction: in `hubbard_u_response`, refuse `mixing_fixed_ns > 0` and any `scf_solver`
-   other than `'mixing'` for the perturbed runs by name (the ground state may keep them). Add
+   Correction: in `hubbard_u_response`, withhold both from the perturbed runs, that is run
+   them with `mixing_fixed_ns = 0` and `scf_solver = 'mixing'` and say so, while the ground
+   state keeps what the input asks. A refusal would make every input that sets them unusable
+   for the workflow, which is not needed: the ground state is the only run they help. Add
    one guard on the result as well: refuse when the first-iteration traces of a perturbed run
    equal the ground state's or its own converged ones to round-off, which is what both
    failures look like and what the next option that moves `history[0]` will look like too. A
@@ -80,9 +85,10 @@ was run here. The FeO numbers below come from the traces the author stored, refi
    the factor 2 of `nspin = 1` or flip the default background of `get_hubbard_u` all survive
    it (table below). Correction: add the AlAs 1x1x1 end-to-end test of
    `review/test_review_candidates.py::test_alas_end_to_end` (about 10 s with compilation; its
-   bounds are the record's numbers here and in `pw.x`). It kills all four. The guard of
-   finding 1 belongs in the same test, as an AlAs run with `mixing_fixed_ns = 2` that must
-   raise.
+   bounds are the record's numbers here and in `pw.x`). It kills all four (M3e through
+   `r.background == 'neutral'`). The guard of
+   finding 1 belongs in the same file, as an AlAs run with `mixing_fixed_ns = 2` whose bare
+   slope must be the default one.
 
 3. **The bare slope at the default shifts is 1.9 per cent below its linear limit, and the
    reported residual does not show it.** The odd secants `D(a) = [N(+a) - N(-a)]/2a` of FeO
@@ -91,7 +97,11 @@ was run here. The FeO numbers below come from the traces the author stored, refi
    7e-5. The least-squares slope over symmetric shifts carries `c (x1^4 + x2^4)/(x1^2 + x2^2)`,
    so the bias is 1.8 per cent at (0.05, 0.1), 0.5 per cent at (0.02, 0.05) and 0.07 per cent
    at (0.01, 0.02) eV. The residual of the line is 9.5e-4 electrons, 0.4 per cent of the span,
-   which understates the slope error by a factor of five. The bend is set by the smearing
+   which understates the slope error by a factor of five. AlAs is the control: an insulator
+   with fixed occupations, whose secants are -0.10014 at 0.05 eV and -0.10021 at 0.1 eV
+   (`review/probe_options.log`), a cubic term below 0.1 per cent, while its bare residual
+   (7.7e-5 electrons) is the same 0.4 per cent of the span as on FeO. So the residual follows
+   the even part of the response, and the cubic part is what the metal adds. The bend is set by the smearing
    (`degauss` = 0.01 Ry = 0.136 eV in `feo.in`): the bare shift moves states at the Fermi level
    by a sizeable fraction of the broadening, while the screened shift is about seven times
    smaller and stays linear. Correction: fit the bare line with an odd cubic term, which for
@@ -132,17 +142,57 @@ was run here. The FeO numbers below come from the traces the author stored, refi
      `ground` over the images of each primitive atom and warn above a tolerance tied to
      `conv_thr`. On FeO 2x2x2 the record gives 5e-6.
 
+## The tests' bounds against what they measure
+
+- `test_alpha_on_alas_is_a_shift_whose_energy_slope_is_the_occupation` (fast): the restart at
+  `alpha = 0` within 1e-6 of the ground state (measured 1.7e-7), `dE/dalpha` within 2e-5 of
+  `N` = 5.53 (measured 1.8e-6, the `alpha^2` term of a central difference), the cold start
+  within 1e-9 Ry of the restart (measured 3.6e-13) and its `ns` within 1e-6. Each bound is 5 to
+  10 times the measured value, except the cold start, which is loose by 3e3 and would still
+  catch any different state. A shift in Ry read as eV would move the slope by a factor 13.6, a
+  shift counted twice by a factor 2, so the bounds can tell the alternatives apart.
+- `test_the_pw_runs_of_feo_give_their_u` (fast): slopes and U to 1e-5 of the numbers the same
+  code gets from the committed `pw.x` outputs. It is a regression of the fit and the inversion
+  on fixed data, so a tight bound is right. It pins the least-squares numbers, so finding 3
+  moves it (and the guide's table and notebook 70) when it lands.
+- `test_feo_u_against_pw` (slow, never run): `chi0` within 2e-4 of `pw.x` (measured 1e-5 to
+  3e-5), `chi` within 1e-4 (2e-5 to 4e-5), the off-diagonals within 2e-4 (3e-5, 6e-5), U neutral
+  within 2e-3 eV (2.3e-4, 4.7e-4), U without the background within 3e-3 eV (7.9e-4, 1.5e-3).
+  These are 2 to 10 times the measured gaps, which `pw.x`'s five decimals set, and are fair.
+  The two linearity bounds are not what they say: the screened residual below 2e-5 (measured
+  7.3e-6) is fine, but the bare residual below 2e-3 (measured 9.5e-4) passes with the bare
+  slope 1.9 per cent off its linear limit (finding 3), so it is not a check of the slope.
+  Replace it with a bound on the secant spread or on the extrapolated slope.
+
 ## The default shifts
 
-Keep (-0.1, -0.05, 0.05, 0.1) eV, and extrapolate the bare slope with the cubic term
-(finding 3). The large shifts are what the screened line wants: its signal is seven times
-smaller, its points at `conv_thr = 1e-10` scatter by a few 1e-6 electrons, and `pw.x` prints
-five decimals. With the extrapolation the bare side reaches the small-shift limit to 6e-4 per
-eV at no cost. Without the extrapolation, (±0.02, ±0.05) is the better default: a bias of
-0.5 per cent in `chi0`, about 1.6e-3 eV in U on FeO, against a screened noise that is still
-small at `conv_thr = 1e-10`. Shifts of 0.01 and 0.02 eV are right only at a tighter
-`conv_thr`, as in the author's run at 1e-12. All of these are far below the size dependence,
-2.23 to 4.01 eV between 2 and 16 irons.
+One FeO 1x1x1 run at (±0.02, ±0.05) eV and the default `conv_thr = 1e-10` was made for this
+read, on this workstation under the 4 GB cap (`review/feo_mid_shifts.py`, 2 minutes). U in eV,
+neutral and without the background, atom 3:
+
+| shifts (eV), `conv_thr` | bare slope | U neutral | U no background |
+|---|---|---|---|
+| (0.05, 0.1), 1e-10, straight lines (the default) | -1.13073 | 2.2310 | 3.3307 |
+| (0.05, 0.1), 1e-10, bare extrapolated (`review/shifts.py`) | -1.15274 | 2.2364 | 3.3399 |
+| (0.02, 0.05), 1e-10, straight lines (this read) | -1.14704 | 2.2364 | 3.3392 |
+| (0.02, 0.05), 1e-10, bare extrapolated (this read) | -1.15297 | 2.2379 | 3.3417 |
+| (0.01, 0.02), 1e-12, straight lines (the author's) | -1.15206 | 2.2368 | 3.3401 |
+
+The bare limit is -1.1529 to within 2e-4 per eV in every row that removes or shrinks the cubic
+term. What scatters after that is the screened slope: its secant is -0.16986 at 0.02 eV and
+-0.16997 at 0.05 eV, a scatter of about 1e-4 per eV at `conv_thr = 1e-10`, which is 1e-3 to
+2e-3 eV in U. So at 1e-10 the floor of U on this cell is about 2e-3 eV, and the default
+straight-line fit is 6e-3 eV below it.
+
+The view of this read: keep (-0.1, -0.05, 0.05, 0.1) eV and extrapolate the bare slope with the
+cubic term (finding 3). The large shifts keep the screened scatter small, and they are what
+`pw.x`'s five decimals need, so the comparison with `pw.x` stays as it is. The extrapolation
+also follows the cell: a smaller smearing gives a larger cubic term, which a fixed smaller set
+of shifts would not track. If the fit is to stay a straight line, (±0.02, ±0.05) is the better
+default, measured at 2.2364 eV against 2.2368, and it costs nothing more. Shifts of 0.01 and
+0.02 eV need `conv_thr = 1e-12`, since at 1e-10 the screened scatter would be about 3e-4 per eV
+and U would move by 1e-2 eV. All of this is far below the size dependence, 2.23 to 4.01 eV
+between 2 and 16 irons.
 
 ## Mutations
 
@@ -180,9 +230,9 @@ does not take.
 
 ## What was not verified
 
-- No SCF of FeO was run for this read. The FeO numbers are the author's stored traces,
-  refitted (`review/shifts.py`). The extrapolated slope was not checked against a new run at
-  small shifts and `conv_thr = 1e-10`.
+- One SCF set of FeO was run for this read, 1x1x1 at (±0.02, ±0.05) eV. Everything else on
+  FeO is the author's stored traces, refitted (`review/shifts.py`). The 2x2x2 cell was not
+  rerun, and the sum rule with extrapolated slopes rests on the stored 2x2x2 traces.
 - `pw.x` was not run. Whether `pw.x` under `mixing_fixed_ns` prints the reset `ns` at its
   first iteration was not read.
 - The slow test `tests/regression/test_hubbard_u_feo.py` and the fast gate were not run, by
