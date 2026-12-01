@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-__all__ = ["Card", "PwInput", "read_pw_input", "parse_pw_input"]
+__all__ = ["Card", "PwInput", "format_pw_input", "read_pw_input", "parse_pw_input"]
 
 #: Card names pw.x understands. Anything else on a bare line is an error rather
 #: than silently ignored data. A name here is *parsed*, which is not the same as
@@ -376,3 +376,46 @@ def _convert(token: str) -> Any:
         return float(numeric)
     except ValueError:
         return token
+
+
+#: The order ``pw.x`` reads its namelists in; any other namelist follows them.
+_NAMELIST_ORDER = ("control", "system", "electrons", "ions", "cell")
+
+
+def _format_value(value: Any) -> str:
+    """A Python value in Fortran's spelling, the inverse of :func:`_convert`."""
+    if isinstance(value, bool):
+        return ".true." if value else ".false."
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return repr(value)
+    return f"'{value}'"
+
+
+def format_pw_input(pwin: PwInput) -> str:
+    """The text of a ``pw.x`` input, which :func:`parse_pw_input` reads back.
+
+    The inverse of the parser on what the parser keeps: namelists with their
+    indexed variables, and cards with their options and data lines. Comments
+    and the layout of the original are not kept. It is what lets a workflow
+    write the input of another cell (a supercell with a split species, in
+    :mod:`defuqumat.workflows.hubbard_u`) and hand the same text to ``pw.x``.
+    """
+    names = [name for name in _NAMELIST_ORDER if name in pwin.namelists]
+    names += [name for name in pwin.namelists if name not in names]
+    lines = []
+    for name in names:
+        lines.append(f" &{name}")
+        for key, value in pwin.namelists[name].items():
+            if isinstance(value, dict):
+                for index, item in value.items():
+                    where = ",".join(str(i) for i in index)
+                    lines.append(f"    {key}({where}) = {_format_value(item)}")
+            else:
+                lines.append(f"    {key} = {_format_value(value)}")
+        lines.append(" /")
+    for card in pwin.cards.values():
+        lines.append(card.name if card.option is None else f"{card.name} {{{card.option}}}")
+        lines.extend(f"  {line}" for line in card.lines)
+    return "\n".join(lines) + "\n"

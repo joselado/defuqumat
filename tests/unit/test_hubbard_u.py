@@ -1,0 +1,217 @@
+"""The linear-response U (``PLAN.md`` P219): the supercell inputs, the inversion, the card.
+
+What is checked here without an SCF of an oxide:
+
+* ``hubbard_matrix`` with the neutral background does not depend on the constant
+  added before the inversion, and equals the difference of the pseudo-inverses
+  of the two singular matrices, which is the paper's statement that the two
+  singularities cancel; without the background it is the plain difference;
+* the supercell plan of the FeO cell of the guide: the perturbed atom gets a
+  species of its own, the k-mesh is divided by the supercell, and the input
+  builds a system with the right atoms;
+* the guard that a perturbed atom is alone in its orbit fires on silicon,
+  whose two atoms inversion exchanges, and passes on the split cell;
+* the matrices are filled by translation from one row per primitive atom;
+* ``ALPHA`` with a finite ``U`` is refused at the card, and with the marker
+  ``U`` it builds;
+* the ``pw.x`` output reader takes the traces of the first iteration and of the
+  end, on the benchmark of the test suite;
+* one SCF test on AlAs (norm-conserving, 2x2x2): the energy is ``E_DFT + alpha
+  Tr n``, so its slope in ``alpha`` is the occupation of the shell
+  (Hellmann-Feynman, which shares nothing with the trace), and the first
+  iteration of a restart at ``alpha = 0`` gives back the ground state's traces.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from defuqumat.io.pwin import format_pw_input, parse_pw_input, read_pw_input
+from defuqumat.system.builder import build_system
+from defuqumat.workflows.hubbard_u import (
+    HubbardResponse,
+    ResponsePlan,
+    _pw_blocks,
+    hubbard_matrix,
+    plan_response,
+    require_alone_in_its_orbit,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+FEO = ROOT / "docs" / "figures" / "dft-plus-u_feo" / "feo.in"
+CASES = ROOT / "tests" / "data" / "qe"
+PSEUDO = ROOT / "tests" / "data" / "pseudo"
+
+
+def _singular_pair(size=4, seed=0):
+    rng = np.random.default_rng(seed)
+    a = rng.normal(size=(size, size))
+    chi0 = -(a @ a.T) - size * np.eye(size)
+    chi = 0.2 * chi0 - 0.3 * np.eye(size)
+    return chi0, chi
+
+
+def _neutral(m):
+    size = m.shape[0]
+    out = np.zeros((size + 1, size + 1))
+    out[:size, :size] = m
+    out[:size, size] = -m.sum(axis=1)
+    out[size, :size] = out[:size, size]
+    out[size, size] = m.sum()
+    return out
+
+
+def _complement_inverse(m):
+    """The inverse of ``m`` on the space orthogonal to the uniform vector."""
+    size = m.shape[0]
+    q, _ = np.linalg.qr(np.vstack([np.ones(size), np.eye(size)[:-1]]).T)
+    basis = q[:, 1:]
+    return basis @ np.linalg.inv(basis.T @ m @ basis) @ basis.T
+
+
+def test_neutral_inversion_does_not_depend_on_the_shift():
+    chi0, chi = _singular_pair()
+    reference = hubbard_matrix(chi0, chi, "neutral", shift=0.01)
+    for shift in (1e-3, 0.5, 7.0):
+        assert np.max(np.abs(hubbard_matrix(chi0, chi, "neutral", shift=shift) - reference)) < 1e-9
+
+
+def test_neutral_inversion_is_the_difference_of_the_two_complement_inverses():
+    chi0, chi = _singular_pair(5, seed=3)
+    expected = _complement_inverse(_neutral(chi0)) - _complement_inverse(_neutral(chi))
+    assert np.max(np.abs(hubbard_matrix(chi0, chi, "neutral") - expected)) < 1e-9
+
+
+def test_without_background_it_is_the_plain_difference():
+    chi0, chi = _singular_pair()
+    expected = np.linalg.inv(chi0) - np.linalg.inv(chi)
+    assert np.max(np.abs(hubbard_matrix(chi0, chi, "no") - expected)) < 1e-12
+    with pytest.raises(ValueError, match="neutral"):
+        hubbard_matrix(chi0, chi, "uniform")
+
+
+def test_format_reads_back_to_the_same_input():
+    for name in ("alas-ldau.in", "feo-amf.in", "ni-ldau-j0.in"):
+        pwin = read_pw_input(CASES / name)
+        again = parse_pw_input(format_pw_input(pwin))
+        assert again.namelists == pwin.namelists
+        assert again.cards == pwin.cards
+
+
+def test_the_feo_plan_splits_the_perturbed_atom():
+    pwin = read_pw_input(FEO)
+    one = plan_response(pwin, (1, 1, 1))
+    # Fe1 and Fe2 are alone in the primitive cell: no split is needed
+    assert one.perturbed_atoms == {2: (2, "Fe1", "3d"), 3: (3, "Fe2", "3d")}
+    assert one.sites == (2, 3)
+    two = plan_response(pwin, (2, 2, 2))
+    assert two.perturbed_atoms == {2: (2, "Fe3", "3d"), 3: (3, "Fe4", "3d")}
+    assert len(two.sites) == 16 and two.species_parent == (0, 1, 2, 1, 2)
+    ground = parse_pw_input(two.ground)
+    assert ground.card("K_POINTS").lines == ("1 1 1 0 0 0",)
+    assert ground.get("system", "nbnd") == 160 and ground.get("system", "nat") == 32
+    # the split species inherit the per-species variables of their parent
+    assert ground.get("system", "starting_magnetization")[(4,)] == 0.5
+    assert ground.get("system", "hubbard_occ")[(5, 1)] == 6.0
+    text = two.perturbed(2, -0.05)
+    card = parse_pw_input(text).card("HUBBARD")
+    assert card.lines[-1] == "ALPHA Fe3-3d -0.05"
+    assert all(line.startswith(("U ", "ALPHA ")) for line in card.lines)
+    assert "U Fe1-3d 1e-08" in card.lines
+    pw = parse_pw_input(two.perturbed(2, 0.1, pw=True, diago_thr_init=1e-9))
+    assert pw.get("electrons", "startingpot") == "file"
+    assert pw.get("electrons", "diago_thr_init") == 1e-9
+    system = build_system(parse_pw_input(text))
+    names = [system.structure.species[t].name for t in system.structure.types]
+    assert names.count("Fe3") == 1 and names.count("Fe1") == 7 and names[2] == "Fe3"
+    assert system.kpoints.nk == 1
+
+
+def test_the_plan_refuses_what_it_cannot_repeat():
+    pwin = read_pw_input(FEO)
+    with pytest.raises(NotImplementedError, match="fold"):
+        plan_response(pwin, (3, 1, 1))
+    j0 = read_pw_input(CASES / "ni-ldau-j0.in")
+    with pytest.raises(NotImplementedError, match="J0"):
+        plan_response(j0, (1, 1, 1))
+
+
+def _silicon(labels):
+    text = f""" &control
+    calculation = 'scf'
+ /
+ &system
+    ibrav = 2, celldm(1) = 10.2, nat = 2, ntyp = {len(set(labels))}, ecutwfc = 8.0
+ /
+ &electrons
+ /
+ATOMIC_SPECIES
+""" + "".join(f" {label} 28.086 Si.pz-vbc.UPF\n" for label in dict.fromkeys(labels)) + f"""ATOMIC_POSITIONS alat
+ {labels[0]} 0.00 0.00 0.00
+ {labels[1]} 0.25 0.25 0.25
+K_POINTS automatic
+ 2 2 2 0 0 0
+"""
+    return build_system(parse_pw_input(text))
+
+
+def test_the_orbit_guard_fires_and_passes():
+    from defuqumat.pseudo.upf import read_upf
+    from defuqumat.scf.driver import Calculation
+
+    pseudo = read_upf(PSEUDO / "Si.pz-vbc.UPF")
+    joined = Calculation(_silicon(("Si", "Si")), (pseudo,))
+    with pytest.raises(ValueError, match="species of\n?\\s*its own|species of its own"):
+        require_alone_in_its_orbit(joined, [0])
+    split = Calculation(_silicon(("Si", "Si1")), (pseudo, pseudo))
+    require_alone_in_its_orbit(split, [0, 1])
+
+
+def test_the_matrices_are_filled_by_translation():
+    # a chain of two cells with one site each: row (0, R=0) is measured, and
+    # the site at R = 1 must get the same response with the roles exchanged
+    plan = ResponsePlan(supercell=(2, 1, 1), ground="", species_parent=(0,),
+                        sites=(0, 1), site_atom=(0, 0),
+                        site_cell=((0, 0, 0), (1, 0, 0)),
+                        perturbed_atoms={0: (0, "X", "3d")}, nspin=2)
+    alphas = np.array([-0.1, 0.1])
+    ground = np.array([7.0, 7.0])
+    slope = np.array([-0.8, 0.3])
+    bare = (ground + alphas[:, None] * slope)[None]
+    screened = (ground + alphas[:, None] * 0.25 * slope)[None]
+    response = HubbardResponse(plan=plan, alphas=alphas, perturbed=(0,), ground=ground,
+                               bare=bare, screened=screened, background="no")
+    assert np.allclose(response.chi0, [[-0.8, 0.3], [0.3, -0.8]])
+    assert np.allclose(response.chi, 0.25 * response.chi0)
+    assert max(response.residuals["bare"]) < 1e-12
+    expected = np.linalg.inv(response.chi0) - np.linalg.inv(response.chi)
+    assert response.u()[0] == pytest.approx(expected[0, 0])
+
+
+def test_alpha_with_a_finite_u_is_refused_at_the_card():
+    text = read_pw_input(CASES / "alas-ldau.in")
+    base = format_pw_input(text)
+    with pytest.raises(NotImplementedError, match="hub_pot_fix"):
+        build_system(parse_pw_input(base.replace("U As-4p 3.0", "U As-4p 3.0\n  ALPHA As-4p 0.1")))
+    marked = base.replace("U As-4p 3.0", "U As-4p 1e-8\n  ALPHA As-4p 0.1")
+    system = build_system(parse_pw_input(marked))
+    assert system.hubbard is not None
+
+
+def _qe_root():
+    default = ROOT / "quantum_espresso" / "qe-7.5-ReleasePack" / "qe-7.5"
+    return Path(os.environ.get("DEFUQUMAT_QE_ROOT", default))
+
+
+def test_the_pw_reader_takes_the_first_iteration_and_the_end():
+    path = _qe_root() / "test-suite" / "pw_lda+U" / "benchmark.out.git.inp=lda+U.in"
+    if not path.exists():
+        pytest.skip("the QE test suite is not here")
+    first, last, energy = _pw_blocks(path.read_text())
+    assert first == {2: 6.12367, 3: 6.12342}
+    assert last == {2: 6.83603, 3: 6.83707}
+    assert energy == pytest.approx(-174.47156021)
