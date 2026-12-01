@@ -659,7 +659,41 @@ def test_a_point_seeded_from_an_unconverged_point_starts_again_from_a_converged_
                                 warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
     assert all(third.converged)
     assert _first_iterations(third) == [5, 1]
-    assert before == {"seed": "q_0_0_0.25", "seed_converged": False}
+    assert before["seed"] == "q_0_0_0.25" and before["seed_converged"] is False
     after = checkpoint_meta(scan / "q_0_0_0.2" / SCF_CHECKPOINT).get("note")
-    assert after == {"seed": "q_0_0_0.25", "seed_converged": True}
+    assert after["seed"] == "q_0_0_0.25" and after["seed_converged"] is True
+    assert after["origin"] != before["origin"], "a fresh start makes a new origin"
+
+
+def test_the_points_after_a_restarted_point_start_again_too(pseudo_dir, tmp_path):
+    """Three ``q``, the cold first point capped short of its count, then the same scan.
+
+    The whole walk takes 9, 3 and 3 iterations, so with a cap of five the first
+    submission leaves point 1 unconverged and points 2 and 3 converged. The
+    rerun starts point 2 again from the converged point 1; point 3 was seeded
+    by the old point 2, whose ``origin`` is gone, so it starts again as well
+    (at ``531f2e11`` and before ``origin`` it resumed at iteration 4). A third
+    submission resumes all three and keeps their notes, ``origin`` included.
+    """
+    from defuqumat.scf.checkpoint import checkpoint_meta
+
+    calc = _calc(CHAIN, pseudo_dir)
+    first = _scan(calc, Q, warm_start=True, checkpoint_dir="ck", max_iterations=5,
+                  conv_thr=1.0e-8)
+    (scan,) = _scan_folders("ck")
+    assert first.converged == (False, True, True)
+
+    def notes():
+        return [checkpoint_meta(scan / name / SCF_CHECKPOINT)["note"]
+                for name in ("q_0_0_0.25", "q_0_0_0.2", "q_0_0_0.15")]
+
+    again = _scan(calc, Q, warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
+    assert all(again.converged)
+    assert _first_iterations(again) == [first.iterations[0] + 1, 1, 1]
+    kept = notes()
+    assert kept[2]["seed_origin"] == kept[1]["origin"]
+
+    third = _scan(calc, Q, warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
+    assert _first_iterations(third) == [i + 1 for i in again.iterations]
+    assert notes() == kept
 

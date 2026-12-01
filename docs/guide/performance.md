@@ -347,7 +347,8 @@ several cards are in
     (on the hydrogen chain, one at `conv_thr = 1e-8` and two at 1e-10), and the
     fifth continues from its last checkpoint. In a warm walk, a point that
     was started from a point that had not converged starts again, with a
-    warning, once the point before it has converged. Another list, another order or
+    warning, once the point before it has converged, and so do the points
+    after it. Another list, another order or
     another walk uses another folder and starts again. A scan keeps one
     state for each value, and the code deletes none of them. A checkpoint also
     stores what decides the ground state. This is

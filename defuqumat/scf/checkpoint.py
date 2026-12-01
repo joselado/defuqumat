@@ -101,7 +101,8 @@ __all__ = ["save_state", "load_state", "state_fingerprint",
            "resolve_auto", "loop_keys",
            "auto_root", "automatic_directory", "system_fingerprint",
            "CheckpointedOnSignal", "SCAN_PREFIX", "value_names", "scan_root",
-           "scan_directories", "point_options", "walk_point_options"]
+           "scan_directories", "point_options", "walk_point_options",
+           "state_origin"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -531,14 +532,34 @@ def point_options(options, directory, automatic) -> dict:
     return out
 
 
+def state_origin(directory, state_name):
+    """The ``origin`` of the state in ``directory``, or ``None``.
+
+    Made by ``run_scf`` when a run with a ``checkpoint_note`` starts fresh and
+    kept across its resumes, so it names one start of a point and not one write.
+    ``None`` for no folder, no file, a file that cannot be read or one without
+    a note.
+    """
+    if directory is None:
+        return None
+    path = Path(directory) / state_name
+    if not path.exists():
+        return None
+    try:
+        return (checkpoint_meta(path).get("note") or {}).get("origin")
+    except UnreadableCheckpoint:
+        return None
+
+
 def walk_point_options(options, directory, automatic, state_name, seed_name=None,
-                       seed_converged=None) -> dict:
+                       seed_converged=None, seed_origin=None) -> dict:
     """:func:`point_options` for a point of a warm walk, with its seed recorded.
 
     ``seed_name`` is the folder name of the point the seed came from (``None``
     for the first point, which has no seed), ``seed_converged`` whether that
-    point converged. Both go into every state file of this point
-    (``checkpoint_note``, the metadata key ``note``).
+    point converged and ``seed_origin`` its :func:`state_origin`. They go into
+    the state files of this point (``checkpoint_note``, the metadata key
+    ``note``), and a resume keeps the note of the file.
 
     **A state seeded from an unconverged point is not resumed over a converged
     seed.** A walk hands each point the state of the one before whether it
@@ -550,6 +571,14 @@ def walk_point_options(options, directory, automatic, state_name, seed_name=None
     file. Measured on the hydrogen chain at 16 Ry (review of ``531f2e11``):
     two points stopped at two iterations, then the same scan to convergence,
     resumed point 2 from its own file, seeded from point 1 at iteration 2.
+    **Nor is a state seeded from another start of the point before.** When
+    that point was started again (for the reason above, or because its own
+    file was another run's), its ``origin`` is new, and every later point of
+    the walk whose note holds the old one starts from its seed too. Measured on
+    the same chain with three ``q`` and the first point capped at five
+    iterations (it converges in nine, the warm ones in three): the rerun
+    started point 2 afresh and resumed point 3 from the state seeded by the
+    old point 2, at iteration 4; now point 3 starts at iteration 1 as well.
     ``state_name`` is the file name of the state in ``directory``.
     """
     out = point_options(options, directory, automatic)
@@ -557,8 +586,9 @@ def walk_point_options(options, directory, automatic, state_name, seed_name=None
         return out
     out["checkpoint_note"] = {
         "seed": seed_name,
-        "seed_converged": None if seed_name is None else bool(seed_converged)}
-    if seed_name is None or not seed_converged or not out.get("resume_over_seed"):
+        "seed_converged": None if seed_name is None else bool(seed_converged),
+        "seed_origin": seed_origin}
+    if seed_name is None or not out.get("resume_over_seed"):
         return out
     path = Path(directory) / state_name
     if not path.exists():
@@ -567,13 +597,18 @@ def walk_point_options(options, directory, automatic, state_name, seed_name=None
         note = checkpoint_meta(path).get("note") or {}
     except UnreadableCheckpoint:
         return out
-    if note.get("seed_converged") is False:
+    why = None
+    if note.get("seed_converged") is False and seed_converged:
+        why = (f"was started from {note.get('seed')!r} before that point "
+               f"converged, and the seed handed now from {seed_name!r} is converged")
+    elif note.get("seed_origin") is None or note.get("seed_origin") != seed_origin:
+        why = (f"was started from another state of {seed_name!r} than the one "
+               "the walk hands it now (that point was started again)")
+    if why is not None:
         out.pop("resume_over_seed")
         warnings.warn(
-            f"the state in {directory} was started from {note.get('seed')!r} "
-            f"before that point converged, and the seed handed now from "
-            f"{seed_name!r} is converged; starting from the converged seed, and "
-            "the first write replaces the file", UserWarning, stacklevel=3)
+            f"the state in {directory} {why}; starting from the seed, and the "
+            "first write replaces the file", UserWarning, stacklevel=3)
     return out
 
 

@@ -5,7 +5,7 @@ Branch `checkpoint-scans` from master `69ebc394`. This file holds the text propo
 
 ## Proposed `PLAN.md` P224
 
-### P224 -- A folder per value for the scans, and a SIGTERM that writes the state (step 3c of `plans/memory-management.md`). DONE 2026-12-01 on branch `checkpoint-scans` from master `69ebc394` (`8bf51389` to `531f2e11`, the second read `6bc3ad31` and the record after it), not merged, not pushed (`defuqumat/scf/checkpoint.py` `system_fingerprint`, `SCAN_PREFIX`, `CheckpointedOnSignal`, `value_names`, `scan_root`, `scan_directories`, `point_options`, `walk_point_options`; `defuqumat/scf/driver.py` `_SignalStop`, `run_scf(checkpoint_automatic=, resume_over_seed=, checkpoint_note=)`, `_write_checkpoint` and `_write_pooled_checkpoint` (now `"written"`, `"failed"` or `"refused"`), the SIGTERM stop of the loop; `workflows/spiral.py` `run_spiral_scan`; `workflows/anisotropy.py` `run_relaxed_anisotropy` (the refusal of one directory for several directions removed); `response/magnetoelectric.py` `magnetoelectric_tensor`; `calculator.py` the texts of `_inner_scf_options`, `_shared_scf_options`, `get_spiral_scan`, `get_relaxed_anisotropy`, `RUN_STATE_OPTIONS`; tests `tests/unit/test_checkpoint_scans.py` (14, fast, 68 s); `test_checkpoint_auto.py`, `test_checkpoint_scope.py` and the slow `test_parallel.py` changed; the guide's performance, spirals and anisotropy pages; `OPEN.md` Part XXXII item 7)
+### P224 -- A folder per value for the scans, and a SIGTERM that writes the state (step 3c of `plans/memory-management.md`). DONE 2026-12-01 on branch `checkpoint-scans` from master `69ebc394` (`8bf51389` to `531f2e11`, the second read `6bc3ad31`, its record `58d62eac` and the origin of a point after them), not merged, not pushed (`defuqumat/scf/checkpoint.py` `system_fingerprint`, `SCAN_PREFIX`, `CheckpointedOnSignal`, `value_names`, `scan_root`, `scan_directories`, `point_options`, `walk_point_options`, `state_origin`; `defuqumat/scf/driver.py` `_SignalStop`, `run_scf(checkpoint_automatic=, resume_over_seed=, checkpoint_note=)`, `_write_checkpoint` and `_write_pooled_checkpoint` (now `"written"`, `"failed"` or `"refused"`), the SIGTERM stop of the loop; `workflows/spiral.py` `run_spiral_scan`; `workflows/anisotropy.py` `run_relaxed_anisotropy` (the refusal of one directory for several directions removed); `response/magnetoelectric.py` `magnetoelectric_tensor`; `calculator.py` the texts of `_inner_scf_options`, `_shared_scf_options`, `get_spiral_scan`, `get_relaxed_anisotropy`, `RUN_STATE_OPTIONS`; tests `tests/unit/test_checkpoint_scans.py` (15, fast, 75 s); `test_checkpoint_auto.py`, `test_checkpoint_scope.py` and the slow `test_parallel.py` changed; the guide's performance, spirals and anisotropy pages; `OPEN.md` Part XXXII item 7)
 
 **Step 3c of the memory plan: a folder per value for the scans, and a SIGTERM handler.**
 `plans/memory-management.md` Phase 3, step 3c, `OPEN.md` Part XXXII item 7 (b).
@@ -122,11 +122,29 @@ unconverged and the seed handed now is converged: the point starts from the seed
 point 2 (another starting moment) still starts it from the walk's seed with the mismatch
 warning, as before.
 
+**The points after a restarted point start again too.** The first form of the fix closed
+point 2 only. With three `q` and the first point capped at five iterations (the whole walk
+takes 9, 3 and 3 at `conv_thr = 1e-8`), the first submission leaves point 1 unconverged and
+points 2 and 3 converged. The rerun started point 2 afresh but resumed point 3 at iteration 4
+from the state seeded by the old point 2 (3.4e-10 Ry from the uninterrupted walk on this cell,
+which has one solution; on a cell with two it can be the other branch). So `run_scf` now makes
+an `origin` when a run with a `checkpoint_note` starts fresh and keeps it across its resumes,
+and **a resume keeps the note of the file it resumes** (the first form wrote the seed of the
+current submission, so a capped rerun could turn a converged seed into an unconverged one in
+the file and cost the next run a restart). The walk records the predecessor's origin as
+`seed_origin` (`checkpoint.state_origin`), and `walk_point_options` starts a point from its
+seed when its file's `seed_origin` is not the predecessor's origin now, with a warning that
+says the point before was started again. After: the rerun starts the three points at 6, 1
+and 1, and a third submission resumes all three with their notes unchanged. This covers a
+kill between the restarted point and the next as well, since the stored origin, not the
+submission, decides. A file without the keys (written before this) is started again from the
+seed, which costs iterations and not the answer.
+
 **The `magnetization` option of `run_scf`** (how a seed's moment crosses into a point,
 `'auto'`, `'seed'`, `'none'`) is in the scan digest, since every walk forwards it.
 
-Tests, `tests/unit/test_checkpoint_scans.py`, 14, none slow, 68 s together on this
-workstation (killed scan 13.3 s, SIGTERM subprocess 10.1 s, order and walk 9.4 s,
+Tests, `tests/unit/test_checkpoint_scans.py`, 15, none slow, 75 s together on this
+workstation (killed scan 13.9 s, the points after a restarted point 5.2 s, SIGTERM subprocess 10.1 s, order and walk 9.4 s,
 anisotropy 8.4 s, automatic root 8.4 s, `ns` distance 8.2 s, unconverged seed 3.2 s, handler
 2.5 s, `SIG_IGN` 1.2 s, returning handler 0.8 s, failed write 0.8 s, magnetoelectric stand-in
 0.3 s, the digest of `magnetization` and the nested install under 0.1 s; the first test pays
@@ -180,7 +198,11 @@ count plus one, and allow two iterations; a fresh start takes nine or more.
 - two stand-ins named `run_scf`, one inside the other: the inner `install` keeps the outer
   one's handler and gives it back;
 - `magnetization='seed'` names another scan folder, `'auto'` the default one;
-- the unconverged seed above, with the notes of the file before and after.
+- the unconverged seed above, with the notes of the file before and after (a fresh start
+  makes a new `origin`);
+- three `q`, the first capped at five: the rerun starts them at 6, 1, 1, point 3's
+  `seed_origin` is point 2's new `origin`, and a third submission resumes all three with the
+  notes unchanged. It fails at `6bc3ad31` (starts 6, 1, 4) and at `531f2e11` (6, 6, 4).
 
 At master `69ebc394` (the file copied into a `git archive` of it) the first eight fail, each
 by what the run does: the killed scan finds no `resume_over_seed` handed to the points, the
@@ -247,7 +269,7 @@ iteration 3, within 1.3e-11 Ry of the uninterrupted walk. The small form of the 
 the chain without its spiral killed in its second direction, resumed `x` and ended `z` at the
 uninterrupted count, within 3.1e-10 Ry. A point seeded from an unconverged point starts again
 from a converged one on a rerun (second read of `531f2e11`: 2.5e-9 Ry off before, 2.2e-16
-after). A SIGTERM during an SCF with a checkpoint finishes the iteration, writes the state,
+after), and so does every later point seeded from a state that was replaced. A SIGTERM during an SCF with a checkpoint finishes the iteration, writes the state,
 names the folder on stderr and ends the process by the signal, or raises
 `CheckpointedOnSignal` if the process's own handler returns. **The check below on cobalt is not run**
 (two fully relativistic SCFs at `conv_thr = 1e-10`, for D22 or Triton): run

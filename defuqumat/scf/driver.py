@@ -9417,8 +9417,10 @@ def run_scf(
     (the state of the point before), and the point resumes its own state when it
     has one and starts from the seed when it has none. ``checkpoint_note``, a
     small JSON-able dict, is written into the metadata of every state file of
-    the run (key ``note``); a warm walk records there the point its seed came
-    from and whether that point had converged
+    the run (key ``note``), with an ``origin`` made when the run starts fresh;
+    a resume keeps the note of the file it resumes, ``origin`` included. A
+    warm walk records there the point its seed came from, whether that point
+    had converged and its ``origin``
     (:func:`~defuqumat.scf.checkpoint.walk_point_options`).
 
     **A SIGTERM writes the state and stops the run** whenever a checkpoint
@@ -9678,6 +9680,7 @@ def run_scf(
     # Why an automatic folder's state is not resumed, for the one warning below;
     # ``None`` while it is.
     not_resumed = None
+    meta = None
     if resumable:
         from defuqumat.scf.checkpoint import (
             UnreadableCheckpoint, checkpoint_meta, resume_allowed)
@@ -9788,6 +9791,20 @@ def run_scf(
         else:
             starting_from = walk_seed
         walk_seed = None
+    if checkpoint_note is not None:
+        # **The note says how the state was started, so a resume keeps the
+        # file's** (second read of ``531f2e11``): a capped rerun writing the
+        # seed of its own submission turned a converged seed into an
+        # unconverged one. ``origin`` is made when the run starts fresh and kept
+        # across its resumes, so the point after it can tell whether the state
+        # it was seeded from is still this one (``walk_point_options``).
+        kept = (meta or {}).get("note") if resumable else None
+        if kept and kept.get("origin"):
+            checkpoint_note = dict(kept)
+        else:
+            import uuid
+
+            checkpoint_note = {**checkpoint_note, "origin": uuid.uuid4().hex}
     if not_resumed is not None:
         warnings.warn(
             f"the checkpoint in the automatic directory {checkpoint_dir} "

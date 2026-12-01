@@ -372,7 +372,7 @@ def run_spiral_scan(
         # converge a state and then throw it away along with the whole run.
         _require_a_differentiable_spiral(base.at_spiral_q(wavevectors[0], widths=widths))
     from defuqumat.scf.checkpoint import (
-        scan_directories, value_names, walk_point_options)
+        scan_directories, state_origin, value_names, walk_point_options)
     from defuqumat.scf.driver import SCF_CHECKPOINT
 
     names = value_names("q", wavevectors)
@@ -392,8 +392,9 @@ def run_spiral_scan(
         # The seed of a warm point, by name, and whether it converged: written
         # into the point's state, so a rerun does not resume a state started
         # from an unconverged point over a converged one (``walk_point_options``).
-        seed = ((names[index - 1], bool(previous.converged)) if previous is not None
-                else (None, None))
+        seed = ((names[index - 1], bool(previous.converged),
+                 state_origin(folders[index - 1] if folders else None, SCF_CHECKPOINT))
+                if previous is not None else (None, None, None))
         if previous is not None:
             from defuqumat.scf.continuation import continued_state
 
