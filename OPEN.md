@@ -10526,12 +10526,13 @@ No LO-TO term (the Born charges and `epsilon_inf` give it; `response/spectra.py:
 `notes/spinor-raman-walk/logs/route-collinear-identities.log`). Both files build one calculation with
 `Calculator.from_file(..., k_batch=3 or 4)` and hand the SCF's device store to the arm they call whole
 and a numpy copy to the walked arm. Since memory mode became the CPU default (2026-10-21) a device store
-walks too wherever the chunk is smaller than the mesh (`forces.chunked.walks_chunks`). For all nine
-collinear cases of the two files, from `si-electrostriction` to `si-epsilon-unshifted-nosym`,
-`efield._streams` on the device store reads `True`. So `test_the_walked_raman_tensors_are_the_whole_route`,
+walks too wherever the chunk is smaller than the mesh (`forces.chunked.walks_chunks`). For the nine
+collinear cells of the two files with more than one k-point, from `si-electrostriction` to
+`si-epsilon-unshifted-nosym`, `efield._streams` on the device store reads `True`; only the two `gamma`
+cases (one k-point) keep the whole-k route. So `test_the_walked_raman_tensors_are_the_whole_route`,
 `test_the_walked_vibrational_spectrum_is_the_whole_route`, `test_the_walked_electrostriction_is_the_whole_route`
-and `test_the_streamed_phonon_is_the_whole_k_phonon` put the walk against the walk, and pass whatever the
-walk does; `test_a_partial_matrix_from_a_kept_response_is_its_rows` fails on its `kept.walked is None`
+and five of the seven cases of `test_the_streamed_phonon_is_the_whole_k_phonon` put the walk against the
+walk, and pass whatever the walk does; `test_a_partial_matrix_from_a_kept_response_is_its_rows` fails on its `kept.walked is None`
 (Part XXXII item 11, "walked is not None"), which is the same cause read from the other side.
 
 **What to do.** Build the whole arm with `memory_mode='speed'` on the same ground state and assert the route

@@ -31,3 +31,20 @@ for case, k_batch in CASES:
     print(f"{case}: memory_mode = {calculation.memory_mode}, k_batch = "
           f"{calculation.k_batch}, nk = {nk}; the device store walks: "
           f"{_streams(calculation, states, False)}")
+
+# The two ``gamma`` cases of test_streamed_phonons.py: K_POINTS gamma, one k-point.
+import importlib.util  # noqa: E402
+
+spec = importlib.util.spec_from_file_location(
+    "streamed_phonons", "tests/regression/test_streamed_phonons.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    calculation = Calculator.from_text(module.GAMMA, "tests/data/pseudo", k_batch=1,
+                                       announce=False).calculation
+nk = calculation.system.kpoints.nk
+states = jnp.zeros((1, nk, 2, 4))
+print(f"gamma: memory_mode = {calculation.memory_mode}, k_batch = "
+      f"{calculation.k_batch}, nk = {nk}; the device store walks: "
+      f"{_streams(calculation, states, False)}")

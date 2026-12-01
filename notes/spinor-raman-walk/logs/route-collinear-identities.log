@@ -7,3 +7,4 @@ alas-epsilon-us-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 8; the 
 si-epsilon-paw: memory_mode = memory, k_batch = 3, nk = 10; the device store walks: True
 si-epsilon-paw-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
 si-epsilon-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 64; the device store walks: True
+gamma: memory_mode = memory, k_batch = 1, nk = 1; the device store walks: False

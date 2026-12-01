@@ -34506,8 +34506,10 @@ asserted it. Relative to the largest element, frequencies absolute. Logs in
   collinear PAW AlAs (`alas-piezo-tiny-paw.in`), 0.0; the walked piezoelectric tensor of the
   same cell and of the fully relativistic ultrasoft AlAs spinor, 0.0; the walked Born charges of
   that spinor and of the ultrasoft silicon spinor (the field walk, which calls
-  `frozen_separable`), 0.0. Every collinear arm loaded its programs from the shared kernel
-  cache, so their compiled text did not change either.
+  `frozen_separable`), 0.0. The fast files of the walked responses that are not slow pass on
+  the branch (`test_walked_third_order`, `test_overlap_metal_phonon`, `test_moved_cell_routes`,
+  `test_row_subset`); every test of the walked Born charges and piezoelectric tensor is slow,
+  which is why these D22 arms are the check.
 - **The whole-k spinor route did not move** (step 3): `memory_mode='speed'` on the
   norm-conserving and the fully relativistic ultrasoft AlAs spinors, 0.0 against master.
 - **The code is the plan's prototype**: every walked arm of the table below reads **0.0**
@@ -34558,6 +34560,7 @@ asserted it. Relative to the largest element, frequencies absolute. Logs in
   `memory_mode='speed'` they take the whole-k route.
 - **The collinear twins compare the walk with itself** (`OPEN.md` Part XLI item 1,
   `notes/spinor-raman-walk/logs/route-collinear-identities.log`): the "whole" arm of every
-  collinear route identity of `test_streamed_third.py` and `test_streamed_phonons.py` is a device
-  store in a memory-mode calculation at a chunk smaller than the mesh, which walks. The spinor
+  collinear route identity of `test_streamed_third.py` and `test_streamed_phonons.py` with more
+  than one k-point (all but the two `gamma` cases) is a device store in a memory-mode
+  calculation at a chunk smaller than the mesh, which walks. The spinor
   tests of this phase take the whole arm in speed mode and assert each arm's route.
