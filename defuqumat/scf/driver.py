@@ -5047,7 +5047,13 @@ class Calculation:
         if dials is None:
             return self
         if dials == (self.memory_mode, self.k_batch, self.band_batch):
-            if tuple(verdicts) == tuple(getattr(self, "card_fits", ())):
+            # Compared by verdict only: the estimate and the free bytes in a
+            # choice differ at every call, and a run that fits must get ``self``
+            # back exactly as before.
+            new = [(what, choice.fits) for what, choice in verdicts]
+            old = [(what, choice.fits) for what, choice
+                   in getattr(self, "card_fits", ())]
+            if new == old or all(fits for _, fits in new + old):
                 return self
             # The same dials, and another verdict of the card at ``nbnd`` (a
             # block that fitted at the SCF's bands and not at the solve's):

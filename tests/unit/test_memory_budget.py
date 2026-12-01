@@ -405,7 +405,9 @@ def test_the_scf_is_checked_before_its_start(silicon_path, monkeypatch):
     _inject(monkeypatch, 1024)
     with pytest.raises(MemoryBudgetExceeded, match="the SCF") as refused:
         run_scf(calculator.system, calculator.pseudos, memory_check="refuse")
-    assert calls == [] and "dials" not in str(refused.value)
+    assert calls == []
+    assert "the SCF: the estimated working set" in str(refused.value)
+    assert "an injected test limit" in str(refused.value)
     _inject(monkeypatch, 64 * GIB)
     seen = _budgets(monkeypatch)
     with pytest.raises(_Reached):
@@ -545,3 +547,28 @@ def test_a_band_batch_that_does_not_fit_is_recorded_and_still_warned(monkeypatch
                                                calculator.pseudos, k_batch=1,
                                                verdicts=verdicts)
     assert chosen == 1 and verdicts == [("band batch", full)]
+
+
+def test_an_estimate_that_cannot_be_made_says_so_and_the_step_runs(
+        silicon_path, solver_calls, monkeypatch):
+    # A check that raised inside and passed in silence would read as a pass.
+    calls, caught = solver_calls
+
+    def broken(*args, **kwargs):
+        raise KeyError("a line sizing.py does not have")
+
+    monkeypatch.setattr(memory, "step_estimate", broken)
+    _inject(monkeypatch, 64 * GIB)
+    with pytest.raises(_Reached):
+        _solve(silicon_path, caught, keep_states=True)
+    assert len(calls) == 1 and len(calls[0][1]) == 1
+    assert "could not be made (KeyError" in str(calls[0][1][0].message)
+
+
+def test_a_limit_that_is_not_a_number_raises_before_the_solver(silicon_path, solver_calls,
+                                                              monkeypatch):
+    calls, caught = solver_calls
+    monkeypatch.setenv("DEFUQUMAT_MEMORY_LIMIT", "32 gigs")
+    with pytest.raises(ValueError, match="32 gigs"):
+        _solve(silicon_path, caught, keep_states=True)
+    assert calls == []

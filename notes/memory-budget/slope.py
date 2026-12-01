@@ -13,14 +13,18 @@ step,
 * the cgroup's ``memory.peak`` of the process's **own** leaf (the task's, which
   holds the peak; the limit sits on an ancestor) before and after the step;
 * ``ru_maxrss``, ``VmRSS`` and ``VmHWM`` before and after;
+* the largest ``VmRSS`` and ``memory.current`` sampled every 0.2 s **during** the
+  step (``during``), which is the step's own peak: the three marks above are
+  the whole process's, so a band step that peaks below the SCF shows no rise;
 * the limit as :func:`defuqumat.memory.memory_limit` reads it, and every
   :class:`~defuqumat.memory.MemoryBudgetWarning` the step raised.
 
 The plan fits ``peak = baseline + slope x estimate`` over NbSe2 1x1, NbSe2 3x3 and
 one larger cell, where the estimate dominates the runtime and the executables.
-The slope of the SCF and the slope of the band step are read separately: the
-first from ``memory.peak`` after the SCF, the second from the rise of
-``memory.peak`` over the band step against its step estimate.
+The slope of the SCF and the slope of the band step are read separately, each
+as the step's own sampled maximum (``during``) minus what was resident before it
+(``before``), against its step estimate; ``memory.peak`` after the SCF is the
+cross-check of the first.
 
 Run (one task, the thread pool pinned by the job script)::
 
@@ -87,6 +91,56 @@ def _snapshot() -> dict:
         "vm_rss": _status("VmRSS"),
         "vm_hwm": _status("VmHWM"),
     }
+
+
+class _Sampler:
+    """The largest ``VmRSS`` and cgroup ``memory.current`` seen **during** one step.
+
+    ``memory.peak``, ``ru_maxrss`` and ``VmHWM`` are high-water marks of the
+    whole process, so a band step that peaks below the SCF before it shows a
+    rise of zero, and that point would look valid in the fit. A thread reads
+    the two current values every ``interval`` seconds while the step runs; XLA
+    releases the GIL while it computes, so the thread keeps sampling. A peak
+    shorter than the interval can be missed, which is why the high-water marks
+    are reported beside it.
+    """
+
+    def __init__(self, interval: float = 0.2):
+        import threading
+
+        self.interval = interval
+        self.stop = threading.Event()
+        self.rss = self.current = 0
+        self.samples = 0
+        leaf = _own_cgroup()
+        self.path = None if leaf is None else os.path.join(leaf, "memory.current")
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def _sample(self):
+        self.rss = max(self.rss, _status("VmRSS") or 0)
+        if self.path is not None:
+            self.current = max(self.current, _read_int(self.path) or 0)
+        self.samples += 1
+
+    def _run(self):
+        while not self.stop.is_set():
+            self._sample()
+            self.stop.wait(self.interval)
+
+    def __enter__(self):
+        self._sample()
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join()
+        self._sample()
+        return False
+
+    def report(self) -> dict:
+        return {"max_vm_rss": self.rss, "max_memory_current": self.current or None,
+                "samples": self.samples, "interval": self.interval}
 
 
 def _estimates(calculation, nbnd, store, *, keep_states, mixer=None):
@@ -157,10 +211,11 @@ def main(argv=None) -> dict:
                                mixer={"mixing_mode": calc.defaults.get("mixing_mode"),
                                       "mixing_ndim": calc.defaults.get("mixing_ndim")})
     report["scf"]["before"] = _snapshot()
-    with warnings.catch_warnings(record=True) as record:
+    with warnings.catch_warnings(record=True) as record, _Sampler() as sampled:
         warnings.simplefilter("always")
         scf = calc.get_scf()
     report["scf"]["after"] = _snapshot()
+    report["scf"]["during"] = sampled.report()
     report["scf"]["warnings"] = _warned(record)
     report["scf"]["iterations"] = int(getattr(scf, "iterations", -1))
     report["scf"]["converged"] = bool(scf.converged)
@@ -172,7 +227,7 @@ def main(argv=None) -> dict:
     bands_store = resolve_wfc_store("default", moved.memory_mode)
     report["bands"] = _estimates(moved, nbnd, bands_store, keep_states=True)
     report["bands"]["before"] = _snapshot()
-    with warnings.catch_warnings(record=True) as record:
+    with warnings.catch_warnings(record=True) as record, _Sampler() as sampled:
         warnings.simplefilter("always")
         _, _, eigenvalues, states = fixed_density_states(
             system, calc.pseudos, scf.density, path, nbnd,
@@ -183,6 +238,7 @@ def main(argv=None) -> dict:
             field_scale=getattr(scf, "field_scale", None),
             calculation=moved, keep_states=True)
     report["bands"]["after"] = _snapshot()
+    report["bands"]["during"] = sampled.report()
     report["bands"]["warnings"] = _warned(record)
     report["bands"]["states_shape"] = list(getattr(states, "shape", ()))
     del states, eigenvalues

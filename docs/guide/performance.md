@@ -224,13 +224,14 @@ With k-point pools (`DEFUQUMAT_POOLS`) on one node, all pools share the memory
 of the node. So each pool gets the limit of the node divided by the number of
 pools on it. Rank 0 decides, so all pools warn or stop together.
 
-Here we give a band path of 100 points a limit only 2 MB above what the
-process holds after the SCF:
+Here we give the process a limit of 500 MB, which is below what it already
+holds after the SCF, and then ask for a band path of 100 points:
 
 ```python
 import os
+import warnings
+
 from defuqumat import Calculator
-from defuqumat.memory import memory_limit, resident_bytes
 
 calc = Calculator.from_keywords(
     lattice="fcc", a=5.43,
@@ -239,19 +240,23 @@ calc = Calculator.from_keywords(
     ecut=163.3, kmesh=(4, 4, 4), announce=False,
 )
 calc.get_scf()
-os.environ["DEFUQUMAT_MEMORY_LIMIT"] = str(resident_bytes() + 2 * 2**20)
-calc.get_bands(calc.kpath("L-G-X", 100), nbnd=12)
+os.environ["DEFUQUMAT_MEMORY_LIMIT"] = "500M"
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    calc.get_bands(calc.kpath("L-G-X", 100), nbnd=12)
+print(caught[0].message)
 ```
 
 ```
-MemoryBudgetWarning: a fixed-density solve of 12 bands on 100 k-points: the estimated working set is 8.2 MiB (k_batch=1, band_batch=1, wfc_store='device', nbnd=12, 100 k-points; largest: eigensolver buffer and starting block (or the start) 4.3 MiB, wavefunctions (nspin,nk,nbnd,ndim) 3.6 MiB, fields on dense grid 0.2 MiB), and this process has -62.3 MiB left: the limit is 547.2 MiB from DEFUQUMAT_MEMORY_LIMIT, minus 609.6 MiB resident. Fewer bands (nbnd) or k-points lower it, and wfc_store='stream' (DEFUQUMAT_WFC_STORE=stream) walks the k-points one chunk at a time. The estimate is a floor (defuqumat.sizing), so a run this close may still die. memory_check='off' (or DEFUQUMAT_MEMORY_CHECK=off) silences this, 'refuse' stops the run here.
+a fixed-density solve of 12 bands on 100 k-points: the estimated working set is 8.2 MiB (k_batch=1, band_batch=1, wfc_store='device', nbnd=12, 100 k-points; largest: eigensolver buffer and starting block (or the start) 4.3 MiB, wavefunctions (nspin,nk,nbnd,ndim) 3.6 MiB, fields on dense grid 0.2 MiB), and this process has -104.4 MiB left: the limit is 500.0 MiB from DEFUQUMAT_MEMORY_LIMIT, minus 604.4 MiB resident. Fewer bands (nbnd) or k-points lower it, and wfc_store='stream' (DEFUQUMAT_WFC_STORE=stream) walks the k-points one chunk at a time. The estimate is a floor (defuqumat.sizing), so a run this close may still die. memory_check='off' (or DEFUQUMAT_MEMORY_CHECK=off) silences this, 'refuse' stops the run here.
 ```
 
 The message says where the limit comes from and which setting to change.
-Note that the process grew by about 60 MB between the two lines of the
-script, before the check ran. This is compiled code, which no estimate
-counts. On a cell of two atoms it is much larger than the step itself, so the
-check is meant for large cells, where the states dominate.
+The resident set, about 600 MB, is mostly the Python and JAX runtime and the
+compiled code, which no estimate counts. On a cell of two atoms it is much
+larger than the step itself, which is 8.2 MiB here. So the check matters for
+large cells, where the states are the largest part of the memory. The
+resident set and so the number left change a little from run to run.
 
 The switch is `memory_check`, given to the `Calculator`, to `get_scf` or to
 `get_bands` and its relatives, or set for the whole process with

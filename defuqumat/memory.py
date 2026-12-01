@@ -470,9 +470,12 @@ def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
     left by the choosers. ``hint`` names the dials to turn for this step; the
     message adds the switch. Under pools the verdict is rank 0's
     (:func:`_decide`). An estimate that cannot be made (a regime
-    :func:`~defuqumat.sizing.estimate_size` does not size) is no verdict: the
-    step runs, with a :class:`MemoryBudgetWarning` saying so under
-    ``'refuse'`` only, since the check was asked to be strict.
+    :func:`~defuqumat.sizing.estimate_size` does not size), or a machine with
+    no limit to read, is no verdict: the step runs, with a
+    :class:`MemoryBudgetWarning` that says the check was not made and why, so
+    a check that silently did nothing cannot pass for one that passed. A
+    ``DEFUQUMAT_MEMORY_LIMIT`` that is not a number raises: it is the caller's
+    own setting, and a check against a limit it did not mean is worse than none.
     """
     from defuqumat import batching
 
@@ -485,14 +488,20 @@ def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
               "'refuse' stops the run here")
     estimate, available, limit, lines = 0, None, None, {}
     if platform == "cpu":
+        # A misspelt DEFUQUMAT_MEMORY_LIMIT raises here, on every pool alike.
+        explicit = (environ.get("DEFUQUMAT_MEMORY_LIMIT") or "").strip()
+        if explicit:
+            parse_bytes(explicit)
         try:
+            available, limit = available_bytes(environ, root)
             raw, lines = step_estimate(calculation, nbnd, wfc_store,
                                        keep_states=keep_states, mixer=mixer, rows=rows)
-            available, limit = available_bytes(environ, root)
         except Exception as error:     # no estimate is no verdict, see above
-            if mode == "refuse":
-                warnings.warn(f"{step}: the memory check could not be made ({error}); "
-                              "the step runs unchecked", MemoryBudgetWarning, stacklevel=3)
+            if pools is None or pools.rank == 0:
+                warnings.warn(
+                    f"{step}: the memory check could not be made "
+                    f"({type(error).__name__}: {error}); the step runs unchecked",
+                    MemoryBudgetWarning, stacklevel=3)
             _decide(False, pools)
             return None
         estimate = int(CPU_HEADROOM * raw)
