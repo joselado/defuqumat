@@ -281,7 +281,9 @@ def stream_diagonalize(calculation, hamiltonians, nbnd: int, store: np.ndarray,
     return eigenvalues, steps, unsettled
 
 
-def stream_eigenvalues(calculation, hamiltonians, nbnd: int, ethr, rows=None):
+def stream_eigenvalues(calculation, hamiltonians, nbnd: int, ethr, rows=None, *,
+                       nbuffer: int = 0, exit_residual=None, progress=None,
+                       with_report: bool = False):
     """A solve from scratch at every k-point, keeping the eigenvalues only.
 
     QE's ``c_bands_nscf``: a band structure, an NSCF grid or a density of
@@ -300,13 +302,22 @@ def stream_eigenvalues(calculation, hamiltonians, nbnd: int, ethr, rows=None):
     Returns ``(eigenvalues, steps, unsettled)`` as numpy arrays shaped as
     :meth:`~defuqumat.scf.driver.Calculation.diagonalize` returns them with
     ``return_steps``.
+
+    ``nbuffer``, ``exit_residual`` and ``progress`` are :func:`_stream_from_scratch`'s;
+    with ``with_report`` the return carries ``(edge_gap, residual)`` after the
+    counts, ``None`` each where the solve does not measure it.
     """
-    eigenvalues, _, steps, unsettled = _stream_from_scratch(
-        calculation, hamiltonians, nbnd, ethr, keep=False, rows=rows)
+    eigenvalues, _, steps, unsettled, edge, residual = _stream_from_scratch(
+        calculation, hamiltonians, nbnd, ethr, keep=False, rows=rows,
+        nbuffer=nbuffer, exit_residual=exit_residual, progress=progress)
+    if with_report:
+        return eigenvalues, steps, unsettled, edge, residual
     return eigenvalues, steps, unsettled
 
 
-def stream_states(calculation, hamiltonians, nbnd: int, ethr):
+def stream_states(calculation, hamiltonians, nbnd: int, ethr, *,
+                  nbuffer: int = 0, exit_residual=None, progress=None,
+                  with_report: bool = False):
     """:func:`stream_eigenvalues` for a caller that keeps the states, in host memory.
 
     ``c_bands_nscf`` with ``save_buffer`` after each k-point: the solve is the
@@ -316,28 +327,60 @@ def stream_states(calculation, hamiltonians, nbnd: int, ethr):
     store a streamed SCF keeps (:func:`is_host_store`).
 
     Returns ``(eigenvalues, store, steps, unsettled)``, the order
-    :meth:`~defuqumat.scf.driver.Calculation.diagonalize` uses.
+    :meth:`~defuqumat.scf.driver.Calculation.diagonalize` uses, and with
+    ``with_report`` ``(edge_gap, residual)`` after them.
     """
-    return _stream_from_scratch(calculation, hamiltonians, nbnd, ethr, keep=True)
+    out = _stream_from_scratch(calculation, hamiltonians, nbnd, ethr, keep=True,
+                               nbuffer=nbuffer, exit_residual=exit_residual,
+                               progress=progress)
+    return out if with_report else out[:4]
 
 
-def _stream_from_scratch(calculation, hamiltonians, nbnd, ethr, *, keep, rows=None):
+def _stream_from_scratch(calculation, hamiltonians, nbnd, ethr, *, keep, rows=None,
+                         nbuffer: int = 0, exit_residual=None, progress=None):
+    """The chunk walk of :func:`stream_eigenvalues` and :func:`stream_states`.
+
+    ``nbnd`` is the solved block. With ``nbuffer`` its last rows are buffer
+    bands (:func:`~defuqumat.solvers.davidson.davidson_eigensolver`), which the
+    solve drops inside its compiled unit, so the arrays here hold
+    ``nbnd - nbuffer`` bands and no buffer row ever reaches the host.
+    ``nbuffer`` and ``exit_residual`` are passed to the eigensolver only when
+    set, so without them the walk calls it exactly as before.
+
+    ``progress(spin, rows, steps, unsettled)`` is called after each chunk with
+    its live global rows and their counts, the hook ``pw.x``'s "Computing kpt
+    #" line is printed from (:class:`~defuqumat.workflows.nscf.ProgressLine`).
+
+    Returns ``(eigenvalues, store, steps, unsettled, edge_gap, residual)``; the
+    last two are ``(nspin, nk)`` where the solve measures them and ``None``
+    otherwise.
+    """
     extra = {} if calculation.david is None else {"david": calculation.david}
+    if nbuffer:
+        extra["nbuffer"] = int(nbuffer)
+    if exit_residual is not None:
+        extra["exit_residual"] = exit_residual
+    report = bool(nbuffer) or exit_residual is not None
     nspin = len(hamiltonians)
     held = np.arange(hamiltonians[0].nk) if rows is None else np.asarray(rows)
     nk = len(held)
-    eigenvalues = store = steps = unsettled = None
+    nkeep = nbnd - int(nbuffer)
+    eigenvalues = store = steps = unsettled = edge = residual = None
     for spin, hamiltonian in enumerate(hamiltonians):
         for positions, rows, live in _local_chunks(held, calculation.k_batch):
-            energies, states, taken, stuck = calculation.eigensolver(
+            solved = calculation.eigensolver(
                 hamiltonian, nbnd, None, ethr, k_batch=calculation.k_batch,
                 return_steps=True, indices=jnp.asarray(rows), **extra,
             )
+            energies, states, taken, stuck = solved[:4]
             energies = np.asarray(energies)
             if eigenvalues is None:
-                eigenvalues = np.empty((nspin, nk, nbnd), energies.dtype)
+                eigenvalues = np.empty((nspin, nk, nkeep), energies.dtype)
                 steps = np.empty((nspin, nk), np.asarray(taken).dtype)
                 unsettled = np.empty((nspin, nk), np.asarray(stuck).dtype)
+                if report:
+                    edge = np.full((nspin, nk), np.nan)
+                    residual = np.full((nspin, nk), np.nan)
             live_rows = _rows(positions[:live])
             if keep:
                 states = np.asarray(states)
@@ -348,7 +391,13 @@ def _stream_from_scratch(calculation, hamiltonians, nbnd, ethr, *, keep, rows=No
             eigenvalues[spin, live_rows] = energies[:live]
             steps[spin, live_rows] = np.asarray(taken)[:live]
             unsettled[spin, live_rows] = np.asarray(stuck)[:live]
-    return eigenvalues, store, steps, unsettled
+            if report:
+                edge[spin, live_rows] = np.asarray(solved[4])[:live]
+                residual[spin, live_rows] = np.asarray(solved[5])[:live]
+            if progress is not None:
+                progress(spin, np.asarray(rows)[:live], np.asarray(taken)[:live],
+                         np.asarray(stuck)[:live])
+    return eigenvalues, store, steps, unsettled, edge, residual
 
 
 def _add(total, part):

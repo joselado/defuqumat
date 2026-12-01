@@ -437,6 +437,8 @@ def run_dos(
     field=None,
     field_scale: float | None = None,
     calculation=None,
+    nbnd_buffer: int | str | None = None,
+    verbose: bool = False,
 ):
     """SCF density in, ``(DensityOfStates, NSCFResult)`` out.
 
@@ -457,6 +459,10 @@ def run_dos(
     bands -- the tetrahedron variant if it ran with one, otherwise its smearing
     -- so the states counted here are the states the SCF counted. Failing both,
     ``dos.x``'s own fallback: a Gaussian of width ``DeltaE``.
+
+    ``nbnd_buffer`` and ``verbose`` are
+    :func:`~defuqumat.workflows.nscf.run_nscf`'s, and the ``NSCFResult``
+    carries what the solve measured.
     """
     if kpoints is None and grid is not None:
         kpoints = denser_grid(system, grid, shift)
@@ -465,7 +471,8 @@ def run_dos(
     # ``run_nscf`` rather than a second one built beside it.
     nscf = run_nscf(system, pseudos, density, kpoints, nbnd, conv_thr, k_batch,
                     ns=ns, tau=tau, becsum=becsum, field=field,
-                    field_scale=field_scale, calculation=calculation)
+                    field_scale=field_scale, calculation=calculation,
+                    nbnd_buffer=nbnd_buffer, verbose=verbose)
 
     scheme, degauss = default_scheme(system, scheme, degauss, delta_e)
 

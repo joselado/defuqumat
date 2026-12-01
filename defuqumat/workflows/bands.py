@@ -24,8 +24,8 @@ from defuqumat.system.kpoints import KPoints
 from defuqumat.units import RY_TO_EV
 from defuqumat.system.kpoints import for_spin as kpoints_for_spin
 from defuqumat.workflows.nscf import (
-    fixed_density_bands, fixed_density_ethr, kset_blocks, spiral_path_calculation,
-    threaded_calculation,
+    FixedDensitySolve, ProgressLine, fixed_density_ethr, fixed_density_solve,
+    kset_blocks, result_report, spiral_path_calculation, threaded_calculation,
 )
 
 __all__ = ["BandStructure", "run_bands"]
@@ -45,6 +45,26 @@ class BandStructure:
     #: The scalar threshold every band was converged to, in Ry
     #: (:func:`~defuqumat.workflows.nscf.fixed_density_ethr`).
     ethr: float | None = None
+    #: Davidson steps per k-point of the path, both passes added, ``(nk,)``
+    #: or ``(2, nk)`` at ``nspin = 2``. The SCF's history has a key of the same
+    #: name that is the *mean* over k of one iteration; this is per k-point.
+    davidson_iterations: np.ndarray | None = None
+    #: Returned bands still unsettled per k-point after the solve, same shape.
+    davidson_unconverged: np.ndarray | None = None
+    #: The buffer bands solved above the returned ones (0: none).
+    nbnd_buffer: int | None = None
+    #: The first buffer eigenvalue minus the last returned one per k-point, Ry,
+    #: same shape, ``None`` without a buffer. A Ritz upper bound at the edge of
+    #: the solved block, not the gap at the filling (``SCFResult.cut_gap``): a
+    #: small one proves a multiplet cut by the returned bands.
+    edge_gap: np.ndarray | None = None
+
+    @property
+    def converged(self) -> bool | None:
+        """Whether every returned band settled at every point; ``None`` if not recorded."""
+        if self.davidson_unconverged is None:
+            return None
+        return not bool(np.any(np.asarray(self.davidson_unconverged) > 0))
 
     @property
     def eigenvalues_by_spin(self) -> np.ndarray:
@@ -246,6 +266,8 @@ def run_bands(
     field=None,
     field_scale: float | None = None,
     calculation=None,
+    nbnd_buffer: int | str | None = None,
+    verbose: bool = False,
 ) -> BandStructure:
     """Diagonalise at a k-path with the density fixed.
 
@@ -281,6 +303,19 @@ def run_bands(
             built beside it -- it shares the augmentation and PAW tables and
             keeps the SCF's memory mode (:func:`~defuqumat.workflows.nscf.
             threaded_calculation`). ``Calculator.get_bands`` passes its own.
+        nbnd_buffer: buffer bands solved above ``nbnd`` and dropped
+            (:func:`~defuqumat.workflows.nscf.fixed_density_states`): an
+            integer, ``'auto'`` for ``max(8, nbnd // 4)``, or ``None`` for
+            ``DEFUQUMAT_NBND_BUFFER`` and then 0. With a buffer the exit is
+            also checked on the residual in the tested regimes, and a point
+            still unsettled is solved once more with a larger buffer.
+        verbose: print ``pw.x``'s "Computing kpt #" line per chunk of the
+            solve and its closing ``ethr`` line.
+
+    The result carries what the solve measured: ``davidson_iterations`` and
+    ``davidson_unconverged`` per point, ``nbnd_buffer``, ``edge_gap`` and the
+    property ``converged``. A point still unsettled is warned about once per
+    call, whatever the number of blocks the path was walked in.
 
     The potential is built once from the given density and never updated -- that
     is the whole content of "non self-consistent", and it is why this is a thin
@@ -289,6 +324,7 @@ def run_bands(
     the eigenvalues: any Fermi level or HOMO must come from the SCF that
     produced the density, which is what the two arguments are for.
     """
+    nchannels = 2 if system.nspin == 2 else 1
     plan = kset_blocks(calculation, kpoints)
     if plan is not None:
         # A long path in memory mode, a block of points at a time: each block is
@@ -298,26 +334,26 @@ def run_bands(
 
         blocks, widths = plan
         path = kpoints_for_spin(kpoints, system.nspin)
+        progress = ProgressLine(nchannels * path.nk) if verbose else None
         parts = []
         for rows, live in blocks:
             moved = calculation.at_kpoints(_kpoints_rows(path, rows), widths=widths)
-            moved, _, block = fixed_density_bands(
+            # the padded repeats of the last block are solved and not counted
+            seen = (None if progress is None else
+                    (lambda spin, r, steps, stuck, live=live: progress(
+                        spin, r[r < live], steps[r < live], stuck[r < live])))
+            solved = fixed_density_solve(
                 moved.system, pseudos, density, None, nbnd, conv_thr,
                 moved.k_batch, ns, tau, becsum, field, field_scale,
-                calculation=moved,
+                calculation=moved, keep_states=False, nbnd_buffer=nbnd_buffer,
+                progress=seen, warn=False,
             )
-            parts.append(np.asarray(block)[:, :live])
-            del moved
-        eigenvalues = np.concatenate(parts, axis=1)
+            parts.append(_live_part(solved, live))
+            del moved, solved
+        solved = _joined(parts)
         nspin = calculation.nspin
-        return BandStructure(
-            kpoints=path,
-            eigenvalues=eigenvalues if nspin == 2 else eigenvalues[0],
-            fermi_energy=fermi_energy,
-            homo=homo,
-            nspin=nspin,
-            ethr=fixed_density_ethr(conv_thr, calculation.nelec),
-        )
+        return _band_structure(solved, path, fermi_energy, homo, nspin, conv_thr,
+                               calculation.nelec, progress)
     path = spiral_path_calculation(calculation, system, pseudos, kpoints, k_batch,
                                    density)
     if path is not None:
@@ -325,16 +361,64 @@ def run_bands(
     else:
         calculation, system, kpoints, k_batch = threaded_calculation(
             calculation, system, kpoints, k_batch)
-    calculation, system, eigenvalues = fixed_density_bands(
+    nk = (kpoints if kpoints is not None else system.kpoints).nk
+    progress = ProgressLine(nchannels * nk) if verbose else None
+    solved = fixed_density_solve(
         system, pseudos, density, kpoints, nbnd, conv_thr, k_batch, ns, tau,
-        becsum, field, field_scale, calculation=calculation,
+        becsum, field, field_scale, calculation=calculation, keep_states=False,
+        nbnd_buffer=nbnd_buffer, progress=progress, warn=False,
     )
-    nspin = calculation.nspin
+    return _band_structure(solved, solved.system.kpoints, fermi_energy, homo,
+                           solved.calculation.nspin, conv_thr,
+                           solved.calculation.nelec, progress)
+
+
+def _live_part(solved: FixedDensitySolve, live: int) -> FixedDensitySolve:
+    """A block's solve cut to its ``live`` points: a padded block repeats its last."""
+    def cut(a):
+        return None if a is None else np.asarray(a)[:, :live]
+
+    return FixedDensitySolve(
+        calculation=None, system=None, eigenvalues=cut(solved.eigenvalues),
+        states=None, steps=cut(solved.steps), unsettled=cut(solved.unsettled),
+        edge_gap=cut(solved.edge_gap), residual=cut(solved.residual),
+        second_pass=cut(solved.second_pass), nbnd_buffer=solved.nbnd_buffer,
+        ethr=solved.ethr, conv_thr=solved.conv_thr, nbnd=solved.nbnd)
+
+
+def _joined(parts: list) -> FixedDensitySolve:
+    """The blocks of a path as one solve, along the k axis.
+
+    Every block resolves the same buffer count, since the space it is clamped
+    against is the whole path's floor (``Calculation.hamiltonian_npw``).
+    """
+    def join(name):
+        arrays = [getattr(part, name) for part in parts]
+        return None if arrays[0] is None else np.concatenate(arrays, axis=1)
+
+    first = parts[0]
+    return FixedDensitySolve(
+        calculation=None, system=None, eigenvalues=join("eigenvalues"),
+        states=None, steps=join("steps"), unsettled=join("unsettled"),
+        edge_gap=join("edge_gap"), residual=join("residual"),
+        second_pass=join("second_pass"),
+        nbnd_buffer=max(part.nbnd_buffer for part in parts),
+        ethr=first.ethr, conv_thr=first.conv_thr, nbnd=first.nbnd)
+
+
+def _band_structure(solved, kpoints, fermi_energy, homo, nspin, conv_thr, nelec,
+                    progress) -> BandStructure:
+    """The :class:`BandStructure` of a path's solve, with its one warning and summary."""
+    solved.warn(stacklevel=4)
+    if progress is not None:
+        progress.summary(solved.ethr, solved.steps)
+    eigenvalues = np.asarray(solved.eigenvalues)
     return BandStructure(
-        kpoints=system.kpoints,
-        eigenvalues=np.asarray(eigenvalues if nspin == 2 else eigenvalues[0]),
+        kpoints=kpoints,
+        eigenvalues=eigenvalues if nspin == 2 else eigenvalues[0],
         fermi_energy=fermi_energy,
         homo=homo,
         nspin=nspin,
-        ethr=fixed_density_ethr(conv_thr, calculation.nelec),
+        ethr=fixed_density_ethr(conv_thr, nelec),
+        **result_report(solved, nspin),
     )
