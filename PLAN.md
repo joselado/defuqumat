@@ -34329,9 +34329,13 @@ What is outstanding:
   7.11 s; `k_batch = 1` forced 7.04 against 6.97 s; memory mode 6.16 against 6.12 s; speed mode 5.29
   against 5.23 s; equal device peaks, `table_chunk = None` in every row, logs in
   `notes/walk-kpm-sigma/card3/`, table in `PERFORMANCE.md`. `OPEN.md` Part XXXII item 12, closed.
-- The size line is a floor: about 9.6 MB of the 463 MiB walked step the cold process measured
-  above. The warm second call added to `peak.py` in `0fab434b` was not run, so how much of the
-  step is the compile is not known.
+- Done 2026-12-01 night, the warm call (`notes/walk-kpm-sigma/warm/`, `peak.py` at master
+  `b8573f65` under `py1.sh`, one process per point, si8 at 30 Ry, N = 8, R = 1). The walked step
+  without its compile is 14.3 and 34.9 MiB at 27 and 125 k-points, against a cold step of 413.5
+  and 414.2 MiB, so about 400 MiB of the cold step is the compile. The whole route reads 329.2 and
+  1438.6 MiB warm (525.5 and 1705.6 cold). The size line says 9.1 MiB walked and 198.7 and 914.0
+  MiB whole, so it is low by 1.6 to 3.8 times warm, and the warm walked step still grows with nk
+  (about 0.2 MiB a k-point, not yet traced to an object).
 - No test checks the order of the Ritz list across chunks; only a magnetic insulator with unequal
   counts per channel below the gap would show a wrong join, and no test cell has one.
 - The variate's Ritz pairs are still a Python loop over k-points (`ritz_pairs` and

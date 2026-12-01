@@ -1,0 +1,10 @@
+defuqumat /u/40/ladovj1/data/Documents/programs/claude/defuqumat/defuqumat/__init__.py
+mesh 3^3 nk_whole 27 npwx 2950 nkb 32 k_batch 1 chunk 1 projectors rebuild
+  line       5.8 MiB  velocity tables: moving projectors and one tangent per direction (1+ndir, c_b, npwx, nkb)
+  line       0.1 MiB  |k+G|^2 and its tangents (1+ndir, c_b, npwx)
+  line       1.8 MiB  Chebyshev families (k, ndir+2, N, ndim)
+  line       0.0 MiB  moment blocks (3, k, ndir, ndir, N, N)
+  line       1.4 MiB  the chunk's atomic orbitals (c, natw, ndim)
+  estimate 9.1 MiB (whole route 198.7 MiB)
+RESULT arm=walked n=3 nk=27 cgroup_peak_before=368.4 cgroup_peak_after=781.9 maxrss_before=504.6 maxrss_after=920.4 step_cgroup=413.5 time=43.8s sigma_xx_max=9.717377e-02
+WARM arm=walked n=3 current_before=781.9 warm_peak=796.3 warm_step=14.3

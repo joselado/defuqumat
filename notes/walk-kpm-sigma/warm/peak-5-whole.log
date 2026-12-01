@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 868267 22:00:22 /u/40/ladovj1/unix/Documents/programs/claude/defuqumat notes/spinor-raman-walk/probe.py ground alas-raman alas-nc --k=2 --noncolin)
+defuqumat /u/40/ladovj1/data/Documents/programs/claude/defuqumat/defuqumat/__init__.py
+mesh 5^3 nk_whole 125 npwx 2952 nkb 32 k_batch 1 chunk None projectors rebuild
+  line     720.7 MiB  velocity tables: moving projectors and one tangent per direction (1+ndir, c_b, npwx, nkb)
+  line      11.3 MiB  |k+G|^2 and its tangents (1+ndir, c_b, npwx)
+  line       1.8 MiB  Chebyshev families (k, ndir+2, N, ndim)
+  line       0.0 MiB  moment blocks (3, k, ndir, ndir, N, N)
+  line     180.2 MiB  the chunk's atomic orbitals (c, natw, ndim)
+  estimate 914.0 MiB (whole route 914.0 MiB)
+RESULT arm=whole n=5 nk=125 cgroup_peak_before=452.8 cgroup_peak_after=2158.4 maxrss_before=589.2 maxrss_after=2292.8 step_cgroup=1705.6 time=168.7s sigma_xx_max=9.753372e-02
+WARM arm=whole n=5 current_before=1027.4 warm_peak=2466.0 warm_step=1438.6

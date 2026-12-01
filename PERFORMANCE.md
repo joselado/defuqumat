@@ -12305,6 +12305,10 @@ which gives one k-point only when no more fit, and then the whole tables may not
 The memory of the step (cgroup `memory.peak` after the setup to after the call, one process per
 point, 30 Ry, N = 8, R = 1, `notes/walk-kpm-sigma/peak.py`): walked 463 and 465 MiB at 27 and 125
 k-points, whole 533 and 1709 MiB.
+A warm second call in the same process (`memory.peak` reset before it, minus `memory.current`;
+`notes/walk-kpm-sigma/warm/`, master `b8573f65`, 2026-12-01) reads walked 14.3 and 34.9 MiB at 27
+and 125 k-points and whole 329.2 and 1438.6 MiB, so about 400 MiB of the cold walked step is the
+compile.
 
 **The card rule of `0fab434b`, timed (D22, 2026-12-01 21:08 to 21:16).** After the second read a
 card ignores the k dial and takes the whole route when `kpm_conductivity_estimate` fits
