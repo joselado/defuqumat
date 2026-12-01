@@ -3691,7 +3691,7 @@ SPIN_FLIP_AWARE = frozenset({"get_scf", "get_forces", "get_stress", "get_relax",
 #: The facade methods that run with the 2D Coulomb cutoff (``assume_isolated =
 #: '2D'``, :mod:`defuqumat.scf.cutoff2d`): the ground state, the force, the
 #: stress and the relaxation, which are measured against ``pw.x`` (``PLAN.md``
-#: P214), and the fixed-density consumers of that ground state whose only
+#: P217), and the fixed-density consumers of that ground state whose only
 #: Coulomb kernel is the converged potential: the bands, the NSCF run, the DOS
 #: and the PDOS. Every other ``get_*`` and ``write_*`` refuses by name, since it
 #: either builds a kernel of its own (the responses, TDDFT, the real-time

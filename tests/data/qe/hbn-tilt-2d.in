@@ -1,4 +1,4 @@
-! A tilted hBN layer under the 2D Coulomb cutoff (PLAN.md P219). B and N are moved
+! A tilted hBN layer under the 2D Coulomb cutoff (PLAN.md P217). B and N are moved
 ! in x and in z so that the forces have x and z parts and the stress an xz part,
 ! which a z mirror or a threefold axis would forbid. 30 Ry and 4x4x1, chosen for cost.
 ! reference.out.hbn-tilt-2d is pw.x 7.5 on this input (D22, 2026-12-01).

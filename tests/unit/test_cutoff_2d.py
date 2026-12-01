@@ -1,4 +1,4 @@
-"""The 2D Coulomb cutoff, ``assume_isolated = '2D'`` (``PLAN.md`` P219).
+"""The 2D Coulomb cutoff, ``assume_isolated = '2D'`` (``PLAN.md`` P217).
 
 Three kinds of check, and the record is ``notes/incompat/iso-2d.md``:
 
@@ -111,7 +111,7 @@ def test_a_dipole_layer_does_not_see_its_images_with_the_cutoff(cutoff):
 def test_hbn_layer_against_the_test_suite_benchmark(qe_testsuite, committed_benchmark):
     """``ph_2d/scf.in``: total energy, the four terms and the stress.
 
-    Measured (P219): total -26.70549012 Ry against the benchmark's -26.70549263
+    Measured (P217): total -26.70549012 Ry against the benchmark's -26.70549263
     and a ``pw.x`` 7.5 run on D22's -26.70549012; the benchmark is another
     build, 2.5e-6 Ry away from that run. Ewald 170.72840705 equal to the last
     printed digit. Stress xx -2.8946e-4 Ry/bohr^3 equal, zz -4.5253e-4 against
@@ -242,7 +242,7 @@ def test_lz_is_fixed_under_a_strain(layer):
 def test_tilted_layer_against_pw_x(pseudo_dir):
     """Energy, forces and stress of the tilted layer against ``pw.x`` 7.5.
 
-    The reference ``reference.out.hbn-tilt-2d`` was run on D22 (P219). The
+    The reference ``reference.out.hbn-tilt-2d`` was run on D22 (P217). The
     bounds are the measured agreement and are stated in the record.
     """
     calc = Calculator.from_file(TILTED, pseudo_dir=pseudo_dir)
@@ -260,7 +260,7 @@ def test_tilted_layer_against_pw_x(pseudo_dir):
 def test_tilted_layer_analytic_terms_agree_with_autodiff(pseudo_dir):
     """QE's transcribed ``cutoff_stres_*`` and ``cutoff_force_ew`` against the
     autodiff route, which share no derivative: measured equal to 1e-9 Ry/bohr^3
-    term by term and 1.1e-7 Ry/bohr in the force (P219)."""
+    term by term and 1.1e-7 Ry/bohr in the force (P217)."""
     from defuqumat.forces.energy import state_from_result
     from defuqumat.stress import analytic_terms, autodiff_stress_terms
 
