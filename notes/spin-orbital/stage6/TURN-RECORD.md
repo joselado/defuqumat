@@ -188,8 +188,8 @@ The reading:
 - **The one Anderson arm that leaves 100 degrees is the one with the history dropped** (C3): it
   passes 180 degrees at iteration 232 and settles near 205.6 degrees, -82.4679455 Ry, with
   `dr2` 9.6e-9 at 800 and still falling; it is the only arm of the cell near a stationary state,
-  and its energy rose by 3.6e-5 Ry over its last 200 iterations. Dropping the history at every
-  turn takes Anderson out of the cycle it is stuck in, which is the mixer, not the angle. Its
+  and its energy rose by 3.6e-5 Ry over its last 200 iterations. Its plain control, the same
+  resets without the turns, loses the moment instead ("After the second read"). Its
   turns do not stop: 82 of the 147 iterations from 651 to 797 take one, at projected torques of
   1e-7 to 4e-6 Ry/rad around `site_torque_conv_thr = 1e-6`, and each drops the history again.
   The torque is linear in the residual, and at `dr2` near 1e-8 this cell's residual torque is
@@ -302,7 +302,19 @@ residual form. The wiring file costs 19 s in all, three setups and the two PAW p
   (`SiteTurn.paw_sphere_weights`, 0.995 on cell C); the fixed-point test of the slow file runs at
   `conv_thr = 1e-10`, whose default threshold 1e-5 is 25 times the measured noise 4.1e-7 at
   `diago_thr_init = 1e-10`.
-- **The plain control of C3** (finding 4). CONTROL_C3_RECORD
+- **The plain control of C3** (finding 4). `turn_runs/creset.py`, on D22 (26 min on one core): plain Anderson from
+  the same start, no turn, its history reset after the mix of exactly the 660 iterations at
+  which C3 turned. **It does not do what C3 did.** It holds the ordered state to iteration 20
+  (60.1 degrees, -82.4512 Ry), then leaves it: by iteration 45 the smaller site moment is below
+  0.5 mu_B, by 50 both are below 0.1 with `dr2` at 2.3, and from 100 to 700 the run swings with
+  `dr2` near 72 and energies down to -110.5 Ry; it ends converged at iteration 793 on a
+  nonmagnetic state, -82.2539546922 Ry, moments below 1e-6 mu_B, 9476 Davidson steps. So the
+  resets alone do not give C3's crossing, and the record's earlier sentence, that dropping the
+  history takes Anderson out of a cycle which is the mixer and not the angle, is withdrawn: on
+  this one run the turns are what kept the magnetic state while the resets made the mixer a
+  linear one at 0.3. One run of a cell with two DFT+U branches is not a measurement of why;
+  the ratio of the verdict does not depend on it, since C3 (232 to 180 degrees) is slower than
+  C5 (164).
 
 **What departs from the design, in one list.** Only the change a turn makes is projected, not
 the turned field, so a part of the input outside the sphere is left as it was. The guards are
