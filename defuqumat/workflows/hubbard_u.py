@@ -44,8 +44,10 @@ sites of the supercell.
    screened one over the ground state (``alpha = 0``) and the given ``alphas``,
    the bare one over the ``alphas`` alone, since the first iteration at zero
    shift is the ground state's output, offset from it by its residual times
-   ``chi0`` (:attr:`HubbardResponse.bare_offset`). The largest residual of each
-   line is kept, as the check of linearity.
+   ``chi0``, and a line through the shifts alone also misses the ground state
+   by the even part of the bare response (:attr:`HubbardResponse.bare_offset`).
+   With shifts symmetric about zero the slope is the same either way. The
+   largest residual of each line is kept, as the check of linearity.
 4. The supercell matrices are filled by translation: perturbing primitive atom
    ``p`` in the first image gives the row of every site ``(p, R)``, since
    ``chi_{(p,R),(q,R')} = chi_{(p,0),(q,R'-R)}`` on the periodic ground state.
@@ -435,9 +437,10 @@ class HubbardResponse:
         since that is the converged run at zero shift. The bare line does not:
         the first iteration from a ground state converged to ``conv_thr`` is
         that state's output, which differs from it by the state's own residual
-        amplified by ``chi0`` (a constant offset in every bare point, 2e-4
-        electrons on FeO at ``conv_thr = 1e-10``, ``PLAN.md`` P219). It cancels
-        in the slope and would show as curvature in the residual.
+        amplified by ``chi0`` (a constant offset in every bare point, +-2e-4
+        electrons between the two codes on FeO at ``conv_thr = 1e-10``,
+        ``PLAN.md`` P219). It cancels in the slope and would show in the
+        residual as curvature the response does not have.
         """
         x = np.concatenate([[0.0], self.alphas]) if with_ground else self.alphas
         design = np.vstack([np.ones_like(x), x]).T
@@ -476,10 +479,13 @@ class HubbardResponse:
     def bare_offset(self) -> float:
         """``max |N_j(alpha -> 0) - N_j(ground)|`` of the bare lines, in electrons.
 
-        How far the first iteration at zero shift would land from the ground
-        state: the ground state's residual seen through ``chi0``. It does not
-        enter the slopes; a large one says the ground state is not converged
-        enough for the bare response to be read at small ``alpha``.
+        The intercept of the bare line minus the ground state. It holds two
+        things: the ground state's residual seen through ``chi0`` (the first
+        iteration of a restart at ``alpha = 0`` lands 1.7e-7 from the ground
+        state on AlAs at ``conv_thr = 1e-12``, 9.4e-7 on FeO), and the even
+        part of the bare response over the shifts (1.2e-4 on AlAs with shifts
+        of 0.05 and 0.1 eV). Neither enters the slope of shifts symmetric about
+        zero; read it beside the residual of the bare line.
         """
         return float(np.max(np.abs(self._fit(self.bare, False)[2] - self.ground[None, :])))
 

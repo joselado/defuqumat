@@ -1,0 +1,29 @@
+# slot 2 cpu 8 <host> 2026-12-01 02:52:04 in <worktree>/.: <runs>/alpha/runpw_chain.py pw-gs pw-a010 pw-am010
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+pw-gs status 0 wall 9.13 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+pw-a010 status 0 wall 7.1 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+pw-am010 status 0 wall 9.86 s
+# exit 0 after 26 s

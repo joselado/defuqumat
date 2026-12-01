@@ -1,0 +1,11 @@
+# slot 3 cpu 10 <host> 2026-12-01 03:48:51 in <worktree>/.: <runs>/feo/bare_check.py
+defuqumat from <worktree>/defuqumat/__init__.py
+gs True 17 N [6.93891253 6.93891262]
+<runs>/feo/bare_check.py:40: RuntimeWarning: the SCF stopped without converging: 1 iterations reached accuracy = 1.231e-02 Ry against conv_thr = 1.000e-12. Every quantity on this result is computed from an unconverged density. Raise electron_maxstep, change the mixing (a smaller mixing_beta for a run that is oscillating; mixing_mode = 'adaptive' for one that is crawling, where mixing_beta means an increment and a smaller one is the wrong reflex), or start from a better density (run_scf(starting_from=...)); SCFResult.converged and .accuracy are what say which this is
+  r = run_scf(system, datasets, starting_from=gs, diago_thr_init=thr, conv_thr=1e-12,
+alpha 0.1 thr 1e-10: first N [6.82668625 7.03323537]  minus gs [-0.11222628  0.09432275]  (3.0 s)
+alpha 0.1 thr 1e-08: first N [6.82668658 7.03323541]  minus gs [-0.11222596  0.09432279]  (2.7 s)
+fixed-density N [6.82668623 7.03323537]  minus first [-3.44396025e-07 -4.09413810e-08]
+alpha 0.0 thr 1e-10: first N [6.93891347 6.93891209]  minus gs [ 9.40444021e-07 -5.28311753e-07]  (3.0 s)
+dE/dalpha = 6.9389125  N(Fe1) at alpha = 0: 6.9389125  difference 2.41e-09
+# exit 0 after 54 s

@@ -1,0 +1,10 @@
+# slot 2 cpu 8 <host> 2026-12-01 03:02:37 in <worktree>/.: <runs>/feo/run_feo.py 1 1 1
+defuqumat from <worktree>/defuqumat/__init__.py
+supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
+atom 2: chi0_II = -1.13073 1/eV, chi_II = -0.17002 1/eV, linearity residual 9.0e-04 (bare) 7.3e-06 (screened) electrons
+atom 3: chi0_II = -1.13073 1/eV, chi_II = -0.17002 1/eV, linearity residual 8.8e-04 (bare) 6.3e-06 (screened) electrons
+U(atom 2) = 2.2310 eV
+U(atom 3) = 2.2310 eV
+wall 90.8 s; iterations [[12, 11, 11, 12], [12, 11, 11, 12]]
+U neutral {2: 2.2310142542650233, 3: 2.231021203637777} U no {2: 3.330682883678903, 3: 3.33070373179715}
+# exit 0 after 93 s

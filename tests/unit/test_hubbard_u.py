@@ -18,8 +18,10 @@ What is checked here without an SCF of an oxide:
   end, on the benchmark of the test suite;
 * one SCF test on AlAs (norm-conserving, 2x2x2): the energy is ``E_DFT + alpha
   Tr n``, so its slope in ``alpha`` is the occupation of the shell
-  (Hellmann-Feynman, which shares nothing with the trace), and the first
-  iteration of a restart at ``alpha = 0`` gives back the ground state's traces.
+  (Hellmann-Feynman, which shares nothing with the trace), the first
+  iteration of a restart at ``alpha = 0`` gives back the ground state's traces,
+  and a run with ``ALPHA`` from the atoms reaches the state of the restart;
+* ``read_pw_outputs`` on the committed ``pw.x`` 7.5 runs of FeO gives their U.
 """
 
 from __future__ import annotations
@@ -257,3 +259,22 @@ def test_alpha_on_alas_is_a_shift_whose_energy_slope_is_the_occupation():
     shifted = run_scf(_alas(0.05), pseudos, starting_from=gs, conv_thr=1e-12,
                       diago_thr_init=1e-10)
     assert 2.0 * float(np.real(np.einsum("snmm->", np.asarray(shifted.ns)))) < n0
+    # ALPHA from the atoms runs here (pw.x needs a restart): the same state
+    cold = run_scf(_alas(0.05), pseudos, conv_thr=1e-12)
+    print(f"cold minus restart: {cold.total_energy - shifted.total_energy:.2e} Ry")
+    assert cold.total_energy == pytest.approx(shifted.total_energy, abs=1e-9)
+    assert np.allclose(np.asarray(cold.ns), np.asarray(shifted.ns), atol=1e-6)
+
+
+def test_the_pw_runs_of_feo_give_their_u():
+    """``read_pw_outputs`` on the committed ``pw.x`` 7.5 runs of FeO (two irons): the
+    format of 7.5, ``plan.json``, the fit and the inversion, end to end (D22, 2026-12-01)."""
+    from defuqumat.workflows.hubbard_u import read_pw_outputs
+
+    response = read_pw_outputs(ROOT / "tests" / "data" / "hubbard_u" / "feo-111")
+    assert response.perturbed == (2, 3) and response.plan.sites == (2, 3)
+    assert response.bare_slopes[0, 0] == pytest.approx(-1.13072, abs=1e-5)
+    assert response.screened_slopes[1, 1] == pytest.approx(-0.17006, abs=1e-5)
+    assert response.u("neutral") == pytest.approx({2: 2.23078, 3: 2.23055}, abs=1e-5)
+    assert response.u("no") == pytest.approx({2: 3.32989, 3: 3.32920}, abs=1e-5)
+    assert response.bare_offset == pytest.approx(4.4e-4, abs=5e-5)

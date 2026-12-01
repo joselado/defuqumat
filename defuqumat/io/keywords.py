@@ -159,7 +159,10 @@ def pw_input_text(
             one list for ``nspin = 1`` (``occupations = 'from_input'`` and the
             ``OCCUPATIONS`` card). Not with ``smearing``.
         hubbard: DFT+U parameters in eV, ``{'U': {'Fe-3d': 4.3}, 'J0': {...}}``,
-            written to the ``HUBBARD`` card, which is in eV already.
+            written to the ``HUBBARD`` card, which is in eV already. Every
+            parameter of the card is a key, ``'ALPHA'`` included, the shift of
+            the potential on a shell that the linear-response U measures with
+            (``Calculator.get_hubbard_u`` writes it itself).
         hubbard_projectors: the card option, ``'atomic'`` (``pw.x``'s default),
             ``'ortho-atomic'`` or ``'norm-atomic'``.
         field: a uniform Zeeman field, cartesian, in eV (``B_field``, which

@@ -685,7 +685,8 @@ straight line over the four shifts. The bare line bends by $10^{-3}$
 electrons, less than half a per cent of the 0.23 electrons it spans, and the
 screened one is straight to $10^{-5}$. The offset is the distance of the bare line from the ground state at
 $\alpha = 0$. It comes from the residual of the ground state, which the first
-iteration multiplies by $\chi^0$, and it does not enter the slopes. The
+iteration multiplies by $\chi^0$, and from the bend of the bare line, and it
+does not enter the slopes. The
 response object keeps the occupations (`response.bare`, `response.screened`),
 the slopes, the matrices `response.chi0` and `response.chi`, and `response.U`.
 
@@ -841,6 +842,7 @@ occupations, as FeO shows above.
     | A spinor run, `use_spinflip`, a card other than the cell, positions, species, k-points, `HUBBARD` and `STARTING_MOMENTS`, or a `&system` variable it does not know how to repeat | Error | The supercell is written from the input, and the code does not guess how to repeat what it does not know. |
     | A calculator built from a `System` or derived by a `with_*` method | Error | The supercell needs the input. Use `from_keywords`, `from_file` or `from_text`. |
     | Fewer perturbed runs by symmetry, the extrapolation to larger supercells of the original paper, the linear response of `hp.x` on a mesh of $\mathbf q$ | Not in the code | Each atom with a $U$ in the cell is perturbed once. |
+    | The neutral background with one atom with a $U$ in the supercell | Runs, and gives a quarter of the value without it | The shift then acts on every copy of the only site, so the background is the only other place for the charge. Use a supercell with more than one such atom, or `background='no'`. |
     | A perturbed atom that a symmetry operation of the run maps onto another atom | Error | The average over the group would mix its response with that of its copies. The code gives each perturbed atom its own species, so this guard fires only on a calculation built by hand. |
 
     **Other quantities**
@@ -878,6 +880,9 @@ occupations, as FeO shows above.
     | The slope of the total energy in $\alpha$ ($\pm0.02$ eV on FeO, $\pm0.02$ eV on AlAs) | The occupation $N_I$ of the ground state | $2.4\times10^{-9}$ on FeO and $1.8\times10^{-6}$ on AlAs. |
     | The occupations at the first iteration | One fixed-density solve at the density and occupation matrix of the ground state | $3.4\times10^{-7}$. The same with `diago_thr_init` at $10^{-8}$ in place of $10^{-10}$ moves them by $3.3\times10^{-7}$. |
     | The slopes and $U$ of FeO in the $1\times1\times1$ and $2\times2\times2$ supercells | `pw.x` on the same inputs, through the same fit | The slopes to $3\times10^{-5}$ per eV ($1.5\times10^{-4}$ for the bare traces of the larger cell), $U$ to $7\times10^{-4}$ eV with the background and $1.5\times10^{-3}$ eV without it. |
+    | The same on AlAs, `nspin = 1` with fixed occupations, the As $4p$ shell | `pw.x` | $\chi^0$ to $8\times10^{-5}$ per eV and $U$ to $5\times10^{-3}$ eV, within the five decimals that `pw.x` prints on a change of 0.02 electrons. |
+    | The marker $U$ at $10^{-6}$ eV in place of $10^{-8}$ eV, on AlAs | | $U$ moves by $3.4\times10^{-7}$ eV. |
+    | `ALPHA` of 0.05 eV from the atoms, on AlAs | The restart from the ground state | The energy to $4\times10^{-13}$ Ry. |
     | The inversion with the neutral background | The inverses on the space orthogonal to the uniform vector, and a constant from $10^{-3}$ to 7 added before inverting | $10^{-9}$. |
 
 ## Things to try

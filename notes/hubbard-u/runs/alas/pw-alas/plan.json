@@ -1,0 +1,41 @@
+{
+ "plan": {
+  "supercell": [
+   1,
+   1,
+   1
+  ],
+  "ground": " &control\n    calculation = 'scf'\n    prefix = 'alas'\n /\n &system\n    ecutwfc = 10.0\n    nosym = .true.\n    noinv = .true.\n    ibrav = 0\n    nat = 2\n    ntyp = 2\n /\n &electrons\n    conv_thr = 1e-12\n    mixing_beta = 0.7\n /\nCELL_PARAMETERS {bohr}\n  -5.2875 0.0 5.2875\n  0.0 5.2875 5.2875\n  -5.2875 5.2875 0.0\nATOMIC_SPECIES\n  Al 26.98 Al.pz-vbc.UPF\n  As 74.92 As.pz-bhs.UPF\nATOMIC_POSITIONS {bohr}\n  Al 0.0 0.0 0.0\n  As 2.64375 2.64375 2.64375\nK_POINTS {automatic}\n  2 2 2 0 0 0\nHUBBARD {atomic}\n  U As-4p 1e-08\n",
+  "species_parent": [
+   0,
+   1
+  ],
+  "sites": [
+   1
+  ],
+  "site_atom": [
+   1
+  ],
+  "site_cell": [
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "perturbed_atoms": {
+   "1": [
+    1,
+    "As",
+    "4p"
+   ]
+  },
+  "nspin": 1
+ },
+ "alphas": [
+  -0.1,
+  -0.05,
+  0.05,
+  0.1
+ ]
+}

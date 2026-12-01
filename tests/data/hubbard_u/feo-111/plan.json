@@ -1,0 +1,54 @@
+{
+ "plan": {
+  "supercell": [
+   1,
+   1,
+   1
+  ],
+  "ground": " &control\n    calculation = 'scf'\n /\n &system\n    ecutwfc = 30.0\n    ecutrho = 240.0\n    nbnd = 20\n    starting_magnetization(1) = 0.0\n    starting_magnetization(2) = 0.5\n    starting_magnetization(3) = -0.5\n    occupations = 'smearing'\n    smearing = 'gauss'\n    degauss = 0.01\n    nspin = 2\n    hubbard_occ(2,1) = 6.0\n    hubbard_occ(3,1) = 6.0\n    ibrav = 0\n    nat = 4\n    ntyp = 3\n /\n &electrons\n    mixing_mode = 'plain'\n    mixing_beta = 0.3\n    conv_thr = 1e-09\n /\nCELL_PARAMETERS {bohr}\n  4.095 4.095 8.19\n  4.095 8.19 4.095\n  8.19 4.095 4.095\nATOMIC_SPECIES\n  O 1. O.pz-rrkjus.UPF\n  Fe1 1. Fe.pz-nd-rrkjus.UPF\n  Fe2 1. Fe.pz-nd-rrkjus.UPF\nATOMIC_POSITIONS {bohr}\n  O 4.095 4.095 4.095\n  O 12.285 12.284999999999998 12.284999999999998\n  Fe1 0.0 0.0 0.0\n  Fe2 8.19 8.19 8.19\nK_POINTS {automatic}\n  2 2 2 0 0 0\nHUBBARD {atomic}\n  U Fe1-3d 1e-08\n  U Fe2-3d 1e-08\n",
+  "species_parent": [
+   0,
+   1,
+   2
+  ],
+  "sites": [
+   2,
+   3
+  ],
+  "site_atom": [
+   2,
+   3
+  ],
+  "site_cell": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "perturbed_atoms": {
+   "2": [
+    2,
+    "Fe1",
+    "3d"
+   ],
+   "3": [
+    3,
+    "Fe2",
+    "3d"
+   ]
+  },
+  "nspin": 2
+ },
+ "alphas": [
+  -0.1,
+  -0.05,
+  0.05,
+  0.1
+ ]
+}

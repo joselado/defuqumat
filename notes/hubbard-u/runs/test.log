@@ -1,0 +1,4 @@
+# slot 2 cpu 8 <host> 2026-12-01 03:02:34 in <worktree>/.: -m pytest -q -rs -p no:cacheprovider tests/unit/test_hubbard_u.py
+..........                                                               [100%]
+10 passed in 2.66s
+# exit 0 after 3 s

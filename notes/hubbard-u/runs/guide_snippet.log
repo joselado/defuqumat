@@ -1,0 +1,9 @@
+# slot 3 cpu 10 <host> 2026-12-01 03:52:33 in <worktree>/.: <runs>/feo/guide_snippet.py
+supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
+atom 3: chi0_II = -1.13073 1/eV, chi_II = -0.17002 1/eV, linearity residual 9.5e-04 (bare) 7.3e-06 (screened) electrons
+atom 4: chi0_II = -1.13073 1/eV, chi_II = -0.17002 1/eV, linearity residual 9.5e-04 (bare) 6.3e-06 (screened) electrons
+bare offset at alpha = 0: 3.5e-04 electrons
+U(atom 3) = 2.2310 eV
+U(atom 4) = 2.2310 eV
+U without the background: {3: 3.3307, 4: 3.3307}
+# exit 0 after 84 s

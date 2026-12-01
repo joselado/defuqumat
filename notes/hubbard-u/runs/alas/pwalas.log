@@ -1,0 +1,48 @@
+# slot 2 cpu 8 <host> 2026-12-01 04:18:42 in <clone>/.: <runs>/alas/pw_chain.py <runs>/alas/pw-alas <worktree>/tests/data/pseudo
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+gs status 0 wall 0.56 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+p1_a0 status 0 wall 0.56 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+p1_a1 status 0 wall 0.55 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+p1_a2 status 0 wall 0.53 s
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+Authorization required, but no authorization protocol specified
+
+p1_a3 status 0 wall 0.53 s
+total wall 2.7 s
+# exit 0 after 3 s
