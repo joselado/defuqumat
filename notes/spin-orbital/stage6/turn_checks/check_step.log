@@ -1,0 +1,59 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+
+1. separate Newton steps per atom on E = -J cos(phi1 - phi2), from 60 degrees
+   step 1: phi1 - phi2 =  +138.478 deg
+   step 2: phi1 - phi2 =  +239.937 deg
+   step 3: phi1 - phi2 =   +41.958 deg
+   step 4: phi1 - phi2 =   -61.069 deg
+   step 5: phi1 - phi2 =  +146.251 deg
+   step 6: phi1 - phi2 =  +222.815 deg
+
+2. the joint stepper on the same energy, turns about z, moments in the plane
+   from  60.0 deg, halve on norm            , trust 0.1:   8 steps, ends at   +0.0000 deg
+   from  60.0 deg, halve on norm            , trust 0.3:   6 steps, ends at   -0.0000 deg
+   from  60.0 deg, halve on overshoot       , trust 0.1:   8 steps, ends at   +0.0000 deg
+   from  60.0 deg, halve on overshoot       , trust 0.3:   6 steps, ends at   -0.0000 deg
+   from  60.0 deg, halve on overshoot + grow, trust 0.1:   8 steps, ends at   +0.0000 deg
+   from  60.0 deg, halve on overshoot + grow, trust 0.3:   6 steps, ends at   -0.0000 deg
+   from 120.0 deg, halve on norm            , trust 0.1:  60 steps, ends at  -96.8570 deg
+   from 120.0 deg, halve on norm            , trust 0.3:  40 steps, ends at   -0.0000 deg
+   from 120.0 deg, halve on overshoot       , trust 0.1:  18 steps, ends at   +0.0000 deg
+   from 120.0 deg, halve on overshoot       , trust 0.3:  14 steps, ends at   -0.0000 deg
+   from 120.0 deg, halve on overshoot + grow, trust 0.1:  14 steps, ends at   +0.0000 deg
+   from 120.0 deg, halve on overshoot + grow, trust 0.3:   9 steps, ends at   +0.0000 deg
+   from 170.0 deg, halve on norm            , trust 0.1:  60 steps, ends at -146.8570 deg
+   from 170.0 deg, halve on norm            , trust 0.3:  60 steps, ends at -121.5654 deg
+   from 170.0 deg, halve on overshoot       , trust 0.1:  31 steps, ends at   +0.0000 deg
+   from 170.0 deg, halve on overshoot       , trust 0.3:  27 steps, ends at   -0.0000 deg
+   from 170.0 deg, halve on overshoot + grow, trust 0.1:  18 steps, ends at   +0.0000 deg
+   from 170.0 deg, halve on overshoot + grow, trust 0.3:  11 steps, ends at   -0.0000 deg
+   from 179.0 deg, halve on norm            , trust 0.1:  60 steps, ends at -155.8570 deg
+   from 179.0 deg, halve on norm            , trust 0.3:  60 steps, ends at -130.5654 deg
+   from 179.0 deg, halve on overshoot       , trust 0.1:  33 steps, ends at   +0.0000 deg
+   from 179.0 deg, halve on overshoot       , trust 0.3:  29 steps, ends at   -0.0000 deg
+   from 179.0 deg, halve on overshoot + grow, trust 0.1:  19 steps, ends at   +0.0000 deg
+   from 179.0 deg, halve on overshoot + grow, trust 0.3:  10 steps, ends at   -0.0000 deg
+
+3. on the toy pair (U = 12), Anderson 0.3, history rotate, a turn at every iteration
+   reference arm: 11 it, E = -11.274820648961
+   sign of the step reversed       : conv True  it   15 turns   11 dE +2.8e-03 angle    0.000
+   trust 0.1                       : conv True  it   12 turns   11 dE +1.8e-15 angle  180.000
+   trust 1.0                       : conv True  it   10 turns    9 dE -1.8e-15 angle  180.000
+   old trust rule (halve on |G|)   : conv True  it   11 turns   10 dE +0.0e+00 angle  180.000
+   growing first steps             : conv True  it   11 turns   10 dE -1.8e-15 angle  180.000
+   common rotation not projected   : conv True  it   17 turns   11 dE +1.2e-14 angle  180.000
+
+   the mask: a third turned 'atom' on a ligand, whose moment is induced and small, with
+   noise in the output density as a stand-in for the eigensolver's (the toy has none)
+   noise 0e+00, masked below 0.1  : conv True  it   11 turns   10 dE -1.8e-15
+   noise 0e+00, mask dropped      : conv True  it   11 turns   10 dE +1.8e-15
+   noise 1e-07, masked below 0.1  : conv True  it   12 turns    7 dE +5.1e-10
+   noise 1e-07, mask dropped      : conv True  it   11 turns    6 dE +6.1e-11
+   noise 1e-05, masked below 0.1  : conv True  it    8 turns    5 dE +9.5e-07
+   noise 1e-05, mask dropped      : conv True  it   11 turns    5 dE +2.5e-06
+
+   the plan's torque (m_out, not m_out - m_in) at a fixed point whose field is not parallel
+   to m: a uniform field h along x is added to the ligand-free pair, in the Hamiltonian only
+   converged: True in 4609, angle 170.806 deg, |x_out - x_in| = 1.0e-12
+   plan's torque with the whole field, per atom: [0.04450737 0.04450737]   sum over atoms: 3.1e-16
+   residual form, exchange field only, per atom: [1.89090947e-12 1.89086051e-12]

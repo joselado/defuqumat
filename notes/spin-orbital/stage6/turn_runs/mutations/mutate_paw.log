@@ -1,0 +1,4 @@
+imports mirror3
+baseline rc=0 84 passed in 24.95s
+PAW share off KILLED 1 failed, 59 passed in 22.67s
+ligand share given to nobody (at_atoms -> eye) KILLED 1 failed, 60 passed in 22.93s
