@@ -238,3 +238,16 @@ tested); `require_a_sternheimer_regime` on its own (the SCF residual's Jacobian 
 `cutoff_2d_ok`); the real-time route on its own. Five wiring mutants on the hBN benchmark test
 each fail it: Hartree uncut (69.5 Ry off), vloc 3D (no convergence), Ewald 3D (70.4 Ry), vloc
 G = 0 set to zero (0.347 Ry), the Ewald G = 0 term kept (0.126 Ry).
+
+### After the second read (2026-12-01)
+
+The reviewer's mutant harness with two more mutants (`notes/incompat/iso-2d-review/mutants_after.py`,
+`logs/mutants_after.log`), on the fast tests of `tests/unit/test_cutoff_2d.py` at `5a9b510c`
+(33 fast tests, 45 s): 15 of 16 mutants are killed. A1 to A3 and A13 (the transcribed Hartree,
+local and Ewald stress) by the small tilted identity, A4 (the transcribed `force_ew`) by the
+gradient identity of the dipole layer, A8 (the half-sphere factor) by the half-sphere test, A9,
+A12 and A16 (the workflow guards) by the direct calls, A15 (the `lz` bound) by its own test. A14,
+`beta` on every pair, survives: it changes the analytic stress by at most `exp(-|b1| lz)`,
+4e-10 relative, and no test can see it. The cut Ewald stress test does not see A1 itself,
+because the dipole layer is neutral and the dropped `G = 0` term is proportional to the total
+charge; the tilted identity does.
