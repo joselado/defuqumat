@@ -266,8 +266,8 @@ with pools, also for a spin spiral, a magnetic field and a
 constrained moment. If you give `checkpoint_dir`, the SCF writes a checkpoint,
 and it can continue with any number of pools, also with one process. The line
 `#SBATCH --signal=TERM@600` asks Slurm for a SIGTERM ten minutes before the end
-of the job, and then all pools stop at the same iteration and write their
-checkpoint.
+of the job, and then all pools stop at the same iteration, write their
+checkpoint and stop with the error `CheckpointedOnSignal`.
 
 ## GPUs
 
@@ -334,8 +334,23 @@ several cards are in
     `child.get_scf(checkpoint_dir=...)`. The same holds for `mixing_from`.
     `get_spiral_scan`, `get_relaxed_anisotropy` and
     `get_magnetoelectric_tensor` run several ground states in one call, so they
-    also do not take the directory of the calculator, and these runs write no
-    checkpoint, also with the automatic checkpoint below. A checkpoint also
+    also do not take the directory of the calculator. If you give
+    `checkpoint_dir` in the call (for the magnetoelectric tensor, in
+    `scf_options`), or turn on the automatic checkpoint below, each value gets
+    its own folder, `scan-<kind>-<digest>/q_0_0_0.25` for a wavevector. The
+    digest is made from the input, the whole list of values in its order, and
+    the walk (`warm_start` of the scan, `chain` of the tensor). This is
+    because in a warm walk each point starts from the point before, so the
+    order can decide which solution a point reaches. If a scan stops at its
+    fifth point and you run the same command again, the first four points
+    continue from their converged states and take one iteration each on the
+    cells we measured, and the
+    fifth continues from its last checkpoint. In a warm walk, a point that
+    was started from a point that had not converged starts again, with a
+    warning, once the point before it has converged, and so do the points
+    after it. Another list, another order or
+    another walk uses another folder and starts again. A scan keeps one
+    state for each value, and the code deletes none of them. A checkpoint also
     stores what decides the ground state. This is
     the positions, the cell, the pseudopotentials, the cutoffs, the k-points,
     the starting moments and angles, the Hubbard input, the field, the spiral
@@ -354,8 +369,25 @@ several cards are in
     `checkpoint_dir` writes to `./defuqumat-checkpoints/<digest>/`, where the
     digest is made from what decides the ground state, and
     `DEFUQUMAT_CHECKPOINT_ROOT` moves these folders. The code never deletes
-    them. A run that starts from the state of another run, and the runs inside
-    one workflow call, do not use them.
+    them. A run that starts from the state of another run does not use them.
+    The runs inside a relaxation or another workflow do not use them either,
+    except the three scans above, which make their own scan folder there.
+
+    While an SCF with a checkpoint runs, named or automatic, a SIGTERM does
+    not stop the process at once. The SCF first finishes the iteration it is
+    in, and writes its state. Then it prints a line that names the folder, and
+    the SIGTERM goes on to the handler the process had before, so a normal
+    script then ends as a SIGTERM ends it (exit code 143). If that handler
+    does not stop the process, the SCF stops with the error
+    `CheckpointedOnSignal`. If the state could not be written, nothing says
+    that it was. A scheduler sends a SIGTERM some time before it kills a job
+    at its time limit. The iteration in progress and the write must fit in
+    that time, so on a large cell you ask for the signal earlier, with the
+    `--signal` option of `sbatch`. Then the same command continues from that
+    iteration. Without a checkpoint, or if the process ignores SIGTERM, a
+    SIGTERM acts as before. The solve of a `scf_solver` such as
+    `'newton-krylov'`, which comes before the mixing loop, does not catch the
+    SIGTERM.
 
     `k_batch="fit"` is chosen for the k-points of the SCF, and a band path or
     an NSCF run uses the same number. It grows the number of k-points only when

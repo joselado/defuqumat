@@ -455,7 +455,7 @@ anisotropy itself.
     | A potential-only meta-GGA | Error | It has no energy functional. |
     | A spin spiral, or a collinear run | Error | It needs `lspinorb` and `nosym`. |
     | A direction that drifts or does not converge | Warning | Nothing holds the moment while the density relaxes, so the code warns when a direction drifted more than one degree from where it started, and when a direction did not converge. Read `converged` and `drifts` on the result before the anisotropy itself. |
-    | `checkpoint_dir` in the call with more than one direction | Error | With one directory, the second direction would continue from the state of the first one, with the moment along the first direction. To restart a long run, you run each direction with `run_relaxed_direction` of `defuqumat.workflows.anisotropy` and a directory of its own. |
+    | `checkpoint_dir` in the call | Works, one folder for each direction | Each direction writes to its own folder, `scan-anisotropy-<digest>/dir_1_0_0`, under the directory. If the run stops in its second direction, the same command continues the first one, in one iteration on the cell we tested, and continues the second one from its last checkpoint. The same holds with the automatic checkpoint. |
     | The `checkpoint_dir` of the calculator | Not used | |
 
 ??? note "What we checked, and the numbers"
@@ -465,7 +465,7 @@ anisotropy itself.
     | The torque on tetragonal cobalt on the wedge of `with_turning_moments()`, which has 10 of the 18 k-points | The same torque with `nosym` | $2\times10^{-11}$ Ry per radian. |
     | `soc_scale` between 0 and 1 on an ultrasoft dataset | | We checked the total energy, its slope and the anisotropy energy in between. |
     | `rotate_moments` with a Hubbard $U$, on tetragonal cobalt with $U = 1$ eV | | We found six states, spread over 1.6e-3 Ry, which is about fifty times the anisotropy. Three of them converged, and three were still moving after 200 iterations. |
-    | `get_relaxed_anisotropy` with one `checkpoint_dir` for two directions, on tetragonal cobalt | Two separate runs | The shared directory gave the same energy for $x$ and $z$, so an anisotropy of 0.000 meV, where the two separate runs differ by 0.4225 meV. This is why the call gives an error. |
+    | `get_relaxed_anisotropy` with one `checkpoint_dir` for two directions, on tetragonal cobalt | Two separate runs | The shared directory gave the same energy for $x$ and $z$, so an anisotropy of 0.000 meV, where the two separate runs differ by 0.4225 meV. This is why each direction now has its own folder. |
     | The force theorem with $U = 3$ eV and `soc_scale = 0`, on tetragonal nickel, along six directions | The first run, which has no coupling | Every direction gives the same band energy to $2\times10^{-14}$ Ry. With the occupation matrix not turned, the directions differ by $4\times10^{-3}$ Ry. |
     | $E(x) - E(z)$ by the force theorem on the same nickel, with the full coupling, from `free_energies` | `get_relaxed_anisotropy()` | Without a $U$: $-51.0$ against $-47.8$ $\mu$eV. With $U = 1.5$ eV: $-85$ against $-155$ $\mu$eV. With $U = 3$ eV: $-27.2$ against $+29.4$ $\mu$eV. The band sum, the headline `anisotropy`, reads $+23.5$ $\mu$eV with $U = 3$ eV and $-338$ $\mu$eV without a $U$, so on a metal the band sum is not the number to compare. |
 

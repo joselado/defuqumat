@@ -15,6 +15,7 @@ options reach it, and no ground state is run.
 
 import functools
 import warnings
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -301,8 +302,8 @@ def test_the_spiral_scan_takes_the_directory_only_from_its_own_call(
     assert caught[0].filename == __file__, (
         "through the pools guard the warning still points at the caller")
 
-    # Named in the call it is passed on: every wavevector then shares the
-    # directory, which costs iterations and not the answer. Nothing is said
+    # Named in the call it is passed on, as the root under which each
+    # wavevector gets a folder of its own (step 3c). Nothing is said
     # about an option the call replaced, only about the one it did not.
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -356,37 +357,57 @@ def test_the_magnetoelectric_ground_states_do_not_take_the_directory(
     assert seen["mixing_beta"] == 0.7 and seen["checkpoint_every"] == 3
     assert [w for w in caught if "get_magnetoelectric_tensor" in str(w.message)]
 
-    # Named in ``scf_options`` it is the caller's: the six runs then start from
-    # each other's states, as ``chain=True`` makes them.
+    # Named in ``scf_options`` it is the caller's, and the root of one folder
+    # per field (step 3c): ``scan-magnetoelectric-<digest>/B_<x>_<y>_<z>``.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with pytest.raises(Stop):
             calc.get_magnetoelectric_tensor(
                 directions=(2,), scf_options={"checkpoint_dir": tmp_path / "me"})
-    assert seen["checkpoint_dir"] == tmp_path / "me"
+    folder = Path(seen["checkpoint_dir"])
+    assert folder.parent.parent == (tmp_path / "me").absolute()
+    assert folder.parent.name.startswith("scan-magnetoelectric-")
+    assert folder.name.startswith("B_") and seen["auto_checkpoint"] is False
 
 
-def test_a_relaxed_anisotropy_refuses_one_directory_for_several_directions(
-        pseudo_dir, monkeypatch, tmp_path):
-    """The case that gives a wrong number, refused before the first SCF.
+class _Stop(Exception):
+    pass
 
-    Direction 2 would resume the state direction 1 left, with its moment along
-    direction 1. A cardinal axis is stationary, so the run converges back
-    there and the two total energies come out nearly equal.
+
+def test_a_relaxed_anisotropy_gives_each_direction_its_own_folder(
+        monkeypatch, tmp_path):
+    """The case that gave a wrong number, now one folder per direction (step 3c).
+
+    One directory for two directions used to be refused: direction 2 would
+    have resumed the state direction 1 left, with its moment along direction 1.
+    Each direction now has its own folder under the directory, and both are
+    recorded before any SCF runs.
     """
     import defuqumat.workflows.anisotropy as anisotropy
 
-    def never(*args, **options):
-        raise AssertionError("the refusal comes before the first direction")
+    seen = []
 
-    monkeypatch.setattr(anisotropy, "run_relaxed_direction", never)
-    with pytest.raises(ValueError, match="checkpoint_dir.*2 directions"):
-        anisotropy.run_relaxed_anisotropy(None, None, directions=XZ,
-                                          checkpoint_dir=tmp_path)
+    def recording(system, pseudos, direction=None, **options):
+        seen.append(Path(options["checkpoint_dir"]))
+        return anisotropy.RelaxedDirection(
+            direction=tuple(direction), total_energy=0.0, converged=True,
+            iterations=1, accuracy=0.0, moment=tuple(direction), drift=0.0,
+            moment_length=1.0)
 
-    calc = Calculator.from_text(SILICON, pseudo_dir, announce=False)
-    with pytest.raises(ValueError, match="checkpoint_dir"):
-        calc.get_relaxed_anisotropy(directions="xz", checkpoint_dir=tmp_path)
+    monkeypatch.setattr(anisotropy, "run_relaxed_direction", recording)
+    calc = Calculator.from_file(RELAXED_MAE, pseudo_dir="tests/data/pseudo",
+                                announce=False)
+    anisotropy.run_relaxed_anisotropy(calc.system, calc.pseudos, directions=XZ,
+                                      checkpoint_dir=tmp_path)
+    assert [p.name for p in seen] == ["dir_1_0_0", "dir_0_0_1"]
+    assert seen[0].parent == seen[1].parent
+    assert seen[0].parent.parent == tmp_path.absolute()
+    assert seen[0].parent.name.startswith("scan-anisotropy-")
+
+    # Another list of directions is another scan folder.
+    anisotropy.run_relaxed_anisotropy(calc.system, calc.pseudos,
+                                      directions=XZ[::-1], checkpoint_dir=tmp_path)
+    assert seen[2].parent != seen[0].parent
 
 
 def test_one_relaxed_direction_still_checkpoints(monkeypatch, tmp_path):
@@ -417,4 +438,7 @@ def test_one_relaxed_direction_still_checkpoints(monkeypatch, tmp_path):
         anisotropy.run_relaxed_anisotropy(
             calc.system, calc.pseudos, directions=((0.0, 0.0, 1.0),),
             checkpoint_dir=tmp_path)
-    assert seen["checkpoint_dir"] == tmp_path
+    # Through the workflow it is the root of a folder per direction (step 3c).
+    folder = Path(seen["checkpoint_dir"])
+    assert folder.name == "dir_0_0_1"
+    assert folder.parent.parent == tmp_path.absolute()

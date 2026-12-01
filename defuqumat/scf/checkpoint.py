@@ -99,7 +99,10 @@ __all__ = ["save_state", "load_state", "state_fingerprint",
            "run_fingerprint", "resume_allowed", "save_state_and_mixer",
            "CheckpointMismatch", "UnreadableCheckpoint", "resolve_mismatch",
            "resolve_auto", "loop_keys",
-           "auto_root", "automatic_directory"]
+           "auto_root", "automatic_directory", "system_fingerprint",
+           "CheckpointedOnSignal", "SCAN_PREFIX", "value_names", "scan_root",
+           "scan_directories", "point_options", "walk_point_options",
+           "walk_restart_reason"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -184,12 +187,15 @@ _DRIVEN = ("magnetic_field",)
 #: ``ns_distance_from_start`` is dropped as a report too: it measures one run
 #: against the ``ns`` it was handed, and a resumed run reports its own, from the
 #: checkpoint's ``ns``.
+#: ``checkpoint_note`` is in the file's metadata (key ``note``), where the
+#: resume branch of ``run_scf`` reads it, so the array part leaves it out.
 #: ``site_torques`` (P218, ``turn_sites``) is dropped for the reasons of
 #: ``orientation_torque``: the last iteration's residual torque on each turned
 #: atom, a report, recomputed by the first iteration of a resumed run.
 _DROPPED = ("stress", "solver", "history", "site_charges", "site_moments",
             "site_residuals", "constraint_residual", "orientation_torque",
-            "meta_c_field", "ns_distance_from_start", "site_torques")
+            "meta_c_field", "ns_distance_from_start", "site_torques",
+            "checkpoint_note")
 
 #: Reconstructed from what the caller supplies on load. ``system`` comes back
 #: directly; ``hubbard_setup`` is ``Calculation.hubbard``, which
@@ -384,6 +390,215 @@ def automatic_directory(calculation, auto=None, loop=None, **start) -> Path | No
     seeds = seed_digest(starting_ns=start.get("starting_ns"),
                         mixing_fixed_ns=start.get("mixing_fixed_ns") or 0)
     return auto_root() / run_tag(run_fingerprint(calculation, seeds=seeds, loop=loop))
+
+
+# The scans (step 3c of ``plans/memory-management.md``). A workflow that runs
+# one SCF per value -- a spiral ``q``, a direction of the moment, a field --
+# gives each SCF a folder of its own under one scan folder, so a scan killed at
+# its fifth point and resubmitted with the same command reruns only from the
+# fifth: the finished points resume their converged state (about one iteration) and
+# the fifth its last write.
+
+#: The prefix of a scan folder under a checkpoint root.
+SCAN_PREFIX = "scan-"
+
+
+class CheckpointedOnSignal(BaseException):
+    """A SIGTERM stopped an SCF with a checkpoint, after its state was written.
+
+    ``directory`` holds the state and the mixer history of the last completed
+    iteration (``iterations``), so the same command resumes there. On one
+    process ``run_scf`` first raises the signal again with the caller's handler
+    back in place, so with the default handler the process dies of SIGTERM and
+    this is never seen; it is raised when that handler returns, and under
+    k-point pools. A ``BaseException``, as ``KeyboardInterrupt`` is: the
+    process was asked to stop, and a workflow's ``except Exception`` must not
+    carry on to its next point.
+    """
+
+    def __init__(self, directory, iterations):
+        self.directory = Path(directory)
+        self.iterations = int(iterations)
+        super().__init__(
+            f"a SIGTERM stopped the SCF after iteration {self.iterations}; its "
+            f"state and mixer history are in {self.directory}, and the same "
+            "command resumes from there")
+
+
+def value_names(prefix, values) -> list[str]:
+    """One readable folder name per value, the same in every process.
+
+    ``q_0.125_0_0``: each component rounded to 1e-8 and printed with eight
+    significant digits, ``-0`` printed as ``0``. A value met again later in
+    the list (a walk out and back, a hysteresis loop) gets ``-2``, ``-3``, ...,
+    since its second visit can land on another branch than its first and must
+    not resume it.
+    """
+    names, seen = [], {}
+    for value in values:
+        parts = [format(round(float(x), 8) + 0.0, ".8g")
+                 for x in np.asarray(value, dtype=float).reshape(-1)]
+        name = "_".join([prefix, *parts])
+        seen[name] = seen.get(name, 0) + 1
+        names.append(name if seen[name] == 1 else f"{name}-{seen[name]}")
+    return names
+
+
+def scan_root(options) -> tuple[Path | None, bool]:
+    """The root of a scan's folders and whether it is the automatic one.
+
+    The ``checkpoint_dir`` the caller named, else, with the automatic switch on
+    (:func:`resolve_auto` of ``options['auto_checkpoint']``), :func:`auto_root`.
+    ``(None, False)`` for neither, and for an automatic switch with a computed
+    start in ``options`` (:data:`AUTO_REFUSING_SEEDS`), as for one SCF.
+    """
+    named = options.get("checkpoint_dir")
+    if named is not None:
+        return Path(named), False
+    switch = options.get("auto_checkpoint")
+    if switch is False or not resolve_auto(switch):
+        return None, False
+    if any(options.get(name) is not None for name in AUTO_REFUSING_SEEDS):
+        return None, False
+    return auto_root(), True
+
+
+def scan_directories(kind, system, pseudos, values, names, chain, options,
+                     extra=None) -> tuple[tuple[Path, ...] | None, bool]:
+    """The folder of each point of a scan, and whether they are automatic.
+
+    ``<root>/scan-<kind>-<digest>/<name>``, the root from :func:`scan_root`
+    and ``None`` for none. **The digest is the whole scan input**: the base
+    system's fingerprint with its named seeds and loop options
+    (:func:`system_fingerprint`), the full ordered list of ``values``, the
+    ``chain`` choice, the ``magnetization`` option of ``run_scf`` (how a
+    seed's moment crosses into a point) and ``extra``, the other options that
+    change the start of a point. A scan keeps one state per value, and the code
+    deletes none of them.
+
+    **Why the walk is in the name.** A warm-started scan starts each point from
+    the converged state of the one before it, and with a U or several magnetic
+    minima the order of the walk can decide which branch a point lands on. The
+    state of a point is then a property of the walk and not of its value
+    alone, and its run fingerprint (which holds the value, not the walk) cannot
+    tell two walks apart. So a rerun of the same command finds its folder, and
+    a scan with another list, order or ``chain`` finds another folder and
+    starts fresh. The point's own fingerprint stays the second guard. A cold
+    scan pays for this with a fresh start when only the order changed, which
+    costs iterations and not the answer.
+    """
+    root, automatic = scan_root(options)
+    if root is None:
+        return None, False
+    loop = loop_keys(options.get("rotate_moments", False),
+                     options.get("turn_sites", False))
+    seeds = seed_digest(
+        starting_density=options.get("starting_density"),
+        starting_becsum=options.get("starting_becsum"),
+        starting_ns=options.get("starting_ns"),
+        starting_wavefunctions=options.get("starting_wavefunctions"),
+        starting_tau=options.get("starting_tau"),
+        mixing_fixed_ns=options.get("mixing_fixed_ns") or 0)
+    digest = _digest({
+        "kind": str(kind),
+        "base": system_fingerprint(system, pseudos, seeds=seeds, loop=loop),
+        "values": [np.asarray(v, dtype=float) for v in values],
+        "chain": bool(chain),
+        # How a continuation's magnetization crosses into each point
+        # (``run_scf(magnetization=...)``), which the walk forwards.
+        "magnetization": str(options.get("magnetization", "auto")),
+        "extra": dict(extra or {}),
+    })
+    folder = root.absolute() / f"{SCAN_PREFIX}{kind}-{digest}"
+    return tuple(folder / name for name in names), automatic
+
+
+def point_options(options, directory, automatic) -> dict:
+    """The ``run_scf`` options of one point of a scan.
+
+    Its own folder as ``checkpoint_dir`` and the automatic switch off, so a
+    point never shares the folder of a plain SCF of the same system. In an
+    automatic scan the folder is the code's (``checkpoint_automatic``): an old
+    file never resumes, a file of another run, an unreadable one or a failed
+    electron count starts the point fresh. ``resume_over_seed`` lets the
+    folder's state win over the seed a warm walk hands the point, unless the
+    caller named a ``starting_from`` of its own, which is not in the digest.
+    """
+    out = {**options, "auto_checkpoint": False}
+    if directory is None:
+        return out
+    out["checkpoint_dir"] = directory
+    if automatic:
+        out["checkpoint_automatic"] = True
+    if options.get("starting_from") is None:
+        out["resume_over_seed"] = True
+    return out
+
+
+def walk_point_options(options, directory, automatic, seed_name=None,
+                       seed_converged=None, seed_origin=None) -> dict:
+    """:func:`point_options` for a point of a warm walk, with its seed described.
+
+    ``seed_name`` is the folder name of the point the seed came from (``None``
+    for the first point, which has no seed), ``seed_converged`` whether that
+    point converged and ``seed_origin`` the ``origin`` of its state, taken
+    from the result in memory (``SCFResult.checkpoint_note``), never from its
+    file: a point whose writes failed leaves an older file behind, and its
+    successor must be compared with the state that was handed on. They go
+    into the state files of this point as ``checkpoint_note`` (the metadata
+    key ``note``), and a resume keeps the note of the file it resumes.
+
+    Whether the point's own file is resumed over the seed is decided by
+    ``run_scf`` (:func:`walk_restart_reason`), and only for a file whose run
+    fingerprint is this run's, so a file of another run goes through the
+    mismatch policy of P222 (a warning naming the keys, or
+    :class:`CheckpointMismatch` under ``'raise'``).
+    """
+    out = point_options(options, directory, automatic)
+    if directory is None:
+        return out
+    out["checkpoint_note"] = {
+        "seed": seed_name,
+        "seed_converged": None if seed_name is None else bool(seed_converged),
+        "seed_origin": seed_origin}
+    return out
+
+
+def walk_restart_reason(stored, current) -> str | None:
+    """Why a walk's point is started from its seed instead of its own state, or ``None``.
+
+    ``stored`` is the note of the point's file, ``current`` the note of this
+    submission (:func:`walk_point_options`). Asked by ``run_scf`` once the
+    file's run fingerprint has been accepted, and only when the walk hands the
+    point a seed.
+
+    **A state seeded from an unconverged point is not resumed over a converged
+    seed.** The walk hands each point the state of the one before whether it
+    converged or not, and with a U or several minima a point started from an
+    unconverged state can sit on another branch than the walk from a converged
+    one. Measured on the hydrogen chain at 16 Ry (review of ``531f2e11``): two
+    points stopped at two iterations, then the same scan to convergence,
+    resumed point 2 from its own file, seeded from point 1 at iteration 2, and
+    ended 2.5e-9 Ry from the uninterrupted walk (2.2e-16 started again).
+
+    **Nor is a state seeded from another start of the point before.** When
+    that point was started again its ``origin`` is new, and the point after it
+    holds the old one. Measured on the same chain with three ``q`` and the
+    first point capped at five iterations: the rerun started point 2 afresh and
+    resumed point 3 at iteration 4 from the state seeded by the old point 2.
+    A file without the keys (older) is started again too.
+    """
+    if not current or current.get("seed") is None:
+        return None
+    stored = stored or {}
+    if stored.get("seed_converged") is False and current.get("seed_converged"):
+        return (f"was started from {stored.get('seed')!r} before that point "
+                f"converged, and the seed handed now from {current['seed']!r} is "
+                "converged")
+    if stored.get("seed_origin") is None or stored.get("seed_origin") != current.get("seed_origin"):
+        return (f"was started from another state of {current['seed']!r} than the "
+                "one the walk hands it now (that point was started again)")
+    return None
 
 
 #: Fields of :class:`~defuqumat.system.builder.System` left out of the run
@@ -595,7 +810,21 @@ def run_fingerprint(calculation, seeds=None, loop=None) -> dict:
     It errs on the side of too much: a key too many costs a fresh start, a key
     missing is a wrong number.
     """
-    system = calculation.system
+    out = system_fingerprint(calculation.system, calculation.pseudos,
+                             seeds=seeds, loop=loop)
+    out["quantization_axis"] = _digest(getattr(calculation, "quantization_axis", None))
+    out["fft_grid"] = _digest(tuple(calculation.basis.dense.grid))
+    return out
+
+
+def system_fingerprint(system, pseudos, seeds=None, loop=None) -> dict:
+    """The part of :func:`run_fingerprint` that needs no ``Calculation``.
+
+    Every key but ``quantization_axis`` and ``fft_grid``, which the
+    ``Calculation`` derives from the same system. A scan folder is named from it
+    (:func:`scan_directories`), since a workflow knows its system and datasets
+    before it builds the calculation of any point.
+    """
     out = {"seeds": seed_digest() if seeds is None else seeds}
     for field in dataclasses.fields(system):
         name = field.name
@@ -617,9 +846,7 @@ def run_fingerprint(calculation, seeds=None, loop=None) -> dict:
         out[name] = _digest(value)
     out["npol"] = _digest(system.npol)
     out["nspin_mag"] = _digest(system.nspin_mag)
-    out["datasets"] = _digest([_dataset_digest(p) for p in calculation.pseudos])
-    out["quantization_axis"] = _digest(getattr(calculation, "quantization_axis", None))
-    out["fft_grid"] = _digest(tuple(calculation.basis.dense.grid))
+    out["datasets"] = _digest([_dataset_digest(p) for p in pseudos])
     for name, value in (loop or {}).items():
         out[name] = _digest(value)
     return out
@@ -929,6 +1156,12 @@ def _state_payload(result, run=None) -> dict:
         meta["spiral_q"] = [float(x) for x in spiral_q]
     if run is not None:
         meta["run_fingerprint"] = dict(run)
+    # What a workflow wants to know about how this state was started
+    # (``walk_point_options``): the seed of a warm walk and whether it had
+    # converged. JSON, never read by a resume of ``run_scf`` itself.
+    note = getattr(result, "checkpoint_note", None)
+    if note is not None:
+        meta["note"] = dict(note)
     return _with_meta(payload, meta)
 
 

@@ -2344,6 +2344,12 @@ class SCFResult:
     #: that turn as well as any change of the orbital state. ``None`` for
     #: a cold start from ``init_ns`` and for a run without a U.
     ns_distance_from_start: dict | None = None
+    #: The note this run wrote into its checkpoint (``run_scf(checkpoint_note=
+    #: ...)``), with the ``origin`` made at its fresh start or kept from the
+    #: file it resumed; ``None`` without a note. A warm walk hands the next
+    #: point this ``origin`` from memory, so a point whose writes failed is
+    #: still told apart from the state its folder holds.
+    checkpoint_note: dict | None = None
     #: The converged projector occupations, one real ``(nspin_mag, nat_t, nh,
     #: nh)`` array per ultrasoft/PAW species and ``()`` for a norm-conserving
     #: run. It is here because it is **part of the mixed state**, not a function
@@ -7682,7 +7688,7 @@ def _write_supervisor(directory, robust, mixer, iteration, pair=None) -> None:
 
 
 def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
-                      robust=None, run=None):
+                      robust=None, run=None, note=None):
     """One checkpoint: the state and the mixer's history, beside each other.
 
     **Both, or neither is worth writing.** A resume that restores the density
@@ -7703,10 +7709,18 @@ def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
     Under ``mixing_mode = 'robust'`` the supervisor is the third part
     (``robust``, see :func:`_write_supervisor`), since the next input is a
     fraction of a step the supervisor holds and the mixer does not.
+
+    Returns ``"written"``, ``"failed"`` (an ``OSError``: the run goes on and
+    tries again at the next cadence, and the previous pair stays) or
+    ``"refused"`` (the state cannot be written whole; checkpointing stops for
+    the run). A SIGTERM stop reads the difference: only a written pair may be
+    reported as on disk.
     """
     from defuqumat.scf.checkpoint import save_state_and_mixer
 
     directory = Path(directory)
+    # ``run_scf(checkpoint_note=...)``: written into the state's metadata.
+    state.checkpoint_note = note
     if isinstance(state.wavefunctions, PoolStore):
         return _write_pooled_checkpoint(directory, state, mixer, iteration,
                                         verbose, pools, robust, run=run)
@@ -7721,14 +7735,14 @@ def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
         # and stop trying, instead of once per cadence for the rest of the run.
         if verbose:
             print(f"  checkpointing is off for this run: {refused}")
-        return False
+        return "refused"
     except OSError as failure:
         if verbose:
             print(f"  checkpoint at iteration {iteration} failed: {failure}")
-        return True
+        return "failed"
     if verbose:
         print(f"  checkpoint written at iteration {iteration} -> {directory}")
-    return True
+    return "written"
 
 
 def _warn_unconverged_hand_over(solver_result, conv_thr) -> None:
@@ -8510,7 +8524,7 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
     if refused is not None:
         if verbose:
             print(f"  checkpointing is off for this run: {refused}")
-        return False
+        return "refused"
     path = directory / SCF_CHECKPOINT
     try:
         # Tagged with the run, since the name says only the iteration: rows
@@ -8525,7 +8539,7 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
         if verbose:
             print(f"  checkpoint at iteration {iteration} skipped: a pool's rows "
                   f"were not written, and the previous checkpoint is kept")
-        return True
+        return "failed"
     written = True
     if pools.rank == 0:
         try:
@@ -8542,7 +8556,7 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
     if verbose and written:
         print(f"  checkpoint written at iteration {iteration} -> {directory} "
               f"({pools.size} pools' rows beside the state)")
-    return True
+    return "written" if written else "failed"
 
 
 #: The leaves of a :class:`~defuqumat.scf.fields.MagneticField` its controller
@@ -9064,6 +9078,127 @@ def _broadcast_directory(pools, directory):
     return Path(body.decode("utf-8"))
 
 
+class _SignalToken:
+    """A local of ``run_scf`` whose end tells :class:`_SignalStop` the run is gone."""
+
+
+class _SignalStop:
+    """A SIGTERM noted for one SCF, so the loop can write its state and stop.
+
+    One object per ``run_scf`` call, held in its local ``signal_stop``, never a
+    module-level flag. :meth:`install` puts :meth:`_note` in place of the
+    process's SIGTERM handler and keeps the old one, and ``run_scf`` puts the
+    old one back with :meth:`restore` on every exit of its loop.
+
+    **An exception inside the loop leaves the handler in place, and the
+    handler then acts as the old one.** A ``finally`` around the loop would
+    re-indent a thousand lines, and a wrapper around ``run_scf`` would move
+    every ``stacklevel`` of its warnings by one frame. So :meth:`_note` asks
+    whether the ``run_scf`` that owns it is still on the stack (a frame named
+    ``run_scf`` whose ``signal_stop`` is this object, above the frame the
+    signal interrupted). If it is, the signal is noted; if it is not, the old
+    handler is put back and the signal raised again, so it reaches that
+    handler as if this one had never been there. No frame is held. It installs
+    nothing off the main thread (where ``signal.signal`` raises), nothing over a
+    handler Python cannot give back (``signal.getsignal`` answering ``None``:
+    one installed outside Python) and nothing over ``SIG_IGN``.
+
+    **The stop hands the signal on.** After the state is written ``run_scf``
+    puts the old handler back and raises SIGTERM again, so the process ends the
+    way the sender expects (the default handler: death by signal 15, exit code
+    143). ``CheckpointedOnSignal`` is raised only if the old handler returns.
+    """
+
+    def __init__(self):
+        self.fired = False
+        self.installed = False
+        self.previous = None
+
+    def _owner_running(self, frame) -> bool:
+        while frame is not None:
+            if (frame.f_code.co_name == "run_scf"
+                    and frame.f_locals.get("signal_stop") is self):
+                return True
+            frame = frame.f_back
+        return False
+
+    def _note(self, signum, frame):
+        if self._owner_running(frame):
+            self.fired = True
+            return
+        import signal
+
+        self.restore()
+        signal.raise_signal(signum)
+
+    def guard(self) -> _SignalToken:
+        """A token for a local of ``run_scf``: when it is freed, :meth:`_abandoned` runs.
+
+        **A signal noted in a run that then leaves by an exception is handed
+        on** (review of ``21b66ea7``): the exception skips the stop after the
+        loop, so the flag stayed on a handler nobody read, and the SIGTERM was
+        lost until a second one came. The token lives in the frame of
+        ``run_scf``, which is freed when the exception has been handled and its
+        traceback dropped (at once for a plain ``except``, at the next garbage
+        collection when the frame is in a cycle).
+        """
+        import weakref
+
+        token = _SignalToken()
+        weakref.finalize(token, self._abandoned).atexit = False
+        return token
+
+    def _abandoned(self) -> None:
+        """Restore the old handler and hand a noted signal on, if the run did not."""
+        if not self.installed:
+            return
+        import signal
+
+        try:
+            self.restore()
+        except ValueError:
+            # Off the main thread ``signal.signal`` raises; the handler then
+            # hands the next signal on itself (:meth:`_note`).
+            return
+        if self.fired:
+            signal.raise_signal(signal.SIGTERM)
+
+    def restore(self) -> None:
+        """Put the handler found at :meth:`install` back."""
+        import signal
+
+        if self.installed:
+            signal.signal(signal.SIGTERM, self.previous)
+            self.installed = False
+
+    def install(self) -> bool:
+        import signal
+        import threading
+
+        if threading.current_thread() is not threading.main_thread():
+            return False
+        import sys
+
+        here = sys._getframe(1)
+        previous = signal.getsignal(signal.SIGTERM)
+        # A handler left by an SCF that ended in an exception stands for the
+        # one it replaced; take that one, so the chain does not grow. One whose
+        # SCF is still running (a ``run_scf`` inside another) is kept, so this
+        # run's restore gives it back.
+        while (getattr(previous, "__func__", None) is _SignalStop._note
+               and not previous.__self__._owner_running(here)):
+            previous = previous.__self__.previous
+        # ``None``: a handler installed outside Python, which could not be
+        # restored. ``SIG_IGN``: the process was told to ignore SIGTERM, and a
+        # run must not turn that into a stop.
+        if previous is None or previous == signal.SIG_IGN:
+            return False
+        self.previous = previous
+        signal.signal(signal.SIGTERM, self._note)
+        self.installed = True
+        return True
+
+
 def run_scf(
     system: System,
     pseudos: tuple[Pseudopotential, ...],
@@ -9100,6 +9235,9 @@ def run_scf(
     checkpoint_mismatch: str | None = None,
     checkpoint_requires_fingerprint: bool = False,
     auto_checkpoint: bool | str | None = None,
+    checkpoint_automatic: bool = False,
+    resume_over_seed: bool = False,
+    checkpoint_note: dict | None = None,
     mixing_from=None,
     max_seconds: float | None = None,
     residual_split: bool = False,
@@ -9305,9 +9443,46 @@ def run_scf(
     (:data:`~defuqumat.scf.checkpoint.AUTO_REFUSING_SEEDS`: ``starting_from``,
     a density, ``becsum``, states or ``tau``) takes no automatic directory, read
     or written; a ``starting_ns`` is in the digest and does. The SCFs inside
-    one workflow call (a scan, a relaxation, the fields of a tensor) pass
-    ``auto_checkpoint=False`` until step 3c. One state per folder, the newest
-    write replacing the older; nothing is deleted.
+    one workflow call pass ``auto_checkpoint=False``; a scan (the spiral
+    wavevectors, the directions of a relaxed anisotropy, the fields of the
+    magnetoelectric tensor) hands each of its SCFs a folder of its own instead
+    (:func:`~defuqumat.scf.checkpoint.scan_directories`). One state per folder,
+    the newest write replacing the older; nothing is deleted.
+
+    Two options are for those scans and not for a caller.
+    ``checkpoint_automatic`` says that the named ``checkpoint_dir`` is one the
+    code chose (a point of an automatic scan folder), so it behaves as the
+    automatic directory does: an old file never resumes, and a file of another
+    run, an unreadable one or a failed electron count starts fresh.
+    ``resume_over_seed`` lets a state in ``checkpoint_dir`` win over
+    ``starting_from``, which otherwise always wins: the seed is then the walk's
+    (the state of the point before), and the point resumes its own state when it
+    has one and starts from the seed when it has none. ``checkpoint_note``, a
+    small JSON-able dict, is written into the metadata of every state file of
+    the run (key ``note``), with an ``origin`` made when the run starts fresh;
+    a resume keeps the note of the file it resumes, ``origin`` included. A
+    warm walk records there the point its seed came from, whether that point
+    had converged and its ``origin``
+    (:func:`~defuqumat.scf.checkpoint.walk_point_options`).
+
+    **A SIGTERM writes the state and stops the run** whenever a checkpoint
+    directory is active, named or automatic. The run installs a handler for
+    the length of the mixing loop, on the main thread only and not over
+    ``SIG_IGN``, which sets a flag (a ``scf_solver`` solve before the loop is
+    not covered). At the end of the iteration in progress the loop writes the
+    state and mixer pair as a stop always does. If the pair was written, a line
+    on stderr names the directory; then the previous handler is put back and
+    SIGTERM raised again, so the process ends as the sender expects (the
+    default handler: death by signal 15, exit code 143), and
+    :class:`~defuqumat.scf.checkpoint.CheckpointedOnSignal` is raised only if
+    that handler returns. If the write failed, nothing claims a state and the
+    signal reaches the previous handler all the same. The iteration and the
+    write must fit in the time between the SIGTERM and the SIGKILL. Without a
+    checkpoint no handler is installed and SIGTERM ends the process as before.
+    Under k-point pools JAX's preemption service owns the signal
+    (:func:`~defuqumat.parallel.poll_stop`), the decision is broadcast from
+    rank 0 at the iteration boundary, and with a written pair every pool raises
+    ``CheckpointedOnSignal`` after the write, without raising the signal again.
 
     ``starting_ns`` also decides *which* self-consistent solution a DFT+U run
     finds, which ``starting_density`` alone does not: ``init_ns`` fills the
@@ -9509,6 +9684,11 @@ def run_scf(
             checkpoint_requires_fingerprint = True
             if verbose:
                 print(f"  automatic checkpoint directory: {checkpoint_dir}")
+    if checkpoint_dir is not None and checkpoint_automatic:
+        # A point of an automatic scan folder (step 3c): named by the
+        # workflow, owned by the code, so it is read as the automatic folder.
+        automatic = True
+        checkpoint_requires_fingerprint = True
     if checkpoint_dir is not None:
         from defuqumat.scf.checkpoint import seed_digest
 
@@ -9529,11 +9709,20 @@ def run_scf(
     # ``checkpoint_mismatch = 'fresh'`` the run starts from its seed with a
     # warning, its mixer history and supervisor untouched, and its first write
     # replaces the file; under ``'raise'`` it stops naming the keys.
+    #
+    # ``resume_over_seed`` (a point of a warm scan, step 3c): the seed is the
+    # walk's, so the point's own state, when it has one, wins over it, and the
+    # seed comes back below when there is none to resume.
+    walk_seed = None
+    if (resume_over_seed and starting_from is not None and checkpoint_dir is not None
+            and (Path(checkpoint_dir) / SCF_CHECKPOINT).exists()):
+        walk_seed, starting_from = starting_from, None
     resumable = (checkpoint_dir is not None and starting_from is None
                  and (Path(checkpoint_dir) / SCF_CHECKPOINT).exists())
     # Why an automatic folder's state is not resumed, for the one warning below;
     # ``None`` while it is.
     not_resumed = None
+    meta = None
     if resumable:
         from defuqumat.scf.checkpoint import (
             UnreadableCheckpoint, checkpoint_meta, resume_allowed)
@@ -9559,6 +9748,21 @@ def run_scf(
             require=checkpoint_requires_fingerprint,
             meta=meta, seeds=seeds, loop=_loop_keys(rotate_moments, turn_sites))
         resumed_pair = state_pair = meta.get("pair") if resumable else None
+    if resumable and walk_seed is not None and checkpoint_note is not None:
+        # **A point of a warm walk resumes its own state only if it was seeded
+        # from the state the walk hands it now** (``walk_restart_reason``):
+        # asked here, after the run fingerprint has accepted the file, so a
+        # file of another run goes through the mismatch policy above. Every
+        # pool reads the same file, so every pool decides alike.
+        from defuqumat.scf.checkpoint import walk_restart_reason
+
+        why = walk_restart_reason(meta.get("note"), checkpoint_note)
+        if why is not None:
+            warnings.warn(
+                f"the state in {checkpoint_dir} {why}; starting from the seed, "
+                "and the first write replaces the file", UserWarning, stacklevel=2)
+            resumable = False
+            resumed_pair = state_pair = None
     if resumable:
         from defuqumat.scf.checkpoint import load_state
 
@@ -9621,6 +9825,43 @@ def run_scf(
             starting_from = None
             resumable = False
             resumed_pair = state_pair = None
+    if walk_seed is not None:
+        if resumable:
+            # ``ns_distance_from_start`` is measured from the walk's seed, as
+            # the run that wrote the state measured it, and not from the
+            # resumed matrix (``SpiralScan.ns_distances`` is the walk's branch
+            # check; P223 measured the same slip for a named ``starting_ns``).
+            if isinstance(walk_seed, ContinuedState):
+                seed_ns = walk_seed.ns
+            elif getattr(walk_seed, "ns", None) is not None:
+                # Only the ``ns`` is read, so the states are not carried.
+                seed_ns = continued_state(walk_seed, calculation,
+                                          magnetization=magnetization,
+                                          wavefunctions=False).ns
+            else:
+                seed_ns = None
+            if seed_ns is not None:
+                named_ns_start = seed_ns
+            seed_ns = None
+            if verbose:
+                print(f"  the state in {checkpoint_dir} wins over the seed of the walk")
+        else:
+            starting_from = walk_seed
+        walk_seed = None
+    if checkpoint_note is not None:
+        # **The note says how the state was started, so a resume keeps the
+        # file's** (second read of ``531f2e11``): a capped rerun writing the
+        # seed of its own submission turned a converged seed into an
+        # unconverged one. ``origin`` is made when the run starts fresh and kept
+        # across its resumes, so the point after it can tell whether the state
+        # it was seeded from is still this one (``walk_point_options``).
+        kept = (meta or {}).get("note") if resumable else None
+        if kept and kept.get("origin"):
+            checkpoint_note = dict(kept)
+        else:
+            import uuid
+
+            checkpoint_note = {**checkpoint_note, "origin": uuid.uuid4().hex}
     if not_resumed is not None:
         warnings.warn(
             f"the checkpoint in the automatic directory {checkpoint_dir} "
@@ -9731,7 +9972,10 @@ def run_scf(
         state = (
             starting_from if isinstance(starting_from, ContinuedState)
             else continued_state(starting_from, calculation,
-                                 magnetization=magnetization)
+                                 magnetization=magnetization,
+                                 # A resume carries its own moment, however
+                                 # small (``continued_state``'s ``resume``).
+                                 resume=resumed_state is not None)
         )
         starting_density = state.density
         starting_becsum = state.becsum or None
@@ -10573,6 +10817,19 @@ def run_scf(
             verbose, pair=state_pair)
 
     stopped_early = False
+    # **A SIGTERM writes the state and stops the run while a checkpoint is
+    # active** (step 3c of ``plans/memory-management.md``). Slurm sends it some
+    # seconds before SIGKILL at a time limit, and this workstation's capped
+    # scope stops a run with it, so a run with a directory loses at most the
+    # iteration in progress. On one process the flag is this run's own object;
+    # under pools JAX's preemption service owns the signal and ``poll_stop``
+    # is the collective answer, so nothing is installed over it.
+    signal_stop = _SignalStop()
+    # Never read: it lives as long as this frame, and its end hands a noted
+    # signal on when the run leaves by an exception (``_SignalStop.guard``).
+    signal_guard = (signal_stop.guard()
+                    if checkpointing and not pooled and signal_stop.install() else None)
+    stopped_by_signal = False
     berry_dipoles = None
     if calculation.berry_field is not None:
         if pooled:
@@ -10594,7 +10851,11 @@ def run_scf(
         # for a restart either.
         late = (iteration > resumed_at + 1 and max_seconds is not None
                 and time.time() - started_at > max_seconds)
-        signalled = False
+        # A SIGTERM noted during the last iteration body: its state is the one
+        # written below. Read at the top of the next iteration, which is the
+        # end of the last one, and never before a body has run.
+        signalled = signal_stop.fired and iteration > resumed_at + 1
+        late = late or signalled
         if pooled:
             # **A SIGTERM stops the pools together** (:func:`poll_stop`). The
             # poll is made at every iteration top, the first included, because
@@ -10604,18 +10865,23 @@ def run_scf(
             # state to write. Each rank's clock is its own and rank 0 owns both
             # decisions, so the flag is broadcast whether or not a deadline was
             # set.
+            # ``poll_stop`` answers alike on every pool by its protocol, and
+            # the stop is rank 0's flag broadcast, so every pool leaves the loop
+            # at the same iteration, writes, and raises the same exception.
             signalled = poll_stop() and iteration > resumed_at + 1
             late = pools.broadcast_flag(late or signalled)
         if late:
             # ``check_stop_now`` in ``electrons.f90``: the loop stops itself
             # before the scheduler does, so the checkpoint below is written
             # rather than the process killed between two of them. A wall clock
-            # is the one deadline a library can honour without installing a
-            # signal handler and changing the host process's behaviour for
-            # every other caller.
+            # needs no handler; a SIGTERM is caught only while a checkpoint is
+            # active (``signal_stop`` above), and the caller's handler is put
+            # back when the run ends (``_SignalStop``).
             stopped_early = True
+            stopped_by_signal = signalled
             if verbose:
-                reason = ("a SIGTERM reached the k-point pools" if signalled
+                reason = (("a SIGTERM reached the k-point pools" if pooled
+                           else "a SIGTERM") if signalled
                           else f"max_seconds ({max_seconds:g} s) reached")
                 print(f"  stopping at iteration {iteration}: {reason}")
             break
@@ -11911,7 +12177,7 @@ def run_scf(
         # checkpoint means; they now agree, and what both mean is the state at
         # the *start* of the next iteration.
         if checkpointing and iteration % checkpoint_every == 0:
-            checkpointing = _write_checkpoint(
+            checkpointing = "refused" != _write_checkpoint(
                 checkpoint_dir,
                 _InProgressState(
                     density=rho, wavefunctions=wavefunctions,
@@ -11932,7 +12198,7 @@ def run_scf(
                 ),
                 mixer, iteration, verbose, pools,
                 robust=(supervisor, damping, hamiltonian_in) if robust else None,
-                run=run_print,
+                run=run_print, note=checkpoint_note,
             )
 
     # ``iteration > resumed_at + 1`` is "at least one iteration body ran": a
@@ -11943,6 +12209,7 @@ def run_scf(
     # count, the checkpoint a resume re-enters from -- must say the same number,
     # or a resume repeats an iteration or skips one.
     completed = iteration - 1 if stopped_early else iteration
+    final_write = None
     if checkpointing:
         # **Any** unconverged exit, not only the deadline: a run that stops at
         # ``max_iterations`` between two cadence boundaries has a perfectly good
@@ -11991,13 +12258,48 @@ def run_scf(
         # where a fresh run at 1e-8 is 1.5e-9 off (review of ``ea0feef1``).
         # Without the file the resume starts its line search from the output
         # density, which is what that density is.
-        _write_checkpoint(
+        final_write = _write_checkpoint(
             checkpoint_dir, final_state,
             mixer, completed, verbose, pools,
             robust=((supervisor, damping, hamiltonian_in)
                     if robust and not converged else None),
-            run=run_print,
+            run=run_print, note=checkpoint_note,
         )
+
+    # A SIGTERM that stopped the loop, or arrived in its last iteration or in
+    # the write above. **Only a pair that was written is reported as on
+    # disk**: ``final_write`` is ``"written"``, ``"failed"`` (an ``OSError``,
+    # for example a directory that cannot be made) or ``"refused"``.
+    #
+    # On one process the old handler is put back and the signal raised again,
+    # so the process ends as the sender expects (the default handler: death by
+    # signal 15, exit 143) and a host that catches exceptions per task (pytest)
+    # does not take it for one failed task. A line names the folder first.
+    # ``CheckpointedOnSignal`` is raised only if the old handler returns and
+    # the pair was written; without a written pair, once the old handler
+    # returns, the run returns the result of the iteration it stopped at,
+    # unconverged, with nothing said about a state.
+    #
+    # Under pools JAX's preemption service owns SIGTERM, so nothing is raised
+    # again: with a written pair every pool raises ``CheckpointedOnSignal``
+    # together, and otherwise a pooled run returns as before, which is what
+    # ``run_relax`` reads through ``stop_latched``.
+    signal_stop.restore()
+    written = final_write == "written"
+    if (stopped_by_signal or signal_stop.fired) and written:
+        import sys
+
+        print(f"defuqumat: a SIGTERM stopped the SCF after iteration {completed}; "
+              f"its state and mixer history are in {checkpoint_dir}, and the same "
+              "command resumes from there", file=sys.stderr, flush=True)
+    if signal_stop.fired:
+        import signal
+
+        signal.raise_signal(signal.SIGTERM)
+    if (stopped_by_signal or signal_stop.fired) and written:
+        from defuqumat.scf.checkpoint import CheckpointedOnSignal
+
+        raise CheckpointedOnSignal(checkpoint_dir, completed)
 
     _warn_if_the_field_did_not_fade(
         field, field_scale, converged,
@@ -12181,6 +12483,7 @@ def run_scf(
         ns_distance_from_start=(
             None if ns_start is None or ns_state is None
             else ns_distances(ns_start, ns_state, calculation.hubbard)),
+        checkpoint_note=checkpoint_note,
         becsum=tuple(becsum_state),
         system=calculation.system,
         stress=stress,

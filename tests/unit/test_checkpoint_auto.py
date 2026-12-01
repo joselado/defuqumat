@@ -472,10 +472,14 @@ def test_a_resume_measures_ns_distance_from_the_named_seed(where, pseudo_dir,
     assert max(again.ns_distance_from_start.values()) > 0.5 * moved
 
 
-def test_a_workflow_scan_leaves_no_automatic_folder(pseudo_dir, tmp_path, monkeypatch):
-    """A cold spiral scan of two points with the switch on: no folder.
+def test_a_workflow_scan_leaves_no_folder_of_a_plain_scf(pseudo_dir, tmp_path,
+                                                        monkeypatch):
+    """A cold spiral scan of two points with the switch on: no digest folder of its own.
 
-    The guard: one SCF of the same chain with the switch on writes one.
+    Since step 3c the scan writes ``scan-spiral-<digest>/q_*`` under the root
+    (``tests/unit/test_checkpoint_scans.py``) and nothing beside it, so a
+    plain SCF at one of its wavevectors never resumes a point. The guard: one
+    SCF of the same chain with the switch on writes one digest folder.
     """
     from defuqumat.workflows.spiral import run_spiral_scan
 
@@ -486,9 +490,11 @@ def test_a_workflow_scan_leaves_no_automatic_folder(pseudo_dir, tmp_path, monkey
         warnings.simplefilter("ignore")
         run_spiral_scan(chain.system, chain.pseudos, np.array([q, 0.5 * q]),
                         conv_thr=1.0e-6, max_iterations=2)
-    assert not (tmp_path / FOLDER).exists()
+    plain = [p for p in _folders(tmp_path / FOLDER) if not p.name.startswith("scan-")]
+    assert plain == []
     _quiet(chain, conv_thr=1.0e-6, max_iterations=2)
-    assert len(_folders(tmp_path / FOLDER)) == 1
+    plain = [p for p in _folders(tmp_path / FOLDER) if not p.name.startswith("scan-")]
+    assert len(plain) == 1
 
 
 class _Seen(Exception):

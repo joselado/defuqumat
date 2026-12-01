@@ -691,7 +691,7 @@ def hubbard_u_response(
     perturbed = tuple(plan.perturbed_atoms)
     require_alone_in_its_orbit(gs_calc, [plan.perturbed_atoms[a][0] for a in perturbed])
     # No automatic checkpoint folder for the SCFs inside one workflow call
-    # until step 3c of ``plans/memory-management.md``; a checkpoint_dir the
+    # (memory plan, step 3b; step 3c gave folders to the three scans only); a checkpoint_dir the
     # caller names is unchanged.
     gs = run_scf(gs_system, datasets, calculation=gs_calc, conv_thr=conv_thr,
                  verbose=verbose,
