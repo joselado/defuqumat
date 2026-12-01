@@ -486,7 +486,7 @@ the memory of the collinear route too, so it is its own step with its own baseli
 
 ## Decisions that are yours
 
-1. **Does `get_phonons` of a spinor walk too?** After step 3 a walked response handed to
+1. **Does `get_phonons` of a spinor walk too?** *Taken on 2026-12-01: "Walk it".* After step 3 a walked response handed to
    `dynamical_matrix` is assembled on the walk. The open choice is the matrix solved by
    `dynamical_matrix` itself, which on a CPU in memory mode (the default) takes the
    whole-k route today.
