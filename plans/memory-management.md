@@ -221,9 +221,11 @@ suite and `tools/export_notebooks.sh` set that switch, or every rerun of a test 
 becomes a resume and its digits move. A resume that is refused for the electron count at a low
 cutoff (`OPEN.md` Part XXXII item 10) starts fresh with a warning in an automatic directory.
 The directory follows `RUN_STATE_OPTIONS`, never inherited by a derived calculator or by the
-SCFs inside one workflow call. Where it lives and how much it may keep are the user's choice:
-the files are the wavefunctions, tens of GB on a large cell, and on Triton the run folder is
-on scratch and never `$HOME`. On a card `save_state` copies the whole set to the host at every
+SCFs inside one workflow call. It lives in `./defuqumat-checkpoints/<fingerprint>/` under the directory the process runs
+from, which on Triton is the job's run folder on scratch, and it keeps one state per
+fingerprint with nothing deleted by the code (the user's choice, "Decisions that are yours").
+The files are the wavefunctions: 1.7 GB for the 27-atom NbSe2 3x3 cell, tens of GB on a
+larger one. On a card `save_state` copies the whole set to the host at every
 write, so a GPU job's host memory jumps by the store; this is measured before the flip.
 
 *Step 3c, the multi-run workflows.* `OPEN.md` Part XXXII item 7 (b): a subdirectory per
@@ -263,7 +265,13 @@ the allocator is usable after the failure.
 - Taken on 2026-12-01: automatic resume (last section).
 - Taken on 2026-12-01: a mismatch of the fingerprint in a directory you name warns, naming the
   keys, and starts from the seed ("Warn, start fresh"); raising stays selectable.
-- Phase 3b: where the automatic directory lives, and how many states it keeps.
+- Taken on 2026-12-01: the automatic directory is `./defuqumat-checkpoints/<fingerprint>/` in
+  the directory the process runs from, movable by an environment variable, never under
+  `~/.cache` or `$HOME` by default. It keeps one state per fingerprint, the newest write
+  replacing the older one, and the state written at convergence stays. The code deletes
+  nothing; the folder is removed by hand. A density-only automatic checkpoint (megabytes, no
+  host copy of the states on a card) is a later option, since it needs a resume from a
+  density without states whose cost is not measured. Scans get their own rule in step 3c.
 - Phase 2: whether a step over the budget on a CPU is refused or only warned about. A refusal
   needs an override (`memory_limit=None`), since the estimate can be pessimistic. The plan
   starts with a warning, until the slope of the estimate against the measured peak is known.
