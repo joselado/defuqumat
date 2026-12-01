@@ -209,6 +209,11 @@ def turn_becsum(becsum, species_atoms, omega_at) -> tuple:
     return tuple(out)
 
 
+#: :func:`turn_becsum` compiled once per species layout (``species_atoms`` static):
+#: eager, the becsum blocks were most of what was left of a turn of the history.
+_turn_becsum_compiled = jax.jit(turn_becsum, static_argnums=(1,))
+
+
 def turn_ns(ns, slot_atoms, omega_at) -> np.ndarray:
     """Each slot of a spinor ``ns`` turned by :func:`rotate_ns` at its atom's vector."""
     ns = np.array(ns, copy=True)
@@ -616,6 +621,7 @@ class SiteTurn:
                               if augmentation is not None else ())
         self.slot_atoms = (tuple(int(a) for a in calculation.hubbard.atoms)
                            if calculation.is_hubbard else ())
+        self._turn_grid = None
 
     def paw_sphere_weights(self) -> dict:
         """``{atom: smallest w_a inside its own PAW sphere}`` for each turned PAW atom.
@@ -690,17 +696,30 @@ class SiteTurn:
         return jnp.concatenate([change[:1], back])
 
     def turn_grid(self, rho, omegas) -> jnp.ndarray:
-        """``rho`` with its magnetization turned by ``Omega(r)``, the change projected."""
+        """``rho`` with its magnetization turned by ``Omega(r)``, the change projected.
+
+        One compiled program per ``SiteTurn`` (built once by the driver), called for
+        the input and for every stored entry of the history at a turn: eager, the
+        turn of an eight-entry history cost 0.23 s on the iron pair, a fifth of an
+        iteration (the second read).
+        """
+        if self._turn_grid is None:
+            def program(rho, omegas):
+                turned = turn_density(rho, rotation_field(self.weights.weights, omegas))
+                return rho + self.project(turned - rho)
+
+            self._turn_grid = jax.jit(program)
         rho = jnp.asarray(rho)
-        turned = turn_density(rho, rotation_field(self.weights.weights, omegas))
-        return rho + self.project(turned - rho)
+        return self._turn_grid(rho, jnp.asarray(omegas, dtype=rho.dtype))
 
     def turn(self, rho, becsum, ns, omegas):
         """The next input turned: ``(rho, becsum, ns)``."""
         omega_at = self.omega_at(omegas)
         rho = self.turn_grid(rho, omegas)
         if becsum:
-            becsum = turn_becsum(becsum, self.species_atoms, omega_at)
+            becsum = _turn_becsum_compiled(tuple(None if b is None else jnp.asarray(b)
+                                                 for b in becsum),
+                                           self.species_atoms, jnp.asarray(omega_at))
         if ns is not None and self.slot_atoms:
             ns = jnp.asarray(turn_ns(np.asarray(ns), self.slot_atoms, omega_at))
         return rho, becsum, ns
