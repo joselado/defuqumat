@@ -261,8 +261,8 @@ the allocator is usable after the failure.
 ## Decisions that are yours
 
 - Taken on 2026-12-01: automatic resume (last section).
-- Phase 3a: a mismatch of the fingerprint in a directory you name either raises, or warns and
-  starts from the seed.
+- Taken on 2026-12-01: a mismatch of the fingerprint in a directory you name warns, naming the
+  keys, and starts from the seed ("Warn, start fresh"); raising stays selectable.
 - Phase 3b: where the automatic directory lives, and how many states it keeps.
 - Phase 2: whether a step over the budget on a CPU is refused or only warned about. A refusal
   needs an override (`memory_limit=None`), since the estimate can be pessimistic. The plan
