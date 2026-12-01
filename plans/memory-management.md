@@ -272,6 +272,11 @@ the allocator is usable after the failure.
   nothing; the folder is removed by hand. A density-only automatic checkpoint (megabytes, no
   host copy of the states on a card) is a later option, since it needs a resume from a
   density without states whose cost is not measured. Scans get their own rule in step 3c.
+- Taken on 2026-12-01: a run started from a computed state (`starting_from`, a density,
+  `becsum`, states or `tau`) takes no automatic folder, read or written ("No folder"). Such a
+  state is reproducible only to round-off and `starting_from` is not in the fingerprint, so
+  its own folder would pile up and a shared one would resume the wrong state. Derived
+  calculators and warm-started scans get their resume in step 3c.
 - Phase 2: whether a step over the budget on a CPU is refused or only warned about. A refusal
   needs an override (`memory_limit=None`), since the estimate can be pessimistic. The plan
   starts with a warning, until the slope of the estimate against the measured peak is known.
