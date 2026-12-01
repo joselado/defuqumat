@@ -9806,7 +9806,7 @@ bitwise; exempt a `turning_moments` system there, drop the door refusal of
 accuracy of the states, the wedge of the unturned moment's group does not (the control), and
 the test fails on the code before the lift.
 
-## 7. One checkpoint directory named by hand at two different runs is not told apart, and the multi-run workflows have no restart **[(a) done 2026-12-01, `PLAN.md` P222; (b) open, step 3c of `plans/memory-management.md`]**
+## 7. One checkpoint directory named by hand at two different runs is not told apart, and the multi-run workflows have no restart **[(a) done 2026-12-01, `PLAN.md` P222; (b) built 2026-12-01, `PLAN.md` P224, its check on cobalt not run]**
 
 **What it affects.** Since `6aef4873` a constructor-level `checkpoint_dir` no longer crosses
 into a derived calculator or into the ground states of `get_spiral_scan`,
@@ -9834,6 +9834,29 @@ resumes the first run's state: under `checkpoint_mismatch = 'fresh'` (the defaul
 child warns naming `starting_moments`, keeps its inherited seed and starts at iteration 1, and under
 `'raise'` it stops naming the key. A run killed with `SIGKILL` after its first write and resubmitted with
 the same command still resumes. (b) is open as sized above.
+
+**Built, (b), 2026-12-01 (`PLAN.md` P224).** The spiral scan, the relaxed anisotropy and the
+magnetoelectric tensor give each value a folder of its own,
+`<root>/scan-<kind>-<digest>/<value>`, under the `checkpoint_dir` named in the call or the
+automatic root, the digest holding the base system, the ordered values, the warm or cold walk
+and the `magnetization` option. A scan keeps one state per value and the code deletes none.
+A warm scan of three `q` on the hydrogen chain at `conv_thr = 1e-10`, killed in its third
+point and resubmitted, resumed the first two (one iteration each) and the third at its own
+iteration 3, within 4.9e-12 Ry of the uninterrupted walk. The small form of the check below,
+the chain without its spiral killed in its second direction, resumed `x` and ended `z` at the
+uninterrupted count, within 5.3e-13 Ry. A point seeded from an unconverged point starts again
+from a converged one on a rerun (second read of `531f2e11`: 2.5e-9 Ry off before, 2.2e-16
+after), and so does every later point seeded from a state that was replaced, its origin
+taken from memory; a file of another run at a seeded point goes through the mismatch policy
+of P222. A resume carries the moment of its state, also a zero one (a converged nonmagnetic
+state was resumed with the input's moment on top and took 11 iterations; now one). A SIGTERM during an SCF with a checkpoint finishes the iteration, writes the state,
+names the folder on stderr and ends the process by the signal, or raises
+`CheckpointedOnSignal` if the process's own handler returns. **The check below on cobalt is not run**
+(two fully relativistic SCFs at `conv_thr = 1e-10`, for D22 or Triton): run
+`calc.get_relaxed_anisotropy(directions="xz", checkpoint_dir="ck")` on
+`Calculator.from_file("tests/data/qe/co-tetragonal-relaxed-mae.in", pseudo_dir="tests/data/pseudo")`,
+stop it with `scancel --signal=TERM` (or `kill -TERM`) while it is in its second direction,
+run the same line again, and compare `E(z) - E(x)` with -0.422517 meV.
 
 **How to know it worked:** (a) the second run of the example above starts from its own
 moments, and a killed run resubmitted with the same command still resumes. (b) A relaxed
