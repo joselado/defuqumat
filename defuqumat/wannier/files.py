@@ -250,5 +250,7 @@ def read_hr(path):
                 fields = f.readline().split()
                 irvec[r] = [int(x) for x in fields[:3]]
                 m, n = int(fields[3]) - 1, int(fields[4]) - 1
-                hr[r, m, n] = float(fields[5]) + 1j * float(fields[6])
+                # complex(re, im), not re + 1j * im: the sum gives 0.0 + (-0.0) = +0.0
+                # in the imaginary part, so a written -0.000000 would come back +0.0.
+                hr[r, m, n] = complex(float(fields[5]), float(fields[6]))
     return irvec, np.array(ndegen, dtype=np.int64), hr

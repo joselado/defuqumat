@@ -241,7 +241,7 @@ def _require_a_hubbard_regime(calculation, ns) -> None:
     """The DFT+U regimes the moving Hubbard projectors do not cover, refused by name."""
     from defuqumat.realtime.hubbard import MOVING_PROJECTORS
 
-    if getattr(calculation.hubbard, "constraints", None) is not None:
+    if getattr(getattr(calculation, "hubbard", None), "constraints", None) is not None:
         # First, at the door, so that it is this refusal a held state meets
         # whatever else its regime lacks (``HubbardMotion.build`` keeps its own).
         raise NotImplementedError(
