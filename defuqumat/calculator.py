@@ -3721,10 +3721,16 @@ def _has_checkpoint(checkpoint_dir, calculation=None, policy=None) -> bool:
         return False
     if calculation is None:
         return True
-    from defuqumat.scf.checkpoint import resume_allowed
+    from defuqumat.scf.checkpoint import checkpoint_meta, resume_allowed
 
-    return resume_allowed(Path(checkpoint_dir) / SCF_CHECKPOINT, calculation,
-                          policy=policy)
+    path = Path(checkpoint_dir) / SCF_CHECKPOINT
+    try:
+        meta = checkpoint_meta(path)
+    except (OSError, ValueError, EOFError, KeyError):
+        # A file the driver cannot read either: it is the driver's to refuse,
+        # as it always was, so the seed is withheld as before.
+        return True
+    return resume_allowed(path, calculation, policy=policy, meta=meta)
 
 
 def _relax_entry_point(variable_cell: bool):
