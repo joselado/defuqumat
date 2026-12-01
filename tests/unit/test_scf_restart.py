@@ -723,15 +723,23 @@ def test_a_checkpoint_beats_a_seed_passed_on_the_same_line(tmp_path, pseudo_dir)
     rescued -- `ValueError: starting_from already carries the density`. The
     checkpoint is strictly later state than any seed, so it wins, and it says
     so rather than ignoring an argument silently.
+
+    The first submission carries the seed too, as a resubmitted line does: the
+    seed the caller names is part of the run fingerprint since the second read
+    of ``ea0feef1``, so a line with another seed is another run
+    (``test_checkpoint_fingerprint.py``). Here the first line had no seed until
+    then, which is a different line.
     """
     out = tmp_path / "ckpt"
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         calculator = Calculator.from_file(
             "tests/data/qe/h-atom-lsda.in", pseudo_dir=pseudo_dir, announce=False)
+        seed = np.asarray(run_scf(calculator.system, calculator.pseudos,
+                                  max_iterations=1).density)
         first = run_scf(calculator.system, calculator.pseudos, max_iterations=2,
-                        checkpoint_dir=out, checkpoint_every=1)
-        seed = np.asarray(first.density)
+                        checkpoint_dir=out, checkpoint_every=1,
+                        starting_density=seed)
 
     # the resubmitted line: same arguments, seed included, checkpoint present
     with pytest.warns(RuntimeWarning, match="ignoring starting_density"):
