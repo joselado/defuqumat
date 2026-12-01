@@ -150,8 +150,10 @@ def _chunks(nq: int, mesh: int) -> tuple[int, int]:
 
 #: The distinct values :func:`on_distinct` transforms are padded to a multiple of
 #: this, with zeros, so that k-chunks and cells of about the same size share one
-#: compiled shape rather than each compiling its own.
-DISTINCT_PAD = 256
+#: compiled shape rather than each compiling its own: every shape is an
+#: executable a process traces and lowers again even when the kernel cache holds
+#: it. About one :func:`radial_chunk`, so a padded row costs at most one block.
+DISTINCT_PAD = 1024
 
 
 def on_distinct(transform, q):
