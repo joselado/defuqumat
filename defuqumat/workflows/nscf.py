@@ -997,9 +997,10 @@ def _say_what_did_not_converge(steps, notcnv, ethr, conv_thr, nbnd, *,
     the stall: against a dense ``eigh`` on the same monolayer at ``ecutwfc =
     40`` a block of 24 bands that ends inside a flat cluster of states stops at
     the budget at K at both ``conv_thr`` 1e-6 and 1e-10, and with 8 buffer
-    bands it settles at both, the tight one in 29 to 32 steps
-    (``plans/bands-robustness.md``). A solve that reports itself converged at
-    a loose threshold can still be wrong by 10 ``ethr``.
+    bands and the residual check it settles at both in 29 to 33 steps
+    (``notes/bands-buffer/acceptance.py``). A solve that reports itself
+    converged at a loose threshold can still be wrong by 10 ``ethr``: 4e-8 Ry
+    at Gamma with 4 buffers and no check, at ``ethr = 4e-9``.
 
     ``residual``, ``nbnd_buffer`` and ``second_pass`` are the solve's own
     report (:class:`FixedDensitySolve`): the largest residual norm, the buffer

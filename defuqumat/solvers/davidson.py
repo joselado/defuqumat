@@ -116,9 +116,11 @@ exit** (``nbuffer`` and ``exit_residual`` of :func:`davidson_eigensolver`,
 ``plans/bands-robustness.md``). On the 1H-NbSe2 monolayer at ``ecutwfc = 40``
 a block of 24 bands that ends inside a flat cluster of states took the whole
 budget at K with 3 to 4 bands unsettled and an error of 6e-5 to 4e-4 Ry
-against a dense ``eigh``; with 8 passive buffer rows it settled in 24 to 32
-steps. Both keywords are off unless a caller sets them, and the SCF never
-does, so its executable is the one of before.
+against a dense ``eigh``; with 8 passive buffer rows and the residual check it
+settled in 29 to 33 steps, within 5e-11 Ry of it at ``ethr = 4e-9`` and 2e-14
+at ``4e-13`` (``notes/bands-buffer/acceptance.py``, 2026-12-01). Both keywords
+are off unless a caller sets them, and the SCF never does, so its executable
+is the one of before.
 """
 
 from __future__ import annotations
