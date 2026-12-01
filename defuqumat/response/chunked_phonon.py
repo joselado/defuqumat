@@ -64,6 +64,20 @@ there the displacement average is the identity and nothing in
 the mixer's history was in host memory already. With symmetry they stay on the
 device, because ``symmetrize_atom_displacement`` acts on the stack as one object.
 
+**A spinor without a magnetization** (``PLAN.md`` P229) walks the same passes.
+Every pass but two takes its spin structure from an object that already has a
+spinor branch (the Hamiltonian's ``apply`` and ``apply_s``, ``becsum(rows=)``,
+the solver, ``forces.chunked._separable``). The two that contracted the
+collinear ``qq`` have their spinor form: ``S'`` in ``mixed`` contracts
+``qq_so`` on the ``2 npwx`` band as :func:`~defuqumat.response.phonon.
+overlap_derivatives` does, and the pull-back's frozen energy is
+:func:`~defuqumat.response.chunked.frozen_separable`, the walked Born charges'
+own, with the bare ``dvan_so`` and ``qq_so``. Against the whole-k route on one
+ground state the Raman tensors and the matrix read 1e-15 to 1.5e-13 relative on
+norm-conserving, ultrasoft and PAW spinors with and without spin-orbit
+coupling (``plans/spinor-raman-walk.md``); the regimes without such a row stay
+whole-k (:func:`~defuqumat.response.phonon._spinor_walk_lacks`).
+
 **What it does not change**: a response handed in through ``response=``, a
 strained calculation and a k-point pool, which take the whole-k route or are
 refused before this is reached. The phonon at ``q``'s loop

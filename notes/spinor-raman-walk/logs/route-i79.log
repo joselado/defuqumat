@@ -1,0 +1,8 @@
+# notes/spinor-raman-walk/route_i79.py on branch spinor-raman-walk (after step 3), this workstation,
+# 2026-12-02: the route of the two slow I79 tests of tests/regression/test_spinor_phonons.py, no SCF.
+h-chain-afm [default]: nspin_mag=4 nk=2 k_batch=1 memory lacks=None streams(device)=True
+h-chain-afm [speed]: nspin_mag=4 nk=2 k_batch=1 speed lacks=None streams(device)=False
+h4-cycloid-90 [default]: nspin_mag=4 nk=3 k_batch=1 memory lacks=None streams(device)=True
+h4-cycloid-90 [speed]: nspin_mag=4 nk=3 k_batch=1 speed lacks=None streams(device)=False
+h4-cycloid-90-nosym [default]: nspin_mag=4 nk=4 k_batch=1 memory lacks=None streams(device)=True
+h4-cycloid-90-nosym [speed]: nspin_mag=4 nk=4 k_batch=1 speed lacks=None streams(device)=False

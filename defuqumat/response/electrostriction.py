@@ -937,6 +937,18 @@ def require_converged_responses(field, strain) -> None:
         )
 
 
+def fully_relativistic_paw(calculation) -> bool:
+    """A PAW dataset with spin-orbit coupling (``lspinorb``): the one predicate.
+
+    Read by the Raman door (:func:`require_a_measured_spinor_third_derivative`)
+    and by the walked phonon's route rule (:func:`~defuqumat.response.phonon.
+    _walk_lacks`), so that the two cannot disagree about which run it is. Only
+    ``is_paw`` and ``system.lspinorb`` are read, so an input-only regime works.
+    """
+    return bool(calculation.is_paw
+                and getattr(calculation.system, "lspinorb", False))
+
+
 def require_a_measured_spinor_third_derivative(calculation, what: str,
                                                strain: bool = False) -> None:
     """A spinor without a magnetization has the third derivatives; what else is refused.
@@ -995,7 +1007,7 @@ def require_a_measured_spinor_third_derivative(calculation, what: str,
             "functional has never carried the induced magnetization, and the "
             "dielectric response under it is refused for a textured spinor"
         )
-    if calculation.is_paw and bool(getattr(calculation.system, "lspinorb", False)):
+    if fully_relativistic_paw(calculation):
         raise NotImplementedError(
             f"{what} with a fully relativistic PAW dataset (lspinorb) is not "
             "measured: a PAW spinor without spin-orbit coupling reproduces "

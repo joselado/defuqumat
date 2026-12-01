@@ -210,10 +210,11 @@ def test_a_nonmagnetic_spinor_passes_every_door(sentinel, case, overrides):
 
     The same calls on a magnetized spinor stop at their refusal
     (:func:`test_a_magnetized_spinor_is_refused_at_every_door`), so the sentinel
-    cannot pass for guards that never ran. Both take the whole-k route even
-    from a host store in memory mode: the Raman tensor because its displacement
-    response is measured there, the electrostriction because its walked third
-    derivative is 4.5e-7 from the whole-k one with spin-orbit coupling
+    cannot pass for guards that never ran. From a host store in memory mode the
+    Raman tensor walks (``PLAN.md`` P229: the walked displacement response
+    carries a spinor, and is the whole-k one to 1e-15 to 1.5e-13 on one ground
+    state), and the electrostriction takes the whole-k route, because its walked
+    third derivative is 4.5e-7 from the whole-k one with spin-orbit coupling
     (``OPEN.md`` Part XXXIV).
     """
     system, pseudos = _input_of(case, **overrides)
@@ -222,7 +223,8 @@ def test_a_nonmagnetic_spinor_passes_every_door(sentinel, case, overrides):
     result = _host_result(calculation)
     with pytest.raises(_PastTheGuards):
         nl_module.raman_tensors(calculation, result)
-    assert sentinel["stream"] is False
+    assert sentinel["stream"] is True
+    sentinel.clear()
     with pytest.raises(_PastTheGuards):
         es_module.electrostriction(calculation, result, elastic=False)
     assert sentinel["stream"] is False
@@ -247,14 +249,18 @@ def test_a_scalar_run_still_walks_both(sentinel):
 def test_an_ultrasoft_spinor_has_the_raman_and_piezoelectric_doors_only(sentinel):
     """An augmented spinor: Raman and piezo pass, the electrostriction refuses.
 
-    The electrostriction is handed ``None`` for its result, so the refusal
-    fires before any state is read and before the field response is paid for.
+    The Raman tensor walks from a host store in memory mode (``PLAN.md``
+    P229), the default here. The electrostriction is handed ``None`` for its
+    result, so the refusal fires before any state is read and before the field
+    response is paid for.
     """
     system, pseudos = _input_of("si-us-nosym", noncolin=True)
     calculation = Calculation(system, pseudos)
     assert calculation.is_ultrasoft and calculation.nspin_mag == 1
+    assert calculation.memory_mode == "memory"
     with pytest.raises(_PastTheGuards):
         nl_module.raman_tensors(calculation, _host_result(calculation))
+    assert sentinel["stream"] is True
     require_a_piezoelectric_tensor(system, pseudos=pseudos)
     with pytest.raises(NotImplementedError, match="ultrasoft or PAW spinor"):
         es_module.electrostriction(calculation, None)

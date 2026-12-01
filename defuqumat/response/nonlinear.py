@@ -90,7 +90,9 @@ without a magnetization, insulators, ``Gamma`` and an **unshifted** k-grid:
 everything P25 and P26 refuse is refused here, through the same functions.
 **The spinor** (``PLAN.md`` P202) is one ``ph.x`` refuses by name
 (``phq_readin.f90:817``, "lraman, elop, and noncolin not programmed"); here it
-is the same ``jvp`` of the same functional, on the whole-k route, checked
+is the same ``jvp`` of the same functional, on the whole-k route and since
+``PLAN.md`` P229 on the walked one too (the whole-k tensors to 1e-15 to 1.5e-13
+on one ground state), checked
 against ``nspin = 1`` on one ground state and against a finite difference of
 the spinor dielectric tensor with spin-orbit coupling
 (:func:`~defuqumat.response.electrostriction.require_a_measured_spinor_third_derivative`). A *shifted* grid is refused because
@@ -498,16 +500,20 @@ def raman_tensors(
     # :func:`~defuqumat.response.phonon.dynamical_matrix` assembles a chunk at a
     # time from its own stores.
     from defuqumat.response.efield import _streams
+    from defuqumat.response.phonon import _walk_lacks
 
-    # **A spinor takes the whole-k route**, the one its displacement response
-    # is measured on (I3): the walked one contracts the collinear ``qq``
-    # (:mod:`defuqumat.response.chunked_phonon`), and a dynamical matrix built
-    # from a walked response refuses a spinor, which is what
-    # :func:`~defuqumat.response.spectra.vibrational_spectrum` does next.
+    # **One rule for the Raman tensors and the dynamical matrix**: the regimes
+    # whose walked displacement response was never put against the whole-k
+    # one take the whole-k route here as there (:func:`~defuqumat.response.
+    # phonon._walk_lacks`), or :func:`~defuqumat.response.spectra.
+    # vibrational_spectrum` would walk the Raman tensors and then solve the
+    # displacement response a second time whole-k, which is the peak again.
+    # A spinor without a magnetization walks since ``PLAN.md`` P229; every
+    # collinear run that reaches this line reads ``None``, since the door above
+    # refuses ``nspin = 2``, a sawtooth and a metal.
     walked = _streams(
         calculation, result.wavefunctions, False, what="the Raman tensors",
-        whole_k=("the spinor's overlap qq_so in the walked displacement "
-                 "response" if calculation.noncolin else None))
+        whole_k=_walk_lacks(calculation, None))
     eigenvalues, psi = refined_states(calculation, result, stream=walked)
     density = jnp.asarray(result.density)
 

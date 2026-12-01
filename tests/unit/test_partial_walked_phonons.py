@@ -127,15 +127,15 @@ def test_a_walked_response_still_refuses_a_symmetrised_subset():
 
 
 @pytest.mark.parametrize("case, atoms", [("alas-raman-wedge", (0,)),
-                                         ("h-chain-afm", None),
-                                         ("alas-epsilon-us-soc", None)])
+                                         ("h-chain-afm", None)])
 def test_a_regime_the_walk_lacks_takes_the_whole_k_route(case, atoms):
-    """A closed subset with symmetry (I51), ``nspin = 2`` and a spinor without
-    a magnetization (I3) were measured on the whole-k route only. They used to
-    be refused where the response walks; since memory mode became the CPU
-    default (2026-10-21) they take the whole-k route instead, on a device store
-    without a word, and a walked response handed in is solved again there
-    rather than assembled."""
+    """A closed subset with symmetry (I51) and ``nspin = 2`` were measured on
+    the whole-k route only. They used to be refused where the response walks;
+    since memory mode became the CPU default (2026-10-21) they take the whole-k
+    route instead, on a device store without a word, and a walked response
+    handed in is solved again there rather than assembled. A spinor without a
+    magnetization walks since ``PLAN.md`` P229; the spinor regimes that still
+    take the whole-k route are ``tests/unit/test_spinor_walk_routing.py``'s."""
     from defuqumat.response.efield import _streams
     from defuqumat.response.phonon import _walk_lacks
 
