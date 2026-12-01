@@ -23,10 +23,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("I131_OUT", os.path.join(HERE, "out"))
 CONV = float(os.environ.get("I131_CONV", "1e-14"))
 PSEUDO = os.path.join(os.path.dirname(defuqumat.__file__), "..", "tests", "data", "pseudo")
-calc = Calculator.from_file(os.path.join(HERE, "ni-bct-u.in"), pseudo_dir=PSEUDO)
+MAXIT = int(os.environ.get("I131_MAXIT", "300"))
+calc = Calculator.from_file(os.path.join(HERE, os.environ.get("I131_INPUT", "ni-bct-u.in")),
+                           pseudo_dir=PSEUDO)
 for name, d in (("z", (0.0, 0.0, 1.0)), ("x", (1.0, 0.0, 0.0))):
     s = _with_quantization_axis(calc.system.with_soc_scale(1.0), d)
-    r = run_scf(s, calc.pseudos, conv_thr=CONV, mixing_beta=0.3, max_iterations=300)
+    r = run_scf(s, calc.pseudos, conv_thr=CONV, mixing_beta=0.3, max_iterations=MAXIT)
     own = float(np.sum(np.asarray(r.occupations) * np.asarray(r.eigenvalues)))
     nbnd = int(np.asarray(r.eigenvalues).shape[-1])
     calculation, _, eig, _ = fixed_density_states(
