@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/iso-2d/defuqumat/__init__.py
+run_absorption: fired=True (NotImplementedError: the optical spectrum with excitons with the 2D Coulomb cutoff (assume_isolated = '2D') is not implemented: chi)
+run_ultracell: fired=True (NotImplementedError: the ultracell with the 2D Coulomb cutoff (assume_isolated = '2D') is not implemented: the ultracell builds its)
+run_spin_susceptibility: fired=True (NotImplementedError: the transverse spin susceptibility with the 2D Coulomb cutoff (assume_isolated = '2D') is not implemented: its)
+run_magnon_dispersion: fired=True (NotImplementedError: the magnon dispersion with the 2D Coulomb cutoff (assume_isolated = '2D') is not implemented: its kernel has n)
+dipfield: fired=True (NotImplementedError: dipfield with assume_isolated = '2D' is not implemented: the field's saw-tooth or Berry-phase term was built a)
+a3 along -z: fired=True (NotImplementedError: assume_isolated = '2D' needs a3 pointing along +z)
+get_phonons(method='finite'): fired=True (NotImplementedError: Calculator.get_phonons is not implemented with the 2D Coulomb cutoff (assume_isolated = '2D'); only get_bands,)

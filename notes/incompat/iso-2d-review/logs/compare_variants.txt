@@ -1,0 +1,36 @@
+== rv-lda
+  core force, ours - pw.x (Ry/bohr): [[-4.11385002e-09 -4.16312735e-09  3.04479839e-09]
+ [ 2.75260794e-09  1.37378964e-09 -5.89347071e-09]]
+  corecor stress, ours - pw.x (kbar): xx +0.002 zz -0.002
+  exc-cor stress, ours - pw.x (kbar): xx -0.003 zz -0.003
+  local    ours - pw.x (kbar): xx -0.004 zz -0.001 xz -0.005
+  hartree  ours - pw.x (kbar): xx -0.003 zz +0.004 xz -0.001
+  ewald    ours - pw.x (kbar): xx -0.001 zz +0.004 xz +0.003
+  kinetic  ours - pw.x (kbar): xx +0.003 zz +0.004 xz -0.002
+  nonlocal ours - pw.x (kbar): xx -0.003 zz -0.004 xz -0.002
+  total stress, ours - pw.x (Ry/bohr^3): xx -5.23e-09 zz +2.59e-09 xz +4.07e-09
+  energy ours - pw.x (Ry): +3.54e-09
+== rv-ngrid
+  core force, ours - pw.x (Ry/bohr): [[-2.17210110e-09 -2.62804444e-09 -4.84406236e-08]
+ [ 5.14259081e-07  3.85562676e-08 -3.98882085e-05]]
+  corecor stress, ours - pw.x (kbar): xx -0.078 zz -0.116
+  exc-cor stress, ours - pw.x (kbar): xx +0.009 zz +0.020
+  local    ours - pw.x (kbar): xx +0.003 zz +0.004 xz +0.003
+  hartree  ours - pw.x (kbar): xx -0.003 zz -0.004 xz +0.000
+  ewald    ours - pw.x (kbar): xx +0.003 zz -0.002 xz -0.000
+  kinetic  ours - pw.x (kbar): xx -0.003 zz +0.001 xz +0.005
+  nonlocal ours - pw.x (kbar): xx -0.002 zz +0.001 xz -0.001
+  total stress, ours - pw.x (Ry/bohr^3): xx -4.65e-07 zz -6.65e-07 xz +3.77e-09
+  energy ours - pw.x (Ry): +3.00e-09
+== rv-ldangrid
+  core force, ours - pw.x (Ry/bohr): [[ 1.55401599e-09 -2.23554042e-09 -5.35389350e-09]
+ [-4.22462641e-09 -1.87142326e-09  1.04674786e-08]]
+  corecor stress, ours - pw.x (kbar): xx -0.000 zz -0.002
+  exc-cor stress, ours - pw.x (kbar): xx +0.004 zz +0.004
+  local    ours - pw.x (kbar): xx -0.000 zz +0.004 xz -0.002
+  hartree  ours - pw.x (kbar): xx +0.004 zz +0.001 xz +0.004
+  ewald    ours - pw.x (kbar): xx +0.003 zz -0.002 xz -0.000
+  kinetic  ours - pw.x (kbar): xx -0.001 zz -0.002 xz +0.004
+  nonlocal ours - pw.x (kbar): xx -0.003 zz +0.005 xz -0.003
+  total stress, ours - pw.x (Ry/bohr^3): xx +8.51e-10 zz -4.06e-09 xz +1.82e-09
+  energy ours - pw.x (Ry): +3.14e-09

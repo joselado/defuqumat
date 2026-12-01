@@ -1,0 +1,9 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 03:03:11 in /l/ladovj1/w-iso2d2/.: /l/ladovj1/review/iso2d-rev/fd_n.py /l/ladovj1/review/iso2d-rev/pw
+defuqumat from /l/ladovj1/w-iso2d2/defuqumat/__init__.py
+p1 -26.456769124967 True
+m1 -26.454342605938 True
+p2 -26.457930995176 True
+m2 -26.453077287127 True
+h = 0.01: -dE/dz(N) = 0.12132595 Ry/bohr
+h = 0.02: -dE/dz(N) = 0.12134270 Ry/bohr
+# exit 0 after 34 s

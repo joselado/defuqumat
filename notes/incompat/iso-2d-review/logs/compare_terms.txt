@@ -1,0 +1,52 @@
+=== cut, ours at conv_thr 1e-11 against pw.x at 1e-13
+  kinetic   diff kbar  xx +0.001 yy +0.001 zz -0.007  xz +0.003 xy +0.003
+  local     diff kbar  xx +0.008 yy +0.008 zz -0.002  xz +0.000 xy -0.002
+  nonlocal  diff kbar  xx +0.004 yy +0.003 zz +0.002  xz -0.002 xy -0.003
+  hartree   diff kbar  xx -0.002 yy -0.008 zz +0.001  xz +0.005 xy +0.004
+  ewald     diff kbar  xx -0.001 yy -0.001 zz +0.004  xz +0.003 xy +0.005
+  xc+core   diff kbar  xx -0.072 yy -0.074 zz -0.140  xz +0.007 xy -0.001
+  core(an)  diff kbar  xx -0.079 yy -0.084 zz -0.155
+  excor(an) diff kbar  xx +0.006 yy +0.010 zz +0.015
+  total diff Ry/bohr^3 xx -4.67e-07 yy -4.69e-07 zz -9.52e-07 xz -2.47e-09  (= kbar xx -0.069 zz -0.140)
+  autodiff-analytic hartree  max kbar 6.77e-10
+  autodiff-analytic local    max kbar 3.14e-09
+  autodiff-analytic ewald    max kbar 2.47e-10
+=== cut, ours at conv_thr 1e-13 against pw.x at 1e-13
+  kinetic   diff kbar  xx +0.003 yy +0.002 zz -0.005  xz +0.003 xy +0.003
+  local     diff kbar  xx +0.007 yy +0.007 zz -0.001  xz +0.000 xy -0.002
+  nonlocal  diff kbar  xx +0.003 yy +0.002 zz +0.001  xz -0.002 xy -0.003
+  hartree   diff kbar  xx -0.001 yy -0.007 zz +0.001  xz +0.005 xy +0.004
+  ewald     diff kbar  xx -0.001 yy -0.001 zz +0.004  xz +0.003 xy +0.005
+  xc+core   diff kbar  xx -0.073 yy -0.074 zz -0.140  xz +0.007 xy -0.001
+  core(an)  diff kbar  xx -0.079 yy -0.084 zz -0.155
+  excor(an) diff kbar  xx +0.006 yy +0.009 zz +0.015
+  total diff Ry/bohr^3 xx -4.62e-07 yy -4.64e-07 zz -9.48e-07 xz -2.54e-09  (= kbar xx -0.068 zz -0.140)
+  autodiff-analytic hartree  max kbar 5.46e-10
+  autodiff-analytic local    max kbar 3.17e-09
+  autodiff-analytic ewald    max kbar 2.47e-10
+=== 3d, ours at conv_thr 1e-11 against pw.x at 1e-13
+  kinetic   diff kbar  xx -0.000 yy -0.002 zz -0.002  xz +0.003 xy +0.001
+  local     diff kbar  xx -0.001 yy -0.001 zz -0.002  xz +0.001 xy +0.005
+  nonlocal  diff kbar  xx -0.002 yy -0.003 zz -0.004  xz +0.003 xy -0.002
+  hartree   diff kbar  xx +0.002 yy -0.004 zz -0.003  xz +0.000 xy +0.003
+  ewald     diff kbar  xx +0.003 yy +0.003 zz -0.000  xz +0.003 xy +0.005
+  xc+core   diff kbar  xx -0.071 yy -0.063 zz -0.138  xz +0.007 xy -0.001
+  core(an)  diff kbar  xx -0.082 yy -0.077 zz -0.158
+  excor(an) diff kbar  xx +0.011 yy +0.015 zz +0.019
+  total diff Ry/bohr^3 xx -4.67e-07 yy -4.64e-07 zz -9.54e-07 xz +1.91e-09  (= kbar xx -0.069 zz -0.140)
+  autodiff-analytic hartree  max kbar 2.00e-10
+  autodiff-analytic local    max kbar 3.93e-10
+  autodiff-analytic ewald    max kbar 9.46e-11
+=== 3d, ours at conv_thr 1e-13 against pw.x at 1e-13
+  kinetic   diff kbar  xx +0.001 yy -0.001 zz -0.002  xz +0.003 xy +0.001
+  local     diff kbar  xx -0.002 yy -0.002 zz -0.002  xz +0.001 xy +0.005
+  nonlocal  diff kbar  xx -0.002 yy -0.003 zz -0.004  xz +0.003 xy -0.002
+  hartree   diff kbar  xx +0.002 yy -0.004 zz -0.003  xz +0.000 xy +0.003
+  ewald     diff kbar  xx +0.003 yy +0.003 zz -0.000  xz +0.003 xy +0.005
+  xc+core   diff kbar  xx -0.071 yy -0.063 zz -0.138  xz +0.007 xy -0.001
+  core(an)  diff kbar  xx -0.082 yy -0.077 zz -0.158
+  excor(an) diff kbar  xx +0.011 yy +0.014 zz +0.019
+  total diff Ry/bohr^3 xx -4.64e-07 yy -4.62e-07 zz -9.51e-07 xz +1.91e-09  (= kbar xx -0.068 zz -0.140)
+  autodiff-analytic hartree  max kbar 2.76e-10
+  autodiff-analytic local    max kbar 1.96e-10
+  autodiff-analytic ewald    max kbar 9.46e-11

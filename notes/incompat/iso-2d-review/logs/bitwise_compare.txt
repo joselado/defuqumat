@@ -1,0 +1,10 @@
+hbn3d_density      bit-identical=True  max|diff|=0.0e+00
+hbn3d_energy       bit-identical=True  max|diff|=0.0e+00
+hbn3d_forces       bit-identical=True  max|diff|=0.0e+00
+hbn3d_forces_an    bit-identical=True  max|diff|=0.0e+00
+hbn3d_stress       bit-identical=True  max|diff|=0.0e+00
+si_density         bit-identical=True  max|diff|=0.0e+00
+si_energy          bit-identical=True  max|diff|=0.0e+00
+si_forces          bit-identical=True  max|diff|=0.0e+00
+si_forces_an       bit-identical=True  max|diff|=0.0e+00
+si_stress          bit-identical=True  max|diff|=0.0e+00

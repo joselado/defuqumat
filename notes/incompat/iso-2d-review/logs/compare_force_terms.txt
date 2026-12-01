@@ -1,0 +1,35 @@
+== cut PBE: max |ours - pw.x| per term, (B, N) x (x, y, z)
+  nonlocal        max 2.2e-06  N z -2.17e-06
+  ewald           max 8.3e-09  N z -6.51e-09
+  local           max 3.2e-07  N z +3.23e-07
+  core            max 9.6e-05  N z -9.58e-05
+  scf_correction  max 6.7e-07  N z +6.70e-07
+  final (analytic, net force removed) max 4.9e-05
+== 3D PBE: max |ours - pw.x| per term, (B, N) x (x, y, z)
+  nonlocal        max 2.2e-06  N z -2.21e-06
+  ewald           max 8.3e-09  N z -4.30e-09
+  local           max 2.8e-07  N z +2.84e-07
+  core            max 8.8e-05  N z -8.79e-05
+  scf_correction  max 1.0e-06  N z +1.01e-06
+  final (analytic, net force removed) max 4.5e-05
+== cut LDA: max |ours - pw.x| per term, (B, N) x (x, y, z)
+  nonlocal        max 1.8e-07  N z +1.78e-07
+  ewald           max 8.3e-09  N z -6.51e-09
+  local           max 9.7e-07  N z +9.66e-07
+  core            max 5.9e-09  N z -5.89e-09
+  scf_correction  max 9.6e-07  N z -9.63e-07
+  final (analytic, net force removed) max 7.0e-08
+== cut PBE, N on a z grid point: max |ours - pw.x| per term, (B, N) x (x, y, z)
+  nonlocal        max 1.5e-06  N z +1.33e-06
+  ewald           max 7.4e-09  N z -2.57e-09
+  local           max 1.0e-06  N z -4.69e-07
+  core            max 4.0e-05  N z -3.99e-05
+  scf_correction  max 4.7e-07  N z +4.67e-07
+  final (analytic, net force removed) max 2.0e-05
+== cut LDA, N on a z grid point: max |ours - pw.x| per term, (B, N) x (x, y, z)
+  nonlocal        max 2.7e-07  N z +4.35e-08
+  ewald           max 7.4e-09  N z -2.57e-09
+  local           max 9.5e-07  N z +9.49e-07
+  core            max 1.0e-08  N z +1.05e-08
+  scf_correction  max 8.4e-07  N z -8.38e-07
+  final (analytic, net force removed) max 5.7e-08
