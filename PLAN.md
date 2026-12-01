@@ -34441,7 +34441,14 @@ regardless, so the pair alone is not the whole story. The peak of task 0 was 13.
   the exit check on a card; the exit check on a half sphere, a spiral, PAW, `nspin = 2`, a
   magnetic spinor, DFT+U, meta-GGA and fields, each of which needs its own dense test before it
   joins `TESTED_EXIT_REGIMES`.
-- Not run: the fast gate on the merged master, the guide sections (`docs/guide/bands.md`,
+- The fast gate of master `b8573f65` ran on D22 (2026-12-01 21:51 to 01:18, CPUs 12-15, 10 GB
+  scope, `DEFUQUMAT_CACHE_DIR=off`): 5838 passed, 4 failed, 66 skipped, in 3 h 27 min. Two are
+  `test_check_guide.py` (no `yaml` on D22), one `test_config.py` (the gate was pinned to 4 cores and
+  the test asks for 8), and one real: `test_anisotropy_one_calculation.py::
+  test_a_force_theorem_scan_builds_one_calculation` counted 0 solves for 3, because the
+  energies-only scan now streams on a CPU (`1f17def4`) and the stand-in replaced only
+  `diagonalize`. The test now replaces `stream_eigenvalues` too and passes (3 in 11 s).
+- Not run: the guide sections (`docs/guide/bands.md`,
   `dos.md`: `nbnd_buffer`, `verbose`, the five result fields, the ghost cluster in "Limits"), and a
   `PERFORMANCE.md` line. Both wait for the default.
 - Slow files on the touched routes, for the user, with the default off: the regression files

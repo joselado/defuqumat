@@ -33,6 +33,7 @@ import numpy as np
 import pytest
 
 from defuqumat import Calculator
+from defuqumat.scf import streaming
 from defuqumat.scf.driver import Calculation
 from defuqumat.workflows.anisotropy import (
     _with_quantization_axis,
@@ -80,8 +81,9 @@ def cobalt(pseudo_dir):
 def _stand_ins(monkeypatch):
     """Count the constructors, and record every calculation a solve is asked in.
 
-    On the CPU's route: a card's memory mode streams the store and solves
-    through a path this stand-in does not replace, so nothing is counted.
+    On the CPU's route. A solve that keeps no states streams on every platform
+    since P228, so both the stacked ``diagonalize`` and the streamed
+    ``stream_eigenvalues`` are replaced, and either one counts the calculation.
     """
     on_a_cpu(monkeypatch)
     built, solved = [], []
@@ -103,8 +105,21 @@ def _stand_ins(monkeypatch):
             return levels, states
         return levels, states, jnp.zeros((1, nk), int), jnp.zeros((1, nk), int)
 
+    def stream_eigenvalues(calculation, hamiltonians, nbnd, ethr, rows=None, *,
+                           nbuffer=0, exit_residual=None, progress=None,
+                           with_report=False):
+        # A solve that keeps no states walks k on a CPU too since P228, so the
+        # energies-only scan arrives here and not at ``diagonalize``.
+        levels, _ = diagonalize(calculation, hamiltonians, nbnd)
+        nk = levels.shape[1]
+        none = jnp.zeros((1, nk), int)
+        if not with_report:
+            return levels, none, none
+        return levels, none, none, None, None
+
     monkeypatch.setattr(Calculation, "__init__", counting)
     monkeypatch.setattr(Calculation, "diagonalize", diagonalize)
+    monkeypatch.setattr(streaming, "stream_eigenvalues", stream_eigenvalues)
     return built, solved
 
 
