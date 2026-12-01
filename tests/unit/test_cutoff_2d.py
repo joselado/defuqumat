@@ -199,7 +199,7 @@ def test_the_transcribed_cut_stress_terms_on_a_small_tilted_layer(pseudo_dir):
 
 # --- against pw.x ----------------------------------------------------------------
 
-def test_hbn_layer_against_the_test_suite_benchmark(qe_testsuite, committed_benchmark):
+def test_hbn_layer_against_the_test_suite_benchmark(qe_testsuite, committed_benchmark, pseudo_dir):
     """``ph_2d/scf.in``: total energy, the four terms and the stress.
 
     Measured (P217): total -26.70549012 Ry against the benchmark's -26.70549263
@@ -210,7 +210,7 @@ def test_hbn_layer_against_the_test_suite_benchmark(qe_testsuite, committed_benc
     first order in the terms (2e-5 Ry, measured).
     """
     path = qe_testsuite / "ph_2d" / "scf.in"
-    calc = Calculator.from_file(path, pseudo_dir=qe_testsuite.parent / "pseudo")
+    calc = Calculator.from_file(path, pseudo_dir=pseudo_dir)
     reference = read_qe_output(committed_benchmark("ph_2d", "scf.in.args=1"))
     result = calc.get_scf()
     assert result.converged
@@ -222,14 +222,14 @@ def test_hbn_layer_against_the_test_suite_benchmark(qe_testsuite, committed_benc
     assert np.abs(stress - reference.stress).max() < 2e-7
 
 
-def test_without_the_cutoff_the_same_layer_misses_pw_x(qe_testsuite, committed_benchmark):
+def test_without_the_cutoff_the_same_layer_misses_pw_x(qe_testsuite, committed_benchmark, pseudo_dir):
     """The control arm, on the one term that needs no SCF: the Ewald sum of
     ``ph_2d/scf.in`` without the cutoff is 100.34749748 Ry against the
     benchmark's 170.72840705, mostly the ``G = 0`` term ``-Q^2/(4 alpha)`` that
     the cutoff drops (the local potential's ``G = 0`` drops its partner)."""
     text = (qe_testsuite / "ph_2d" / "scf.in").read_text().replace(
         "assume_isolated='2D',", "")
-    calc = Calculator.from_text(text, pseudo_dir=qe_testsuite.parent / "pseudo")
+    calc = Calculator.from_text(text, pseudo_dir=pseudo_dir)
     reference = read_qe_output(committed_benchmark("ph_2d", "scf.in.args=1"))
     gap = calc.calculation.ewald - reference.energy_terms["ewald"]
     assert abs(gap + 70.38090957) < 1e-6
