@@ -192,17 +192,20 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
 - **The linear-response U** (P219, `workflows/hubbard_u.py`, `Calculator.get_hubbard_u`):
   Cococcioni and de Gironcoli's `U = (chi0^-1 - chi^-1)_II` in a diagonal supercell, the
   bare slope from `history[0]['hubbard_traces']` of a restart from the ground state at
-  `diago_thr_init = 1e-10`, fitted on the shifts alone (the first iteration is offset by
-  the ground state's residual times `chi0`), the screened one from the converged runs with
+  `diago_thr_init = 1e-10`, always in the mixing loop with `mixing_fixed_ns = 0` (the
+  ground state keeps the input's choice; `require_a_first_iteration` guards it), fitted as
+  the zero-shift slope of a cubic over the shifts alone (the first iteration of a metal is not
+  linear at 0.1 eV), the screened one a straight line from the converged runs with
   the ground state as its zero, the matrices filled by translation and inverted with
   `hp.x`'s neutral background. **The response is that of the ground state without U**:
   the card's `U` become the marker 1e-8 eV, and `ALPHA` with a `U` above
-  `ALPHA_MARKER_U` (1e-6 eV), a `J0` or a `BETA` is refused at the card, since `pw.x`
+  `ALPHA_MARKER_U` (1e-6 eV) or a `J0` is refused at the card (`BETA`, linear in `ns`, runs), since `pw.x`
   then freezes the Hubbard potential (`hub_pot_fix`) and this code does not. Each
   perturbed atom is a species of its own, guarded (`require_alone_in_its_orbit`). The
   same runs are written for `pw.x` and read back (`write_pw_inputs`, `read_pw_outputs`).
-  Refused: spinors, `use_spinflip`, non-diagonal supercells, a k-mesh that does not
-  fold, cards and `&system` variables the supercell does not know how to repeat.
+  Warned: the neutral background with one Hubbard site (a quarter of U). Refused: spinors,
+  `use_spinflip`, non-diagonal supercells, a k-mesh that does not fold (any mesh at
+  `(1, 1, 1)`), cards and `&system` variables the supercell does not know how to repeat.
 - **Continuing one run from another** (P23, `defuqumat/scf/continuation.py` and
   `System.with_spin`): `run_scf(starting_from=result)` across a
   change of spin regime. A promotion is *decompose, decide what `m` should be, recompose*;

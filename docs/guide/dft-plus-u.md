@@ -669,40 +669,39 @@ print("U without the background:", {atom + 1: round(u, 4) for atom, u in respons
 
 ```
 supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
-atom 3: chi0_II = -1.13073 1/eV, chi_II = -0.17002 1/eV, linearity residual 9.5e-04 (bare) 7.3e-06 (screened) electrons
-atom 4: chi0_II = -1.13073 1/eV, chi_II = -0.17002 1/eV, linearity residual 9.5e-04 (bare) 6.3e-06 (screened) electrons
-bare offset at alpha = 0: 3.5e-04 electrons
-U(atom 3) = 2.2310 eV
-U(atom 4) = 2.2310 eV
-U without the background: {3: 3.3307, 4: 3.3307}
+atom 3: chi0_II = -1.15274 1/eV (cubic; D(0.05) = -1.14626, D(0.1) = -1.12684), chi_II = -0.17002 1/eV (residual 7.3e-06 electrons)
+atom 4: chi0_II = -1.15274 1/eV (cubic; D(0.05) = -1.14627, D(0.1) = -1.12685), chi_II = -0.17002 1/eV (residual 6.3e-06 electrons)
+bare offset at alpha = 0: 6.9e-05 electrons
+U(atom 3) = 2.2364 eV
+U(atom 4) = 2.2365 eV
+U without the background: {3: 3.3399, 4: 3.3399}
 ```
 
-The shift on iron 3 changes its own shell by $-1.13$ electrons per eV at the
+The shift on iron 3 changes its own shell by $-1.15$ electrons per eV at the
 first iteration, and by $-0.17$ at self-consistency. So the other electrons undo
 85 per cent of the shift. The two iron atoms give the same numbers, since they
-are mirror images. The residuals say how far the occupations are from a
-straight line over the four shifts. The bare line bends by $10^{-3}$
-electrons, less than half a per cent of the 0.23 electrons it spans, and the
-screened one is straight to $10^{-5}$. The offset is the distance of the bare line from the ground state at
-$\alpha = 0$. It comes from the residual of the ground state, which the first
-iteration multiplies by $\chi^0$, and from the bend of the bare line, and it
-does not enter the slopes. The
-response object keeps the occupations (`response.bare`, `response.screened`),
-the slopes, the matrices `response.chi0` and `response.chi`, and `response.U`.
+are mirror images.
 
-The bare line is not quite straight, and a fit of shifts symmetric about zero
-keeps its third order. With shifts of 0.01 and 0.02 eV the bare slope is
-$-1.152$ per eV, 1.9 per cent above the $-1.131$ of the snippet, and with 0.1
-and 0.2 eV it is $-1.073$. The screened slope stays at $-0.170$. So $U$ is
-2.237 eV with the small shifts, 2.231 with those of the snippet and 2.215 with
-the large ones. The shifts of the snippet give $U$ to about 0.3 per cent, and
-smaller shifts cost nothing here, because the code reads the occupations at full
-precision.
+The first iteration is not quite linear in the shift. This is a metal, and the
+bare shift moves states at the Fermi level by a sizeable part of the smearing.
+The secants $D(a) = [N(a) - N(-a)]/2a$ show it: $-1.146$ per eV at 0.05 eV and
+$-1.127$ at 0.1 eV. A straight line through the four points would keep this
+third order in its slope, $-1.131$ per eV. So the code fits a cubic in $\alpha$
+to the bare points and takes its slope at zero shift, which here is
+$[4D(0.05) - D(0.1)]/3 = -1.153$ per eV. Shifts of 0.01 and 0.02 eV, where the
+bend is negligible, give $-1.152$ with a straight line. The screened response
+is straight to $10^{-5}$ electrons, and its residual is the one printed. The
+offset is the distance of the bare fit from the ground state at $\alpha = 0$.
+It is the residual of the ground state, which the first iteration multiplies by
+$\chi^0$, and it does not enter the slopes. The response object keeps the
+occupations (`response.bare`, `response.screened`), the secants
+(`response.bare_secants`), the slopes, the matrices `response.chi0` and
+`response.chi`, and `response.U`.
 
 We ran `pw.x` on the same inputs, with `ALPHA` on its card and each run
 restarted from the ground state, and we put its printed occupations through the
-same fit. The slopes agree to $3\times10^{-5}$ per eV and $U$ to
-$5\times10^{-4}$ eV with the background, $1.5\times10^{-3}$ eV without it. The
+same fit. The slopes agree to $10^{-4}$ per eV and $U$ to
+$5\times10^{-4}$ eV with the background, $2\times10^{-3}$ eV without it. The
 total energy of a run with `ALPHA` differs between the two codes by exactly
 $\alpha N_I$ of the ground state. The reason for this is that `pw.x` holds the
 Hubbard potential at the ground state when `ALPHA` is set, and its total then
@@ -717,8 +716,8 @@ $2\times2\times2$ mesh of the small cell, so the change is the size alone:
 
 | supercell | irons | $\chi^0_{II}$ (1/eV) | $\chi_{II}$ (1/eV) | $U$, neutral (eV) | $U$, no background (eV) | `pw.x`, neutral and no background (eV) |
 |---|---|---|---|---|---|---|
-| $1\times1\times1$ | 2 | -1.1307 | -0.1700 | 2.231 | 3.331 | 2.2305 to 2.2308, 3.3292 to 3.3299 |
-| $2\times2\times2$ | 16 | -1.7224 | -0.2029 | 4.010 | 4.164 | 4.0096 to 4.0105, 4.1636 to 4.1647 |
+| $1\times1\times1$ | 2 | -1.1527 | -0.1700 | 2.236 | 3.340 | 2.2360 to 2.2361, 3.3381 to 3.3385 |
+| $2\times2\times2$ | 16 | -1.7309 | -0.2029 | 4.013 | 4.167 | 4.0121 to 4.0130, 4.1671 to 4.1683 |
 
 The background changes $U$ by 1.1 eV in the small cell and by 0.15 eV in the
 larger one, as it should, since its effect goes to zero as the supercell grows.
@@ -768,7 +767,7 @@ occupations, as FeO shows above.
       linear response and in the force theorem for the anisotropy.
     - **The measured $U$ is that of the ground state without $U$.**
       `get_hubbard_u` replaces the values of $U$ on the card by $10^{-8}$ eV.
-      `ALPHA` together with a larger $U$, a `J0` or a `BETA` gives an error,
+      `ALPHA` together with a larger $U$ or a `J0` gives an error,
       because `pw.x` then holds the Hubbard potential fixed and the two codes
       would compute different responses.
     - **With `tb09` there are no forces.** DFT+U with the Tran-Blaha potential
@@ -789,7 +788,7 @@ occupations, as FeO shows above.
     | The `wf` and `pseudo` projectors | Error | |
     | `hubbard_double_counting = 'amf'` without a `J` on the card and without `hubbard_slater = 'yukawa'` | Error | `'amf'` needs the full form of DFT+U, which a `J` on the card or `hubbard_slater = 'yukawa'` selects. The simple form of DFT+U is the fully localized limit itself. |
     | `ALPHA`, `J0` or `BETA` together with a `J` | Error | As in `pw.x`. |
-    | `ALPHA` together with a `U` above $10^{-6}$ eV, a `J0` or a `BETA` | Error | `pw.x` then holds the whole Hubbard potential at the occupation matrix of the ground state (`hub_pot_fix`), and this code takes the potential at the current one. With a $U$ of $10^{-6}$ eV or less, the marker of the linear-response method, the two differ by less than $10^{-6}$ eV times the change of the occupation. |
+    | `ALPHA` together with a `U` above $10^{-6}$ eV or a `J0` | Error | `pw.x` then holds the whole Hubbard potential at the occupation matrix of the ground state (`hub_pot_fix`), and this code takes the potential at the current one. With a $U$ of $10^{-6}$ eV or less, the marker of the linear-response method, the two differ by less than $10^{-6}$ eV times the change of the occupation. |
     | `ALPHA` in a run that starts from the atoms | Runs | `pw.x` gives an error and needs a restart from a converged potential. Here the run is the self-consistent state of the functional with the term $\alpha\,\mathrm{Tr}\,n^I$. |
     | Slater or Racah integrals given directly (Elk's `inpdftu = 2` and `3`) | No input for them | They are the same three numbers as $U$, $J$ and $B$. |
     | An interpolation between the fully localized limit and around mean field | Not in the code | |
@@ -847,11 +846,14 @@ occupations, as FeO shows above.
     |---|---|---|
     | A `HUBBARD` card with lines other than `U` (`J0`, `BETA`, `ALPHA`, `J`, `V`, orbital indices) | Error | The response is measured on the ground state without $U$, so the card only names the shells. |
     | A supercell that is not a repetition along the three cell vectors | Error | Only diagonal supercells $(n_1, n_2, n_3)$. |
-    | A k-mesh that is shifted, given as a list, or not divisible by the supercell | Error | The mesh of the supercell is the mesh of the cell divided by $(n_1, n_2, n_3)$, so that both sample the zone alike. |
+    | A k-mesh given as a list, or, in a supercell larger than the cell, a shifted mesh or one not divisible by the supercell | Error | The mesh of the supercell is the mesh of the cell divided by $(n_1, n_2, n_3)$, so that both sample the zone alike. The cell itself, `supercell=(1, 1, 1)`, keeps any automatic mesh. |
+    | `mixing_fixed_ns` or `scf_solver='newton-krylov'` in the input or the call | The ground state uses them, the shifted runs do not, with a warning | The bare response is the first iteration of each shifted run. `mixing_fixed_ns` would reset its occupation matrix to the ground state, and the Newton-Krylov solver converges before it. A guard gives an error if the first iteration still equals the ground state or the converged run. |
+    | Shifts that are not symmetric about zero, or a ground state whose images of one atom differ in occupation | Warning | The even part of the bare response enters the slope, or the fill by translation does not hold. |
+    | Fewer than four shifts | The bare slope is a straight line | The cubic needs four points. |
     | A spinor run, `use_spinflip`, a card other than the cell, positions, species, k-points, `HUBBARD` and `STARTING_MOMENTS`, or a `&system` variable it does not know how to repeat | Error | The supercell is written from the input, and the code does not guess how to repeat what it does not know. |
     | A calculator built from a `System` or derived by a `with_*` method | Error | The supercell needs the input. Use `from_keywords`, `from_file` or `from_text`. |
     | Fewer perturbed runs by symmetry, the extrapolation to larger supercells of the original paper, the linear response of `hp.x` on a mesh of $\mathbf q$ | Not in the code | Each atom with a $U$ in the cell is perturbed once. |
-    | The neutral background with one atom with a $U$ in the supercell | Runs, and gives a quarter of the value without it | The shift then acts on every copy of the only site, so the background is the only other place for the charge. Use a supercell with more than one such atom, or `background='no'`. |
+    | The neutral background with one atom with a $U$ in the supercell | Warning, and a quarter of the value without it | The shift then acts on every copy of the only site, so the background is the only other place for the charge. Use a supercell with more than one such atom, or `background='no'`. |
     | A perturbed atom that a symmetry operation of the run maps onto another atom | Error | The average over the group would mix its response with that of its copies. The code gives each perturbed atom its own species, so this guard fires only on a calculation built by hand. |
 
     **Other quantities**
@@ -888,11 +890,11 @@ occupations, as FeO shows above.
     | `ALPHA` of $\pm0.1$ eV on Fe1 of FeO, restarted from the ground state | `pw.x` | The occupations at the first iteration and at the end agree to the five decimals that `pw.x` prints. The total energies differ by $\alpha N_I$ of the ground state, 0.0510000 Ry, as the fixed Hubbard potential of `pw.x` predicts, to $2\times10^{-8}$ Ry. |
     | The slope of the total energy in $\alpha$ ($\pm0.02$ eV on FeO, $\pm0.02$ eV on AlAs) | The occupation $N_I$ of the ground state | $2.4\times10^{-9}$ on FeO and $1.8\times10^{-6}$ on AlAs. |
     | The occupations at the first iteration | One fixed-density solve at the density and occupation matrix of the ground state | $3.4\times10^{-7}$. The same with `diago_thr_init` at $10^{-8}$ in place of $10^{-10}$ moves them by $3.3\times10^{-7}$. |
-    | The slopes and $U$ of FeO in the $1\times1\times1$ and $2\times2\times2$ supercells | `pw.x` on the same inputs, through the same fit | The slopes to $3\times10^{-5}$ per eV ($1.5\times10^{-4}$ for the bare traces of the larger cell), $U$ to $7\times10^{-4}$ eV with the background and $1.5\times10^{-3}$ eV without it. |
-    | The same on AlAs, `nspin = 1` with fixed occupations, the As $4p$ shell | `pw.x` | $\chi^0$ to $8\times10^{-5}$ per eV and $U$ to $5\times10^{-3}$ eV, within the five decimals that `pw.x` prints on a change of 0.02 electrons. |
+    | The slopes and $U$ of FeO in the $1\times1\times1$ and $2\times2\times2$ supercells | `pw.x` on the same inputs, through the same fit | The slopes to $1.3\times10^{-4}$ per eV, $U$ to $8\times10^{-4}$ eV with the background and $1.8\times10^{-3}$ eV without it. |
+    | The same on AlAs, `nspin = 1` with fixed occupations, the As $4p$ shell | `pw.x` | $\chi^0$ to $1.7\times10^{-4}$ per eV and $U$ to $1.4\times10^{-2}$ eV, within the five decimals that `pw.x` prints on a change of 0.02 electrons, which the cubic fit amplifies. |
     | The marker $U$ at $10^{-6}$ eV in place of $10^{-8}$ eV, on AlAs | | $U$ moves by $3.4\times10^{-7}$ eV. |
     | `ALPHA` of 0.05 eV from the atoms, on AlAs | The restart from the ground state | The energy to $4\times10^{-13}$ Ry. |
-    | The $2\times2\times2$ rows summed over each iron sublattice | The $1\times1\times1$ slopes, since a shift on one iron of every image is a shift on the sublattice | Screened to $7\times10^{-5}$ per eV. Bare to $1.6\times10^{-2}$, in both codes, because the bare response is not linear at 0.1 eV: at 0.01 and 0.02 eV the bare slope of the small cell is $-1.152$. |
+    | The $2\times2\times2$ rows summed over each iron sublattice | The $1\times1\times1$ slopes, since a shift on one iron of every image is a shift on the sublattice | Screened to $7\times10^{-5}$ per eV, bare to $2.9\times10^{-4}$ with the cubic fit. A straight bare line misses by $1.6\times10^{-2}$ in both codes, because the bare response is not linear at 0.1 eV. |
     | The inversion with the neutral background | The inverses on the space orthogonal to the uniform vector, and a constant from $10^{-3}$ to 7 added before inverting | $10^{-9}$. |
 
 ## Things to try
