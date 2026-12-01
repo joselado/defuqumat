@@ -9,24 +9,33 @@ The runs are the scripts of `turn_runs/`, on D22, one core each through `slot.sh
 
 ## The outcome in short
 
-**Measured not to win, and left off by default** (`turn_sites=False`), as P85 was recorded.
-The plan keeps the piece if the better plain arm over the best turn arm is at least 3 on the
-cells that show the slow turn. On the iron pair (A) and the ultrasoft spiral (B) plain Anderson
-reaches the reference in 19 and 15 iterations, so neither cell shows the slow turn, and the
-best turn arms take 26 and 12 (ratios 0.73 and 1.25). On the PAW + U chain (C), the one cell
-that does show it, none of the seven runs reaches a stationary state in 800 iterations, so
-there is no count; on the one milestone the arms that cross reach, the relative phase passing
-180 degrees, the best turn arm is 1.76 times faster than the better plain arm (164 against
-289). Plain Anderson never leaves 92 degrees there, and of the Anderson arms with turns only
-the one that drops the history at every turn crosses (at 232) and comes near a stationary state.
+**Not shown to win, and left off by default** (`turn_sites=False`). The plan keeps the piece
+if the better plain arm over the best turn arm is at least 3 on the cells that show the slow
+turn. **Cells A and B cannot show a factor of three** (the second read, `REVIEW-TURN.md`): on
+the iron pair the first turn comes at iteration 7 of plain Anderson's 19 (the arms' start
+threshold, `dr2 < 1e-3`), so even a turn that closed the angle at once could not count fewer
+than 7, a ceiling of 19/7 = 2.7; on the ultrasoft spiral the turn closes the angle by iteration
+3 against about 12 plain, and plain Anderson needs five more iterations from there to 1e-8, so
+the ratio is expected near 15/8 = 1.9. Their measured ratios (0.73 and 1.25) carry no evidence
+for or against the rule. **The verdict rests on cell C**, the PAW + U chain on its ordered
+branch, the one cell with a slow turn: none of its runs reaches a stationary state in 800
+iterations, so there is no count to 1e-8 Ry; the best turn arm (Elk's mixer with turns, C5)
+against the better plain arm (Elk's mixer at 0.2) is **1.50 to 1.60 at common energy levels**
+(the first iteration at -82.455, -82.465, -82.4675 and -82.468 Ry: 157 against 235, 177 against
+273, 208 against 325, 421 against 675), 1.50 to 1.67 at matched points of the same path (phase,
+energy and both lengths, every 50 to 100 iterations from 300 to 800 of the plain run), and 1.54
+to 1.76 on the phase levels 120, 150, 180 and 200 degrees (1.76 is read at a jump, C5 passing
+150 and 180 at one iteration). A factor of three was possible there (96 iterations to 180
+degrees would have done it) and was not met.
 
-What the turn does do, beside the verdict: **under Elk's mixer it is a large gain** (A 87 to 55,
-1.6 times; B 164 to 21, 7.8 times; C to 180 degrees 289 to 164, 1.76 times), but plain Anderson
-is still faster than Elk's mixer with turns on A and B. The torque is the gradient of the
-Harris-Foulkes energy to 2e-6 where the design says it should be, the fixed point does not move
-(no turn and the plain numbers to 1e-12 Ry from a converged state), the off path is unchanged
-(A0 and B0 rerun on the final code give the same energies and `dr2` to the bit), and every arm
-of A and B ends on its reference to 3e-11 Ry.
+Beside the verdict: **under Elk's mixer the turn is a real gain** (A 87 to 55, 1.6 times; B 164
+to 21, 7.8 times; C 1.5 to 1.6 times), but plain Anderson is still faster than Elk's mixer with
+turns on A and B, and on C plain Anderson does not leave 92 degrees. The torque is the gradient
+of the Harris-Foulkes energy to 2e-6 where the design says it should be (and to 1.2 per cent in
+cell C's own regime, the second read's `ctorque.log`), the fixed point does not move, the off
+path is unchanged (A0 and B0 rerun on the final code give the same energies and `dr2` to the
+bit, and so do A2 and B2 rerun after the refactor of the projected gradient), and every arm of A
+and B ends on its reference to 3e-11 Ry.
 
 ## What the tests hold
 
@@ -201,13 +210,13 @@ The reading:
 
 ## The decision
 
-| cell | shows the slow turn | better plain arm | best turn arm | ratio | by the rule |
-|---|---|---|---|---|---|
-| A | no (plain Anderson 19) | 19 (A0) | 26 (A2) | 0.73 | does not win |
-| B | no (plain Anderson 15, below the design's 60) | 15 (B0) | 12 (B2) | 1.25 | does not win |
-| C | yes (no arm stationary in 800) | no count; 289 to pass 180 degrees (C1 at 0.2) | no count; 164 (C5) | 1.76 on the milestone | does not win |
+| cell | shows the slow turn | better plain arm | best turn arm | ratio | can it read 3 | by the rule |
+|---|---|---|---|---|---|---|
+| A | no (plain Anderson 19) | 19 (A0) | 26 (A2) | 0.73 | no: first turn at iteration 7, ceiling 2.7 | no evidence |
+| B | no (plain Anderson 15) | 15 (B0) | 12 (B2) | 1.25 | no: expected near 1.9 (the angle closes at 3 against about 12) | no evidence |
+| C | yes (no run stationary in 800) | Elk 0.2 (C1 at 0.2) | Elk with turns (C5) | 1.50 to 1.60 on energy levels, 1.54 to 1.76 on phase levels | yes (96 to 180 degrees would have done) | not met |
 
-So the piece is recorded as measured not to win and stays off by default. Its code stays, as
+So the piece is recorded as not shown to win and stays off by default. Its code stays, as
 an option with its tests, because the Elk-mixer gain on B is real and the next pieces of Stage
 6 may change cell C. Nothing in the README, the guide or `.claude/rules/scope.md` is added for
 it, since the task asks for those only if it is kept.
@@ -247,3 +256,67 @@ What would change the verdict, in the order I would try it:
   them into a folder named by `SOTURN_OUT` before `summary.py` or `cphase.py`) are in
   `turn_runs/results/`, and on D22 with the saved states in `/l/ladovj1/review/soturn/`. The
   reruns of A0 and B0 on the final code are `A0_verbose=False` and `B0_verbose=False`.
+
+## After the second read (2026-12-01)
+
+`REVIEW-TURN.md` (Opus, commits `50488039`, `3d1f2821`) read the code and found no error in
+the physics or the wiring. What was changed for its findings, on the branch after the merge of
+master `7c69ec00` (this piece is P218 there):
+
+- **The gate reaches the driver's half.** `tests/unit/test_site_turn_wiring.py` ports the
+  reviewer's `review_turn/wiring.py` with the iron pair and the hydrogen spiral with a U as
+  module fixtures (7 tests, 12 s): the history built by `_mix` under the default fit and turned
+  by `_turn_sites` (zero step against `_mix`'s fit vectors, equal steps against the global
+  rotation on every block, `'drop'`, Elk's mixer, a spinor `ns`), the projection of a one-atom
+  turn, and the Hubbard share through `SiteTurn` with a ligand. The PAW share is held only by
+  the slow file, since the PAW chain's setup (3.9 s) is not in the gate. With it, and with the PAW share on the aluminium PAW pair added to the same file (two tests,
+8 s, the pair's setup 4 s), the second read's 28 mutations and one new one (the default stop
+back to the absolute 1e-6) run against the gate's three files (`test_site_turn.py`,
+`test_site_turn_wiring.py`, the fast part of `test_mixing.py`; `turn_runs/mutations/`): **28 of
+29 are killed**, where 11 of 28 survived before. The survivor is the plan's form in the driver
+(`m_in` set to zero in the torque's input), which under LSDA is the same number, since there
+`B_in` is parallel to `m_in` at every point; every SCF test of the gate and of the slow file is
+LSDA, so it is killed by none, and it matters only for a field that is not parallel (`'grad_m'`,
+the PAW share under a gradient functional), where the fast test of `site_torques` holds the
+residual form. The wiring file costs 19 s in all, three setups and the two PAW pairings.
+- **The torque stop follows `conv_thr`.** `site_torque_conv_thr = None`, the default, is
+  `sqrt(conv_thr)` (`resolve_site_torque_conv_thr`, whose docstring has the reason): the median
+  of `T / sqrt(dr2)` on the arms is 0.19 on the iron pair, 0.07 to 0.15 on the ultrasoft spiral
+  and 0.01 on the PAW + U chain, so the stop holds none of them past `conv_thr`, where the
+  absolute 1e-6 held the iron pair to `dr2` of 4e-12 to 1e-11. An angle on the step the stepper
+  would take was not chosen: near convergence its curvature is measured on the step alone while
+  the mixer also moves the angles, about 40 times too small on the iron pair, so an angle
+  tolerance would hold a run on the stepper's own error. The same threshold decides when no
+  step is taken. The arms above ran with the absolute 1e-6, which `arm.py` now passes by name;
+  at their `conv_thr = 1e-13` the new default would be 3.2e-7. The gate holds the stop in a run
+  of two hydrogen-spiral iterations (`test_the_torque_stop_holds_and_releases_a_run`, 7.8 s).
+- **The cost of a turn of the history.** The grid turn is one compiled program per `SiteTurn`
+  and the `becsum` turn one per species layout: an eight-entry history on the iron pair now
+  turns in 0.085 s (0.23 s eager; median of three, after a first call of 0.36 s), most of the
+  rest being the eight `rho_ddot` fit vectors, against about one second an iteration.
+- **The small ones.** The per-atom bound is held by a step of three unequal atoms that reaches
+  the trust exactly; `site_turn_width <= 0` and `site_turn_trust <= 0` raise in the gate; the
+  guard resolves `mixing_space` as the driver does, and the backstop in `_turn_sites` fires in
+  the gate; `atoms=True` reads the system's starting moments, said in the docstring; the setup
+  warns when a turned atom's own weight falls below 0.9 inside its PAW sphere
+  (`SiteTurn.paw_sphere_weights`, 0.995 on cell C); the fixed-point test of the slow file runs at
+  `conv_thr = 1e-10`, whose default threshold 1e-5 is 25 times the measured noise 4.1e-7 at
+  `diago_thr_init = 1e-10`.
+- **The plain control of C3** (finding 4). CONTROL_C3_RECORD
+
+**What departs from the design, in one list.** Only the change a turn makes is projected, not
+the turned field, so a part of the input outside the sphere is left as it was. The guards are
+one function, with `lelfield` added to the design's list. `keep_steps` is a new keyword of
+`rotate_history`, so the global turn keeps resetting Elk's mixer. The SCF tests are slow by the
+gate's rule. The hydrogen spiral loses its moment when it converges (4e-5 mu_B at 1e-9), so the
+spiral tests run on a state a few iterations from atoms. The stop's default follows `conv_thr`.
+The design's gradient test under `'kubler'` was not run: there the torque is exact by the
+argument of the design, not by a measurement.
+
+**The trap check** (the skill's checklist) ran once on the cumulative diff before the record,
+not before each commit: no `abs` at a forced zero (the Rodrigues coefficients are series under
+a `jnp.where` with a safe argument), no band diagonal, no k-set, no wedge sum, no `np.asarray`
+inside a derivative (only on the results of `jax.jacfwd`), no hardcoded dtype (real types from
+`cell.precision.real` or from the arrays; the host stepper's float64 is host state), no walk
+over k, and the index order of each `einsum` checked against its definition and by the jvp
+tests.

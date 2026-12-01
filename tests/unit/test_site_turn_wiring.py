@@ -12,6 +12,10 @@ diagonalisation. What they hold, each against a route that shares no code with i
   block of every stored input and residual, ``becsum`` and ``ns`` included, by the
   global rotation; ``'drop'`` empties it; Elk's mixer keeps its steps;
 * the projection: a one-atom turn leaves nothing outside the dense list;
+* the PAW share of ``SiteTurn.torques`` on the aluminium PAW pair (only its
+  ``becsum`` layout and ``_paw_deband`` are used, with four synthetic channels),
+  against a central difference of ``deband`` of the ``becsum`` that
+  ``SiteTurn.turn`` turns, every atom and axis, and with one turned atom;
 * the Hubbard share of ``SiteTurn.torques`` against a central difference of the
   pairing of the ``ns`` that ``SiteTurn.turn`` itself turns, every atom and axis,
   and with one turned atom, the other then a ligand whose share must land on it.
@@ -27,7 +31,17 @@ from defuqumat.basis.fft import g_to_r
 from defuqumat.forces.torque import rotate_texture
 from defuqumat.io.pwin import parse_pw_input
 from defuqumat.pseudo import read_upf
-from defuqumat.scf.driver import Calculation, _mix, _ns_dtypes, _pack_ns, _rho_ddot_metric, _turn_sites
+from functools import partial
+
+from defuqumat.scf.driver import (
+    Calculation,
+    _mix,
+    _ns_dtypes,
+    _pack_ns,
+    _paw_deband,
+    _rho_ddot_metric,
+    _turn_sites,
+)
 from defuqumat.scf.mixing import AdaptiveMixer, AndersonMixer
 from defuqumat.scf.orientation import rotate_ns, rotation_matrix
 from defuqumat.scf.site_turn import SiteTurn
@@ -48,6 +62,12 @@ def _calculation(name, extra=""):
 @pytest.fixture(scope="module")
 def iron():
     return _calculation("fe2-canted-nosoc.in")
+
+
+@pytest.fixture(scope="module")
+def paw_pair():
+    """The cheapest PAW cell with two atoms; the share needs only its layout."""
+    return _calculation("al2-metal-paw.in")
 
 
 @pytest.fixture(scope="module")
@@ -259,3 +279,42 @@ def test_equal_phase_steps_turn_the_spinor_ns_of_the_history(spiral_u):
         assert np.abs(new[:head].reshape(rho.shape) - expect_rho).max() <= 1e-12 * np.abs(
             expect_rho).max()
     np.testing.assert_allclose(np.asarray(ns_turned), rotate_ns(ns, omega), atol=1e-12)
+
+
+def _paw_share(calculation, atoms, rng):
+    """``(torque, central difference)`` of the PAW share through ``SiteTurn``."""
+    turn = SiteTurn(calculation, atoms)
+    rho, v = _smooth(calculation, rng), _smooth(calculation, rng)
+    augmentation = calculation.augmentation
+    nkb = max(augmentation.channel_offsets) + max(
+        np.shape(c)[-1] for c in calculation.species_channels if c is not None)
+    ddd = rng.normal(size=(4, nkb, nkb))
+    deband = partial(_paw_deband, jnp.asarray(ddd + np.swapaxes(ddd, -1, -2)), augmentation)
+    b_in = _becsum(calculation, rng)
+    b_out = tuple(None if b is None else b + rng.normal(size=b.shape) for b in b_in)
+    torque = turn.torques(rho, rho, v, becsum_in=b_in, becsum_out=b_out, deband=deband)
+    delta = tuple(None if a is None else b - a for a, b in zip(b_in, b_out))
+
+    def energy(omegas):
+        return float(deband(tuple(turn.turn(rho, delta, None, omegas)[1])))
+
+    h = 1e-4
+    difference = np.zeros((len(atoms), 3))
+    for a in range(len(atoms)):
+        for c in range(3):
+            plus = np.zeros((len(atoms), 3))
+            plus[a, c] = h
+            difference[a, c] = (energy(plus) - energy(-plus)) / (2 * h)
+    return np.asarray(torque), difference
+
+
+def test_the_paw_share_is_the_derivative_of_its_turned_pairing(paw_pair):
+    torque, difference = _paw_share(paw_pair, (0, 1), np.random.default_rng(8))
+    assert np.abs(difference).max() > 1e-2
+    # Measured 2026-12-01 in the second read on the PAW oxygen chain: 1.7e-9 relative.
+    assert np.abs(torque - difference).max() <= 1e-6 * np.abs(difference).max()
+
+
+def test_a_ligand_s_paw_share_lands_on_the_turned_atom(paw_pair):
+    torque, difference = _paw_share(paw_pair, (0,), np.random.default_rng(9))
+    assert np.abs(torque - difference).max() <= 1e-6 * np.abs(difference).max()
