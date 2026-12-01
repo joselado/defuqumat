@@ -24,7 +24,7 @@ import warnings
 
 import numpy as np
 
-from defuqumat.batching import resolve_k_batch, resolve_wfc_store
+from defuqumat.batching import resolve_k_batch, resolve_memory_mode, resolve_wfc_store
 from defuqumat.parallel import current_pools
 from defuqumat.pseudo.upf import Pseudopotential
 from defuqumat.scf.driver import Calculation
@@ -571,12 +571,12 @@ def kset_blocks(calculation, kpoints):
     (``notes/GPU-MEMORY-NEXT.md`` item 6). A band path moved onto with ``at_kpoints``
     holds every point's per-k tables on the device while its solve walks the
     points in chunks: 1.65 MB per point on the NbSe2 monolayer, 1.4 GB on an
-    800-point path. Where the store streams and the tables would pass
+    800-point path. In memory mode, on any platform, where the tables would pass
     :data:`KSET_BLOCK_BYTES`, the set is cut into blocks of
     :func:`~defuqumat.batching.k_chunks` (the last padded with repeats), each is
     its own ``at_kpoints``, and ``widths`` -- ``(npwx, nsticks, npw_min)`` over
     the whole set -- gives every block one shape, so they share one compilation.
-    ``None`` walks the set whole: on a CPU, in speed mode, for a spiral (which
+    ``None`` walks the set whole: in speed mode, for a spiral (which
     ``at_kpoints`` refuses) and for a set that fits.
     """
     from defuqumat.basis.planewaves import sphere_widths
@@ -584,7 +584,14 @@ def kset_blocks(calculation, kpoints):
 
     if calculation is None or kpoints is None or calculation.spiral:
         return None
-    if resolve_wfc_store("default", calculation.memory_mode) != "stream":
+    # **Keyed on the memory mode, not on the store.** A band path keeps no
+    # states, so where kept states would live has nothing to say about it; the
+    # store was standing in for the mode, and it is ``device`` on a CPU, which
+    # left a CPU in memory mode holding every point's tables: 3 to 5 GB of a
+    # 181-point path on the 27-atom NbSe2 cell, beside the solve (second read
+    # of ``plans/memory-management.md``, finding 2). On a card the two keys
+    # agree, memory mode streams and speed mode does not, so nothing moves there.
+    if resolve_memory_mode(calculation.memory_mode) != "memory":
         return None
     batch = max(1, calculation.k_batch or 1)
     per_k = max(1.0, _per_k_table_bytes(calculation))
