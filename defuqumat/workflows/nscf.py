@@ -278,7 +278,17 @@ def fixed_density_states(
             (local, steps, notcnv), nk, axis=1, layout=layout)
         _say_what_did_not_converge(steps, notcnv, ethr, conv_thr, nbnd)
         return calculation, system, np.asarray(eigenvalues), None
-    if resolve_wfc_store(wfc_store, calculation.memory_mode) == "stream":
+    # **A caller that keeps no states is streamed whatever the store says.** The
+    # store is where kept states live, and here none are kept, so the platform
+    # preset has nothing to decide: on a CPU it says ``device``, and keying the
+    # route on it stacked ``(nspin, nk, nbnd, npwx)`` states that the caller then
+    # dropped. That is what killed a 181-point path of a 27-atom NbSe2 cell at
+    # 32 GB (``notes/HANDOFF-nbse2-3x3-bands.local.md``, MaxRSS 33.5 GB, about
+    # 181 x 140 x 88k x 16 B). ``c_bands_nscf`` never holds more than one
+    # k-point's states either. With ``k_batch = None`` the walk is one chunk of
+    # the whole set, so speed mode solves exactly as before.
+    if (not keep_states
+            or resolve_wfc_store(wfc_store, calculation.memory_mode) == "stream"):
         from defuqumat.scf.streaming import stream_eigenvalues, stream_states
 
         if keep_states:
