@@ -89,10 +89,14 @@ same file with the coupling on, so that both legs share a projector set by
 construction and ``becsum`` crosses by shape. It is rotated onto the requested
 direction with the density, off the axis the *density* defines.
 
-**A Hubbard ``U``** crosses the same way ``becsum`` does: the first leg's
-``ns`` is handed over and turned with the moment (:func:`_turned_ns`), on the
-one-file route with a norm-conserving dataset, atomic projectors and ``U``
-alone (I131, ``PLAN.md`` P221); every other Hubbard regime is refused by name
+**A Hubbard ``U``** is an opt-in: the caller hands the first leg's ``ns``
+over (``ns = scf.ns``) and it is turned with the moment (:func:`_turned_ns`),
+on the one-file route with a norm-conserving dataset, atomic projectors, ``U``
+alone and ``nosym`` (I131, ``PLAN.md`` P221). Nothing forwards it on its own,
+because with a U the frozen ``v_ns`` leaves out the response of ``ns`` to the
+coupling, which is of the order of the anisotropy: on body-centred tetragonal
+nickel at U = 3 eV the theorem gives -27.2 micro-eV for ``E(x) - E(z)`` where
+the relaxed totals give +29.4. Every other Hubbard regime is refused by name
 (:func:`_refuse_hubbard`).
 
 **Refused by name.** A potential-only meta-GGA, whose ``tau`` is not in the
