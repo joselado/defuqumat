@@ -690,6 +690,15 @@ does not enter the slopes. The
 response object keeps the occupations (`response.bare`, `response.screened`),
 the slopes, the matrices `response.chi0` and `response.chi`, and `response.U`.
 
+The bare line is not quite straight, and a fit of shifts symmetric about zero
+keeps its third order. With shifts of 0.01 and 0.02 eV the bare slope is
+$-1.152$ per eV, 1.9 per cent above the $-1.131$ of the snippet, and with 0.1
+and 0.2 eV it is $-1.073$. The screened slope stays at $-0.170$. So $U$ is
+2.237 eV with the small shifts, 2.231 with those of the snippet and 2.215 with
+the large ones. The shifts of the snippet give $U$ to about 0.3 per cent, and
+smaller shifts cost nothing here, because the code reads the occupations at full
+precision.
+
 We ran `pw.x` on the same inputs, with `ALPHA` on its card and each run
 restarted from the ground state, and we put its printed occupations through the
 same fit. The slopes agree to $3\times10^{-5}$ per eV and $U$ to
@@ -883,14 +892,16 @@ occupations, as FeO shows above.
     | The same on AlAs, `nspin = 1` with fixed occupations, the As $4p$ shell | `pw.x` | $\chi^0$ to $8\times10^{-5}$ per eV and $U$ to $5\times10^{-3}$ eV, within the five decimals that `pw.x` prints on a change of 0.02 electrons. |
     | The marker $U$ at $10^{-6}$ eV in place of $10^{-8}$ eV, on AlAs | | $U$ moves by $3.4\times10^{-7}$ eV. |
     | `ALPHA` of 0.05 eV from the atoms, on AlAs | The restart from the ground state | The energy to $4\times10^{-13}$ Ry. |
+    | The $2\times2\times2$ rows summed over each iron sublattice | The $1\times1\times1$ slopes, since a shift on one iron of every image is a shift on the sublattice | Screened to $7\times10^{-5}$ per eV. Bare to $1.6\times10^{-2}$, in both codes, because the bare response is not linear at 0.1 eV: at 0.01 and 0.02 eV the bare slope of the small cell is $-1.152$. |
     | The inversion with the neutral background | The inverses on the space orthogonal to the uniform vector, and a constant from $10^{-3}$ to 7 added before inverting | $10^{-9}$. |
 
 ## Things to try
 
-- **Measure $U$ with smaller shifts.** Run the snippet of the linear response
-  with `alphas=(-0.02, -0.01, 0.01, 0.02)`. Does the residual of the bare line
-  fall as the square of the shift, as it should if the bend is the second order
-  of the response? Does $U$ stay at 2.23 eV?
+- **Shift two sublattices at once.** In the snippet of the linear response, the
+  shift acts on one iron sublattice. Run `get_hubbard_u` with
+  `alphas=(-0.02, -0.01, 0.01, 0.02)` and compare `response.chi0` with the
+  sum of its rows. Is the sum of each row small, and what does the neutral
+  background then change?
 
 - **Change $U$.** Run `feo({"U": {"Fe1-3d": 2.0, "Fe2-3d": 2.0}})` and the same
   with 6.0, and print the traces again. Does the minority shell lose electrons

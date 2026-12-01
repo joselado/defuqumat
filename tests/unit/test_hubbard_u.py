@@ -278,3 +278,20 @@ def test_the_pw_runs_of_feo_give_their_u():
     assert response.u("neutral") == pytest.approx({2: 2.23078, 3: 2.23055}, abs=1e-5)
     assert response.u("no") == pytest.approx({2: 3.32989, 3: 3.32920}, abs=1e-5)
     assert response.bare_offset == pytest.approx(4.4e-4, abs=5e-5)
+
+
+def test_a_moment_per_atom_is_repeated_with_its_atom():
+    """``STARTING_MOMENTS`` (one row per atom) goes to every image in the order of the atoms."""
+    from defuqumat.io.keywords import pw_input_text
+
+    text = pw_input_text(
+        lattice="sc", a=4.0, atoms=[("Fe", (0, 0, 0), 2.0), ("O", (0.5, 0.5, 0.5))],
+        pseudos={"Fe": "Fe.pz-nd-rrkjus.UPF", "O": "O.pz-rrkjus.UPF"}, ecut=300.0,
+        kmesh=(2, 2, 2), smearing=0.1, spin="collinear", hubbard={"U": {"Fe-3d": 4.0}})
+    plan = plan_response(parse_pw_input(text), (2, 1, 1))
+    ground = parse_pw_input(plan.ground)
+    rows = [tuple(float(x) for x in line.split()) for line in ground.card("STARTING_MOMENTS").lines]
+    assert rows == [(0.0, 0.0, 2.0), (0.0, 0.0, 0.0)] * 2
+    labels = [line.split()[0] for line in ground.card("ATOMIC_POSITIONS").lines]
+    assert labels == ["Fe1", "O", "Fe", "O"]
+    assert ground.card("K_POINTS").lines == ("1 2 2 0 0 0",)

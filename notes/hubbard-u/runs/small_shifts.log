@@ -1,0 +1,19 @@
+# slot 0 cpu 4 <host> 2026-12-01 04:28:38 in <worktree>/.: <runs>/final/small_shifts.py
+defuqumat from <worktree>/defuqumat/__init__.py
+alphas (-0.02, -0.01, 0.01, 0.02)
+supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
+atom 3: chi0_II = -1.15206 1/eV, chi_II = -0.17000 1/eV, linearity residual 1.3e-05 (bare) 6.2e-07 (screened) electrons
+atom 4: chi0_II = -1.15206 1/eV, chi_II = -0.17000 1/eV, linearity residual 1.3e-05 (bare) 5.0e-07 (screened) electrons
+bare offset at alpha = 0: 1.3e-05 electrons
+U(atom 3) = 2.2368 eV
+U(atom 4) = 2.2368 eV
+bare [[-1.15206, 0.96906], [0.96906, -1.15206]] screened [[-0.17, 0.04417], [0.04417, -0.17]] U no {2: 3.3401085490298184, 3: 3.340039625493438}
+alphas (-0.2, -0.1, 0.1, 0.2)
+supercell (1, 1, 1), 2 Hubbard sites, background 'neutral'
+atom 3: chi0_II = -1.07305 1/eV, chi_II = -0.17007 1/eV, linearity residual 6.0e-03 (bare) 2.0e-05 (screened) electrons
+atom 4: chi0_II = -1.07305 1/eV, chi_II = -0.17007 1/eV, linearity residual 6.0e-03 (bare) 2.0e-05 (screened) electrons
+bare offset at alpha = 0: 1.1e-03 electrons
+U(atom 3) = 2.2150 eV
+U(atom 4) = 2.2150 eV
+bare [[-1.07305, 0.89101], [0.89101, -1.07305]] screened [[-0.17007, 0.04422], [0.04422, -0.17007]] U no {2: 3.3052010824377978, 3: 3.3051975315414963}
+# exit 0 after 173 s
