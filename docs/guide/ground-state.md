@@ -704,7 +704,9 @@ same pseudopotentials, cutoff and functional is physical.
     |---|---|---|
     | The 2D cutoff on the hBN layer of `ph_2d/scf.in` | `pw.x` 7.5 | Total energy -26.70549012 Ry, equal. Stress xx equal, zz 4e-8 Ry/bohr$^3$. |
     | The 2D cutoff on the ultrasoft carbon trilayer of `pw_dipole/2dcutoff.in` | `pw.x` 7.5 at `conv_thr = 1e-10` | Total energy -68.25616862 Ry, equal. Forces 1.5e-7 Ry/bohr, stress equal to the printed digits. |
-    | The 2D cutoff on a tilted hBN layer, with forces along $x$ and $z$ | `pw.x` 7.5 | Energy equal to 1e-8 Ry, the local and ionic force terms to 8e-8 Ry/bohr, the $xz$ stress equal. The $xx$ and $zz$ stress 5e-7 and 1e-6 Ry/bohr$^3$, against 2.5e-7 and 1.5e-7 without the cutoff. |
+    | The 2D cutoff on a tilted hBN layer, with forces along $x$ and $z$, under LDA | `pw.x` 7.5 | Every force component to 7e-8 Ry/bohr and every stress component to 5e-9 Ry/bohr$^3$. |
+    | The same layer under PBE | `pw.x` 7.5 | The energy equal to 1e-8 Ry. The core-correction force on N differs by 9.6e-5 Ry/bohr and its stress by 0.16 kbar, with or without the cutoff. A finite difference of the energy of `pw.x` puts most of this force error on the side of `pw.x`. |
+    | The 2D cutoff with `K_POINTS gamma` and `nosym = .true.`, on half of the plane waves | `pw.x` 7.5 with its gamma tricks | Energy and Ewald term equal, stress to 5e-8 Ry/bohr$^3$. |
     | The stress terms of the 2D cutoff | The formulas of `pw.x`, written out | Equal to 1e-9 Ry/bohr$^3$, term by term. |
     | The energy of the first four iterations of `pw_scf/scf.in` | The "Harris-Foulkes estimate" lines of `pw.x` | 9.5e-6, 6.0e-6, 4.1e-7 and 1.8e-7 Ry. |
     | The order of the error of an unconverged iteration, on silicon, from a density at a distance $s$ from the converged one | The converged energy | 3.00e-3, 7.53e-4, 1.884e-4 and 4.71e-5 Ry at $s$ = 0.4, 0.2, 0.1 and 0.05. Each halving of $s$ divides the error by 4, so it is second order. |
