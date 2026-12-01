@@ -1,0 +1,9 @@
+# slot 0 cpu 4 d22-0161 2026-12-02 00:13:12 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman2/probe.py walk alas-piezo-tiny-paw basepaw --kb=3 --born --no-matrix --real --out=/l/ladovj1/review/sraman2/out-null
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+basepaw/walk: nk = 8, psi (1, 8, 4, 169), k_batch = 3, memory_mode = memory, noncolin = False, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+basepaw/walk: after the setup, memory.peak = 776.62890625 MiB, ru_maxrss = 1082 MiB
+basepaw/walk: raman max = 3.527428446596e+01 in 90 s; converged = True; displacement walked = True
+basepaw/walk: after the Raman tensors, memory.peak = 3081.0546875 MiB, ru_maxrss = 3381 MiB
+basepaw/walk: Born charges max = 8.657366001142e+00
+basepaw/walk: routing seen: []
+# exit 0 after 95 s

@@ -1,0 +1,10 @@
+# gpu tip-gpu-alasfr-walk1 2026-12-02 00:49:29: walk alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --kb=1 --real
+defuqumat from /l/ladovj1/w-sramanw2/defuqumat/__init__.py
+alasfr/walk: nk = 8, psi (1, 8, 8, 918), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/walk: after the setup, memory.peak = 858.12109375 MiB, ru_maxrss = 1349 MiB
+alasfr/walk: raman max = 3.100302893490e+01 in 105 s; converged = True; displacement walked = True
+alasfr/walk: after the Raman tensors, memory.peak = 1687.84765625 MiB, ru_maxrss = 2194 MiB
+alasfr/walk: matrix max = 2.224988994962e-01, frequencies [ -1.494221  -1.491445  -1.491122 384.962327 384.962332 384.962335] in 16 s
+alasfr/walk: after the matrix, memory.peak = 1706.7421875 MiB, ru_maxrss = 2199 MiB
+alasfr/walk: routing seen: []
+# exit 0 after 162 s

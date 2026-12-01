@@ -1,0 +1,7 @@
+# slot 1 cpu 6 d22-0161 2026-12-02 00:23:36 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py whole alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --standalone --atoms=0 --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alasfr/whole: nk = 8, psi (1, 8, 8, 918), k_batch = 1, memory_mode = speed, noncolin = True, lspinorb = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/whole: after the setup, memory.peak = 985.84765625 MiB, ru_maxrss = 1306 MiB
+alasfr/whole: standalone matrix max = 2.224967187681e-01, frequencies [330.088278 330.088285 330.088287] in 33 s; converged = True; walked assembly calls = 0
+alasfr/whole: after the matrix, memory.peak = 1331.65234375 MiB, ru_maxrss = 1651 MiB
+# exit 0 after 38 s

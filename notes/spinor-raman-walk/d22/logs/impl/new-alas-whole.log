@@ -1,0 +1,9 @@
+# slot 0 cpu 4 d22-0161 2026-12-02 00:26:45 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py whole alas-raman alas --k=2 --noncolin --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alas/whole: nk = 8, psi (1, 8, 8, 338), k_batch = 1, memory_mode = speed, noncolin = True, lspinorb = False, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+alas/whole: after the setup, memory.peak = 403.3828125 MiB, ru_maxrss = 725 MiB
+alas/whole: raman max = 1.906518427955e+01 in 36 s; converged = True; displacement walked = False
+alas/whole: after the Raman tensors, memory.peak = 939.94921875 MiB, ru_maxrss = 1262 MiB
+alas/whole: matrix max = 1.892873140696e-01, frequencies [  2.061518   2.063327   2.064453 355.062799 355.062849 355.062859] in 1 s
+alas/whole: after the matrix, memory.peak = 939.94921875 MiB, ru_maxrss = 1262 MiB
+# exit 0 after 39 s

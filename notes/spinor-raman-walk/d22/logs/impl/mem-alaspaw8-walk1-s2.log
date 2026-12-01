@@ -1,0 +1,10 @@
+# clean mem-alaspaw8-walk1-s2 cap 7G cpu 2 cache off 2026-12-02 01:00:09: walk alas-piezo-tiny-paw alaspaw --noncolin --kb=1 --real --tr2=1e-14 --thr=1e-10 --allow
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alaspaw/walk: nk = 8, psi (1, 8, 8, 338), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-14, 'threshold': 1e-10}
+alaspaw/walk: after the setup, memory.peak = 825.37890625 MiB, ru_maxrss = 1170 MiB
+alaspaw/walk: raman max = 3.527429390455e+01 in 222 s; converged = True; displacement walked = True
+alaspaw/walk: after the Raman tensors, memory.peak = 4090.4921875 MiB, ru_maxrss = 4429 MiB
+alaspaw/walk: matrix max = 2.260839553456e-01, frequencies [-16.567425 -16.567211 -16.566716 387.676382 387.676845 387.676862] in 39 s
+alaspaw/walk: after the matrix, memory.peak = 4090.4921875 MiB, ru_maxrss = 4429 MiB
+alaspaw/walk: routing seen: []
+# exit 0 after 281 s

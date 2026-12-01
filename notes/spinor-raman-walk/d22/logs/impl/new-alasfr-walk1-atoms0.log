@@ -1,0 +1,10 @@
+# slot 1 cpu 6 d22-0161 2026-12-02 00:27:40 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py walk alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --kb=1 --atoms=0 --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alasfr/walk: nk = 8, psi (1, 8, 8, 918), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/walk: after the setup, memory.peak = 982.2578125 MiB, ru_maxrss = 1303 MiB
+alasfr/walk: raman max = 3.100302893490e+01 in 102 s; converged = True; displacement walked = True
+alasfr/walk: after the Raman tensors, memory.peak = 1604.62890625 MiB, ru_maxrss = 1925 MiB
+alasfr/walk: matrix max = 2.224966476347e-01, frequencies [330.088217 330.088228 330.088242] in 3 s
+alasfr/walk: after the matrix, memory.peak = 1604.62890625 MiB, ru_maxrss = 1925 MiB
+alasfr/walk: routing seen: [('the Raman tensors', None, True), ('the dielectric response', None, True)]
+# exit 0 after 108 s

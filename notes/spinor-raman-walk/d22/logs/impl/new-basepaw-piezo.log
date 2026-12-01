@@ -1,0 +1,5 @@
+# slot 0 cpu 4 d22-0161 2026-12-02 00:25:01 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py piezo alas-piezo-tiny-paw basepaw --kb=3 --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+basepaw/piezo: nk = 8, k_batch = 3, noncolin = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+basepaw/piezo: max|e| = 2.559594860153e-02 in 34 s; converged = True; walked piezoelectric calls = 1; memory.peak = 1995.72265625 MiB
+# exit 0 after 39 s

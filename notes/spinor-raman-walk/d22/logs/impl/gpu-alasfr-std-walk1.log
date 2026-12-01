@@ -1,0 +1,8 @@
+# gpu gpu-alasfr-std-walk1 2026-12-02 00:25:28: walk alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --kb=1 --standalone
+backend gpu [CudaDevice(id=0)]
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alasfr/walk: nk = 8, psi (1, 8, 8, 918), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/walk: after the setup, memory.peak = 853.92578125 MiB, ru_maxrss = 1350 MiB
+alasfr/walk: standalone matrix max = 2.224989137374e-01, frequencies [ -1.493202  -1.492674  -1.492205 384.962363 384.962368 384.96237 ] in 56 s; converged = True; walked assembly calls = 1
+alasfr/walk: after the matrix, memory.peak = 1268.87109375 MiB, ru_maxrss = 1767 MiB
+# exit 0 after 99 s

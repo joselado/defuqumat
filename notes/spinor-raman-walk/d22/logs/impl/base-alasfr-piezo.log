@@ -1,0 +1,5 @@
+# slot 1 cpu 6 d22-0161 2026-12-02 00:13:12 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman2/probe.py piezo alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --kb=3 --out=/l/ladovj1/review/sraman2/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alasfr/piezo: nk = 8, k_batch = 3, noncolin = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/piezo: max|e| = 2.510000060265e-02 in 74 s; converged = True; walked piezoelectric calls = 1; memory.peak = 1709.203125 MiB
+# exit 0 after 78 s

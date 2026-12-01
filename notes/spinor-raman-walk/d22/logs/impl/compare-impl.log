@@ -1,0 +1,394 @@
+# compare-impl 2026-12-02 00:42:43, branch arms in /l/ladovj1/review/sraman2/out-new
+### the nulls of the new baselines (base tree twice)
+## null: collinear PAW walked Born charges
+   /l/ladovj1/review/sraman2/out-null/basepaw-walk3-born.npz
+   /l/ladovj1/review/sraman2/out/basepaw-walk3-born.npz
+   born: max|a - b| = 0.000e+00, max|b| = 8.657366e+00, relative 0.000e+00
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.153582e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.224626e+01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.527428e+01, relative 0.000e+00
+## null: collinear PAW walked piezo
+   /l/ladovj1/review/sraman2/out-null/basepaw-piezo-walk3.npz
+   /l/ladovj1/review/sraman2/out/basepaw-piezo-walk3.npz
+   e: max|a - b| = 0.000e+00, max|b| = 2.559595e-02, relative 0.000e+00
+## null: spinor US rel walked piezo
+   /l/ladovj1/review/sraman2/out-null/alasfr-piezo-walk3.npz
+   /l/ladovj1/review/sraman2/out/alasfr-piezo-walk3.npz
+   e: max|a - b| = 0.000e+00, max|b| = 2.510000e-02, relative 0.000e+00
+### step 1 and 2 bit identities: branch against master's package
+## collinear US Si walked Raman + matrix
+   /l/ladovj1/review/sraman2/out-new/base-si-us-nosym-walk3.npz
+   /l/ladovj1/review/sraman/out/base-si-us-nosym-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.600161e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.152186e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.906191e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.710228e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860663e+01, relative 0.000e+00
+## collinear PAW Si walked Raman + matrix
+   /l/ladovj1/review/sraman2/out-new/base-si-paw-nosym-walk3.npz
+   /l/ladovj1/review/sraman/out/base-si-paw-nosym-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.614848e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.145399e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.907800e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.712257e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860403e+01, relative 0.000e+00
+## collinear NC Si walked Raman + matrix
+   /l/ladovj1/review/sraman2/out-new/base-si-electrostriction-walk3.npz
+   /l/ladovj1/review/sraman/out/base-si-electrostriction-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 5.225002e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 5.628858e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.894632e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.693712e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.198403e+01, relative 0.000e+00
+## collinear PAW AlAs walked Born charges (and Raman)
+   /l/ladovj1/review/sraman2/out-new/basepaw-walk3-born.npz
+   /l/ladovj1/review/sraman2/out/basepaw-walk3-born.npz
+   born: max|a - b| = 0.000e+00, max|b| = 8.657366e+00, relative 0.000e+00
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.153582e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.224626e+01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.527428e+01, relative 0.000e+00
+## collinear PAW AlAs walked piezo
+   /l/ladovj1/review/sraman2/out-new/basepaw-piezo-walk3.npz
+   /l/ladovj1/review/sraman2/out/basepaw-piezo-walk3.npz
+   e: max|a - b| = 0.000e+00, max|b| = 2.559595e-02, relative 0.000e+00
+## spinor US rel AlAs walked piezo
+   /l/ladovj1/review/sraman2/out-new/alasfr-piezo-walk3.npz
+   /l/ladovj1/review/sraman2/out/alasfr-piezo-walk3.npz
+   e: max|a - b| = 0.000e+00, max|b| = 2.510000e-02, relative 0.000e+00
+## spinor US rel AlAs walked Born charges (field walk)
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk3-born.npz
+   /l/ladovj1/review/sraman/out/alasfr-walk3-born.npz
+   born: max|a - b| = 0.000e+00, max|b| = 8.615064e+00, relative 0.000e+00
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.973035e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.043182e+01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.100303e+01, relative 0.000e+00
+## spinor US Si walked Born charges (field walk)
+   /l/ladovj1/review/sraman2/out-new/sius-walk3-born.npz
+   /l/ladovj1/review/sraman/out/sius-walk3-born.npz
+   born: max|a - b| = 0.000e+00, max|b| = 5.775370e+00, relative 0.000e+00
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.600162e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.152185e+01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860662e+01, relative 0.000e+00
+### step 3: the whole-k spinor arms, branch against master
+## NC AlAs spinor whole-k
+   /l/ladovj1/review/sraman2/out-new/alas-whole.npz
+   /l/ladovj1/review/sraman/out/alas-whole.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.720515e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 3.393673e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.892873e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 1.906518e+01, relative 0.000e+00
+## US rel AlAs spinor whole-k
+   /l/ladovj1/review/sraman2/out-new/alasfr-whole.npz
+   /l/ladovj1/review/sraman/out/alasfr-whole.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.973035e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.043182e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.849623e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224989e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.100303e+01, relative 0.000e+00
+### step 4: route identities on the code (--real), walked against whole-k
+## alas-walk1 against alas-whole
+   /l/ladovj1/review/sraman2/out-new/alas-walk1.npz
+   /l/ladovj1/review/sraman/out/alas-whole.npz
+   displacement_drho: max|a - b| = 4.441e-16, max|b| = 6.720515e-02, relative 6.608e-15
+   epsilon: max|a - b| = 8.426e-14, max|b| = 3.393673e+01, relative 2.483e-15
+   frequencies: max|a - b| = 6.497e-12, max|b| = 3.550629e+02, relative 1.830e-14
+   matrix: max|a - b| = 3.358e-15, max|b| = 1.892873e-01, relative 1.774e-14
+   raman: max|a - b| = 6.469e-13, max|b| = 1.906518e+01, relative 3.393e-14
+## alas-walk3 against alas-whole
+   /l/ladovj1/review/sraman2/out-new/alas-walk3.npz
+   /l/ladovj1/review/sraman/out/alas-whole.npz
+   displacement_drho: max|a - b| = 1.677e-15, max|b| = 6.720515e-02, relative 2.496e-14
+   epsilon: max|a - b| = 1.169e-13, max|b| = 3.393673e+01, relative 3.444e-15
+   frequencies: max|a - b| = 2.494e-10, max|b| = 3.550629e+02, relative 7.024e-13
+   matrix: max|a - b| = 1.207e-14, max|b| = 1.892873e-01, relative 6.374e-14
+   raman: max|a - b| = 7.753e-13, max|b| = 1.906518e+01, relative 4.066e-14
+## alasw-walk3 against alasw-whole
+   /l/ladovj1/review/sraman2/out-new/alasw-walk3.npz
+   /l/ladovj1/review/sraman/out/alasw-whole.npz
+   displacement_drho: max|a - b| = 2.543e-15, max|b| = 6.587252e-02, relative 3.861e-14
+   epsilon: max|a - b| = 7.105e-15, max|b| = 1.300397e+01, relative 5.464e-16
+   frequencies: max|a - b| = 1.504e-09, max|b| = 3.532506e+02, relative 4.257e-12
+   matrix: max|a - b| = 1.621e-14, max|b| = 1.873588e-01, relative 8.651e-14
+   raman: max|a - b| = 1.261e-13, max|b| = 3.138093e+00, relative 4.019e-14
+## sius-walk1 against sius-whole
+   /l/ladovj1/review/sraman2/out-new/sius-walk1.npz
+   /l/ladovj1/review/sraman/out/sius-whole.npz
+   displacement_drho: max|a - b| = 3.081e-15, max|b| = 6.600162e-02, relative 4.668e-14
+   epsilon: max|a - b| = 8.670e-13, max|b| = 6.152185e+01, relative 1.409e-14
+   frequencies: max|a - b| = 1.323e-10, max|b| = 5.906190e+02, relative 2.239e-13
+   matrix: max|a - b| = 9.602e-15, max|b| = 3.710228e-01, relative 2.588e-14
+   raman: max|a - b| = 2.766e-12, max|b| = 6.860662e+01, relative 4.031e-14
+## sius-walk3 against sius-whole
+   /l/ladovj1/review/sraman2/out-new/sius-walk3.npz
+   /l/ladovj1/review/sraman/out/sius-whole.npz
+   displacement_drho: max|a - b| = 3.671e-15, max|b| = 6.600162e-02, relative 5.561e-14
+   epsilon: max|a - b| = 7.983e-13, max|b| = 6.152185e+01, relative 1.298e-14
+   frequencies: max|a - b| = 4.152e-11, max|b| = 5.906190e+02, relative 7.030e-14
+   matrix: max|a - b| = 1.393e-14, max|b| = 3.710228e-01, relative 3.754e-14
+   raman: max|a - b| = 2.946e-12, max|b| = 6.860662e+01, relative 4.294e-14
+## sipaw-walk1 against sipaw-whole
+   /l/ladovj1/review/sraman2/out-new/sipaw-walk1.npz
+   /l/ladovj1/review/sraman/out/sipaw-whole.npz
+   displacement_drho: max|a - b| = 2.567e-16, max|b| = 6.614849e-02, relative 3.881e-15
+   epsilon: max|a - b| = 2.888e-13, max|b| = 6.145398e+01, relative 4.699e-15
+   frequencies: max|a - b| = 1.126e-11, max|b| = 5.907799e+02, relative 1.906e-14
+   matrix: max|a - b| = 1.200e-15, max|b| = 3.712257e-01, relative 3.233e-15
+   raman: max|a - b| = 6.025e-13, max|b| = 6.860403e+01, relative 8.783e-15
+## sipaw-walk3 against sipaw-whole
+   /l/ladovj1/review/sraman2/out-new/sipaw-walk3.npz
+   /l/ladovj1/review/sraman/out/sipaw-whole.npz
+   displacement_drho: max|a - b| = 1.233e-15, max|b| = 6.614849e-02, relative 1.865e-14
+   epsilon: max|a - b| = 4.140e-13, max|b| = 6.145398e+01, relative 6.736e-15
+   frequencies: max|a - b| = 4.583e-11, max|b| = 5.907799e+02, relative 7.757e-14
+   matrix: max|a - b| = 2.942e-15, max|b| = 3.712257e-01, relative 7.925e-15
+   raman: max|a - b| = 2.122e-12, max|b| = 6.860403e+01, relative 3.094e-14
+## alasfr-walk1 against alasfr-whole
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk1.npz
+   /l/ladovj1/review/sraman/out/alasfr-whole.npz
+   displacement_drho: max|a - b| = 2.004e-16, max|b| = 1.973035e-01, relative 1.016e-15
+   epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+   frequencies: max|a - b| = 1.586e-10, max|b| = 3.849623e+02, relative 4.121e-13
+   matrix: max|a - b| = 4.025e-15, max|b| = 2.224989e-01, relative 1.809e-14
+   raman: max|a - b| = 6.371e-13, max|b| = 3.100303e+01, relative 2.055e-14
+## alasfr-walk3 against alasfr-whole
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk3.npz
+   /l/ladovj1/review/sraman/out/alasfr-whole.npz
+   displacement_drho: max|a - b| = 1.388e-16, max|b| = 1.973035e-01, relative 7.034e-16
+   epsilon: max|a - b| = 3.553e-14, max|b| = 4.043182e+01, relative 8.787e-16
+   frequencies: max|a - b| = 3.906e-11, max|b| = 3.849623e+02, relative 1.015e-13
+   matrix: max|a - b| = 1.499e-15, max|b| = 2.224989e-01, relative 6.736e-15
+   raman: max|a - b| = 2.934e-12, max|b| = 3.100303e+01, relative 9.462e-14
+## alasfrw-walk2 against alasfrw-whole
+   /l/ladovj1/review/sraman2/out-new/alasfrw-walk2.npz
+   /l/ladovj1/review/sraman/out/alasfrw-whole.npz
+   displacement_drho: max|a - b| = 5.551e-17, max|b| = 1.973035e-01, relative 2.813e-16
+   epsilon: max|a - b| = 2.842e-14, max|b| = 4.043183e+01, relative 7.030e-16
+   frequencies: max|a - b| = 4.560e-11, max|b| = 3.849624e+02, relative 1.184e-13
+   matrix: max|a - b| = 1.055e-15, max|b| = 2.224989e-01, relative 4.740e-15
+   raman: max|a - b| = 5.684e-14, max|b| = 3.100303e+01, relative 1.833e-15
+## se12-walk1 against se12-whole
+   /l/ladovj1/review/sraman2/out-new/se12-walk1.npz
+   /l/ladovj1/review/sraman/out/se12-whole.npz
+   displacement_drho: max|a - b| = 1.249e-16, max|b| = 1.327802e-01, relative 9.407e-16
+   epsilon: max|a - b| = 1.457e-13, max|b| = 2.500662e+01, relative 5.825e-15
+   frequencies: max|a - b| = 1.093e-10, max|b| = 2.535625e+02, relative 4.312e-13
+   matrix: max|a - b| = 1.532e-14, max|b| = 1.832038e-01, relative 8.363e-14
+   raman: max|a - b| = 2.807e-13, max|b| = 2.091899e+01, relative 1.342e-14
+## alaspawk1-walk1 against alaspawk1-whole
+   /l/ladovj1/review/sraman2/out-new/alaspawk1-walk1.npz
+   /l/ladovj1/review/sraman/out/alaspawk1-whole.npz
+   displacement_drho: max|a - b| = 4.302e-16, max|b| = 1.416733e-01, relative 3.037e-15
+   epsilon: max|a - b| = 3.524e-12, max|b| = 1.405483e+02, relative 2.508e-14
+   frequencies: max|a - b| = 6.096e-12, max|b| = 3.134796e+02, relative 1.945e-14
+   matrix: max|a - b| = 3.331e-15, max|b| = 1.512831e-01, relative 2.202e-14
+   raman: max|a - b| = 8.157e-12, max|b| = 2.181628e+02, relative 3.739e-14
+## alaspaw-walk3 against alaspaw-whole
+   /l/ladovj1/review/sraman2/out-new/alaspaw-walk3.npz
+   /l/ladovj1/review/sraman/out/alaspaw-whole.npz
+   displacement_drho: max|a - b| = 6.557e-16, max|b| = 1.153582e-01, relative 5.684e-15
+   epsilon: max|a - b| = 3.175e-13, max|b| = 4.224626e+01, relative 7.515e-15
+   frequencies: max|a - b| = 7.507e-12, max|b| = 3.876764e+02, relative 1.936e-14
+   matrix: max|a - b| = 4.163e-15, max|b| = 2.260833e-01, relative 1.842e-14
+   raman: max|a - b| = 1.001e-12, max|b| = 3.527429e+01, relative 2.839e-14
+## alasfr-walk3-born against alasfr-whole-born
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk3-born.npz
+   /l/ladovj1/review/sraman/out/alasfr-whole-born.npz
+   born: max|a - b| = 2.238e-13, max|b| = 8.615064e+00, relative 2.598e-14
+   displacement_drho: max|a - b| = 1.388e-16, max|b| = 1.973035e-01, relative 7.034e-16
+   epsilon: max|a - b| = 3.553e-14, max|b| = 4.043182e+01, relative 8.787e-16
+   raman: max|a - b| = 2.934e-12, max|b| = 3.100303e+01, relative 9.462e-14
+## sius-walk3-born against sius-whole-born
+   /l/ladovj1/review/sraman2/out-new/sius-walk3-born.npz
+   /l/ladovj1/review/sraman/out/sius-whole-born.npz
+   born: max|a - b| = 2.806e-13, max|b| = 5.775370e+00, relative 4.859e-14
+   displacement_drho: max|a - b| = 3.671e-15, max|b| = 6.600162e-02, relative 5.561e-14
+   epsilon: max|a - b| = 7.983e-13, max|b| = 6.152185e+01, relative 1.298e-14
+   raman: max|a - b| = 2.946e-12, max|b| = 6.860662e+01, relative 4.294e-14
+## alas-standalone-walk1 against alas-standalone-whole
+   /l/ladovj1/review/sraman2/out-new/alas-standalone-walk1.npz
+   /l/ladovj1/review/sraman/out/alas-standalone-whole.npz
+   frequencies: max|a - b| = 1.502e-10, max|b| = 3.550629e+02, relative 4.231e-13
+   matrix: max|a - b| = 5.107e-15, max|b| = 1.892875e-01, relative 2.698e-14
+## alas-standalone-walk3 against alas-standalone-whole
+   /l/ladovj1/review/sraman2/out-new/alas-standalone-walk3.npz
+   /l/ladovj1/review/sraman/out/alas-standalone-whole.npz
+   frequencies: max|a - b| = 1.371e-10, max|b| = 3.550629e+02, relative 3.861e-13
+   matrix: max|a - b| = 3.386e-15, max|b| = 1.892875e-01, relative 1.789e-14
+## sius-standalone-walk3 against sius-standalone-whole
+   /l/ladovj1/review/sraman2/out-new/sius-standalone-walk3.npz
+   /l/ladovj1/review/sraman/out/sius-standalone-whole.npz
+   frequencies: max|a - b| = 1.881e-11, max|b| = 5.906190e+02, relative 3.185e-14
+   matrix: max|a - b| = 1.499e-15, max|b| = 3.710228e-01, relative 4.040e-15
+## sipaww-standalone-walk3 against sipaww-standalone-whole
+   /l/ladovj1/review/sraman2/out-new/sipaww-standalone-walk3.npz
+   /l/ladovj1/review/sraman/out/sipaww-standalone-whole.npz
+   frequencies: max|a - b| = 2.689e-11, max|b| = 5.134211e+02, relative 5.238e-14
+   matrix: max|a - b| = 4.441e-16, max|b| = 2.802157e-01, relative 1.585e-15
+## alasfr-standalone-walk1 against alasfr-standalone-whole
+   /l/ladovj1/review/sraman2/out-new/alasfr-standalone-walk1.npz
+   /l/ladovj1/review/sraman/out/alasfr-standalone-whole.npz
+   frequencies: max|a - b| = 9.033e-11, max|b| = 3.849624e+02, relative 2.347e-13
+   matrix: max|a - b| = 2.470e-15, max|b| = 2.224989e-01, relative 1.110e-14
+### step 4: the code against the prototype of the planning
+## alas-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alas-walk1.npz
+   /l/ladovj1/review/sraman/out/alas-walk1.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.720515e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 3.393673e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.892873e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 1.906518e+01, relative 0.000e+00
+## alas-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alas-walk3.npz
+   /l/ladovj1/review/sraman/out/alas-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.720515e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 3.393673e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.892873e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 1.906518e+01, relative 0.000e+00
+## alasw-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alasw-walk3.npz
+   /l/ladovj1/review/sraman/out/alasw-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.587252e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 1.300397e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.532506e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.873588e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.138093e+00, relative 0.000e+00
+## sius-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/sius-walk1.npz
+   /l/ladovj1/review/sraman/out/sius-walk1.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.600162e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.152185e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.906190e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.710228e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860662e+01, relative 0.000e+00
+## sius-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/sius-walk3.npz
+   /l/ladovj1/review/sraman/out/sius-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.600162e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.152185e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.906190e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.710228e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860662e+01, relative 0.000e+00
+## sipaw-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/sipaw-walk1.npz
+   /l/ladovj1/review/sraman/out/sipaw-walk1.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.614849e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.145398e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.907799e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.712257e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860403e+01, relative 0.000e+00
+## sipaw-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/sipaw-walk3.npz
+   /l/ladovj1/review/sraman/out/sipaw-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.614849e-02, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 6.145398e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.907799e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.712257e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 6.860403e+01, relative 0.000e+00
+## alasfr-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk1.npz
+   /l/ladovj1/review/sraman/out/alasfr-walk1.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.973035e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.043182e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.849623e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224989e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.100303e+01, relative 0.000e+00
+## alasfr-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk3.npz
+   /l/ladovj1/review/sraman/out/alasfr-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.973035e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.043182e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.849623e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224989e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.100303e+01, relative 0.000e+00
+## alasfrw-walk2: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alasfrw-walk2.npz
+   /l/ladovj1/review/sraman/out/alasfrw-walk2.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.973035e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.043183e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.849624e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224989e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.100303e+01, relative 0.000e+00
+## se12-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/se12-walk1.npz
+   /l/ladovj1/review/sraman/out/se12-walk1.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.327802e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 2.500662e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 2.535625e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.832038e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 2.091899e+01, relative 0.000e+00
+## alaspawk1-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alaspawk1-walk1.npz
+   /l/ladovj1/review/sraman/out/alaspawk1-walk1.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.416733e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 1.405483e+02, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.134796e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.512831e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 2.181628e+02, relative 0.000e+00
+## alaspaw-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alaspaw-walk3.npz
+   /l/ladovj1/review/sraman/out/alaspaw-walk3.npz
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.153582e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.224626e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.876764e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.260833e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.527429e+01, relative 0.000e+00
+## alas-standalone-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alas-standalone-walk1.npz
+   /l/ladovj1/review/sraman/out/alas-standalone-walk1.npz
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.892875e-01, relative 0.000e+00
+## alas-standalone-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alas-standalone-walk3.npz
+   /l/ladovj1/review/sraman/out/alas-standalone-walk3.npz
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 1.892875e-01, relative 0.000e+00
+## sius-standalone-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/sius-standalone-walk3.npz
+   /l/ladovj1/review/sraman/out/sius-standalone-walk3.npz
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.906190e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 3.710228e-01, relative 0.000e+00
+## sipaww-standalone-walk3: code against prototype
+   /l/ladovj1/review/sraman2/out-new/sipaww-standalone-walk3.npz
+   /l/ladovj1/review/sraman/out/sipaww-standalone-walk3.npz
+   frequencies: max|a - b| = 0.000e+00, max|b| = 5.134211e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.802157e-01, relative 0.000e+00
+## alasfr-standalone-walk1: code against prototype
+   /l/ladovj1/review/sraman2/out-new/alasfr-standalone-walk1.npz
+   /l/ladovj1/review/sraman/out/alasfr-standalone-walk1.npz
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.849624e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224989e-01, relative 0.000e+00
+### finding 1: a device store, an atoms= subset, a card
+## device store, standalone, walk1 against whole
+   /l/ladovj1/review/sraman2/out-new/alasfr-standalone-walk1-device.npz
+   /l/ladovj1/review/sraman/out/alasfr-standalone-whole.npz
+   frequencies: max|a - b| = 9.033e-11, max|b| = 3.849624e+02, relative 2.347e-13
+   matrix: max|a - b| = 2.470e-15, max|b| = 2.224989e-01, relative 1.110e-14
+## atoms=(0,), standalone, walk1 against whole
+   /l/ladovj1/review/sraman2/out-new/alasfr-standalone-walk1-atoms0.npz
+   /l/ladovj1/review/sraman2/out-new/alasfr-standalone-whole-atoms0.npz
+   frequencies: max|a - b| = 3.411e-13, max|b| = 3.300883e+02, relative 1.033e-15
+   matrix: max|a - b| = 2.776e-16, max|b| = 2.224967e-01, relative 1.247e-15
+## atoms=(0,), from the Raman tensors' kept response, walk1 against whole
+   /l/ladovj1/review/sraman2/out-new/alasfr-walk1-atoms0.npz
+   /l/ladovj1/review/sraman2/out-new/alasfr-whole-atoms0.npz
+   displacement_drho: max|a - b| = 2.004e-16, max|b| = 1.973035e-01, relative 1.016e-15
+   epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+   frequencies: max|a - b| = 1.137e-13, max|b| = 3.300882e+02, relative 3.444e-16
+   matrix: max|a - b| = 1.055e-15, max|b| = 2.224966e-01, relative 4.740e-15
+   raman: max|a - b| = 6.371e-13, max|b| = 3.100303e+01, relative 2.055e-14
+## card: Raman + matrix walked on the RTX A2000 against CPU whole-k
+   /l/ladovj1/review/sraman2/out-gpu/alasfr-walk1.npz
+   /l/ladovj1/review/sraman/out/alasfr-whole.npz
+   displacement_drho: max|a - b| = 1.427e-14, max|b| = 1.973035e-01, relative 7.231e-14
+   epsilon: max|a - b| = 1.556e-12, max|b| = 4.043182e+01, relative 3.849e-14
+   frequencies: max|a - b| = 7.320e-09, max|b| = 3.849623e+02, relative 1.902e-11
+   matrix: max|a - b| = 1.750e-13, max|b| = 2.224989e-01, relative 7.864e-13
+   raman: max|a - b| = 3.230e-12, max|b| = 3.100303e+01, relative 1.042e-13
+## card: standalone matrix walked on the card against CPU whole-k
+   /l/ladovj1/review/sraman2/out-gpu/alasfr-standalone-walk1.npz
+   /l/ladovj1/review/sraman/out/alasfr-standalone-whole.npz
+   frequencies: max|a - b| = 1.319e-09, max|b| = 3.849624e+02, relative 3.427e-12
+   matrix: max|a - b| = 5.565e-14, max|b| = 2.224989e-01, relative 2.501e-13

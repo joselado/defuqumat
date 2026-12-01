@@ -1,0 +1,4 @@
+# clean mem-alas25k4-ground cap 8G cpu 3 cache off 2026-12-02 00:31:55: ground alas-raman alas25k4 --k=4 --noncolin --ecut=25
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alas25k4: SCF E = -17.005225902699 Ry in 15 s; nk = 64, psi (1, 64, 8, 1272), noncolin = True, nspin_mag = 1, ultrasoft = False
+# exit 0 after 20 s
