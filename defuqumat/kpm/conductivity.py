@@ -185,8 +185,12 @@ def velocity_tangents(calculation, hamiltonians, directions, ns=None) -> tuple:
     occupation matrix, whose orbitals move with ``k`` like the projectors do.
     """
     require_a_velocity(calculation, hamiltonians)
-    kcart = velocity_kcart(calculation)
-    real = hamiltonians[0].kinetic.dtype
+    return _table_parts(calculation, velocity_kcart(calculation), directions,
+                        len(hamiltonians), hamiltonians[0].kinetic.dtype, ns)
+
+
+def _table_parts(calculation, kcart, directions, nchannels: int, real, ns):
+    """:func:`velocity_tangents` after its checks: the moving parts at ``kcart`` and their tangents."""
     ns = None if ns is None else jnp.asarray(ns)
 
     def parts(kc):
@@ -194,7 +198,7 @@ def velocity_tangents(calculation, hamiltonians, directions, ns=None) -> tuple:
         hubbard = None if ns is None else moved.hubbard_terms(ns)[2]
         return tuple((moved.kinetic.astype(real), moved.projectors,
                       None if hubbard is None else hubbard[channel])
-                     for channel in range(len(hamiltonians)))
+                     for channel in range(nchannels))
 
     moving = parts(kcart)
 
@@ -207,6 +211,60 @@ def velocity_tangents(calculation, hamiltonians, directions, ns=None) -> tuple:
         _, tangent = jax.jvp(inexact_parts, (kcart,), (step,))
         tangents.append(tangent)
     return moving, tuple(tangents)
+
+
+def chunk_tables(owner, calculation, sub, rows, hamiltonians, directions, ns=None):
+    """:func:`velocity_tangents` of the chunk ``sub = calculation.at_rows(rows)``, compiled.
+
+    Built eagerly, the tables of one k-point cost about 90 ms of dispatch on
+    eight-atom silicon at 12 Ry on this workstation's CPU, 2.4 s over 27 chunks
+    against 1.1 s for the whole grid at once, which made the walk 1.18 times the
+    whole route. Here the build is one ``jax.jit`` whose arguments are the
+    chunk's k-indexed attributes (:func:`~defuqumat.forces.chunked.row_leaves`'
+    set, put on ``owner`` by :func:`~defuqumat.forces.chunked.with_rows`), the
+    chunk's k-points and the directions, so every chunk of one shape runs the
+    same executable. It is cached on ``owner``, the calculation the caller
+    passed, keyed on its identity (as :mod:`defuqumat.response.chunked` keys
+    its passes), so a second conductivity on the same calculation compiles
+    nothing. ``owner`` and ``calculation`` (the whole grid it was moved to)
+    share every k-independent attribute, which is all ``owner`` contributes.
+
+    Under ``jit`` the k-points are traced, so the radial transforms run on every
+    ``|k + G|`` rather than once per distinct value
+    (:func:`~defuqumat.pseudo.formfactors.on_distinct`), which the eager route's
+    primal does; the two agree to the last bits of the radial sum.
+    """
+    import copy
+    import dataclasses
+
+    from defuqumat.forces.chunked import ROW_FIELDS, with_rows
+
+    real = hamiltonians[0].kinetic.dtype
+    key = (len(hamiltonians), jnp.dtype(real).name, len(directions), ns is None)
+    cached = owner.__dict__.get("_kpm_chunk_tables")
+    if cached is None or cached[0] is not owner:
+        cached = (owner, {})
+        owner._kpm_chunk_tables = cached
+    build = cached[1].get(key)
+    if build is None:
+        nchannels = len(hamiltonians)
+
+        def tables(rowset, kcart, directions, ns):
+            here = with_rows(owner, rowset)
+            return _table_parts(here, kcart, tuple(directions), nchannels, real, ns)
+
+        build = cached[1][key] = jax.jit(tables)
+    # the chunk's k-indexed attributes, with the host-side ``npw`` dropped so
+    # that a chunk's own sphere sizes do not compile the build per chunk
+    leaves = copy.copy(sub)
+    planewaves = dataclasses.replace(sub.basis.planewaves, npw=())
+    leaves.basis = eqx.tree_at(lambda basis: basis.planewaves, sub.basis, planewaves)
+    leaves._kcrystal = jnp.asarray(sub._kcrystal)
+    rowset = tuple(leaves.system.kpoints if name == "system" else getattr(leaves, name)
+                   for name in ROW_FIELDS)
+    kcart = velocity_kcart(calculation)[jnp.asarray(calculation.basis_rows(np.asarray(rows)))]
+    return build(rowset, kcart, jnp.asarray(directions),
+                 None if ns is None else jnp.asarray(ns))
 
 
 def apply_velocity(hamiltonian, moving, tangent, psi, ik):
@@ -785,7 +843,7 @@ def _add(total, part):
 
 
 def walked_moments(calculation, hamiltonians, vectors, ns, centre, half, seed, n_moments,
-                   n_random, trace, chunk, variate=None):
+                   n_random, trace, chunk, variate=None, owner=None):
     """The moments of every channel, the k axis walked ``chunk`` k-points at a time.
 
     Returns ``(mu, norms, dos, corrections)``: ``mu`` a list over channels of
@@ -804,8 +862,9 @@ def walked_moments(calculation, hamiltonians, vectors, ns, centre, half, seed, n
     **What a chunk holds.** Per chunk, :meth:`~defuqumat.scf.driver.Calculation.at_rows`
     slices the k-indexed arrays, :meth:`~defuqumat.scf.driver.Calculation.restricted_hamiltonians`
     puts them on the whole set's Hamiltonians (``deeq`` shared), and
-    :func:`velocity_tangents` builds the moving projectors and one tangent per
-    direction for those k-points only: ``(1 + ndir) chunk npwx nkb`` complex
+    :func:`chunk_tables` builds the moving projectors and one tangent per
+    direction for those k-points only, one compiled build cached on ``owner``
+    (the caller's calculation; ``calculation`` itself by default): ``(1 + ndir) chunk npwx nkb`` complex
     numbers (twice ``chunk`` rows on a spin spiral) where the whole route held
     ``(1 + ndir) nk npwx nkb``. The variate's atomic orbitals are the chunk's
     too. The chunk is dropped before the next is built.
@@ -822,6 +881,8 @@ def walked_moments(calculation, hamiltonians, vectors, ns, centre, half, seed, n
     """
     from defuqumat.batching import k_chunks
 
+    owner = calculation if owner is None else owner
+    require_a_velocity(calculation, hamiltonians)
     nk = calculation.system.kpoints.nk
     all_weights = np.asarray(calculation.system.kpoints.weights)
     key = jax.random.PRNGKey(seed)
@@ -834,7 +895,7 @@ def walked_moments(calculation, hamiltonians, vectors, ns, centre, half, seed, n
     for rows, live in k_chunks(nk, chunk):
         sub = calculation.at_rows(rows)
         local = sub.restricted_hamiltonians(hamiltonians)
-        moving, tangents = velocity_tangents(sub, local, vectors, ns=ns)
+        moving, tangents = chunk_tables(owner, calculation, sub, rows, local, vectors, ns=ns)
         weights = all_weights[rows].copy()
         weights[live:] = 0.0
         inner = moment_chunk(len(rows), len(rows), ndir, n_moments, itemsize)
@@ -967,7 +1028,9 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
     # ask a field run for result= or for the whole grid (P207)
     if field_is_active(calculation):
         raise NotImplementedError(FIELD_CONDUCTIVITY_REFUSED)
-    # a velocity tensor on a wedge is not completed by its weights alone
+    # a velocity tensor on a wedge is not completed by its weights alone; the
+    # caller's calculation keeps the compiled table build of the walk
+    owner = calculation
     calculation = whole_grid_calculation(calculation)
     calculation, hamiltonians, batch = kpm_setup(
         system, pseudos, density, k_batch=k_batch, calculation=calculation, ns=ns, tau=tau,
@@ -1053,7 +1116,7 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
     if chunk is not None:
         mu, norms, trace_moments, corrected = walked_moments(
             calculation, hamiltonians, vectors, ns, centre, half, seed, n_moments, n_random,
-            trace, chunk, variate=variate)
+            trace, chunk, variate=variate, owner=owner)
         for one in norms:
             guard(one)
         moments, dos = np.stack(mu), np.stack(trace_moments)

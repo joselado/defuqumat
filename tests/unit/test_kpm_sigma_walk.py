@@ -157,16 +157,19 @@ def test_the_guard_sees_the_whole_grid_on_the_whole_route(monkeypatch):
 
 
 def test_a_second_walk_compiles_no_step():
-    """Every chunk has one shape (the tail is padded), so the walk's step compiles once."""
+    """Every chunk has one shape (the tail is padded), so the step and the table build compile once."""
     calc, result = _silicon()
     calculation = _at_batch(calc.calculation, 3)
     run_kpm_conductivity(calc.system, calc.pseudos, result.density, calculation=calculation,
                          **_options(result))
     before = conductivity.conductivity_sums._cache_size()
     assert before == 1
+    (build,) = calculation._kpm_chunk_tables[1].values()  # the compiled table build
+    assert build._cache_size() == 1
     run_kpm_conductivity(calc.system, calc.pseudos, result.density, calculation=calculation,
                          **{**_options(result), "seed": 3})
     assert conductivity.conductivity_sums._cache_size() == before
+    assert build._cache_size() == 1
 
 
 def test_the_size_line_does_not_grow_with_the_mesh():
