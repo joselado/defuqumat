@@ -854,6 +854,7 @@ task of the other code that it refers to.
 | **An orbital order held in a collinear run**, and its energy against the angle | `calc.with_orbital_constraint(basis, targets)` | | (✓)²⁵ |
 | **Around-mean-field double counting** | `hubbard_double_counting = 'amf'` | | ✓ |
 | **Slater integrals from the orbital** | `hubbard_slater = 'yukawa'` | | ✓ |
+| **The Hubbard U of the run's own projectors**, by linear response in a supercell (Cococcioni and de Gironcoli) | `calc.get_hubbard_u(supercell)`, `ALPHA` on the `HUBBARD` card | ✓ | |
 | **Van der Waals dispersion**, Grimme's D2 | `vdw_corr = 'grimme-d2'` | ✓ | |
 | **An electric field across a slab**, and the dipole correction, phonons at Gamma in the field | `tefield`, `dipfield` | ✓ | (✓)²⁰ |
 | **A finite electric field in a crystal**, by the Berry phase | `lelfield` (norm-conserving, ultrasoft and PAW), `efield_cart` on an automatic mesh, `calc.get_scf().berry_dipoles` | ✓ | |

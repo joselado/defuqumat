@@ -64,6 +64,7 @@ instead, which means the physics is selected in the input file rather than at th
 | An altermagnet: the operations that swap the two spin channels, and the spin splitting they fix | `use_spinflip = .true.` | [64](64_altermagnet.ipynb) |
 | The orbital order of a magnetic ion: which orbital its electron fills, the symmetry group that keeps a start, and the energy against the orbital angle | `scf.orbital_order(basis)`, `calc.with_seed_group(ns)`, `calc.with_orbital_constraint(basis, targets)` | [65](65_orbital_order.ipynb) |
 | The exchange of each bond from one magnetic state, by the force theorem, its $J(\mathbf q)$ and its orbitals | `calc.get_exchange(num_wann, projections)` | [66](66_exchange_force_theorem.ipynb) |
+| The Hubbard $U$ of the projectors of the run, by linear response in a supercell | `calc.get_hubbard_u(supercell)` | [70](70_hubbard_u_linear_response.ipynb) |
 | A spin-spiral scan that walks from one wavevector to the next, and the frozen-magnon energy of one spiral at other wavevectors with rigid moments | `calc.get_spiral_scan(q, warm_start=True)`, `calc.get_frozen_spiral_landscape(q)` | [68](68_frozen_spiral_landscape.ipynb) |
 | Spin-orbit split bands | `noncolin`, `lspinorb` | [08](08_spin_orbit_coupling.ipynb) |
 | Magnetism as a vector, fields, constrained moments | `nspin = 4`, `B_field` | [11](11_noncollinear_magnetism_and_fields.ipynb) |
@@ -218,6 +219,7 @@ want a number.
 | [`66_exchange_force_theorem.ipynb`](66_exchange_force_theorem.ipynb) | The exchange of antiferromagnetic FeO from one state on a 4x4x4 mesh: the 180 degree bond $J_2 = -15.4$ meV carried by the $e_g$-like functions, $E_{FM} - E_{AF}$ of 86.0 meV per iron (bond vertex) and 114.0 (onsite vertex) against 68.6 from the two energies and 77 $\pm$ 14 from the static spin susceptibility, and $J(\mathbf q)$ for both vertices |
 | [`67_lattice_under_orbital_order.ipynb`](67_lattice_under_orbital_order.ipynb) | Phonons at Gamma from displaced crystals: silicon at 516.82 against 516.85 cm$^{-1}$ from the linear response, then FeO with $U$, where an orbital order with different orbitals on the two irons puts a force of $4.0\times10^{-3}$ Ry/bohr on the oxygens along $[11\bar 2]$, which the threefold axis of the $a_{1g}$ state forbids, and the slope of the energy agrees with it |
 | [`68_frozen_spiral_landscape.ipynb`](68_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 7e-12 Ry with 56 iterations against 84, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
+| [`70_hubbard_u_linear_response.ipynb`](70_hubbard_u_linear_response.ipynb) | Antiferromagnetic FeO, the $3d$ shell of one iron shifted by $\pm0.05$ and $\pm0.1$ eV: the bare response $-1.131$ and the screened $-0.170$ per eV, $U = 2.231$ eV with the neutral background and 3.331 without it in the two-iron cell, the same as `pw.x` to $5\times10^{-4}$ and $1.5\times10^{-3}$ eV, and 4.010 eV in the 16-iron supercell (quoted), so not converged in size |
 
 ## Conventions
 
