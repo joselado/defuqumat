@@ -322,6 +322,25 @@ def run_spiral_scan(
             ``starting_magnetization`` with the converged charge. Off by
             default: a cold scan finds each point's own solution from the
             atoms, which is what a check of the walk compares with.
+
+    **Each wavevector has a checkpoint folder of its own** when the scan has a
+    root: the ``checkpoint_dir`` named in ``scf_options``, or with
+    ``auto_checkpoint`` on the automatic root (``./defuqumat-checkpoints``).
+    The folders are ``<root>/scan-spiral-<digest>/q_<q1>_<q2>_<q3>``
+    (:func:`~defuqumat.scf.checkpoint.scan_directories`), so a scan killed at
+    its fifth point and resubmitted with the same command reruns only from the
+    fifth: the first four resume their converged states in one iteration each,
+    and the fifth its last write. **The walk is part of the name**: the digest
+    holds the base system, the whole ordered list of wavevectors and
+    ``warm_start``, because a warm walk carries each point's state into the
+    next and, with a U or several magnetic minima, the order of the walk can
+    decide which branch a point lands on. So the same command finds its
+    folder, and another list, order or ``warm_start`` starts fresh in another.
+    On a warm rerun a point's own state wins over the state carried from the
+    point before. A wavevector met twice in the list gets a second folder
+    (``-2``). Before step 3c of the memory plan the points shared the one
+    directory, so a cold scan with a directory started each point from the
+    file of the one before, which made it a warm walk; a cold scan is cold now.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_spiral_scan")
@@ -350,10 +369,16 @@ def run_spiral_scan(
         # the gradient, not the scan, so an unsupported spiral would otherwise
         # converge a state and then throw it away along with the whole run.
         _require_a_differentiable_spiral(base.at_spiral_q(wavevectors[0], widths=widths))
+    from defuqumat.scf.checkpoint import (
+        point_options, scan_directories, value_names)
+
+    folders, automatic = scan_directories(
+        "spiral", base.system, pseudos, wavevectors,
+        value_names("q", wavevectors), warm_start, scf_options)
     energies, moments, converged, results, slopes = [], [], [], [], []
     iterations, distances = [], []
     previous = None
-    for q in wavevectors:
+    for index, q in enumerate(wavevectors):
         # The last point's result and Calculation must not be live under this
         # point's setup and SCF (`notes/MEMORY-AUDIT.md` A2); ``results`` keeps the
         # result when it was asked for, and nothing else reads either. A warm
@@ -367,12 +392,12 @@ def run_spiral_scan(
             start = {"starting_from": continued_state(previous, calculation,
                                                       wavefunctions=False)}
             previous = None
-        # No automatic checkpoint folder for the SCFs inside one workflow call
-        # until step 3c of ``plans/memory-management.md``; a checkpoint_dir the
-        # caller names is unchanged.
+        # Each point in its own folder of the scan's, or none
+        # (``scan_directories``); never the automatic folder of a plain SCF.
         result = run_scf(
             calculation.system, pseudos, calculation=calculation, **start,
-            **{**scf_options, "auto_checkpoint": False}
+            **point_options(scf_options,
+                            None if folders is None else folders[index], automatic)
         )
         start = None
         if warm_start:

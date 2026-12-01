@@ -156,7 +156,18 @@ def magnetoelectric_tensor(
         max_iterations: the ground states' iteration cap.
         scf_options: further arguments for
             :func:`~defuqumat.scf.driver.run_scf`; the three above are merged
-            into it and an explicit key here wins.
+            into it and an explicit key here wins. A ``checkpoint_dir`` here,
+            or ``auto_checkpoint`` on, gives each field a folder of its own,
+            ``<root>/scan-magnetoelectric-<digest>/B_<x>_<y>_<z>``, the digest
+            holding the base system, the ordered fields and ``chain``
+            (:func:`~defuqumat.scf.checkpoint.scan_directories`). A run killed
+            at its fourth field and resubmitted with the same command resumes
+            the first three in one iteration each. ``chain`` keeps its physics:
+            each run is seeded from the one before, and a field whose own state
+            is on disk resumes it instead. Before step 3c of the memory plan the
+            six runs shared the one directory, which chained them under
+            ``chain=False`` until the run fingerprint (2026-12-01) made each
+            find another field's file and start afresh.
         polarization_options: forwarded to
             :func:`~defuqumat.workflows.polarization.run_polarization`.
 
@@ -194,6 +205,24 @@ def magnetoelectric_tensor(
     largest_step = 0.0
     previous = None
 
+    # The fields in the order they are run, and a checkpoint folder for each
+    # when ``scf_options`` names a root or turns the automatic one on
+    # (``checkpoint.scan_directories``). The digest holds the ordered fields
+    # and ``chain``, since a chained walk starts each run from the one before.
+    from defuqumat.scf.checkpoint import (
+        point_options, scan_directories, value_names)
+
+    fields = []
+    for axis in directions:
+        for sign in (+1.0, -1.0):
+            field = base.copy()
+            field[axis] += sign * 0.5 * delta
+            fields.append(field)
+    folders, automatic = scan_directories(
+        "magnetoelectric", system, pseudos, fields, value_names("B", fields),
+        chain, scf_options)
+    run_index = 0
+
     for axis in directions:
         phases = {}
         for sign in (+1.0, -1.0):
@@ -204,11 +233,13 @@ def magnetoelectric_tensor(
             # group (:meth:`System.with_b_field`); under ``nosym`` that is the
             # same full grid at both ends of the difference.
             moved = system.with_b_field(field)
-            options = dict(scf_options)
-            # No automatic checkpoint folder for the SCFs inside one workflow call
-            # until step 3c of ``plans/memory-management.md``; a checkpoint_dir the
-            # caller names is unchanged.
-            options["auto_checkpoint"] = False
+            # Each field in its own folder, or none; never the automatic folder
+            # of a plain SCF. With ``chain`` the state of the run before is the
+            # seed, and a field that has its own state on disk resumes it.
+            options = point_options(
+                scf_options, None if folders is None else folders[run_index],
+                automatic)
+            run_index += 1
             if chain and previous is not None:
                 options["starting_from"] = previous
             result = run_scf(moved, pseudos, **options)

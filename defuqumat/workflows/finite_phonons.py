@@ -382,7 +382,7 @@ def _centre(system, pseudos, reference, calculation, displaced_calculation, *,
                          starting_becsum=becsum if density is not None else None,
                          starting_ns=reference.ns, verbose=verbose,
                          # No automatic checkpoint folder inside one workflow
-                         # call (memory plan, step 3c).
+                         # call (memory plan, step 3b).
                          **{**scf_options, "auto_checkpoint": False})
         centre.require_converged("the centre of the finite displacements")
     forces = np.asarray(compute_forces(twin, centre, method=force_method).forces)

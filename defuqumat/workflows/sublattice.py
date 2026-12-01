@@ -169,7 +169,7 @@ def relax_sublattice_angle(system, pseudos, rotated, *, axis=(0.0, 0.0, 1.0),
                          max_iterations=max_iterations,
                          **{"startingwfc": startingwfc, **scf_options,
                             # No automatic checkpoint folder inside one
-                            # workflow call (memory plan, step 3c).
+                            # workflow call (memory plan, step 3b).
                             "auto_checkpoint": False})
         if not result.converged:
             advice = ("raise max_iterations, or use mixing_mode = 'adaptive' "

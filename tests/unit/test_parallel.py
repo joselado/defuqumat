@@ -1254,11 +1254,18 @@ SIGTERM_SCRIPT = textwrap.dedent("""
         time.sleep(PAUSE)
         return poll_stop()
     driver.poll_stop = poll_and_signal
-    result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-30,
-                     max_iterations=400, checkpoint_dir=directory,
-                     checkpoint_every=1000, verbose=False)
-    print(json.dumps({"rank": pools.rank, "iterations": result.iterations,
-                      "converged": bool(result.converged),
+    # With a checkpoint the stop is CheckpointedOnSignal on every pool (step 3c
+    # of the memory plan), raised after the write; a run that converged returns.
+    from defuqumat.scf.checkpoint import CheckpointedOnSignal
+    try:
+        result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-30,
+                         max_iterations=400, checkpoint_dir=directory,
+                         checkpoint_every=1000, verbose=False)
+        iterations, converged = result.iterations, bool(result.converged)
+    except CheckpointedOnSignal as stop:
+        iterations, converged = stop.iterations, False
+    print(json.dumps({"rank": pools.rank, "iterations": iterations,
+                      "converged": converged,
                       "files": sorted(p.name for p in Path(directory).glob("*"))}))
 """)
 

@@ -162,7 +162,8 @@ SHARED_OPTIONS = frozenset({
     # ``auto_checkpoint``). A switch and not a state, so not in
     # :data:`RUN_STATE_OPTIONS`: every run that takes it names its own folder
     # from its own fingerprint, a derived calculator's included. The SCFs
-    # inside one workflow call pass it as False until step 3c.
+    # inside one workflow call pass it as False; the three scans (spiral,
+    # relaxed anisotropy, magnetoelectric) give each SCF a folder of its own.
     "auto_checkpoint",
     "mixing_from",
     # ``pw.x``'s variable for the first SCF's start from atomic orbitals,
@@ -267,7 +268,8 @@ SCF_ONLY_OPTIONS = frozenset({
     # ``auto_checkpoint``). A switch and not a state, so not in
     # :data:`RUN_STATE_OPTIONS`: every run that takes it names its own folder
     # from its own fingerprint, a derived calculator's included. The SCFs
-    # inside one workflow call pass it as False until step 3c.
+    # inside one workflow call pass it as False; the three scans (spiral,
+    # relaxed anisotropy, magnetoelectric) give each SCF a folder of its own.
     "auto_checkpoint",
     "mixing_from",
     # The start of the SCF's own states. A response or a band structure has no
@@ -306,9 +308,12 @@ SCF_ONLY_OPTIONS = frozenset({
 #: folder, never this calculator's. A run that starts from another run's state
 #: (an inherited seed is a ``starting_from``) takes no automatic folder at all
 #: (:data:`~defuqumat.scf.checkpoint.AUTO_REFUSING_SEEDS`), and neither do the
-#: SCFs inside one workflow call (a scan, the directions of an anisotropy, the
-#: fields of a magnetoelectric tensor, the steps of a relaxation, ...), which
-#: pass ``auto_checkpoint=False`` until step 3c.
+#: SCFs inside one workflow call (the steps of a relaxation, the rungs of a
+#: ladder, ...), which pass ``auto_checkpoint=False``. The three scans (the
+#: spiral wavevectors, the directions of a relaxed anisotropy, the fields of a
+#: magnetoelectric tensor) give each of their SCFs a folder of its own under one
+#: scan folder, from a ``checkpoint_dir`` named in the call or from the
+#: automatic root (:func:`~defuqumat.scf.checkpoint.scan_directories`, step 3c).
 RUN_STATE_OPTIONS = frozenset({"checkpoint_dir", "mixing_from"})
 
 
@@ -2883,14 +2888,11 @@ class Calculator:
         still win.
 
         :data:`RUN_STATE_OPTIONS` do not come from the defaults, and that is
-        said: the six runs are at six fields, and one ``checkpoint_dir`` under
-        all of them used to make each start from the state the one before it
-        left, which is ``chain=True`` where the caller left ``chain=False``.
-        Since the run fingerprint (2026-12-01) the field is in it, so each run
-        finds the file of another field: under ``checkpoint_mismatch =
-        'fresh'`` it warns and starts from its own start, and under ``'raise'``
-        the second run stops. What the caller writes in ``scf_options`` is
-        still the caller's.
+        said: the directory named at the constructor is this calculator's own
+        ``get_scf``. A ``checkpoint_dir`` the caller writes in ``scf_options``
+        is the root of the six runs' folders, one per field
+        (:func:`~defuqumat.response.magnetoelectric.magnetoelectric_tensor`),
+        and ``auto_checkpoint`` from the defaults reaches them too.
         """
         # this method, ``get_magnetoelectric_tensor``, its pools guard, the user
         inherited = _without_run_state(
@@ -2898,10 +2900,9 @@ class Calculator:
              for name in SCF_ONLY_OPTIONS - {"max_iterations"}
              if name in self.defaults},
             "The six ground states of get_magnetoelectric_tensor are",
-            "They are not checkpointed. scf_options={'checkpoint_dir': ...} "
-            "passes it to all six, and since each is at another field, each "
-            "finds another run's file: it warns and starts afresh under "
-            "checkpoint_mismatch='fresh', and stops under 'raise'",
+            "To checkpoint them, pass scf_options={'checkpoint_dir': ...}, "
+            "which gives each field a folder of its own under that directory, "
+            "or turn auto_checkpoint on",
             stacklevel=4, named=scf_options or (),
         )
         return {**inherited, **(scf_options or {})}
@@ -2978,9 +2979,9 @@ class Calculator:
         shared = self._shared_scf_options(
             withheld=("conv_thr",), workflow="get_relaxed_anisotropy",
             named=options,
-            cure="They are not checkpointed, and checkpoint_dir named in the "
-                 "call is refused for more than one direction: the second "
-                 "would resume the first one's state, with its moment",
+            cure="To checkpoint them, name checkpoint_dir in the call, which "
+                 "gives each direction a folder of its own under it, or turn "
+                 "auto_checkpoint on",
         )
         return run_relaxed_anisotropy(
             self.system, self.pseudos, directions=directions,
@@ -3132,9 +3133,9 @@ class Calculator:
 
         shared = self._shared_scf_options(
             workflow="get_spiral_scan", named=options,
-            cure="They are not checkpointed. Naming checkpoint_dir in the call "
-                 "passes it to every wavevector, and each then starts from the "
-                 "state the one before it left",
+            cure="To checkpoint them, name checkpoint_dir in the call, which "
+                 "gives each wavevector a folder of its own under it, or turn "
+                 "auto_checkpoint on",
         )
         return run_spiral_scan(self.system, self.pseudos, wavevectors,
                                calculation=self.calculation,
@@ -3595,12 +3596,13 @@ class Calculator:
         still reaches it, which is the difference between a default and a
         refusal.
 
-        :data:`RUN_STATE_OPTIONS` are withheld always, and said: both
-        workflows run one SCF per wavevector or per direction, and one
-        ``checkpoint_dir`` under all of them makes each resume the state the
-        one before it left. ``workflow`` and ``cure`` are the two halves of
-        that sentence the caller knows, and ``named`` is the call's own
-        options, about which nothing is said.
+        :data:`RUN_STATE_OPTIONS` are withheld always, and said: the
+        directory named at the constructor is this calculator's own
+        ``get_scf``. Named in the call, ``checkpoint_dir`` is the root under
+        which a scan gives each wavevector or direction a folder of its own
+        (:func:`~defuqumat.scf.checkpoint.scan_directories`). ``workflow`` and
+        ``cure`` are the two halves of that sentence the caller knows, and
+        ``named`` is the call's own options, about which nothing is said.
         """
         shared = {name: value
                   for name, value in self._defaults_for(run_scf).items()

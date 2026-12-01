@@ -2800,41 +2800,47 @@ def run_relaxed_anisotropy(
     two states that are not the ones asked for.
 
     ``options`` go to :func:`~defuqumat.scf.driver.run_scf`. ``conv_thr``
-    defaults to 1e-10. ``checkpoint_dir`` is refused for more than one
-    direction: every direction would write and read the one directory, the
-    checkpoint's fingerprint does not hold where the moment points, and the
-    ``nosym`` k-set gives every direction the same shapes, so the second
-    direction would resume the first one's state with its moment. A cardinal
-    axis is stationary, so that run converges where it resumed and the two
-    energies come out nearly equal (audit 2026-11-20c #24).
-    :func:`run_relaxed_direction` takes a directory, one per direction.
+    defaults to 1e-10.
+
+    **Each direction has a checkpoint folder of its own** when the call has a
+    root: ``checkpoint_dir``, or with ``auto_checkpoint`` on the automatic
+    root (``./defuqumat-checkpoints``). The folders are
+    ``<root>/scan-anisotropy-<digest>/dir_<x>_<y>_<z>``, the unit vector
+    rounded (:func:`~defuqumat.scf.checkpoint.scan_directories`), so a run
+    killed in its second direction and resubmitted with the same command
+    reruns only that direction: the first resumes its converged state in one
+    iteration. The digest holds the base system, the ordered list of
+    directions, ``soc_scale`` and ``require_spin_orbit``, so another list
+    starts fresh in another folder; the directions are cold, so the order
+    decides nothing here and costs only that fresh start. Before step 3c of
+    the memory plan one ``checkpoint_dir`` for several directions was
+    refused, because each direction would have resumed the state of the one
+    before it with its moment (audit 2026-11-20c #24); with a folder per
+    direction that cannot happen, and the point's run fingerprint, which holds
+    the starting angles and the quantization axis, is the second guard.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
+    from defuqumat.scf.checkpoint import (
+        point_options, scan_directories, value_names)
+
     require_no_spin_flip(system, "run_relaxed_anisotropy")
     directions = _direction_set(system, directions)
-    if len(directions) > 1 and options.get("checkpoint_dir") is not None:
-        raise ValueError(
-            f"run_relaxed_anisotropy: checkpoint_dir = "
-            f"{str(options['checkpoint_dir'])!r} for {len(directions)} "
-            "directions. Every direction would write and read that one "
-            "directory, and a checkpoint does not record where the moment "
-            "points, so each direction after the first would resume the state "
-            "the one before it left, with its moment along the old direction; "
-            "on a stationary axis the run stays there and the anisotropy comes "
-            "out near zero. Drop checkpoint_dir here, or run each direction "
-            "with run_relaxed_direction(..., direction=d, checkpoint_dir=...) "
-            "and a directory of its own"
-        )
+    units = [np.asarray(d, dtype=float) / np.linalg.norm(np.asarray(d, dtype=float))
+             for d in directions]
+    folders, automatic = scan_directories(
+        "anisotropy", system, pseudos, units, value_names("dir", units), False,
+        options, extra={"soc_scale": soc_scale,
+                        "require_spin_orbit": bool(require_spin_orbit)})
     results = tuple(
         run_relaxed_direction(
             system, pseudos, direction=direction,
             require_spin_orbit=require_spin_orbit, soc_scale=soc_scale,
-            # No automatic checkpoint folder for the directions of one call
-            # until step 3c of ``plans/memory-management.md``; a direct
+            # Each direction in its own folder of the call's, or none; a direct
             # ``run_relaxed_direction`` is one SCF and keeps the switch.
-            **{**options, "auto_checkpoint": False},
+            **point_options(options, None if folders is None else folders[index],
+                            automatic),
         )
-        for direction in directions
+        for index, direction in enumerate(directions)
     )
     anisotropy = RelaxedAnisotropy(
         directions=tuple(r.direction for r in results), results=results

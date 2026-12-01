@@ -226,7 +226,7 @@ def piezoelectric_kmesh_ladder(
                          conv_thr=conv_thr, max_iterations=max_iterations,
                          **{"startingwfc": startingwfc, **(scf_options or {}),
                             # No automatic checkpoint folder inside one
-                            # workflow call (memory plan, step 3c).
+                            # workflow call (memory plan, step 3b).
                             "auto_checkpoint": False})
         tensor = piezoelectric_tensor(
             # The coarse rungs are the measurement, so they do not warn about
