@@ -1,0 +1,7 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 00:13:23 in /l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs: start_from.py o2_paw
+defuqumat: /l/ladovj1/w-sotr2/defuqumat/__init__.py
+o2_paw: SCF at q = 0.25: it=35 E=-80.6845291010 32s
+cold at q' = 0.31: it=42 E=-80.6835037426 27s
+   transport it= 19 converged=True E - E_cold = -9.547e-10 first dr2 = 6.78e-06 15s
+   copy      it= 20 converged=True E - E_cold = -7.621e-11 first dr2 = 4.65e-05 16s
+# exit 0 after 99 s

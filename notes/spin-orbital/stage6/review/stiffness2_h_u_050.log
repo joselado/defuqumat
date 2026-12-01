@@ -1,0 +1,18 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+h_u: q0 = 0.5, dq = 0.04: |m| = 0.77906
+--- q' = 0.46: |m| = 0.80432; total Q(T - C) = +8.1675e-06 Ry, D = +0.00510
+  directions of T, lengths of C: Q = +7.9495e-06 Ry, 0.973 of the total
+  lengths of T, directions of C: Q = +7.9416e-07 Ry, 0.097 of the total; sum 1.071
+  |F| between 0.99579 and 1.00000
+  F over its modulus: Q = +8.1530e-06 Ry, D = +0.00510
+  width 0.5: Q = +6.9400e-06 Ry, D = +0.00434
+  width 0.7: Q = +7.1141e-06 Ry, D = +0.00445
+  width 1.4: Q = +1.0515e-05 Ry, D = +0.00657
+--- q' = 0.54: |m| = 0.75385; total Q(T - C) = +8.1677e-06 Ry, D = +0.00510
+  directions of T, lengths of C: Q = +7.9497e-06 Ry, 0.973 of the total
+  lengths of T, directions of C: Q = +7.9416e-07 Ry, 0.097 of the total; sum 1.071
+  |F| between 0.99579 and 1.00000
+  F over its modulus: Q = +8.1533e-06 Ry, D = +0.00510
+  width 0.5: Q = +6.9402e-06 Ry, D = +0.00434
+  width 0.7: Q = +7.1143e-06 Ry, D = +0.00445
+  width 1.4: Q = +1.0515e-05 Ry, D = +0.00657

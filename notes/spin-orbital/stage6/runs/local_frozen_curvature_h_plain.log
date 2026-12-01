@@ -1,0 +1,20 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+h_plain: SCF at q0 = 0.43: it=12 |m|=0.5073 E=-0.932423959771 5s
+ dq = 0.02: converged E(q0 -+ dq) - E(q0) = +7.0691e-05 -2.0427e-04
+   frozen    +7.2947e-05 -2.0247e-04   dr2 5.6e-08 9.1e-08
+   copy      +7.7647e-05 -1.9775e-04
+   second difference / dq^2 (Ry): converged -0.33394  frozen -0.32382  copy -0.30027
+   R frozen = 0.970   R copy = 0.899
+   first difference (Ry): converged -0.00687 frozen -0.00689 copy -0.00689
+   gradients dE/dq3 at q0 -+ dq: -0.005198 -0.003306  K_conv from them = +0.04731
+   R without the basis steps: frozen 1.214  copy 1.712
+   [E_frozen - E_conv] / dq^2 at q0 -+ dq: +0.00564 +0.00449; copy +0.01739 +0.01629
+ dq = 0.04: converged E(q0 -+ dq) - E(q0) = +2.2199e-04 -2.5806e-04
+   frozen    +2.3726e-04 -2.5303e-04   dr2 3.3e-07 2.0e-07
+   copy      +2.5634e-04 -2.3477e-04
+   second difference / dq^2 (Ry): converged -0.02254  frozen -0.00986  copy +0.01348
+   R frozen = 0.437   R copy = -0.598
+   first difference (Ry): converged -0.00600 frozen -0.00613 copy -0.00614
+   gradients dE/dq3 at q0 -+ dq: -0.005367 -0.002054  K_conv from them = +0.04142
+   R without the basis steps: frozen 1.306  copy 1.870
+   [E_frozen - E_conv] / dq^2 at q0 -+ dq: +0.00954 +0.00314; copy +0.02147 +0.01456

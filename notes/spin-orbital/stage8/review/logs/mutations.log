@@ -1,0 +1,23 @@
+[py1] waiting for the python lock (held by: 370746 00:14:07 spin-orbital-review5 notes/spin-orbital/stage5/review_checks/mutations.py home gauge with D and D^+ exchanged)
+F1 the sign of the difference: KILLED (7 s) 1 failed in 4.60s  tests/unit/test_finite_phonons.py::test_one_atom_per_orbit_is_displaced_and_the_orbit_is_filled
+F3 no hermitisation: SURVIVED (8 s) 9 passed in 5.02s  
+F4 no orbit weight: KILLED (6 s) 1 failed in 3.47s  tests/unit/test_finite_phonons.py::test_one_atom_per_orbit_is_displaced_and_the_orbit_is_filled
+F5 the ns guard ten times looser: KILLED (8 s) 1 failed, 4 passed in 4.85s  tests/unit/test_finite_phonons.py::test_a_displaced_run_that_left_its_solution_is_refused
+F6 the forces after sumfor: SURVIVED (8 s) 9 passed in 4.96s  
+F7 the centre not started from the reference ns: SURVIVED (8 s) 9 passed in 5.12s  
+F8 a displaced run not started from the centre ns: SURVIVED (8 s) 9 passed in 5.15s  
+F9 the sum rule never imposed: KILLED (8 s) 1 failed, 3 passed in 4.88s  tests/unit/test_finite_phonons.py::test_the_sum_rule_is_an_option
+F11 a symmetric displaced_calculation accepted: SURVIVED (8 s) 9 passed in 5.05s  
+F12 the asymmetry after the hermitisation: SURVIVED (8 s) 9 passed in 4.89s  
+B1 without_symmetry keeps the operation filter: SURVIVED (8 s) 9 passed in 4.99s  
+R1 ns not carried to the next step: KILLED (14 s) 1 failed in 10.11s  tests/unit/test_relax_carries_ns.py::test_each_later_step_starts_from_the_last_converged_ns
+R2 a resumed run keeps the caller's seed: SURVIVED (21 s) 3 passed in 17.66s  
+R3 the orbital order never recorded: SURVIVED (21 s) 3 passed in 17.44s  
+R5 the distance not recorded on the step: KILLED (14 s) 1 failed in 10.09s  tests/unit/test_relax_carries_ns.py::test_each_later_step_starts_from_the_last_converged_ns
+V1 the final SCF from init_ns: KILLED (22 s) 1 failed, 2 passed in 17.77s  tests/unit/test_relax_carries_ns.py::test_a_variable_cell_relaxation_hands_ns_to_its_final_scf
+V2 ns not carried between vc steps: SURVIVED (22 s) 3 passed in 17.84s  
+C1 get_relax ignores the cached ns: KILLED (15 s) 1 failed, 1 passed in 11.65s  tests/unit/test_relax_carries_ns.py::test_get_relax_starts_from_a_cached_seeded_state
+C2 get_relax takes the ns of an unconverged cache: SURVIVED (22 s) 3 passed in 17.80s  
+exit 0
+[py1] waiting for the python lock (held by: 383094 00:28:43 spin-orbital-review5 -m pytest -q -p no:cacheprovider -m not slow -rf --durations=6 tests/unit/test_exchange.py)
+R4 the caller's seed handed to every step: KILLED (14 s) 1 failed in 10.28s  tests/unit/test_relax_carries_ns.py::test_each_later_step_starts_from_the_last_converged_ns

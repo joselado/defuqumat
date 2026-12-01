@@ -2,10 +2,13 @@
 against the Wannier force theorem on the same SCF, FeO a1g state under nosym and noinv.
 
     run_chi0.py [--kmesh N] [--nbnd B] [--ecut E] [--radius S] [--q all|i,j,...] [--nowannier]
+                [--centre gamma|q]
 
 --radius scales r_m of every species (1.0 is the default sphere). --q picks mesh points by
-index (default: all for N = 2, four points for N = 4). Writes chi0_<tag>.json beside itself.
+index (default: all for N = 2, four points for N = 4). --centre q takes the response sphere
+|q+G|^2 <= E instead of |G|^2 <= E (tag suffix _cq). Writes chi0_<tag>.json beside itself.
 """
+import resource
 import sys
 import time
 
@@ -15,7 +18,7 @@ from feo5 import FE, HERE, RECIPE_OPTIONS, dump, projections, seeded
 import jax.numpy as jnp
 from defuqumat.scf.locals import build_local_regions, default_radii
 from defuqumat.tddft.siteexchange import exchange_from_response, site_energies, site_vectors
-from defuqumat.tddft.spinchi0 import transverse_response
+from defuqumat.tddft.spinchi0 import commensurate_shift, transverse_response
 from defuqumat.tddft.spinkernel import exchange_field, goldstone_residual, hubbard_field
 from defuqumat.units import RY_TO_EV
 from defuqumat.workflows.nscf import fixed_density_states
@@ -33,12 +36,15 @@ nbnd = opt("--nbnd", 40, int)
 ecut = opt("--ecut", 60.0, float)
 scale = opt("--radius", 1.0, float)
 qsel = opt("--q", "all" if k == 2 else "0,1,27,42", str)
-tag = f"k{k}_n{nbnd}_e{ecut:g}_r{scale:g}"
+centre = opt("--centre", "gamma", str)
+tag = f"k{k}_n{nbnd}_e{ecut:g}_r{scale:g}" + ("_cq" if centre == "q" else "")
 mev = RY_TO_EV * 1e3
-out = {"kmesh": k, "nbnd": nbnd, "ecut_response": ecut, "radius_scale": scale}
+out = {"kmesh": k, "nbnd": nbnd, "ecut_response": ecut, "radius_scale": scale,
+       "sphere_centre": centre}
 
 
 def save():
+    out["maxrss_MB"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     dump(f"{HERE}/chi0_{tag}.json", out)
 
 
@@ -67,11 +73,17 @@ for iq in picks:
     q = mesh[iq]
     t0 = time.time()
     chi = transverse_response(calculation, wfc, eig, q, np.array([0.0]), ecut_response=ecut,
-                              broadening=0.0)
+                              broadening=0.0, sphere_centre=centre)
     beta = site_vectors(calculation, density, chi, q, sites, ns=ns, regions=regions)
     x = exchange_from_response(chi, beta, volume)
     x_plain = exchange_from_response(chi, beta, volume, conjugate=False)
-    row = {"index": iq, "q": q, "x_meV": x * mev, "x_unconjugated_meV": x_plain * mev,
+    # Does the gather index miller + umklapp leave half the smooth box (a wrap)?
+    _, umklapp = commensurate_shift(calculation, q)
+    reach = np.abs(np.asarray(chi.sphere.miller)[None] + np.asarray(umklapp)[:, None]).max(axis=(0, 1))
+    half = (np.asarray(calculation.basis.smooth.grid) - 1) // 2
+    row = {"index": iq, "q": q, "nm": int(chi.sphere.nm), "x_meV": x * mev,
+           "gather_reach": reach, "box_half": half,
+           "x_unconjugated_meV": x_plain * mev,
            "wall": time.time() - t0}
     if not np.any(q):
         row["goldstone"] = goldstone_residual(chi, calculation, density, ns=ns)

@@ -1,0 +1,11 @@
+...................................                                      [100%]
+============================= slowest 8 durations ==============================
+7.23s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-onsite]
+7.01s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[metal, Methfessel-Paxton-bond]
+4.08s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[metal, cold-onsite]
+4.02s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[metal, cold-bond]
+3.11s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[equal channels, cold-onsite]
+3.11s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-onsite]
+3.07s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[insulator, Gaussian-onsite]
+3.06s call     tests/unit/test_exchange.py::test_the_formula_is_the_curvature_of_the_supercell[metal, Gaussian-bond]
+35 passed in 60.32s (0:01:00)

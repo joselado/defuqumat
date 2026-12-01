@@ -1,0 +1,3 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice/defuqumat/__init__.py
+shift (0, 0, 0): nks 8, centre |F| 5.35e-08, optical [589.46, 589.46, 589.46] against [589.465, 589.465, 589.465], max|dPhi| 2.37e-05, sum over the force index 9.39e-05
+shift (1, 1, 1): nks 32, centre |F| 1.49e-08, optical [525.743, 525.743, 525.743] against [525.765, 525.765, 525.765], max|dPhi| 3.43e-05, sum over the force index 5.71e-05

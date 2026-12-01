@@ -207,6 +207,16 @@ so you can go on with any other `get_*` method there. If you want to fix an atom
 you give its index in the keyword `fixed`, for example `fixed=[0]`. In a `pw.x`
 file you set its `if_pos` flags to 0 in `ATOMIC_POSITIONS`.
 
+With a Hubbard $U$ a crystal can have several self-consistent states, for
+example several orbital orders. A relaxation then follows the state it starts
+in. Every ionic step starts from the occupation matrix `ns` of the step before,
+as in `pw.x`. The first step starts from the `ns` of the ground state that the
+calculator holds, so `calc.get_scf(starting_ns=seed)` and then
+`calc.get_relax()` relaxes the seeded state. `calc.get_relax(starting_ns=None)`
+gives the cold start of `pw.x` instead, from the atomic occupations. Each step
+has `step.ns_distance_from_start`, which says how far `ns` moved in that step,
+so you can see a step that left its state.
+
 ![The energy and the largest force at each step of the relaxation of silicon.](img/forces_relaxation.png#only-light)
 ![The energy and the largest force at each step of the relaxation of silicon.](img/forces_relaxation-dark.png#only-dark)
 

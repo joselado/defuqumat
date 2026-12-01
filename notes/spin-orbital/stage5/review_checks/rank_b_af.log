@@ -1,0 +1,7 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 00:38:09 in /l/ladovj1/w-so5fix/.: /l/ladovj1/w-so5fix/notes/spin-orbital/stage5/review_checks/rank_of_record.py b_af
+defuqumat from /l/ladovj1/w-so5fix/defuqumat/__init__.py
+defuqumat from /l/ladovj1/w-so5fix/defuqumat/__init__.py
+b_af spin 0: projection_rank 1.720e-01 at k [0.0, 0.5, 0.5] (disentangled True)
+b_af spin 1: projection_rank 1.720e-01 at k [0.0, 0.5, 0.5] (disentangled True)
+done
+# exit 0 after 152 s

@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 365924 00:05:20 spin-orbital-review5 -m pytest -q -p no:cacheprovider -m not slow -rf tests/unit/test_exchange.py)
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+explicit list: 48 operations, 2 k-points with symmetry, 2 from without_symmetry(), weights [0.5, 1.5]
+   linear   optical [525.76, 525.76, 525.76] acoustic [4.145, 4.145, 4.145]
+   finite   optical [529.747, 529.747, 529.747] acoustic [4.782, 4.782, 4.782]
+   max |Phi_finite - Phi_linear| 4.479e-03 Ry/bohr^2, nks of the displaced runs 2, max centre force 8.992e-03 Ry/bohr, asymmetry 1.67e-16
+automatic 2x2x2 shifted: 48 operations, 2 k-points with symmetry, 8 from without_symmetry(), weights [0.25, 0.25, 0.25, 0.25]
+   linear   optical [525.76, 525.76, 525.76] acoustic [4.145, 4.145, 4.145]
+   finite   optical [527.545, 527.545, 527.545] acoustic [4.569, 4.569, 4.569]
+   max |Phi_finite - Phi_linear| 2.002e-03 Ry/bohr^2, nks of the displaced runs 8, max centre force 1.993e-03 Ry/bohr, asymmetry 1.11e-16
+exit 0

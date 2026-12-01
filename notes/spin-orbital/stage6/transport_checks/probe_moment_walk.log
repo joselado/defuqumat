@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+walk  q=0.40 converged=True it= 12 |m|=5.456e-01 E=-0.9322994491 5s
+walk  q=0.36 converged=True it= 11 |m|=4.975e-01 E=-0.9317151665 2s
+walk  q=0.32 converged=True it= 10 |m|=4.252e-01 E=-0.9314720407 8s
+walk  q=0.28 converged=True it= 13 |m|=2.588e-01 E=-0.9314084018 3s
+walk  q=0.25 converged=True it= 18 |m|=1.045e-05 E=-0.9313231429 2s
+walk  q=0.20 converged=True it= 24 |m|=7.504e-06 E=-0.9314186691 7s
+cold  q=0.25 converged=True it= 24 |m|=3.128e-05 E=-0.9313231429 2s
+cold  q=0.20 converged=True it= 18 |m|=9.621e-06 E=-0.9314186691 2s

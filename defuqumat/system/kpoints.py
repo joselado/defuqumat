@@ -362,6 +362,60 @@ def expand_to_subgroup(
     return np.array(out_points), out_weights / out_weights.sum()
 
 
+def star_of(
+    points: np.ndarray,
+    weights: np.ndarray,
+    rotations: np.ndarray,
+    time_reversal: bool = True,
+    t_rev: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Every point of the star of each ``point``, with an equal share of its weight.
+
+    The k-points that a run with symmetry sums **after** its symmetrisation: a
+    wedge summed and averaged over the group is the sum over the star of the
+    wedge, each image of a point carrying ``w / |star|``. The rotation is the
+    one :func:`irreducible_wedge` applies (``k @ R.T``, negated for an
+    operation flagged in ``t_rev``), and ``time_reversal`` adds ``-k`` as that
+    run used it. For a grid the group maps onto itself this is the grid; for a
+    shifted grid of a lattice whose group does not keep it, or for a list of
+    special points, it is larger (the shifted 2x2x2 grid of fcc: 8 points, a
+    star of 32).
+
+    Args:
+        points: ``(nk, 3)`` in crystal coordinates.
+        weights: ``(nk,)``, any normalisation; the shares keep it.
+        rotations: ``(nsym, 3, 3)`` integer rotations in crystal axes.
+
+    Returns:
+        ``(points, weights)``, the points folded into ``(-1/2, 1/2]``.
+    """
+    points = np.asarray(points, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    reversed_ops = (np.zeros(len(rotations), dtype=bool) if t_rev is None
+                    else np.asarray(t_rev, dtype=int) == 1)
+    out_points, out_weights, seen = [], [], set()
+    for point, weight in zip(points, weights):
+        star = {}
+        for index, rotation in enumerate(np.asarray(rotations)):
+            image = point @ np.asarray(rotation).T
+            if reversed_ops[index]:
+                image = -image
+            for candidate in ([image, -image] if time_reversal else [image]):
+                folded = candidate - _fortran_nint(candidate)
+                key = tuple(np.round(np.round(folded % 1.0, 6) % 1.0, 6))
+                star.setdefault(key, folded)
+        clash = seen & set(star)
+        if clash:
+            raise ValueError(
+                "two points of this k-set are in one star, so it is not the wedge "
+                "of the group it is unfolded with")
+        seen |= set(star)
+        for image in star.values():
+            out_points.append(image)
+            out_weights.append(weight / len(star))
+    return np.array(out_points), np.array(out_weights)
+
+
 def expand_band_path(
     vertices: np.ndarray, counts: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:

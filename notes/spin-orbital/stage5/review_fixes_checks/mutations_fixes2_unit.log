@@ -1,0 +1,37 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== exchange_result without s_a s_b on J(R) only: killed by 2 (0 passed; test_exchange.py -k result_object)
+      test_the_result_object_carries_the_signs_of_an_antiparallel_pair[onsite]
+      test_the_result_object_carries_the_signs_of_an_antiparallel_pair[bond]
+
+== exchange_result without s_a s_b on J(q) only: killed by 2 (0 passed; test_exchange.py -k result_object)
+      test_the_result_object_carries_the_signs_of_an_antiparallel_pair[onsite]
+      test_the_result_object_carries_the_signs_of_an_antiparallel_pair[bond]
+
+== the warning: never scanned: killed by 1 (0 passed; test_exchange.py -k smearing_whose)
+      test_a_smearing_whose_count_reaches_the_electrons_twice_warns
+
+== the warning: Fermi-Dirac scanned too: SURVIVES (1 passed; test_exchange.py -k smearing_whose)
+
+== the warning: a tolerance of 0.1 electrons: killed by 1 (0 passed; test_exchange.py -k smearing_whose)
+      test_a_smearing_whose_count_reaches_the_electrons_twice_warns
+
+== the warning: one point per two widths: killed by 1 (0 passed; test_exchange.py -k smearing_whose)
+      test_a_smearing_whose_count_reaches_the_electrons_twice_warns
+
+== the warning: more than three crossings: killed by 1 (0 passed; test_exchange.py -k smearing_whose)
+      test_a_smearing_whose_count_reaches_the_electrons_twice_warns
+
+== the warning: zeros of the gap kept in the sign list: SURVIVES (1 passed; test_exchange.py -k smearing_whose)
+
+== _gap_middle: every excluded band counted as occupied: killed by 1 (0 passed; test_exchange_workflow.py -k middle_of_the_gap)
+      test_the_middle_of_the_gap_for_fixed_occupations
+
+== _gap_middle: the refusal of a band among the kept ones dropped: killed by 1 (0 passed; test_exchange_workflow.py -k middle_of_the_gap)
+      test_the_middle_of_the_gap_for_fixed_occupations
+
+== _gap_middle: one electron per excluded band, not one per channel: killed by 1 (0 passed; test_exchange_workflow.py -k middle_of_the_gap)
+      test_the_middle_of_the_gap_for_fixed_occupations
+
+== _gap_middle: the refusal of a degenerate cut dropped: killed by 1 (0 passed; test_exchange_workflow.py -k middle_of_the_gap)
+      test_the_middle_of_the_gap_for_fixed_occupations

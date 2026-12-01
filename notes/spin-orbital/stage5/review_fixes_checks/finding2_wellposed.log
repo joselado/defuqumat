@@ -1,0 +1,12 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+E_F (up) = 6.8617 eV; MAX_IMAGINARY = 1e-06
+
+frozen window up to 10.361710446914781: excluded (1, 2, 3, 4), solved 14, num_bands 10
+  eta_2 = (8.023687680062011e-15, 4.922863647378028e-15) eV, occupied mismatch 1.2e-15 Ry, max |Im J| / max |J| = 1.49e-09
+  spin 0: eta_2 with the old columns (bands 2 to 9) 6.8141 eV, with bands 5 to 12 8.02e-15 eV
+  spin 1: eta_2 with the old columns (bands 2 to 9) 7.0877 eV, with bands 5 to 12 4.92e-15 eV
+
+frozen window up to None: excluded (1, 2, 3, 4), solved 14, num_bands 10
+  eta_2 = (3.161600084822518e-13, 2.958669297254776e-13) eV, occupied mismatch 3.1e-14 Ry, max |Im J| / max |J| = 1.22e-09
+  spin 0: eta_2 with the old columns (bands 2 to 9) 6.8368 eV, with bands 5 to 12 3.16e-13 eV
+  spin 1: eta_2 with the old columns (bands 2 to 9) 7.0986 eV, with bands 5 to 12 2.96e-13 eV

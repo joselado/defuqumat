@@ -1,0 +1,21 @@
+C1 control: ns[1] with the conjugate phase: KILLED (11 s) 2 failed, 5 passed, 4 deselected in 8.80s  test_ns_takes_the_phase_on_the_correlated_atoms_and_stays_hermitian test_continued_state_carries_a_spiral_to_another_q_without_an_scf
+C2 control: the density not transported in continued_state: KILLED (10 s) 1 failed, 6 passed, 4 deselected in 7.72s  test_continued_state_carries_a_spiral_to_another_q_without_an_scf
+M1 becsum not transported in continued_state: SURVIVED (10 s) 7 passed, 4 deselected in 7.68s  
+M2 ns: the slot index read as the atom index: SURVIVED (10 s) 7 passed, 4 deselected in 7.72s  
+M3 between() folds the stored positions: SURVIVED (10 s) 7 passed, 4 deselected in 7.56s  
+M4 the geometry of the target run, not the source: SURVIVED (10 s) 7 passed, 4 deselected in 7.70s  
+M5 the wavefunction span crosses a transport: SURVIVED (11 s) 7 passed, 4 deselected in 8.00s  
+M6 tau crosses a transport: SURVIVED (10 s) 7 passed, 4 deselected in 7.43s  
+M7 F over its modulus: SURVIVED (10 s) 7 passed, 4 deselected in 7.53s  
+M8 the width 2 bohr: SURVIVED (10 s) 7 passed, 4 deselected in 7.83s  
+M9 the image reach 2 widths: SURVIVED (10 s) 7 passed, 4 deselected in 7.48s  
+M10 warm_start ignored: SURVIVED (10 s) 7 passed, 4 deselected in 7.61s  
+M11 warm_start with a starting state not refused: SURVIVED (10 s) 7 passed, 4 deselected in 7.76s  
+M12 frozen: only the source's constraints read: SURVIVED (10 s) 7 passed, 4 deselected in 7.78s  
+M13 frozen: only the system's constraints read: SURVIVED (11 s) 7 passed, 4 deselected in 7.94s  
+M14 frozen: the Harris term not asserted: SURVIVED (10 s) 7 passed, 4 deselected in 7.94s  
+M15 frozen: the first diagonalisation at 1e-2: SURVIVED (11 s) 7 passed, 4 deselected in 7.96s  
+M16 frozen: a reachable conv_thr: SURVIVED (11 s) 7 passed, 4 deselected in 8.31s  
+M17 the transport applied to a seeded magnetization too: SURVIVED (10 s) 7 passed, 4 deselected in 7.77s  
+M18 frozen: a checkpoint_dir not refused: SURVIVED (11 s) 7 passed, 4 deselected in 8.14s  
+M19 several atoms: only the first one weighs in F: SURVIVED (11 s) 7 passed, 4 deselected in 7.91s  

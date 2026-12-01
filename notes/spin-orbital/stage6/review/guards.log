@@ -1,0 +1,11 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+plain (control)                    h_plain  passed every guard (AttributeError: 'types.SimpleNamespace' object has no attribute 'density')
+plain (control)                    h_u      passed every guard (AttributeError: 'types.SimpleNamespace' object has no attribute 'density')
+B_field (control, refused today)   h_plain  refused: NotImplementedError: the source run is held by B_field = (0.001, 0.0, 0.0), and the total of a run under a field or a constraint le
+B_field (control, refused today)   h_u      refused: NotImplementedError: the source run is held by B_field = (0.001, 0.0, 0.0), and the total of a run under a field or a constraint le
+input_dft = 'tb09'                 h_plain  refused: NotImplementedError: TB09 with a spin spiral is implemented for a norm-conserving dataset under noncollinear_gga = 'kubler' only: t
+input_dft = 'tb09'                 h_u      refused: NotImplementedError: TB09 with a spin spiral is implemented for a norm-conserving dataset under noncollinear_gga = 'kubler' only: t
+input_dft = 'tb09', kubler         h_plain  passed every guard (AttributeError: 'types.SimpleNamespace' object has no attribute 'density')
+input_dft = 'tb09', kubler         h_u      refused: NotImplementedError: TB09 with a Hubbard U is implemented for a collinear run (nspin = 1 or 2) and the Tran-Blaha or Becke-Johnson 
+nosource = .true.                  h_plain  refused: NotImplementedError: a source-free exchange-correlation field on a spin spiral is refused: the projection 1 - grad (lap)^-1 div cou
+nosource = .true.                  h_u      refused: NotImplementedError: a source-free exchange-correlation field on a spin spiral is refused: the projection 1 - grad (lap)^-1 div cou

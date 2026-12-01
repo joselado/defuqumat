@@ -4032,7 +4032,7 @@ class Calculation:
         the second and give a different self-consistent solution.
         """
         if self.noncolin:
-            return initial_ns_noncollinear(
+            ns = initial_ns_noncollinear(
                 self.hubbard, self.starting_magnetization,
                 self.system.angle1, self.system.angle2,
                 per_atom=(
@@ -4040,6 +4040,12 @@ class Calculation:
                     if self.system.starting_moments else None
                 ),
             )
+            turn = self._spiral_site_turn()
+            if turn is not None:
+                from defuqumat.scf.spiral_transport import transport_ns
+
+                ns = transport_ns(ns, self.hubbard.atoms, turn)
+            return ns
         return initial_ns(
             self.hubbard, self.nspin, self.starting_magnetization,
             per_atom=(
@@ -6964,6 +6970,29 @@ class Calculation:
         magnetization = self.starting_magnetization
         return 0.5 * np.stack([1.0 + magnetization, 1.0 - magnetization])
 
+    def _spiral_site_turn(self):
+        """The turn that makes a spiral's starting site objects agree with its density, or ``None``.
+
+        The starting density lays the input direction in the frame that turns with
+        ``q`` (the turning-frame angle ``phi'_a``), while ``becsum`` and ``ns`` are
+        laboratory values of the atom at its stored position, whose transverse part
+        carries ``exp(-i q.tau_a)`` (``notes/spin-orbital/stage6/TRANSPORT.md``). So
+        the site objects laid along the input direction are turned by
+        ``-2 pi q.x_a``: the transport from ``q = 0`` to ``q``
+        (:class:`~defuqumat.scf.spiral_transport.SpiralTransport`). Without it the
+        first iteration contradicts itself by an angle with no bound: measured on the
+        hydrogen chain with a U at q = 0.25, the atom stored at crystal z = 1.8 (162
+        degrees) converged without a moment, 43.4 mRy above the magnetic state, from
+        the unturned start, and to the magnetic state in 9 iterations from the turned
+        one (``PLAN.md`` P216, the second read's ``review/start_far.log``).
+        """
+        if not self.spiral:
+            return None
+        from defuqumat.scf.spiral_transport import SpiralTransport
+
+        turn = SpiralTransport.between(self.system, (0.0, 0.0, 0.0), self.system.spiral_q)
+        return None if turn.is_identity else turn
+
     def starting_becsum(self) -> tuple:
         """The projector occupations of isolated atoms (``PAW_atomic_becsum``).
 
@@ -7003,6 +7032,13 @@ class Calculation:
                     for s in range(self.nspin_mag)
                 ])
             )
+        turn = self._spiral_site_turn()
+        if turn is not None:
+            # The transverse components turned to the laboratory value at the
+            # atom, as the starting ``ns`` (``_spiral_site_turn``).
+            from defuqumat.scf.spiral_transport import transport_becsum
+
+            return transport_becsum(tuple(becsum), self.augmentation.species_atoms, turn)
         return tuple(becsum)
 
     def _becsum_split(self, t: int) -> np.ndarray:
@@ -9326,7 +9362,21 @@ def run_scf(
                 f"the checkpoint in {checkpoint_dir} could not be read by every "
                 f"k-point pool; this pool (rank {pools.rank}): "
                 f"{'read its rows' if unreadable is None else unreadable}")
-        resumed_state = starting_from
+        # **A checkpoint of another spiral wavevector is a seed, not a resume**:
+        # its site objects belong to another q, and its loop counter, ``ethr``
+        # and mixer history to another run. So its system is set to the one it
+        # was written at, ``continued_state`` carries it by the transport, and
+        # none of the loop state is taken. A file without the key (older, or
+        # not a spiral) is a resume as before.
+        from defuqumat.scf.checkpoint import written_at_another_q
+
+        recorded_q = written_at_another_q(Path(checkpoint_dir) / SCF_CHECKPOINT, system)
+        another_q = recorded_q is not None
+        if another_q:
+            starting_from = dataclasses.replace(
+                starting_from, system=dataclasses.replace(system, spiral_q=recorded_q))
+        else:
+            resumed_state = starting_from
         # **The checkpoint wins over a seed the caller also passed, rather than
         # raising.** The recovery this feature advertises is "resubmit the same
         # line", and a cluster script's line carries its seed on every
@@ -9351,11 +9401,16 @@ def run_scf(
             )
             starting_density = starting_becsum = None
             starting_ns = starting_wavefunctions = None
-        if mixing_from is None and (Path(checkpoint_dir) / SCF_MIXER).exists():
+        if (not another_q and mixing_from is None
+                and (Path(checkpoint_dir) / SCF_MIXER).exists()):
             mixing_from = checkpoint_dir
         if verbose:
-            print(f"  resuming from {checkpoint_dir} at iteration "
-                  f"{getattr(starting_from, 'iterations', '?')}")
+            if another_q:
+                print(f"  seeding from the checkpoint in {checkpoint_dir}, written at "
+                      f"spiral_q = {recorded_q}: carried to this q, no loop state")
+            else:
+                print(f"  resuming from {checkpoint_dir} at iteration "
+                      f"{getattr(starting_from, 'iterations', '?')}")
 
     # Bound whether or not there is anything to continue from, because the loop
     # below releases it by name once the span has been read.

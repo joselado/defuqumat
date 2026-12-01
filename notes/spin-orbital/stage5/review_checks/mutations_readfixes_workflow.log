@@ -1,0 +1,15 @@
+[py1] waiting for the python lock (held by: 367251 00:08:44 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice notes/spin-orbital/stage8/review/explicit_klist_control.py)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== columns: a contiguous slice from the first kept band of the model: killed by 1 (23 passed)
+      test_the_columns_of_the_direct_solve
+
+== columns: below dropped: killed by 1 (23 passed)
+      test_the_columns_of_the_direct_solve
+
+== no rank guard: killed by 1 (23 passed)
+      test_a_projection_that_lacks_rank_is_refused
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== home gauge with D and D^+ exchanged: killed by 1 (23 passed)
+      test_the_turned_blocks_are_the_onsite_blocks_of_the_sets

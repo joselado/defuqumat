@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+
+== no change (the baseline of the group check): SURVIVES (1 passed; test_spin_flip_symmetry.py -k every_entry_point)
+
+== run_exchange: the group check at the top dropped: killed by 1 (0 passed; test_spin_flip_symmetry.py -k every_entry_point)
+      test_every_entry_point_behind_a_refused_method_refuses_a_direct_call

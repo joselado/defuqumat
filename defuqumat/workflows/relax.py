@@ -50,6 +50,23 @@ reason for the factor. The states are not carried into a resumed step, which
 starts from the checkpoint's density alone as before, nor under k-point pools,
 nor into a residual solver, which starts its own.
 
+The previous step's **occupation matrix** ``ns`` crosses too, under a Hubbard
+U, and this is what keeps a relaxation in the solution it started in.
+``extrapolate_charge`` (``update_pot.f90``) moves ``rho%of_r`` and leaves
+``rho%ns`` alone, so ``v_of_rho`` builds the next step's Hubbard potential from
+the last converged ``ns``; ``potinit`` and its ``init_ns`` run once, at the
+first step. Until 2026-11-30 this loop handed over the density and ``becsum``
+only, so every later step restarted ``ns`` from ``init_ns`` (Hund's rule,
+diagonal in the harmonics), and a caller's ``starting_ns`` reached every step
+as the raw seed. On a DFT+U cell with more than one solution (the orbital
+states of FeO, ``notes/spin-orbital/stage1/FEO-MEASUREMENT.md``) either start
+can land a later step in another state, and the relaxation then follows the
+forces of that state with nothing saying so. ``starting_ns`` now seeds the
+first step only, every later step and a resumed one start from the last
+converged ``ns``, and each :class:`RelaxStep` carries ``ns``, its
+``ns_distance_from_start`` and, given an ``orbital_basis``, the orbital order,
+so a step that left its solution shows (``PLAN.md`` P214).
+
 **3. The SCF threshold follows the relaxation.** ``move_ions.f90`` tightens
 ``conv_thr`` as the forces get small (``upscale``), because a force is a
 derivative and needs a better-converged density than an energy does, but only
@@ -92,7 +109,8 @@ from defuqumat.scf.checkpoint import (
 )
 from defuqumat.units import BOHR_TO_ANGSTROM
 
-__all__ = ["RelaxResult", "run_relax", "site_magnetization", "site_moment_report"]
+__all__ = ["RelaxResult", "run_relax", "site_magnetization", "site_moment_report",
+           "step_orbital_record"]
 
 #: ``upscale`` in ``Modules/read_namelists.f90``: how much tighter than the
 #: input ``conv_thr`` the SCF is allowed to become as the relaxation converges.
@@ -246,6 +264,42 @@ class RelaxStep:
     #: show where it went.
     site_charges: np.ndarray | None = None
     site_moments: np.ndarray | None = None
+    #: The converged occupation matrix of this step, ``(nspin, nslot, ldmx,
+    #: ldmx)``, or ``None`` without a U. It is the start of the next step.
+    ns: np.ndarray | None = None
+    #: ``{atom: ||ns_end - ns_start||_F}`` of this step's SCF
+    #: (:attr:`~defuqumat.scf.driver.SCFResult.ns_distance_from_start`). From
+    #: the second step on the start is the previous step's converged ``ns``, so
+    #: a step that stayed in its solution moves it by an amount set by the
+    #: ionic step (0.002 to 0.009 per iron for the BFGS steps of the ordered
+    #: FeO of ``PLAN.md`` P214), and one that left it by a fraction of an
+    #: electron (0.75 to 1.12 between the FeO solutions of Stage 1.0).
+    #: On the first step the start is the caller's ``starting_ns``, a raw seed
+    #: as a rule, and the distance is no such test. ``None`` without a
+    #: handed-in ``ns`` (the first step of a run with no ``starting_ns``, and a
+    #: run without a U).
+    ns_distance_from_start: dict | None = None
+    #: ``SCFResult.orbital_order(orbital_basis)`` of this step, when the
+    #: relaxation was given an ``orbital_basis``; ``None`` otherwise. One basis
+    #: for the whole path, so every step is read in the same orbitals.
+    orbital_order: dict | None = None
+
+
+def step_orbital_record(result, orbital_basis) -> dict:
+    """``ns``, ``ns_distance_from_start`` and ``orbital_order`` of a step, as fields.
+
+    One helper for the two relaxation drivers. ``orbital_basis`` is an
+    :class:`~defuqumat.hubbard.orbitals.OrbitalBasis` or ``None``.
+    """
+    ns = getattr(result, "ns", None)
+    if ns is None:
+        return {"ns": None, "ns_distance_from_start": None, "orbital_order": None}
+    return {
+        "ns": np.asarray(ns),
+        "ns_distance_from_start": result.ns_distance_from_start,
+        "orbital_order": (None if orbital_basis is None
+                          else result.orbital_order(orbital_basis)),
+    }
 
 
 def site_magnetization(result) -> tuple:
@@ -258,6 +312,15 @@ def site_magnetization(result) -> tuple:
     if getattr(result, "site_moments", None) is None:
         return None, None
     return np.asarray(result.site_charges), np.asarray(result.site_moments)
+
+
+def ns_distance_report(result) -> str:
+    """``   |dns| = a..b``, the smallest and largest per-atom ``ns`` distance, or ``""``."""
+    distance = getattr(result, "ns_distance_from_start", None)
+    if not distance:
+        return ""
+    values = np.asarray(list(distance.values()), dtype=float)
+    return f"   |dns| = {values.min():.1e}..{values.max():.1e}"
 
 
 def site_moment_report(site_moments) -> str:
@@ -399,6 +462,8 @@ def run_relax(
     resume: bool = True,
     on_step=None,
     verbose: bool = False,
+    starting_ns=None,
+    orbital_basis=None,
     # See :data:`SCF_LOOP_OPTIONS`. Named rather than left to ``scf_options``
     # so that the facade can forward them.
     max_iterations: int | None = None,
@@ -428,6 +493,13 @@ def run_relax(
 
     ``on_step`` is called as ``on_step(step, result, forces)`` after each ionic
     step, for a caller that wants to write its own record beside the checkpoint.
+
+    ``starting_ns`` is the occupation matrix of the **first** step's SCF, a seed
+    (``seed_occupations``) or the ``ns`` of a converged state. Every later step
+    starts from the previous step's converged ``ns``, as ``pw.x`` does (the
+    module docstring, point 2), and a resumed run from the checkpoint's.
+    ``orbital_basis``, an :class:`~defuqumat.hubbard.orbitals.OrbitalBasis`,
+    has every :class:`RelaxStep` carry the orbital order read in it.
 
     ``max_iterations``, ``david``, ``diago_full_acc``, ``mixing_fixed_ns``,
     ``mixing_ndim``,
@@ -519,6 +591,11 @@ def run_relax(
     if resumed_state is not None:
         density, becsum = resumed_state.density, resumed_state.becsum
         threshold = threshold_resume
+        # The checkpoint's ``ns`` is the last converged step's, and the resumed
+        # step starts from it as an uninterrupted run would; the caller's seed
+        # belongs to step 1 and is not read again.
+        starting_ns = getattr(resumed_state, "ns", None)
+    ns = starting_ns
 
     # The previous step's converged states, as the one entry of a list, or
     # empty: the first step (and a resumed one) starts from atomic orbitals.
@@ -558,6 +635,7 @@ def run_relax(
             mixing_beta=mixing_beta,
             starting_density=density,
             starting_becsum=becsum,
+            starting_ns=ns,
             starting_wavefunctions=_randomized(carried.pop()) if carried else None,
             verbose=verbose,
             **options,
@@ -597,12 +675,14 @@ def run_relax(
             gradient_error=getattr(optimizer, "gradient_error", None),
             site_charges=charges,
             site_moments=moments,
+            **step_orbital_record(result, orbital_basis),
         ))
         if verbose:
             print(f"ionic step {index:3d}   E = {result.total_energy:16.8f} Ry"
                   f"   max |F| = {forces.max_force:.6f} Ry/bohr"
                   f"   dE = {optimizer.energy_error:.2e}"
-                  f"{site_moment_report(moments)}")
+                  f"{site_moment_report(moments)}"
+                  f"{ns_distance_report(result)}")
         if on_step is not None:
             on_step(steps[-1], result, forces)
         if converged:
@@ -674,6 +754,9 @@ def run_relax(
         )
         if carry and result.wavefunctions is not None:
             carried = [result.wavefunctions]
+        # ``rho%ns`` is left alone by ``extrapolate_charge``: the next step's
+        # Hubbard potential is built from this step's converged ``ns``.
+        ns = result.ns
         # **After** the extrapolation and not before: that call is the last
         # reader of the old ``Calculation``, through ``starting_density()`` and
         # ``becsum(...)``. What it returns is bare arrays closing over nothing,

@@ -8,7 +8,10 @@ supercell, the onsite blocks of two atoms turned, ``numpy.linalg.eigvalsh``, a b
 the level, and the mixed second difference of the free energy. It shares only ``wgauss`` and
 ``w1gauss`` with the module, and one case writes Fermi-Dirac out by hand. **The moment signs
 of that reference come from the supercell's own density matrix**, so the check decides
-``s_a s_b`` and the sign together (notes/spin-orbital/stage5/RECORD.md).
+``s_a s_b`` and the sign together (notes/spin-orbital/stage5/RECORD.md). Most checks apply
+the signs to the raw ``X`` themselves; the place where the library applies them, the result
+object, is checked against the same supercell on the antiparallel model (the second read,
+finding 1).
 
 The numbers are those of notes/spin-orbital/stage5/DESIGN.md, sections 2 to 4.
 """
@@ -786,3 +789,110 @@ def test_the_ligand_share_warns(vertex):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         _warn_ligand_share(calm)
+
+
+# ---------------------------------------------------------------------------------------
+# where the library applies s_a s_b (the second read, finding 1)
+
+
+@pytest.mark.parametrize("vertex", ["onsite", "bond"])
+def test_the_result_object_carries_the_signs_of_an_antiparallel_pair(vertex):
+    """``ExchangeResult.couplings`` against the supercell's Richardson value, on the
+    equal-channel model whose two sites are antiparallel. The supercell reads the signs of
+    the moments from its own density matrix, and here the library's ``exchange_result``
+    applies ``s_a s_b``, not the test: without the factor ``J_01(0)`` reads +0.0247 for
+    -0.0247 (onsite) and +0.2735 for -0.2735 (bond). ``J'_01(q)`` averaged over the mesh is
+    ``J_01(R = 0)``, and :meth:`orbital_resolved` sums to ``couplings``."""
+    from defuqumat.workflows.exchange import exchange_result
+
+    pairs = [(0, 1, (0, 0, 0)), (0, 1, (1, 1, 0)), (0, 0, (1, 0, 0))]
+    rows = _check(_AF_MODEL, _AF_CELLS, _AF_SLICES, 2.5, 0.2, 0, pairs, vertex=vertex)
+    result = exchange_result(rows[0][4], (0, 1), np.array([[0.0, 0.0, 0.0], [0.3, 0.2, 0.45]]),
+                             np.array([[1.0, 0.1, 0.0], [0.0, 1.3, 0.2], [0.1, 0.0, 1.7]]))
+    assert rows[0][3] == -1.0 and rows[1][3] == -1.0      # antiparallel, from the supercell
+    grid = [tuple(g) for g in result.grid]
+    for (a, b, r), (_, richardson, _, _, _) in zip(pairs, rows):
+        ir = grid.index(r)
+        # measured: 2e-9 to 6e-9 (sign_pin.log of the review)
+        assert abs(result.couplings[ir, a, b] - richardson) < 1e-7, (vertex, a, b, r)
+        table = result.orbital_resolved(a, b, r)
+        assert abs(table.sum() - result.couplings[ir, a, b]) < 1e-12
+    assert abs(result.jq_mesh[:, 0, 1].mean().real - result.couplings[grid.index((0, 0, 0)), 0, 1]) \
+        < 1e-12
+
+
+# ---------------------------------------------------------------------------------------
+# the contraction of the chi0 route (defuqumat/tddft/siteexchange.py, finding 3)
+
+
+def test_the_chi0_contraction_is_the_pair_sum():
+    """``exchange_from_response`` on an ``X_0`` built from random matrix elements by the
+    formula of :mod:`defuqumat.tddft.spinchi0` at ``omega = 0``,
+    ``X_0(G, G') = (2/Omega) N_k^-1 sum F conj(M_G) M_G'``, against the pair sum of the
+    Wannier route written here: ``X_ab = -(1/2N_k) sum F T^a conj(T^b)`` with the vertex
+    ``T^a = <n up|2 B_a|m dn> = 2 sum_G beta_a(G) M_G`` (``H_up - H_dn = 2 B``). Complex
+    elements and a generic ``Omega``, so that the conjugation and the factor ``-Omega``
+    are both seen: without the conjugation the result is the complex conjugate, which
+    misses by the size of ``X``."""
+    from types import SimpleNamespace
+
+    from defuqumat.tddft.siteexchange import exchange_from_response
+
+    rng = np.random.default_rng(42)
+    nk, npairs, ng, ns, volume = 5, 40, 9, 3, 7.3
+    m = rng.normal(size=(npairs, ng)) + 1j * rng.normal(size=(npairs, ng))
+    f = -np.abs(rng.normal(size=npairs))
+    beta = rng.normal(size=(ns, ng)) + 1j * rng.normal(size=(ns, ng))
+    x0 = (2.0 / volume) / nk * np.einsum("p,pg,ph->gh", f, np.conj(m), m)
+    chi = SimpleNamespace(x=np.stack([np.zeros_like(x0), x0]))
+    t = 2.0 * np.einsum("ag,pg->ap", beta, m)
+    pair_sum = -0.5 / nk * np.einsum("p,ap,bp->ab", f, t, np.conj(t))
+    x = exchange_from_response(chi, beta, volume, index=1)
+    assert np.abs(pair_sum.imag).max() > 0.1 * np.abs(pair_sum).max()
+    assert np.abs(x - pair_sum).max() < 1e-12 * np.abs(pair_sum).max()
+    plain = exchange_from_response(chi, beta, volume, index=1, conjugate=False)
+    assert np.abs(plain - pair_sum).max() > 0.1 * np.abs(pair_sum).max()
+
+
+def test_a_smearing_whose_count_reaches_the_electrons_twice_warns():
+    """The second read, finding 8: two levels 0.3 Ry apart in each channel under
+    Methfessel-Paxton at 0.1 Ry. The count overshoots to 2.044 and dips to 1.956 between
+    them, so it reaches 2 electrons at three levels, and the bisection takes one: it warns.
+    A Gaussian on the same levels has one level and is quiet."""
+    import warnings
+
+    from defuqumat.wannier.exchange import fermi_level_for_count
+
+    energies = np.array([[[0.0, 0.3]], [[0.0, 0.3]]])
+    with pytest.warns(UserWarning, match="at 3 levels"):
+        fermi_level_for_count(energies, 2.0, 0.1, 1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        level = fermi_level_for_count(energies, 2.0, 0.1, 0)
+    assert level == pytest.approx(0.15, abs=1e-12)
+
+
+def test_the_level_of_an_insulator_under_overshooting_smearings():
+    """Findings 3 and 4 of the read of the fixes. An insulator, four bands in [0, 0.4] and
+    four in [0.9, 1.3] Ry per channel on 64 points, eight electrons, width 0.02 Ry. Cold
+    occupations reach the count at one level (flat in the gap, which the scan does not
+    count) and are quiet. Methfessel-Paxton reaches it at three and warns, and the level is
+    the one the SCF's search finds, in the gap with no negative occupation; a bisection on
+    the Methfessel-Paxton count kept 0.8913, below the conduction edge with an occupation
+    of -0.0355."""
+    import warnings
+
+    from defuqumat.wannier.exchange import fermi_level_for_count, occupations
+
+    rng = np.random.default_rng(3)
+    energies = np.sort(np.concatenate([rng.uniform(0.0, 0.4, size=(2, 64, 4)),
+                                       rng.uniform(0.9, 1.3, size=(2, 64, 4))], axis=2), axis=2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cold = fermi_level_for_count(energies, 8.0, 0.02, -1)
+    with pytest.warns(UserWarning, match="at 3 levels"):
+        mp = fermi_level_for_count(energies, 8.0, 0.02, 1)
+    for level, ngauss in ((cold, -1), (mp, 1)):
+        f = occupations(energies, level, 0.02, ngauss)
+        assert energies[..., :4].max() < level < energies[..., 4:].min()
+        assert f.min() > -1e-9 and abs(f.sum() / 64 - 8.0) < 1e-9

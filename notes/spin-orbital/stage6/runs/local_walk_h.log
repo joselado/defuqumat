@@ -1,0 +1,18 @@
+[py1] waiting for the python lock (held by: 343188 23:38:36 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice -m pytest -q -m not slow -p no:cacheprovider tests/unit/test_relax_carries_ns.py)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+cell h, q = 0.25, 0.28, 0.31, 0.34, 0.37, 0.40, 0.43, conv_thr = 1e-11
+cold energies (Ry): -0.9196294711 -0.9201590533 -0.9207860410 -0.9213404751 -0.9215780492 -0.9222750951 -0.9224956113
+moments |m| (mu_B): 0.928 0.912 0.896 0.879 0.860 0.842 0.823
+cold                   it=(10, 10, 10, 9, 10, 10, 10) total= 69    7.9s max|E - E_cold|=0.00e+00
+                       E - E_cold = +0.0e+00 +0.0e+00 +0.0e+00 +0.0e+00 +0.0e+00 +0.0e+00 +0.0e+00
+warm up (transport)    it=(10, 6, 6, 6, 6, 5, 6) total= 45    9.7s max|E - E_cold|=3.63e-12
+                       E - E_cold = +0.0e+00 -1.9e-12 -1.1e-12 -3.6e-12 -4.9e-13 +4.6e-13 -8.3e-13
+                       ns moved = - 2.0e-03 1.8e-03 1.7e-03 1.8e-03 1.4e-03 1.2e-03
+copy walk up           it=(10, 6, 6, 6, 6, 6, 6) total= 46    6.2s max|E - E_cold|=3.30e-12
+                       E - E_cold = +0.0e+00 -1.4e-12 -8.4e-13 -3.3e-12 -1.2e-13 -1.5e-14 -3.0e-13
+warm down (transport)  it=(6, 6, 6, 6, 5, 6, 10) total= 45    9.5s max|E - E_cold|=3.51e-12
+                       E - E_cold = -2.5e-12 -1.9e-12 -1.1e-12 -3.5e-12 +7.1e-13 +6.9e-14 +0.0e+00
+                       ns moved = 2.0e-03 1.8e-03 1.7e-03 1.8e-03 1.4e-03 1.2e-03 -
+cold, seed 0.2         it=(10, 11, 11, 11, 10, 10, 11) total= 74    8.8s max|E - E_cold|=6.36e-12
+                       E - E_cold = +5.1e-12 +1.9e-14 -6.9e-13 +2.3e-12 +5.5e-12 +6.4e-12 +5.2e-13
+timing: cold 7.9 s, warm 9.7 s, ratio 0.81
