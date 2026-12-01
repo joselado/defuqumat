@@ -137,3 +137,20 @@ print("collinear ns, the two turns differ by",
       f"{np.max(np.abs(rotate_ns(nsz, w1) - rotate_ns(nsz, w2))):.1e}")
 print("ns with a transverse part (5 per cent), the two turns differ by",
       f"{np.max(np.abs(rotate_ns(ns_t, w1) - rotate_ns(ns_t, w2))):.1e}")
+
+# The packing: N^{du}_{ac} = conj(N^{ud}_{ca}), the conjugate transpose in the
+# orbital indices, on the generic complex ns built from the projections.
+b = ns.reshape((2, 2, nslot, ldim, ldim))
+print("N^{du} - conj(N^{ud})^T over orbitals:",
+      f"{np.max(np.abs(b[1, 0] - np.conj(np.swapaxes(b[0, 1], -1, -2)))):.1e}",
+      " N^{du} - conj(N^{ud}) without the transpose:",
+      f"{np.max(np.abs(b[1, 0] - np.conj(b[0, 1]))):.1e}")
+
+# A transverse part with zero trace over the orbitals, which a test on the
+# traced moment would not see, still makes the two turns differ.
+C0 = C_ - np.trace(C_) / ldim * np.eye(ldim)
+blocks = nsz.reshape((2, 2, 1, ldim, ldim)).copy()
+blocks[0, 1] += C0; blocks[1, 0] += C0
+ns_0 = blocks.reshape(nsz.shape)
+print("traceless transverse part: traced moment", np.round(moment_of_ns(ns_0) - moment_of_ns(nsz), 12),
+      " two turns differ by", f"{np.max(np.abs(rotate_ns(ns_0, w1) - rotate_ns(ns_0, w2))):.1e}")

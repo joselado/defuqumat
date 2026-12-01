@@ -27,8 +27,10 @@ _turned_ns, density and ns along random a, onto random n: 1.35e-15
 n = -a: moment of the turned ns / moment of ns along a: 1.0
 ```
 
-So `conj(U) N U^T` is the law of this packing (`ns[2 s + t] = N^{st}`, up-down in slot 1,
-its conjugate in slot 2), the moment of the turned `ns` is `R m` with the same
+So `conj(U) N U^T` is the law of this packing (`ns[2 s + t] = N^{st}`, the up-down block
+in slot 1 and the down-up block in slot 2, with `N^{du}_{ac} = conj(N^{ud}_{ca})`, the
+conjugate transpose in the orbital indices: 4.6e-16 on the random complex `ns`, and 6.5 without
+the transpose), the moment of the turned `ns` is `R m` with the same
 `rotation_matrix(w)` that the spin density of `scf/density.py` follows (m_y = 2 Im of
 conj(up) down, the same sense as the `ns` moment), and `_turned_ns` lays a collinear `ns` along
 `n` from the axis the density defines, for any `a` and `n`, the antiparallel case included.
@@ -59,28 +61,34 @@ one-shot diagonalisation.
 ## Findings, ranked
 
 1. **The quoted numbers are free energies, the headline is the band sum** (does not block).
-   The refusal message, the module docstring and the guide say the theorem gave -27.2 micro-eV
-   for `E(x) - E(z)` where the relaxed totals give +29.4, so the two differ in sign. That -27.2
+   The refusal message, the module docstring and the guide's table of checks say the theorem
+   gave -27.2 micro-eV for `E(x) - E(z)` where the relaxed totals give +29.4, so the two differ
+   in sign, and none of the three says which curve that is. That -27.2
    is `free_energies`. `MagneticAnisotropy.difference`, `.energies`, `.anisotropy` and
    `.easy_axis` are band sums, and the record gives +23.5 micro-eV for the band sum of the same
    run, the same sign as the relaxed +29.4. A caller who opts in and reads the headline sees
    agreement in sign where the message warns of the opposite. The headline being the band sum
-   is older than this branch (it is what `pw.x` prints on `lforcet`). Correction: name the
-   curve in the message and the docstring ("-27.2 micro-eV in free energy, `free_energies`;
-   the band sum reads +23.5"), and in the guide (its table of checks and the Limits row) say to compare
-   `free_energies` with `get_relaxed_anisotropy()`.
+   is older than this branch (it is what `pw.x` prints on `lforcet`), and the guide's main text
+   already prints both and says the free energy is the variational one. Correction: name the
+   curve in the message, the docstring and the guide's row of checks ("-27.2 micro-eV in free
+   energy, `free_energies`; the band sum reads +23.5"), and in the Limits row on the U say to
+   compare `free_energies` with `get_relaxed_anisotropy()`.
 
 2. **Nothing checks that the handed `ns` is collinear with the density's axis** (does not
    block). The density is projected on its axis and laid along `n`, so any transverse part is
    dropped; `ns` is rotated, so a transverse part is kept and turned by the shortest rotation,
    which is one choice among many. With a collinear `ns` the choice does not matter (4.4e-16
    between two rotations that take z to x); with a transverse spin part of 5 per cent the two
-   give `ns` differing by 0.22 (`check_turn.py`, last lines). This is what a first leg with the
-   coupling on would hand over. `checked_leg_ns` says "at soc_scale = 0" in its message but
-   reads the files and the shape only, and the facade has `self.system.soc_scale` to read.
-   Correction: in `checked_leg_ns`, refuse unless the first leg is `noncolin` with
-   `soc_scale = 0`; in `_turned_ns`, measure the spin part of `ns` normal to the density's axis
-   against the part along it and refuse above a tolerance, as `_collinear_axis` does for the
+   give `ns` differing by 0.22, and by 0.23 when that part has zero trace over the orbitals, so
+   that the traced moment does not move at all (`check_turn.py`, last lines). This is what a
+   first leg with the coupling on would hand over. `checked_leg_ns` says "at soc_scale = 0" in
+   its message but reads the files and the shape only, and the facade has the first leg's
+   `System` (`soc_scale`, `lspinorb`, `noncolin`) to read. Correction: in `checked_leg_ns`,
+   refuse unless the first leg is `noncolin` and has no coupling (`soc_scale = 0`; whether
+   `lspinorb = .false.` on the same file is the same leg I did not check, so the test should
+   accept both or say why not); in `_turned_ns`, measure the spin-off-diagonal blocks of `ns` in
+   the frame of the density's axis, orbital by orbital and not through the traced moment,
+   against the diagonal ones, and refuse above a tolerance, as `_collinear_axis` does for the
    density.
 
 3. **The J clause reads `hubbard.full`, while `kind = 1` is also chosen by
@@ -88,8 +96,11 @@ one-shot diagonalisation.
    `_refuse_hubbard` (`check_guard.py`) although it selects the full functional
    (`manifold.py`, `kind = 1 if (liechtenstein or slater_source == "yukawa")`). It is not
    reachable today: building the `Calculation` refuses yukawa on a norm-conserving dataset
-   (it needs the all-electron partial wave of a PAW one), and the guard refuses PAW. For the
-   same reason the `amf` clause is unreachable (`amf` needs `kind = 1`). Correction: refuse
+   (it needs the all-electron partial wave of a PAW one), and the guard refuses PAW. The `amf`
+   clause is different and does fire: `amf` with `U` alone is refused by
+   `build_hubbard_setup` only when a `Calculation` (or the sizing) is built, and in
+   `run_force_theorem` called on a `System` the guard runs before that, so the guard's message
+   is the one a caller sees there. Correction: refuse
    on the resolved kind, or on `hubbard.slater != "parameters"`, in the J clause.
 
 4. **A real-valued `ns` is turned wrong with only a warning** (does not block). `rotate_ns`

@@ -4,12 +4,14 @@ Run from the worktree root. Each mutation is one exact text replacement in one
 file; the file is restored from git after the run whatever happens. A mutation
 "survives" when the fast tests below all pass with it in place.
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-PY1 = "/u/40/ladovj1/data/Documents/programs/claude/defuqumat/tools/local/py1.sh"
+# The one-Python wrapper of this workstation (CLAUDE.local.md), from the environment.
+PY1 = os.environ.get("PY1", "tools/local/py1.sh")
 TESTS = ["tests/unit/test_anisotropy_hubbard.py",
          "tests/unit/test_calculator.py::test_the_force_theorem_forwards_an_ns_only_when_it_is_passed"]
 AN = "defuqumat/workflows/anisotropy.py"
