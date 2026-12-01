@@ -43,7 +43,10 @@ import numpy as np
 
 from defuqumat.pseudo.upf import Pseudopotential
 from defuqumat.scf.driver import Calculation, default_nbnd
-from defuqumat.workflows.nscf import _say_what_did_not_converge, fixed_density_ethr
+from defuqumat.workflows.nscf import (
+    _say_what_did_not_converge, exit_residual_for, fixed_density_ethr,
+    resolve_nbnd_buffer, solve_hamiltonians,
+)
 from defuqumat.system.builder import System
 from defuqumat.system.kpoints import KPoints, for_spin
 from defuqumat.topology.berry import BerryCurvature
@@ -155,6 +158,13 @@ class DFTSource:
     #: Chern number is zero by symmetry in every collinear case, magnetic or
     #: not; what a channel carries is its pointwise curvature, odd in ``k``.
     spin: int | None = None
+    #: Buffer bands solved above ``nbnd`` and dropped, as on the band path
+    #: (:func:`~defuqumat.workflows.nscf.resolve_nbnd_buffer`): every one of
+    #: the ``nbnd`` bands stays a tested row, so a consumer that reads a band
+    #: above its manifold (Wannier's first band above the window) reads a
+    #: settled one. ``None`` takes ``DEFUQUMAT_NBND_BUFFER``, else 0, the solve
+    #: of before.
+    nbnd_buffer: int | str | None = None
 
     def __post_init__(self):
         if self.system.nspin == 2:
@@ -409,11 +419,26 @@ class DFTSource:
         # fixed-density ``ethr`` and has no later iteration, so a band cut off
         # at the budget would otherwise reach the invariant as if solved. The
         # compiled solve returns the counts either way, so nothing recompiles.
-        eigenvalues, wavefunctions, steps, notcnv = calculation.diagonalize(
-            hamiltonians, nbnd, None, ethr, return_steps=True
-        )
-        _say_what_did_not_converge(steps, notcnv, ethr, float(self.conv_thr), nbnd,
-                                   stacklevel=4)
+        david = None if calculation.david is None else int(calculation.david)
+        nbuffer = resolve_nbnd_buffer(self.nbnd_buffer, nbnd,
+                                      min(h.space for h in hamiltonians), david)
+        if nbuffer:
+            # Buffer bands, the residual check at the exit and the second pass,
+            # on the stacked route this source has always taken.
+            solved = solve_hamiltonians(
+                calculation, hamiltonians, nbnd, ethr, nbuffer=nbuffer,
+                exit_residual=exit_residual_for(calculation, ethr, hamiltonians),
+                keep_states=True, stream=False)
+            solved.conv_thr = float(self.conv_thr)
+            solved.warn(stacklevel=3)
+            eigenvalues = jnp.asarray(solved.eigenvalues)
+            wavefunctions = solved.states
+        else:
+            eigenvalues, wavefunctions, steps, notcnv = calculation.diagonalize(
+                hamiltonians, nbnd, None, ethr, return_steps=True
+            )
+            _say_what_did_not_converge(steps, notcnv, ethr, float(self.conv_thr),
+                                       nbnd, stacklevel=4)
         self._check_gap(np.asarray(eigenvalues[0]), points)
         velocity = None
         if keep_velocity:
@@ -465,7 +490,8 @@ class DFTSource:
 
 def _source(system, pseudos, density, nocc, nbnd, conv_thr, k_batch,
             becsum=(), ns=None, field=None, field_scale=None,
-            calculation=None, spin=None, tau=None) -> DFTSource:
+            calculation=None, spin=None, tau=None,
+            nbnd_buffer=None) -> DFTSource:
     if nocc is None and not (system.nspin == 2 and spin is None):
         # (with no channel named the source's own refusal is the one to see)
         nocc = _occupied_bands(system, pseudos, density, spin)
@@ -484,6 +510,7 @@ def _source(system, pseudos, density, nocc, nbnd, conv_thr, k_batch,
         k_batch=k_batch,
         calculation=calculation,
         spin=spin,
+        nbnd_buffer=nbnd_buffer,
     )
 
 

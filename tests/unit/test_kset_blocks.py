@@ -91,3 +91,28 @@ def test_a_path_in_blocks_is_the_path_whole(pseudo_dir, monkeypatch):
                                rtol=0, atol=1e-8)
     np.testing.assert_allclose(np.asarray(blocked.kpoints.coords),
                                np.asarray(whole.kpoints.coords))
+
+
+def test_memory_mode_blocks_a_path_on_a_cpu_too(pseudo_dir, monkeypatch):
+    """The gate is the memory mode, not the store: a CPU blocks a long path.
+
+    On a CPU the memory preset's store is ``device``, and the gate used to read
+    it, so a CPU in memory mode built every point's tables at once (3 to 5 GB on
+    a 181-point path of a 27-atom cell). Speed mode still walks the set whole.
+    No SCF is run: the plan is a function of the setup alone.
+    """
+    monkeypatch.delenv("DEFUQUMAT_WFC_STORE", raising=False)
+    path = KPoints.from_cartesian(
+        np.linspace([0.0, 0.0, 0.0], [0.5, 0.5, 0.5], 7), np.full(7, 1.0 / 7))
+    plans = {}
+    for mode in ("memory", "speed"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            calculation = Calculator.from_text(SILICON, pseudo_dir, announce=False,
+                                               memory_mode=mode).calculation
+        per_k = nscf._per_k_table_bytes(calculation)
+        monkeypatch.setattr(nscf, "KSET_BLOCK_BYTES", 3 * per_k + 1)
+        plans[mode] = nscf.kset_blocks(calculation, path)
+    assert plans["speed"] is None
+    blocks, _ = plans["memory"]
+    assert [live for _, live in blocks] == [3, 3, 1]

@@ -7421,7 +7421,8 @@ class Calculation:
         return jnp.concatenate([up, down], axis=1)
 
     def diagonalize(self, hamiltonians, nbnd: int, psi0=None, ethr=None,
-                    return_steps: bool = False):
+                    return_steps: bool = False, *, nbuffer: int = 0,
+                    exit_residual=None):
         """Solve at every k-point of every channel.
 
         Returns ``(eigenvalues, wavefunctions)`` shaped ``(nspin, nk, nbnd)``
@@ -7441,10 +7442,24 @@ class Calculation:
         steps each solve took, and how many bands it left unsettled. They are
         the solver's own loop counters, so nothing extra is computed and nothing
         is read on the host inside the loop.
+
+        ``nbuffer`` and ``exit_residual`` are the eigensolver's buffer bands and
+        residual check at the exit
+        (:func:`~defuqumat.solvers.davidson.davidson_eigensolver`), for a
+        fixed-density solve; ``nbnd`` is then the solved block and the arrays
+        hold ``nbnd - nbuffer`` bands, sliced inside the compiled solve, so the
+        stack below never holds a buffer row. With ``return_steps`` and either
+        set, two more ``(nspin, nk)`` arrays follow, the edge gap and the
+        largest residual. They are passed on only when set, so the SCF, which
+        names neither, runs the executable of before.
         """
         extra = {} if self.david is None else {"david": self.david}
         if return_steps:
             extra["return_steps"] = True
+        if nbuffer:
+            extra["nbuffer"] = int(nbuffer)
+        if exit_residual is not None:
+            extra["exit_residual"] = exit_residual
         rank = 0 if ethr is None else jnp.ndim(ethr)
         if rank not in (0, 3):
             raise ValueError(
@@ -7477,9 +7492,8 @@ class Calculation:
         )
         if not return_steps:
             return stacked
-        return stacked + (
-            jnp.stack([one[2] for one in solved]),
-            jnp.stack([one[3] for one in solved]),
+        return stacked + tuple(
+            jnp.stack([one[i] for one in solved]) for i in range(2, len(solved[0]))
         )
 
     @property

@@ -438,6 +438,8 @@ def run_dos(
     field_scale: float | None = None,
     calculation=None,
     memory_check: str | None = None,
+    nbnd_buffer: int | str | None = None,
+    verbose: bool = False,
 ):
     """SCF density in, ``(DensityOfStates, NSCFResult)`` out.
 
@@ -460,6 +462,10 @@ def run_dos(
     ``dos.x``'s own fallback: a Gaussian of width ``DeltaE``.
 
     ``memory_check`` is :func:`~defuqumat.workflows.nscf.run_nscf`'s.
+
+    ``nbnd_buffer`` and ``verbose`` are
+    :func:`~defuqumat.workflows.nscf.run_nscf`'s, and the ``NSCFResult``
+    carries what the solve measured.
     """
     if kpoints is None and grid is not None:
         kpoints = denser_grid(system, grid, shift)
@@ -469,6 +475,7 @@ def run_dos(
     nscf = run_nscf(system, pseudos, density, kpoints, nbnd, conv_thr, k_batch,
                     ns=ns, tau=tau, becsum=becsum, field=field,
                     field_scale=field_scale, calculation=calculation,
+                    nbnd_buffer=nbnd_buffer, verbose=verbose,
                     memory_check=memory_check)
 
     scheme, degauss = default_scheme(system, scheme, degauss, delta_e)

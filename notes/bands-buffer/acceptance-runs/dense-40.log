@@ -1,0 +1,26 @@
+exit 0
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat-bands/defuqumat/__init__.py
+SCF at 40 Ry: converged True in 9 iterations, 26 s; (mean steps, unsettled) per iteration [(8.0, 0), (2.33, 0), (2.0, 0), (2.0, 0), (14.0, 0), (10.33, 0), (5.33, 0), (4.67, 0), (5.0, 0)]
+dense k0: npw 5421, 47 s, e[18:28] = [0.3647 0.3772 0.4479 0.5356 0.5718 0.6466 0.672  0.672  0.6747 0.6747]
+dense k1: npw 5286, 45 s, e[18:28] = [0.4958 0.6323 0.6773 0.6784 0.6799 0.6802 0.6821 0.683  0.6895 0.6904]
+--- conv_thr 1e-06, ethr 4.0e-09; columns Gamma, K
+today                                steps [52, 100] unsettled [0, 3] error ['4e-08', '6e-05'] leak ['1e-03', '2e-01'] residual None second None 17 s
+B 8 + check (the default when on)    steps [29, 29] unsettled [0, 0] error ['5e-11', '2e-11'] leak ['3e-05', '1e-05'] residual ['6e-06', '6e-06'] second [False, False] 12 s
+B 8, no check                        steps [23, 24] unsettled [0, 0] error ['3e-09', '2e-09'] leak ['2e-04', '1e-04'] residual None second [False, False] 11 s
+B 4 + check                          steps [54, 54] unsettled [0, 0] error ['2e-10', '5e-10'] leak ['7e-05', '2e-04'] residual ['6e-06', '5e-06'] second [False, False] 15 s
+B 4, no check                        steps [33, 50] unsettled [0, 0] error ['4e-08', '1e-09'] leak ['1e-03', '2e-04'] residual None second [False, False] 15 s
+B 2, first pass only                 steps [54, 76] unsettled [0, 0] error ['3e-11', '2e-10'] leak ['2e-05', '1e-04'] residual ['5e-06', '5e-06'] second [False, False] 17 s
+B 2 + second pass                    steps [54, 76] unsettled [0, 0] error ['3e-11', '2e-10'] leak ['2e-05', '1e-04'] residual ['5e-06', '5e-06'] second [False, False] 11 s
+second pass of B 2 at ethr 4e-09: {'first_steps': [54, 76], 'first_unsettled': [0, 0], 'cold': {'steps': [20, 28], 'unsettled': [0, 0], 'error': [1.141708949603526e-11, 1.176925223944636e-11]}, 'warm': {'steps': [1, 1], 'unsettled': [0, 0], 'error': [1.9239831
+--- conv_thr 1e-10, ethr 4.0e-13; columns Gamma, K
+today                                steps [74, 100] unsettled [0, 4] error ['2e-12', '4e-04'] leak ['9e-06', '6e-01'] residual None second None 14 s
+B 8 + check (the default when on)    steps [33, 31] unsettled [0, 0] error ['1e-14', '2e-14'] leak ['9e-08', '9e-08'] residual ['6e-08', '6e-08'] second [False, False] 7 s
+B 8, no check                        steps [32, 29] unsettled [0, 0] error ['1e-14', '2e-14'] leak ['1e-07', '2e-07'] residual None second [False, False] 7 s
+B 4 + check                          steps [52, 86] unsettled [0, 0] error ['2e-14', '1e-11'] leak ['2e-07', '3e-06'] residual ['6e-08', '5e-08'] second [False, False] 13 s
+B 4, no check                        steps [50, 65] unsettled [0, 0] error ['3e-14', '3e-11'] leak ['3e-07', '4e-05'] residual None second [False, False] 12 s
+B 2, first pass only                 steps [73, 100] unsettled [0, 2] error ['1e-14', '2e-12'] leak ['2e-07', '2e-05'] residual ['4e-08', '2e-06'] second [False, False] 16 s
+B 2 + second pass                    steps [73, 130] unsettled [0, 0] error ['1e-14', '2e-14'] leak ['2e-07', '4e-08'] residual ['4e-08', '5e-08'] second [False, True] 25 s
+second pass of B 2 at ethr 4e-13: {'first_steps': [73, 100], 'first_unsettled': [0, 2], 'cold': {'steps': [25, 30], 'unsettled': [0, 0], 'error': [1.2212453270876722e-14, 1.8318679906315083e-14]}, 'warm': {'steps': [1, 28], 'unsettled': [0, 0], 'error': [7.382
+get_bands(nbnd_buffer=8), conv_thr 1e-10: {'iterations': [33, 31], 'unconverged': [0, 0], 'edge_gap': [0.02544483687254062, 0.001856082509579693], 'converged': True, 'error': [9.992007221626409e-15, 1.865174681370263e-14]}
+
+[exited with code 0]

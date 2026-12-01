@@ -407,6 +407,7 @@ def run_wannier(
     k_batch="default",
     calculation=None,
     keep_states: bool = False,
+    nbnd_buffer: int | str | None = None,
 ) -> WannierFunctions:
     """Maximally localized Wannier functions of ``num_bands`` bands.
 
@@ -487,6 +488,9 @@ def run_wannier(
         keep_states: keep the solved states on the result (``.states``), for an
             overlap with another set; off by default, since they are the largest
             array of the run.
+        nbnd_buffer: buffer bands solved above the ``nsolve + 4`` bands of the
+            source and dropped (:class:`~defuqumat.workflows.topology.DFTSource`);
+            ``None`` takes ``DEFUQUMAT_NBND_BUFFER``, else 0.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_wannier")
@@ -644,7 +648,8 @@ def run_wannier(
 
     source = _source(system, pseudos, density, nsolve, nsolve + 4, conv_thr, k_batch,
                      becsum=becsum, ns=ns, field=field, field_scale=field_scale,
-                     calculation=calculation, spin=spin, tau=tau)
+                     calculation=calculation, spin=spin, tau=tau,
+                     nbnd_buffer=nbnd_buffer)
     # The gap test guards a topological invariant; a disentangled set is
     # entangled with the bands above it by construction.
     source = dataclasses.replace(source, gap_tol=0.0)

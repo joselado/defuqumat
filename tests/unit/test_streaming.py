@@ -288,6 +288,44 @@ def test_an_eigenvalue_only_solve_streams_and_keeps_no_states(k_batch=3):
     assert dropped is None
 
 
+def test_a_solve_that_keeps_no_states_never_stacks_them(monkeypatch):
+    """A band path walks its k-points on a CPU too, whatever the store says.
+
+    On a CPU the memory preset's store is ``device``, and the route used to be
+    keyed on it, so a band path stacked every k-point's states and then dropped
+    them: a 181-point path of a 27-atom NbSe2 cell was killed at 33.5 GB
+    (``notes/HANDOFF-nbse2-3x3-bands.local.md``). The guard is that the
+    stacking solve, ``Calculation.diagonalize``, is never reached by a caller
+    that keeps nothing, and the walked energies are the stacked ones.
+    """
+    from defuqumat.scf.driver import Calculation
+    from defuqumat.system.kpoints import KPoints
+    from defuqumat.workflows.nscf import fixed_density_states
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        calculator = Calculator.from_text(
+            SILICON_8K.replace("1.0d-12", "1.0d-8"), PSEUDO, announce=False)
+        result = calculator.get_scf()
+    assert batching.resolve_wfc_store("default", calculator.calculation.memory_mode) == "device"
+    path = KPoints.from_cartesian(
+        np.linspace([0.0, 0.0, 0.0], [0.5, 0.5, 0.5], 5), np.full(5, 0.2))
+    _, _, stacked, states = fixed_density_states(
+        calculator.system, calculator.pseudos, result.density, path, nbnd=8,
+        conv_thr=1e-8)
+    assert states is not None  # the keeping caller still takes the stacked route
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("a solve that keeps no states reached the stacking route")
+
+    monkeypatch.setattr(Calculation, "diagonalize", refuse)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        bands = calculator.get_bands(path, nbnd=8, conv_thr=1e-8)
+    np.testing.assert_allclose(np.asarray(bands.eigenvalues),
+                               np.asarray(stacked)[0], atol=1e-9)
+
+
 # ---------------------------------------------------------------------------
 # consumers of a streamed store
 

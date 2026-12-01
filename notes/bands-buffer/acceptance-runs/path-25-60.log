@@ -1,0 +1,14 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat-bands/defuqumat/__init__.py
+SCF at 25 Ry: converged True in 10 iterations, 12 s; (mean steps, unsettled) per iteration [(8.33, 0), (2.0, 0), (2.0, 0), (1.67, 0), (5.33, 0), (2.0, 0), (2.0, 0), (1.67, 0), (3.0, 0), (2.0, 0)]
+conv_thr 1e-06 B 0: steps [16, 19, 24, 32] mean 22.8 unsettled [0, 0, 0, 0] 10 s
+conv_thr 1e-06 B 8: steps [14, 17, 16, 20] mean 16.8 unsettled [0, 0, 0, 0] 11 s
+conv_thr 1e-10 B 0: steps [24, 25, 28, 44] mean 30.2 unsettled [0, 0, 0, 0] 8 s
+conv_thr 1e-10 B 8: steps [19, 21, 19, 26] mean 21.2 unsettled [0, 0, 0, 0] 8 s
+exit 25: 0
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat-bands/defuqumat/__init__.py
+SCF at 60 Ry: converged True in 11 iterations, 46 s; (mean steps, unsettled) per iteration [(9.0, 0), (2.67, 0), (2.0, 0), (2.0, 0), (17.67, 0), (7.67, 0), (5.33, 0), (5.0, 0), (3.0, 0), (5.33, 0), (5.0, 0)]
+conv_thr 1e-06 B 8: steps [23, 23, 23, 21, 21, 21, 21, 21, 22, 23, 22, 23] mean 22.0 unsettled [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] 69 s
+conv_thr 1e-10 B 8: steps [25, 25, 26, 25, 25, 25, 25, 25, 24, 26, 25, 25] mean 25.1 unsettled [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] 70 s
+exit 60: 0
+
+[exited with code 0]

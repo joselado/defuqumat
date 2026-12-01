@@ -335,18 +335,22 @@ def test_an_energies_only_walk_on_the_same_budget_does_not_warn(
     assert not seen[0].over and seen[0].estimate == walked < available
 
 
-def test_on_a_cpu_the_default_energies_only_route_stacks_and_says_so(
+def test_on_a_cpu_the_default_energies_only_route_walks_and_is_sized_as_a_walk(
         silicon_path, solver_calls, monkeypatch):
-    # Phase 1 is not on this branch: on a CPU the store is 'device', so the
-    # solve that keeps no states still stacks them, and the check sizes the
-    # route that runs rather than the one the caller hoped for.
+    # Phase 1 (1f17def4, merged with bands-robust): a solve that keeps no
+    # states is streamed whatever the store says, so on a CPU, where the store
+    # is 'device', it walks the k-points, and the check sizes that walk. A
+    # check still sized on the store would read the stacked set and warn here.
     calls, caught = solver_calls
-    available, _, _ = _between(silicon_path)
+    available, _, walked = _between(silicon_path)
     _inject(monkeypatch, available)
+    seen = _budgets(monkeypatch)
     with pytest.raises(_Reached):
         _solve(silicon_path, caught, keep_states=False)
-    assert calls[0][0] == "diagonalize" and len(calls[0][1]) == 1
-    assert "wfc_store='stream'" in str(calls[0][1][0].message)
+    assert [name for name, _ in calls] == ["stream_eigenvalues"]
+    assert calls[0][1] == []
+    assert len(seen) == 1 and seen[0] is not None
+    assert not seen[0].over and seen[0].estimate == walked < available
 
 
 def test_refuse_raises_and_the_solver_is_never_called(silicon_path, solver_calls,

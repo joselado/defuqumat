@@ -110,6 +110,17 @@ ratio ``nbnd npwx / (band_batch N_smooth)``**, which is 0.5 on that slab: at a
 small cell's 0.06 the same change reads as 1 per cent, and only at a
 production-like ratio does it read as the 10 per cent it is (``si64`` at
 ``band_batch = 16``: 932.6 MB to 837.1).
+
+**A fixed-density solve can carry buffer bands and a residual test at its
+exit** (``nbuffer`` and ``exit_residual`` of :func:`davidson_eigensolver`,
+``plans/bands-robustness.md``). On the 1H-NbSe2 monolayer at ``ecutwfc = 40``
+a block of 24 bands that ends inside a flat cluster of states took the whole
+budget at K with 3 to 4 bands unsettled and an error of 6e-5 to 4e-4 Ry
+against a dense ``eigh``; with 8 passive buffer rows and the residual check it
+settled in 29 to 33 steps, within 5e-11 Ry of it at ``ethr = 4e-9`` and 2e-14
+at ``4e-13`` (``notes/bands-buffer/acceptance.py``, 2026-12-01). Both keywords
+are off unless a caller sets them, and the SCF never does, so its executable
+is the one of before.
 """
 
 from __future__ import annotations
@@ -135,7 +146,8 @@ from defuqumat.solvers.subspace import (
 
 __all__ = ["davidson_eigensolver", "davidson_eigensolver_all", "DAVID_NDIM",
            "MAX_ITERATIONS", "ETHR", "ETHR_MIN", "EMPTY_ETHR_FLOOR",
-           "RESIDUAL_THRESHOLD", "BAND_RUNGS", "empty_band_threshold",
+           "RESIDUAL_THRESHOLD", "EXIT_RESIDUAL_ENERGY", "BAND_RUNGS",
+           "empty_band_threshold", "exit_residual_threshold",
            "starting_vectors"]
 
 #: QE's ``diago_david_ndim``: the subspace may grow to this many times ``nbnd``
@@ -194,6 +206,14 @@ DAVID_NDIM = 4
 #: does on the benchmark cells measured (1 to 4 steps a call on si8-1k, si16-1k and
 #: si8-us-1k): it is reached on a cold start at a tight threshold, on the
 #: band-structure runs, and inside an SCF by a solve that stalls.
+#:
+#: **A fixed-density solve with buffer bands gets one second pass** and no
+#: re-entry of the kind above: a k-point that ends this budget with returned
+#: bands unsettled is solved again once with a larger buffer
+#: (:func:`~defuqumat.workflows.nscf.second_pass`). On the 1H-NbSe2 stall the
+#: size of the buffer is what cured it, and ``pw.x``'s six re-entries of 20
+#: steps stop there with "too many bands are not converged"
+#: (``plans/bands-robustness.md``, Decision 4).
 MAX_ITERATIONS = 100
 
 #: Root-improvement threshold used when the caller does not supply one -- a
@@ -218,7 +238,37 @@ ETHR_MIN = 1.0e-13
 #: Inside the SCF it is left off: ``ethr`` is scheduled against the error in the
 #: density, and demanding more than that of the eigenvalues is exactly the waste
 #: this schedule exists to remove.
+#:
+#: **It is tested at every step**, which is how ``magnetic/fold.py`` and two
+#: test files use it. The fixed-density solve uses the other residual test,
+#: ``exit_residual`` (:func:`exit_residual_threshold`), which is formed only
+#: when every returned band has passed the test on ``|de|``, so a healthy solve
+#: pays for it over its last few steps rather than at every one.
 RESIDUAL_THRESHOLD = None
+
+#: The energy scale ``E0`` of the residual check at the exit of a fixed-density
+#: solve, in Ry: a returned band is settled when ``|de| < ethr`` and
+#: ``|r| < sqrt(ethr E0)`` (:func:`exit_residual_threshold`). The eigenvalue
+#: error is then below ``ethr`` for any band at least ``E0`` from the unsolved
+#: spectrum, and below ``ethr E0 / gap`` otherwise. On a healthy exit the
+#: residual obeys ``|r|^2`` of 0.2 to 1.2 Ry times ``ethr`` (the 1H-NbSe2
+#: monolayer at ``ecutwfc`` 25 and 40), so 0.01 asks for a residual 5 to 10
+#: times below it; against 0.1 it cost 2 to 3 more steps there and gave errors
+#: 2 to 10 times smaller (``plans/bands-robustness.md``). ``None`` turns the
+#: check off for every caller.
+EXIT_RESIDUAL_ENERGY = 1.0e-2
+
+
+def exit_residual_threshold(ethr):
+    """The bound on ``|(H - e S) psi|`` at the exit of a fixed-density solve, Ry.
+
+    ``sqrt(ethr E0)`` with ``E0`` :data:`EXIT_RESIDUAL_ENERGY`, or ``None``
+    when that is ``None``. At the floor ``ethr = 1e-13`` it is 3e-8, far above
+    the round-off of a residual in double precision.
+    """
+    if EXIT_RESIDUAL_ENERGY is None:
+        return None
+    return float(np.sqrt(float(ethr) * EXIT_RESIDUAL_ENERGY))
 
 #: The floor under the threshold an *empty* band is converged to
 #: (``cegterg.f90:129``: ``empty_ethr = MAX( ( ethr * 5.D0 ), 1.D-5 )``).
@@ -592,6 +642,9 @@ def davidson_eigensolver(
     axis_name: str | None = None,
     return_steps: bool = False,
     return_finite: bool = False,
+    *,
+    nbuffer: int = 0,
+    exit_residual=None,
 ):
     """The ``nbnd`` lowest eigenpairs at k-point ``ik``, iteratively.
 
@@ -642,12 +695,47 @@ def davidson_eigensolver(
             because this function is ``vmap``ped over k, where a ``cond`` runs
             both branches -- see :func:`davidson_eigensolver_all`, which makes
             it outside the batch.
+        nbuffer: how many of the ``nbnd`` rows are **buffer bands**, static.
+            The last ``nbuffer`` rows are solved with the block and never
+            tested: a buffer row is unsettled at the solve before the loop, so
+            it is corrected once, and settled at every step after it, where it
+            stays in the subspace as a Ritz vector. The top bands of a block
+            converge at a rate set by the gap to the first state outside it, so
+            a buffer moves that edge away from the bands the caller reads
+            (``plans/bands-robustness.md``; ABINIT's ``nbdbuf``). Only the first
+            ``nbnd - nbuffer`` rows are returned, sliced inside the solve, and
+            ``tangent_width`` reads only their thresholds, so a buffer row never
+            sets ``eta``. ``0`` is the program of before, line for line.
+        exit_residual: ``None``, or a bound on the residual norm
+            ``|(H - e S) psi|`` checked **at a candidate exit only**: when every
+            returned band passes the test on ``|de|``, the residuals are formed
+            once, under a ``lax.cond``, and a band above the bound is marked
+            unsettled and corrected again. The test on ``|de|`` alone passes
+            early when a band converges slowly, since the change per step is
+            then below the error; an exact eigenvalue lies within ``|r|^2/gap``
+            of a Ritz value, so the bound :func:`exit_residual_threshold` gives,
+            ``sqrt(ethr E0)``, holds every band at least ``E0`` from the
+            unsolved spectrum to ``ethr``. It differs from
+            ``residual_threshold``, which is tested at every step. The norm is
+            the plain one, not the ``S^-1`` norm the bound is exact in; the two
+            differ by the smallest eigenvalue of ``S``.
 
     Returns ``(eigenvalues, eigenvectors)`` with eigenvalues ascending in Ry and
-    eigenvectors ``(nbnd, npwx)`` -- bands first, as the rest of the code
-    carries wavefunctions -- and, with ``return_steps``, the step count and the
-    number of unsettled bands after them.
+    eigenvectors ``(nbnd - nbuffer, npwx)`` -- bands first, as the rest of the
+    code carries wavefunctions -- and, with ``return_steps``, the step count and
+    the number of unsettled *returned* bands after them. With ``return_steps``
+    and either ``nbuffer`` or ``exit_residual`` set, two scalars follow: the
+    **edge gap**, the first buffer eigenvalue minus the last returned one (a
+    Ritz value, so an upper bound: a small one proves a multiplet cut by the
+    returned set, a large one does not prove its absence; ``nan`` without a
+    buffer), and the largest residual norm of the returned bands at the end of
+    the solve (``nan`` without ``exit_residual``).
     """
+    nkeep = nbnd - nbuffer
+    if nbuffer < 0 or nkeep < 1:
+        raise ValueError(
+            f"nbuffer = {nbuffer} of a block of {nbnd} bands leaves "
+            f"{nkeep} bands to return; it must be at least 0 and below nbnd")
     if david < 2:
         # ``cegterg.f90:125``: ``IF ( nvec > nvecx / 2 ) CALL errore(...,
         # 'nvecx is too small', 1)``. One expansion block has to fit beside the
@@ -661,7 +749,13 @@ def davidson_eigensolver(
             "least 2 (QE refuses the same case, cegterg.f90:125)"
         )
     ethr = ETHR if ethr is None else ethr
-    eta = tangent_width(ethr)
+    if nbuffer and jnp.ndim(ethr) > 0:
+        # Only the returned bands' thresholds may set the width: a buffer row
+        # is never tested, so its entry promises nothing. A scalar is the
+        # same for every row and is not sliced.
+        eta = tangent_width(jnp.asarray(ethr)[:nkeep])
+    else:
+        eta = tangent_width(ethr)
     gamma_only = hamiltonian.gamma_only
     ndim = hamiltonian.ndim
     # **The subspace cannot be larger than the space it lives in.** QE stops
@@ -676,6 +770,9 @@ def davidson_eigensolver(
     nvecx = min(david * nbnd, hamiltonian.space)
     widths = _width_ladder(nvecx, nbnd)
     band_widths = _band_ladder(nbnd, band_rungs)
+    if nbuffer:
+        # the rows whose convergence decides the exit: the returned ones
+        deciding = jnp.arange(nbnd) < nkeep
     mask = hamiltonian.state_mask[ik]
     kinetic = hamiltonian.state_kinetic[ik]
     diagonal = hamiltonian.diagonal(ik)
@@ -841,6 +938,15 @@ def davidson_eigensolver(
         energies, coefficients, sbec = _at_width(live, widths, at, narrow, axis_name)
 
         settled = jnp.abs(energies - previous) < ethr
+        if nbuffer:
+            # A buffer row is passive: unsettled at the solve before the loop
+            # (``previous`` is ``inf`` there), so it is corrected once, and
+            # settled at every step after it. Not a threshold of ``inf``: that
+            # gives the same steps and sets ``eta = inf`` through
+            # ``tangent_width``, which zeroes the tangent of a differentiated
+            # solve. ``notcnv`` below stays the count over every row, since it
+            # sizes the expansion block, the collapse test and ``active``.
+            settled = jnp.where(deciding, settled, jnp.isfinite(previous))
         if residual_threshold is not None:
             # The only consumer of the residual inside this function, and it is
             # off by default (:data:`RESIDUAL_THRESHOLD`). :func:`expansion`
@@ -849,13 +955,52 @@ def davidson_eigensolver(
             sevc = (evc + s_correction(sbec, ik)
                     if hamiltonian.has_overlap else evc)
             residual = hevc - energies[:, None].astype(dtype) * sevc
-            settled = jnp.logical_and(
-                settled,
-                jnp.sqrt(jnp.sum(jnp.abs(residual) ** 2, axis=1)) < residual_threshold,
-            )
+            small = (jnp.sqrt(jnp.sum(jnp.abs(residual) ** 2, axis=1))
+                     < residual_threshold)
+            if nbuffer:
+                small = small | ~deciding
+            settled = jnp.logical_and(settled, small)
+        if exit_residual is not None:
+            settled = exit_check(settled, coefficients, sbec, energies, psi,
+                                 hpsi, live)
 
         return (energies, coefficients, sbec, settled,
                 jnp.sum(jnp.logical_not(settled)), jnp.all(settled))
+
+    def residual_norm2(coefficients, sbec, energies, psi, hpsi, live):
+        """``|(H - e S) psi|^2`` per row of the Ritz vectors ``coefficients`` give.
+
+        Squared, so that no ``abs`` or ``sqrt`` meets a zero residual under a
+        tangent; under half-sphere storage in the planes' own norm.
+        """
+        evc, hevc = ritz(coefficients, psi, hpsi, live)
+        sevc = (evc + s_correction(sbec, ik)) if hamiltonian.has_overlap else evc
+        residual = hevc - energies[:, None].astype(dtype) * sevc
+        if gamma_only:
+            return planes_norm2(residual)[:, 0]
+        return jnp.sum(jnp.real(residual * jnp.conj(residual)), axis=1)
+
+    def exit_check(settled, coefficients, sbec, energies, psi, hpsi, live):
+        """``settled`` with the residual test applied where every row passed ``|de|``.
+
+        Under a named ``vmap`` the branch is taken when any k-point of the batch
+        is at a candidate exit (``pmax``, as :func:`_at_width` reduces its rung),
+        so the ``cond`` stays one real branch, and a k-point that is not at one
+        keeps its flags; under an unnamed batch the ``cond`` is a ``select``.
+        """
+        passed = jnp.all(settled)
+        taken = passed
+        if axis_name is not None:
+            taken = jax.lax.pmax(passed.astype(jnp.int32), axis_name) > 0
+
+        def check():
+            small = (residual_norm2(coefficients, sbec, energies, psi, hpsi, live)
+                     < exit_residual ** 2)
+            if nbuffer:
+                small = small | ~deciding
+            return jnp.where(passed, settled & small, settled)
+
+        return jax.lax.cond(taken, check, lambda: settled)
 
     def expansion(evc, hevc, sbec, energies, settled):
         """The block the subspace grows by: preconditioned, normalised, sorted.
@@ -1086,8 +1231,18 @@ def davidson_eigensolver(
                 converged)
 
     final = jax.lax.while_loop(unconverged, step, state)
-    energies = final[9]
-    evc, _ = ritz(final[8], final[0], final[1], final[7], with_h=False)
+    energies, coefficients = final[9], final[8]
+    if nbuffer:
+        # The slice is taken here, inside the compiled solve, on the Ritz
+        # coefficients: the buffer rows are never formed in the plane-wave
+        # basis, so no store, stack or host transfer ever holds one.
+        edge = energies[nkeep] - energies[nkeep - 1]
+        energies, coefficients = energies[:nkeep], coefficients[:, :nkeep]
+    evc, _ = ritz(coefficients, final[0], final[1], final[7], with_h=False)
+    if exit_residual is not None:
+        largest = jnp.sqrt(jnp.max(residual_norm2(
+            coefficients, final[10][:nkeep], energies, final[0], final[1],
+            final[7])))
     wavefunctions = jnp.where(mask, evc, 0.0)
     if gamma_only:
         # the states leave as the complex coefficients every caller stores
@@ -1096,7 +1251,14 @@ def davidson_eigensolver(
     if return_steps:
         # Both are loop carries already: nothing is measured that was not
         # measured before, and nothing is read on the host inside the loop.
-        out += (final[13], final[12])
+        # With a buffer the count is over the returned rows only.
+        unsettled = (jnp.sum(jnp.logical_not(final[11]) & deciding) if nbuffer
+                     else final[12])
+        out += (final[13], unsettled)
+        if nbuffer or exit_residual is not None:
+            nan = jnp.asarray(jnp.nan, dtype=diagonal.dtype)
+            out += (edge if nbuffer else nan,
+                    largest if exit_residual is not None else nan)
     if return_finite:
         # **The finiteness guard, reduced here rather than over the stacked
         # k-set.** It is the same two reductions
@@ -1146,7 +1308,8 @@ def starting_vectors(psi0, nbnd, ndim, kinetic, mask, dtype, npol=1, width=None)
 
 
 @partial(jax.jit, static_argnames=("nbnd", "david", "max_iterations", "k_batch",
-                                   "robust", "return_steps", "return_finite"))
+                                   "robust", "return_steps", "return_finite",
+                                   "nbuffer"))
 def _every_k(
     hamiltonian: Hamiltonian,
     nbnd: int,
@@ -1161,8 +1324,15 @@ def _every_k(
     return_steps: bool = False,
     return_finite: bool = False,
     indices=None,
+    nbuffer: int = 0,
+    exit_residual=None,
 ):
     """One compiled solve of the whole k-set, by one of the two routes.
+
+    ``nbuffer`` (static) and ``exit_residual`` (traced, or ``None``) are
+    :func:`davidson_eigensolver`'s; :func:`davidson_eigensolver_all` passes
+    them only when they are set, so a call without them traces the program of
+    before and hits the same cache entry.
 
     ``indices`` restricts it to a chunk of k-points, named by their index in
     the whole set: ``psi0`` is then that chunk's ``(chunk, nbnd, ndim)`` and
@@ -1217,6 +1387,7 @@ def _every_k(
             max_iterations=max_iterations, robust=robust, narrow=narrow,
             axis_name=axis_name,
             return_steps=return_steps, return_finite=return_finite,
+            nbuffer=nbuffer, exit_residual=exit_residual,
         )
 
     if psi0 is None:
@@ -1234,7 +1405,7 @@ def _every_k(
 _every_k_donating = jax.jit(
     _every_k.__wrapped__,
     static_argnames=("nbnd", "david", "max_iterations", "k_batch", "robust",
-                     "return_steps", "return_finite"),
+                     "return_steps", "return_finite", "nbuffer"),
     donate_argnames=("psi0",),
 )
 
@@ -1295,8 +1466,20 @@ def davidson_eigensolver_all(
     return_steps: bool = False,
     indices=None,
     psi0_again=None,
+    *,
+    nbuffer: int = 0,
+    exit_residual=None,
 ):
     """Every k-point, ``k_batch`` of them at a time.
+
+    ``nbuffer`` and ``exit_residual`` are :func:`davidson_eigensolver`'s, and
+    ``nbnd``, ``psi0`` and ``ethr`` are then sized by the **solved** block,
+    buffers included, while what is returned has ``nbnd - nbuffer`` bands. With
+    ``return_steps`` and either keyword set, the return carries two more
+    ``(nk,)`` arrays after the counts: the edge gap and the largest residual
+    (:func:`davidson_eigensolver`). Both keywords are forwarded to the
+    compiled unit **only when set**, as ``indices`` is, so every caller that
+    does not name them -- the SCF first -- runs the executable of before.
 
     ``indices`` solves only the k-points it names, with ``psi0`` holding just
     theirs, and returns arrays of that length -- one chunk of a streamed pass
@@ -1411,6 +1594,11 @@ def davidson_eigensolver_all(
     # exactly as it always has -- ``tools/gpu``'s memory tool and the tests'
     # stand-ins for it are written against that signature.
     chunk = {} if indices is None else {"indices": jnp.asarray(indices)}
+    if nbuffer:
+        chunk["nbuffer"] = int(nbuffer)
+    if exit_residual is not None:
+        chunk["exit_residual"] = jnp.asarray(exit_residual,
+                                             dtype=hamiltonian.kinetic.dtype)
     # **The compiled unit always returns the step counts, and they are dropped
     # here when they were not asked for** (``OPEN.md`` Part III M6). As a static
     # argument, ``return_steps`` made ``True`` and ``False`` two compilations of
