@@ -1,0 +1,70 @@
+"""I131 harness, stage B: the force theorem with a U against stage A's runs.
+
+``identity``: at soc_scale = 0 in the one-shot leg every direction must give the
+leg's own band energy (the Hamiltonian without the coupling commutes with a
+global spin turn), once through ``run_force_theorem`` per direction and once
+through ``run_anisotropy`` (the reused, turned calculation). ``scaling <s...>``:
+the anisotropy E(x) - E(z) by the force theorem at each soc_scale, to set beside
+the relaxed one. Both are run twice: with ``ns`` turned (the lift) and with
+``ns`` copied unturned (the control, ``_turned_ns`` replaced by the identity).
+"""
+import json
+import os
+import sys
+import time
+
+import numpy as np
+
+import defuqumat
+from defuqumat import Calculator
+from defuqumat.workflows import anisotropy as A
+
+print("defuqumat from", defuqumat.__file__, flush=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.environ.get("I131_OUT", os.path.join(HERE, "out"))
+PSEUDO = os.path.join(os.path.dirname(defuqumat.__file__), "..", "tests", "data", "pseudo")
+calc = Calculator.from_file(os.path.join(HERE, "ni-bct-u.in"), pseudo_dir=PSEUDO)
+system, pseudos = calc.system, calc.pseudos
+leg = np.load(os.path.join(OUT, "leg.npz"))
+leg_rec = json.load(open(os.path.join(OUT, "leg.json")))
+density, ns = leg["density"], leg["ns"]
+TURN = A._turned_ns
+COPY = lambda ns, density, direction: np.asarray(ns)  # noqa: E731
+r3 = 1.0 / np.sqrt(3.0)
+DIRS = {"z": (0, 0, 1), "x": (1, 0, 0), "y": (0, 1, 0), "111": (r3, r3, r3),
+        "-z": (0, 0, -1), "xy": (0.6, 0.8, 0.0)}
+
+
+def record(name, rec):
+    print(json.dumps(rec), flush=True)
+    with open(os.path.join(OUT, f"{name}.json"), "w") as f:
+        json.dump(rec, f)
+
+
+mode = sys.argv[1]
+for arm, rule in (("turned", TURN), ("copied", COPY)):
+    A._turned_ns = rule
+    t0 = time.time()
+    if mode == "identity":
+        single = {}
+        for label, d in DIRS.items():
+            r = A.run_force_theorem(system, pseudos, density, direction=d,
+                                    soc_scale=0.0, ns=ns)
+            single[label] = dict(band=r.band_energy, free=r.free_energy)
+        scan = A.run_anisotropy(system, pseudos, density,
+                                directions=[DIRS[k] for k in ("z", "x", "y", "111")],
+                                soc_scale=0.0, ns=ns)
+        record(f"identity-{arm}", dict(
+            arm=arm, leg_band=leg_rec["band_energy"], single=single,
+            scan_band=[float(x) for x in scan.band_energies],
+            seconds=time.time() - t0))
+    else:
+        for s in [float(x) for x in sys.argv[2:]]:
+            scan = A.run_anisotropy(system, pseudos, density,
+                                    directions=[DIRS["z"], DIRS["x"]],
+                                    soc_scale=s, ns=ns)
+            rz, rx = scan.results
+            record(f"ft-{s:g}-{arm}", dict(
+                arm=arm, soc_scale=s, band=[rz.band_energy, rx.band_energy],
+                free=[rz.free_energy, rx.free_energy],
+                seconds=time.time() - t0))

@@ -2823,7 +2823,11 @@ class Calculator:
 
         See :mod:`defuqumat.workflows.anisotropy`.
         """
-        from defuqumat.workflows.anisotropy import becsum_for_leg, run_anisotropy
+        from defuqumat.workflows.anisotropy import (
+            becsum_for_leg,
+            ns_for_leg,
+            run_anisotropy,
+        )
 
         result = self._ground_state("the magnetic anisotropy")
         if result.nspin == 1:
@@ -2840,6 +2844,7 @@ class Calculator:
         forwarded.setdefault(
             "becsum", becsum_for_leg(result.becsum, self.pseudos, pseudos)
         )
+        forwarded.setdefault("ns", ns_for_leg(result.ns, self.pseudos, pseudos))
         return run_anisotropy(
             system, pseudos, result.density, directions=directions, **forwarded,
         )
@@ -2985,7 +2990,11 @@ class Calculator:
 
     def get_force_theorem(self, spinor, direction=None, **options):
         """One direction of :meth:`get_anisotropy`: its band energy alone."""
-        from defuqumat.workflows.anisotropy import run_force_theorem
+        from defuqumat.workflows.anisotropy import (
+            becsum_for_leg,
+            ns_for_leg,
+            run_force_theorem,
+        )
 
         result = self._ground_state("a force-theorem band energy")
         system, pseudos, leg = _spinor_leg(spinor)
@@ -2993,6 +3002,10 @@ class Calculator:
                                     exclude=_SPINOR_LEG_OPTIONS)
         for name, value in leg.items():
             merged.setdefault(name, value)
+        merged.setdefault(
+            "becsum", becsum_for_leg(result.becsum, self.pseudos, pseudos)
+        )
+        merged.setdefault("ns", ns_for_leg(result.ns, self.pseudos, pseudos))
         return run_force_theorem(
             system, pseudos, result.density, direction=direction, **merged,
         )
