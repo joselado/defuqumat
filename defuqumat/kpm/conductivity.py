@@ -221,7 +221,8 @@ def chunk_tables(owner, calculation, sub, rows, hamiltonians, directions, ns=Non
     against 1.1 s for the whole grid at once, which made the walk 1.18 times the
     whole route. Here the build is one ``jax.jit`` whose arguments are the
     chunk's k-indexed attributes (:func:`~defuqumat.forces.chunked.row_leaves`'
-    set, put on ``owner`` by :func:`~defuqumat.forces.chunked.with_rows`), the
+    set, :func:`~defuqumat.forces.chunked.leaves_of`, put on ``owner`` by
+    :func:`~defuqumat.forces.chunked.with_rows`), the
     chunk's k-points and the directions, so every chunk of one shape runs the
     same executable. It is cached on ``owner``, the calculation the caller
     passed, keyed on its identity (as :mod:`defuqumat.response.chunked` keys
@@ -233,11 +234,13 @@ def chunk_tables(owner, calculation, sub, rows, hamiltonians, directions, ns=Non
     ``|k + G|`` rather than once per distinct value
     (:func:`~defuqumat.pseudo.formfactors.on_distinct`), which the eager route's
     primal does; the two agree to the last bits of the radial sum.
-    """
-    import copy
-    import dataclasses
 
-    from defuqumat.forces.chunked import ROW_FIELDS, with_rows
+    A spin spiral is taken here, where :func:`~defuqumat.forces.chunked.row_leaves`
+    refuses one unless asked: its chunk carries the basis rows ``rows`` and
+    ``nk + rows`` (``at_rows``), and this walk is measured on that layout
+    (``test_kpm_spiral.py``, the conductivity walked to the whole route).
+    """
+    from defuqumat.forces.chunked import leaves_of, with_rows
 
     real = hamiltonians[0].kinetic.dtype
     key = (len(hamiltonians), jnp.dtype(real).name, len(directions), ns is None)
@@ -255,13 +258,9 @@ def chunk_tables(owner, calculation, sub, rows, hamiltonians, directions, ns=Non
 
         build = cached[1][key] = jax.jit(tables)
     # the chunk's k-indexed attributes, with the host-side ``npw`` dropped so
-    # that a chunk's own sphere sizes do not compile the build per chunk
-    leaves = copy.copy(sub)
-    planewaves = dataclasses.replace(sub.basis.planewaves, npw=())
-    leaves.basis = eqx.tree_at(lambda basis: basis.planewaves, sub.basis, planewaves)
-    leaves._kcrystal = jnp.asarray(sub._kcrystal)
-    rowset = tuple(leaves.system.kpoints if name == "system" else getattr(leaves, name)
-                   for name in ROW_FIELDS)
+    # that a chunk's own sphere sizes do not compile the build per chunk; from
+    # ``sub``, so ``at_rows`` runs once a chunk (``row_leaves`` would run it again)
+    rowset = leaves_of(sub)
     kcart = velocity_kcart(calculation)[jnp.asarray(calculation.basis_rows(np.asarray(rows)))]
     return build(rowset, kcart, jnp.asarray(directions),
                  None if ns is None else jnp.asarray(ns))
@@ -484,21 +483,21 @@ def variate_block(hamiltonian, moving, tangents, ik, key, theta, vectors, centre
     legs = [jnp.conj(jnp.conj(vectors) @ apply_velocity(hamiltonian, moving, tangents[a],
                                                         starts, ik).T) for a in range(ndir)]
     count = jnp.sum(live).astype(x.dtype)
-    rows = []
+    blocks = []
     for a in range(ndir):
-        row = []
+        entries = []
         for b in range(ndir):
             exact = cheb @ (elements[a].T * elements[b]) @ cheb.T
             left = cheb[:, :, None] * legs[a][None]  # (N, M, R): T_n(theta_j) <r|v_a|y_j>
             right = jnp.einsum("mp,pr,lp->mlr", cheb, c, elements[b])
             model = count * jnp.einsum("nlr,mlr->nm", left, right) / n_random
-            row.append(exact - model)
-        rows.append(jnp.stack(row))
+            entries.append(exact - model)
+        blocks.append(jnp.stack(entries))
     # P170's variate of the trace moments <r|T_n r> of the same vectors, for the level
     norms = jnp.sum(jnp.abs(vectors) ** 2, axis=1).astype(cheb.dtype)
     weight = jnp.mean(jnp.abs(c) ** 2, axis=1).astype(cheb.dtype)  # (M,)
     trace = jnp.real(cheb @ norms - count * (cheb @ weight))
-    return jnp.stack(rows), trace
+    return jnp.stack(blocks), trace
 
 
 def variate_corrections(calculation, hamiltonians, moving, tangents, weights, centre, half,
@@ -819,23 +818,83 @@ def _directions(directions):
 
 # -- the walk over k -----------------------------------------------------------
 
-def table_chunk(calculation, batch, walk_k: bool = True):
+def balanced_chunk(nk: int, chunk: int):
+    """``chunk``, lowered to the size that walks ``nk`` k-points in as many calls with the least padding.
+
+    :func:`~defuqumat.batching.k_chunks` pads the last chunk with repeats whose
+    recursions run and are discarded: seven of eight k-points a call is two calls
+    and 14 recursions for 8, four is two calls and 8. The answer is
+    ``ceil(nk / ceil(nk / chunk))``, the rule :func:`~defuqumat.sizing.choose_k_batch`
+    applies; ``None`` when one chunk holds every k-point.
+    """
+    chunk = max(1, int(chunk))
+    if chunk >= nk:
+        return None
+    calls = -(-nk // chunk)
+    return -(-nk // calls)
+
+
+def table_chunk(calculation, batch, walk_k: bool = True, *, ndir: int = 3,
+                n_moments: int = 2, variate: bool = False, available=None):
     """The k-chunk the velocity tables are built for, or ``None`` for the whole route.
 
-    The run's own k dial (``batch``, resolved): one k-point on a CPU, the
-    ``'fit'`` chunk or the whole axis on a card. ``None`` -- the whole axis, a
-    chunk at least ``nk``, or ``walk_k=False`` -- is the whole route as it was
-    before the walk, one table of the whole grid and its tangents, which stays
-    the reference. A calculation carrying a moved k-list (``_kcart``, a
-    strained cell) also goes whole, since
-    :meth:`~defuqumat.scf.driver.Calculation.at_rows` drops it.
+    ``None`` -- ``walk_k=False``, or a calculation carrying a moved k-list
+    (``_kcart``, a strained cell, which
+    :meth:`~defuqumat.scf.driver.Calculation.at_rows` drops) -- is the whole
+    route, one table of the whole grid and its tangents, which stays the
+    reference. Otherwise the chunk depends on the platform:
+
+    * **On a CPU, the run's own k dial** (``batch``, resolved), one k-point in
+      both modes, so the walk is QE's ``k_loop``.
+    * **On a card, the card's memory**, not the k dial. The whole route when
+      its estimate (:func:`~defuqumat.memory.kpm_conductivity_estimate`, at the
+      recursion's own chunk ``moment_chunk(batch, nk)``) fits
+      :data:`~defuqumat.sizing.SPEED_HEADROOM` of what the allocator has left;
+      otherwise the largest walked chunk whose estimate fits, one k-point when
+      none does. The k dial is the SCF's answer to the SCF's working set: it is
+      one k-point on a card whenever the band block had to be split
+      (:func:`~defuqumat.scf.driver.resolve_k_batch_for`), and a walk at one
+      k-point launches one recursion program per k-point, measured 1.37 times
+      the whole route on an RTX A2000 (si8 at 30 Ry, 27 k-points, N = 64)
+      where the whole tables took 360 MiB of a 10 GiB pool. ``available``
+      replaces the device query, for a test.
+
+    A chunk is balanced (:func:`balanced_chunk`), so a padded tail costs at
+    most one recursion fewer than a chunk.
     """
+    from defuqumat import batching
+
     nk = calculation.system.kpoints.nk
-    if not walk_k or batch is None or int(batch) >= nk:
+    if not walk_k or getattr(calculation, "_kcart", None) is not None:
         return None
-    if getattr(calculation, "_kcart", None) is not None:
+    if batching._backend() == "cpu" and available is None:
+        return None if batch is None else balanced_chunk(nk, batch)
+    from defuqumat.memory import kpm_conductivity_estimate
+    from defuqumat.sizing import SPEED_HEADROOM
+
+    if available is None:
+        stats = jax.local_devices()[0].memory_stats()
+        if not stats:
+            return None if batch is None else balanced_chunk(nk, batch)
+        available = int(stats["bytes_limit"]) - int(stats["bytes_in_use"])
+    budget = SPEED_HEADROOM * available
+
+    def size(chunk):
+        return kpm_conductivity_estimate(calculation, ndir=ndir, n_moments=n_moments,
+                                         chunk=chunk, variate=variate, batch=batch)[0]
+
+    if size(None) <= budget:
         return None
-    return int(batch)
+    low, high = 1, max(1, nk - 1)
+    if size(1) > budget:
+        return 1
+    while low < high:  # the walked estimate grows with the chunk
+        middle = (low + high + 1) // 2
+        if size(middle) <= budget:
+            low = middle
+        else:
+            high = middle - 1
+    return balanced_chunk(nk, low)
 
 
 def _add(total, part):
@@ -1093,18 +1152,18 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
         variate = (cut, FILTER_DEGREE_SIGMA if filter_degree is None else int(filter_degree))
     # The velocity tables a k-chunk at a time at the run's own k dial, or the
     # whole route (Phase 4 of plans/memory-management.md, walked_moments)
-    chunk = table_chunk(calculation, batch, walk_k)
+    chunk = table_chunk(calculation, batch, walk_k, ndir=len(vectors), n_moments=n_moments,
+                        variate=use_variate)
     check_step(
         calculation,
         f"the KPM conductivity on {calculation.system.kpoints.nk} k-points "
         f"({len(vectors)} directions, N = {n_moments})",
         estimator=functools.partial(
             kpm_conductivity_estimate, ndir=len(vectors), n_moments=n_moments,
-            chunk=chunk, variate=use_variate, n_random=n_random),
+            chunk=chunk, variate=use_variate, batch=batch),
         hint=("Fewer moments (a larger broadening) or directions lower it"
-              + (", and a calculation whose k_batch is below the number of k-points "
-                 "walks the velocity tables a chunk at a time" if chunk is None else "")
-              + "."),
+              + (", and walk_k=True (the default) walks the velocity tables a chunk "
+                 "at a time" if not walk_k else "") + "."),
         memory_check=memory_check)
 
     def guard(norms):

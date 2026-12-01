@@ -456,16 +456,19 @@ def step_estimate(calculation, nbnd: int, wfc_store: str, *, keep_states: bool =
 
 
 def kpm_conductivity_estimate(calculation, *, ndir: int, n_moments: int, chunk,
-                              variate: bool, n_random: int = 1) -> tuple[int, dict]:
+                              variate: bool, batch=None) -> tuple[int, dict]:
     """``(bytes, lines)`` the KPM conductivity's step adds to a built ``calculation``.
 
     The step of :func:`~defuqumat.kpm.conductivity.run_kpm_conductivity` after
     its setup, on the whole grid the conductivity runs on. With ``c`` the
     k-points whose tables are alive at once (``chunk``, or ``nk`` on the whole
     route), ``c_b`` their basis rows (``2 c`` on a spin spiral), ``k`` the
-    k-points in one step of the recursion (``c`` capped by
-    :func:`~defuqumat.kpm.conductivity.moment_chunk`), ``ndim = npol npwx`` and
-    ``zc`` the complex item size:
+    k-points in one step of the recursion, ``ndim = npol npwx`` and ``zc`` the
+    complex item size. ``k`` is what the route runs at: a walked chunk sums its
+    k-points at ``moment_chunk(c, c)``, the whole route at ``moment_chunk(batch,
+    nk)`` with ``batch`` the run's k dial
+    (:func:`~defuqumat.kpm.conductivity.moment_chunk`), the whole axis when it
+    returns ``None``. The terms:
 
     * the moving projectors and one tangent per direction,
       ``(1 + ndir) c_b npwx nkb zc``, with ``|k+G|^2`` and its tangents,
@@ -499,8 +502,12 @@ def kpm_conductivity_estimate(calculation, *, ndir: int, n_moments: int, chunk,
     nkb = int(calculation.projectors.nkb)
     zc = int(np.dtype(system.cell.precision.complex).itemsize)
     real = zc // 2
-    inner = moment_chunk(c, c, ndir, n_moments, zc)
-    flight = c if inner is None else int(inner)
+    if chunk is None:
+        inner = moment_chunk(batch, nk, ndir, n_moments, zc)
+        flight = nk if inner is None else int(inner)
+    else:
+        inner = moment_chunk(c, c, ndir, n_moments, zc)
+        flight = c if inner is None else int(inner)
     lines = {
         "velocity tables: moving projectors and one tangent per direction "
         "(1+ndir, c_b, npwx, nkb)": (1 + ndir) * rows * npwx * nkb * zc,
@@ -562,7 +569,8 @@ SIZED_GET = MappingProxyType({
     "get_kpm_conductivity": StepSize(
         kpm_conductivity_estimate, "defuqumat.kpm.conductivity:run_kpm_conductivity",
         "the velocity tables of one k-chunk (walked_moments), the Chebyshev "
-        "families and the moment blocks, checked after the setup"),
+        "families and the moment blocks, checked after the setup, on a card "
+        "against the card's free memory"),
 })
 
 
@@ -791,6 +799,16 @@ def _size(n) -> str:
     return f"{n / 2**30:.2f} GiB" if abs(n) >= 2**30 else f"{n / 2**20:.1f} MiB"
 
 
+def _device_available() -> int | None:
+    """``bytes_limit - bytes_in_use`` of the first device, or ``None`` without statistics."""
+    import jax
+
+    stats = jax.local_devices()[0].memory_stats()
+    if not stats:
+        return None
+    return int(stats["bytes_limit"]) - int(stats["bytes_in_use"])
+
+
 def _decide(over: bool, pools) -> bool:
     """Rank 0's verdict on every pool; the identity with one pool."""
     if pools is None or pools.size <= 1:
@@ -824,10 +842,15 @@ def check_step(calculation, step: str, *, nbnd: int | None = None,
     ``estimator`` replaces :func:`step_estimate` for a step that is not a solve
     of ``nbnd`` bands: a callable taking ``calculation`` and returning
     ``(bytes, lines)`` (:func:`kpm_conductivity_estimate`, bound to its step's
-    sizes); ``nbnd`` and ``wfc_store`` are then not read.
+    sizes); ``nbnd`` and ``wfc_store`` are then not read, and without it both
+    are required (``TypeError``). **On a card a step with an estimator is
+    compared with the card's own free memory** (``bytes_limit -
+    bytes_in_use``), since ``card_fits`` is the SCF's verdict on the SCF.
     """
     from defuqumat import batching
 
+    if estimator is None and (nbnd is None or wfc_store is None):
+        raise TypeError("check_step needs nbnd and wfc_store, or an estimator")
     platform = batching._backend()
     environ = os.environ if environ is None else environ
     mode = resolve_memory_check(memory_check, platform, environ)
@@ -869,6 +892,20 @@ def check_step(calculation, step: str, *, nbnd: int | None = None,
             f"{limit.describe()}, minus {_size(limit.bytes - available)} resident. "
             f"{hint + ' ' if hint else ''}The estimate is a floor (defuqumat.sizing), "
             f"so a run this close may still die. {switch}.")
+    elif estimator is not None and _device_available() is not None:
+        # A step with its own size function is sized against the card itself,
+        # not by the SCF's verdict (``card_fits``), which is about the SCF.
+        available = _device_available()
+        raw, lines = estimator(calculation)
+        estimate = int(raw)
+        over = estimate > available
+        largest = sorted(lines.items(), key=lambda kv: -kv[1])[:3]
+        message = (
+            f"{step}: the estimated working set is {_size(estimate)} (largest: "
+            + ", ".join(f"{name} {_size(size)}" for name, size in largest)
+            + f"), and the device has {_size(available)} left. "
+            f"{hint + ' ' if hint else ''}The estimate is a floor (defuqumat.sizing). "
+            f"{switch}.")
     else:
         failed = [(what, choice) for what, choice in getattr(calculation, "card_fits", ())
                   if not choice.fits]

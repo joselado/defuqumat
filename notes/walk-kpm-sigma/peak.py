@@ -13,7 +13,10 @@ the process's own leaf (run it under ``systemd-run --scope``, as
 ``tools/local/py1.sh`` does) and ``ru_maxrss``, each read once after the setup
 (the calculation moved to the whole grid and its Hamiltonian built) and once
 after the conductivity. The difference of the two is the step's, the number the
-walk is about. A fresh process per point: a high-water mark cannot be reset.
+walk is about. A fresh process per point. Then a second, warm call: its own peak
+is read through a descriptor that reset ``memory.peak`` before it (cgroup v2,
+kernel 6.12 and later), minus ``memory.current`` before it, the step without the
+compile.
 """
 
 from __future__ import annotations
@@ -74,11 +77,12 @@ def main():
     from defuqumat.workflows.nscf import fixed_density_hamiltonians
 
     fixed_density_hamiltonians(whole, density)  # the setup's own arrays, once
-    chunk = table_chunk(whole, resolve_k_batch(whole.k_batch), arm == "walked")
+    batch = resolve_k_batch(whole.k_batch)
+    chunk = table_chunk(whole, batch, arm == "walked", ndir=3, n_moments=8, variate=True)
     raw, lines = kpm_conductivity_estimate(whole, ndir=3, n_moments=8, chunk=chunk,
-                                           variate=True, n_random=1)
+                                           variate=True, batch=batch)
     tables_whole, _ = kpm_conductivity_estimate(whole, ndir=3, n_moments=8, chunk=None,
-                                                variate=True, n_random=1)
+                                                variate=True, batch=batch)
     print(f"mesh {n}^3 nk_whole {whole.system.kpoints.nk} npwx "
           f"{whole.basis.planewaves.npwx} nkb {whole.projectors.nkb} k_batch {whole.k_batch} "
           f"chunk {chunk} projectors {whole.projector_storage}", flush=True)
@@ -96,12 +100,38 @@ def main():
                                       memory_check="off")
     elapsed = time.perf_counter() - start
     after = _peak()
+    # A warm second call, its own peak: cgroup v2 resets ``memory.peak`` for the
+    # file descriptor that writes to it (kernel 6.12 and later), so the peak read
+    # back through that descriptor is the second call's, without the compile.
+    warm = current = None
+    leaf = _own_cgroup()
+    try:
+        with open(os.path.join(leaf, "memory.current")) as handle:
+            current = int(handle.read())
+        handle = open(os.path.join(leaf, "memory.peak"), "r+")
+        handle.write("reset\n")
+        handle.flush()
+    except (OSError, TypeError, ValueError):
+        handle = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        run_kpm_conductivity(calc.system, calc.pseudos, density,
+                             calculation=calculation, directions=("x", "y", "z"),
+                             n_moments=8, n_random=1, window=0.4, delta_e=0.01,
+                             fermi_energy=0.3, walk_k=(arm == "walked"), memory_check="off")
+    if handle is not None:
+        handle.seek(0)
+        warm = int(handle.read())
+        handle.close()
     mib = lambda b: "n/a" if b is None else f"{b / 2**20:.1f}"  # noqa: E731
     print(f"RESULT arm={arm} n={n} nk={whole.system.kpoints.nk} "
           f"cgroup_peak_before={mib(before[0])} cgroup_peak_after={mib(after[0])} "
           f"maxrss_before={mib(before[1])} maxrss_after={mib(after[1])} "
           f"step_cgroup={mib(None if before[0] is None else after[0] - before[0])} "
           f"time={elapsed:.1f}s sigma_xx_max={abs(result.sigma[:, 0, 0]).max():.6e}",
+          flush=True)
+    print(f"WARM arm={arm} n={n} current_before={mib(current)} warm_peak={mib(warm)} "
+          f"warm_step={mib(None if warm is None or current is None else warm - current)}",
           flush=True)
 
 

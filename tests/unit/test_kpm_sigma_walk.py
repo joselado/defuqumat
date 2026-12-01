@@ -83,10 +83,16 @@ def _relative(a, b):
 
 @pytest.mark.parametrize("batch", [1, 2, 3, None])
 def test_the_walk_is_the_whole_route(batch):
-    """Chunks of 1, 2, 3 (a padded tail) and the whole axis, against ``walk_k=False``.
+    """Chunks of 1, 2, 3 (a padded tail, 3 calls of 3 for 8) and the whole axis, against ``walk_k=False``.
 
-    The level is put mid-gap from the Ritz values (``reference_energy`` path), so
-    the Ritz list's order over chunks is checked too.
+    The level is put mid-gap from the Ritz values (``reference_energy`` path).
+    At one channel this cannot tell the Ritz list's order over chunks from
+    another order; the order matters only at ``nspin = 2``, where
+    ``ritz_gap_level`` pairs the two channels by position, and is held there by
+    construction (:func:`~defuqumat.kpm.conductivity.walked_moments`). ``None``
+    is the whole axis, so that case compares the whole route at a dial of the
+    whole axis with the whole route at a dial of one, which differ only in the
+    recursion's inner chunk.
     """
     calc, result = _silicon()
     reference = _whole()
@@ -205,3 +211,99 @@ def test_the_memory_check_runs_before_the_recursion(monkeypatch):
                              calculation=_at_batch(calc.calculation, 1), memory_check="refuse",
                              **_options(result))
     assert not called
+
+
+def test_the_exact_trace_walks_to_the_whole_route():
+    """The exact trace (every unit vector of the live sphere) at chunk 3, against ``walk_k=False``."""
+    calc, result = _silicon()
+    options = dict(directions=("x",), n_moments=6, window=0.4, delta_e=0.01,
+                   fermi_energy=result.homo + 0.02, trace="exact")
+    whole, walked = (run_kpm_conductivity(calc.system, calc.pseudos, result.density,
+                                          calculation=_at_batch(calc.calculation, batch),
+                                          walk_k=walk, **options)
+                     for walk, batch in ((False, 1), (True, 3)))
+    assert _relative(walked.moments, whole.moments) < BOUND
+    assert _relative(walked.sigma, whole.sigma) < BOUND
+
+
+def test_two_spin_channels_walk_to_the_whole_route():
+    """Si2 at ``nspin = 2`` (a small moment, smeared, one shared level), chunk 3 with a padded tail.
+
+    Each channel's moments and its variate are summed over chunks on their own,
+    and the Ritz values are joined channel by channel; the level from them and
+    the tensor are the whole route's.
+    """
+    from pathlib import Path
+
+    keywords = {**SILICON, "atoms": [("Si", (0.0, 0.0, 0.0), 0.1),
+                                     ("Si", (0.25, 0.25, 0.25), 0.1)],
+                "spin": "collinear", "smearing": 0.01}
+    calc = Calculator.from_keywords(pseudo_dir=Path(__file__).parents[1] / "data" / "pseudo",
+                                    announce=False, conv_thr=1e-6, **keywords)
+    scf = calc.get_scf()
+    options = dict(directions=("x",), n_moments=6, n_random=1, window=0.2, delta_e=0.01,
+                   reference_energy=scf.fermi_energy)
+    whole, walked = (run_kpm_conductivity(calc.system, calc.pseudos, scf.density,
+                                          calculation=_at_batch(calc.calculation, batch),
+                                          walk_k=walk, **options)
+                     for walk, batch in ((False, 1), (True, 3)))
+    assert walked.moments.shape[0] == 2
+    assert _relative(walked.moments, whole.moments) < BOUND
+    assert abs(walked.fermi_energy - whole.fermi_energy) < 1e-12
+
+
+def test_a_padded_tail_is_rebalanced():
+    """Seven of eight k-points a call is two calls of four, not 7 and a tail padded to 7."""
+    from defuqumat.kpm.conductivity import balanced_chunk, table_chunk
+
+    assert balanced_chunk(8, 7) == 4
+    assert balanced_chunk(8, 3) == 3
+    assert balanced_chunk(8, 8) is None
+    assert balanced_chunk(27, 10) == 9
+    calc, _ = _silicon()
+    from defuqumat.kpm.traces import whole_grid_calculation
+
+    whole = whole_grid_calculation(calc.calculation)
+    assert whole.system.kpoints.nk == 8
+    assert table_chunk(whole, 7) == 4
+    assert table_chunk(whole, 1) == 1
+    assert table_chunk(whole, None) is None
+    assert table_chunk(whole, 1, walk_k=False) is None
+
+
+def test_on_a_card_the_chunk_follows_the_card_not_the_dial():
+    """With a free pool given (as a card reports it), the whole route when it fits, whatever the dial.
+
+    A dial of one k-point on a card is what a split band block gives
+    (``resolve_k_batch_for``), and walking it there launches a program per
+    k-point (1.37x on an A2000). The whole route is taken when its estimate is
+    within ``SPEED_HEADROOM`` of the pool; below that, the largest walked chunk
+    that fits, balanced; one k-point when none does.
+    """
+    from defuqumat.kpm.conductivity import table_chunk
+    from defuqumat.kpm.traces import whole_grid_calculation
+    from defuqumat.memory import kpm_conductivity_estimate
+    from defuqumat.sizing import SPEED_HEADROOM
+
+    calc, _ = _silicon()
+    whole = whole_grid_calculation(calc.calculation)
+    sizes = dict(ndir=3, n_moments=2, variate=True)  # the tables dominate the families
+
+    def size(chunk, batch=1):
+        return kpm_conductivity_estimate(whole, chunk=chunk, batch=batch, **sizes)[0]
+
+    room = size(None) / SPEED_HEADROOM
+    assert table_chunk(whole, 1, available=2 * room, **sizes) is None
+    assert table_chunk(whole, 1, available=0, **sizes) == 1
+    between = (size(4) + 1) / SPEED_HEADROOM
+    assert size(None) > SPEED_HEADROOM * between  # the whole route does not fit here
+    assert table_chunk(whole, 1, available=between, **sizes) == 4
+    assert table_chunk(whole, 1, walk_k=False, available=0, **sizes) is None
+
+
+def test_check_step_still_needs_nbnd_without_an_estimator():
+    from defuqumat.memory import check_step
+
+    calc, _ = _silicon()
+    with pytest.raises(TypeError, match="nbnd and wfc_store"):
+        check_step(calc.calculation, "a step", wfc_store="device", memory_check="warn")

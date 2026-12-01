@@ -8,7 +8,9 @@ Eight-atom cubic silicon at 30 Ry on the whole ``n x n x n`` grid (default 3, 27
 k-points) at the starting density, three directions, N = 64, two random vectors,
 the control variate on. ``memory`` and ``speed`` are the two memory modes at
 their own dials (``'fit'`` and the whole axis); ``kbatch=N`` forces a k-chunk on
-the memory mode. A fifth argument ``whole`` passes ``walk_k=False`` (this
+the memory mode; ``bandsplit[=B]`` sets ``band_batch = B`` (8), so the k dial is the
+memory preset's, one k-point on a card, the default path of a cell whose band
+block is split. A fifth argument ``whole`` passes ``walk_k=False`` (this
 branch only), the whole route as the reference; a sixth sets N. On a CPU
 (``JAX_PLATFORMS=cpu``) the same script times the two routes at the CPU's dial of
 one k-point. One call pays the compile, then ``repeats`` (default 3) warm
@@ -51,6 +53,11 @@ def main():
         options["memory_mode"] = "speed"
     elif dial == "memory":
         options["memory_mode"] = "memory"
+    elif dial.startswith("bandsplit"):
+        # a band block split by hand: resolve_k_batch_for then gives the memory
+        # preset's dial, one k-point on a card, the path a large cell takes
+        options["memory_mode"] = "memory"
+        options["band_batch"] = int(dial.split("=")[1]) if "=" in dial else 8
     else:
         options["memory_mode"] = "memory"
         options["k_batch"] = int(dial.split("=")[1])
@@ -65,7 +72,8 @@ def main():
     density = calculation.starting_density()
     whole = whole_grid_calculation(calculation)
     batch = resolve_k_batch(whole.k_batch)
-    chunk = (conductivity.table_chunk(whole, batch)
+    chunk = (conductivity.table_chunk(whole, batch, not whole_route, ndir=3,
+                                      n_moments=n_moments, variate=True)
              if hasattr(conductivity, "table_chunk") else "n/a (master)")
     print(f"label {label} dial {dial} memory_mode {whole.memory_mode} k_batch {whole.k_batch} "
           f"resolved {batch} table_chunk {chunk} projectors {whole.projector_storage} "
