@@ -5,7 +5,9 @@ was run and no number here is new: every figure is quoted from the file named be
 second read is `plans/memory-management-review.md`, of the same day. Its corrections are taken
 into the text below, and where they changed a phase the phase says so. The order of the phases
 is now 1, 3, 2, 4, 5 (review, "Phase order"). Phase 1 is built on branch `bands-robust`
-(`1f17def4`, `f6279019`); Phase 3 is the one in progress.
+(`1f17def4`, `f6279019`). Phase 3 is built and merged on master with the automatic folder
+off: step 3a is `PLAN.md` P222, 3b is P223, 3c is P224. What is left of it is the switch to
+on, after the measurements listed in P223. Phase 2 is next.
 
 The question is how to stop a run from being killed out of memory partway through, which
 loses the hours before the kill. Today's case is the example. On Triton an 83 min SCF of the
