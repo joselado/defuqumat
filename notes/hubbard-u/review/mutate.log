@@ -1,0 +1,20 @@
+defuqumat from /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/rev2-mut/defuqumat/__init__.py
+baseline                     gate: 13 passed in 12.63s                      candidates: 2 passed in 11.26s
+M1a-alpha-sign-energy        gate: 1 failed, 12 passed in 10.61s            candidates: 1 failed, 1 passed in 10.05s
+M1b-alpha-sign-card          gate: 1 failed, 11 passed, 1 deselected in 3.87s candidates: 1 failed, 1 passed in 10.25s
+M2a-inverse-swapped          gate: 4 failed, 8 passed, 1 deselected in 4.09s candidates: 1 failed, 1 passed in 10.36s
+M2b-chi0-chi-properties      gate: 2 failed, 10 passed, 1 deselected in 3.92s candidates: 2 failed in 11.04s
+M2c-bare-screened-runs       gate: 12 passed, 1 deselected in 3.90s         candidates: 1 failed, 1 passed in 11.42s
+M3a-corner-dropped           gate: 3 failed, 9 passed, 1 deselected in 4.06s candidates: 1 failed, 1 passed in 10.29s
+M3b-column-dropped           gate: 2 failed, 10 passed, 1 deselected in 3.94s candidates: 1 failed, 1 passed in 11.48s
+M3c-neutral-is-no            gate: 2 failed, 10 passed, 1 deselected in 3.89s candidates: 1 failed, 1 passed in 10.02s
+M3d-default-background       gate: 12 passed, 1 deselected in 3.84s         candidates: 2 passed in 10.38s
+M4a-fill-R-to-minusR         gate: 12 passed, 1 deselected in 3.85s         candidates: 1 failed, 1 passed in 11.35s
+M4b-fill-index-transposed    gate: 12 passed, 1 deselected in 3.82s         candidates: 2 passed in 10.59s
+M5-nspin1-factor             gate: 12 passed, 1 deselected in 3.86s         candidates: 1 failed, 1 passed in 9.90s
+M6-history-last              gate: 12 passed, 1 deselected in 3.79s         candidates: 1 failed, 1 passed in 9.56s
+M7-orbit-guard-dropped       gate: 12 passed, 1 deselected in 3.82s         candidates: 2 passed in 10.05s
+M8-bare-through-ground       gate: 12 passed, 1 deselected in 3.81s         candidates: 2 passed in 9.82s
+M9-alpha-refusal-dropped     gate: 1 failed, 11 passed, 1 deselected in 3.93s candidates: 2 passed in 9.95s
+M10-no-species-split         gate: 2 failed, 10 passed, 1 deselected in 3.87s candidates: 2 passed in 10.48s
+M11-mesh-not-divided         gate: 2 failed, 10 passed, 1 deselected in 3.87s candidates: 2 passed in 9.68s
