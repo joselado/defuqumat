@@ -12274,3 +12274,34 @@ ground state at `diago_thr_init = 1e-10` and converged to `conv_thr = 1e-10` wit
 The perturbed runs of the large cell took 28 to 37 iterations here and 26 to 31 in `pw.x`, from
 the same ground state, so part of the 1.51 is the mixing path. The first call of the large cell
 was not repeated, so its time holds the compilation of a 32-atom cell.
+
+## The KPM conductivity walked over k (P227) against its whole route (this workstation and D22, 2026-12-01)
+
+There is no KPM conductivity in `pw.x` or Elk, so the pair is this code's two routes to the same
+tensor: the velocity tables built a k-chunk at a time (`walked_moments`, the default) against the
+whole grid at once (`walk_k=False`, the code of `bae3ff06`). Eight-atom cubic silicon at the
+starting density, the whole grid, three directions, R = 2, the variate on, warm calls, medians.
+The numbers of moments, random vectors, directions and k-points are equal in every pair, and the
+tensors agree to 3.5e-15 (CPU) or in all twelve printed digits of a checksum (card).
+
+| machine, dial | cell | walked | whole | ratio | peak walked / whole |
+|---|---|---|---|---|---|
+| this CPU, one k-point (the preset), eager build (`57984352`) | 12 Ry, 27 k, N = 48 | 12.49 s | 10.56 s | 1.18 | |
+| this CPU, one k-point, compiled build (`84742b59`) | 12 Ry, 27 k, N = 48 | 10.19 s | 10.53 s | 0.97 | |
+| A2000, memory mode (`'fit'` resolves to the whole axis) | 30 Ry, 27 k, N = 64 | 6.16 s | 6.13 s (`bae3ff06`) | 1.00 | 938 / 938 MiB |
+| A2000, speed mode (the whole axis) | 30 Ry, 27 k, N = 64 | 5.35 s | 5.34 s (`bae3ff06`) | 1.00 | 952 / 952 MiB |
+| A2000, `k_batch = 4` forced | 30 Ry, 27 k, N = 64 | 6.47 s, 6.48 s | 6.41 s, 6.41 s (`bae3ff06`) | 1.01 | 200 / 360 MiB |
+| A2000, `k_batch = 1` forced | 30 Ry, 27 k, N = 64 | 9.72 s | 7.09 s (`bae3ff06`) | 1.37 | 101 / 357 MiB |
+
+The CPU pair alternates the two arms in one process (`notes/walk-kpm-sigma/cpu_pair.py`), three
+samples each; the card arms are separate processes on cores 0-3 with the card otherwise idle
+(`card_time.py`), five samples each. At both card presets both arms ran the whole route, the same
+code. The eager build cost about 90 ms of dispatch per k-point on the CPU, which the compiled build
+removes. What is left at `k_batch = 1` on the card is about 0.1 s per chunk, mostly the launch of
+one recursion program per k-point: one chunk's call took 0.196 s against its 0.144 s share of the
+whole call (`call_cost.py`), and 1.01 at a chunk of four. The card's memory mode resolves `'fit'`,
+not one k-point, so this case needs an explicit `k_batch = 1`.
+
+The memory of the step (cgroup `memory.peak` after the setup to after the call, one process per
+point, 30 Ry, N = 8, R = 1, `notes/walk-kpm-sigma/peak.py`): walked 463 and 465 MiB at 27 and 125
+k-points, whole 533 and 1709 MiB.
