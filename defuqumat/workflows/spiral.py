@@ -330,7 +330,7 @@ def run_spiral_scan(
     (:func:`~defuqumat.scf.checkpoint.scan_directories`), so a scan killed at
     its fifth point and resubmitted with the same command reruns only from the
     fifth: the first four resume their converged states (one iteration each on
-    the hydrogen chain at 16 Ry and conv_thr = 1e-8, two at 1e-10),
+    the hydrogen chain at 16 Ry, at conv_thr = 1e-8 and 1e-10),
     and the fifth its last write. **The walk is part of the name**: the digest
     holds the base system, the whole ordered list of wavevectors and
     ``warm_start``, because a warm walk carries each point's state into the
@@ -372,8 +372,7 @@ def run_spiral_scan(
         # converge a state and then throw it away along with the whole run.
         _require_a_differentiable_spiral(base.at_spiral_q(wavevectors[0], widths=widths))
     from defuqumat.scf.checkpoint import (
-        scan_directories, state_origin, value_names, walk_point_options)
-    from defuqumat.scf.driver import SCF_CHECKPOINT
+        scan_directories, value_names, walk_point_options)
 
     names = value_names("q", wavevectors)
     folders, automatic = scan_directories(
@@ -389,11 +388,12 @@ def run_spiral_scan(
         calculation = result = None
         calculation = base.at_spiral_q(q, widths=widths)
         start = {}
-        # The seed of a warm point, by name, and whether it converged: written
-        # into the point's state, so a rerun does not resume a state started
-        # from an unconverged point over a converged one (``walk_point_options``).
+        # The seed of a warm point: its name, whether it converged and the
+        # ``origin`` of the state handed on, from the result in memory and not
+        # from its file (``walk_point_options``), so a rerun does not resume a
+        # state started from another seed (``checkpoint.walk_restart_reason``).
         seed = ((names[index - 1], bool(previous.converged),
-                 state_origin(folders[index - 1] if folders else None, SCF_CHECKPOINT))
+                 (previous.checkpoint_note or {}).get("origin"))
                 if previous is not None else (None, None, None))
         if previous is not None:
             from defuqumat.scf.continuation import continued_state
@@ -407,7 +407,7 @@ def run_spiral_scan(
             calculation.system, pseudos, calculation=calculation, **start,
             **walk_point_options(scf_options,
                                  None if folders is None else folders[index], automatic,
-                                 SCF_CHECKPOINT, *seed)
+                                 *seed)
         )
         start = None
         if warm_start:

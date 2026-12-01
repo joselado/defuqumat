@@ -7,7 +7,7 @@ direction of the moment, a field -- gives each SCF a folder of its own,
 named in the call or, with the automatic switch on, ``./defuqumat-checkpoints``.
 The digest holds the whole scan input (the base system, the ordered values,
 the warm or cold walk), so a rerun of the same command finds its folder and
-resumes the finished points at the next iteration (one or two more), and another list, order or
+resumes the finished points in one iteration each, and another list, order or
 walk starts fresh in another. A SIGTERM during an SCF with a checkpoint writes
 the state and raises ``CheckpointedOnSignal``.
 
@@ -64,12 +64,13 @@ CONV = 1.0e-10
 #: the floor of their own threshold; so ``CONV`` is 1e-10 and the bound 1e-8
 #: (second read of ``531f2e11``). Measured at ``CONV`` in the record.
 AGREE = 1.0e-8
-#: How many iterations a converged point takes again when it is resumed. At
-#: ``CONV`` on these cells it is two (at 1e-8 it was one): the first iteration
-#: from the output density does not meet 1e-10 by itself. A fresh start takes
-#: nine or more, and a resume is told apart by the absolute iteration it starts
-#: at, the first run's count plus one.
-RESUMED = 2
+#: How many iterations a converged point takes again when it is resumed: one,
+#: at 1e-8 and at ``CONV``. It read two at 1e-10 until the review of
+#: ``21b66ea7``, because the chain converges there to ``|m| = 0`` and the resume
+#: seeded the input's moment on top of it (``continued_state``'s ``resume``).
+#: A fresh start takes nine or more, and a resume is also told by the absolute
+#: iteration it starts at, the first run's count plus one.
+RESUMED = 1
 
 
 @pytest.fixture(autouse=True)
@@ -114,7 +115,7 @@ def test_a_killed_warm_scan_reruns_only_from_the_killed_point(pseudo_dir, tmp_pa
 
     The kill is injected: the third ``run_scf`` of the scan runs two iterations
     (an unconverged exit, which writes) and then raises. The rerun resumes the
-    first two points from their converged states, one or two iterations each, and the
+    first two points from their converged states, one iteration each, and the
     third from its write at iteration 2. The energies are the uninterrupted
     walk's. The walk is warm, so the rerun also shows that a point's own state
     wins over the seed carried from the point before.
@@ -245,7 +246,7 @@ def test_a_relaxed_anisotropy_killed_in_its_second_direction_reruns_only_that_on
     The kill is injected: the second SCF runs two iterations and raises. Each
     direction has its folder; the rerun, through
     ``Calculator.get_relaxed_anisotropy(checkpoint_dir=...)``, resumes ``x``
-    from its converged state (one or two more iterations) and ``z`` from its write at
+    from its converged state in one iteration and ``z`` from its write at
     iteration 2, which then takes the uninterrupted run's own path. Before step
     3c one ``checkpoint_dir`` for two directions was refused.
     """
@@ -328,7 +329,10 @@ def test_the_magnetoelectric_chain_seeds_each_field_and_gives_it_a_folder(
     ``run_scf`` and the polarization are stand-ins: what is checked is what each
     of the runs is handed. A chained run is given the result before it as
     ``starting_from`` and ``resume_over_seed``, so its own state, when it has
-    one, wins; ``chain=False`` hands no seed and is another scan folder.
+    one, wins, and a note naming the field before it, that it converged and
+    the ``origin`` its result carried (``SCFResult.checkpoint_note``), which is
+    what decides on a rerun whether its own state may be resumed;
+    ``chain=False`` hands no seed and is another scan folder.
     """
     from types import SimpleNamespace
 
@@ -339,7 +343,8 @@ def test_the_magnetoelectric_chain_seeds_each_field_and_gives_it_a_folder(
 
     def recording(system, pseudos, **options):
         calls.append(options)
-        return SimpleNamespace(converged=True, index=len(calls))
+        return SimpleNamespace(converged=True, index=len(calls),
+                               checkpoint_note={"origin": f"origin-{len(calls)}"})
 
     monkeypatch.setattr(driver, "run_scf", recording)
     monkeypatch.setattr(magnetoelectric, "_phases",
@@ -356,6 +361,11 @@ def test_the_magnetoelectric_chain_seeds_each_field_and_gives_it_a_folder(
     assert "starting_from" not in calls[0]
     assert [o["starting_from"].index for o in calls[1:]] == [1, 2, 3, 4, 5]
     assert all(o["resume_over_seed"] for o in calls)
+    notes = [o["checkpoint_note"] for o in calls]
+    assert notes[0] == {"seed": None, "seed_converged": None, "seed_origin": None}
+    assert [n["seed"] for n in notes[1:]] == [f.name for f in folders[:-1]]
+    assert [n["seed_origin"] for n in notes[1:]] == [f"origin-{k}" for k in range(1, 6)]
+    assert all(n["seed_converged"] is True for n in notes[1:])
 
     calls.clear()
     magnetoelectric.magnetoelectric_tensor(
@@ -538,13 +548,14 @@ def test_a_handler_that_returns_sees_the_signal_then_checkpointed_on_signal(
 
 
 def test_a_failed_write_claims_no_state_and_hands_the_signal_on(
-        pseudo_dir, tmp_path, monkeypatch):
+        pseudo_dir, tmp_path, monkeypatch, capfd):
     """A directory that cannot be made: no ``CheckpointedOnSignal``, the signal goes on.
 
     The parent of the directory is a regular file, so every write fails with an
     ``OSError``. The stop finds no written pair, so it says nothing about a
     state; the caller's handler (a recorder here) receives SIGTERM and returns,
-    and the run returns its result as a run without a checkpoint would.
+    and the run returns the iteration it stopped at, unconverged, with no line
+    on stderr about a state.
     """
     calc = _calc(ATOM, pseudo_dir)
     (tmp_path / "afile").write_text("x")
@@ -562,6 +573,7 @@ def test_a_failed_write_claims_no_state_and_hands_the_signal_on(
     assert received == [signal.SIGTERM]
     assert result.iterations == 1 and not result.converged
     assert not (tmp_path / "afile").is_dir()
+    assert "a SIGTERM stopped" not in capfd.readouterr().err
 
 
 def test_a_process_that_ignores_sigterm_is_not_stopped(pseudo_dir, tmp_path,
@@ -696,4 +708,187 @@ def test_the_points_after_a_restarted_point_start_again_too(pseudo_dir, tmp_path
     third = _scan(calc, Q, warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
     assert _first_iterations(third) == [i + 1 for i in again.iterations]
     assert notes() == kept
+
+
+def test_the_successor_of_a_point_whose_writes_fail_is_compared_with_its_result(
+        pseudo_dir, tmp_path):
+    """The case of the second read of ``21b66ea7``: point 2 restarted, its folder read-only.
+
+    Three ``q``, the first capped at five iterations, so the rerun starts point
+    2 again. Its folder is made read-only, so every write of the restarted
+    point 2 fails and its old file stays. Point 3 must be compared with the
+    ``origin`` of the point 2 that was handed on (in memory), not with the old
+    file: it starts at iteration 1, where ``21b66ea7`` resumed it at 4 from the
+    state seeded by the old point 2.
+    """
+    calc = _calc(CHAIN, pseudo_dir)
+    first = _scan(calc, Q, warm_start=True, checkpoint_dir="ck", max_iterations=5,
+                  conv_thr=1.0e-8)
+    assert first.converged == (False, True, True)
+    (scan,) = _scan_folders("ck")
+    point2 = scan / "q_0_0_0.2"
+    mode = point2.stat().st_mode
+    os.chmod(point2, 0o555)
+    try:
+        again = _scan(calc, Q, warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
+    finally:
+        os.chmod(point2, mode)
+    assert all(again.converged)
+    assert _first_iterations(again) == [first.iterations[0] + 1, 1, 1]
+
+
+def test_a_foreign_file_at_a_seeded_point_goes_through_the_mismatch_policy(
+        pseudo_dir, tmp_path, monkeypatch):
+    """Point 2's files replaced by another scan's (another starting moment), and a rerun.
+
+    The fingerprint is checked first, as for any directory (P222): the
+    warning names ``starting_magnetization`` and the point starts from the
+    walk's seed; under ``'raise'`` the rerun stops with ``CheckpointMismatch``.
+    At ``21b66ea7`` the walk's own rule came first, so the warning said the
+    point before had been started again (it had not) and ``'raise'`` did not
+    raise.
+    """
+    import shutil
+
+    from defuqumat.scf.checkpoint import CheckpointMismatch
+    from defuqumat.workflows.spiral import run_spiral_scan
+
+    calc = _calc(CHAIN, pseudo_dir)
+    other = _calc(CHAIN.replace("starting_magnetization(1) = 0.6",
+                                "starting_magnetization(1) = 0.3"), pseudo_dir)
+    pair = Q[:2]
+    _scan(calc, pair, warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
+    _scan(other, pair, warm_start=True, checkpoint_dir="other", conv_thr=1.0e-8)
+    (mine,) = _scan_folders("ck")
+    (theirs,) = _scan_folders("other")
+    assert mine.name != theirs.name
+    for path in (theirs / "q_0_0_0.2").iterdir():
+        shutil.copy(path, mine / "q_0_0_0.2" / path.name)
+
+    def rerun():
+        return run_spiral_scan(calc.system, calc.pseudos, pair,
+                               calculation=calc.calculation, keep_results=True,
+                               warm_start=True, checkpoint_dir="ck", conv_thr=1.0e-8)
+
+    monkeypatch.setenv("DEFUQUMAT_CHECKPOINT_MISMATCH", "raise")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(CheckpointMismatch) as caught:
+            rerun()
+    assert caught.value.keys == ("starting_magnetization",)
+
+    monkeypatch.setenv("DEFUQUMAT_CHECKPOINT_MISMATCH", "fresh")
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        again = rerun()
+    messages = [str(w.message) for w in seen]
+    assert any("starting_magnetization" in m for m in messages), messages
+    assert not any("that point was started again" in m for m in messages), messages
+    assert _first_iterations(again)[1] == 1
+
+
+def test_a_capped_rerun_keeps_the_notes_and_the_next_rerun_resumes(pseudo_dir, tmp_path):
+    """Three ``q`` converged, a rerun capped at one iteration, then the same scan again.
+
+    A resume keeps the note of its file, so the capped rerun changes no note,
+    and the third submission resumes every point from its file (each starts at
+    the file's iteration plus one) with no restart warning. The lengths are not
+    asserted: they depend on how far the capped iteration left each point.
+    """
+    from defuqumat.scf.checkpoint import checkpoint_meta
+    from defuqumat.workflows.spiral import run_spiral_scan
+
+    calc = _calc(CHAIN, pseudo_dir)
+    _scan(calc, Q, warm_start=True, checkpoint_dir="ck")
+    (scan,) = _scan_folders("ck")
+    names = ("q_0_0_0.25", "q_0_0_0.2", "q_0_0_0.15")
+
+    def metas():
+        return [checkpoint_meta(scan / name / SCF_CHECKPOINT) for name in names]
+
+    before = [m["note"] for m in metas()]
+    _scan(calc, Q, warm_start=True, checkpoint_dir="ck", max_iterations=1)
+    capped = metas()
+    assert [m["note"] for m in capped] == before
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        third = run_spiral_scan(calc.system, calc.pseudos, Q,
+                                calculation=calc.calculation, keep_results=True,
+                                warm_start=True, checkpoint_dir="ck", conv_thr=CONV)
+    assert _first_iterations(third) == [m["iterations"] + 1 for m in capped]
+    assert not any("starting from the seed" in str(w.message) for w in seen)
+    assert [m["note"] for m in metas()] == before
+
+
+def test_a_noted_signal_is_handed_on_when_the_run_leaves_by_an_exception(
+        pseudo_dir, tmp_path, monkeypatch):
+    """A SIGTERM noted in an iteration whose write then raises ``RuntimeError``.
+
+    The exception skips the stop after the loop. When the frame of ``run_scf``
+    is gone (here at the end of the ``except`` and a garbage collection), the
+    caller's handler is put back and receives the signal. At ``21b66ea7`` it
+    received nothing until a second SIGTERM.
+    """
+    import gc
+
+    import defuqumat.scf.driver as driver
+
+    calc = _calc(ATOM, pseudo_dir)
+    _signal_in_the_first_iteration(monkeypatch)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("a failure that is not an OSError")
+
+    monkeypatch.setattr(driver, "_write_checkpoint", broken)
+    received = []
+
+    def caller(signum, frame):
+        received.append(signum)
+
+    def run():
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                run_scf(calc.system, calc.pseudos, conv_thr=1.0e-30, max_iterations=50,
+                        checkpoint_dir=tmp_path / "ck", checkpoint_every=1000,
+                        verbose=False)
+        except RuntimeError:
+            pass
+        gc.collect()
+        return list(received), signal.getsignal(signal.SIGTERM)
+
+    got, handler = _with_handler(caller, run)
+    assert got == [signal.SIGTERM]
+    assert handler is caller
+
+
+def test_a_resume_of_a_state_without_a_moment_does_not_seed_one(pseudo_dir, tmp_path):
+    """A converged state with no moment, resumed: no ``starting_magnetization`` on top.
+
+    The hydrogen chain at 16 Ry and ``conv_thr = 1e-10`` converges to ``|m| =
+    0``. Its resume used to go through the rule for another run's state, which
+    seeds a moment-less source with the input's moment: the first resumed
+    iteration read ``m = 0.48`` and ``accuracy = 3.9e-4``, and the run needed
+    eleven more iterations (the cause of the review's observation on
+    ``21b66ea7``). A resume continues the run, so the first iteration is near
+    the converged state.
+    """
+    from defuqumat.scf.continuation import MAGNETIZATION_TOL
+
+    calc = _calc(CHAIN, pseudo_dir)
+
+    def run(**options):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return run_scf(calc.system, calc.pseudos, calculation=calc.calculation,
+                           conv_thr=CONV, mixing_beta=0.3, checkpoint_dir=tmp_path / "ck",
+                           verbose=False, **options)
+
+    first = run()
+    assert first.converged
+    assert first.absolute_magnetization < MAGNETIZATION_TOL, "the guard: no moment"
+    again = run(max_iterations=1)
+    assert again.history[0]["iteration"] == first.iterations + 1
+    assert again.history[0]["accuracy"] < 1.0e-8
+    assert again.absolute_magnetization < MAGNETIZATION_TOL
 

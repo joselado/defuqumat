@@ -379,7 +379,8 @@ def _common_direction(calculation) -> tuple | None:
     return tuple(float(x) for x in reference)
 
 
-def _transfer(result, calculation, magnetization: str) -> _SpinTransfer:
+def _transfer(result, calculation, magnetization: str,
+              resume: bool = False) -> _SpinTransfer:
     """Decide, once, how the magnetization crosses the regime change."""
     mode = str(magnetization).lower()
     if mode not in MAGNETIZATION_MODES:
@@ -391,6 +392,9 @@ def _transfer(result, calculation, magnetization: str) -> _SpinTransfer:
     if target == 1 or mode == "none":
         return _SpinTransfer(source, target, mode="none")
 
+    if resume and mode == "auto" and source == target:
+        # A resume continues this run: nothing is decided and nothing seeded.
+        return _SpinTransfer(source, target, mode="carry")
     present = _absolute_magnetization(
         result.density, source, calculation.system.cell
     )
@@ -1330,6 +1334,7 @@ def continued_state(
     calculation,
     magnetization: str = "auto",
     wavefunctions: bool = True,
+    resume: bool = False,
 ) -> ContinuedState:
     """Express a converged :class:`~defuqumat.scf.SCFResult` in ``calculation``'s regime.
 
@@ -1349,9 +1354,17 @@ def continued_state(
         wavefunctions: whether to carry the converged states over as the span
             for the first Rayleigh-Ritz. They are dropped with a warning
             whenever the two runs do not share a basis and a k-set.
+        resume: the state is this run's own checkpoint, so its magnetization
+            is carried as it is, also when it is below ``MAGNETIZATION_TOL``.
+            Under ``"auto"`` a moment-less source is otherwise seeded with the
+            target's ``starting_magnetization``, which is right for another
+            run and wrong for this one: on the hydrogen chain at 16 Ry and
+            ``conv_thr = 1e-10`` a run converged to ``|m| = 0`` was resumed at
+            ``m = 0.48`` with ``accuracy = 3.9e-4`` and took 11 more
+            iterations, where a resume takes one or two.
     """
     _check_grid(result, calculation)
-    transfer = _transfer(result, calculation, magnetization)
+    transfer = _transfer(result, calculation, magnetization, resume=resume)
     frame = _spiral_frame(result, calculation, transfer)
     if frame is not None:
         transfer = dataclasses.replace(transfer, frame=frame)

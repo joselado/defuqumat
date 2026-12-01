@@ -343,8 +343,8 @@ several cards are in
     because in a warm walk each point starts from the point before, so the
     order can decide which solution a point reaches. If a scan stops at its
     fifth point and you run the same command again, the first four points
-    continue from their converged states and take one or two iterations each
-    (on the hydrogen chain, one at `conv_thr = 1e-8` and two at 1e-10), and the
+    continue from their converged states and take one iteration each on the
+    cells we measured, and the
     fifth continues from its last checkpoint. In a warm walk, a point that
     was started from a point that had not converged starts again, with a
     warning, once the point before it has converged, and so do the points

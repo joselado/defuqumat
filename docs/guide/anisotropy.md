@@ -455,7 +455,7 @@ anisotropy itself.
     | A potential-only meta-GGA | Error | It has no energy functional. |
     | A spin spiral, or a collinear run | Error | It needs `lspinorb` and `nosym`. |
     | A direction that drifts or does not converge | Warning | Nothing holds the moment while the density relaxes, so the code warns when a direction drifted more than one degree from where it started, and when a direction did not converge. Read `converged` and `drifts` on the result before the anisotropy itself. |
-    | `checkpoint_dir` in the call | Works, one folder for each direction | Each direction writes to its own folder, `scan-anisotropy-<digest>/dir_1_0_0`, under the directory. If the run stops in its second direction, the same command continues the first one, in one or two iterations on the cell we tested, and continues the second one from its last checkpoint. The same holds with the automatic checkpoint. |
+    | `checkpoint_dir` in the call | Works, one folder for each direction | Each direction writes to its own folder, `scan-anisotropy-<digest>/dir_1_0_0`, under the directory. If the run stops in its second direction, the same command continues the first one, in one iteration on the cell we tested, and continues the second one from its last checkpoint. The same holds with the automatic checkpoint. |
     | The `checkpoint_dir` of the calculator | Not used | |
 
 ??? note "What we checked, and the numbers"

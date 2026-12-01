@@ -2344,6 +2344,12 @@ class SCFResult:
     #: that turn as well as any change of the orbital state. ``None`` for
     #: a cold start from ``init_ns`` and for a run without a U.
     ns_distance_from_start: dict | None = None
+    #: The note this run wrote into its checkpoint (``run_scf(checkpoint_note=
+    #: ...)``), with the ``origin`` made at its fresh start or kept from the
+    #: file it resumed; ``None`` without a note. A warm walk hands the next
+    #: point this ``origin`` from memory, so a point whose writes failed is
+    #: still told apart from the state its folder holds.
+    checkpoint_note: dict | None = None
     #: The converged projector occupations, one real ``(nspin_mag, nat_t, nh,
     #: nh)`` array per ultrasoft/PAW species and ``()`` for a norm-conserving
     #: run. It is here because it is **part of the mixed state**, not a function
@@ -9072,6 +9078,10 @@ def _broadcast_directory(pools, directory):
     return Path(body.decode("utf-8"))
 
 
+class _SignalToken:
+    """A local of ``run_scf`` whose end tells :class:`_SignalStop` the run is gone."""
+
+
 class _SignalStop:
     """A SIGTERM noted for one SCF, so the loop can write its state and stop.
 
@@ -9120,6 +9130,38 @@ class _SignalStop:
 
         self.restore()
         signal.raise_signal(signum)
+
+    def guard(self) -> _SignalToken:
+        """A token for a local of ``run_scf``: when it is freed, :meth:`_abandoned` runs.
+
+        **A signal noted in a run that then leaves by an exception is handed
+        on** (review of ``21b66ea7``): the exception skips the stop after the
+        loop, so the flag stayed on a handler nobody read, and the SIGTERM was
+        lost until a second one came. The token lives in the frame of
+        ``run_scf``, which is freed when the exception has been handled and its
+        traceback dropped (at once for a plain ``except``, at the next garbage
+        collection when the frame is in a cycle).
+        """
+        import weakref
+
+        token = _SignalToken()
+        weakref.finalize(token, self._abandoned).atexit = False
+        return token
+
+    def _abandoned(self) -> None:
+        """Restore the old handler and hand a noted signal on, if the run did not."""
+        if not self.installed:
+            return
+        import signal
+
+        try:
+            self.restore()
+        except ValueError:
+            # Off the main thread ``signal.signal`` raises; the handler then
+            # hands the next signal on itself (:meth:`_note`).
+            return
+        if self.fired:
+            signal.raise_signal(signal.SIGTERM)
 
     def restore(self) -> None:
         """Put the handler found at :meth:`install` back."""
@@ -9706,6 +9748,21 @@ def run_scf(
             require=checkpoint_requires_fingerprint,
             meta=meta, seeds=seeds, loop=_loop_keys(rotate_moments, turn_sites))
         resumed_pair = state_pair = meta.get("pair") if resumable else None
+    if resumable and walk_seed is not None and checkpoint_note is not None:
+        # **A point of a warm walk resumes its own state only if it was seeded
+        # from the state the walk hands it now** (``walk_restart_reason``):
+        # asked here, after the run fingerprint has accepted the file, so a
+        # file of another run goes through the mismatch policy above. Every
+        # pool reads the same file, so every pool decides alike.
+        from defuqumat.scf.checkpoint import walk_restart_reason
+
+        why = walk_restart_reason(meta.get("note"), checkpoint_note)
+        if why is not None:
+            warnings.warn(
+                f"the state in {checkpoint_dir} {why}; starting from the seed, "
+                "and the first write replaces the file", UserWarning, stacklevel=2)
+            resumable = False
+            resumed_pair = state_pair = None
     if resumable:
         from defuqumat.scf.checkpoint import load_state
 
@@ -9915,7 +9972,10 @@ def run_scf(
         state = (
             starting_from if isinstance(starting_from, ContinuedState)
             else continued_state(starting_from, calculation,
-                                 magnetization=magnetization)
+                                 magnetization=magnetization,
+                                 # A resume carries its own moment, however
+                                 # small (``continued_state``'s ``resume``).
+                                 resume=resumed_state is not None)
         )
         starting_density = state.density
         starting_becsum = state.becsum or None
@@ -10765,8 +10825,10 @@ def run_scf(
     # under pools JAX's preemption service owns the signal and ``poll_stop``
     # is the collective answer, so nothing is installed over it.
     signal_stop = _SignalStop()
-    if checkpointing and not pooled:
-        signal_stop.install()
+    # Never read: it lives as long as this frame, and its end hands a noted
+    # signal on when the run leaves by an exception (``_SignalStop.guard``).
+    signal_guard = (signal_stop.guard()
+                    if checkpointing and not pooled and signal_stop.install() else None)
     stopped_by_signal = False
     berry_dipoles = None
     if calculation.berry_field is not None:
@@ -12214,8 +12276,9 @@ def run_scf(
     # signal 15, exit 143) and a host that catches exceptions per task (pytest)
     # does not take it for one failed task. A line names the folder first.
     # ``CheckpointedOnSignal`` is raised only if the old handler returns and
-    # the pair was written; without a written pair the run goes on as it would
-    # have without a checkpoint.
+    # the pair was written; without a written pair, once the old handler
+    # returns, the run returns the result of the iteration it stopped at,
+    # unconverged, with nothing said about a state.
     #
     # Under pools JAX's preemption service owns SIGTERM, so nothing is raised
     # again: with a written pair every pool raises ``CheckpointedOnSignal``
@@ -12420,6 +12483,7 @@ def run_scf(
         ns_distance_from_start=(
             None if ns_start is None or ns_state is None
             else ns_distances(ns_start, ns_state, calculation.hubbard)),
+        checkpoint_note=checkpoint_note,
         becsum=tuple(becsum_state),
         system=calculation.system,
         stress=stress,

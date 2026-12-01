@@ -102,7 +102,7 @@ __all__ = ["save_state", "load_state", "state_fingerprint",
            "auto_root", "automatic_directory", "system_fingerprint",
            "CheckpointedOnSignal", "SCAN_PREFIX", "value_names", "scan_root",
            "scan_directories", "point_options", "walk_point_options",
-           "state_origin"]
+           "walk_restart_reason"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -187,12 +187,15 @@ _DRIVEN = ("magnetic_field",)
 #: ``ns_distance_from_start`` is dropped as a report too: it measures one run
 #: against the ``ns`` it was handed, and a resumed run reports its own, from the
 #: checkpoint's ``ns``.
+#: ``checkpoint_note`` is in the file's metadata (key ``note``), where the
+#: resume branch of ``run_scf`` reads it, so the array part leaves it out.
 #: ``site_torques`` (P218, ``turn_sites``) is dropped for the reasons of
 #: ``orientation_torque``: the last iteration's residual torque on each turned
 #: atom, a report, recomputed by the first iteration of a resumed run.
 _DROPPED = ("stress", "solver", "history", "site_charges", "site_moments",
             "site_residuals", "constraint_residual", "orientation_torque",
-            "meta_c_field", "ns_distance_from_start", "site_torques")
+            "meta_c_field", "ns_distance_from_start", "site_torques",
+            "checkpoint_note")
 
 #: Reconstructed from what the caller supplies on load. ``system`` comes back
 #: directly; ``hubbard_setup`` is ``Calculation.hubbard``, which
@@ -532,54 +535,24 @@ def point_options(options, directory, automatic) -> dict:
     return out
 
 
-def state_origin(directory, state_name):
-    """The ``origin`` of the state in ``directory``, or ``None``.
-
-    Made by ``run_scf`` when a run with a ``checkpoint_note`` starts fresh and
-    kept across its resumes, so it names one start of a point and not one write.
-    ``None`` for no folder, no file, a file that cannot be read or one without
-    a note.
-    """
-    if directory is None:
-        return None
-    path = Path(directory) / state_name
-    if not path.exists():
-        return None
-    try:
-        return (checkpoint_meta(path).get("note") or {}).get("origin")
-    except UnreadableCheckpoint:
-        return None
-
-
-def walk_point_options(options, directory, automatic, state_name, seed_name=None,
+def walk_point_options(options, directory, automatic, seed_name=None,
                        seed_converged=None, seed_origin=None) -> dict:
-    """:func:`point_options` for a point of a warm walk, with its seed recorded.
+    """:func:`point_options` for a point of a warm walk, with its seed described.
 
     ``seed_name`` is the folder name of the point the seed came from (``None``
     for the first point, which has no seed), ``seed_converged`` whether that
-    point converged and ``seed_origin`` its :func:`state_origin`. They go into
-    the state files of this point (``checkpoint_note``, the metadata key
-    ``note``), and a resume keeps the note of the file.
+    point converged and ``seed_origin`` the ``origin`` of its state, taken
+    from the result in memory (``SCFResult.checkpoint_note``), never from its
+    file: a point whose writes failed leaves an older file behind, and its
+    successor must be compared with the state that was handed on. They go
+    into the state files of this point as ``checkpoint_note`` (the metadata
+    key ``note``), and a resume keeps the note of the file it resumes.
 
-    **A state seeded from an unconverged point is not resumed over a converged
-    seed.** A walk hands each point the state of the one before whether it
-    converged or not, and with a U or several minima a point started from an
-    unconverged state can sit on another branch than the walk from a converged
-    one. So when the file of this point says its seed was unconverged and the
-    seed handed now converged, ``resume_over_seed`` is dropped: the point
-    starts from the seed, with a warning, and its first write replaces the
-    file. Measured on the hydrogen chain at 16 Ry (review of ``531f2e11``):
-    two points stopped at two iterations, then the same scan to convergence,
-    resumed point 2 from its own file, seeded from point 1 at iteration 2.
-    **Nor is a state seeded from another start of the point before.** When
-    that point was started again (for the reason above, or because its own
-    file was another run's), its ``origin`` is new, and every later point of
-    the walk whose note holds the old one starts from its seed too. Measured on
-    the same chain with three ``q`` and the first point capped at five
-    iterations (it converges in nine, the warm ones in three): the rerun
-    started point 2 afresh and resumed point 3 from the state seeded by the
-    old point 2, at iteration 4; now point 3 starts at iteration 1 as well.
-    ``state_name`` is the file name of the state in ``directory``.
+    Whether the point's own file is resumed over the seed is decided by
+    ``run_scf`` (:func:`walk_restart_reason`), and only for a file whose run
+    fingerprint is this run's, so a file of another run goes through the
+    mismatch policy of P222 (a warning naming the keys, or
+    :class:`CheckpointMismatch` under ``'raise'``).
     """
     out = point_options(options, directory, automatic)
     if directory is None:
@@ -588,28 +561,44 @@ def walk_point_options(options, directory, automatic, state_name, seed_name=None
         "seed": seed_name,
         "seed_converged": None if seed_name is None else bool(seed_converged),
         "seed_origin": seed_origin}
-    if seed_name is None or not out.get("resume_over_seed"):
-        return out
-    path = Path(directory) / state_name
-    if not path.exists():
-        return out
-    try:
-        note = checkpoint_meta(path).get("note") or {}
-    except UnreadableCheckpoint:
-        return out
-    why = None
-    if note.get("seed_converged") is False and seed_converged:
-        why = (f"was started from {note.get('seed')!r} before that point "
-               f"converged, and the seed handed now from {seed_name!r} is converged")
-    elif note.get("seed_origin") is None or note.get("seed_origin") != seed_origin:
-        why = (f"was started from another state of {seed_name!r} than the one "
-               "the walk hands it now (that point was started again)")
-    if why is not None:
-        out.pop("resume_over_seed")
-        warnings.warn(
-            f"the state in {directory} {why}; starting from the seed, and the "
-            "first write replaces the file", UserWarning, stacklevel=3)
     return out
+
+
+def walk_restart_reason(stored, current) -> str | None:
+    """Why a walk's point is started from its seed instead of its own state, or ``None``.
+
+    ``stored`` is the note of the point's file, ``current`` the note of this
+    submission (:func:`walk_point_options`). Asked by ``run_scf`` once the
+    file's run fingerprint has been accepted, and only when the walk hands the
+    point a seed.
+
+    **A state seeded from an unconverged point is not resumed over a converged
+    seed.** The walk hands each point the state of the one before whether it
+    converged or not, and with a U or several minima a point started from an
+    unconverged state can sit on another branch than the walk from a converged
+    one. Measured on the hydrogen chain at 16 Ry (review of ``531f2e11``): two
+    points stopped at two iterations, then the same scan to convergence,
+    resumed point 2 from its own file, seeded from point 1 at iteration 2, and
+    ended 2.5e-9 Ry from the uninterrupted walk (2.2e-16 started again).
+
+    **Nor is a state seeded from another start of the point before.** When
+    that point was started again its ``origin`` is new, and the point after it
+    holds the old one. Measured on the same chain with three ``q`` and the
+    first point capped at five iterations: the rerun started point 2 afresh and
+    resumed point 3 at iteration 4 from the state seeded by the old point 2.
+    A file without the keys (older) is started again too.
+    """
+    if not current or current.get("seed") is None:
+        return None
+    stored = stored or {}
+    if stored.get("seed_converged") is False and current.get("seed_converged"):
+        return (f"was started from {stored.get('seed')!r} before that point "
+                f"converged, and the seed handed now from {current['seed']!r} is "
+                "converged")
+    if stored.get("seed_origin") is None or stored.get("seed_origin") != current.get("seed_origin"):
+        return (f"was started from another state of {current['seed']!r} than the "
+                "one the walk hands it now (that point was started again)")
+    return None
 
 
 #: Fields of :class:`~defuqumat.system.builder.System` left out of the run
