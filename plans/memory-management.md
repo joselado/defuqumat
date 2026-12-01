@@ -282,9 +282,11 @@ the allocator is usable after the failure.
 
 ## What could not be determined from reading
 
-- How a Triton job exposes its memory limit to the process (a cgroup file, `SLURM_MEM_PER_NODE`
-  or `SLURM_MEM_PER_CPU`). One `cat` inside a job settles it. An explicit
-  `DEFUQUMAT_MEMORY_LIMIT` is the reliable source either way.
+- Settled on 2026-12-01 (job 21982661, batch-csl, `--mem=32G`): `SLURM_MEM_PER_NODE=32768` (MB),
+  no `SLURM_MEM_PER_CPU`, and the process's own cgroup v2 leaf reads `memory.max = max`, so the
+  limit is on an ancestor and a reader must walk up to the first finite `memory.max` or take the
+  Slurm variable. The leaf's `memory.peak` exists and gives the task's peak. An explicit
+  `DEFUQUMAT_MEMORY_LIMIT` stays the first source.
 - Whether a streamed and a stacked fixed-density solve are bit-identical on a CPU. The test
   on record (`test_an_eigenvalue_only_solve_streams_and_keeps_no_states`) asserts 1e-9 Ry.
 - How far `sizing.py` is from `MaxRSS` on a CPU. Its checks on record are on cards, and the
