@@ -1,0 +1,4 @@
+# slot 5 cpu 7 d22-0161 2026-11-30 22:56:09 in /l/ladovj1/w-soturn1/notes/spin-orbital/stage6/turn_runs: ref.py o2
+defuqumat from /l/ladovj1/w-soturn1/defuqumat/__init__.py
+o2 converged True it 53 E -63.0586983785 |m| [1.1331, 1.13304] angle 96.9940 moments [[0.75108, 0.8484, -7e-05], [0.7506, -0.84876, 0.00027]]
+# exit 0 after 54 s

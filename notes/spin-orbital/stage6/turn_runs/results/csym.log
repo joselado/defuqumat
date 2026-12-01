@@ -1,0 +1,5 @@
+# slot 5 cpu 7 d22-0161 2026-11-30 23:16:21 in /l/ladovj1/w-soturn3/notes/spin-orbital/stage6/turn_runs: cprep.py sym
+defuqumat from /l/ladovj1/w-soturn3/defuqumat/__init__.py
+sym converged True it 122 E -82.4263653708 dr2 9.89e-11 phases [3.912, 7.672] relative 3.760 |m| [1.67475, 1.67482]
+occupation eigenvalues {0: [0.0209, 0.483, 0.5118, 0.994, 0.9946, 0.9986], 1: [0.0209, 0.4831, 0.5117, 0.994, 0.9946, 0.9986]}
+# exit 0 after 290 s

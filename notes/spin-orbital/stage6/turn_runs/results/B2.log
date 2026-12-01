@@ -1,0 +1,4 @@
+# slot 2 cpu 8 d22-0161 2026-11-30 23:35:45 in /l/ladovj1/w-soturn3/notes/spin-orbital/stage6/turn_runs: arm.py B2
+defuqumat from /l/ladovj1/w-soturn3/defuqumat/__init__.py
+{"label": "B2", "count_1e-8": 12, "first_dr2_below_conv_thr": 13, "iterations": 21, "converged": true, "turns": 11, "davidson_total": 52.25, "wall_s": 13.893341779708862, "final_energy": -63.058698378569595, "final_minus_reference": -2.12736495086574e-11, "site_moments": [[0.41562147831221075, 1.0540989552369253, -0.00011667594786721093], [0.995615436409194, -0.5408350461958757, 0.00023316447895507935]], "moment_lengths": [1.1330780353882435, 1.1330281103201452], "angle_deg": 96.99269476524792, "relative_phase_deg": 263.0073062719181, "hubbard_eigenvalues": {}}
+# exit 0 after 15 s

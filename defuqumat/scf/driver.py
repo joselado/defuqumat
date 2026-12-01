@@ -2245,6 +2245,12 @@ class SCFResult:
     #: is noncollinear and magnetic, and on a spiral, whose transverse
     #: magnetization is in the frame that turns with ``q``.
     orientation_torque: tuple | None = None
+    #: ``turn_sites``: the residual torque ``T_a`` on each turned atom at the
+    #: last iteration, ``(N_t, 3)`` in Ry per radian (``scf/site_turn.py``), and
+    #: per iteration in :attr:`history` as ``site_torques``, with
+    #: ``site_torque_max`` (the projected one the stop reads) and ``site_turn``
+    #: (the rotation vectors taken, where a step was taken). ``None`` without it.
+    site_torques: tuple | None = None
     #: ``-int B . m`` and the constraint penalty at the converged density, in
     #: Ry. **Neither is part of** :attr:`total_energy` -- QE prints ``etcon``
     #: and never adds it, and Elk excludes its external field's energy by the
@@ -8890,6 +8896,91 @@ def _restore_supervisor(supervisor, mixer, directory, resumed_at, calculation,
     return saved["damping"], saved["hamiltonian_in"]
 
 
+def _turn_sites(site_turn, step, mixer, rho, becsum_state, ns_state, history_mode):
+    """Turn the next input atom by atom, and the mixer's history with it (Stage 6d).
+
+    The history is turned by the same function as the input, the projection of
+    the change included, on the packed vector of :func:`_mix` (the dense box in
+    real space, ``becsum`` per species, ``ns`` as its real view). Under
+    ``rho_ddot`` the fit vectors are recomputed from the turned residuals, and
+    the Gram matrix is dropped since the turn followed by the projection is not
+    an isometry of either fit. ``'drop'`` forgets the history instead.
+    """
+    rho, becsum_new, ns_new = site_turn.turn(
+        rho, tuple(becsum_state), ns_state if site_turn.slot_atoms else None, step)
+    becsum_new = tuple(becsum_new) if becsum_state else becsum_state
+    if site_turn.slot_atoms:
+        ns_state = ns_new
+    if history_mode == "drop":
+        mixer.reset()
+        return rho, becsum_new, ns_state
+    if getattr(mixer, "layout", None) is not None:
+        raise NotImplementedError(
+            "turn_sites with a mixer layout in G (mixing_space = 'g') is refused "
+            "at setup; this is the guard behind that refusal")
+    rho_shape = tuple(np.shape(rho))
+    head = int(np.prod(rho_shape))
+    becsum_shapes = [None if b is None else tuple(np.shape(b)) for b in becsum_state]
+    ns_spec = None
+    if site_turn.slot_atoms and ns_state is not None:
+        ns_dtype, ns_real = _ns_dtypes(ns_state)
+        ns_spec = (tuple(np.shape(ns_state)), ns_dtype, ns_real)
+
+    def unpack(vector):
+        vector = np.asarray(vector)
+        offset = head
+        dens = vector[:head].reshape(rho_shape)
+        blocks = []
+        for shape in becsum_shapes:
+            if shape is None:
+                blocks.append(None)
+                continue
+            size = int(np.prod(shape))
+            blocks.append(vector[offset:offset + size].reshape(shape))
+            offset += size
+        ns_block = None
+        if ns_spec is not None:
+            shape, dtype, real = ns_spec
+            complex_ns = np.issubdtype(dtype, np.complexfloating)
+            size = int(np.prod(shape)) * (2 if complex_ns else 1)
+            block = np.ascontiguousarray(vector[offset:offset + size], dtype=real)
+            if complex_ns:
+                block = block.view(dtype)
+            ns_block = block.reshape(shape)
+            offset += size
+        return dens, tuple(blocks), ns_block, offset
+
+    def turn_vector(vector):
+        dens, blocks, ns_block, end = unpack(vector)
+        dens, blocks, ns_block = site_turn.turn(dens, blocks, ns_block, step)
+        out = np.array(vector, copy=True)
+        out[:head] = np.asarray(dens).ravel()
+        offset = head
+        for block in blocks:
+            if block is None:
+                continue
+            size = int(np.size(block))
+            out[offset:offset + size] = np.asarray(block).ravel()
+            offset += size
+        if ns_spec is not None:
+            shape, dtype, real = ns_spec
+            packed = _pack_ns(np.asarray(ns_block), dtype, real)
+            out[offset:offset + packed.size] = packed
+        return out
+
+    refit = None
+    metric = getattr(mixer, "metric", None)
+    if metric is not None:
+        def refit(residual):
+            dens, _, ns_block, _ = unpack(residual)
+            return metric(jnp.asarray(dens),
+                          None if ns_block is None else jnp.asarray(ns_block), None)
+
+    mixer.rotate_history(turn_vector, turn_vector, refit=refit, isometry=False,
+                         keep_steps=True)
+    return rho, becsum_new, ns_state
+
+
 def run_scf(
     system: System,
     pseudos: tuple[Pseudopotential, ...],
@@ -8936,6 +9027,13 @@ def run_scf(
     rotation_start: float = 1.0e-5,
     rotation_freeze_phase: bool = True,
     rotation_flat_curvature: float | None = None,
+    turn_sites: bool | list | tuple = False,
+    site_torque_conv_thr: float | None = None,
+    site_turn_trust: float = 0.3,
+    site_turn_start: float = 1.0e-3,
+    site_moment_min: float = 0.1,
+    site_turn_width: float = 0.7,
+    site_turn_history: str = "rotate",
     pools=None,
     diago_thr_init: float | None = None,
     degeneracy_tol: float | None = None,
@@ -9155,6 +9253,32 @@ def run_scf(
     Only rank 0 prints. The result's ``wavefunctions`` is the pool's own
     :class:`~defuqumat.parallel.PoolStore`, which no whole-set consumer can read.
     What phase 1 does not cover is refused by name before the loop.
+
+    **``turn_sites``** turns each magnetic atom after every mix
+    (:mod:`defuqumat.scf.site_turn`, ``notes/spin-orbital/stage6/TURN-DESIGN.md``):
+    ``True`` turns every atom with a starting moment, a list names the atoms. The
+    magnetization is rotated pointwise by a partition of unity of rotation
+    vectors, one per atom, ``becsum`` and ``ns`` rigidly at each atom's own
+    vector, and the mixer's history with them (``site_turn_history = 'rotate'``,
+    or ``'drop'``). The vectors are one joint quasi-Newton step on the residual
+    torque ``T_a = int w_a (m_out - m_in) x B_in`` with its PAW and Hubbard
+    shares, which is zero at self-consistency, so the fixed point does not move.
+    The run is converged when ``dr2 < conv_thr`` and the largest per-atom norm of
+    the projected torque is below ``site_torque_conv_thr`` (Ry per radian), which
+    is also the torque below which no step is taken. ``None``, the default, is
+    ``sqrt(conv_thr)`` (:func:`~defuqumat.scf.site_turn.resolve_site_torque_conv_thr`
+    says why): the torque is linear in the residual where ``dr2`` is quadratic,
+    and on every cell measured it is 0.01 to 0.19 of ``sqrt(dr2)``, so the
+    default never holds a run past ``conv_thr`` there, while an absolute number
+    did by up to five orders.
+    ``site_turn_trust`` bounds each atom's turn per step (radians),
+    ``site_turn_start`` is the ``dr2`` below which steps are taken,
+    ``site_moment_min`` (Bohr magnetons) masks an atom with a smaller site moment,
+    ``site_turn_width`` (bohr) is the width of the partition. For LSDA and
+    ``'kubler'`` the torque is minus the gradient of the Harris-Foulkes energy;
+    under ``'grad_m'``, and for PAW's one-centre share under a gradient
+    functional, it is a search direction that vanishes with the residual. Off
+    by default; its refusals are :func:`~defuqumat.scf.site_turn.refuse_turning_sites`.
     """
     require_known_startingwfc(startingwfc)
     pools = current_pools() if pools is None else pools
@@ -9402,6 +9526,16 @@ def run_scf(
         # reach these two, so deleting either one alone frees nothing and reads
         # as a refutation of a real mechanism.
         starting_from = None
+
+    turned_atoms = ()
+    if turn_sites is not False and turn_sites is not None:
+        from defuqumat.scf.site_turn import refuse_turning_sites
+
+        turned_atoms = refuse_turning_sites(
+            calculation, mixing_mode=mixing_mode, scf_solver=scf_solver,
+            mixing_space=mixing_space, rotate_moments=rotate_moments, pools=pools,
+            atoms=turn_sites, history=site_turn_history)
+        site_turn_history = str(site_turn_history).lower()
 
     started_at = time.time()
     budget_warned = False
@@ -9828,6 +9962,38 @@ def run_scf(
 
         stepper = OrientationStepper(trust=rotation_trust, start=rotation_start,
                                      flat_curvature=rotation_flat_curvature)
+    # ``turn_sites``: one rotation per magnetic atom after every mix (Stage 6d,
+    # :mod:`defuqumat.scf.site_turn`). Its torque is computed in its own block
+    # below, since the global one is recorded only under ``record_orientation``,
+    # which leaves spirals out.
+    site_turn = site_stepper = None
+    site_active = site_frozen = site_gradient = None
+    site_torque_max = None
+    site_torques_now = None
+    if turned_atoms:
+        from defuqumat.scf.site_turn import (
+            SiteStepper,
+            SiteTurn,
+            projected_gradient,
+            resolve_site_torque_conv_thr,
+        )
+
+        site_turn = SiteTurn(calculation, turned_atoms, site_turn_width)
+        site_torque_conv_thr = resolve_site_torque_conv_thr(site_torque_conv_thr,
+                                                            conv_thr)
+        if calculation.is_paw:
+            # The design's setup line: the smallest own weight in each PAW sphere.
+            paw_weights = site_turn.warn_on_paw_spheres()
+            if verbose and paw_weights:
+                print(f"     smallest own weight inside each PAW sphere: "
+                      f"{ {a: round(w, 4) for a, w in paw_weights.items()} }")
+        site_stepper = SiteStepper(len(turned_atoms), trust=site_turn_trust,
+                                   start=site_turn_start)
+        if verbose:
+            print(f"     turning atoms {list(turned_atoms)} one by one "
+                  f"(history {site_turn_history!r}, trust {site_turn_trust} rad, "
+                  f"start {site_turn_start:.1e}, width {site_turn_width} bohr, "
+                  f"torque threshold {site_torque_conv_thr:.1e} Ry/rad)")
     # The occupations the *next* iteration's per-band thresholds are built from
     # (:func:`band_thresholds`). ``None`` until the first diagonalisation has
     # happened, which is ``btype`` coming out of ``init_run.f90:149`` all ones.
@@ -10736,6 +10902,26 @@ def run_scf(
                 ]).reshape(-1, 3)
                 acting_torque = project_out(torque_now, held_now)
 
+        if site_turn is not None:
+            # ``potential``, ``ddd_paw`` and ``v_ns`` are still the input's: the
+            # fields the states were solved in. The residual form, so the torque
+            # is zero at self-consistency for any field (``TURN-DESIGN.md``).
+            site_torques_now = site_turn.torques(
+                rho, rho_out, potential.v_scf,
+                becsum_in=becsum_state if calculation.is_paw else (),
+                becsum_out=becsum_out if calculation.is_paw else (),
+                deband=(partial(_paw_deband, ddd_paw, calculation.augmentation)
+                        if calculation.is_paw else None),
+                ns_in=ns_state if calculation.is_hubbard else None,
+                ns_out=ns_out if calculation.is_hubbard else None,
+                v_ns=v_ns if calculation.is_hubbard else None)
+            # What the stepper moves along and what the stop reads: the gradient
+            # with the masked atoms, the turn about each moment and the common
+            # rotations taken out (the Opus review of the design).
+            site_gradient, site_frozen, site_active, site_torque_max = projected_gradient(
+                site_torques_now, site_turn.site_moments(rho), site_active,
+                site_moment_min, phase_only=site_turn.spiral)
+
         converged = accuracy < conv_thr
         # The density is self-consistent *at this field*, which is the state the
         # secant update is allowed to measure: see ``MagneticField.feedback``.
@@ -10765,6 +10951,11 @@ def run_scf(
             # The orientation is a soft mode ``dr2`` does not see, which is the
             # reason this option exists: converged only when it has stopped
             # turning as well.
+            converged = False
+        if (converged and site_torque_max is not None
+                and site_torque_max > site_torque_conv_thr):
+            # The same for the relative angles: ``dr2`` goes as the square of
+            # the lean, so it can meet ``conv_thr`` with the angle still moving.
             converged = False
         if converged and switch_to is not None:
             # A 'mixed' run converges in double: a state that met ``conv_thr``
@@ -10982,6 +11173,9 @@ def run_scf(
             entry["becsum_magnetic_accuracy"] = becsum_magnetic
         if residual_split:
             entry["residual_split"] = iteration_split
+        if site_torques_now is not None:
+            entry["site_torques"] = np.asarray(site_torques_now).tolist()
+            entry["site_torque_max"] = site_torque_max
         if orientation_torque is not None:
             entry["orientation_torque"] = orientation_torque
             if stepper is not None and len(stepper.flat):
@@ -11393,6 +11587,20 @@ def run_scf(
                     angle = float(np.degrees(np.linalg.norm(step)))
                     print(f"     turned the moments by {angle:.4f} deg about "
                           f"({step[0]:+.3f}, {step[1]:+.3f}, {step[2]:+.3f})/|w|")
+        if (site_stepper is not None and site_torque_max is not None
+                and site_torque_max > site_torque_conv_thr):
+            site_step = site_stepper.propose(site_gradient, accuracy, site_frozen,
+                                             site_active)
+            if site_step is not None:
+                rho, becsum_state, ns_state = _turn_sites(
+                    site_turn, site_step, mixer, rho, becsum_state, ns_state,
+                    site_turn_history)
+                history[-1]["site_turn"] = np.asarray(site_step).tolist()
+                if verbose:
+                    angles = np.degrees(np.linalg.norm(site_step, axis=1))
+                    print(f"     turned the atoms by "
+                          f"{', '.join(f'{a:.4f}' for a in angles)} deg "
+                          f"(largest projected torque {site_torque_max:.3e} Ry/rad)")
         # **After the mix and after the field steps.** The saved ``rho`` is the
         # next iteration's *input* and the mixer holds the history that belongs
         # to it, so a resume re-enters exactly where this iteration left -- which
@@ -11684,6 +11892,8 @@ def run_scf(
         magnetic_field=field,
         field_scale=float(field_scale),
         orientation_torque=orientation_torque,
+        site_torques=(None if site_torques_now is None
+                      else tuple(map(tuple, np.asarray(site_torques_now).tolist()))),
         fermi_energy=levels.get("fermi_energy"),
         fermi_energy_up=levels.get("fermi_energy_up"),
         fermi_energy_down=levels.get("fermi_energy_down"),

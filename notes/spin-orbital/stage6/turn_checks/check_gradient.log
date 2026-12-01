@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+residual |x_out - x_in| = 0.28262302437928977
+spheres    max|dE/dw (fd) + T| = 8.64e-12   max|T| = 8.845e-03   max|T - T_as_written| = 2.78e-17
+partition  max|dE/dw (fd) + T| = 2.10e-11   max|T| = 8.691e-03   max|T - T_as_written| = 2.78e-17
+overlap    max|dE/dw (fd) + T| = 1.13e-11   max|T| = 7.840e-03   max|T - T_as_written| = 2.78e-17
+atom 0: angle(m_in, m_out) 0.2108 deg -> 0.1535 deg after a step of 0.057 deg along +T
+atom 1: angle(m_in, m_out) 0.2185 deg -> 0.1612 deg after a step of 0.057 deg along +T

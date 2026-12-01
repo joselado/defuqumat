@@ -131,6 +131,16 @@ SHARED_OPTIONS = frozenset({
     # An extra stop condition on the change of ``becsum``, the PAW one-centre
     # half that ``conv_thr`` does not see (``run_scf``); this code's own knob.
     "becsum_conv_thr",
+    # The per-atom turn of Stage 6d (``run_scf``'s ``turn_sites`` and its six
+    # settings, :mod:`defuqumat.scf.site_turn`); this code's own knobs, off by
+    # default, SCF-only for the reason ``becsum_conv_thr`` is.
+    "turn_sites",
+    "site_torque_conv_thr",
+    "site_turn_trust",
+    "site_turn_start",
+    "site_moment_min",
+    "site_turn_width",
+    "site_turn_history",
     # The gap in Ry below which two bands are one level, wherever a quantity
     # is built on 1/gap or on which bands form a block (the Kubo curvature,
     # the optical conductivity, the shift current and SHG, the transport
@@ -225,6 +235,13 @@ SCF_ONLY_OPTIONS = frozenset({
     "mixing_beta_mag",
     "mixing_fit",
     "becsum_conv_thr",
+    "turn_sites",
+    "site_torque_conv_thr",
+    "site_turn_trust",
+    "site_turn_start",
+    "site_moment_min",
+    "site_turn_width",
+    "site_turn_history",
     "mixing_ndim",
     "mixing_fixed_ns",
     "max_iterations",

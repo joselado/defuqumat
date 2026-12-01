@@ -1,0 +1,6 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 02:13:59 in /l/ladovj1/w-soturn6/notes/spin-orbital/stage6/turn_runs: creset.py
+defuqumat from /l/ladovj1/w-soturn6/defuqumat/__init__.py
+resetting after the mix of 660 iterations
+{"label": "C3reset", "count_1e-8": null, "first_dr2_below_conv_thr": 776, "iterations": 793, "converged": true, "turns": 0, "davidson_total": 9476.5, "wall_s": 1540.6991963386536, "final_energy": -82.2539546922278, "final_minus_reference": null, "site_moments": [[2.297396013443443e-08, -5.506956483759978e-07, 1.3932931834255156e-07], [-1.8346276181320148e-07, 9.722721515267697e-07, 7.051587982923307e-07]], "moment_lengths": [5.685122328801019e-07, 1.2149982108693432e-06], "angle_deg": 129.7181436785671, "relative_phase_deg": 188.29689237620047, "hubbard_eigenvalues": {"0": [0.5144, 0.5144, 0.6363, 0.6363, 0.8527, 0.8527], "1": [0.5143, 0.5143, 0.6363, 0.6363, 0.8527, 0.8527]}}
+mix calls 792
+# exit 0 after 1544 s

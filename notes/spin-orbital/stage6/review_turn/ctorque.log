@@ -1,0 +1,6 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+functional PBE gga branch grad_m paw True hubbard True
+six iterations from atoms: 25 s, site moments [1.685 1.688]
+all shares   -T_1z = +9.606186e-03   dE/dphi_1 = +9.721854e-03   miss 1.16e-04 = 1.19%
+without PAW  -T_1z = +9.947936e-03   dE/dphi_1 = +9.721854e-03   miss 2.26e-04 = 2.33%
+without U    -T_1z = +5.986634e-03   dE/dphi_1 = +9.721854e-03   miss 3.74e-03 = 38.42%
