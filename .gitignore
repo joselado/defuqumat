@@ -81,3 +81,4 @@ calculations/nbse2-qpi/results/
 
 # The automatic checkpoint folders of run_scf (plans/memory-management.md, step 3b).
 defuqumat-checkpoints/
+*.local.sbatch

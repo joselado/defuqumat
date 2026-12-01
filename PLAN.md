@@ -34340,3 +34340,116 @@ What is outstanding:
 - The slow file `tests/regression/test_kpm_spiral.py` calls `conductivity_moments`, whose
   signature and values are unchanged; it was not run. Notebook 62 (`get_kpm_conductivity`) now
   walks on a CPU and was not executed again.
+
+### P228 -- A fixed-density solve that keeps no states walks k on every platform, and the band solve takes buffer bands, a residual check at the exit and a second pass, off by default (Phase 1 of `plans/memory-management.md`, and `plans/bands-robustness.md`). DONE 2026-12-01 on branch `bands-robust` from master `0ca3b5e5` (`1f17def4`, `f6279019`, `a7e805fa`, `8dc3fec2`, the probes `d5d9b3e0`, `99c47be4`, `5b1f72e7`), merged to master at `744572c0`, not pushed (`defuqumat/workflows/nscf.py` `fixed_density_solve`, `FixedDensitySolve`, `resolve_nbnd_buffer`, `NBND_BUFFER_DEFAULT`, `exit_check_regime`, `exit_residual_for`, `TESTED_EXIT_REGIMES`, `solve_hamiltonians`, `_second_pass`, `ProgressLine`, `kset_blocks` keyed on the memory mode; `defuqumat/solvers/davidson.py` `nbuffer`, `exit_residual`, `EXIT_RESIDUAL_ENERGY`, `exit_residual_threshold`; `scf/streaming.py` `_stream_from_scratch(nbuffer=, exit_residual=, progress=)`; `run_bands`, `run_nscf`, `run_dos` take `nbnd_buffer` and `verbose`; `BandStructure` and `NSCFResult` carry `davidson_iterations`, `davidson_unconverged`, `nbnd_buffer`, `edge_gap`, `converged`; `DFTSource.nbnd_buffer`; `DEFUQUMAT_NBND_BUFFER`; tests `tests/unit/test_fixed_density_buffer.py` (11, fast, 40 s), `test_streaming.py`, `test_kset_blocks.py`, `test_memory_budget.py`; probes `notes/bands-buffer/`)
+
+The trigger was the 27-atom NbSe2 3x3 cell of a Triton project: its 181-point band path at 140
+bands died out of memory at 33.5 GB, and a smaller run stalled 12 h in Davidson.
+
+**The memory part.** Two sites chose the route by the store, which on a CPU is always `device`.
+`1f17def4` sends a caller that keeps no states (`keep_states=False`) through `stream_eigenvalues`
+on every platform and in every mode, as `c_bands_nscf` does; with `k_batch = None` the walk is one
+chunk, so speed mode solves as before. `f6279019` keys `kset_blocks` on the memory mode, so a long
+path builds its per-k tables a block at a time in memory mode on a CPU too. The streamed energies
+match the stacked ones within 1e-9 Ry, and the blocked tables of the two-atom silicon path (7
+points in blocks of 3, 3 and 1) give the bands of the whole path to 0.0 Ry. The gate test patches
+the stacking route to fail, and it fails on the old code. **The acceptance run** (Triton job
+21982661 task 1, batch-csl, 8 CPUs, `--mem=32G`, `notes/bands-buffer/whole_path_3x3.py`): one
+`get_bands` over the 181 points at 140 bands, `conv_thr = 1e-6`, `nbnd_buffer = 'auto'`, reached
+point 66 of 181 at about 360 s a point and was cancelled by the user's pick (it would pass 12 h);
+`sstat` MaxRSS read 12.5 GB, below the 16 GB target of the plan and against 33.5 GB before. The
+peak of a walk does not grow with the path, so 66 points read the peak of 181.
+
+**The buffer part, all off by default.** With `nbnd_buffer = B` the solver carries `B` passive
+rows above the returned set: a buffer row is never tested and gets no correction, and the
+returned set is sliced inside the compiled solve. With a buffer the solve also forms `|r|^2` of
+the returned rows once every row passed the `|de|` test, and exits only when the largest is below
+`exit_residual_threshold(ethr) = sqrt(ethr E0)`, `E0 = EXIT_RESIDUAL_ENERGY = 1e-2` Ry; if rows stay
+unsettled, one second pass from cold with `max(2B, B + 8)` buffers solves those k-points again.
+`'auto'` is `max(8, nbnd // 4)`, clamped to the Davidson space. The check runs on the tested
+regimes only (`TESTED_EXIT_REGIMES`: NC scalar, US scalar, a spinor without magnetization). With
+`B = 0` the solve is master's line for line: the lowered text of `_every_k` on the two-atom
+silicon Hamiltonian has the same sha256 on master and on the branch (cold, chunked with
+`indices`, seeded with `psi0`), and an NC and a US silicon SCF (2x2x2, smearing, `conv_thr =
+1e-10`) give the same total energy, eigenvalues, density, band-path hashes and per-iteration
+Davidson history. The guard that stays is
+`test_without_the_knob_the_solver_is_called_as_before`.
+
+Acceptance on monolayer NbSe2 (SG15, `nbnd = 24`, errors against a dense `eigh` at 40 Ry;
+`notes/bands-buffer/acceptance.py`, `acceptance-runs/`):
+
+| row | `B = 0` | `B = 8` with the check |
+|---|---|---|
+| steps at K, `ethr` 4e-9 | 100, 3 unsettled | 29, 0 |
+| steps at K, `ethr` 4e-13 | 100, 4 unsettled | 31, 0 |
+| error of the 24 bands at 4e-9 (Gamma, K) | 4e-8, 6e-5 Ry | 5e-11, 2e-11 Ry |
+| error at 4e-13 (Gamma, K) | 2e-12, 4e-4 Ry | 1e-14, 2e-14 Ry |
+| 60 Ry, 12-point path, mean steps at 4e-9 / 4e-13 | 68.4 / 99.6, 11 of 12 at the budget | 22.0 / 25.1, none unsettled |
+| the same path, wall time | 118 s / 230 s | 69 s / 70 s |
+
+Without the check, `B = 8` alone gives 3e-9 and 2e-9 Ry at 4e-9, above `ethr / 10`; `B = 4`
+without it exits falsely at Gamma (4e-8 Ry), with it 2e-10. `B = 2` at 4e-13 needs the second
+pass (130 steps in all, 2e-14 Ry). A false exit appears on silicon too: at k = (0.02, 0, 0) with 6
+bands, which cuts the split conduction triplet, `B = 0` reports converged at 2.2e-9 Ry (22 `ethr`),
+the check gives 1.8e-13. The `|de|` test passes while the error is 10 to 250 `ethr` on this cell.
+`pw.x` 7.5 does not finish the same path: `david` and `cg` stop at their budget and `paro` takes
+128.8 iterations a point (`notes/bands-buffer/pwx/`). The slow cluster near 0.38 Ry moves with the
+cutoff (0.68 Ry at 40 Ry, none below 1.5 Ry at 25 Ry) and `pw.x` has it too, so it is probably a
+ghost state of the SG15 Se dataset (`notes/bands-buffer/probe_top_bands.py`, `exit-probe/`).
+
+**The 3x3 sweep** (Triton job 21982661 task 0, 8 CPUs; `notes/bands-buffer/sweep_3x3.py`, its
+output in `notes/bands-buffer/triton-3x3/`). The SCF converged in 22 iterations (547 s, mean
+Davidson steps at most 6.14, nothing unsettled). Then `nbnd = 120` (225 electrons) at three points,
+first pass only, 100-step budget:
+
+| `B` | `conv_thr` | steps Gamma, mid Gamma-M, K | unsettled | edge gap (Ry) | largest residual | time |
+|---|---|---|---|---|---|---|
+| 30 | 1e-6 | 100, 53, 100 | 1, 0, 1 | 2.9e-7, 1.5e-7, 3.1e-7 | 8.5e-5, 2.0e-6, 1.1e-4 | 1400 s |
+| 30 | 1e-9 | 100, 61, 100 | 1, 0, 1 | 2.9e-7, 1.5e-7, 2.9e-7 | 2.5e-6, 5.4e-8, 4.4e-6 | 1485 s |
+| 15 | 1e-6 | 100, 78, 100 | 1, 0, 1 | 1.3e-6, 1.5e-7, 9.1e-7 | 7.6e-5, 2.0e-6, 1.6e-4 | 1333 s |
+| 15 | 1e-9 | 100, 75, 100 | 1, 0, 1 | 5.6e-7, 1.5e-7, 3.2e-7 | 2.3e-5, 6.5e-8, 4.2e-6 | 1475 s |
+| 8 | 1e-6 | 100, 97, 100 | 1, 0, 1 | 1.4e-6, 1.5e-7, 1.4e-6 | 7.6e-5, 1.7e-6, 1.9e-4 | 1385 s |
+| 8 | 1e-9 | 100, 100, 100 | 1, 73, 1 | 1.3e-6, 1.5e-7, 1.2e-6 | 2.1e-5, 6.0e-7, 1.6e-5 | 1501 s |
+| 0 | 1e-6, 1e-9 (K only) | 100, 100 | 1, 1 | | | 430 s, 475 s |
+
+At mid Gamma-M the buffer cuts the steps from 97 to 53, but Gamma and K keep one unsettled band
+at the budget whatever the buffer. The edge gap is below 1.5e-6 Ry at all three points, and since
+it is a Ritz upper bound, the returned set cuts a pair at band 120 everywhere on this path. The
+Wannier source of the same cell (`DFTSource.states`, `nbnd = 121` with every row deciding, the
+SCF's `conv_thr`) settles at all three points with `B = 30` (1334 s) and does not with `B = 0`
+(1453 s, 3 of 121 bands unsettled at every point). So at 121 bands the buffer settles Gamma and K
+and at 120 it does not. One reading, not tested: a buffer row is passive, so the partner of a cut
+pair is never corrected, and a returned row inside the pair cannot settle; mid Gamma-M settles
+regardless, so the pair alone is not the whole story. The peak of task 0 was 13.0 GB.
+
+**Not done.**
+
+- The default stays `NBND_BUFFER_DEFAULT = 0`. Flipping it waits on the Gamma/K question above:
+  the test is the sweep's three points at `nbnd = 120` with the rows of a cut multiplet made
+  deciding (or `nbnd = 119` and `122`), and then the Triton fast gate with every moved test listed
+  with its own `conv_thr` (`test_one_shot_solves_report` names "took 2 Davidson steps").
+- `nbnd_buffer` is a per-call option of `get_bands`, `get_nscf`, `get_dos` and `get_wannier` and
+  an environment variable; it is not in `SHARED_OPTIONS`, since
+  `test_shared_options_are_all_real_parameters_of_run_scf` requires every shared option to be a
+  `run_scf` parameter.
+- Not run: the pooled route (the gather tuple with the edge gap, the residual and the second
+  pass); the splice of the second pass into a device store under donation on a card; the cost of
+  the exit check on a card; the exit check on a half sphere, a spiral, PAW, `nspin = 2`, a
+  magnetic spinor, DFT+U, meta-GGA and fields, each of which needs its own dense test before it
+  joins `TESTED_EXIT_REGIMES`.
+- Not run: the fast gate on the merged master, the guide sections (`docs/guide/bands.md`,
+  `dos.md`: `nbnd_buffer`, `verbose`, the five result fields, the ghost cluster in "Limits"), and a
+  `PERFORMANCE.md` line. Both wait for the default.
+- Slow files on the touched routes, for the user, with the default off: the regression files
+  `test_anisotropy`, `test_conductivity`, `test_dos`, `test_exchange_chi0`, `test_exchange_feo`,
+  `test_gga`, `test_kubo_curvature`, `test_lsda`, `test_magnon_regimes`, `test_magnons`,
+  `test_mbj`, `test_nesting`, `test_orientation_paw`, `test_quantum_metric`,
+  `test_realtime_sawtooth`, `test_response`, `test_scf`, `test_shg`, `test_spin_channels`,
+  `test_spinorbit`, `test_spinor_chi0`, `test_spin_spirals_augmented`,
+  `test_spiral_forces_augmented`, `test_spiral_pdos`, `test_spiral_soc`, `test_spiral_supercell`,
+  `test_stm`, `test_tddft_metal`, `test_tddft`, `test_tddft_spin`, `test_tetrahedra`,
+  `test_topology`, `test_ultracell`, `test_wannier_onsite_feo`, `test_wannier`,
+  `test_wannier_sitesym`, `test_wannier_spinor`, `test_wedge_completion`; the slow marks of
+  `test_band_precision`, `test_calculator`, `test_cutoff_2d`, `test_kset_blocks`,
+  `test_meta_hubbard`, `test_parallel`, `test_spiral_projections`, `test_streaming`,
+  `test_unreachable_combinations`, `test_velocity_locality`.

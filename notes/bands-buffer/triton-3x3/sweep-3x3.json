@@ -1,0 +1,263 @@
+{
+ "solves": [
+  {
+   "buffer_asked": 30,
+   "buffer_used": 30,
+   "conv_thr": 1e-06,
+   "ethr": 4.4444444444444443e-10,
+   "points": [
+    "Gamma",
+    "mid Gamma-M",
+    "K"
+   ],
+   "steps": [
+    100,
+    53,
+    100
+   ],
+   "unsettled": [
+    1,
+    0,
+    1
+   ],
+   "residual": [
+    8.49681267882504e-05,
+    2.004828230753502e-06,
+    0.00011011882167874938
+   ],
+   "edge_gap": [
+    2.8712122823737474e-07,
+    1.512639862810694e-07,
+    3.097903265025792e-07
+   ],
+   "seconds": 1400.042352437973
+  },
+  {
+   "buffer_asked": 30,
+   "buffer_used": 30,
+   "conv_thr": 1e-09,
+   "ethr": 4.444444444444445e-13,
+   "points": [
+    "Gamma",
+    "mid Gamma-M",
+    "K"
+   ],
+   "steps": [
+    100,
+    61,
+    100
+   ],
+   "unsettled": [
+    1,
+    0,
+    1
+   ],
+   "residual": [
+    2.536778682776087e-06,
+    5.4189499217821596e-08,
+    4.418965395988592e-06
+   ],
+   "edge_gap": [
+    2.8800954426921876e-07,
+    1.5195785735278022e-07,
+    2.901538859456654e-07
+   ],
+   "seconds": 1485.025451183319
+  },
+  {
+   "buffer_asked": 15,
+   "buffer_used": 15,
+   "conv_thr": 1e-06,
+   "ethr": 4.4444444444444443e-10,
+   "points": [
+    "Gamma",
+    "mid Gamma-M",
+    "K"
+   ],
+   "steps": [
+    100,
+    78,
+    100
+   ],
+   "unsettled": [
+    1,
+    0,
+    1
+   ],
+   "residual": [
+    7.620632941167653e-05,
+    1.984825120167468e-06,
+    0.0001612663421591914
+   ],
+   "edge_gap": [
+    1.2891898823197412e-06,
+    1.5005453482541675e-07,
+    9.062585096808462e-07
+   ],
+   "seconds": 1332.7345123291016
+  },
+  {
+   "buffer_asked": 15,
+   "buffer_used": 15,
+   "conv_thr": 1e-09,
+   "ethr": 4.444444444444445e-13,
+   "points": [
+    "Gamma",
+    "mid Gamma-M",
+    "K"
+   ],
+   "steps": [
+    100,
+    75,
+    100
+   ],
+   "unsettled": [
+    1,
+    0,
+    1
+   ],
+   "residual": [
+    2.280743535062883e-05,
+    6.530349436829182e-08,
+    4.210265611136817e-06
+   ],
+   "edge_gap": [
+    5.640094127290496e-07,
+    1.5042376530494117e-07,
+    3.154347213984998e-07
+   ],
+   "seconds": 1474.7715973854065
+  },
+  {
+   "buffer_asked": 8,
+   "buffer_used": 8,
+   "conv_thr": 1e-06,
+   "ethr": 4.4444444444444443e-10,
+   "points": [
+    "Gamma",
+    "mid Gamma-M",
+    "K"
+   ],
+   "steps": [
+    100,
+    97,
+    100
+   ],
+   "unsettled": [
+    1,
+    0,
+    1
+   ],
+   "residual": [
+    7.565084112434541e-05,
+    1.7322752889521523e-06,
+    0.00019284445556317175
+   ],
+   "edge_gap": [
+    1.4275069011582264e-06,
+    1.5028102148817446e-07,
+    1.4283506259427092e-06
+   ],
+   "seconds": 1385.1154103279114
+  },
+  {
+   "buffer_asked": 8,
+   "buffer_used": 8,
+   "conv_thr": 1e-09,
+   "ethr": 4.444444444444445e-13,
+   "points": [
+    "Gamma",
+    "mid Gamma-M",
+    "K"
+   ],
+   "steps": [
+    100,
+    100,
+    100
+   ],
+   "unsettled": [
+    1,
+    73,
+    1
+   ],
+   "residual": [
+    2.1436653402623138e-05,
+    6.027733887407533e-07,
+    1.579134242554382e-05
+   ],
+   "edge_gap": [
+    1.278298390749999e-06,
+    1.503630413235424e-07,
+    1.2228423807991717e-06
+   ],
+   "seconds": 1501.4341850280762
+  },
+  {
+   "buffer_asked": 0,
+   "buffer_used": 0,
+   "conv_thr": 1e-06,
+   "ethr": 4.4444444444444443e-10,
+   "points": [
+    "K"
+   ],
+   "steps": [
+    100
+   ],
+   "unsettled": [
+    1
+   ],
+   "residual": null,
+   "edge_gap": null,
+   "seconds": 430.19444966316223
+  },
+  {
+   "buffer_asked": 0,
+   "buffer_used": 0,
+   "conv_thr": 1e-09,
+   "ethr": 4.444444444444445e-13,
+   "points": [
+    "K"
+   ],
+   "steps": [
+    100
+   ],
+   "unsettled": [
+    1
+   ],
+   "residual": null,
+   "edge_gap": null,
+   "seconds": 474.57442021369934
+  }
+ ],
+ "wannier": [
+  {
+   "buffer": 0,
+   "conv_thr": 1e-09,
+   "seconds": 1452.6023194789886,
+   "warning": [
+    "the fixed-density solve did not converge at 3 of 3 k-points (k-point indices [0, 1, 2]): up to 3 of 121 bands are unsettled and the worst k-point took 100 Davidson steps (the default budget is 100), at ethr = 4.4e-13 (from conv_thr = 1.0e-09). There is no later iteration to fix this -- the density is fixed -- so these wavefunctions are what every quantity built on them will use. The usual cause is"
+   ]
+  },
+  {
+   "buffer": 30,
+   "conv_thr": 1e-09,
+   "seconds": 1333.7924408912659,
+   "warning": []
+  }
+ ],
+ "scf": {
+  "converged": true,
+  "iterations": 22,
+  "seconds": 546.7748379707336,
+  "history": [
+   [
+    6.14,
+    0
+   ],
+   [
+    3.57,
+    0
+   ]
+  ]
+ }
+}

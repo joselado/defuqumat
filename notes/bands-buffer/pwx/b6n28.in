@@ -1,0 +1,28 @@
+
+ &control
+    calculation = 'bands'
+    prefix = 'p', outdir = './tmp', pseudo_dir = '/u/40/ladovj1/data/Documents/programs/claude/defuqumat/tests/data/pseudo'
+ /
+ &system
+    ibrav = 4, celldm(1) = 6.5044373210, celldm(3) = 5.2295177223,
+    nat = 3, ntyp = 2,
+    ecutwfc = 60,
+    occupations = 'smearing', smearing = 'mv', degauss = 0.005,
+    nbnd = 28,
+ /
+ &electrons
+    conv_thr = 1.0d-6
+ /
+ATOMIC_SPECIES
+ Nb  92.906  Nb.pbe-nc-sg15.UPF
+ Se  78.971  Se.pbe-nc-sg15.UPF
+ATOMIC_POSITIONS (crystal)
+ Nb  0.0000000000  0.0000000000  0.0000000000
+ Se  0.3333333333  0.6666666667  0.0933533333
+ Se  0.3333333333  0.6666666667  -0.0933533333
+K_POINTS {crystal_b}
+4
+0 0 0 4
+0.5 0 0 3
+0.3333333333 0.3333333333 0 4
+0 0 0 1

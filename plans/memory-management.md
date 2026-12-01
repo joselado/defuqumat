@@ -146,8 +146,8 @@ it is killed.
 
 ## The phases
 
-**Phase 1, a fixed-density solve stacks only what the caller keeps. Built on branch
-`bands-robust`, not merged.** Two sites keyed the route on the store, which on a CPU is always
+**Phase 1, a fixed-density solve stacks only what the caller keeps. Merged at `744572c0`,
+record `PLAN.md` P228; the 181-point 3x3 path peaked at 12.5 GB on Triton.** Two sites keyed the route on the store, which on a CPU is always
 `device`. `1f17def4` sends a caller that keeps no states (`keep_states=False`) through
 `stream_eigenvalues` on every platform and in every mode, as `c_bands_nscf` does; with
 `k_batch = None` the walk is one chunk, so speed mode solves as before. `f6279019` keys
