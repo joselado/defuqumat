@@ -1,0 +1,144 @@
+"""The force theorem with a Hubbard U: the turn of ``ns`` and the refusals (I131).
+
+With a U the frozen potential carries ``v_ns``, built from the occupation
+matrix of the first leg. ``_turned_ns`` turns that matrix onto each direction
+by the rotation the density takes, and nothing here runs an SCF: the turn is
+checked against the matrix written down directly, ``N0 + M sigma.n`` with
+``N = rho^T`` in the spin indices, and the refusals are checked on the input
+alone. The identity that needs a ground state (every direction equal at
+``soc_scale = 0``) is the slow test in ``tests/regression/test_anisotropy.py``.
+"""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from defuqumat.io.pwin import read_pw_input
+from defuqumat.pseudo.upf import read_upf
+from defuqumat.system.builder import build_system
+from defuqumat.workflows import anisotropy as A
+
+pytestmark = pytest.mark.unit
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+NI = DATA / "qe" / "ni-bct-u-soc.in"
+PSEUDO = DATA / "pseudo"
+
+SIGMA = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]])
+
+
+def _system(tmp_path, text=None, **swap):
+    source = NI.read_text() if text is None else text
+    for old, new in swap.items():
+        source = source.replace(old.replace("_", " "), new)
+    path = tmp_path / "x.in"
+    path.write_text(source)
+    parsed = read_pw_input(path)
+    system = build_system(parsed)
+    files = [line.split()[2] for line in source.splitlines()
+             if line.strip().startswith(("Ni ", "Fe ")) and "UPF" in line]
+    pseudos = tuple(read_upf(PSEUDO / name) for name in files)
+    return system, pseudos
+
+
+def _collinear_ns(rng, nslot=2, ldim=5):
+    """A spinor ns collinear along z: up-up block A, down-down block B, per slot."""
+    a = rng.normal(size=(nslot, ldim, ldim))
+    b = rng.normal(size=(nslot, ldim, ldim))
+    a, b = a + a.transpose(0, 2, 1), b + b.transpose(0, 2, 1)
+    # The second slot points the other way, as one sublattice of an antiferromagnet.
+    a[1], b[1] = b[1].copy(), a[1].copy()
+    ns = np.zeros((4, nslot, ldim, ldim), dtype=complex)
+    ns[0], ns[3] = a, b
+    return ns, a, b
+
+
+def _laid_along(a, b, n):
+    """``N^{st} = (A+B)/2 delta_st + (A-B)/2 (sigma.n)_{ts}``: ``rho^T`` along ``n``."""
+    sn = np.einsum("a,ast->st", np.asarray(n, dtype=float), SIGMA)
+    out = np.zeros((2, 2) + a.shape, dtype=complex)
+    for s in range(2):
+        for t in range(2):
+            out[s, t] = 0.5 * (a + b) * (s == t) + 0.5 * (a - b) * sn[t, s]
+    return out.reshape((4,) + a.shape)
+
+
+def _density_along(axis, shape=(4, 4, 4), seed=1):
+    rng = np.random.default_rng(seed)
+    charge = 1.0 + rng.random(shape)
+    m = 0.5 * rng.random(shape) - 0.1
+    axis = np.asarray(axis, dtype=float) / np.linalg.norm(axis)
+    return np.concatenate([charge[None], axis[:, None, None, None] * m[None]])
+
+
+@pytest.mark.parametrize("n", [(0, 0, 1), (1, 0, 0), (0, 1, 0), (0.6, 0.8, 0.0),
+                               (1, 1, 1), (0, 0, -1), (-0.3, 0.5, -0.81)])
+def test_a_collinear_ns_is_laid_along_the_direction(n):
+    """Every direction, ``y`` and ``-z`` among them, against the matrix written down."""
+    ns, a, b = _collinear_ns(np.random.default_rng(0))
+    density = _density_along((0, 0, 1))
+    turned = A._turned_ns(ns, density, n)
+    n = np.asarray(n, dtype=float) / np.linalg.norm(n)
+    assert np.max(np.abs(turned - _laid_along(a, b, n))) < 1e-12
+
+
+def test_the_axis_is_read_off_the_density_and_not_off_ns():
+    """A state along ``x`` (both in the density and in ``ns``) turned onto ``y``."""
+    rng = np.random.default_rng(3)
+    ns_z, a, b = _collinear_ns(rng)
+    ns_x = _laid_along(a, b, (1, 0, 0))
+    turned = A._turned_ns(ns_x, _density_along((1, 0, 0)), (0, 1, 0))
+    assert np.max(np.abs(turned - _laid_along(a, b, (0, 1, 0)))) < 1e-12
+    # The control: the same ns with a density along z is turned off the wrong axis.
+    wrong = A._turned_ns(ns_x, _density_along((0, 0, 1)), (0, 1, 0))
+    assert np.max(np.abs(wrong - _laid_along(a, b, (0, 1, 0)))) > 1e-2
+
+
+def test_ns_crosses_only_as_a_spinor_matrix_of_the_same_files(tmp_path):
+    system, pseudos = _system(tmp_path)
+    spinor = np.zeros((4, 1, 5, 5))
+    assert A.ns_for_leg(spinor, pseudos, pseudos) is spinor
+    assert A.ns_for_leg(np.zeros((2, 1, 5, 5)), pseudos, pseudos) is None
+    assert A.ns_for_leg(None, pseudos, pseudos) is None
+    other = tuple(read_upf(PSEUDO / "Ni.pbe-nc-sg15.UPF") for _ in pseudos)
+    assert A.ns_for_leg(spinor, other, pseudos) is None
+
+
+def test_the_measured_regime_passes_the_guard(tmp_path):
+    system, pseudos = _system(tmp_path)
+    A._refuse_system(system, pseudos, ns=np.zeros((4, 1, 5, 5)), carries_ns=True)
+
+
+def test_a_u_without_ns_is_refused(tmp_path):
+    system, pseudos = _system(tmp_path)
+    with pytest.raises(NotImplementedError, match="needs the converged occupation"):
+        A._refuse_system(system, pseudos, carries_ns=True)
+    with pytest.raises(NotImplementedError, match="spinor ns"):
+        A._refuse_system(system, pseudos, ns=np.zeros((2, 1, 5, 5)), carries_ns=True)
+
+
+@pytest.mark.parametrize("swap, match", [
+    ({"HUBBARD_{atomic}": "HUBBARD {ortho-atomic}"}, "Hubbard_projectors"),
+    ({"U_Ni-3d_3.0": "U Ni-3d 3.0\nJ0 Ni-3d 0.5"}, "J0"),
+    ({"Ni.rel-pbe-nc-dojo.UPF": "Ni.rel-pbe-spn-rrkjus_psl.1.0.0.UPF"}, "ultrasoft or PAW"),
+    ({"Ni.rel-pbe-nc-dojo.UPF": "Ni.rel-pbe-spn-kjpaw_psl.1.0.0.UPF"}, "ultrasoft or PAW"),
+])
+def test_what_was_not_measured_is_refused_by_name(tmp_path, swap, match):
+    system, pseudos = _system(tmp_path, **swap)
+    # A becsum stand-in, so a PAW dataset reaches the Hubbard clause and is not
+    # stopped by the becsum one before it.
+    with pytest.raises(NotImplementedError, match=match):
+        A._refuse_system(system, pseudos, becsum=(None,),
+                         ns=np.zeros((4, 1, 5, 5)), carries_ns=True)
+
+
+def test_the_routes_that_carry_no_ns_keep_refusing_a_u(tmp_path):
+    """The torque, the orientation torque and the first-order term hand no ns over."""
+    system, pseudos = _system(tmp_path)
+    with pytest.raises(NotImplementedError, match="hands no ns over"):
+        A._refuse_system(system, pseudos)
+    with pytest.raises(NotImplementedError, match="hands no ns over"):
+        A.run_torque(system, pseudos, None)
+    with pytest.raises(NotImplementedError, match="hands no ns over"):
+        A.frozen_expectation(system, pseudos, None)

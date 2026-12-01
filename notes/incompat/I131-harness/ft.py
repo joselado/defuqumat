@@ -23,11 +23,13 @@ print("defuqumat from", defuqumat.__file__, flush=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("I131_OUT", os.path.join(HERE, "out"))
 PSEUDO = os.path.join(os.path.dirname(defuqumat.__file__), "..", "tests", "data", "pseudo")
-calc = Calculator.from_file(os.path.join(HERE, "ni-bct-u.in"), pseudo_dir=PSEUDO)
+calc = Calculator.from_file(os.path.join(HERE, os.environ.get("I131_INPUT", "ni-bct-u.in")),
+                           pseudo_dir=PSEUDO)
 system, pseudos = calc.system, calc.pseudos
 leg = np.load(os.path.join(OUT, "leg.npz"))
 leg_rec = json.load(open(os.path.join(OUT, "leg.json")))
-density, ns = leg["density"], leg["ns"]
+density = leg["density"]
+ns = leg["ns"] if system.hubbard else None
 TURN = A._turned_ns
 COPY = lambda ns, density, direction: np.asarray(ns)  # noqa: E731
 r3 = 1.0 / np.sqrt(3.0)
@@ -42,7 +44,8 @@ def record(name, rec):
 
 
 mode = sys.argv[1]
-for arm, rule in (("turned", TURN), ("copied", COPY)):
+ARMS = (("turned", TURN), ("copied", COPY)) if system.hubbard else (("turned", TURN),)
+for arm, rule in ARMS:
     A._turned_ns = rule
     t0 = time.time()
     if mode == "identity":

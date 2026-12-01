@@ -25,7 +25,8 @@ os.makedirs(OUT, exist_ok=True)
 CONV = float(os.environ.get("I131_CONV", "1e-11"))
 PSEUDO = os.path.join(os.path.dirname(defuqumat.__file__), "..", "tests", "data", "pseudo")
 
-calc = Calculator.from_file(os.path.join(HERE, "ni-bct-u.in"), pseudo_dir=PSEUDO)
+calc = Calculator.from_file(os.path.join(HERE, os.environ.get("I131_INPUT", "ni-bct-u.in")),
+                           pseudo_dir=PSEUDO)
 system, pseudos = calc.system, calc.pseudos
 
 

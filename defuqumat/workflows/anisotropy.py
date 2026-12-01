@@ -401,7 +401,7 @@ def _checked_becsum(becsum, pseudos) -> tuple:
 
 def _refuse_system(
     system: System, pseudos, require_spin_orbit: bool = True, becsum: tuple = (),
-    ns=None,
+    ns=None, carries_ns: bool = False,
 ) -> None:
     """Everything this handoff cannot carry, from the input alone.
 
@@ -436,6 +436,14 @@ def _refuse_system(
             "could be plumbed around. An ultrasoft dataset needs none of "
             "this, its augmentation charge being inside the density that "
             "crosses"
+        )
+    if system.hubbard and not carries_ns:
+        raise NotImplementedError(
+            "this force-theorem route with a Hubbard U: it hands no ns over, "
+            "so v_ns would not turn with the moment. Only run_force_theorem "
+            "and run_anisotropy (Calculator.get_anisotropy) carry ns, on a "
+            "norm-conserving dataset (PLAN.md P221); QE's average_pp refuses "
+            "lda_plus_u on the force theorem's path (average_pp.f90:34)"
         )
     if system.hubbard:
         _refuse_hubbard(system, pseudos, ns)
@@ -747,7 +755,7 @@ def _force_theorem(system, pseudos, density, direction, nbnd, conv_thr, k_batch,
         system = system.with_soc_scale(soc_scale)
     becsum = _checked_becsum(becsum, pseudos)
     _refuse_system(system, pseudos, require_spin_orbit, becsum,
-                   ns=ns if system.hubbard else None)
+                   ns=ns if system.hubbard else None, carries_ns=True)
     turned = False
     if direction is None:
         direction = _reference_axis(system)
