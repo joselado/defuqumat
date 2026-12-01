@@ -2848,9 +2848,13 @@ class Calculator:
 
         :data:`RUN_STATE_OPTIONS` do not come from the defaults, and that is
         said: the six runs are at six fields, and one ``checkpoint_dir`` under
-        all of them makes each start from the state the one before it left,
-        which is ``chain=True`` where the caller left ``chain=False``. What the
-        caller writes in ``scf_options`` is still the caller's.
+        all of them used to make each start from the state the one before it
+        left, which is ``chain=True`` where the caller left ``chain=False``.
+        Since the run fingerprint (2026-12-01) the field is in it, so each run
+        finds the file of another field: under ``checkpoint_mismatch =
+        'fresh'`` it warns and starts from its own start, and under ``'raise'``
+        the second run stops. What the caller writes in ``scf_options`` is
+        still the caller's.
         """
         # this method, ``get_magnetoelectric_tensor``, its pools guard, the user
         inherited = _without_run_state(
@@ -2859,8 +2863,9 @@ class Calculator:
              if name in self.defaults},
             "The six ground states of get_magnetoelectric_tensor are",
             "They are not checkpointed. scf_options={'checkpoint_dir': ...} "
-            "passes it to all six, and each then starts from the state the one "
-            "before it left, as with chain=True",
+            "passes it to all six, and since each is at another field, each "
+            "finds another run's file: it warns and starts afresh under "
+            "checkpoint_mismatch='fresh', and stops under 'raise'",
             stacklevel=4, named=scf_options or (),
         )
         return {**inherited, **(scf_options or {})}

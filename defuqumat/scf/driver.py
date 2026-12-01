@@ -11749,23 +11749,28 @@ def run_scf(
         # again takes one iteration. The loop broke before the mix, so the
         # mixer holds the history of the inputs up to the last one, which is
         # what a resume from that output needs.
+        final_state = _InProgressState(
+            density=rho, wavefunctions=wavefunctions, eigenvalues=eigenvalues,
+            occupations=wg, becsum=becsum_state, ns=ns_state, tau=tau_state,
+            potential=potential.v_scf, nspin=calculation.nspin,
+            nspin_mag=calculation.nspin_mag, iterations=completed,
+            accuracy=float(accuracy), ethr=float(ethr),
+            total_energy=float(total), energy_terms=dict(terms),
+            system=calculation.system, field_scale=float(field_scale),
+            band_precision=calculation.band_precision.name,
+            magnetic_field=field,
+            magnetization=None if magnetization is None else magnetization[0],
+            absolute_magnetization=(
+                None if magnetization is None else magnetization[1]),
+            magnetization_vector=moment,
+        )
+        # The file says what it is: a converged state records the stop it met,
+        # as ``SCFResult`` does; a mid-run one keeps ``False`` and ``None``.
+        # Nothing on the resume path reads either.
+        final_state.converged = bool(converged)
+        final_state.conv_thr = float(conv_thr) if converged else None
         _write_checkpoint(
-            checkpoint_dir,
-            _InProgressState(
-                density=rho, wavefunctions=wavefunctions, eigenvalues=eigenvalues,
-                occupations=wg, becsum=becsum_state, ns=ns_state, tau=tau_state,
-                potential=potential.v_scf, nspin=calculation.nspin,
-                nspin_mag=calculation.nspin_mag, iterations=completed,
-                accuracy=float(accuracy), ethr=float(ethr),
-                total_energy=float(total), energy_terms=dict(terms),
-                system=calculation.system, field_scale=float(field_scale),
-                band_precision=calculation.band_precision.name,
-                magnetic_field=field,
-                magnetization=None if magnetization is None else magnetization[0],
-                absolute_magnetization=(
-                    None if magnetization is None else magnetization[1]),
-                magnetization_vector=moment,
-            ),
+            checkpoint_dir, final_state,
             mixer, completed, verbose, pools,
             robust=(supervisor, damping, hamiltonian_in) if robust else None,
             run=run_print,

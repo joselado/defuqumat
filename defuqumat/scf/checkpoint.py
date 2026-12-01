@@ -320,6 +320,10 @@ def _canonical(value):
         return [_canonical(x) for x in array.reshape(-1).tolist()] + [list(array.shape)]
     if isinstance(value, (tuple, list)):
         return [_canonical(x) for x in value]
+    if isinstance(value, (set, frozenset)):
+        # Iteration order of a set of strings changes from process to process.
+        return sorted((_canonical(x) for x in value),
+                      key=lambda x: json.dumps(x, sort_keys=True))
     if isinstance(value, dict):
         return {str(k): _canonical(v) for k, v in sorted(value.items(), key=str)}
     if isinstance(value, Path):
@@ -328,11 +332,26 @@ def _canonical(value):
         return {"__type__": type(value).__name__,
                 **{f.name: _canonical(getattr(value, f.name))
                    for f in dataclasses.fields(value)}}
+    import types
+
+    if isinstance(value, (types.FunctionType, types.MethodType,
+                          types.BuiltinFunctionType, types.ModuleType, type)):
+        # Code is not a value: its ``__dict__`` is empty whatever it computes.
+        raise TypeError(
+            f"the run fingerprint cannot hold a {type(value).__name__} "
+            f"({getattr(value, '__qualname__', value)!r}), which has no address-free "
+            "value; teach checkpoint._canonical what it stands for")
     if hasattr(value, "__dict__"):
         return {"__type__": type(value).__name__,
-                **{k: _canonical(v) for k, v in sorted(vars(value).items())
-                   if not k.startswith("_")}}
-    return repr(value)
+                **{k: _canonical(v) for k, v in sorted(vars(value).items())}}
+    text = repr(value)
+    if " at 0x" in text:
+        # An address would give every process its own digest, and under
+        # ``'fresh'`` every resubmitted job would then start over in silence.
+        raise TypeError(
+            f"the run fingerprint cannot hold a {type(value).__name__}, whose "
+            "repr is an address; teach checkpoint._canonical its fields")
+    return text
 
 
 def _digest(value) -> str:

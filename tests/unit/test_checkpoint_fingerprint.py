@@ -141,6 +141,10 @@ def test_the_derived_calculator_of_open_item_7_starts_from_its_own_moments(
     seed by the shapes alone. Now the child warns, keeps its seed, and starts
     its own count; under ``"raise"`` it stops naming the moments.
     """
+    import functools
+
+    import defuqumat.calculator as calculator
+
     out = tmp_path / "ck"
     calc = _calc(ATOM, pseudo_dir)
     with warnings.catch_warnings():
@@ -149,14 +153,30 @@ def test_the_derived_calculator_of_open_item_7_starts_from_its_own_moments(
         child = calc.with_moments([[0.0, 0.0, -0.3]])
     assert parent.converged and (out / SCF_CHECKPOINT).exists()
 
+    # What the facade hands the driver: the seed is the parent's state, which
+    # an atomic start at the child's moment could not be told from by the
+    # result alone.
+    calls = []
+    real = calculator.run_scf
+
+    @functools.wraps(real)
+    def recording(system, pseudos, **options):
+        calls.append(options)
+        return real(system, pseudos, **options)
+
+    monkeypatch.setattr(calculator, "run_scf", recording)
+
     monkeypatch.setenv(ENV, "raise")
     with pytest.raises(ValueError, match="starting_moments"):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             child.get_scf(checkpoint_dir=out, conv_thr=1.0e-8)
+    assert not calls, "the refusal came after the driver was entered"
     monkeypatch.setenv(ENV, "fresh")
     with pytest.warns(UserWarning, match="another run: .*starting_moments"):
         result = child.get_scf(checkpoint_dir=out, conv_thr=1.0e-8)
+    assert calls[-1]["starting_from"] is parent
+    assert calls[-1]["magnetization"] == "seed"
     assert result.history[0]["iteration"] == 1
     # It started from its own moment, against the parent's +0.6 start.
     assert result.magnetization < 0.0 < parent.magnetization
@@ -210,6 +230,7 @@ def test_a_converged_run_is_on_disk_and_its_rerun_takes_one_iteration(pseudo_dir
     assert first.converged
     meta = checkpoint_meta(out / SCF_CHECKPOINT)
     assert meta["iterations"] == first.iterations
+    assert meta["converged"] is True and meta["conv_thr"] == 1.0e-8
     assert meta["pair"] == checkpoint_meta(out / SCF_MIXER)["pair"]
 
     again = _quiet(calc, out, checkpoint_every=1000)
@@ -325,6 +346,25 @@ def test_the_same_command_after_a_sigkill_resumes(pseudo_dir, tmp_path):
         warnings.simplefilter("ignore", RuntimeWarning)
         resumed = _run(calc, out, max_iterations=1, conv_thr=1.0e-30)
     assert resumed.history[0]["iteration"] == written + 1
+
+
+def test_a_digest_does_not_depend_on_the_process():
+    """No address and no set order reach a digest; either would make every
+    resubmitted job a fresh start under ``"fresh"``, with only a warning."""
+    from defuqumat.scf.checkpoint import _canonical, _digest
+
+    with pytest.raises(TypeError, match="address"):
+        _canonical(lambda: None)
+
+    class Opaque:
+        __slots__ = ()
+
+    with pytest.raises(TypeError, match="address"):
+        _canonical(Opaque())
+    assert _digest({"b", "a", "c"}) == _digest({"c", "b", "a"})
+    assert _digest(-0.0) == _digest(0.0)
+    assert _digest(0.1 + 0.2) == _digest(0.3)
+    assert _digest(1.0) != _digest(1.0 + 1.0e-9)
 
 
 def test_every_system_field_is_in_the_fingerprint_or_excluded_by_name(pseudo_dir):
