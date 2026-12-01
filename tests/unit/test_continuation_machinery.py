@@ -759,6 +759,29 @@ def test_a_density_carrying_the_wrong_number_of_electrons_is_refused():
         continued_state(_result(source, 1), calculation, wavefunctions=False)
 
 
+@pytest.mark.parametrize("extra,cause", [
+    (3.0e-4, "did not converge"),       # OPEN XXXVIII item 3's size
+    (2.0, "what differs is the pseudopotential"),
+])
+def test_an_unconverged_source_is_named_and_a_whole_electron_is_the_dataset(extra, cause):
+    """The guard names the cause it can tell apart by the size of the miss.
+
+    An unconverged held run left 11.99970 of 12 electrons and was refused with
+    a message that blamed the datasets, which were the same (``OPEN.md`` Part
+    XXXVIII item 3). A swapped dataset misses by a whole ``z_valence`` even
+    when the source did not converge.
+    """
+    import dataclasses
+
+    calculation = _calculation(2, (0.4,))
+    grid = tuple(calculation.basis.dense.grid)
+    source = _random_density(grid, 1, calculation=calculation)
+    source = source * ((calculation.nelec + extra) / calculation.nelec)
+    unconverged = dataclasses.replace(_result(source, 1), converged=False)
+    with pytest.raises(ValueError, match=cause):
+        continued_state(unconverged, calculation, wavefunctions=False)
+
+
 def test_a_converged_density_passes_the_electron_count_comfortably():
     """The guard has to not fire on the case it will see every time.
 

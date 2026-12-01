@@ -783,6 +783,26 @@ def _check_grid(result, calculation) -> None:
                 "one carries a different z_valence. Drop starting_from or use the "
                 "dataset the source ran with"
             )
+        # **An unconverged source is the other cause, and the one actually met**
+        # (OPEN.md Part XXXVIII item 3): held runs of the PAW oxygen chain with a
+        # U stopped at 800 iterations with densities integrating to 12.0000052,
+        # 11.9999994, 11.9996990 and 11.999959 against 12, while every converged
+        # one read 12.00000000. The old message then blamed the datasets, which
+        # were the same. A swapped dataset moves the count by a whole
+        # ``z_valence``, so with an unconverged source a miss below half an
+        # electron is named as that source.
+        miss = integral - float(calculation.nelec)
+        if not getattr(result, "converged", True) and abs(miss) < 0.5:
+            raise ValueError(
+                f"the source density integrates to {integral:.6f} electrons and "
+                f"this run wants {calculation.nelec}, a miss of {miss:+.1e}, and "
+                "the source did not converge. A density stopped before "
+                "convergence need not hold its charge: unconverged held runs "
+                "were measured up to 3e-4 electrons off, and every converged "
+                "one read the exact count. A swapped dataset misses by a whole "
+                "z_valence instead. Converge the source further, or drop "
+                "starting_from to begin from the atomic superposition"
+            )
         raise ValueError(
             f"the source density integrates to {integral:.6f} electrons and "
             f"this run wants {calculation.nelec}. The cell and the grid match, "
