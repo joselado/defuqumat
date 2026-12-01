@@ -9968,6 +9968,19 @@ read, since the missing guard or message is a string to search for.
 
 **How to know it worked:** the 15 files pass at master on the machine where they failed.
 
+## 12. The KPM conductivity's table chunk on a card follows the card's memory, and that rule has no time on a card **[open 2026-12-01, `PLAN.md` P227]**
+
+On a card `table_chunk` takes the whole route when `kpm_conductivity_estimate` fits
+`SPEED_HEADROOM` of the free pool, and otherwise the largest walked chunk that fits. Before
+this rule (`84742b59`) the walk took the k dial, which is one k-point on a card whenever the band
+block was split, and that walk was 1.37 times the whole route on D22's A2000 (si8 at 30 Ry, 27
+k-points, N = 64: 9.72 s against 7.09 s). The rule of `0fab434b` should give master's time at
+both presets and at a dial of one, but it was not timed. What to run: `notes/walk-kpm-sigma/card_time.py`
+on D22 at `bae3ff06` and at master, the memory and speed presets and `k_batch = 1` forced, warm,
+median of 5, equal work, with the device peak. The estimate is a floor (about 2 per cent of the
+cold step measured in P227), so a card near its limit may take the whole route and not fit, as
+master did.
+
 # Part XXXIII -- seen beside the I3 debug of the spinor phonon, 2026-11-27
 
 ## 1. The first SCF of a symmetric cell at `nbnd = nocc` can converge to a state 45 mRy above the ground state, and says nothing **[closed 2026-11-27 in P196: the first SCF starts from atomic+random, as pw.x; seen beside I3]**
