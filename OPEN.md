@@ -9882,7 +9882,7 @@ the symmetry afterwards, as `pw.x` does, so they do not pass here.
 **How to know it worked:** the example gives either a result or an error that names the
 cause, and a test pins it.
 
-## 10. A resume from a mid-run checkpoint is refused at a cutoff below the dataset's **[open 2026-11-21, seen beside audit 2026-11-20c #24, measured on one cell]**
+## 10. A resume from a mid-run checkpoint is refused at a cutoff below the dataset's **[open 2026-11-21; the fallback done 2026-12-01, `PLAN.md` P223; the cause not investigated]**
 
 **What it affects.** On tetragonal Co at 12/96 Ry the density of a mid-run state misses the
 electron count (8.999881 at iteration 10 and 8.999987 at 12, against 9), so a resume from the
@@ -9896,6 +9896,15 @@ with a warning.
 
 **How to know it worked:** the 12/96 Ry run resumes from its own checkpoint and ends at the
 energy of the uninterrupted run.
+
+**The fallback (2026-12-01, P223).** In the automatic checkpoint folder of step 3b a resume
+whose state fails the electron count warns and starts fresh, so a killed low-cutoff run
+reruns from the start instead of failing. The same holds there for a state that cannot be
+read (a truncated file, another format). In a directory the caller names the refusal stays,
+now raised as `continuation.ElectronCountMismatch` (a `ValueError`) with the same message.
+Tested on a hand-built state (the hydrogen atom's converged density scaled by 1.001), not on
+the Co cell. The question of this item, which term loses the charge at a low `ecutrho`, is
+still open.
 
 A cosmetic point seen in the same work: the drift warning of `run_relaxed_anisotropy` prints
 its direction as `np.float64(0.0)`.
