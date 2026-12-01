@@ -61,22 +61,32 @@ broadcast with :meth:`~defuqumat.parallel.Pools.broadcast_flag`, only rank 0
 warns, and under ``'refuse'`` every pool raises, so no pool waits in a
 collective for one that has stopped.
 
+**Which ``get_*`` have a size line** (Phase 4 of the plan) is
+:data:`SIZED_GET`, and every other public ``get_*`` of the facade is on
+:data:`UNSIZED_GET` with its reason; ``tests/unit/test_memory_registry.py`` fails
+when a method is in neither, and when the unsized count moves off its constant. The reading
+behind both is ``notes/memory-inventory.md``.
+
 No state is kept here: every call reads the files and the environment again,
 which is a handful of small reads.
 """
 
 from __future__ import annotations
 
+import importlib
 import os
 import re
 import warnings
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 __all__ = [
     "MEMORY_CHECKS", "CPU_MEMORY_CHECK", "CARD_MEMORY_CHECK", "CPU_HEADROOM",
     "MemoryBudgetWarning", "MemoryBudgetExceeded", "MemoryLimit", "StepBudget",
     "parse_bytes", "memory_limit", "resident_bytes", "available_bytes",
     "processes_on_node", "resolve_memory_check", "step_estimate", "check_step",
+    "StepSize", "SIZED_GET", "UNSIZED_GET", "entry_point", "facade_registry_problems",
 ]
 
 #: The values of ``memory_check`` and ``DEFUQUMAT_MEMORY_CHECK``.
@@ -442,6 +452,270 @@ def step_estimate(calculation, nbnd: int, wfc_store: str, *, keep_states: bool =
         lines["wavefunction store in host memory (nspin,nk,nbnd,ndim)"] = int(
             spin * held * estimate.nbnd * estimate.npwx * estimate.npol * zc)
     return int(sum(lines.values())), lines
+
+
+@dataclass(frozen=True)
+class StepSize:
+    """A ``Calculator.get_*`` whose peak is a step that :func:`check_step` sizes.
+
+    ``estimate`` is the size function (:func:`step_estimate`), ``site`` the
+    entry point the facade method calls, as ``module:function``, which passes
+    its ``memory_check`` to the checked step, and ``step`` what that step is.
+    """
+
+    estimate: Callable
+    site: str
+    step: str
+
+
+#: **The ``get_*`` methods of** :class:`~defuqumat.calculator.Calculator`
+#: **that have a size line** (Phase 4 of ``plans/memory-management.md``). A
+#: method is here only when its peak is the step :func:`check_step` sizes
+#: before it starts: the SCF in ``run_scf``, or a fixed-density solve in
+#: ``fixed_density_states`` whose caller keeps nothing larger after it. The
+#: twenty other callers of ``fixed_density_states`` reach the check too, but
+#: each forms something after the solve that no line counts, so they are on
+#: :data:`UNSIZED_GET`. ``notes/memory-inventory.md`` has the reading behind
+#: every entry. Keyed by name, so this module does not import the calculator.
+SIZED_GET = MappingProxyType({
+    "get_scf": StepSize(
+        step_estimate, "defuqumat.scf.driver:run_scf",
+        "the SCF, checked at its start with the mixer's history and the store"),
+    "get_bands": StepSize(
+        step_estimate, "defuqumat.workflows.bands:run_bands",
+        "an energies-only fixed-density solve on the path, checked per block "
+        "(fixed_density_bands); on a CPU it stacks the states of every point"),
+    "get_nscf": StepSize(
+        step_estimate, "defuqumat.workflows.nscf:run_nscf",
+        "an energies-only fixed-density solve, then the occupations of the "
+        "(nspin, nk, nbnd) energies"),
+    "get_dos": StepSize(
+        step_estimate, "defuqumat.workflows.dos:run_dos",
+        "run_nscf's solve, then a DOS walked over energies in blocks "
+        "(SMEARING_CHUNK_BYTES, ENERGY_CHUNK), small beside the solve"),
+})
+
+
+#: **Every other public ``get_*``, with the reason it has no size line.** The
+#: test ``tests/unit/test_memory_registry.py`` fails when a public ``get_*`` is
+#: in neither mapping, when a name here is no longer a method, and when the
+#: length of this list is not the count the test holds (79 on 2026-12-01). A
+#: landing that sizes a route moves its name to :data:`SIZED_GET` and lowers
+#: that count.
+UNSIZED_GET = MappingProxyType({
+    # -- no step: a file is read into one density -----------------------------
+    "get_elk_seed": "reads Elk's STATE.OUT onto the dense grid, host numpy; no "
+                    "k axis and no step to check",
+    "get_qe_seed": "reads a pw.x save directory onto the dense grid; no k axis "
+                   "and no step to check",
+    # -- the checked solve, then something no line counts --------------------
+    "get_pdos": "kept states (the SCF's, or a checked re-solve with keep_states) "
+                "plus atomic orbitals in 16 MiB blocks and the (nspin, nk, nproj, "
+                "nbnd) table; no line for the orbitals or the table",
+    "get_band_projections": "a checked kept-states solve on the path, then the "
+                            "projection; the path is not walked in kset_blocks "
+                            "and no line counts the orbitals or the weights",
+    "get_qpi_bands": "its peak is the checked kept-states solve "
+                     "(whole_grid_states), but the entry point takes no "
+                     "memory_check, so the caller cannot switch the check",
+    "get_tunnelling_states": "its peak is the checked kept-states solve, but "
+                             "whole_grid_states takes no memory_check",
+    "get_nesting": "an energies-only checked solve, but run_nesting takes no "
+                   "memory_check and builds two Calculations beside the facade's "
+                   "(OPEN Part XXIII item 14)",
+    "get_stm": "kept states (checked on a re-solve only), then one tunnelling "
+               "density on the dense grid; the density step is not counted",
+    "get_sts": "kept states, then per-energy weights and samples on the tip "
+               "points; only the re-solve is checked",
+    "get_qpi": "kept states, then tip samples (nk, nwindow, m1 m2) and a map "
+               "stack (nspin, nE, nr, m1 m2); no line for either",
+    "get_vertical_transport": "kept states, then per-k overlaps and amplitudes "
+                              "in pixel blocks; only the re-solve is checked",
+    "get_momentum_transport": "kept states, then Gram matrices (nk, nbnd, nbnd) "
+                              "per plane; only the re-solve is checked",
+    "get_ultracell": "the folded states (blocks, nk0, N, nbnd, npol npwx) put on "
+                     "the device whole, then N nbnd square matrices per k0; only "
+                     "the folded solve is checked",
+    "get_ultracell_stm": "reads the cached ultracell states and forms one density "
+                         "grid by a loop over k0; no step is checked",
+    "get_ultracell_sts": "the cached ultracell states and one k0 block of "
+                         "N^2 nbnd npwx npol; no step is checked",
+    "get_ultracell_transport": "the cached ultracell states and the per-k0 "
+                               "transport buffers; no step is checked",
+    "get_structure_factors": "one dense-grid density and its transform, or with "
+                             "a window a sum over the SCF's states; no step is "
+                             "checked",
+    "get_angular_momenta": "the SCF's states and (nk, nbnd, natomwfc) "
+                           "coefficients, the projectors built in 16 MiB k-blocks; "
+                           "no line for the coefficients",
+    # -- solves that do not pass check_step ----------------------------------
+    "get_wannier": "DFTSource.states diagonalizes its own whole mesh at once "
+                   "(topology.py:412), with no check and no stream branch",
+    "get_exchange": "two run_wannier solves with their states kept, one per "
+                    "channel; no check",
+    "get_berry_curvature": "the states of the whole plane on a CPU "
+                           "(DFTSource.streams is False there); no check",
+    "get_chern": "an alias of get_berry_curvature(...).chern_number",
+    "get_orbital_magnetization": "the states of the whole volume mesh with the "
+                                 "Hamiltonians on a CPU; no check",
+    "get_polarization": "one Berry string's states at a time, on a Calculation "
+                        "of its own; no check",
+    "get_z2": "one Wilson loop's states at a time; no check",
+    "get_z2_3d": "one Wilson loop's states at a time over six planes; no check",
+    "get_landau_levels": "the Peierls route runs get_wannier and host matrices "
+                         "per kappa; the ultracell route stacks a solve of its "
+                         "own; no check",
+    "get_magnetic_bands": "its own gate (blochgrid.estimate_bytes, MEMORY_LIMIT) "
+                          "and not check_step: a separate size line, not wired in",
+    "get_magnetizability": "route-P SCFs under blochgrid's own gate, not "
+                           "check_step",
+    # -- KPM: per-k tables and moments, no solve -----------------------------
+    "get_kpm_dos": "per-k Hamiltonians, S^(-1/2) tables on US/PAW and, with the "
+                   "control variate, the atomic orbitals of every k at once; no check",
+    "get_kpm_pdos": "the atomic orbitals of the whole grid and their S^(-1/2) "
+                    "images, (nk, natw, ndim) twice; no check",
+    "get_kpm_ldos": "point vectors of every k (nk, npoints npol, ndim) and the "
+                    "moments; no check",
+    "get_kpm_unfolded": "the moments of every k (nk, width, N) and per-k start "
+                        "blocks; no check",
+    "get_kpm_conductivity": "the projector table of the whole grid and one jvp "
+                            "tangent of it per direction, (nk, npwx, nkb) each; "
+                            "no check",
+    # -- several SCFs, or an SCF and a derivative ----------------------------
+    "get_relax": "an SCF per step (checked), then the force's reverse tape, and "
+                 "the stress's in a vc-relax; no line for a tape",
+    "get_hubbard_u": "a supercell SCF per (atom, alpha) beside the supercell's "
+                     "ground state; each SCF is checked, the held ground state is "
+                     "not in its estimate",
+    "get_spiral_scan": "an SCF per q (checked, sized on the unshifted list, "
+                       "MEMORY-AUDIT D2) and with gradients the dE/dq tape",
+    "get_frozen_spiral_landscape": "a one-iteration SCF per q beside the cached "
+                                   "ground state; checked but sized as D2 says",
+    "get_spiral_relaxation": "an SCF per step, then the dE/dq tape; no line for "
+                             "the tape",
+    "get_magnetoelectric_tensor": "six SCFs under a field (each checked) and three "
+                                  "Berry-phase runs after each, unchecked",
+    "get_relaxed_anisotropy": "a constrained SCF per direction (checked) beside the "
+                              "facade's cached ground state, which no estimate holds",
+    "get_relaxed_sublattice_angle": "a constrained SCF per secant step (checked) "
+                                    "beside the previous result kept as its seed",
+    "get_piezoelectric_kmesh_ladder": "an SCF per rung (checked), then the "
+                                      "piezoelectric response, with every rung's "
+                                      "tensor and its field internals kept",
+    # -- derivatives: a reverse or forward tape -------------------------------
+    "get_forces": "the reverse tape of the frozen energy, walked in k-chunks in "
+                  "memory mode and whole in speed mode; sized only by "
+                  "tools/gpu/force_memory.py, compile only",
+    "get_stress": "the reverse tape of the strained energy (whole with terms=True); "
+                  "sized only by tools/gpu/stress_memory.py, compile only",
+    "get_elastic_constants": "the cached strain response and a forward-over-"
+                             "reverse tape, whole-k on US/PAW and metals",
+    "get_exchange_torque": "one v_of_rho on the dense grid from the cached ground "
+                           "state; no step is checked",
+    "get_torque": "a kept-states solve (checked), then a jvp over a sum over k "
+                  "with the store crossing whole; no line for the tangent",
+    "get_orientation_torque": "a kept-states solve (checked), then three jvp over "
+                              "a sum over k; tools/gpu/torque_tape.py is a probe, "
+                              "not a size line",
+    "get_relaxed_orientation": "up to thirty orientation-torque one-shots, each a "
+                               "checked solve and three jvp",
+    "get_first_order_soc": "its peak is the checked kept-states solve, but "
+                           "frozen_expectation takes no memory_check and builds a "
+                           "Calculation per call (OPEN Part XXIII item 14)",
+    "get_spiral_spin_orbit_energy": "its peak is the checked kept-states solve, but "
+                                    "spiral_spin_orbit_energy takes no memory_check",
+    "get_force_theorem": "a solve per direction (checked), and with projected=True "
+                         "the atomic spinors of every k (nk, 2 natw, 2 npwx)",
+    "get_anisotropy": "a solve per direction (checked), and with projected=True "
+                      "the atomic spinors of every k",
+    # -- the linear-response stack: per-perturbation stores, D6 ---------------
+    "get_dielectric_tensor": "the field's bare and first-order states, 6 x "
+                             "(nspin, nk, nocc, ndim), whole in memory on a CPU even "
+                             "when the solve walks; no response estimator "
+                             "(MEMORY-AUDIT D6)",
+    "get_born_charges": "an alias of get_dielectric_tensor(born_charges=True)",
+    "get_phonons": "6 nat state sets of (nspin, nk, nocc, ndim), bare and "
+                   "first-order; whole-k for a spinor, sawtooth, nspin = 2, an "
+                   "overlap metal; D6",
+    "get_phonons_at_q": "the states at k+q (an unchecked solve) and 6 nat state "
+                        "sets at k+q; D6",
+    "get_electron_phonon": "get_phonons_at_q's stores kept as internals, then g of "
+                           "(nat, 3, nspin, nk, nbnd, nbnd); D6",
+    "get_raman_tensors": "refined states, the field's 6 sets and the displacements' "
+                         "6 nat sets; whole-k for every spinor (OPEN, exit 137 at "
+                         "6 GB); D6",
+    "get_vibrational_spectrum": "get_raman_tensors' peak with the displacement "
+                                "response kept for the dynamical matrix; D6",
+    "get_strain_response": "12 state sets (6 bare, 6 first-order) cached on the "
+                           "Calculator; whole-k for a metal; D6",
+    "get_piezoelectric_tensor": "refined states and the field's sets, kept on the "
+                                "returned tensor as its dielectric internals; D6",
+    "get_electrostriction": "refined states, the field's 6 sets, the strain "
+                            "response's 12 and the elastic tape; whole-k for a "
+                            "spinor or a metal; D6",
+    # -- sum over states: a checked solve, then the assembly ------------------
+    "get_absorption": "a checked kept-states solve at 3 nocc bands, then chi_0 "
+                      "(nw, nm, nm), the Dyson solve and a static field response",
+    "get_optical_conductivity": "a checked solve at nbnd + 1, then a band slice "
+                                "that is a second state set on a device store",
+    "get_shift_current": "a checked solve at nbnd + 1, then a band slice that is a "
+                         "second state set on a device store",
+    "get_shg": "a checked solve at nbnd + 1, then a band slice that is a second "
+               "state set on a device store",
+    "get_quantum_metric": "kubo: a checked solve and a band-slice copy; overlap: "
+                          "DFTSource.states over a whole mesh, unchecked",
+    "get_band_velocities": "the states and two jvp tangents of the same shape per "
+                           "direction (MEMORY-AUDIT A14's tail), formed after the "
+                           "check",
+    "get_effective_mass": "the velocity route of get_band_velocities on its "
+                          "stencil, on a Calculation built per call",
+    "get_spin_susceptibility": "a checked kept-states solve, then the transverse "
+                               "chi_0 (nw, nm, nm); D6",
+    "get_magnon_dispersion": "one checked kept-states solve held across every q, "
+                             "and a transverse chi_0 per q; D6",
+    # -- real-time propagation -----------------------------------------------
+    "get_realtime": "a checked solve copied to the host, then the propagation; "
+                    "the updated potential holds the whole set on the device",
+    "get_realtime_dielectric": "get_realtime's peak, or a first-order tower of the "
+                               "states per chunk",
+    "get_hhg": "get_realtime's peak and its spectrum",
+    "get_harmonic_orders": "a checked solve, then 2^order copies of each chunk's "
+                           "states in nested jvp",
+    "get_third_harmonic": "two get_harmonic_orders runs at order 3, the first "
+                          "kept while the second solves",
+    "get_nonlinear_spectrum": "every computed band kept on the host, then the "
+                              "hierarchy per chunk; block shapes not determined",
+})
+
+
+def entry_point(site: str) -> Callable:
+    """The function a :class:`StepSize` names, ``module:function``, imported."""
+    module, _, name = site.partition(":")
+    return getattr(importlib.import_module(module), name)
+
+
+def facade_registry_problems(names, sized=SIZED_GET, unsized=UNSIZED_GET) -> tuple:
+    """What is wrong with the registry against the facade's ``get_*`` ``names``.
+
+    One message per problem: a method in neither mapping, a name in either
+    that is not a method any more, a name in both, an unsized entry with no
+    reason. Empty when the registry covers the facade exactly.
+    """
+    names = set(names)
+    problems = []
+    for name in sorted(names - set(sized) - set(unsized)):
+        problems.append(f"Calculator.{name} is in neither memory.SIZED_GET nor "
+                        "memory.UNSIZED_GET: give it a size line, or a reason")
+    for where, mapping in (("SIZED_GET", sized), ("UNSIZED_GET", unsized)):
+        for name in sorted(set(mapping) - names):
+            problems.append(f"memory.{where} names {name}, which is no longer a "
+                            "public get_* of Calculator")
+    for name in sorted(set(sized) & set(unsized)):
+        problems.append(f"{name} is in both memory.SIZED_GET and memory.UNSIZED_GET")
+    for name, reason in unsized.items():
+        if not isinstance(reason, str) or not reason.strip():
+            problems.append(f"memory.UNSIZED_GET gives {name} no reason")
+    return tuple(problems)
 
 
 def _size(n) -> str:
