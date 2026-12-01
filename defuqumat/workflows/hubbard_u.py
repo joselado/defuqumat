@@ -519,7 +519,11 @@ class HubbardResponse:
         return hubbard_matrix(self.chi0, self.chi, background or self.background)
 
     def u(self, background: str | None = None) -> dict:
-        """``{primitive atom: U}`` in eV, the diagonal on the sites of the first image."""
+        """``{primitive atom: U}`` in eV, the diagonal on the sites of the first image.
+
+        The keys count the atoms from 0, as ``SCFResult.hubbard_occupations``
+        does; :meth:`summary` counts them from 1, as ``pw.x`` prints them.
+        """
         diagonal = np.diag(self.matrix(background))
         return {a: float(diagonal[j]) for j, (a, c) in
                 enumerate(zip(self.plan.site_atom, self.plan.site_cell)) if not any(c)}
@@ -530,18 +534,19 @@ class HubbardResponse:
         return self.u()
 
     def summary(self) -> str:
+        """The numbers to read, one line each, with the atoms counted from 1 as ``pw.x`` does."""
         lines = [f"supercell {self.plan.supercell}, {len(self.plan.sites)} Hubbard sites, "
                  f"background {self.background!r}"]
         res = self.residuals
         for p, atom in enumerate(self.perturbed):
             j = self.plan.sites.index(atom)
             lines.append(
-                f"atom {atom}: chi0_II = {self.bare_slopes[p, j]:+.5f} 1/eV, "
+                f"atom {atom + 1}: chi0_II = {self.bare_slopes[p, j]:+.5f} 1/eV, "
                 f"chi_II = {self.screened_slopes[p, j]:+.5f} 1/eV, linearity residual "
                 f"{res['bare'][p]:.1e} (bare) {res['screened'][p]:.1e} (screened) electrons")
         lines.append(f"bare offset at alpha = 0: {self.bare_offset:.1e} electrons")
         for atom, value in self.U.items():
-            lines.append(f"U(atom {atom}) = {value:.4f} eV")
+            lines.append(f"U(atom {atom + 1}) = {value:.4f} eV")
         return "\n".join(lines)
 
 

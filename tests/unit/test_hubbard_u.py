@@ -222,3 +222,38 @@ def test_the_pw_reader_takes_the_first_iteration_and_the_end():
     assert first == {2: 6.12367, 3: 6.12342}
     assert last == {2: 6.83603, 3: 6.83707}
     assert energy == pytest.approx(-174.47156021)
+
+
+def _alas(alpha=None, mesh="2 2 2 0 0 0"):
+    text = format_pw_input(read_pw_input(CASES / "alas-ldau.in"))
+    card = "U As-4p 1e-8" + (f"\n  ALPHA As-4p {alpha!r}" if alpha else "")
+    text = text.replace("U As-4p 3.0", card).replace("4 4 4 0 0 0", mesh)
+    return build_system(parse_pw_input(text))
+
+
+def test_alpha_on_alas_is_a_shift_whose_energy_slope_is_the_occupation():
+    """``E(alpha) = E_DFT + alpha N``: the central difference of the energy in
+    ``alpha`` is ``N`` of the ground state (Hellmann-Feynman, which shares no
+    machinery with the trace), and a restart at ``alpha = 0`` gives back the
+    ground state's traces at its first iteration (what the bare response reads)."""
+    from defuqumat.pseudo.upf import read_upf
+    from defuqumat.scf.driver import run_scf
+    from defuqumat.units import RY_TO_EV
+
+    pseudos = (read_upf(PSEUDO / "Al.pz-vbc.UPF"), read_upf(PSEUDO / "As.pz-bhs.UPF"))
+    gs = run_scf(_alas(), pseudos, conv_thr=1e-12)
+    n0 = 2.0 * float(np.real(np.einsum("snmm->", np.asarray(gs.ns))))
+    again = run_scf(_alas(), pseudos, starting_from=gs, conv_thr=1e-12,
+                    diago_thr_init=1e-11, max_iterations=1)
+    first = 2.0 * float(np.sum(again.history[0]["hubbard_traces"]))
+    print(f"N0 {n0:.10f}, first-iteration offset {first - n0:.2e}")
+    assert abs(first - n0) < 1e-6   # measured -1.7e-7 at conv_thr = 1e-12
+    energies = {a: run_scf(_alas(a), pseudos, starting_from=gs, conv_thr=1e-12,
+                           diago_thr_init=1e-10).total_energy for a in (0.02, -0.02)}
+    slope = (energies[0.02] - energies[-0.02]) / (0.04 / RY_TO_EV)
+    print(f"dE/dalpha {slope:.10f}, minus N0 {slope - n0:.2e}")
+    assert slope == pytest.approx(n0, abs=2e-5)   # measured -1.8e-6, the alpha^2 term
+    # and the shift moves the occupation the right way: a higher potential empties
+    shifted = run_scf(_alas(0.05), pseudos, starting_from=gs, conv_thr=1e-12,
+                      diago_thr_init=1e-10)
+    assert 2.0 * float(np.real(np.einsum("snmm->", np.asarray(shifted.ns)))) < n0
