@@ -87,6 +87,7 @@ __all__ = [
     "parse_bytes", "memory_limit", "resident_bytes", "available_bytes",
     "processes_on_node", "resolve_memory_check", "step_estimate", "check_step",
     "StepSize", "SIZED_GET", "UNSIZED_GET", "entry_point", "facade_registry_problems",
+    "kpm_conductivity_estimate",
 ]
 
 #: The values of ``memory_check`` and ``DEFUQUMAT_MEMORY_CHECK``.
@@ -454,6 +455,69 @@ def step_estimate(calculation, nbnd: int, wfc_store: str, *, keep_states: bool =
     return int(sum(lines.values())), lines
 
 
+def kpm_conductivity_estimate(calculation, *, ndir: int, n_moments: int, chunk,
+                              variate: bool, n_random: int = 1) -> tuple[int, dict]:
+    """``(bytes, lines)`` the KPM conductivity's step adds to a built ``calculation``.
+
+    The step of :func:`~defuqumat.kpm.conductivity.run_kpm_conductivity` after
+    its setup, on the whole grid the conductivity runs on. With ``c`` the
+    k-points whose tables are alive at once (``chunk``, or ``nk`` on the whole
+    route), ``c_b`` their basis rows (``2 c`` on a spin spiral), ``k`` the
+    k-points in one step of the recursion (``c`` capped by
+    :func:`~defuqumat.kpm.conductivity.moment_chunk`), ``ndim = npol npwx`` and
+    ``zc`` the complex item size:
+
+    * the moving projectors and one tangent per direction,
+      ``(1 + ndir) c_b npwx nkb zc``, with ``|k+G|^2`` and its tangents,
+      ``(1 + ndir) c_b npwx`` reals;
+    * a stored projector table of the chunk, ``c_b npwx nkb zc``, when the
+      calculation stores its projectors and the route walks (the whole route
+      reuses the calculation's own, already resident);
+    * the Chebyshev families, ``(ndir + 2) N ndim zc`` per k-point in flight,
+      and the moment blocks, ``3 ndir^2 N^2 zc`` per k-point in flight (the
+      scan carry, the step's block and the stacked output, as
+      :func:`~defuqumat.kpm.conductivity.moment_chunk` counts them);
+    * with the control variate, the chunk's atomic orbitals, ``c natw ndim zc``.
+
+    Peak = the sum, at ``c`` = the chunk: it does not grow with ``nk`` on the
+    walked route, and grows as ``(1 + ndir) nk npwx nkb zc`` on the whole one.
+    What it leaves out, as every estimate here: XLA's scratch inside the build
+    of the tables (the radial transforms at ``k + G``), a compile's transient
+    and the loaded executables. A floor.
+    """
+    import numpy as np
+
+    from defuqumat.kpm.conductivity import moment_chunk
+
+    system = calculation.system
+    nk = int(system.kpoints.nk)
+    c = nk if chunk is None else min(int(chunk), nk)
+    rows = 2 * c if getattr(calculation, "spiral", False) else c
+    npwx = int(calculation.basis.planewaves.npwx)
+    npol = int(system.npol)
+    ndim = npol * npwx
+    nkb = int(calculation.projectors.nkb)
+    zc = int(np.dtype(system.cell.precision.complex).itemsize)
+    real = zc // 2
+    inner = moment_chunk(c, c, ndir, n_moments, zc)
+    flight = c if inner is None else int(inner)
+    lines = {
+        "velocity tables: moving projectors and one tangent per direction "
+        "(1+ndir, c_b, npwx, nkb)": (1 + ndir) * rows * npwx * nkb * zc,
+        "|k+G|^2 and its tangents (1+ndir, c_b, npwx)": (1 + ndir) * rows * npwx * real,
+        "Chebyshev families (k, ndir+2, N, ndim)": flight * (ndir + 2) * n_moments * ndim * zc,
+        "moment blocks (3, k, ndir, ndir, N, N)": 3 * flight * ndir * ndir * n_moments**2 * zc,
+    }
+    if chunk is not None and getattr(calculation, "projector_storage", "store") == "store":
+        lines["the chunk's stored projectors (c_b, npwx, nkb)"] = rows * npwx * nkb * zc
+    if variate:
+        from defuqumat.projwfc.projections import calculation_channels
+
+        natw = len(calculation_channels(calculation))  # one column per channel
+        lines["the chunk's atomic orbitals (c, natw, ndim)"] = c * natw * ndim * zc
+    return int(sum(lines.values())), {name: int(size) for name, size in lines.items()}
+
+
 @dataclass(frozen=True)
 class StepSize:
     """A ``Calculator.get_*`` whose peak is a step that :func:`check_step` sizes.
@@ -471,8 +535,10 @@ class StepSize:
 #: **The ``get_*`` methods of** :class:`~defuqumat.calculator.Calculator`
 #: **that have a size line** (Phase 4 of ``plans/memory-management.md``). A
 #: method is here only when its peak is the step :func:`check_step` sizes
-#: before it starts: the SCF in ``run_scf``, or a fixed-density solve in
-#: ``fixed_density_states`` whose caller keeps nothing larger after it. The
+#: before it starts: the SCF in ``run_scf``, a fixed-density solve in
+#: ``fixed_density_states`` whose caller keeps nothing larger after it, or a
+#: step with a size function of its own (:func:`kpm_conductivity_estimate`,
+#: passed to :func:`check_step` as its ``estimator``). The
 #: twenty other callers of ``fixed_density_states`` reach the check too, but
 #: each forms something after the solve that no line counts, so they are on
 #: :data:`UNSIZED_GET`. ``notes/memory-inventory.md`` has the reading behind
@@ -493,13 +559,18 @@ SIZED_GET = MappingProxyType({
         step_estimate, "defuqumat.workflows.dos:run_dos",
         "run_nscf's solve, then a DOS walked over energies in blocks "
         "(SMEARING_CHUNK_BYTES, ENERGY_CHUNK), small beside the solve"),
+    "get_kpm_conductivity": StepSize(
+        kpm_conductivity_estimate, "defuqumat.kpm.conductivity:run_kpm_conductivity",
+        "the velocity tables of one k-chunk (walked_moments), the Chebyshev "
+        "families and the moment blocks, checked after the setup"),
 })
 
 
 #: **Every other public ``get_*``, with the reason it has no size line.** The
 #: test ``tests/unit/test_memory_registry.py`` fails when a public ``get_*`` is
 #: in neither mapping, when a name here is no longer a method, and when the
-#: length of this list is not the count the test holds (79 on 2026-12-01). A
+#: length of this list is not the count the test holds (78 on 2026-12-01, after
+#: the KPM conductivity was walked and sized). A
 #: landing that sizes a route moves its name to :data:`SIZED_GET` and lowers
 #: that count.
 UNSIZED_GET = MappingProxyType({
@@ -578,9 +649,6 @@ UNSIZED_GET = MappingProxyType({
                     "moments; no check",
     "get_kpm_unfolded": "the moments of every k (nk, width, N) and per-k start "
                         "blocks; no check",
-    "get_kpm_conductivity": "the projector table of the whole grid and one jvp "
-                            "tangent of it per direction, (nk, npwx, nkb) each; "
-                            "no check",
     # -- several SCFs, or an SCF and a derivative ----------------------------
     "get_relax": "an SCF per step (checked), then the force's reverse tape, and "
                  "the stress's in a vc-relax; no line for a tape",
@@ -733,10 +801,12 @@ def _decide(over: bool, pools) -> bool:
     return pools.broadcast_flag(over)
 
 
-def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
+def check_step(calculation, step: str, *, nbnd: int | None = None,
+               wfc_store: str | None = None,
                keep_states: bool = True, mixer: dict | None = None,
                rows: int | None = None, hint: str = "", memory_check=None,
-               pools=None, environ=None, root: str = "/") -> StepBudget | None:
+               pools=None, environ=None, root: str = "/",
+               estimator: Callable | None = None) -> StepBudget | None:
     """Warn, or refuse, **before** ``step`` when it would not fit; ``None`` when off.
 
     On a CPU, :func:`step_estimate` times :data:`CPU_HEADROOM` against
@@ -750,6 +820,11 @@ def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
     a check that silently did nothing cannot pass for one that passed. A
     ``DEFUQUMAT_MEMORY_LIMIT`` that is not a number raises: it is the caller's
     own setting, and a check against a limit it did not mean is worse than none.
+
+    ``estimator`` replaces :func:`step_estimate` for a step that is not a solve
+    of ``nbnd`` bands: a callable taking ``calculation`` and returning
+    ``(bytes, lines)`` (:func:`kpm_conductivity_estimate`, bound to its step's
+    sizes); ``nbnd`` and ``wfc_store`` are then not read.
     """
     from defuqumat import batching
 
@@ -768,8 +843,11 @@ def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
             parse_bytes(explicit)
         try:
             available, limit = available_bytes(environ, root)
-            raw, lines = step_estimate(calculation, nbnd, wfc_store,
-                                       keep_states=keep_states, mixer=mixer, rows=rows)
+            if estimator is not None:
+                raw, lines = estimator(calculation)
+            else:
+                raw, lines = step_estimate(calculation, nbnd, wfc_store,
+                                           keep_states=keep_states, mixer=mixer, rows=rows)
         except Exception as error:     # no estimate is no verdict, see above
             if pools is None or pools.rank == 0:
                 warnings.warn(
@@ -784,8 +862,8 @@ def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
         message = (
             f"{step}: the estimated working set is {_size(estimate)} "
             f"(k_batch={calculation.k_batch}, band_batch={calculation.band_batch}, "
-            f"wfc_store={wfc_store!r}, nbnd={int(nbnd)}, "
-            f"{calculation.system.kpoints.nk} k-points; largest: "
+            + (f"wfc_store={wfc_store!r}, nbnd={int(nbnd)}, " if estimator is None else "")
+            + f"{calculation.system.kpoints.nk} k-points; largest: "
             + ", ".join(f"{name} {_size(size)}" for name, size in largest)
             + f"), and this process has {_size(available)} left: the limit is "
             f"{limit.describe()}, minus {_size(limit.bytes - available)} resident. "

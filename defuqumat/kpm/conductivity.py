@@ -41,8 +41,9 @@ direction are built once on the host by one ``jvp`` of
 of ``H psi`` in those parts alone (:func:`apply_velocity`). The local potential
 is not an argument of that ``jvp``, so its FFTs have a zero tangent and the
 primal ``H psi`` the ``jvp`` also returns is never used, which XLA removes. One
-direction's tangent is one more projector table, ``nk npwx nkb`` complex
-numbers, and the three are held at once.
+direction's tangent is one more projector table, ``npwx nkb`` complex
+numbers per k-point, and the three are held at once for the k-points of one
+chunk (below).
 
 **Memory.** Per k-point in flight, ``(ndir + 2) N ndim`` complex numbers: the
 ``ndir`` left families, the right family and its image under one velocity; the
@@ -80,10 +81,17 @@ the Fermi level are cut here and kept there, and the factor is ``1/w`` here and
 P169 measures by how much at finite broadening); what is checked to round-off
 is the pair sum over the eigenpairs in this form.
 
-**The memory statement assumes stored projectors.** On a calculation that
-rebuilds its projectors per k-point (the lazy set of ``memory`` mode), the
-primal of the moving parts is taken from ``at_kcart``, which stores them, so the
-velocity holds one ``nk npwx nkb`` table besides its tangents.
+**The velocity tables are walked over k** (P227, Phase 4 of
+``plans/memory-management.md``). The primal of the moving parts is taken from
+``at_kcart``, which stores them even when the calculation rebuilds its
+projectors per k-point, so the velocity holds ``(1 + ndir)`` projector tables.
+They are built for one chunk of the run's k dial at a time
+(:func:`walked_moments`): one k-point on a CPU, the ``'fit'`` chunk or the whole
+axis on a card. The whole route, every k-point of the whole grid at once, stays
+as ``walk_k=False`` and is what a dial of the whole axis gives; on NbSe2's 144
+points it is 4.88 GB of tables (``notes/memory-inventory.md``). Measured on
+eight-atom silicon at 30 Ry, the step's cgroup peak is 465 and 459 MiB at 27
+and 125 k-points walked, against 533 and 1709 MiB whole.
 """
 
 from __future__ import annotations
@@ -259,6 +267,67 @@ def moment_chunk(k_batch, nk: int, ndir: int, n_moments: int, itemsize: int):
     return None if chunk >= nk else chunk
 
 
+def _moment_sums(hamiltonian, moving, tangents, centre, half, key, weights, rows,
+                 n_moments: int, n_random: int, kind: str, k_batch):
+    """``(mu, norms, dos, norm0)``: the k-weighted sums of :func:`conductivity_moments`, unnormalised.
+
+    ``rows`` is the index each k-point's random vectors are folded from, the
+    k-point's own index on the whole grid; ``None`` is ``0 .. nk - 1``. A walk
+    over k-chunks (:func:`walked_moments`) passes the chunk's global rows, so
+    every k-point draws the vectors it draws on the whole route, and sums the
+    four pieces over chunks before ``norms / norm0`` is taken once.
+    """
+    mask = live_mask(hamiltonian)
+    dtype = hamiltonian.dtype
+    ndir = len(tangents)
+
+    def one_k(args):
+        ik, row, weight = args
+        live = mask[ik]
+        count = jnp.sum(live).astype(weight.dtype)
+
+        def apply(v):
+            out = (hamiltonian.apply(v, ik) - centre * v) / half
+            return jnp.where(live, out, 0.0)
+
+        def velocity(a, v):
+            return apply_velocity(hamiltonian, moving, tangents[a], v, ik)
+
+        if kind == "stochastic":
+            starts = random_phases(jax.random.fold_in(key, row), live, n_random, dtype)
+            scale = weight * count
+        else:
+            starts = unit_vectors(live, dtype)
+            scale = weight
+
+        def one_vector(carry, r):
+            mu, norms, dos = carry
+            right = _family(apply, r, n_moments)  # (N, ndim): T_m r
+            lefts = [_family(apply, velocity(a, r), n_moments) for a in range(ndir)]
+            columns = []
+            for b in range(ndir):
+                image = velocity(b, right)  # v_b T_m r
+                columns.append(jnp.stack([jnp.conj(left) @ image.T for left in lefts]))
+            block = jnp.stack(columns, axis=1)  # (a, b, n, m)
+            norms = norms + jnp.real(jnp.sum(jnp.conj(right) * right, axis=-1))
+            dos = dos + jnp.real(right @ jnp.conj(r))
+            return (mu + block, norms, dos), None
+
+        real = jnp.zeros((), dtype).real.dtype
+        zero = (jnp.zeros((ndir, ndir, n_moments, n_moments), dtype),
+                jnp.zeros((n_moments,), real), jnp.zeros((n_moments,), real))
+        (mu, norms, dos), _ = lax.scan(one_vector, zero, starts)
+        if kind == "stochastic":
+            mu, norms, dos = mu / n_random, norms / n_random, dos / n_random
+        norm0 = jnp.real(jnp.sum(jnp.conj(starts) * starts)) / (
+            n_random if kind == "stochastic" else 1)
+        return scale * mu, weight * norms, scale * dos, weight * norm0
+
+    indices = jnp.arange(mask.shape[0])
+    rows = indices if rows is None else rows
+    return sum_k(one_k, (indices, rows, weights), batch=k_batch)
+
+
 @functools.partial(jax.jit, static_argnames=("n_moments", "n_random", "kind", "k_batch"))
 def conductivity_moments(hamiltonian, moving, tangents, centre, half, key, weights,
                          n_moments: int, n_random: int, kind: str = "stochastic",
@@ -279,55 +348,25 @@ def conductivity_moments(hamiltonian, moving, tangents, centre, half, key, weigh
     module-level ``jit`` closing over nothing, so a second call on another
     potential compiles nothing; the key is folded with the k index.
     """
-    mask = live_mask(hamiltonian)
-    dtype = hamiltonian.dtype
-    ndir = len(tangents)
-
-    def one_k(args):
-        ik, weight = args
-        live = mask[ik]
-        count = jnp.sum(live).astype(weight.dtype)
-
-        def apply(v):
-            out = (hamiltonian.apply(v, ik) - centre * v) / half
-            return jnp.where(live, out, 0.0)
-
-        def velocity(a, v):
-            return apply_velocity(hamiltonian, moving, tangents[a], v, ik)
-
-        if kind == "stochastic":
-            starts = random_phases(jax.random.fold_in(key, ik), live, n_random, dtype)
-            scale = weight * count
-        else:
-            starts = unit_vectors(live, dtype)
-            scale = weight
-
-        def one_vector(carry, r):
-            mu, norms, dos = carry
-            right = _family(apply, r, n_moments)  # (N, ndim): T_m r
-            lefts = [_family(apply, velocity(a, r), n_moments) for a in range(ndir)]
-            rows = []
-            for b in range(ndir):
-                image = velocity(b, right)  # v_b T_m r
-                rows.append(jnp.stack([jnp.conj(left) @ image.T for left in lefts]))
-            block = jnp.stack(rows, axis=1)  # (a, b, n, m)
-            norms = norms + jnp.real(jnp.sum(jnp.conj(right) * right, axis=-1))
-            dos = dos + jnp.real(right @ jnp.conj(r))
-            return (mu + block, norms, dos), None
-
-        real = jnp.zeros((), dtype).real.dtype
-        zero = (jnp.zeros((ndir, ndir, n_moments, n_moments), dtype),
-                jnp.zeros((n_moments,), real), jnp.zeros((n_moments,), real))
-        (mu, norms, dos), _ = lax.scan(one_vector, zero, starts)
-        if kind == "stochastic":
-            mu, norms, dos = mu / n_random, norms / n_random, dos / n_random
-        norm0 = jnp.real(jnp.sum(jnp.conj(starts) * starts)) / (
-            n_random if kind == "stochastic" else 1)
-        return scale * mu, weight * norms, scale * dos, weight * norm0
-
-    indices = jnp.arange(mask.shape[0])
-    mu, norms, dos, norm0 = sum_k(one_k, (indices, weights), batch=k_batch)
+    mu, norms, dos, norm0 = _moment_sums(hamiltonian, moving, tangents, centre, half, key,
+                                         weights, None, n_moments, n_random, kind, k_batch)
     return mu, norms / norm0, dos
+
+
+@functools.partial(jax.jit, static_argnames=("n_moments", "n_random", "kind", "k_batch"))
+def conductivity_sums(hamiltonian, moving, tangents, centre, half, key, weights, rows,
+                      n_moments: int, n_random: int, kind: str = "stochastic", k_batch=None):
+    """:func:`_moment_sums` of one k-chunk, compiled once per chunk shape.
+
+    The walk's step: ``hamiltonian``, ``moving`` and ``tangents`` are the
+    chunk's (:meth:`~defuqumat.scf.driver.Calculation.restricted_hamiltonians`,
+    :func:`velocity_tangents` on :meth:`~defuqumat.scf.driver.Calculation.at_rows`),
+    ``weights`` the chunk's with the padded rows at zero, and ``rows`` its
+    global indices. A module-level ``jit``: every chunk of one shape reuses the
+    executable.
+    """
+    return _moment_sums(hamiltonian, moving, tangents, centre, half, key, weights, rows,
+                        n_moments, n_random, kind, k_batch)
 
 
 # -- the control variate -------------------------------------------------------
@@ -341,7 +380,7 @@ FILTER_DEGREE_SIGMA = FILTER_DEGREE
 
 @functools.partial(jax.jit, static_argnames=("n_moments", "n_random"))
 def variate_block(hamiltonian, moving, tangents, ik, key, theta, vectors, centre, half,
-                  n_moments: int, n_random: int):
+                  n_moments: int, n_random: int, row=None):
     """``((ndir, ndir, N, N), (N,))``: the control variate's corrections at one k-point.
 
     The first is the two-index moments'; the second is P170's correction of the
@@ -378,7 +417,10 @@ def variate_block(hamiltonian, moving, tangents, ik, key, theta, vectors, centre
     x = jnp.clip((theta - centre) / half, -1.0, 1.0)
     n = jnp.arange(n_moments, dtype=x.dtype)
     cheb = jnp.cos(n[:, None] * jnp.arccos(x)[None, :]).astype(dtype)  # (N, M)
-    starts = random_phases(jax.random.fold_in(key, ik), live, n_random, dtype)
+    # the whole grid's index of this k-point (``row``, from a walk over chunks),
+    # so the vectors are those :func:`conductivity_moments` draws there
+    starts = random_phases(jax.random.fold_in(key, ik if row is None else row), live,
+                           n_random, dtype)
     c = jnp.conj(vectors) @ starts.T  # (M, R): <y_j|r>
     # <r|v_a|y_j> = conj(<y_j|v_a r>), with v_a r itself rather than P v_a P r
     legs = [jnp.conj(jnp.conj(vectors) @ apply_velocity(hamiltonian, moving, tangents[a],
@@ -409,6 +451,24 @@ def variate_corrections(calculation, hamiltonians, moving, tangents, weights, ce
     :func:`conductivity_moments` scales them (``w_k n_live``); ``ritz`` is the
     sorted Ritz values of every k-point and channel, for :func:`ritz_gap_level`.
     """
+    out, traces, values = channel_variates(calculation, hamiltonians, moving, tangents,
+                                           weights, centre, half, n_moments, n_random, seed,
+                                           cut, degree)
+    return np.stack(out), np.stack(traces), [v for channel in values for v in channel]
+
+
+def channel_variates(calculation, hamiltonians, moving, tangents, weights, centre, half,
+                     n_moments, n_random, seed, cut, degree, rows=None):
+    """:func:`variate_corrections` per channel: ``(blocks, traces, ritz)``, each a list over channels.
+
+    ``ritz[channel]`` is the list of that channel's sorted Ritz values, one entry
+    per k-point of nonzero weight in order. ``rows`` is the whole grid's index of
+    each k-point of ``calculation`` (a chunk's, from
+    :meth:`~defuqumat.scf.driver.Calculation.at_rows`), which the random vectors
+    are folded from; ``None`` is ``0 .. nk - 1``. A walk over chunks sums the
+    blocks and the traces over chunks and joins the Ritz lists channel by
+    channel, which is the order the whole route gives.
+    """
     from defuqumat.kpm.control import ritz_pairs
     from defuqumat.projwfc.projections import atomic_orbitals
 
@@ -417,25 +477,27 @@ def variate_corrections(calculation, hamiltonians, moving, tangents, weights, ce
     cut_centre, cut_half = 0.5 * (top + cut), 0.5 * (top - cut)
     key = jax.random.PRNGKey(seed)
     weights = np.asarray(weights)
+    rows = np.arange(orbitals.shape[0]) if rows is None else np.asarray(rows)
     out, traces, values = [], [], []
     for channel, hamiltonian in enumerate(hamiltonians):
         tangent = tuple(t[channel] for t in tangents)
         channel_key = jax.random.fold_in(key, channel)
-        total, trace = 0.0, 0.0
+        total, trace, ladder = 0.0, 0.0, []
         for ik in range(orbitals.shape[0]):
             if weights[ik] == 0.0:
                 continue
             theta, vectors = ritz_pairs(hamiltonian, ik, orbitals[ik], cut_centre, cut_half,
                                         degree)
-            values.append(np.sort(np.asarray(theta)))
+            ladder.append(np.sort(np.asarray(theta)))
             block, moments = variate_block(
                 hamiltonian, moving[channel], tangent, ik, channel_key, theta, vectors,
-                centre, half, n_moments, n_random)
+                centre, half, n_moments, n_random, row=jnp.asarray(rows[ik]))
             total = total + weights[ik] * np.asarray(block)
             trace = trace + weights[ik] * np.asarray(moments)
         out.append(total)
         traces.append(trace)
-    return np.stack(out), np.stack(traces), values
+        values.append(ladder)
+    return out, traces, values
 
 
 # -- from the moments to a spectrum -------------------------------------------
@@ -697,6 +759,114 @@ def _directions(directions):
     return np.stack(out)
 
 
+# -- the walk over k -----------------------------------------------------------
+
+def table_chunk(calculation, batch, walk_k: bool = True):
+    """The k-chunk the velocity tables are built for, or ``None`` for the whole route.
+
+    The run's own k dial (``batch``, resolved): one k-point on a CPU, the
+    ``'fit'`` chunk or the whole axis on a card. ``None`` -- the whole axis, a
+    chunk at least ``nk``, or ``walk_k=False`` -- is the whole route as it was
+    before the walk, one table of the whole grid and its tangents, which stays
+    the reference. A calculation carrying a moved k-list (``_kcart``, a
+    strained cell) also goes whole, since
+    :meth:`~defuqumat.scf.driver.Calculation.at_rows` drops it.
+    """
+    nk = calculation.system.kpoints.nk
+    if not walk_k or batch is None or int(batch) >= nk:
+        return None
+    if getattr(calculation, "_kcart", None) is not None:
+        return None
+    return int(batch)
+
+
+def _add(total, part):
+    return part if total is None else jax.tree_util.tree_map(jnp.add, total, part)
+
+
+def walked_moments(calculation, hamiltonians, vectors, ns, centre, half, seed, n_moments,
+                   n_random, trace, chunk, variate=None):
+    """The moments of every channel, the k axis walked ``chunk`` k-points at a time.
+
+    Returns ``(mu, norms, dos, corrections)``: ``mu`` a list over channels of
+    ``(ndir, ndir, N, N)``, ``norms`` and ``dos`` of ``(N,)``, the values
+    :func:`conductivity_moments` gives on the whole grid; ``corrections`` is
+    ``None``, or with ``variate = (cut, degree)`` the triple
+    :func:`variate_corrections` gives.
+
+    **Why the walk is linear.** Every piece is a weighted sum over k of a
+    per-k trace on the whole grid (the conductivity moves a wedge to the
+    whole grid before it gets here, :func:`~defuqumat.kpm.traces.whole_grid_calculation`),
+    so a sum over chunks is the whole sum reordered, and only ``norms /
+    norm0`` is not, which is why the chunks return the raw sums
+    (:func:`conductivity_sums`) and the ratio is taken once at the end.
+
+    **What a chunk holds.** Per chunk, :meth:`~defuqumat.scf.driver.Calculation.at_rows`
+    slices the k-indexed arrays, :meth:`~defuqumat.scf.driver.Calculation.restricted_hamiltonians`
+    puts them on the whole set's Hamiltonians (``deeq`` shared), and
+    :func:`velocity_tangents` builds the moving projectors and one tangent per
+    direction for those k-points only: ``(1 + ndir) chunk npwx nkb`` complex
+    numbers (twice ``chunk`` rows on a spin spiral) where the whole route held
+    ``(1 + ndir) nk npwx nkb``. The variate's atomic orbitals are the chunk's
+    too. The chunk is dropped before the next is built.
+
+    **Why a loop of** :func:`~defuqumat.batching.k_chunks` **and not a** ``sum_k``
+    **around everything.** The table build needs the chunk's rows on the host:
+    which plane waves are in each sphere is a host decision, and ``at_rows``
+    selects by numpy index. So the chunks are walked in Python, as
+    :mod:`defuqumat.response.chunked` walks its Sternheimer chunks, each padded
+    to one shape (the padded rows at zero weight), and inside a chunk the
+    k-points are summed by ``sum_k`` at :func:`moment_chunk`'s cap, so the
+    jitted step compiles once. The random vectors are folded from the global
+    row, so each k-point draws what it draws on the whole route.
+    """
+    from defuqumat.batching import k_chunks
+
+    nk = calculation.system.kpoints.nk
+    all_weights = np.asarray(calculation.system.kpoints.weights)
+    key = jax.random.PRNGKey(seed)
+    nspin = len(hamiltonians)
+    ndir = len(vectors)
+    itemsize = jnp.dtype(hamiltonians[0].dtype).itemsize
+    sums = [None] * nspin
+    blocks, traces = [None] * nspin, [None] * nspin
+    ladders = [[] for _ in range(nspin)]
+    for rows, live in k_chunks(nk, chunk):
+        sub = calculation.at_rows(rows)
+        local = sub.restricted_hamiltonians(hamiltonians)
+        moving, tangents = velocity_tangents(sub, local, vectors, ns=ns)
+        weights = all_weights[rows].copy()
+        weights[live:] = 0.0
+        inner = moment_chunk(len(rows), len(rows), ndir, n_moments, itemsize)
+        for channel, hamiltonian in enumerate(local):
+            part = conductivity_sums(
+                hamiltonian, moving[channel], tuple(t[channel] for t in tangents), centre,
+                half, jax.random.fold_in(key, channel), jnp.asarray(weights),
+                jnp.asarray(rows), n_moments, n_random, kind=trace, k_batch=inner)
+            sums[channel] = _add(sums[channel], part)
+        if variate is not None:
+            cut, degree = variate
+            out, moments, values = channel_variates(
+                sub, local, moving, tangents, weights, centre, half, n_moments, n_random,
+                seed, cut, degree, rows=rows)
+            for channel in range(nspin):
+                if values[channel]:  # a chunk of zero weights adds nothing
+                    blocks[channel] = (out[channel] if blocks[channel] is None
+                                       else blocks[channel] + out[channel])
+                    traces[channel] = (moments[channel] if traces[channel] is None
+                                       else traces[channel] + moments[channel])
+                ladders[channel].extend(values[channel])
+        del sub, local, moving, tangents
+    mu = [np.asarray(s[0]) for s in sums]
+    norms = [np.asarray(s[1]) / np.asarray(s[3]) for s in sums]
+    dos = [np.asarray(s[2]) for s in sums]
+    corrections = None
+    if variate is not None:
+        corrections = (np.stack(blocks), np.stack(traces),
+                       [v for channel in ladders for v in channel])
+    return mu, norms, dos, corrections
+
+
 def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None = None,
                          directions=("x", "y", "z"), window: float = 1.5,
                          broadening: float = 0.02, n_moments: int | None = None,
@@ -708,7 +878,8 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
                          edge_margin: float | None = None, k_batch="default", ns=None,
                          tau=None, becsum: tuple = (), field=None, field_scale=None,
                          calculation=None,
-                         reference_energy: float | None = None) -> KPMConductivity:
+                         reference_energy: float | None = None, walk_k: bool = True,
+                         memory_check: str | None = None) -> KPMConductivity:
     """``sigma'_ab(w)`` of a converged density by two-index Chebyshev moments.
 
     Args:
@@ -760,6 +931,16 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
         lanczos_steps, edge_margin: the interval (:func:`~defuqumat.kpm.bounds.spectral_interval`).
         ns, tau, becsum, field, field_scale: the rest of the converged state.
         calculation: the SCF's own.
+        k_batch: the k dial. The velocity tables (the moving projectors and
+            one tangent per direction) are built a chunk of this many k-points
+            at a time (:func:`walked_moments`): one on a CPU, the ``'fit'``
+            chunk or the whole axis on a card. ``None`` is the whole grid at
+            once.
+        walk_k: ``False`` builds the tables of the whole grid at once whatever
+            the dial says, the route before the walk, kept as its reference.
+        memory_check: ``'warn'``, ``'off'`` or ``'refuse'``, the check of the
+            step's working set before it starts (:mod:`defuqumat.memory`,
+            :func:`~defuqumat.memory.kpm_conductivity_estimate`).
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_kpm_conductivity")
@@ -769,6 +950,7 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
     from defuqumat.kpm.kernels import moment_count
     from defuqumat.kpm.guard import SpectralIntervalError
     from defuqumat.kpm.traces import whole_grid_calculation
+    from defuqumat.memory import check_step, kpm_conductivity_estimate
     from defuqumat.workflows.nscf import threaded_calculation
 
     if trace not in ("stochastic", "exact"):
@@ -840,38 +1022,71 @@ def run_kpm_conductivity(system, pseudos, density, *, fermi_energy: float | None
     chosen = get_kernel(kernel)
     if n_moments is None:
         n_moments = moment_count(chosen, broadening, half, (reference - centre) / half)
-    moving, tangents = velocity_tangents(calculation, hamiltonians, vectors, ns=ns)
-    weights = jnp.asarray(calculation.system.kpoints.weights)
-    key = jax.random.PRNGKey(seed)
-    moments, dos = [], []
-    for channel, hamiltonian in enumerate(hamiltonians):
-        tangent = tuple(t[channel] for t in tangents)
-        mu, norms, trace_moments = conductivity_moments(
-            hamiltonian, moving[channel], tangent, centre, half,
-            jax.random.fold_in(key, channel), weights,
-            n_moments, n_random, kind=trace,
-            k_batch=moment_chunk(batch, int(weights.shape[0]), len(tangent), n_moments,
-                                 jnp.dtype(hamiltonian.dtype).itemsize))
+    variate = None
+    if use_variate:
+        base = (float(np.max(fermi_energy)) if fermi_energy is not None else reference)
+        cut = base + (max(1.0, window + 0.4) if filter_cut is None else float(filter_cut))
+        variate = (cut, FILTER_DEGREE_SIGMA if filter_degree is None else int(filter_degree))
+    # The velocity tables a k-chunk at a time at the run's own k dial, or the
+    # whole route (Phase 4 of plans/memory-management.md, walked_moments)
+    chunk = table_chunk(calculation, batch, walk_k)
+    check_step(
+        calculation,
+        f"the KPM conductivity on {calculation.system.kpoints.nk} k-points "
+        f"({len(vectors)} directions, N = {n_moments})",
+        estimator=functools.partial(
+            kpm_conductivity_estimate, ndir=len(vectors), n_moments=n_moments,
+            chunk=chunk, variate=use_variate, n_random=n_random),
+        hint=("Fewer moments (a larger broadening) or directions lower it"
+              + (", and a k_batch below the number of k-points walks the velocity "
+                 "tables a chunk at a time" if chunk is None else "") + "."),
+        memory_check=memory_check)
+
+    def guard(norms):
         norms = np.asarray(norms)
         if not np.all(norms <= 1.0 + 1e-6):
             raise SpectralIntervalError(
                 f"the Chebyshev vectors grew (largest norm^2 {norms.max():.3g} of 1): the "
                 f"spectrum leaves the interval [{centre - half:.4f}, {centre + half:.4f}] "
                 "Ry. Pass a larger edge_margin")
-        moments.append(np.asarray(mu))
-        dos.append(np.asarray(trace_moments))
-    moments = np.stack(moments)
+
+    if chunk is not None:
+        mu, norms, trace_moments, corrected = walked_moments(
+            calculation, hamiltonians, vectors, ns, centre, half, seed, n_moments, n_random,
+            trace, chunk, variate=variate)
+        for one in norms:
+            guard(one)
+        moments, dos = np.stack(mu), np.stack(trace_moments)
+        if variate is not None:
+            corrections, dos_corrections, ritz = corrected
+            moments = moments + corrections
+            dos = dos + dos_corrections
+    else:
+        moving, tangents = velocity_tangents(calculation, hamiltonians, vectors, ns=ns)
+        weights = jnp.asarray(calculation.system.kpoints.weights)
+        key = jax.random.PRNGKey(seed)
+        moments, dos = [], []
+        for channel, hamiltonian in enumerate(hamiltonians):
+            tangent = tuple(t[channel] for t in tangents)
+            mu, norms, trace_moments = conductivity_moments(
+                hamiltonian, moving[channel], tangent, centre, half,
+                jax.random.fold_in(key, channel), weights,
+                n_moments, n_random, kind=trace,
+                k_batch=moment_chunk(batch, int(weights.shape[0]), len(tangent), n_moments,
+                                     jnp.dtype(hamiltonian.dtype).itemsize))
+            guard(norms)
+            moments.append(np.asarray(mu))
+            dos.append(np.asarray(trace_moments))
+        moments = np.stack(moments)
+        dos = np.stack(dos)
+        if variate is not None:
+            corrections, dos_corrections, ritz = variate_corrections(
+                calculation, hamiltonians, moving, tangents, np.asarray(weights), centre,
+                half, n_moments, n_random, seed, *variate)
+            moments = moments + corrections
+            dos = dos + dos_corrections
+        del moving, tangents
     factors = chosen.factors(n_moments)
-    dos = np.stack(dos)
-    if use_variate:
-        base = (float(np.max(fermi_energy)) if fermi_energy is not None else reference)
-        cut = base + (max(1.0, window + 0.4) if filter_cut is None else float(filter_cut))
-        corrections, dos_corrections, ritz = variate_corrections(
-            calculation, hamiltonians, moving, tangents, np.asarray(weights), centre, half,
-            n_moments, n_random, seed, cut,
-            FILTER_DEGREE_SIGMA if filter_degree is None else int(filter_degree))
-        moments = moments + corrections
-        dos = dos + dos_corrections
     if fermi_energy is None:
         # mid-gap from the Ritz values, deterministic and 1e-4 Ry accurate at the gap
         fermi_energy = ritz_gap_level(ritz, float(calculation.nelec), nspin,
