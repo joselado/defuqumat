@@ -260,7 +260,8 @@ def fixed_density_states(
         hint=("Fewer bands (nbnd) or k-points lower it"
               + (", and keep_states=False if the states are not needed"
                  if keep_states else "")
-              + (", and wfc_store='stream' walks the k-points one chunk at a time"
+              + (", and wfc_store='stream' (DEFUQUMAT_WFC_STORE=stream) walks "
+                 "the k-points one chunk at a time"
                  if store != "stream" else "") + "."),
         memory_check=memory_check, pools=pools if pools.size > 1 else None)
 

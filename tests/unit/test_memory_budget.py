@@ -315,8 +315,8 @@ def test_a_kept_states_solve_over_the_budget_warns_before_the_solver(
     assert len(warned_before) == 1, "the warning must come before the eigensolver"
     message = str(warned_before[0].message)
     assert "keep_states=False" in message and "an injected test limit" in message
-    assert f"{stacked / 2**30:.2f} GiB" in message
-    assert f"{available / 2**30:.2f} GiB left" in message
+    assert f"is {memory._size(stacked)}" in message
+    assert f"{memory._size(available)} left" in message
 
 
 def test_an_energies_only_walk_on_the_same_budget_does_not_warn(

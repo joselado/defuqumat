@@ -127,9 +127,9 @@ class MemoryLimit:
     processes: int = 1
 
     def describe(self) -> str:
-        text = f"{self.bytes / 2**30:.2f} GiB from {self.source}"
+        text = f"{_size(self.bytes)} from {self.source}"
         if self.processes > 1:
-            text += (f" ({self.read / 2**30:.2f} GiB for the node, divided among "
+            text += (f" ({_size(self.read)} for the node, divided among "
                      f"{self.processes} pools)")
         return text
 
@@ -444,8 +444,9 @@ def step_estimate(calculation, nbnd: int, wfc_store: str, *, keep_states: bool =
     return int(sum(lines.values())), lines
 
 
-def _gib(n) -> str:
-    return f"{n / 2**30:.2f} GiB"
+def _size(n) -> str:
+    """Bytes in GiB, or in MiB below one GiB, so a small step does not read 0.00."""
+    return f"{n / 2**30:.2f} GiB" if abs(n) >= 2**30 else f"{n / 2**20:.1f} MiB"
 
 
 def _decide(over: bool, pools) -> bool:
@@ -498,13 +499,13 @@ def check_step(calculation, step: str, *, nbnd: int, wfc_store: str,
         over = estimate > available
         largest = sorted(lines.items(), key=lambda kv: -kv[1])[:3]
         message = (
-            f"{step}: the estimated working set is {_gib(estimate)} "
+            f"{step}: the estimated working set is {_size(estimate)} "
             f"(k_batch={calculation.k_batch}, band_batch={calculation.band_batch}, "
             f"wfc_store={wfc_store!r}, nbnd={int(nbnd)}, "
             f"{calculation.system.kpoints.nk} k-points; largest: "
-            + ", ".join(f"{name} {_gib(size)}" for name, size in largest)
-            + f"), and this process has {_gib(available)} left: the limit is "
-            f"{limit.describe()}, minus {_gib(limit.bytes - available)} resident. "
+            + ", ".join(f"{name} {_size(size)}" for name, size in largest)
+            + f"), and this process has {_size(available)} left: the limit is "
+            f"{limit.describe()}, minus {_size(limit.bytes - available)} resident. "
             f"{hint + ' ' if hint else ''}The estimate is a floor (defuqumat.sizing), "
             f"so a run this close may still die. {switch}.")
     else:

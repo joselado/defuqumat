@@ -50,6 +50,15 @@ os.environ.setdefault("DEFUQUMAT_THREADS", TEST_THREADS)
 #: test that wants it on sets it itself (``monkeypatch.setenv``).
 os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 
+#: **The memory check of each step is off for the suite** (Phase 2 of
+#: ``plans/memory-management.md``), for the same reason: whether it warns
+#: depends on how much the process already holds, which in one long pytest
+#: process is every earlier test's compiled code, so a test that turns warnings
+#: into errors would pass or fail with its place in the run. ``setdefault``, so
+#: a run that exports ``DEFUQUMAT_MEMORY_CHECK=warn`` checks the suite's steps
+#: too. ``tests/unit/test_memory_budget.py`` clears it and tests the default.
+os.environ.setdefault("DEFUQUMAT_MEMORY_CHECK", "off")
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 #: Where the QE source tree is looked for. The vendored location is the default
