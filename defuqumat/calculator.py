@@ -90,7 +90,7 @@ from defuqumat.system.builder import System, build_system
 from defuqumat.system.kpoints import for_spin, labelled_path, resolve_kpoints
 
 __all__ = ["Calculator", "SHARED_OPTIONS", "SCF_ONLY_OPTIONS",
-           "electrons_defaults"]
+           "UNKEYED_OPTIONS", "electrons_defaults"]
 
 
 #: Options a :class:`Calculator` accepts once, at construction, and forwards to
@@ -171,6 +171,12 @@ SHARED_OPTIONS = frozenset({
     # input file's ``&electrons``: it is not in :data:`_ELECTRONS_OPTIONS`.
     "startingwfc",
     "verbose",
+    # Whether a step's working set is checked against this process's memory
+    # before it starts, 'warn' (the default), 'off' or 'refuse'
+    # (:mod:`defuqumat.memory`). Shared because it means the same in the SCF
+    # and in every fixed-density solve, and out of the SCF cache key
+    # (:data:`UNKEYED_OPTIONS`), since it changes no number.
+    "memory_check",
 })
 
 #: The options a :class:`Calculator` accepts at construction and adopts from a
@@ -276,6 +282,14 @@ SCF_ONLY_OPTIONS = frozenset({
     # such start to perturb (``nscf.py`` starts from random vectors).
     "startingwfc",
 })
+
+
+#: The shared options that are forwarded to ``run_scf`` but are **not part of
+#: the SCF cache key**, because they decide whether a run is checked and not
+#: what it computes. ``memory_check`` set on the constructor and then passed as
+#: ``get_scf(memory_check='off')`` would otherwise rerun a converged SCF to
+#: silence a warning about a run that has already happened.
+UNKEYED_OPTIONS = frozenset({"memory_check"})
 
 
 #: The shared options that name **one run's state on disk**, and so belong to
@@ -1026,14 +1040,17 @@ class Calculator:
         merged = {name: value for name, value in
                   {**self._defaults_for(run_scf), **options}.items()
                   if name not in SETUP_ONLY_OPTIONS}
+        # :data:`UNKEYED_OPTIONS` reach ``run_scf`` and stay out of the key.
+        key = {name: value for name, value in merged.items()
+               if name not in UNKEYED_OPTIONS}
         self._adopt({name: options[name] for name in SETUP_ONLY_OPTIONS if name in options})
-        if self._scf is not None and _same_options(merged, self._scf_options):
+        if self._scf is not None and _same_options(key, self._scf_options):
             return self._scf
         self._adopt(options)
         self._drop_states()
         self._scf = run_scf(self.system, self.pseudos,
                             calculation=self.calculation, **self._seeded(merged))
-        self._scf_options = merged
+        self._scf_options = key
         return self._scf
 
     def _drop_states(self) -> None:

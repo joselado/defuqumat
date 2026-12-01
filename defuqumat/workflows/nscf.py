@@ -117,6 +117,7 @@ def fixed_density_states(
     calculation: Calculation | None = None,
     keep_states: bool = True,
     wfc_store: str | None = "default",
+    memory_check: str | None = None,
 ):
     """Diagonalise once at every k-point of ``system`` with ``density`` fixed.
 
@@ -199,6 +200,13 @@ def fixed_density_states(
     (a card in memory mode), each chunk of k-points is solved from scratch and
     its states dropped, so the set is never stacked on the device.
     :func:`fixed_density_bands` passes it.
+
+    ``memory_check`` is :func:`~defuqumat.scf.driver.run_scf`'s: the solve's
+    working set is compared with what this process has left before the first
+    eigensolver call (:func:`defuqumat.memory.check_step`), warned about by
+    default and refused under ``'refuse'``. On a CPU the stacked
+    ``(nspin, nk, nbnd, npwx)`` set is the line that decides it, and it is held
+    by every route that does not stream, whether or not the caller keeps it.
     """
     if calculation is not None:
         _require_a_matching_calculation(calculation, kpoints, k_batch, david)
@@ -232,6 +240,31 @@ def fixed_density_states(
     # calculation handed back, so the consumer of the states runs at it too.
     calculation = calculation.for_bands(nbnd)
 
+    # **The memory check, before the potential and the solve** (Phase 2 of
+    # ``plans/memory-management.md``), at the route the branches below take: the
+    # pooled walk and the stream keep one chunk in flight, the stack holds the
+    # whole set whether or not it is kept.
+    pools = current_pools()
+    pooled = (pools.size > 1 and not keep_states and kcart is None
+              and calculation.system.kpoints.nk >= pools.size)
+    store = ("stream" if pooled
+             else resolve_wfc_store(wfc_store, calculation.memory_mode))
+    from defuqumat.memory import check_step
+
+    check_step(
+        calculation,
+        f"a fixed-density solve of {nbnd} bands on "
+        f"{calculation.system.kpoints.nk} k-points"
+        + (" keeping the states" if keep_states else ""),
+        nbnd=nbnd, wfc_store=store, keep_states=keep_states,
+        hint=("Fewer bands (nbnd) or k-points lower it"
+              + (", and keep_states=False if the states are not needed"
+                 if keep_states else "")
+              + (", and wfc_store='stream' (DEFUQUMAT_WFC_STORE=stream) walks "
+                 "the k-points one chunk at a time"
+                 if store != "stream" else "") + "."),
+        memory_check=memory_check, pools=pools if pools.size > 1 else None)
+
     hamiltonians = fixed_density_hamiltonians(
         calculation, density, ns=ns, tau=tau, becsum=becsum, field=field,
         field_scale=field_scale)
@@ -250,9 +283,7 @@ def fixed_density_states(
     # route: each chunk's states go into a numpy store as its solve returns, the
     # store a streamed SCF keeps, and the consumers walk it a chunk at a time
     # (``Calculation.density``, the projections) rather than stacking it.
-    pools = current_pools()
-    if (pools.size > 1 and not keep_states and kcart is None
-            and calculation.system.kpoints.nk >= pools.size):
+    if pooled:
         # **k-point pools, ``c_bands_nscf`` under ``-nk``**: each pool solves its
         # own rows of the whole set (the layout ``run_scf`` uses, longest
         # first) and the eigenvalues are gathered, so every pool returns the
@@ -697,6 +728,7 @@ def run_nscf(
     field=None,
     field_scale: float | None = None,
     calculation: Calculation | None = None,
+    memory_check: str | None = None,
 ) -> NSCFResult:
     """A full NSCF run: diagonalise, then occupy by the system's own scheme.
 
@@ -706,13 +738,15 @@ def run_nscf(
     metal consistent with the calculation that produced its density.
 
     ``calculation`` is the SCF's own, moved to ``kpoints`` rather than a second
-    one built beside it (:func:`threaded_calculation`).
+    one built beside it (:func:`threaded_calculation`). ``memory_check`` is
+    :func:`fixed_density_states`'.
     """
     calculation, system, kpoints, k_batch = threaded_calculation(
         calculation, system, kpoints, k_batch)
     calculation, system, eigenvalues = fixed_density_bands(
         system, pseudos, density, kpoints, nbnd, conv_thr, k_batch, ns, tau,
         becsum, field, field_scale, calculation=calculation,
+        memory_check=memory_check,
     )
     wg, levels = calculation.occupations(jnp.asarray(eigenvalues))
     nspin = calculation.nspin

@@ -200,6 +200,77 @@ whole process, and a setting you give for `k_batch` or `band_batch` wins over
 the mode. The command `defuqumat size scf.in` prints the same estimate for an
 input file, with every array in it, in GiB, so it is useful for large cells.
 
+## Does the next step fit? The memory check
+
+A run that is killed for memory loses the hours before the kill. So before
+the SCF and before each fixed-density solve (bands, NSCF, DOS, PDOS) the code
+compares two numbers. The first is the estimate of the step, from the same
+model as `calc.estimate()`, at the settings the step really uses. The second
+is the memory the process has left. This is the memory limit minus what the
+process already holds (its resident set). If the estimate is larger, the code
+gives a `MemoryBudgetWarning` before the step starts. It changes no setting.
+
+The code reads the memory limit from the first of these that it finds:
+
+- `DEFUQUMAT_MEMORY_LIMIT`, in bytes or with a unit (`32G`, `500M`). This is
+  the limit of one process.
+- The cgroup of the process. Under Slurm this is the `--mem` of the job. The
+  code walks up the cgroup tree, because on Triton the cap sits on a parent of
+  the cgroup of the process.
+- The Slurm variables `SLURM_MEM_PER_NODE` or `SLURM_MEM_PER_CPU`.
+- The free memory of the machine (`MemAvailable`).
+
+With k-point pools (`DEFUQUMAT_POOLS`) on one node, all pools share the memory
+of the node. So each pool gets the limit of the node divided by the number of
+pools on it. Rank 0 decides, so all pools warn or stop together.
+
+Here we give the process a limit of 500 MB, which is below what it already
+holds after the SCF, and then ask for a band path of 100 points:
+
+```python
+import os
+import warnings
+
+from defuqumat import Calculator
+
+calc = Calculator.from_keywords(
+    lattice="fcc", a=5.43,
+    atoms=[("Si", (0, 0, 0)), ("Si", (0.25, 0.25, 0.25))],
+    pseudos={"Si": "Si.pz-vbc.UPF"}, pseudo_dir="tests/data/pseudo",
+    ecut=163.3, kmesh=(4, 4, 4), announce=False,
+)
+calc.get_scf()
+os.environ["DEFUQUMAT_MEMORY_LIMIT"] = "500M"
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    calc.get_bands(calc.kpath("L-G-X", 100), nbnd=12)
+print(caught[0].message)
+```
+
+```
+a fixed-density solve of 12 bands on 100 k-points: the estimated working set is 8.2 MiB (k_batch=1, band_batch=1, wfc_store='device', nbnd=12, 100 k-points; largest: eigensolver buffer and starting block (or the start) 4.3 MiB, wavefunctions (nspin,nk,nbnd,ndim) 3.6 MiB, fields on dense grid 0.2 MiB), and this process has -104.4 MiB left: the limit is 500.0 MiB from DEFUQUMAT_MEMORY_LIMIT, minus 604.4 MiB resident. Fewer bands (nbnd) or k-points lower it, and wfc_store='stream' (DEFUQUMAT_WFC_STORE=stream) walks the k-points one chunk at a time. The estimate is a floor (defuqumat.sizing), so a run this close may still die. memory_check='off' (or DEFUQUMAT_MEMORY_CHECK=off) silences this, 'refuse' stops the run here.
+```
+
+The message says where the limit comes from and which setting to change.
+The resident set, about 600 MB, is mostly the Python and JAX runtime and the
+compiled code, which no estimate counts. On a cell of two atoms it is much
+larger than the step itself, which is 8.2 MiB here. So the check matters for
+large cells, where the states are the largest part of the memory. The
+resident set and so the number left change a little from run to run.
+
+The switch is `memory_check`, given to the `Calculator`, to `get_scf` or to
+`get_bands` and its relatives, or set for the whole process with
+`DEFUQUMAT_MEMORY_CHECK`. It takes three values. `"warn"` is the default.
+`"off"` checks nothing. `"refuse"` raises `MemoryBudgetExceeded` before the step
+instead of warning. On a GPU the check uses the free memory of the card, and it
+warns where the code already chose the smallest chunk and found that even this
+does not fit. Changing `memory_check` does not run the SCF again.
+
+The estimate is a lower bound. It does not count compiled code or the
+temporary memory of XLA, so a run can still die close to the limit. We will
+measure how far the real peak is above the estimate on large cells, and until
+then the check only warns by default.
+
 ## Many cores: k-point pools
 
 We now run one calculation on several cores. With `DEFUQUMAT_POOLS` the
