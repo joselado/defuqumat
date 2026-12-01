@@ -190,6 +190,13 @@ def test_the_matrices_are_filled_by_translation():
     assert max(response.residuals["bare"]) < 1e-12
     expected = np.linalg.inv(response.chi0) - np.linalg.inv(response.chi)
     assert response.u()[0] == pytest.approx(expected[0, 0])
+    # the first iteration of a ground state converged to a finite threshold is
+    # offset from it by its residual times chi0: the bare slope must not see it
+    shifted = HubbardResponse(plan=plan, alphas=alphas, perturbed=(0,), ground=ground,
+                              bare=bare + np.array([2e-4, -2e-4]), screened=screened)
+    assert np.allclose(shifted.bare_slopes, response.bare_slopes, atol=1e-12)
+    assert shifted.bare_offset == pytest.approx(2e-4)
+    assert max(shifted.residuals["bare"]) < 1e-12
 
 
 def test_alpha_with_a_finite_u_is_refused_at_the_card():

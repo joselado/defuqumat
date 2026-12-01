@@ -1899,7 +1899,7 @@ class Calculator:
             withheld=("nbnd", "conv_thr"), workflow="get_hubbard_u", named=options,
             cure="Every perturbed run starts from the supercell's ground state")
         return hubbard_u_response(
-            self.source_input, self.pseudos, supercell, alphas, background=background,
+            self.system, self.source_input, self.pseudos, supercell, alphas, background=background,
             conv_thr=conv_thr, diago_thr_init=diago_thr_init, verbose=verbose,
             scf_options={**shared, **options})
 

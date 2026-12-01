@@ -40,9 +40,12 @@ sites of the supercell.
    diagonalisation before any mixing, which is what ``pw.x`` prints at its first
    iteration; the converged ``ns`` gives the screened response. The Fermi level
    is found again in both, so the electron count is kept.
-3. ``dN_J/dalpha`` is the least-squares slope of ``N_J`` against ``alpha`` over
-   the ground state (``alpha = 0``) and the given ``alphas``. The largest residual
-   of each line is kept, as the check of linearity.
+3. ``dN_J/dalpha`` is the least-squares slope of ``N_J`` against ``alpha``: the
+   screened one over the ground state (``alpha = 0``) and the given ``alphas``,
+   the bare one over the ``alphas`` alone, since the first iteration at zero
+   shift is the ground state's output, offset from it by its residual times
+   ``chi0`` (:attr:`HubbardResponse.bare_offset`). The largest residual of each
+   line is kept, as the check of linearity.
 4. The supercell matrices are filled by translation: perturbing primitive atom
    ``p`` in the first image gives the row of every site ``(p, R)``, since
    ``chi_{(p,R),(q,R')} = chi_{(p,0),(q,R'-R)}`` on the periodic ground state.
@@ -425,27 +428,39 @@ class HubbardResponse:
     extra: dict = field(default_factory=dict)
 
     # -- slopes ----------------------------------------------------------
-    def _fit(self, occupations):
-        x = np.concatenate([[0.0], self.alphas])
+    def _fit(self, occupations, with_ground: bool):
+        """Slopes, largest residuals and intercepts of ``N_j`` against ``alpha``.
+
+        The screened line takes the ground state as its point at ``alpha = 0``,
+        since that is the converged run at zero shift. The bare line does not:
+        the first iteration from a ground state converged to ``conv_thr`` is
+        that state's output, which differs from it by the state's own residual
+        amplified by ``chi0`` (a constant offset in every bare point, 2e-4
+        electrons on FeO at ``conv_thr = 1e-10``, ``PLAN.md`` P219). It cancels
+        in the slope and would show as curvature in the residual.
+        """
+        x = np.concatenate([[0.0], self.alphas]) if with_ground else self.alphas
+        design = np.vstack([np.ones_like(x), x]).T
         slopes = np.zeros(occupations.shape[::2])
+        intercepts = np.zeros(occupations.shape[::2])
         residual = np.zeros(occupations.shape[0])
         for p in range(occupations.shape[0]):
-            y = np.vstack([self.ground[None, :], occupations[p]])
-            design = np.vstack([np.ones_like(x), x]).T
+            y = (np.vstack([self.ground[None, :], occupations[p]]) if with_ground
+                 else occupations[p])
             coef, *_ = np.linalg.lstsq(design, y, rcond=None)
-            slopes[p] = coef[1]
+            intercepts[p], slopes[p] = coef
             residual[p] = np.max(np.abs(design @ coef - y))
-        return slopes, residual
+        return slopes, residual, intercepts
 
     @property
     def bare_slopes(self) -> np.ndarray:
         """``dN_j/dalpha`` at the first iteration, ``(nperturbed, nsites)``, 1/eV."""
-        return self._fit(self.bare)[0]
+        return self._fit(self.bare, with_ground=False)[0]
 
     @property
     def screened_slopes(self) -> np.ndarray:
         """``dN_j/dalpha`` at self-consistency, ``(nperturbed, nsites)``, 1/eV."""
-        return self._fit(self.screened)[0]
+        return self._fit(self.screened, with_ground=True)[0]
 
     @property
     def residuals(self) -> dict:
@@ -454,7 +469,19 @@ class HubbardResponse:
         ``{'bare': (nperturbed,), 'screened': (nperturbed,)}``, in electrons: the
         check that the occupations are linear in ``alpha`` over the range used.
         """
-        return {"bare": self._fit(self.bare)[1], "screened": self._fit(self.screened)[1]}
+        return {"bare": self._fit(self.bare, False)[1],
+                "screened": self._fit(self.screened, True)[1]}
+
+    @property
+    def bare_offset(self) -> float:
+        """``max |N_j(alpha -> 0) - N_j(ground)|`` of the bare lines, in electrons.
+
+        How far the first iteration at zero shift would land from the ground
+        state: the ground state's residual seen through ``chi0``. It does not
+        enter the slopes; a large one says the ground state is not converged
+        enough for the bare response to be read at small ``alpha``.
+        """
+        return float(np.max(np.abs(self._fit(self.bare, False)[2] - self.ground[None, :])))
 
     # -- matrices --------------------------------------------------------
     def _matrix(self, slopes) -> tuple[np.ndarray, float]:
@@ -512,6 +539,7 @@ class HubbardResponse:
                 f"atom {atom}: chi0_II = {self.bare_slopes[p, j]:+.5f} 1/eV, "
                 f"chi_II = {self.screened_slopes[p, j]:+.5f} 1/eV, linearity residual "
                 f"{res['bare'][p]:.1e} (bare) {res['screened'][p]:.1e} (screened) electrons")
+        lines.append(f"bare offset at alpha = 0: {self.bare_offset:.1e} electrons")
         for atom, value in self.U.items():
             lines.append(f"U(atom {atom}) = {value:.4f} eV")
         return "\n".join(lines)
@@ -546,6 +574,7 @@ def require_alone_in_its_orbit(calculation, atoms) -> None:
 
 
 def hubbard_u_response(
+    system,
     pwin: PwInput,
     pseudos,
     supercell=(1, 1, 1),
@@ -560,8 +589,9 @@ def hubbard_u_response(
 ) -> HubbardResponse:
     """Measure ``chi0`` and ``chi`` in a supercell, and the ``U`` that follows.
 
-    ``pwin`` is the primitive input (with a ``HUBBARD`` card naming the shells),
-    ``pseudos`` its datasets in species order. One ground state and
+    ``system`` is the primitive system built from ``pwin``, the primitive input
+    (with a ``HUBBARD`` card naming the shells), and ``pseudos`` its datasets in
+    species order. One ground state and
     ``len(alphas)`` perturbed runs per Hubbard atom of the primitive cell; see the
     module docstring for every step. ``scf_options`` go to each
     :func:`~defuqumat.scf.driver.run_scf` (the mixing, ``k_batch``...).
@@ -569,9 +599,12 @@ def hubbard_u_response(
     from defuqumat.scf.driver import Calculation, run_scf
     from defuqumat.system.builder import build_system
 
+    from defuqumat.system.symmetry import require_no_spin_flip
+
+    require_no_spin_flip(system, "the linear-response U")
     alphas = np.asarray([float(a) for a in alphas])
-    if alphas.size < 1 or np.any(alphas == 0.0):
-        raise ValueError("alphas: nonzero shifts in eV, the ground state is the zero")
+    if alphas.size < 2 or np.any(alphas == 0.0):
+        raise ValueError("alphas: at least two nonzero shifts in eV (the bare line is fitted on them alone)")
     if background not in ("neutral", "no"):
         raise ValueError(f"background = {background!r}: 'neutral' or 'no'")
     plan = plan_response(pwin, supercell, marker=marker)
@@ -673,31 +706,29 @@ _TRACE = re.compile(r"(?:atom\s+(\d+)\s+)?Tr\[ns\((?:\s*(\d+)|na)\)\]"
 
 
 def _pw_blocks(text: str):
-    """``(first, last, energy)``: site totals at iteration 1 and at the end, from a ``pw.x`` output."""
-    first, last, current, stage = {}, {}, None, "start"
-    energy = None
+    """``(first, last, energy)``: site totals at iteration 1 and at the end, from a ``pw.x`` output.
+
+    A trace printed after ``iteration #  1`` and before ``iteration #  2`` is the
+    first iteration's (the last one printed, if the first diagonalisation was
+    redone); one printed after ``End of self-consistent calculation`` is the
+    converged one. Atoms count from 0.
+    """
+    blocks = {"first": {}, "end": {}}
+    stage, energy = "start", None
     for line in text.splitlines():
         if "iteration #" in line:
             number = int(line.split("#")[1].split()[0])
             stage = "first" if number == 1 else "later"
         elif "End of self-consistent calculation" in line:
             stage = "end"
-        elif "enter write_ns" in line:
-            current = {}
-        elif "exit write_ns" in line and current is not None:
-            if stage == "first":
-                first = current
-            elif stage == "end":
-                last = current
-            current = None
-        elif current is not None:
-            match = _TRACE.search(line)
-            if match:
-                numbers = [float(x) for x in match.group(3).split()]
-                current[int(match.group(1) or match.group(2)) - 1] = numbers[-1]
-        if line.startswith("!") and "total energy" in line:
+        elif line.startswith("!") and "total energy" in line:
             energy = float(line.split("=")[1].split()[0])
-    return first, last, energy
+        else:
+            match = _TRACE.search(line)
+            if match and stage in blocks:
+                numbers = [float(x) for x in match.group(3).split()]
+                blocks[stage][int(match.group(1) or match.group(2)) - 1] = numbers[-1]
+    return blocks["first"], blocks["end"], energy
 
 
 def read_pw_outputs(directory, background: str = "neutral") -> HubbardResponse:
