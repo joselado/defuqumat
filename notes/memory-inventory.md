@@ -23,7 +23,7 @@ Everything else in the table is the readers' reading, with the line they cite.
 ## The count, and what "sized" means
 
 There are **83** public `get_*` methods on `Calculator` at this commit. **4 are sized and 79
-are not.** The acceptance number of Phase 4 is the 79. The test constant
+are not** (5 and 78 after P227, which walked and sized `get_kpm_conductivity`). The acceptance number of Phase 4 is the 79. The test constant
 `UNSIZED_CEILING = 79` must equal the count: a rise fails, and a fall fails until the constant
 is lowered, so a landing cannot leave slack for a new unsized method.
 
@@ -87,7 +87,7 @@ needs a `memory_analysis()`.
 
 | rank | method | what is held | formula | bytes |
 |---|---|---|---|---|
-| 1 | `get_kpm_conductivity` | the projector table of the whole grid and one jvp tangent of it per direction | `(1 + ndir) nk_g npwx nkb zc`, `ndir = 3`, `nk_g = 144`: a wedge is moved to the whole grid (`kpm/conductivity.py:787`); 1.46 GB on the 43-point wedge | 4.88 GB |
+| 1 | `get_kpm_conductivity` | the projector table of the whole grid and one jvp tangent of it per direction | `(1 + ndir) nk_g npwx nkb zc`, `ndir = 3`, `nk_g = 144`: a wedge is moved to the whole grid (`kpm/conductivity.py:787`); 1.46 GB on the 43-point wedge. **Walked since P227** (branch `walk-kpm-sigma`): one k-chunk of the dial, `(1 + ndir) c npwx nkb zc`, 34 MB at `c = 1`; the whole route stays as `walk_k=False` | 4.88 GB (whole route) |
 | 2 | `get_raman_tensors` | refined states (a copy of the store on the walk, `electrostriction.py:368`), the field's 6 sets, the displacements' 6 nat sets | `S + (6 + 6 nat) O` | 2.27 GB |
 | 2 | `get_vibrational_spectrum` | the Raman peak with the displacement response kept; on the whole route (a spinor, speed mode) a second refined set, `2 S + (6 + 6 nat) O` = 2.43 GB | `S + (6 + 6 nat) O` | 2.27 GB |
 | 4 | `get_electrostriction` | refined states, the field's 6 sets, the strain response's 12 sets, then the elastic tape | `S + 18 O`, plus a tape not determined | 1.74 GB |
@@ -138,7 +138,7 @@ calls. Line numbers are at `544d5397`.
 | `get_kpm_pdos` | `kpm/traces.py:248` | orbitals of the whole grid `(nk_g, natw, ndim)` and their `S^(-1/2)` images (`traces.py:296`, `:301`) | recursion walks with `map_k`; orbitals stacked | same | no; none | not filed; the shape of item 17 |
 | `get_kpm_ldos` | `kpm/traces.py:515` | point vectors `(nk_g, npoints npol, ndim)` (`traces.py:543`), moments | walks; start vectors stacked | same | no; none | none |
 | `get_kpm_unfolded` | `kpm/traces.py:614` | moments `(nk, width, N)` (`traces.py:689`), per-k start blocks | walks; moments stacked | same | no; none | none |
-| `get_kpm_conductivity` | `kpm/conductivity.py:700` | the projector table of the whole grid `(nk_g, npwx, nkb)` from one `at_kcart` and a jvp tangent per direction (`conductivity.py:167-201`, `:843`); with the variate the orbitals (`:415`) | moments walk with `sum_k`; table and tangents stacked | same, moment chunk capped at `MOMENT_BUDGET` (`:242`) | no; none | not filed; the conductivity form of MEMORY-AUDIT A14's tail |
+| `get_kpm_conductivity` | `kpm/conductivity.py:700` | the projector table of the whole grid `(nk_g, npwx, nkb)` from one `at_kcart` and a jvp tangent per direction (`conductivity.py:167-201`, `:843`); with the variate the orbitals (`:415`). Since P227 one k-chunk of each (`walked_moments`) | moments walk with `sum_k`; table and tangents stacked. Since P227 walked a k-point at a time | same, moment chunk capped at `MOMENT_BUDGET` (`:242`). Since P227 walked at the `'fit'` chunk, whole at the whole axis | yes since P227; `kpm_conductivity_estimate`. **SIZED** | P227 |
 | `get_pdos` | `workflows/pdos.py:990` `run_pdos` | kept `S` (the SCF's, or a re-solve with `keep_states=True`, `pdos.py:1070`), orbitals in 16 MiB blocks (`projections.py:70`, `:756-766`), the table `(nspin, nk, nproj, nbnd)` (`projections.py:788`) | stacks the states, walks the projection | `stream_states`, rows to the device per block (`projections.py:769-770`) | the re-solve only; `step_estimate` for it, nothing for orbitals or table | item 6: the orbitals' `i^l` (`pseudo/atomic.py:216`) and a dense mesh in blocks, open; OPEN XXIII item 24 done here |
 | `get_band_projections` | `workflows/pdos.py:1175` | kept `S` of the path, orbital blocks, weights `(nspin, nk_path, nproj, nbnd)` | stacks | `stream_states`; the path is not blocked | yes, `keep_states=True`; the projection is not | item 6, the path blocking done for `run_bands` only |
 | `get_forces` | `forces/autodiff.py:28` | the reverse tape of the frozen energy over the k axis (`autodiff.py:51-58`), or one chunk's per pass (`forces/chunked.py:331-357`) | walks (`autodiff.py:35-37`); whole in speed mode, at `nk = 1`, for a spiral, and with `lelfield` | walks a host store; whole when `'fit'` keeps the mesh on the device | the SCF only; `tools/gpu/force_memory.py` | item 3 done; item 17 open (`forces/energy.py:122-123` lacks `wfcU` and the symmetry maps); MEMORY-AUDIT C5 |

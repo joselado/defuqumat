@@ -497,19 +497,30 @@ def row_leaves(calculation, rows, *, spiral: bool = False) -> tuple:
     spiral at its own door, and this keeps a walk that forgot to from running
     on a layout nobody checked it against.
     """
-    import dataclasses
-
     if getattr(calculation, "spiral", False) and not spiral:
         raise NotImplementedError(
             "a k-chunked walk of a spin spiral is implemented for the force and "
             "the stress only: at_rows pairs each state row with its two basis "
             "rows (k + q/2, k - q/2), and this walk was not measured on that "
             "layout")
-    sub = calculation.at_rows(rows)
+    return leaves_of(calculation.at_rows(rows))
+
+
+def leaves_of(sub) -> tuple:
+    """:func:`row_leaves` of a chunk already cut, ``sub = calculation.at_rows(rows)``.
+
+    For a walk that needs ``sub`` itself as well (the KPM conductivity's
+    restricted Hamiltonians and orbitals), so ``at_rows`` runs once a chunk.
+    ``sub`` is not changed: the host-side ``npw`` is dropped on a copy.
+    """
+    import copy
+    import dataclasses
+
+    leaves = copy.copy(sub)
     planewaves = dataclasses.replace(sub.basis.planewaves, npw=())
-    sub.basis = eqx.tree_at(lambda basis: basis.planewaves, sub.basis, planewaves)
-    sub._kcrystal = jnp.asarray(sub._kcrystal)
-    return tuple(sub.system.kpoints if name == "system" else getattr(sub, name)
+    leaves.basis = eqx.tree_at(lambda basis: basis.planewaves, sub.basis, planewaves)
+    leaves._kcrystal = jnp.asarray(sub._kcrystal)
+    return tuple(leaves.system.kpoints if name == "system" else getattr(leaves, name)
                  for name in ROW_FIELDS)
 
 

@@ -684,6 +684,31 @@ def test_the_axis_curves_of_p_orbitals_with_projectors():
     assert np.max(np.abs(got - arm)) > 1e-3
 
 
+def test_the_spiral_conductivity_walks_to_the_whole_route():
+    """P227: the velocity tables on the doubled list, built a chunk at a time, give the whole route's tensor.
+
+    ``c2-si`` (projectors, PP_CHI, so the variate is on) on its four k-points at a
+    chunk of three: the chunk's basis rows are ``rows`` then ``nk + rows``
+    (:meth:`~defuqumat.scf.driver.Calculation.at_rows`), and the last chunk is
+    padded. Measured 4.3e-15 relative in the moments on ``si2`` (2026-12-01).
+    """
+    import copy
+
+    from defuqumat.kpm.conductivity import run_kpm_conductivity
+
+    calc, density, _, _ = _cell("c2-si")
+    options = dict(directions=("x", "z"), n_moments=12, n_random=2, window=0.4,
+                   delta_e=0.01, fermi_energy=0.0, memory_check="off")
+    runs = {}
+    for walk, batch in ((False, 1), (True, 3)):
+        moved = copy.copy(calc)
+        moved.k_batch = batch
+        runs[walk] = run_kpm_conductivity(calc.system, calc.pseudos, density, calculation=moved,
+                                          walk_k=walk, **options)
+    scale = np.abs(runs[False].moments).max()
+    assert np.abs(runs[True].moments - runs[False].moments).max() < 1e-12 * scale
+
+
 # -- h2: the planar chain ---------------------------------------------------------------
 
 

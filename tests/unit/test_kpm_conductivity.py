@@ -507,6 +507,15 @@ def test_the_ritz_level_of_two_channels_is_in_the_gap():
     homo = max(v[7] for v in ladders)
     lumo = min(v[8] for v in ladders)
     assert homo < sigma.fermi_energy < lumo, (homo, sigma.fermi_energy, lumo)
+    # the walk over k-chunks (P227) joins the Ritz values channel by channel, so the
+    # level and the moments are the whole route's
+    whole = run_kpm_conductivity(calc.system, calc.pseudos, scf.density,
+                                 calculation=calc.calculation, directions=("x",),
+                                 broadening=0.02, n_random=2, window=0.1,
+                                 reference_energy=scf.fermi_energy, walk_k=False)
+    assert abs(whole.fermi_energy - sigma.fermi_energy) < 1e-12
+    scale = np.abs(whole.moments).max()
+    assert np.abs(sigma.moments - whole.moments).max() < 1e-12 * scale
 
 
 def test_a_hubbard_u_is_refused_before_the_level_is_asked_for():

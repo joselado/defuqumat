@@ -31,9 +31,10 @@ from defuqumat.memory import (SIZED_GET, UNSIZED_GET, StepSize, entry_point,
 pytestmark = pytest.mark.unit
 
 #: The acceptance number of Phase 4: how many public ``get_*`` have no size line
-#: (``notes/memory-inventory.md``, 2026-12-01). A landing that sizes a route moves
+#: (``notes/memory-inventory.md``, 2026-12-01; 78 after the KPM conductivity was
+#: walked and sized, P227). A landing that sizes a route moves
 #: its name to ``SIZED_GET`` and lowers this; nothing may raise it.
-UNSIZED_CEILING = 79
+UNSIZED_CEILING = 78
 
 
 def _public_getters() -> list[str]:
@@ -106,10 +107,15 @@ def test_the_registry_is_frozen():
         entry.site = "elsewhere"
 
 
-def test_each_sized_entry_is_the_step_estimate_at_a_checked_site():
+#: The size functions a :class:`StepSize` may name: the solve's, and the steps'
+#: own ones that :func:`~defuqumat.memory.check_step` takes as its ``estimator``.
+SIZE_FUNCTIONS = (memory.step_estimate, memory.kpm_conductivity_estimate)
+
+
+def test_each_sized_entry_is_a_size_function_at_a_checked_site():
     for name, entry in SIZED_GET.items():
         assert isinstance(entry, StepSize), name
-        assert entry.estimate is memory.step_estimate, name
+        assert any(entry.estimate is f for f in SIZE_FUNCTIONS), name
         function = entry_point(entry.site)
         assert "memory_check" in inspect.signature(function).parameters, (
             f"{name}: {entry.site} takes no memory_check, so check_step cannot be "
