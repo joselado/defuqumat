@@ -32947,6 +32947,81 @@ marked, 56 s for the file). The change of `starting_from` between two spirals re
 test that continues a spiral at another `q`; none was found by `grep` (the I67 test crosses the
 plain/spiral boundary at an integer `q`, which is unchanged).
 
+### P217 -- The 2D Coulomb cutoff of `pw.x`, `assume_isolated = '2D'` (Stage 9c of `plans/spin-orbital-model.md`). DONE 2026-12-01 on branch `iso-2d` from master `b6bfec66` (the code `fb594a34`, the tests `d0a1757b`, master `7c69ec00` merged, the notebook `7034c0fc` and the record after it), not merged, not pushed; numbered P217 at the merge of master, where P214 to P216 are taken (runs on this workstation and on D22; `defuqumat/scf/cutoff2d.py` (new) `cutoff_factor`, `cutoff_lz_of`, `require_a_2d_cell`, `refuse_cutoff_2d`; `scf/potential.py` `hartree(cutoff_lz)`, `v_of_rho(cutoff_lz)`; `pseudo/formfactors.py` `local_potential_of_g(cutoff)`, `_vloc_kernel_2d`; `pseudo/potentials.py` `species_local_potential(cutoff_lz)`; `scf/ewald.py` `EwaldSum.cutoff_lz`, `_reciprocal_kernel_2d`, `build_ewald(cutoff_lz)`; `scf/driver.py` `Calculation.cutoff_lz`, the refusal in `at_cell`; `forces/analytic.py` `_force_ew` (`cutoff_force_ew`); `stress/analytic.py` `_hartree_2d`, `_local_2d`, `_cutoff_beta`, `_dvloc_short_of_g2`, the cut branch of `_ewald_kernel`; `system/builder.py` `System.assume_isolated`, `System.cutoff_2d_lz`, `_assume_isolated`, `_assume_isolated_value` (the row left `_REFUSED_SWITCHES`); `calculator.py` `CUTOFF_2D_AWARE`; guards in `response/sternheimer.py` (`cutoff_2d_ok`), `workflows/realtime.py`, `workflows/tddft.py`, `workflows/magnons.py`, `ultracell/driver.py`; tests `tests/unit/test_cutoff_2d.py` (33 fast, 3 slow); data `tests/data/qe/hbn-tilt-2d.in`, `reference.out.hbn-tilt-2d`, `hbn-tilt-2d-lda.in`, `reference.out.hbn-tilt-2d-lda`, `reference.out.2dcutoff-tight`, `tests/data/pseudo/B-PBE.upf`, `N-PBE.upf`, `C.pbe-rrkjus.UPF`; the record `notes/incompat/iso-2d.md`; the guide's ground-state page; notebook 69)
+
+**Why.** A layer in a periodic cell interacts with its copies across the vacuum, and a layer with
+a dipole along z does so as `1/c`. `pw.x`'s cutoff (Sohier, Calandra and Mauri, PRB 96, 075448)
+multiplies every Coulomb kernel of the ground state by `v(G) = 1 - exp(-|G_par| lz) cos(G_z lz)`,
+`lz = c/2`. It was refused here (`_REFUSED_SWITCHES`).
+
+**What was missing, and what is here now.** The factor in the Hartree kernel; the local
+pseudopotential split as `pw.x`'s `modified_coulomb` table (short-range part, its `q -> 0` limit
+at `G = 0`, not the 3D `alpha Z`) plus the erf tail times `v(G)`, per species, so that
+`at_positions` keeps reusing `vloc_species`; the Ewald reciprocal sum times `v(G)` without its
+`G = 0` term `-Q^2/(4 alpha)`. Forces and stress are `grad` of the energy as before, with `lz` a
+Python float fixed at construction and carried by `at_strain`. `dr2` stays `1/G^2`, as QE's
+`rho_ddot`. The analytic routes carry QE's `cutoff_force_ew` and `cutoff_stres_*`.
+
+**Numbers** (the full tables, with every source, in `notes/incompat/iso-2d.md`):
+
+| check | defuqumat | reference | control (cutoff off, or the wrong rule) |
+|---|---|---|---|
+| hBN `ph_2d/scf.in`, total energy (Ry) | -26.70549012 | `pw.x` 7.5 -26.70549012; benchmark -26.70549263 (another build) | Ewald 100.34749748 without the cutoff (70.38 Ry off); wiring mutants 0.13 to 70 Ry |
+| same, stress xx, zz (Ry/bohr^3) | -2.8946e-4, -4.5253e-4 | -2.8946e-4, -4.5249e-4 | |
+| C trilayer `2dcutoff.in` (US), energy at `conv_thr` 1e-10 | -68.25616862 | -68.25616862 | |
+| same, forces (analytic route) / stress | max 1.5e-7 / equal to 1e-8 | `pw.x` at 1e-10 | autodiff route 3.3e-6, the `force_corr` term |
+| tilted hBN, energy, Ewald, stress xz | equal to 1e-8 | `pw.x` | |
+| tilted hBN, force terms that carry the cut (local, ionic) | 8e-8, 1e-8 | `pw.x` | |
+| tilted hBN under PBE, stress xx, zz | 4.6e-7, 9.5e-7 from `pw.x` | | the same without the cutoff: the `corecor` term (below) |
+| tilted hBN under LDA, every force and stress component | analytic forces 7e-8, autodiff 1.9e-7, stress 5e-9 | `pw.x` | |
+| flat hBN, `K_POINTS gamma` (half sphere), energy, Ewald, stress | equal, equal, 5e-8 | `pw.x` gamma tricks | |
+| QE's cut stress formulas against autodiff, term by term | equal to 1e-9 | `stress/analytic.py` | |
+| dipole layer, Ewald at c = 20 to 80 bohr | constant to 1e-12 | | 3D moves by exactly `e2 2 pi p^2/(A c)` |
+| buckled hBN, 60 Ry, F_z(B) between c = 28 and 36 | 5e-6 (`pw.x`) | | 2.9e-4 without the cutoff, 1/c |
+
+**Traps met.** (1) The 4.9e-5 z force gap and the 4.6e-7, 9.5e-7 stress gaps of the tilted layer
+are the PBE core-correction term on `N-PBE.upf` (N's core force 9.6e-5 off, `corecor` 0.08 and
+0.16 kbar), the same without the cutoff and gone under LDA, where every component meets `pw.x` to
+7e-8 Ry/bohr and 5e-9 Ry/bohr^3; a central difference of `pw.x`'s own energy puts the force error
+on `pw.x`'s side (`OPEN.md` Part XXXIX item 1). The first version of this entry blamed the cutoff
+for 3e-7 to 8e-7 of it, from a 3D control that ran at the default `conv_thr`: `Calculator(system)`
+does not take the input's `&electrons` (the second read, `notes/incompat/iso-2d-REVIEW.md`), and
+every number of `fd_tilt.py` and `fd2.py` is at that default. (2) At 25 Ry the energy of a layer moves by 3 mRy between c = 36 and 48 bohr in both codes and in
+both arms, which hides the 1/c term; the vacuum check is made at 60 Ry and on the force.
+(3) The `beta` terms of QE's stress, and the dependence on whether `lz` follows a strain, are
+proportional to `exp(-|b1| lz)`, below 4e-10 for every admitted cell, so the asymmetric shear term
+the plan worried about cannot be seen. (4) The neutral dipole layer has no charge, so
+`ewald_alpha` takes its largest `alpha` and a 120 Ry G sphere truncates at 5e-7.
+
+**Still refused, by name.** The other `assume_isolated` values; `a1`, `a2` with a z component,
+`a3` not along z; `lz` below the pseudopotential mesh radius (`pw.x`'s own stop); `tefield`,
+`dipfield`, `lelfield`; `vc-relax` and `at_cell`; every `Calculator` method outside
+`CUTOFF_2D_AWARE` (SCF, forces, stress, relax, bands, NSCF, DOS, PDOS), in particular the linear
+response (`hartree_at_q` and the bare long-range perturbation are not cut, where `ph.x`'s 2D route
+cuts both), TDDFT and magnons, real-time propagation and the ultracell, each also at its own entry.
+
+**Corrected by the second read** (`notes/incompat/iso-2d-REVIEW.md`, an Opus agent): the cause
+of the stress and z force gaps (trap 1), the slow tilted test moved to the LDA reference with
+every component, no-SCF identities for the transcribed Ewald force and stress and a small tilted
+cell for the transcribed Hartree and local stress in the gate, the workflow guards called
+directly, the half sphere measured against `pw.x`, and `cutoff_2d_lz` above `0.51 c` refused.
+
+**Tests.** Fast: `tests/unit/test_cutoff_2d.py`, 33 tests in 72 s here (the small tilted identity 34 s, mostly its compile, the benchmark test 16 s).
+Slow, written and not run: `test_tilted_layer_against_pw_x`,
+`test_tilted_layer_analytic_terms_agree_with_autodiff`, `test_carbon_trilayer_against_pw_x`
+(their computations were measured by the probes of the record). The change reaches no existing
+slow file: a run without `assume_isolated` takes the unchanged 3D branches (`cutoff_lz = None`).
+
+**Timing** (D22, one core, second call): hBN `ph_2d` SCF 5.9 s, 13 iterations, against `pw.x`
+1.83 s with forces and stress, 18 iterations; the trilayer SCF 21.1 s, 23 iterations, against
+`pw.x` 19.85 s, 21 iterations. `PERFORMANCE.md`.
+
+**Deliverables.** The number (above), the README row (QE ✓, Elk none: Elk 11.0.2 has no slab
+truncation of the ground-state Coulomb potential, `potcoul.f90`; its only modified kernel is
+`q0cut` of the ultra-long-range code), the guide section in `ground-state.md` with its limits,
+notebook 69, the timing. The plan was reviewed by the advisor rather than a separate Fable agent,
+and the Fable read of the physics code is the caller's next step.
+
 ### P218 -- One rotation per magnetic atom during a noncollinear SCF, driven by the residual torque (Stage 6d). NOT SHOWN TO WIN 2026-12-01, left off by default (`turn_sites=False`), on branch `spin-orbital-turn` (the design `87e14c3e`, `a501dce5`, the Opus review `1adeb987`, the pieces `62ad300d`, the loop `8d5e8fa0`, the tests `371124f4`, the facade `0ccab0e9`, the projected gradient `8ee41cca`, the cell-C weights `55ab65a1` and the record), not merged, not pushed. Renumbered from P214 at the merge of master `7c69ec00`, where P214 to P216 are Stages 8, 7a and 6a/6b and another agent takes P217. (`defuqumat/scf/site_turn.py` `SiteWeights`, `build_site_weights`, `rotation_field`, `turn_density`, `turn_becsum`, `turn_ns`, `site_torques`, `atom_pairing_torques`, `site_frozen_rows`, `update_mask`, `projected_gradient`, `SiteStepper`, `SiteTurn`, `turned_start`, `refuse_turning_sites`, `TURN_SIGN`; `run_scf(turn_sites=, site_torque_conv_thr=` (`None` is `sqrt(conv_thr)`, `resolve_site_torque_conv_thr`), ` site_turn_trust=, site_turn_start=, site_moment_min=, site_turn_width=, site_turn_history=)`, `_turn_sites`, `SCFResult.site_torques`, `history[i]['site_torques' | 'site_torque_max' | 'site_turn']`; `Mixer.rotate_history(..., refit=, isometry=, keep_steps=)` in `scf/mixing.py`; the seven options in `SHARED_OPTIONS` and `SCF_ONLY_OPTIONS`; tests `tests/unit/test_site_turn.py` (52, fast), `tests/unit/test_site_turn_wiring.py` (9, fast, 19 s), `tests/unit/test_site_turn_scf.py` (12, slow), `tests/regression/test_site_turn_iron.py` (slow, new); the design `notes/spin-orbital/stage6/TURN-DESIGN.md` with its section "Opus review", the record `TURN-RECORD.md`, the scripts and traces `turn_runs/`)
 
 **Why.** `plans/spin-orbital-model.md` piece 6d: a slow turn between two magnetic sublattices, where the output moment of each atom leans off its input only by the exchange over the onsite splitting and `dr2` goes as the square of that lean, so a mixer turns the pair a fraction of a degree per iteration and a run can meet `conv_thr` with the angle still moving (P187, Stage 0's PAW + U chain at 0.17 degrees per iteration). The plan keeps the piece only if it wins by a factor of three.

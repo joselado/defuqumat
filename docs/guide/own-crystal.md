@@ -467,7 +467,7 @@ lattice constant.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | A charged cell (`tot_charge`) | Error | |
-    | The corrections for an isolated system (`assume_isolated`) | Error | |
+    | The corrections for an isolated system other than the 2D cutoff (`assume_isolated` = `'makov-payne'`, `'martyna-tuckerman'`, `'esm'`) | Error | `assume_isolated = '2D'` works, see [Total energy and the density](ground-state.md#a-layer-without-its-copies-the-2d-coulomb-cutoff). |
     | Two chemical potentials (`twochem`, in `&system` or in `&control`) | Error | |
     | The occupations of an isolated atom (`one_atom_occupations`) | Error | |
     | The constant-cutoff kinetic functional (`qcutz`) | Error | |

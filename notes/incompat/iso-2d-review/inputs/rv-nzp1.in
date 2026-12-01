@@ -1,0 +1,30 @@
+ &control
+    calculation='scf'
+    prefix='nzp1'
+    outdir='./tmp-nzp1'
+    pseudo_dir = './'
+    tprnfor=.TRUE.
+    tstress=.TRUE.
+    verbosity='high'
+ /
+ &system
+    ibrav=  4,
+    celldm(1) = 4.6895
+    celldm(3) = 6.0
+    ntyp = 2,
+    nat =  2,
+    ecutwfc = 30,
+    occupations='fixed',
+    assume_isolated='2D',
+ /
+ &electrons
+    conv_thr = 1.0d-13
+ /
+ATOMIC_SPECIES
+B 10.81    B-PBE.upf
+N 14.00674  N-PBE.upf
+ATOMIC_POSITIONS crystal
+B  0.020000000000   0.000000000000   0.010000000000
+N  0.666666666667   0.333333333333  -0.004644596083
+K_POINTS automatic
+4 4 1 0 0 0

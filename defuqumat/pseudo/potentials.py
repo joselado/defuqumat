@@ -137,13 +137,30 @@ def _per_dataset(pseudos, field: str, transform) -> tuple:
 
 
 def species_local_potential(
-    pseudos: tuple[Pseudopotential, ...], cell: Cell, gvectors: GVectors
+    pseudos: tuple[Pseudopotential, ...], cell: Cell, gvectors: GVectors,
+    cutoff_lz: float | None = None,
 ) -> tuple[jnp.ndarray, ...]:
-    """``vloc_t(|G|)`` for each species, before any structure factor."""
-    gmod = _gmod(gvectors.cartesian(cell))
+    """``vloc_t(|G|)`` for each species, before any structure factor.
+
+    With ``cutoff_lz`` (the 2D Coulomb cutoff, :mod:`defuqumat.scf.cutoff2d`)
+    the long-range part carries the factor ``v(G)``, which depends on the
+    direction of ``G`` and not only on ``|G|``; the table is then no longer
+    radial, but it is still per species and still multiplies the structure
+    factor, which is all :func:`combine_species` needs.
+    """
+    gcart = gvectors.cartesian(cell)
+    gmod = _gmod(gcart)
     volume = cell.volume
+    cutoff = None
+    if cutoff_lz is not None:
+        # Here rather than at the top: importing from ``defuqumat.scf`` runs
+        # that package's ``__init__``, which imports the driver, which imports
+        # this module.
+        from defuqumat.scf.cutoff2d import cutoff_factor
+
+        cutoff = cutoff_factor(gcart, cutoff_lz)
     return _per_dataset(
-        pseudos, "vloc", lambda p: local_potential_of_g(p, gmod, volume)
+        pseudos, "vloc", lambda p: local_potential_of_g(p, gmod, volume, cutoff)
     )
 
 

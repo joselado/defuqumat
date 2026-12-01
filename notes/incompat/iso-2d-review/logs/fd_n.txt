@@ -1,0 +1,6 @@
+h = 0.0025 bohr: -dE/dz(N) = 0.12132171 Ry/bohr
+h = 0.0050 bohr: -dE/dz(N) = 0.12132293 Ry/bohr
+h = 0.0100 bohr: -dE/dz(N) = 0.12132598 Ry/bohr
+h = 0.0200 bohr: -dE/dz(N) = 0.12134271 Ry/bohr
+raw N z force: ours 0.12131316, pw.x 0.12141016
+ours - FD(0.0025) -8.54e-06, pw.x - FD(0.0025) +8.85e-05

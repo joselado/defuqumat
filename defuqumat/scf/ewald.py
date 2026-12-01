@@ -86,13 +86,27 @@ class EwaldSum(eqx.Module):
     rmax: float = eqx.field(static=True)
     translations: jnp.ndarray  # (ntrans, 3), cartesian bohr
     gamma_factor: float = eqx.field(static=True)
+    #: The 2D Coulomb cutoff's half-height in bohr, or ``None`` for the 3D sum
+    #: (``cutoff_ewald``, :mod:`defuqumat.scf.cutoff2d`). With it the
+    #: reciprocal sum carries ``v(G)`` and loses its ``G = 0`` term
+    #: ``-Q^2/(4 alpha)``; the real-space sum and the self term are unchanged.
+    cutoff_lz: float | None = eqx.field(static=True, default=None)
 
     def energy(self, cell: Cell, positions: jnp.ndarray, gvectors: GVectors) -> jnp.ndarray:
         """Electrostatic energy of the ion cores at ``positions``, in Ry."""
-        reciprocal = _reciprocal_kernel(
-            gvectors.cartesian(cell), positions, self.charges,
-            self.alpha, cell.volume, self.gamma_factor,
-        )
+        gcart = gvectors.cartesian(cell)
+        if self.cutoff_lz is None:
+            reciprocal = _reciprocal_kernel(
+                gcart, positions, self.charges,
+                self.alpha, cell.volume, self.gamma_factor,
+            )
+        else:
+            from defuqumat.scf.cutoff2d import cutoff_factor
+
+            reciprocal = _reciprocal_kernel_2d(
+                gcart, positions, self.charges, self.alpha, cell.volume,
+                self.gamma_factor, cutoff_factor(gcart, self.cutoff_lz),
+            )
         real = _real_kernel(
             positions, self.charges, self.translations, self.alpha, self.rmax
         )
@@ -104,8 +118,13 @@ def build_ewald(
     structure: Structure,
     gvectors: GVectors,
     charges: np.ndarray,
+    cutoff_lz: float | None = None,
 ) -> EwaldSum:
-    """Fix ``alpha`` and the neighbour list for this cell and charge set."""
+    """Fix ``alpha`` and the neighbour list for this cell and charge set.
+
+    ``cutoff_lz`` is the 2D Coulomb cutoff (:attr:`EwaldSum.cutoff_lz`).
+    ``alpha`` is chosen as in 3D: ``ewald.f90`` does so before it branches.
+    """
     charges = np.asarray(charges, dtype=float)
     if len(charges) != structure.nat:
         raise ValueError(f"{len(charges)} charges for {structure.nat} atoms")
@@ -123,6 +142,7 @@ def build_ewald(
         rmax=float(rmax),
         translations=jnp.asarray(_lattice_translations(at, radius)),
         gamma_factor=2.0 if gvectors.gamma_only else 1.0,
+        cutoff_lz=None if cutoff_lz is None else float(cutoff_lz),
     )
 
 
@@ -131,6 +151,7 @@ def ewald_energy(
     structure: Structure,
     gvectors: GVectors,
     charges: np.ndarray,
+    cutoff_lz: float | None = None,
 ) -> jnp.ndarray:
     """Electrostatic energy of the ion cores, in Ry.
 
@@ -140,7 +161,7 @@ def ewald_energy(
         gvectors: the dense G-vector set, whose cutoff sets ``alpha``.
         charges: valence charge ``Z`` of each *atom* (not each species).
     """
-    return build_ewald(cell, structure, gvectors, charges).energy(
+    return build_ewald(cell, structure, gvectors, charges, cutoff_lz).energy(
         cell, structure.positions, gvectors
     )
 
@@ -182,6 +203,28 @@ def _reciprocal_kernel(g, tau, charges, alpha, volume, factor):
     total = 2.0 * TPI / volume * total
 
     # The self-interaction of each Gaussian, removed once per atom.
+    return total - jnp.sum(charges**2) * jnp.sqrt(8.0 / TPI * alpha)
+
+
+@jax.jit
+def _reciprocal_kernel_2d(g, tau, charges, alpha, volume, factor, cutoff):
+    """``cutoff_ewald``: the reciprocal sum times ``v(G)``, no ``G = 0`` term.
+
+    QE's comment: the ``G = 0`` component of the long-range local potential
+    minus the Hartree potential is set to zero (Sohier et al., Appendix D.2),
+    which with respect to the 3D sum removes ``-Q^2/(4 alpha)``. The local
+    potential's ``G = 0`` drops the matching erfc piece
+    (:func:`defuqumat.pseudo.formfactors.local_potential_of_g`).
+    """
+    rho = jnp.sum(charges * jnp.exp(1j * (g @ tau.T)), axis=1)
+    g2 = jnp.sum(g**2, axis=1)
+    nonzero = g2[1:]
+    # ``Re(conj(rho) rho)``, for :func:`_reciprocal_kernel`'s reason.
+    total = factor * jnp.sum(
+        jnp.real(rho[1:] * jnp.conj(rho[1:])) * jnp.exp(-nonzero / alpha / 4.0)
+        / nonzero * cutoff[1:]
+    )
+    total = 2.0 * TPI / volume * total
     return total - jnp.sum(charges**2) * jnp.sqrt(8.0 / TPI * alpha)
 
 

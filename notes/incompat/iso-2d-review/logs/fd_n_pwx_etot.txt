@@ -1,0 +1,8 @@
+nzp025 <etot>-1.322793792990547E+001</etot> ! total energy = -26.45587586 Ry
+nzm025 <etot>-1.322763462564276E+001</etot> ! total energy = -26.45526925 Ry
+nzp05 <etot>-1.322808788258682E+001</etot> ! total energy = -26.45617577 Ry
+nzm05 <etot>-1.322748126792816E+001</etot> ! total energy = -26.45496254 Ry
+nzp1 <etot>-1.322838456176757E+001</etot> ! total energy = -26.45676912 Ry
+nzm1 <etot>-1.322717130196057E+001</etot> ! total energy = -26.45434260 Ry
+nzp2 <etot>-1.322896549686416E+001</etot> ! total energy = -26.45793099 Ry
+nzm2 <etot>-1.322653864268547E+001</etot> ! total energy = -26.45307729 Ry

@@ -108,7 +108,7 @@ EXPECTED_REFUSALS = {
     "cluster_gs50.in": "tot_charge",
     "cluster_rs.in": "tot_charge",
     "cluster_rs50.in": "tot_charge",
-    "2dcutoff.in": "assume_isolated",
+    # ``2dcutoff.in`` builds since P217 (``assume_isolated = '2D'``).
     # External forces on the atoms (audit 2026-11-20b #5). The card was parsed
     # and read by nothing, so this relax reached the force-free CO bond and
     # reported success, where the benchmark ends at 2.2555 bohr.

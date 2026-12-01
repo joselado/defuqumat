@@ -1,0 +1,32 @@
+! The tilted hBN layer of hbn-tilt-2d.in under LDA (input_dft = 'pz' on the PBE datasets, inconsistent
+! but a clean reference): under PBE the core-correction force on N and the corecor stress differ
+! from pw.x by 9.6e-5 Ry/bohr and 0.16 kbar with or without the cutoff (PLAN.md P217, OPEN.md).
+! reference.out.hbn-tilt-2d-lda is pw.x 7.5 on this input (D22, 2026-12-01, the second read).
+ &control
+    calculation='scf'
+    prefix='lda'
+    tprnfor=.TRUE.
+    tstress=.TRUE.
+    verbosity='high'
+ /
+ &system
+    ibrav=  4,
+    celldm(1) = 4.6895
+    celldm(3) = 6.0
+    ntyp = 2,
+    nat =  2,
+    ecutwfc = 30,
+    occupations='fixed', input_dft='pz',
+    assume_isolated='2D',
+ /
+ &electrons
+    conv_thr = 1.0d-13
+ /
+ATOMIC_SPECIES
+B 10.81    B-PBE.upf
+N 14.00674  N-PBE.upf
+ATOMIC_POSITIONS crystal
+B  0.020000000000   0.000000000000   0.010000000000
+N  0.666666666667   0.333333333333  -0.005000000
+K_POINTS automatic
+4 4 1 0 0 0

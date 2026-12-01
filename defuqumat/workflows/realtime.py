@@ -175,6 +175,13 @@ def _kset(system, pulse, kpoints, grid, little_group: bool):
 
 def _kset_with_storage(system, pulse, kpoints, grid, little_group: bool):
     """:func:`_kset` before the storage is decided."""
+    from defuqumat.scf.cutoff2d import refuse_cutoff_2d
+
+    refuse_cutoff_2d(
+        system, "real-time propagation",
+        "the potential updated in time and the frequency-domain hierarchy build "
+        "their Hartree term with the 3D kernel (realtime/selfconsistent.py, "
+        "realtime/hierarchy.py), and a frozen-potential run has not been measured")
     from defuqumat.system.kpoints import KPoints, for_spin, is_reduced
 
     cell = system.cell

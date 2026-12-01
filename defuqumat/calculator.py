@@ -3705,6 +3705,19 @@ SPIN_FLIP_AWARE = frozenset({"get_scf", "get_forces", "get_stress", "get_relax",
                              "get_bands", "get_nscf", "get_dos"})
 
 
+#: The facade methods that run with the 2D Coulomb cutoff (``assume_isolated =
+#: '2D'``, :mod:`defuqumat.scf.cutoff2d`): the ground state, the force, the
+#: stress and the relaxation, which are measured against ``pw.x`` (``PLAN.md``
+#: P217), and the fixed-density consumers of that ground state whose only
+#: Coulomb kernel is the converged potential: the bands, the NSCF run, the DOS
+#: and the PDOS. Every other ``get_*`` and ``write_*`` refuses by name, since it
+#: either builds a kernel of its own (the responses, TDDFT, the real-time
+#: propagation, the ultracell, Elk's potential in ``write_elk_state``) or has
+#: not been run with the cutoff.
+CUTOFF_2D_AWARE = frozenset({"get_scf", "get_forces", "get_stress", "get_relax",
+                             "get_bands", "get_nscf", "get_dos", "get_pdos"})
+
+
 def _guarded(name, method):
     """One wrapper for both refusals, so a warning's ``stacklevel`` sees one frame.
 
@@ -3720,6 +3733,7 @@ def _guarded(name, method):
 
     pools_refuse = name not in POOL_AWARE
     flips_refuse = name not in SPIN_FLIP_AWARE
+    cutoff_refuses = name not in CUTOFF_2D_AWARE
 
     @functools.wraps(method)
     def guarded(self, *args, **kwargs):
@@ -3729,6 +3743,13 @@ def _guarded(name, method):
                 f"(DEFUQUMAT_POOLS); only {', '.join(sorted(POOL_AWARE))} are. Run "
                 "it with DEFUQUMAT_POOLS unset, starting from a pooled ground "
                 "state's density if that helps.")
+        if cutoff_refuses and getattr(getattr(self, "system", None),
+                                      "assume_isolated", "none") == "2d":
+            raise NotImplementedError(
+                f"Calculator.{name} is not implemented with the 2D Coulomb cutoff "
+                f"(assume_isolated = '2D'); only {', '.join(sorted(CUTOFF_2D_AWARE))} "
+                "are. The others either build a Coulomb kernel of their own, which "
+                "is not cut, or have not been run with the cutoff.")
         system = getattr(self, "system", None) if flips_refuse else None
         if system is not None and has_spin_flips(system):
             raise NotImplementedError(
@@ -3744,7 +3765,8 @@ def _guarded(name, method):
 
 for _name, _method in list(vars(Calculator).items()):
     if (_name.startswith(("get_", "write_")) and inspect.isfunction(_method)
-            and (_name not in POOL_AWARE or _name not in SPIN_FLIP_AWARE)):
+            and (_name not in POOL_AWARE or _name not in SPIN_FLIP_AWARE
+                 or _name not in CUTOFF_2D_AWARE)):
         setattr(Calculator, _name, _guarded(_name, _method))
 del _name, _method
 

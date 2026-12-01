@@ -573,7 +573,7 @@ class ScfResidual:
         # passes as well.
         require_a_sternheimer_regime(
             calculation, metals=True, spin_polarized=True, gamma_ok=True,
-            noncollinear=True, potential_only_ok=True,
+            noncollinear=True, potential_only_ok=True, cutoff_2d_ok=True,
         )
 
 

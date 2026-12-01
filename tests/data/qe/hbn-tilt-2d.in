@@ -1,0 +1,31 @@
+! A tilted hBN layer under the 2D Coulomb cutoff (PLAN.md P217). B and N are moved
+! in x and in z so that the forces have x and z parts and the stress an xz part,
+! which a z mirror or a threefold axis would forbid. 30 Ry and 4x4x1, chosen for cost.
+! reference.out.hbn-tilt-2d is pw.x 7.5 on this input (D22, 2026-12-01).
+ &control
+    calculation='scf'
+    prefix='bntilt'
+    tprnfor=.TRUE.
+    tstress=.TRUE.
+ /
+ &system
+    ibrav=  4,
+    celldm(1) = 4.6895
+    celldm(3) = 6.0
+    ntyp = 2,
+    nat =  2,
+    ecutwfc = 30,
+    occupations='fixed',
+    assume_isolated='2D',
+ /
+ &electrons
+    conv_thr = 1.0d-11
+ /
+ATOMIC_SPECIES
+B 10.81    B-PBE.upf
+N 14.00674  N-PBE.upf
+ATOMIC_POSITIONS crystal
+B  0.020000000000   0.000000000000   0.010000000
+N  0.666666666667   0.333333333333  -0.005000000
+K_POINTS automatic
+4 4 1 0 0 0

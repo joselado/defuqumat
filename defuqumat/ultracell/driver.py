@@ -1192,6 +1192,11 @@ def run_ultracell(
     Converge the unit cell tighter than the ultracell, and read a null against
     the pair rather than against machine precision.
     """
+    from defuqumat.scf.cutoff2d import refuse_cutoff_2d
+
+    refuse_cutoff_2d(
+        system, 'the ultracell',
+        'the ultracell builds its own Hartree kernel (ultracell/potential.py:hartree_kernel) with no cut')
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_ultracell")
     started = time.time()

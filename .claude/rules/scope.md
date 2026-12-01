@@ -425,6 +425,19 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   `INFO.OUT`'s `nsymcrys` (the group follows `nosym`/`symtype` from `elk.in` and keeps every
   translation of a cell that is not primitive; audit 2026-11-20 #1, #2, #19).
 
+- **The 2D Coulomb cutoff** (P217, `scf/cutoff2d.py`, `assume_isolated = '2D'`): `pw.x`'s
+  `Coul_cut_2D.f90`, the factor `1 - exp(-|G_par| lz) cos(G_z lz)` with `lz = c/2` in the
+  Hartree kernel, in the long-range part of the local pseudopotential (the short-range table
+  with its `q -> 0` limit at `G = 0`, `modified_coulomb`) and in the reciprocal Ewald sum
+  without its `G = 0` term. **`lz` is a Python float fixed at construction** (`Calculation.
+  cutoff_lz`, or `System.cutoff_2d_lz` to hold it across cells) and carried by `at_strain`;
+  `dr2` stays `1/G^2`, as `rho_ddot`. Runs: SCF, forces, stress, relax, bands, NSCF, DOS, PDOS
+  (`calculator.CUTOFF_2D_AWARE`). Refused by name: the other `assume_isolated` values, a layer
+  out of the xy plane or `a3` not along z, `lz` below the pseudopotential mesh radius,
+  `tefield`, `dipfield`, `lelfield`, `vc-relax` and `at_cell`, every linear response (the
+  Sternheimer gate; the SCF residual's Jacobian passes with `cutoff_2d_ok`), TDDFT, magnons,
+  real-time propagation and the ultracell, each at its own entry as well as in the facade.
+
 **One calculation on many cores** (P124, `defuqumat/parallel.py`): `DEFUQUMAT_POOLS` runs
 one calculation as that many processes by k-point, `pw.x -nk`, joined through
 `jax.distributed` at import. A pool walks its own rows through the **streamed** store, the

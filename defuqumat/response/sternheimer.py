@@ -161,6 +161,7 @@ from defuqumat.forces.energy import reject_potential_only
 from defuqumat.scf.potential import as_potential_components
 from defuqumat.scf.streaming import is_host_store
 from defuqumat.scf.sawtooth import refuse_berry_field, refuse_sawtooth
+from defuqumat.scf.cutoff2d import refuse_cutoff_2d
 
 __all__ = [
     "Smearing",
@@ -1529,9 +1530,13 @@ def require_a_sternheimer_regime(
     calculation, metals: bool = False, spin_polarized: bool = False,
     gamma_ok: bool = False, metals_missing: str = _NO_METAL_BY_DEFINITION,
     noncollinear: bool = False, sawtooth_ok: bool = False,
-    potential_only_ok: bool = False,
+    potential_only_ok: bool = False, cutoff_2d_ok: bool = False,
 ) -> None:
     """Refuse, by name, every regime whose response needs machinery not here.
+
+    ``cutoff_2d_ok`` lifts the 2D Coulomb cutoff's refusal for a caller whose
+    every kernel is ``jvp`` of :meth:`Calculation.potential`, which carries the
+    cut: the SCF residual's Jacobian (:mod:`defuqumat.scf.residual`).
 
     A separate function because several entry points need the same list -- this
     module's :func:`make_sternheimer`, the electric field's
@@ -1584,6 +1589,13 @@ def require_a_sternheimer_regime(
     (:class:`~defuqumat.scf.residual.SternheimerJacobian`, I120), whose ``F``
     is the iteration itself and needs no energy.
     """
+    if not cutoff_2d_ok:
+        refuse_cutoff_2d(
+            calculation, "a linear response",
+            "the response at q != 0 builds its own Hartree kernel (hartree_at_q) "
+            "with 4 pi/|G+q|^2 and no cut, and no response at q = 0 has been "
+            "measured with the cutoff either (ph.x's 2D route adds the cut to "
+            "dv_of_drho and to the long-range bare perturbation)")
     if sawtooth_ok:
         refuse_berry_field(calculation, "a linear response")
     else:

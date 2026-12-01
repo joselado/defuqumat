@@ -135,14 +135,17 @@ def analytic_terms(calculation, state) -> dict:
     gcart = dense.cartesian(cell)
     factors = structure_factors(calculation.system.structure, cell, dense)
 
+    lz = getattr(calculation, "cutoff_lz", None)
     terms = {
         "kinetic": _kinetic(
             psi, weights, calculation.basis.planewaves,
             calculation.basis.smooth.cartesian(cell),
             calculation.system.kpoints.cartesian(cell), volume,
         ),
-        "hartree": _hartree(rho_g, gcart, volume),
-        "local": _local(calculation, rho_g, gcart, factors, volume),
+        "hartree": (_hartree(rho_g, gcart, volume) if lz is None
+                    else _hartree_2d(rho_g, gcart, volume, lz)),
+        "local": (_local(calculation, rho_g, gcart, factors, volume) if lz is None
+                  else _local_2d(calculation, rho_g, gcart, factors, volume, lz)),
         "ewald": _ewald(calculation, cell, gcart, volume),
     }
     if calculation.dispersion_sum is not None:
@@ -192,6 +195,87 @@ def _hartree(rho_g, gcart, volume):
     tensor = 2.0 * jnp.einsum("g,ga,gb->ab", weight * inverse, gcart, gcart)
     energy = 0.5 * volume * E2 * FPI * jnp.sum(weight)
     return -(0.5 * FPI * E2 * tensor - jnp.eye(3) * energy / volume)
+
+
+# --- the 2D Coulomb cutoff (Coul_cut_2D.f90) ----------------------------------
+def _cutoff_beta(gcart, lz):
+    """``(v(G), beta(G), F_ab)``: the factor, QE's ``beta`` and where it enters.
+
+    ``beta = G^2 lz (1 - v) / (2 |G_par| v)``, zero where ``|G_par| < eps8``,
+    and ``F_ab = 1 - beta`` for the in-plane pairs (11, 21, 22) and ``1`` for
+    the pairs with z, exactly as ``cutoff_stres_sigmahar``, ``_sigmaloc`` and
+    ``_sigmaewa`` lay it out.
+    """
+    from defuqumat.scf.cutoff2d import cutoff_factor
+
+    v = cutoff_factor(gcart, lz)
+    gpar = modulus(gcart[:, :2])
+    g2 = jnp.sum(gcart**2, axis=1)
+    keep = gpar >= _EPS
+    safe_gpar = jnp.where(keep, gpar, 1.0)
+    safe_v = jnp.where(keep, v, 1.0)
+    beta = jnp.where(keep, g2 * lz * (1.0 - v) / (2.0 * safe_gpar * safe_v), 0.0)
+    inplane = jnp.zeros((3, 3), dtype=gcart.dtype).at[:2, :2].set(1.0)
+    factor = 1.0 - beta[:, None, None] * inplane[None]
+    return v, beta, factor
+
+
+def _hartree_2d(rho_g, gcart, volume, lz):
+    """``stres_har`` with ``cutoff_stres_sigmahar``: ``v(G)/G^2`` and ``1 - beta``."""
+    v, _, factor = _cutoff_beta(gcart, lz)
+    g2 = jnp.sum(gcart**2, axis=1)
+    inverse = jnp.where(g2 > _EPS, 1.0 / jnp.where(g2 > _EPS, g2, 1.0), 0.0)
+    weight = jnp.abs(rho_g) ** 2 * inverse * v
+    tensor = 2.0 * jnp.einsum("g,gab,ga,gb->ab", weight * inverse, factor, gcart, gcart)
+    energy = 0.5 * volume * E2 * FPI * jnp.sum(weight)
+    return -(0.5 * FPI * E2 * tensor - jnp.eye(3) * energy / volume)
+
+
+def _local_2d(calculation, rho_g, gcart, factors, volume, lz):
+    """``stres_loc`` with ``modified_coulomb``, ``cutoff_stres_evloc`` and ``_sigmaloc``.
+
+    The short-range table's own derivative (``dvloc_of_g`` without the long-range
+    term), plus ``2 dlr_Vloc G_a G_b`` with ``dlr_Vloc = -lr/G^2 (1 + G^2/4 -
+    beta)`` in plane and ``-lr/G^2 (1 + G^2/4)`` with z; ``evloc`` is the
+    energy of the whole cut potential.
+    """
+    v, _, factor = _cutoff_beta(gcart, lz)
+    gmod = modulus(gcart)
+    g2 = gmod**2
+    keep = g2 > _EPS
+    safe = jnp.where(keep, g2, 1.0)
+    short = jnp.stack([
+        _dvloc_short_of_g2(pseudo, gmod, volume) for pseudo in calculation.pseudos
+    ])
+    values = jnp.stack([
+        local_potential_of_g(pseudo, gmod, volume, v) for pseudo in calculation.pseudos
+    ])
+    charge = jnp.asarray([float(p.z_valence) for p in calculation.pseudos])
+    long_range = jnp.where(
+        keep[None, :],
+        -FPI / volume * charge[:, None] * E2 * v[None, :] * jnp.exp(-safe * 0.25)[None, :]
+        / safe[None, :], 0.0)                        # (ntyp, ngm), lr_Vloc
+    phase = jnp.real(jnp.conj(rho_g)[None, :] * factors)  # (ntyp, ngm)
+    tensor = jnp.einsum("g,ga,gb->ab", 2.0 * jnp.sum(phase * short, axis=0), gcart, gcart)
+    # -lr/G^2 (1 + G^2/4) everywhere, and + lr/G^2 beta in plane: that is
+    # ``-lr/G^2 (F_ab + G^2/4)``.
+    lr_weight = 2.0 * jnp.sum(phase * long_range, axis=0) * jnp.where(keep, -1.0 / safe, 0.0)
+    tensor = tensor + jnp.einsum(
+        "g,gab,ga,gb->ab", lr_weight, factor + (safe * 0.25)[:, None, None],
+        gcart, gcart)
+    evloc = jnp.sum(phase * values)
+    return tensor + jnp.eye(3) * evloc
+
+
+def _dvloc_short_of_g2(pseudo, q, omega):
+    """``dvloc_of_g`` with ``modified_coulomb``: the short-range part alone."""
+    r = jnp.asarray(pseudo.r[: pseudo.msh])
+    weights = simpson_weights(jnp.asarray(pseudo.rab[: pseudo.msh]))
+    vloc = jnp.asarray(pseudo.vloc[: pseudo.msh])
+    short = r * vloc + pseudo.z_valence * E2 * erf(r)
+    # ``z = 0`` in the kernel's closed-form tail and nothing else: the tail is
+    # what the cutoff re-adds through ``lr_Vloc``, and ``short`` keeps its erf.
+    return _dvloc_kernel(jnp.atleast_1d(q), r, weights, short, 0.0, omega)
 
 
 # --- stres_loc ---------------------------------------------------------------
@@ -421,6 +505,14 @@ def _ewald(calculation, cell, gcart, volume):
     """
     ewald = calculation.ewald_sum
     positions = calculation.system.structure.positions
+    if ewald.cutoff_lz is not None:
+        # ``cutoff_stres_sigmaewa``: ``sewald`` times ``v(G)``, ``(1 + g2a -
+        # beta)`` in plane, and ``sdewald`` without its ``G = 0`` term.
+        v, _, factor = _cutoff_beta(gcart, ewald.cutoff_lz)
+        return _ewald_kernel(
+            gcart, positions, ewald.charges, ewald.translations,
+            ewald.alpha, ewald.rmax, volume, v, factor,
+        )
     return _ewald_kernel(
         gcart, positions, ewald.charges, ewald.translations,
         ewald.alpha, ewald.rmax, volume,
@@ -428,7 +520,8 @@ def _ewald(calculation, cell, gcart, volume):
 
 
 @jax.jit
-def _ewald_kernel(gcart, tau, charges, translations, alpha, rmax, volume):
+def _ewald_kernel(gcart, tau, charges, translations, alpha, rmax, volume,
+                  cutoff=None, factor=None):
     charge = jnp.sum(charges)
     g2 = jnp.sum(gcart**2, axis=1)
 
@@ -440,13 +533,23 @@ def _ewald_kernel(gcart, tau, charges, translations, alpha, rmax, volume):
     sewald = jnp.where(
         keep, TPI * E2 * jnp.exp(-g2a) / safe * jnp.abs(rhostar) ** 2, 0.0
     )
-
-    # sdewald: the G = 0 term, which for a neutral cell is what remains of the
-    # divergence, minus the whole reciprocal sum.
-    sdewald = TPI * E2 / (4.0 * alpha) * (charge / volume) ** 2 - jnp.sum(sewald)
-    reciprocal = 2.0 * jnp.einsum(
-        "g,ga,gb->ab", sewald * (g2a + 1.0) / safe, gcart, gcart
-    ) + jnp.eye(3) * sdewald
+    if cutoff is None:
+        # sdewald: the G = 0 term, which for a neutral cell is what remains of
+        # the divergence, minus the whole reciprocal sum.
+        sdewald = TPI * E2 / (4.0 * alpha) * (charge / volume) ** 2 - jnp.sum(sewald)
+        reciprocal = 2.0 * jnp.einsum(
+            "g,ga,gb->ab", sewald * (g2a + 1.0) / safe, gcart, gcart
+        ) + jnp.eye(3) * sdewald
+    else:
+        # ``cutoff_stres_sigmaewa``: ``sewald`` times ``v(G)``, no ``G = 0``
+        # piece in ``sdewald``, and ``(1 + g2a - beta)`` in plane, where
+        # ``factor`` is ``1 - beta``.
+        sewald = sewald * cutoff
+        sdewald = -jnp.sum(sewald)
+        reciprocal = 2.0 * jnp.einsum(
+            "g,gab,ga,gb->ab", sewald / safe, factor + g2a[:, None, None],
+            gcart, gcart
+        ) + jnp.eye(3) * sdewald
 
     # The real-space half: every pair, every image, the self term and everything
     # past ``rmax`` dropped by weight rather than by indexing so the shape stays

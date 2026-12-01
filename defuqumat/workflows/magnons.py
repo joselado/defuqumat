@@ -325,6 +325,11 @@ def run_spin_susceptibility(
             Hubbard channel, whose moment and field are read off it (I61,
             :func:`~defuqumat.tddft.spinchi0.hubbard_pairs`).
     """
+    from defuqumat.scf.cutoff2d import refuse_cutoff_2d
+
+    refuse_cutoff_2d(
+        system, 'the transverse spin susceptibility',
+        'its kernel has not been measured with the cutoff')
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_spin_susceptibility")
     from defuqumat.scf.driver import Calculation
@@ -560,6 +565,11 @@ def run_magnon_dispersion(
     ``kpoints`` rather than a second one built beside it
     (:func:`~defuqumat.workflows.nscf.threaded_calculation`).
     """
+    from defuqumat.scf.cutoff2d import refuse_cutoff_2d
+
+    refuse_cutoff_2d(
+        system, 'the magnon dispersion',
+        'its kernel has not been measured with the cutoff')
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_magnon_dispersion")
     from defuqumat.scf.driver import Calculation

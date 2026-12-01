@@ -12134,3 +12134,18 @@ grid), measured alone. The hydrogen times are after that change. The gain over t
 the warm start's: the copy walk takes the same iterations. The frozen landscape costs one
 diagonalisation at `diago_thr_init = 1e-10` per wavevector, 4 to 8 s on the oxygen chain against
 33 to 44 s for its SCF, and 1 s on the hydrogen chain against 3 to 6 s.
+
+## The 2D Coulomb cutoff (P217) against `pw.x` 7.5 on the same input (D22, one core, 2026-12-01)
+
+Single-core `pw.x` 7.5 (`/l/ladovj1/qe-7.5/bin/pw.x`) and defuqumat on the same `slot.sh`
+pool, the defuqumat time the second call of one process (the first compiles). `pw.x`'s wall time
+includes its forces and stress; the defuqumat forces and stress after the SCF are listed apart.
+
+| cell | defuqumat SCF | defuqumat forces, stress | `pw.x` total |
+|---|---|---|---|
+| hBN `ph_2d/scf.in`, NC, 40 Ry, FFT 20x20x162, `conv_thr` 1e-10 | 5.9 s, 13 iterations | 0.4 s, under 0.1 s | 1.83 s, 18 iterations |
+| C trilayer `2dcutoff.in`, US, 35/300 Ry, FFT 25x25x360, `conv_thr` 1e-10 | 21.1 s, 23 iterations | 0.8 s, under 0.1 s | 19.85 s, 21 iterations |
+
+The cutoff itself is one factor per G-vector, computed again in each `v_of_rho` (an `exp` and a
+`cos` over `ngm`), and costs nothing measurable beside the FFTs; the first calls were 86 s and
+27.5 s for the trilayer, compile included. The hBN cell is small enough that fixed costs decide it.

@@ -325,6 +325,13 @@ invariant form of Liechtenstein, with $J$. `HUBBARD` card, notebook
   Phonons at Gamma work in the field too, and so does real-time propagation
   with the frozen potential.
   `tefield`, `dipfield`, notebook [53](notebooks/53_electric_field_molecule.ipynb).
+- **A layer without its periodic copies: the 2D Coulomb cutoff** of `pw.x`. The
+  Coulomb interaction is cut at half the height of the cell, so a layer does not
+  feel its copies across the vacuum. This matters most for a layer with a dipole
+  along $z$, whose copies otherwise act on it with a field that falls only as
+  $1/c$. The cut is in the Hartree potential, the local pseudopotential and the
+  Ewald sum, so the forces and the stress include it.
+  `qe={'system': {'assume_isolated': '2D'}}`, notebook [69](notebooks/69_two_dimensional_cutoff.ipynb).
 - **A finite electric field in a crystal, by the Berry phase**. The code minimises
   the electric enthalpy $E_{\mathrm{KS}} - \mathbf E\cdot\mathbf P$, with
   $\mathbf P$ the Berry phase of the occupied bands. So it gives the polarization
@@ -856,6 +863,7 @@ task of the other code that it refers to.
 | **Slater integrals from the orbital** | `hubbard_slater = 'yukawa'` | | ✓ |
 | **Van der Waals dispersion**, Grimme's D2 | `vdw_corr = 'grimme-d2'` | ✓ | |
 | **An electric field across a slab**, and the dipole correction, phonons at Gamma in the field | `tefield`, `dipfield` | ✓ | (✓)²⁰ |
+| **A layer without its periodic copies**, the 2D Coulomb cutoff: energy, forces, stress, relaxation, bands and DOS | `assume_isolated = '2D'` | ✓ | |
 | **A finite electric field in a crystal**, by the Berry phase | `lelfield` (norm-conserving, ultrasoft and PAW), `efield_cart` on an automatic mesh, `calc.get_scf().berry_dipoles` | ✓ | |
 | **Forces on the atoms** | `calc.get_forces()` | ✓ | ✓ |
 | **Structural relaxation** | `calc.get_relax()` | ✓ | ✓ |
