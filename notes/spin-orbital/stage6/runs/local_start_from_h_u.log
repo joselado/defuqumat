@@ -1,0 +1,5 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+h_u: SCF at q = 0.25: it=10 E=-0.9196294711 6s
+cold at q' = 0.31: it=10 E=-0.9207860410 3s
+   transport it=  6 converged=True E - E_cold = +3.246e-12 first dr2 = 4.59e-06 1s
+   copy      it=  7 converged=True E - E_cold = -3.814e-13 first dr2 = 2.65e-04 1s

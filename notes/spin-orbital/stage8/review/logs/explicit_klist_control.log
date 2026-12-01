@@ -1,0 +1,11 @@
+[py1] waiting for the python lock (held by: 366696 00:07:06 spin-orbital-review5 notes/spin-orbital/stage5/review_checks/mutations.py warning scan with the zeros of a gap counted level by a bisection on the true count)
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+(c) automatic 2x2x2 unshifted: 48 operations, use_symmetry True, 3 k-points, displaced runs on 8, atoms displaced (0,)
+   linear   optical [589.459, 589.459, 589.459] acoustic [5.236, 5.236, 5.236]
+   finite   optical [589.449, 589.449, 589.449] acoustic [6.278, 6.278, 6.278]
+   max |Phi_finite - Phi_linear| 2.619e-05 Ry/bohr^2, max centre force 2.248e-08 Ry/bohr
+(d) nosym, the 32-point star of the two special points: 48 operations, use_symmetry False, 32 k-points, displaced runs on 32, atoms displaced (0, 1)
+   linear   optical [525.762, 525.762, 525.762] acoustic [4.67, 4.67, 4.67]
+   finite   optical [525.72, 525.726, 525.73] acoustic [1.779, 3.601, 3.804]
+   max |Phi_finite - Phi_linear| 7.024e-05 Ry/bohr^2, max centre force 4.793e-09 Ry/bohr
+exit 0

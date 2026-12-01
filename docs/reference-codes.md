@@ -255,6 +255,20 @@ spirals (`spinsprl`, `vqlss`), from which the exchange is fitted, and the transv
 tasks 330 and 331, and no task reports `J_ij`. The checks of the row are identities and the static
 spin susceptibility of this code (`PLAN.md` P213).
 
+**27. A spiral scan that walks, Elk (✓), not QE.** `pw.x` has no spin spirals. Elk's batch
+mode walks a scan: with `batch` and `spinsprl`, `vqlss` holds a start and an increment
+(`readinput.f90`), `batchdv.f90` adds the increment after each task, and each task 1 reads
+`STATE.OUT` of the point before (`gndstate.f90`). It copies the state, with no phase, and does
+not check `vqlss` on the restart. Here the state is carried with rigid atomic moments, the
+transverse density turned around each atom and the site quantities by `exp(-i dq.tau)`
+(`PLAN.md` P216).
+
+**28. The frozen spiral landscape, blank in both.** Neither code has a one-iteration energy of
+a spiral at another wavevector. QE's `lforcet` rotates a collinear density for the anisotropy,
+and Elk's tasks 28 and 29 run a full ground state per direction. In Elk, task 1 with `maxscl 1`
+at a new `vqlss` would give one iteration from a copied `STATE.OUT`, a recipe and not a task,
+and without the transport (`PLAN.md` P216).
+
 ## The convergence workflows, which have no row
 
 Six rows about getting a calculation to converge left the table when the README

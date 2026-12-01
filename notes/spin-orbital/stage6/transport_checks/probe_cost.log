@@ -1,0 +1,32 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+h converged True iterations 23 E -0.9313231428372096 5.8s
+density (4, 27, 27, 12) site_moments ((0.0004681042028508013, -6.089333250570324e-06, -1.2062307430601519e-06),)
+ns None
+becsum None
+maxrss MB 608.41015625
+absolute magnetization 0.0005848125602185171 vector (0.0005632449855495733, -7.286227720124888e-06, -1.4639719032609254e-06)
+max |m'_+| 6.711708610468046e-05 max |m_z| 1.6924684753379424e-07 max n 0.09002278077321547
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+hu converged True iterations 10 E -0.9196294711120396 6.4s
+density (4, 27, 27, 12) site_moments ((0.7292152820309031, 0.15785801118420478, 1.5736361961482438e-06),)
+ns (4, 1, 1, 1)
+becsum None
+maxrss MB 765.33203125
+absolute magnetization 0.9572050932348571 vector (0.9067856564912907, 0.19636560791337007, 1.999731049848236e-06)
+max |m'_+| 0.10372863466260553 max |m_z| 2.123116006783168e-07 max n 0.10416164511400924
+ns[0..3] slot 0:
+ [[[0.49949177+0.j        ]]
+
+ [[0.47457456-0.12522137j]]
+
+ [[0.47457456+0.12522137j]]
+
+ [[0.49948977+0.j        ]]]
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+o2us converged True iterations 44 E -63.055621884578514 32.9s
+density (4, 45, 45, 24) site_moments ((0.9557225571742136, -0.4731658705363589, 0.00014117109585857376), (0.9494418547224326, 0.48601940375948455, -0.0002888631149463365))
+ns None
+becsum [(4, 2, 8, 8)]
+maxrss MB 1165.97265625
+absolute magnetization 2.4591143045184487 vector (2.137769651601752, 0.014497047486337653, -0.00016700156562524365)
+max |m'_+| 0.25824593458858136 max |m_z| 6.306422403968113e-05 max n 0.9096694030236483

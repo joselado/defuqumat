@@ -1,0 +1,17 @@
+[py1] waiting for the python lock (held by: 305182 22:24:42 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5 -m pytest -q -p no:cacheprovider -m not slow -rf tests/unit/test_exchange.py)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+SCF at q = 0.25: converged=True it=35 |m|=1.8327 E=-80.6845291010 33s
+t = [0.06666667 0.         0.41666667] crystal, 2 pi q.t = 37.500 deg, 2 pi dq.t = 9.000 deg
+
+===== A. the moved state at the same q, one iteration =====
+   home cell, the converged state itself:   E - E_scf = -1.091e-10 dr2 = 4.50e-10 4s
+   moved cell, M_+ exp(-2 pi i q.t)   E - E_scf = -1.091e-10 dr2 = 4.50e-10 4s
+   moved cell, M_+ copied             E - E_scf = -1.620e-03 dr2 = 9.96e-05 4s
+   moved cell, M_+ exp(+2 pi i q.t)   E - E_scf = -5.803e-03 dr2 = 3.55e-04 4s
+
+===== B. the frozen energy at q', home cell against moved cell =====
+   transported     E_home = -80.6835203986 (dr2 6.78e-06) E_moved - E_home = -1.421e-14 (dr2 6.78e-06) 10s
+   copied          E_home = -80.6835450622 (dr2 4.65e-05) E_moved - E_home = -2.534e-04 (dr2 6.15e-05) 9s
+   density only    E_home = -80.6836144613 (dr2 1.45e-05) E_moved - E_home = -2.536e-04 (dr2 2.95e-05) 9s
+   M_+ other sign  E_home = -80.6838869235 (dr2 3.34e-05) E_moved - E_home = -9.790e-04 (dr2 9.23e-05) 8s
+converged at q' from the state at q: E = -80.6835037431 it=19 15s

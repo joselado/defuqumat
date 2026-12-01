@@ -1,0 +1,39 @@
+# slot 2 cpu 8 d22-0161 2026-11-30 22:08:15 in /l/ladovj1/w-sosoc1/notes/spin-orbital/stage7: probe.py
+defuqumat from /l/ladovj1/w-sosoc1/defuqumat/__init__.py
+check L_z of (xz + i yz)/sqrt2 by the elementwise rule: 1.0
+=== axis 111: noncolin True, lspinorb True, domag True, use_symmetry False, nelec 44.0, nk 8, functional PBE
+hubbard atoms (2, 3) ldims (5, 5) noncolin True
+ns symmetry in force: False
+atom axes from starting_ns: {2: [0.57735, 0.57735, 0.57735], 3: [-0.57735, -0.57735, -0.57735]}
+multiplets of Fe1: [(0, 2, 'doublet, copy 0 of 2'), (1, 2, 'doublet, copy 1 of 2'), (2, 1, 'singlet')]
+g_L of Fe1, Fe2 doublets: (-0.9999999999999948, -1.3580186957796426e-15) (-0.9999999999999948, -1.3580186957796426e-15)
+frame turn axis Fe1: (0.5773502691896258, 0.5773502691896257, 0.5773502691896258) Fe2: (0.5773502691896258, 0.5773502691896257, 0.5773502691896258)
+seed a1g None: Fe1: L=[-0.0, -0.0, 0.0] L.n=+0.0000 S.n=+2.0000 <L.S>=+0.0000 n_d=6.000 | Fe2: L=[-0.0, -0.0, 0.0] L.n=-0.0000 S.n=+2.0000 <L.S>=-0.0000 n_d=6.000  residual 0.00e+00
+seed egp None: Fe1: L=[0.0, 0.0, 0.0] L.n=+0.0000 S.n=+2.0000 <L.S>=+0.0000 n_d=6.000 | Fe2: L=[0.0, 0.0, 0.0] L.n=-0.0000 S.n=+2.0000 <L.S>=-0.0000 n_d=6.000  residual 0.00e+00
+seed cplx {2: 1, 3: 1}: Fe1: L=[-0.5774, -0.5774, -0.5774] L.n=-1.0000 S.n=+2.0000 <L.S>=+0.5000 n_d=6.000 | Fe2: L=[-0.5774, -0.5774, -0.5774] L.n=+1.0000 S.n=+2.0000 <L.S>=-0.5000 n_d=6.000  residual 0.00e+00
+seed cplx {2: -1, 3: -1}: Fe1: L=[0.5774, 0.5774, 0.5774] L.n=+1.0000 S.n=+2.0000 <L.S>=-0.5000 n_d=6.000 | Fe2: L=[0.5774, 0.5774, 0.5774] L.n=-1.0000 S.n=+2.0000 <L.S>=+0.5000 n_d=6.000  residual 0.00e+00
+seed cplx {2: 1, 3: -1}: Fe1: L=[-0.5774, -0.5774, -0.5774] L.n=-1.0000 S.n=+2.0000 <L.S>=+0.5000 n_d=6.000 | Fe2: L=[0.5774, 0.5774, 0.5774] L.n=-1.0000 S.n=+2.0000 <L.S>=+0.5000 n_d=6.000  residual 0.00e+00
+seed cplx {2: -1, 3: 1}: Fe1: L=[0.5774, 0.5774, 0.5774] L.n=+1.0000 S.n=+2.0000 <L.S>=-0.5000 n_d=6.000 | Fe2: L=[-0.5774, -0.5774, -0.5774] L.n=+1.0000 S.n=+2.0000 <L.S>=-0.5000 n_d=6.000  residual 0.00e+00
+seed cplx(+,+) Fe1 minority tau_egp [0. 1. 0.] axis [0.57735 0.57735 0.57735]
+seed cplx(+,+) Fe2 minority tau_egp [0. 1. 0.] axis [-0.57735 -0.57735 -0.57735]
+=== axis 1-10: noncolin True, lspinorb True, domag True, use_symmetry False, nelec 44.0, nk 8, functional PBE
+hubbard atoms (2, 3) ldims (5, 5) noncolin True
+ns symmetry in force: False
+atom axes from starting_ns: {2: [0.707107, -0.707107, 0.0], 3: [-0.707107, 0.707107, 0.0]}
+Traceback (most recent call last):
+  File "/l/ladovj1/w-sosoc1/notes/spin-orbital/stage7/probe.py", line 34, in <module>
+    basis = orbital_basis(calc)
+            ^^^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-sosoc1/notes/spin-orbital/stage7/so_common.py", line 79, in orbital_basis
+    return OrbitalBasis.from_calculation(calc, reference={a: EG_REFERENCE for a in FE})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-sosoc1/defuqumat/hubbard/orbitals.py", line 486, in from_calculation
+    return cls.build(system, ls, reference, gap=gap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-sosoc1/defuqumat/hubbard/orbitals.py", line 387, in build
+    labels, projectors = _site_multiplets(
+                         ^^^^^^^^^^^^^^^^^
+  File "/l/ladovj1/w-sosoc1/defuqumat/hubbard/orbitals.py", line 708, in _site_multiplets
+    raise ValueError(
+ValueError: atom 2: two copies of one representation of dimension 1 are 1.108e-16 apart in the reference, closer than the gap 0.001, so the split between them is not defined. Give a reference that separates them, or a smaller gap
+# exit 1 after 11 s

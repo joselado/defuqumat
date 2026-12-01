@@ -1,0 +1,5 @@
+# slot 4 cpu 5 d22-0161 2026-11-30 22:34:33 in /l/ladovj1/w-solat-old/.: /l/ladovj1/w-solat2/notes/spin-orbital/stage8/relax_ab.py cached old
+defuqumat from /l/ladovj1/w-solat-old/defuqumat/__init__.py
+seeded SCF: E = -174.535060428 Ry, 40 it
+step 1: E = -174.471560681 Ry, 230 it, max|F| 8.11e-06, a1g occ [0.1326, 0.1326], |a1g-E| [0.0002, 0.0002], moved None, wall 330 s
+# exit 0 after 339 s

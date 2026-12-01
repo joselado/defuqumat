@@ -96,7 +96,8 @@ from defuqumat.system.symmetry import lattice_point_group
 from defuqumat.workflows.relax import (_scf_loop_options, site_magnetization,
                                      site_moment_report)
 
-__all__ = ["SpiralScan", "run_spiral_scan", "heisenberg_exchange", "SublatticeExchange",
+__all__ = ["SpiralScan", "run_spiral_scan", "FrozenSpiralLandscape",
+           "frozen_spiral_landscape", "heisenberg_exchange", "SublatticeExchange",
            "sublattice_exchange", "unfold_spiral_density",
            "SpiralRelaxResult", "relax_spiral_q"]
 
@@ -137,6 +138,17 @@ class SpiralScan:
     #: scan was not asked for them (``gradients=False``). One per point, taken
     #: at that point's own converged state.
     gradients: np.ndarray | None = None
+    #: SCF iterations of each point.
+    iterations: tuple = ()
+    #: ``SCFResult.ns_distance_from_start`` of each point, ``{atom: ||ns_end -
+    #: ns_start||_F}``: with ``warm_start`` it says whether a point stayed in
+    #: the solution the point before it handed on (a warm restart moves ``ns``
+    #: by less than 1e-4, a run that left its solution by a fraction of an
+    #: electron, P208). ``None`` for a point that started cold and for a run
+    #: without a U.
+    ns_distances: tuple = ()
+    #: Whether each point after the first started from the one before it.
+    warm_start: bool = False
 
     @property
     def relative(self) -> np.ndarray:
@@ -273,6 +285,7 @@ def run_spiral_scan(
     keep_results: bool = False,
     gradients: bool = False,
     calculation=None,
+    warm_start: bool = False,
     **scf_options,
 ) -> SpiralScan:
     """One SCF per wavevector, sharing everything that does not depend on ``q``.
@@ -295,6 +308,20 @@ def run_spiral_scan(
             memory mode and shares its k-independent tables
             (``notes/GPU-MEMORY-NEXT.md`` item 20). ``Calculator.get_spiral_scan``
             passes its own.
+        warm_start: start each point after the first from the converged state
+            of the one before it, **carried to the new wavevector with rigid
+            atomic moments** (:mod:`defuqumat.scf.spiral_transport`): the
+            transverse density turned around each atom by ``exp(+i dq.(r -
+            tau_a))``, ``becsum`` and ``ns`` by ``exp(-i dq.tau_a)``. It is the
+            same operation ``starting_from`` applies between two spirals. The
+            order of ``wavevectors`` is the order of the walk, so a walk follows
+            one branch of a cell with several solutions; whether each point
+            stayed in it is :attr:`SpiralScan.ns_distances` with a U. The
+            wavefunctions do not cross (the spheres are centred elsewhere), and
+            a point whose predecessor has no moment starts from its
+            ``starting_magnetization`` with the converged charge. Off by
+            default: a cold scan finds each point's own solution from the
+            atoms, which is what a check of the walk compares with.
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_spiral_scan")
@@ -305,6 +332,12 @@ def run_spiral_scan(
             "the run noncollinear, symmetry-free and two-sphered"
         )
 
+    if warm_start and any(scf_options.get(name) is not None for name in (
+            "starting_from", "starting_density", "starting_becsum", "starting_ns")):
+        raise ValueError(
+            "warm_start hands each point the state of the one before it, so a "
+            "starting state passed as well would start a point from two states; "
+            "drop one of them")
     k_batch = scf_options.pop("k_batch", "default")
     base = (calculation if calculation is not None
             else Calculation(system, pseudos, k_batch=k_batch))
@@ -318,15 +351,33 @@ def run_spiral_scan(
         # converge a state and then throw it away along with the whole run.
         _require_a_differentiable_spiral(base.at_spiral_q(wavevectors[0], widths=widths))
     energies, moments, converged, results, slopes = [], [], [], [], []
+    iterations, distances = [], []
+    previous = None
     for q in wavevectors:
         # The last point's result and Calculation must not be live under this
         # point's setup and SCF (`notes/MEMORY-AUDIT.md` A2); ``results`` keeps the
-        # result when it was asked for, and nothing else reads either.
+        # result when it was asked for, and nothing else reads either. A warm
+        # walk keeps the last result only until its state has been carried.
         calculation = result = None
         calculation = base.at_spiral_q(q, widths=widths)
+        start = {}
+        if previous is not None:
+            from defuqumat.scf.continuation import continued_state
+
+            start = {"starting_from": continued_state(previous, calculation,
+                                                      wavefunctions=False)}
+            previous = None
         result = run_scf(
-            calculation.system, pseudos, calculation=calculation, **scf_options
+            calculation.system, pseudos, calculation=calculation, **start,
+            **scf_options
         )
+        start = None
+        if warm_start:
+            # Only what the next point's start reads: the wavefunctions are the
+            # largest array of the result and do not cross a transport.
+            previous = dataclasses.replace(result, wavefunctions=None)
+        iterations.append(int(result.iterations))
+        distances.append(result.ns_distance_from_start)
         energies.append(result.total_energy)
         moments.append(result.magnetization_vector or (0.0, 0.0, 0.0))
         converged.append(bool(result.converged))
@@ -345,6 +396,9 @@ def run_spiral_scan(
         converged=tuple(converged),
         results=tuple(results),
         gradients=np.array(slopes) if gradients else None,
+        iterations=tuple(iterations),
+        ns_distances=tuple(distances),
+        warm_start=bool(warm_start),
     )
 
 
@@ -388,6 +442,171 @@ def scan_widths(calculation: Calculation, wavevectors) -> tuple[int, int, int]:
         precision=system.kpoints.precision,
     )
     return sphere_widths(calculation.basis.smooth, union, cell, system.ecutwfc)
+
+
+#: The first diagonalisation's threshold of a frozen point. P200 measured 1.4
+#: meV between the default 1e-2 and a tight threshold on one iteration, and the
+#: second-order part a frozen landscape is for is milli-Rydberg or below.
+FROZEN_DIAGO_THR = 1.0e-10
+
+
+@dataclass
+class FrozenSpiralLandscape:
+    """``E(q')`` of one state carried from ``q`` with rigid atomic moments, one iteration each.
+
+    ``energies`` are Harris-Weinert-Foulkes totals of the carried input
+    (``SCFResult.total_energy`` of a run that stopped unconverged), so each is
+    right to second order in the distance between the carried state and the
+    converged one at ``q'``; that distance is first order in ``q' - q`` and in
+    how far the moments are from rigid, so the error of ``E(q') - E(q)`` is of
+    the size of the curvature itself unless the moments are rigid. Measured,
+    not assumed: ``notes/spin-orbital/stage6/RECORD.md``.
+    """
+
+    #: ``(3,)`` the wavevector of the converged state, lattice coordinates.
+    reference: np.ndarray
+    #: Ry, its converged total energy.
+    reference_energy: float
+    #: ``(nq, 3)`` the wavevectors it was carried to.
+    wavevectors: np.ndarray
+    #: ``(nq,)`` Ry, the one-iteration totals.
+    energies: np.ndarray
+    #: ``(nq,)`` the estimated ``dr2`` of each iteration: how far the carried
+    #: state is from being self-consistent at ``q'``.
+    accuracies: np.ndarray
+    #: ``(nq,)`` Ry, the first-order term in each total
+    #: (``energy_terms['harris_correction']``).
+    harris_corrections: np.ndarray
+    #: ``(nq,)`` the Davidson rows of each one diagonalisation that did not settle
+    #: at ``diago_thr_init`` (``history[0]['davidson_unconverged']``). A row that
+    #: stopped at its budget leaves a total that is too high with no other sign,
+    #: so a nonzero entry is also warned about.
+    unsettled: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=int))
+
+    @property
+    def relative(self) -> np.ndarray:
+        """``E_frozen(q') - E(q)`` in mRy."""
+        return 1.0e3 * (np.asarray(self.energies) - self.reference_energy)
+
+
+def frozen_spiral_landscape(
+    system: System,
+    pseudos: tuple[Pseudopotential, ...],
+    result: SCFResult,
+    wavevectors,
+    calculation=None,
+    diago_thr_init: float = FROZEN_DIAGO_THR,
+    **scf_options,
+) -> FrozenSpiralLandscape:
+    """The frozen-magnon energies ``E(q')`` from one converged spiral state, Stage 6b.
+
+    ``result`` is a converged spiral at ``system``'s ``spiral_q``. Its density,
+    ``becsum`` and ``ns`` are carried to each ``q'`` with each atom's
+    turning-frame angle held (:mod:`defuqumat.scf.spiral_transport`, the same
+    operation as a ``starting_from`` between two spirals), and one iteration
+    is run there: one diagonalisation at ``diago_thr_init`` and the
+    Harris-Weinert-Foulkes total of the carried input. That total is stationary,
+    so it is the energy of the rigid rotation of the moments to second order in
+    the residual -- the magnetic force theorem with rigid atomic moments, one
+    diagonalisation per wavevector and no SCF.
+
+    **What this is not.** It is not ``E(q')``: the moments do not relax, so on a
+    cell whose moments are soft the frozen curvature differs from the converged
+    one at the same order. ``notes/spin-orbital/stage6/RECORD.md`` has the ratio
+    measured on three cells.
+
+    Refused: a source run under a field or a constrained moment, whose total
+    leaves the field's energy out and is then first order (``SCFResult.total_energy``);
+    a potential-only functional (``tb09``, ``bj06``, ``lmbj``), which has no energy
+    to be stationary (``forces.energy.reject_potential_only``, as ``dE/dq``);
+    the ``'robust'`` mixing modes, whose bottom rung adds no Harris term; a
+    source without a magnetization, which has no moment to carry. The SCF is
+    told an unreachable ``conv_thr`` so that the one iteration never reports the
+    output-density total of a converged run, and the Harris term is checked to
+    be present.
+    """
+    from defuqumat.scf.continuation import _constraints, continued_state
+    from defuqumat.scf.robust import ROBUST_MODES
+    from defuqumat.system.symmetry import require_no_spin_flip
+
+    require_no_spin_flip(system, "frozen_spiral_landscape")
+
+    source = getattr(result, "system", None)
+    if source is None or source.spiral_q is None or not system.spiral:
+        raise ValueError(
+            "frozen_spiral_landscape carries a converged spin spiral to other "
+            "wavevectors: both the system and the result's system must be spirals")
+    held = _constraints(source) or _constraints(system)
+    if held:
+        raise NotImplementedError(
+            f"the source run is held by {', '.join(held)}, and the total of a "
+            "run under a field or a constraint leaves that energy out, so the "
+            "one-iteration total is first order rather than second "
+            "(SCFResult.total_energy). Converge the state without it")
+    if str(scf_options.get("mixing_mode", "plain")).lower() in ROBUST_MODES:
+        raise NotImplementedError(
+            "the 'robust' mixing modes mix the Hamiltonian on their bottom rung "
+            "and add no Harris term there, so the one-iteration total is first "
+            "order; use the default mixing for a frozen landscape")
+    for name in ("starting_from", "starting_density", "starting_becsum",
+                 "starting_ns", "checkpoint_dir"):
+        if scf_options.get(name) is not None:
+            raise ValueError(f"{name} is not used by a frozen landscape: the "
+                             "start of every point is the carried state of result")
+    # One iteration, never "converged": the total is then the Harris one.
+    for name in ("conv_thr", "max_iterations"):
+        scf_options.pop(name, None)
+    wavevectors = np.asarray(wavevectors, dtype=float).reshape(-1, 3)
+    k_batch = scf_options.pop("k_batch", "default")
+    base = (calculation if calculation is not None
+            else Calculation(system, pseudos, k_batch=k_batch))
+    calculation = None
+    # A potential-only functional has no energy, so the one-iteration total is
+    # not stationary and is the value of nothing (the refusal of ``dE/dq``).
+    from defuqumat.forces.energy import reject_potential_only
+
+    reject_potential_only(base)
+    widths = scan_widths(base, wavevectors)
+    energies, accuracies, corrections, unsettled = [], [], [], []
+    for q in wavevectors:
+        calculation = point = None
+        calculation = base.at_spiral_q(q, widths=widths)
+        state = continued_state(result, calculation, magnetization="carry",
+                                wavefunctions=False)
+        with warnings.catch_warnings():
+            # One iteration that does not converge is what was asked for; any
+            # other warning of the run still reaches the caller.
+            warnings.filterwarnings("ignore", message="the SCF stopped without converging")
+            point = run_scf(calculation.system, pseudos, calculation=calculation,
+                            starting_from=state, conv_thr=1.0e-300, max_iterations=1,
+                            diago_thr_init=float(diago_thr_init), **scf_options)
+        state = None
+        if "harris_correction" not in point.energy_terms:
+            raise RuntimeError(
+                "the one iteration at q' = {} returned a total without its "
+                "Harris term, so it is not the stationary energy of the carried "
+                "state".format(tuple(float(x) for x in q)))
+        energies.append(float(point.total_energy))
+        accuracies.append(float(point.accuracy))
+        corrections.append(float(point.energy_terms["harris_correction"]))
+        history = getattr(point, "history", None) or [{}]
+        unsettled.append(int(history[0].get("davidson_unconverged", 0) or 0))
+        if unsettled[-1]:
+            warnings.warn(
+                f"the one diagonalisation at q' = {tuple(float(x) for x in q)} left "
+                f"{unsettled[-1]} Davidson rows above diago_thr_init = "
+                f"{float(diago_thr_init):g}, so its total is too high by an "
+                "unknown amount; raise the Davidson budget or loosen the threshold "
+                "and compare", RuntimeWarning, stacklevel=2)
+    return FrozenSpiralLandscape(
+        reference=np.asarray(source.spiral_q, dtype=float).reshape(3),
+        reference_energy=float(result.total_energy),
+        wavevectors=wavevectors,
+        energies=np.array(energies),
+        accuracies=np.array(accuracies),
+        harris_corrections=np.array(corrections),
+        unsettled=np.array(unsettled, dtype=int),
+    )
 
 
 def heisenberg_exchange(scan: SpiralScan, cell, shells, *, point_group=None) -> np.ndarray:

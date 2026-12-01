@@ -1,0 +1,7 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+z = 0.3, 2 pi q.x_a =   27.0 deg, default: it=  9 converged=True E=-0.9196294711 int|m|=0.9572 first dr2=2.00e-03 4s
+z = 0.3, 2 pi q.x_a =   27.0 deg, turned : it=  9 converged=True E=-0.9196294711 int|m|=0.9572 first dr2=4.24e-03 1s
+z = 1.3, 2 pi q.x_a =  117.0 deg, default: it=  9 converged=True E=-0.9196294711 int|m|=0.9572 first dr2=2.00e-03 1s
+z = 1.3, 2 pi q.x_a =  117.0 deg, turned : it= 10 converged=True E=-0.9196294711 int|m|=0.9572 first dr2=2.81e-02 1s
+z = 1.8, 2 pi q.x_a =  162.0 deg, default: it= 10 converged=True E=-0.9196294711 int|m|=0.9572 first dr2=2.00e-03 1s
+z = 1.8, 2 pi q.x_a =  162.0 deg, turned : it= 15 converged=True E=-0.9196294711 int|m|=0.9572 first dr2=3.36e-02 2s

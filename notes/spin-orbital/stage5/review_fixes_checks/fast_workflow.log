@@ -1,0 +1,34 @@
+......................                                                   [100%]
+=============================== warnings summary ===============================
+tests/unit/test_exchange_workflow.py::test_the_band_check_reads_the_kept_bands_under_exclude_bands
+  /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/calculator.py:1838: UserWarning: the Wannier functions are computed without the site symmetry of the crystal, because: exclude_bands together with symmetry was not validated. Pass symmetry=False to run without it silently, or symmetry=True to make this an error
+    return run_wannier(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================== slowest durations ===============================
+9.54s call     tests/unit/test_exchange_workflow.py::test_a_held_orbital_order_is_refused_before_the_scf
+8.49s setup    tests/unit/test_exchange_workflow.py::test_a_basis_above_a_bound_is_refused_with_its_numbers
+7.94s setup    tests/unit/test_exchange_workflow.py::test_the_overlap_of_two_equal_channels_is_the_identity
+7.56s setup    tests/unit/test_exchange_workflow.py::test_the_turned_blocks_are_the_onsite_blocks_of_the_sets
+7.07s call     tests/unit/test_exchange_workflow.py::test_the_band_check_reads_the_kept_bands_under_exclude_bands
+3.30s call     tests/unit/test_exchange_workflow.py::test_the_sets_must_be_the_two_channels_with_their_states
+1.29s call     tests/unit/test_exchange_workflow.py::test_a_minimisation_is_refused_before_the_scf
+1.09s call     tests/unit/test_exchange_workflow.py::test_the_turned_blocks_are_the_onsite_blocks_of_the_sets
+0.42s call     tests/unit/test_exchange_workflow.py::test_the_interpolated_sum_on_the_wannier_mesh_is_the_direct_one
+0.40s teardown tests/unit/test_exchange_workflow.py::test_a_held_orbital_order_is_refused_before_the_scf
+0.36s teardown tests/unit/test_exchange_workflow.py::test_a_basis_above_a_bound_is_refused_with_its_numbers
+0.35s call     tests/unit/test_exchange_workflow.py::test_a_site_with_no_moment_is_refused
+0.33s teardown tests/unit/test_exchange_workflow.py::test_the_overlap_of_two_equal_channels_is_the_identity
+0.33s call     tests/unit/test_exchange_workflow.py::test_a_basis_above_a_bound_is_refused_with_its_numbers
+0.32s call     tests/unit/test_exchange_workflow.py::test_a_result_with_no_model_has_no_vertex
+0.24s teardown tests/unit/test_exchange_workflow.py::test_the_turned_blocks_are_the_onsite_blocks_of_the_sets
+0.22s teardown tests/unit/test_exchange_workflow.py::test_the_band_check_reads_the_kept_bands_under_exclude_bands
+0.16s teardown tests/unit/test_exchange_workflow.py::test_the_sets_must_be_the_two_channels_with_their_states
+0.13s teardown tests/unit/test_exchange_workflow.py::test_a_minimisation_is_refused_before_the_scf
+0.07s call     tests/unit/test_exchange_workflow.py::test_the_overlap_of_two_equal_channels_is_the_identity
+0.04s teardown tests/unit/test_exchange_workflow.py::test_a_result_with_no_model_has_no_vertex
+0.04s teardown tests/unit/test_exchange_workflow.py::test_the_interpolated_sum_on_the_wannier_mesh_is_the_direct_one
+0.02s teardown tests/unit/test_exchange_workflow.py::test_a_site_with_no_moment_is_refused
+
+(43 durations < 0.005s hidden.  Use -vv to show these durations.)
+22 passed, 1 warning in 51.70s

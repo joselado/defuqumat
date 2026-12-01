@@ -258,3 +258,17 @@ plausible wrong answer rather than an error. `PLAN.md` has the phase that found 
   **The check is a second call that compiles nothing**:
   `jax_log_compiles` with a handler on the `jax` logger, which sees them where `jax._src.dispatch`
   does not, validated on a cold run first. (`PERFORMANCE.md`, 2026-10-02.)
+
+- **A rough energy under a smooth force is the branch of a functional before it is a missing force
+  term.** `pz_correlation` (`xc/lda.py`, QE's `pz`, `qe_funct_corr_lda_lsda.f90:49`) is two
+  expressions that meet at `r_s = 1` with a jump of 6.41e-5 Ry per electron (unpolarised), so on a
+  grid `E(positions)` is a staircase: when an atom moves, grid points cross `n = 3/(4 pi)` and the
+  energy steps by about `n dV` times the jump, which no force and no SCF sees. On FeO at 2x2x2
+  (`ecutrho = 240`, core charge on) the energy steps of a displacement scan missed the trapezoid of
+  the forces by up to 1.5e-6 Ry and the central difference scattered by 1.6e-5 Ry/bohr with no h^2
+  trend; counting the crossed points accounted for each step to 3e-8 Ry, and the same scan with
+  `functional="sla+pw"` met the forces to 6e-9 Ry (`PLAN.md` P214, `notes/spin-orbital/stage8/
+  REVIEW.md`). The tell is steps that do not depend on the SCF threshold or the start, in every
+  electronic term at once. **So a finite difference of the energy on a Perdew-Zunger dataset has a
+  floor of about 1e-6 Ry over 2h**; a check that needs less sets `functional="sla+pw"` or takes a
+  PBE dataset (Perdew-Wang correlation), and the forces are not to blame.

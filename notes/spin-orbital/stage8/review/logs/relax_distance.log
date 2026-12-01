@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 372790 00:14:55 spin-orbital-lattice notes/spin-orbital/stage8/review/mutations.py <scratch copy>)
+defuqumat from spin-orbital-lattice/defuqumat/__init__.py
+step 1: |dns| {1: 0.8402740027979643}
+step 2: |dns| {1: 0.00012058410880499486}
+cached state, get_relax(starting_ns=None): step 1 started from init_ns (None)
+cached state, get_relax(): step 1 started from the cached ns: True
+exit 0

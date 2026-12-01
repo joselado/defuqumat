@@ -1,0 +1,9 @@
+# slot 3 cpu 10 d22-0161 2026-12-01 00:51:10 in /l/ladovj1/w-solat3/notes/spin-orbital/stage8: slow_check_pw.py
+defuqumat from /l/ladovj1/w-solat3/defuqumat/__init__.py
+/l/ladovj1/w-solat3/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PW but the pseudopotentials were generated with PZ; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+state m: E -174.5807688553, force -8.061256e-03, h 0.01: central -8.056364e-03, difference +4.89e-06 Ry/bohr, ns moved 0.019
+state m: E -174.5807688553, force -8.061256e-03, h 0.02: central -8.056118e-03, difference +5.14e-06 Ry/bohr, ns moved 0.039
+state b: E -174.5831528968, force +9.775093e-07, h 0.01: central -9.237056e-11, difference -9.78e-07 Ry/bohr, ns moved 0.018
+state b: E -174.5831528968, force +9.775093e-07, h 0.02: central +0.000000e+00, difference -9.78e-07 Ry/bohr, ns moved 0.035
+# exit 0 after 355 s

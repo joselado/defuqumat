@@ -1,0 +1,7 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5/defuqumat/__init__.py
+fixed occupations: occupations = 'fixed', tot_magnetization = 2.0, two_fermi_energies = True
+   the guard of get_exchange PASSES it: _gap_middle is reachable with a held moment
+bands 1 to 8 (control), bound 0.03: REFUSED: the Wannier basis does not hold the assumptions of the force theorem: eta_2 off the mesh 0.2866, 0.2782 eV against 0.03 eV. Raise a bound by its keyword to accept the bas
+bands 1 to 8 (control), bound inf: eta_2 = [0.2866, 0.2782] eV, max |Im J| / max |J| = 6.9e-10
+bands 5 to 12 (the test of finding 2), bound 0.03: REFUSED: the Wannier basis does not hold the assumptions of the force theorem: eta_2 off the mesh 1.1234, 0.9258 eV against 0.03 eV. Raise a bound by its keyword to accept the bas
+bands 5 to 12 (the test of finding 2), bound inf: eta_2 = [1.1234, 0.9258] eV, max |Im J| / max |J| = 3.6e-03

@@ -1,0 +1,18 @@
+# slot 4 cpu 5 D22 2026-12-01 00:36:24 in <D22 worktree>/.: notes/spin-orbital/stage8/review/force_terms.py
+defuqumat from <D22 worktree>/defuqumat/__init__.py
+centre: E -174.5350604297, 47 it, 89 s; pattern force from get_forces -7.979385214e-03
+   constraint   E      +4.9732448891 Ry   dE/dh +0.000000000e+00 Ry/bohr
+   dispersion   E      +0.0000000000 Ry   dE/dh +0.000000000e+00 Ry/bohr
+   efield       E      +0.0000000000 Ry   dE/dh +0.000000000e+00 Ry/bohr
+   ewald        E    -137.5092953463 Ry   dE/dh -4.754652994e-14 Ry/bohr
+   hartree      E     +28.0980914947 Ry   dE/dh +2.814359485e-02 Ry/bohr
+   hubbard      E      +0.1971696575 Ry   dE/dh +1.322992404e-04 Ry/bohr
+   kinetic      E     +45.3152188446 Ry   dE/dh +0.000000000e+00 Ry/bohr
+   local        E    -100.6841779042 Ry   dE/dh -4.414560255e-02 Ry/bohr
+   nonlocal     E     +55.9053066039 Ry   dE/dh +2.918026859e-02 Ry/bohr
+   onecentre    E      +0.0000000000 Ry   dE/dh +0.000000000e+00 Ry/bohr
+   overlap      E      -4.9732448891 Ry   dE/dh -7.136527403e-03 Ry/bohr
+   smearing     E      -0.0000000000 Ry   dE/dh +0.000000000e+00 Ry/bohr
+   xc           E     -65.8573737799 Ry   dE/dh -1.415341795e-02 Ry/bohr
+   sum of the terms: dE/dh -7.979385214e-03 Ry/bohr
+# exit 0 after 105 s

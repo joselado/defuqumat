@@ -1,0 +1,9 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+SCF at q = 0.25: converged=True it=35 |m|=1.8327 E=-80.6845291010 33s
+t = [0.06666667 0.         0.41666667] crystal, 2 pi q.t = 37.500 deg, 2 pi dq.t = 9.000 deg
+
+===== A2. atom B stored one lattice vector away, same q, one iteration =====
+2 pi q.a3 = 90.000 deg
+   M_+ of B exp(-2 pi i q.a3)   E - E_scf = -1.091e-10 dr2 = 4.50e-10 4s
+   M_+ of B copied              E - E_scf = -3.921e-03 dr2 = 3.30e-04 4s
+   M_+ of B exp(+2 pi i q.a3)   E - E_scf = -7.822e-03 dr2 = 8.07e-04 4s

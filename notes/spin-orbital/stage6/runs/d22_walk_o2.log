@@ -1,0 +1,15 @@
+# slot 1 cpu 6 d22-0161 2026-11-30 23:46:29 in /l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs: walk.py o2
+defuqumat: /l/ladovj1/w-sotr2/defuqumat/__init__.py
+cell o2, q = 0.25, 0.28, 0.31, 0.34, 0.37, conv_thr = 1e-10
+cold energies (Ry): -80.6845291010 -80.6833973939 -80.6835037426 -80.6820919047 -80.6837343507
+moments |m| (mu_B): 1.677 1.605 1.535 1.461 1.202
+cold                   it=(35, 39, 42, 44, 52) total=212  167.4s max|E - E_cold|=0.00e+00
+                       E - E_cold = +0.0e+00 +0.0e+00 +0.0e+00 +0.0e+00 +0.0e+00
+warm up (transport)    it=(35, 20, 18, 18, 18) total=109   91.4s max|E - E_cold|=2.61e-03
+                       E - E_cold = +0.0e+00 -1.5e-10 -2.4e-11 +3.6e-11 +2.6e-03
+copy walk up           it=(35, 20, 18, 19, 18) total=110   74.9s max|E - E_cold|=2.61e-03
+                       E - E_cold = +0.0e+00 +1.8e-10 +5.1e-13 +5.4e-12 +2.6e-03
+warm down (transport)  it=(16, 15, 15, 16, 52) total=114  101.8s max|E - E_cold|=2.54e-03
+                       E - E_cold = -2.3e-03 -2.4e-03 -2.5e-03 -2.5e-03 +0.0e+00
+timing: cold 167.4 s, warm 91.4 s, ratio 1.83
+# exit 0 after 440 s

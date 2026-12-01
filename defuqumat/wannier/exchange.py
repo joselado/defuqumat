@@ -149,7 +149,17 @@ def _slope(energies, fermi_energy, degauss, ngauss):
 
 def fermi_level_for_count(energies, nelec, degauss, ngauss) -> float:
     """The level at which ``sum f / N_k = nelec``; ``energies`` is ``(2, nk, nw)``.
-    For a step, the middle of the gap at the count (refused when there is none)."""
+    For a step, the middle of the gap at the count (refused when there is none).
+
+    With a smearing the level is found as the SCF finds it, ``efermig``'s algorithm
+    (:func:`~defuqumat.scf.occupations._bisect_fermi`): a Gaussian bisection selects the
+    root and Newton refines it on the true count. A bisection on the Methfessel-Paxton
+    count itself converges to a crossing where the count rises, which on an insulator is
+    at a band edge with a negative occupation (REVIEW-FIXES.md, finding 3)."""
+    import jax.numpy as jnp
+
+    from defuqumat.scf.occupations import _bisect_fermi
+
     e = np.asarray(energies, dtype=float)
     nk = e.shape[1]
     flat = np.sort(e.ravel())
@@ -161,14 +171,38 @@ def fermi_level_for_count(energies, nelec, degauss, ngauss) -> float:
             raise ValueError("fixed occupations with no gap at the electron count: no single "
                              "level separates the occupied from the empty states")
         return 0.5 * (flat[n - 1] + flat[n])
-    lo, hi = flat[0] - 40.0 * degauss, flat[-1] + 40.0 * degauss
-    for _ in range(200):
-        mid = 0.5 * (lo + hi)
-        if occupations(flat, mid, degauss, ngauss).sum() / nk > nelec:
-            hi = mid
-        else:
-            lo = mid
-    return 0.5 * (lo + hi)
+    rows = e.reshape(-1, e.shape[-1])                         # (2 nk, nw), weights 1/nk
+    level = float(_bisect_fermi(jnp.asarray(rows), jnp.full(rows.shape[0], 1.0 / nk),
+                                float(nelec), float(degauss), int(ngauss)))
+    _warn_several_levels(flat, nelec, nk, degauss, ngauss, level)
+    return level
+
+
+def _warn_several_levels(flat, nelec, nk, degauss, ngauss, level) -> None:
+    """Methfessel-Paxton and cold occupations overshoot, so their count is not monotonic in
+    the level and can reach the electron count at several levels; the search takes the one
+    the Gaussian count selects, as the SCF does. Warn, with the number of levels, when the
+    count crosses it more than once on a scan of 201 to 4001 levels (a quarter of the width
+    apart while that fits; inside a gap the count is flat and is not counted)."""
+    if int(ngauss) in (0, -99):        # Gaussian and Fermi-Dirac are monotonic
+        return
+    span = (flat[-1] - flat[0]) + 80.0 * degauss
+    npts = int(min(4001, max(201, np.ceil(4.0 * span / degauss))))
+    grid = np.linspace(flat[0] - 40.0 * degauss, flat[-1] + 40.0 * degauss, npts)
+    chunk = max(1, int(2.0e6 // max(flat.size, 1)))
+    miss = np.concatenate([occupations(flat[None, :], grid[i:i + chunk, None], degauss,
+                                       ngauss).sum(axis=1) / nk
+                           for i in range(0, npts, chunk)]) - nelec
+    side = np.where(miss > 1.0e-6, 1, np.where(miss < -1.0e-6, -1, 0))
+    signed = side[side != 0]
+    crossings = int(np.sum(signed[1:] != signed[:-1]))
+    if crossings > 1:
+        import warnings
+
+        warnings.warn(f"the count of this smearing (ngauss = {ngauss}) reaches {nelec} "
+                      f"electrons at {crossings} levels; the sum takes {level:.6f} Ry, the "
+                      "one the SCF's search selects. A Gaussian or Fermi-Dirac smearing has "
+                      "one level", stacklevel=3)
 
 
 def _pair_kernel(eu, ed, fu, fd, mu, degauss, ngauss, degenerate=True):
