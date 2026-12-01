@@ -150,11 +150,91 @@ def test_the_root_variable_moves_the_folder(pseudo_dir, tmp_path, monkeypatch):
 
 def test_a_named_directory_wins_over_the_automatic_one(pseudo_dir, tmp_path,
                                                        monkeypatch):
+    """The guard: the same environment without the named directory writes the folder."""
     monkeypatch.setenv(AUTO, "on")
     named = tmp_path / "mine"
-    _quiet(_calc(ATOM, pseudo_dir), checkpoint_dir=named)
+    calc = _calc(ATOM, pseudo_dir)
+    _quiet(calc, checkpoint_dir=named)
     assert (named / SCF_CHECKPOINT).is_file()
     assert not (tmp_path / FOLDER).exists()
+    _quiet(calc)
+    assert len(_folders(tmp_path / FOLDER)) == 1
+
+
+@pytest.mark.parametrize("entry", ["run_scf", "get_scf"])
+def test_the_keyword_reaches_the_driver_through_both_entry_points(
+        entry, pseudo_dir, tmp_path, monkeypatch):
+    """Environment on with the keyword False: no folder. Off with True: a folder."""
+    def scf(**options):
+        calc = _calc(ATOM, pseudo_dir)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            if entry == "run_scf":
+                return _run(calc, **options)
+            return calc.get_scf(conv_thr=1.0e-8, **options)
+
+    monkeypatch.setenv(AUTO, "on")
+    scf(auto_checkpoint=False)
+    assert not (tmp_path / FOLDER).exists()
+    monkeypatch.setenv(AUTO, "off")
+    scf(auto_checkpoint=True)
+    assert len(_folders(tmp_path / FOLDER)) == 1
+
+
+def test_a_file_of_another_run_starts_fresh_even_under_raise(pseudo_dir, tmp_path,
+                                                            monkeypatch):
+    """In an automatic folder the mismatch policy is always ``'fresh'``.
+
+    A state of the moved atom is copied by hand into the folder of the atom at
+    the origin. ``DEFUQUMAT_CHECKPOINT_MISMATCH=raise`` would stop a named
+    directory; here the run warns and starts at iteration 1.
+    """
+    import shutil
+
+    monkeypatch.setenv(AUTO, "on")
+    base = _calc(ATOM, pseudo_dir)
+    moved = _calc(ATOM.replace(" H 0.0 0.0 0.0", " H 0.05 0.0 0.0"), pseudo_dir)
+    _quiet(base, max_iterations=2)
+    (own,) = _folders(tmp_path / FOLDER)
+    _quiet(moved, max_iterations=2)
+    (other,) = [f for f in _folders(tmp_path / FOLDER) if f != own]
+    shutil.copy(other / SCF_CHECKPOINT, own / SCF_CHECKPOINT)
+
+    monkeypatch.setenv("DEFUQUMAT_CHECKPOINT_MISMATCH", "raise")
+    with pytest.warns(UserWarning, match="another run: .*structure"):
+        fresh = _run(base, max_iterations=1)
+    assert fresh.history[0]["iteration"] == 1
+
+
+def test_runs_of_one_workflow_name_different_folders(pseudo_dir, monkeypatch):
+    """Two fields, two spiral wavevectors: two digests each; the same system twice: one.
+
+    The folders of ``get_magnetoelectric_tensor`` and ``get_spiral_scan`` are
+    resolved from each inner run's own fingerprint. Only the ``Calculation`` is
+    built here, no SCF.
+    """
+    from defuqumat.scf.checkpoint import automatic_directory
+    from defuqumat.scf.driver import Calculation
+
+    monkeypatch.setenv(AUTO, "on")
+    calc = _calc(ATOM, pseudo_dir)
+
+    def folder(system, pseudos):
+        return automatic_directory(Calculation(system, pseudos))
+
+    fields = [calc.system.with_b_field(np.array([0.0, 0.0, b])) for b in (0.01, -0.01)]
+    assert folder(fields[0], calc.pseudos) != folder(fields[1], calc.pseudos)
+    assert folder(fields[0], calc.pseudos) == folder(
+        calc.system.with_b_field(np.array([0.0, 0.0, 0.01])), calc.pseudos)
+
+    chain = _calc((DATA / "qe" / "h-chain-spiral.in").read_text(), pseudo_dir)
+    import dataclasses
+
+    q = np.asarray(chain.system.spiral_q, dtype=float)
+    spirals = [dataclasses.replace(chain.system, spiral_q=tuple(float(v) * s for v in q))
+               for s in (1.0, 0.5)]
+    assert folder(spirals[0], chain.pseudos) != folder(spirals[1], chain.pseudos)
+    assert folder(spirals[0], chain.pseudos) == folder(chain.system, chain.pseudos)
 
 
 def _rewrite(path, meta_drop=(), density_scale=None):

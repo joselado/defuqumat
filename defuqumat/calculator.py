@@ -3798,7 +3798,8 @@ def _has_checkpoint(checkpoint_dir, calculation=None, options=None,
         "starting_wavefunctions", "starting_tau")},
         mixing_fixed_ns=options.get("mixing_fixed_ns", 0))
     return resume_allowed(path, calculation,
-                          policy=options.get("checkpoint_mismatch"),
+                          policy=("fresh" if automatic
+                                  else options.get("checkpoint_mismatch")),
                           require=automatic or bool(
                               options.get("checkpoint_requires_fingerprint")),
                           meta=meta, seeds=seeds, quiet=quiet)

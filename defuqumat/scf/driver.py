@@ -9026,11 +9026,14 @@ _DIRECTORY_BYTES = 4096
 def _broadcast_directory(pools, directory):
     """Rank 0's automatic checkpoint directory on every pool, ``None`` for none.
 
-    The broadcast carries a fixed-size byte array, so every pool calls it with
-    the same shape whatever its own answer was. The first byte says what came:
+    The broadcast carries a fixed-size array, so every pool calls it with the
+    same shape whatever its own answer was. The first entry says what came:
     0 none, 1 a path, 2 a path too long to carry, which every pool refuses.
+    The bytes travel as ``int32``, the integer type the other flags of
+    :class:`~defuqumat.parallel.Pools` already send (``broadcast_flag``); a
+    ``uint8`` array through the transport was never run here.
     """
-    payload = np.zeros(_DIRECTORY_BYTES, dtype=np.uint8)
+    payload = np.zeros(_DIRECTORY_BYTES, dtype=np.int32)
     if pools.rank == 0 and directory is not None:
         text = str(directory).encode("utf-8")
         if len(text) < _DIRECTORY_BYTES:
@@ -9038,7 +9041,7 @@ def _broadcast_directory(pools, directory):
             payload[1:1 + len(text)] = np.frombuffer(text, dtype=np.uint8)
         else:
             payload[0] = 2
-    payload = np.asarray(pools.broadcast(payload), dtype=np.uint8)
+    payload = np.asarray(pools.broadcast(payload)).astype(np.int64)
     if int(payload[0]) == 2:
         raise ValueError(
             f"the automatic checkpoint directory is a path of more than "
@@ -9047,7 +9050,7 @@ def _broadcast_directory(pools, directory):
             f"checkpoint_dir")
     if int(payload[0]) == 0:
         return None
-    body = payload[1:].tobytes().rstrip(b"\0")
+    body = bytes(int(x) for x in payload[1:]).rstrip(b"\0")
     return Path(body.decode("utf-8"))
 
 
@@ -9283,7 +9286,8 @@ def run_scf(
     folder. ``None`` reads ``DEFUQUMAT_AUTO_CHECKPOINT`` (``on``/``off``) and
     then :data:`~defuqumat.scf.checkpoint.DEFAULT_AUTO` (``'off'``). A named
     ``checkpoint_dir`` always wins. There a file without the run fingerprint
-    never resumes (``checkpoint_requires_fingerprint`` is forced on), and a
+    never resumes (``checkpoint_requires_fingerprint`` is forced on), a file of
+    another run starts the run fresh whatever ``checkpoint_mismatch`` says, and a
     state that fails the electron count of the continuation starts the run
     fresh with a warning, where a named directory raises (``OPEN.md`` Part
     XXXII item 10). A run handed another run's computed state
@@ -9509,9 +9513,13 @@ def run_scf(
         from defuqumat.scf.checkpoint import checkpoint_meta, resume_allowed
 
         meta = checkpoint_meta(Path(checkpoint_dir) / SCF_CHECKPOINT)
+        # In an automatic folder a file of another run (an old file, or one put
+        # there by hand) always starts the run fresh: the folder is the code's,
+        # so there is nothing for the caller to rename (review finding 1).
         resumable = resume_allowed(
             Path(checkpoint_dir) / SCF_CHECKPOINT, calculation,
-            policy=checkpoint_mismatch, require=checkpoint_requires_fingerprint,
+            policy="fresh" if automatic else checkpoint_mismatch,
+            require=checkpoint_requires_fingerprint,
             meta=meta, seeds=seeds)
         resumed_pair = state_pair = meta.get("pair") if resumable else None
     if resumable:
