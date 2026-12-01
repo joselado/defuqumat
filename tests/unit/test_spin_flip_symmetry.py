@@ -275,7 +275,7 @@ def test_a_direct_projection_refuses_the_flipped_group_and_not_the_other(tmp_pat
 #: Helpers a refused facade method calls besides its entry point; they take no system.
 _NOT_ENTRIES = {"refuse_regime", "require_a_piezoelectric_tensor",
                 "resolve_degeneracy_tol", "refuse_a_spiral", "strain_route",
-                "becsum_for_leg"}
+                "becsum_for_leg", "checked_leg_ns"}
 
 
 def _entry_points_of_refused_methods():
