@@ -1826,6 +1826,15 @@ def _assume_isolated(pwin: PwInput, cell, structure) -> str:
         # The geometry checks need only the cell; the pseudopotential radius
         # is checked when the calculation has its datasets.
         require_a_2d_cell(cell)
+        return "2d"
+    return "none"
+
+
+def _assume_isolated_value(pwin: PwInput) -> str:
+    """The value of ``assume_isolated``, refused early unless ``'none'`` or ``'2D'``."""
+    value = str(pwin.get("system", "assume_isolated", "none")).strip().strip("'\"")
+    key = value.lower()
+    if key == "2d":
         for name in ("tefield", "dipfield", "lelfield"):
             if _logical(pwin.get("control", name, False)):
                 raise NotImplementedError(
@@ -1839,14 +1848,6 @@ def _assume_isolated(pwin: PwInput, cell, structure) -> str:
                 f"calculation = '{calculation}' with assume_isolated = '2D' is not "
                 "implemented: the cutoff's lz is fixed from the starting cell and "
                 "a moving cell has not been measured against pw.x")
-        return "2d"
-    return "none"
-
-
-def _assume_isolated_value(pwin: PwInput) -> str:
-    """The value of ``assume_isolated``, refused early unless ``'none'`` or ``'2D'``."""
-    value = str(pwin.get("system", "assume_isolated", "none")).strip().strip("'\"")
-    key = value.lower()
     if key in ("none", "2d"):
         return key
     if key in ("makov-payne", "m-p", "mp", "martyna-tuckerman", "m-t", "mt", "esm"):
