@@ -94,7 +94,9 @@ from defuqumat.parallel import PoolStore
 from defuqumat.scf.fields import DRIVEN_LEAVES, FEEDBACK
 
 __all__ = ["save_state", "load_state", "state_fingerprint",
-           "save_mixer", "load_mixer", "save_pool_rows", "remove_stale_pool_rows"]
+           "save_mixer", "load_mixer", "save_pool_rows", "remove_stale_pool_rows",
+           "run_fingerprint", "resume_allowed", "save_state_and_mixer",
+           "CheckpointMismatch", "resolve_mismatch"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -227,6 +229,264 @@ def state_fingerprint(result) -> dict:
     }
 
 
+# --- the run fingerprint ----------------------------------------------------
+#
+# ``state_fingerprint`` is shapes and counts, so a directory named at two runs
+# resumed the other run's state wherever the shapes agreed (``OPEN.md`` Part
+# XXXII item 7, ``plans/memory-management.md`` Phase 3 step 3a). A resume
+# restores the loop's count, ``ethr``, the Anderson history and drops any seed,
+# and for a magnet or a DFT+U run the start decides which self-consistent
+# solution is reached, so a resume of a neighbour's state is a wrong number. The
+# run fingerprint is what decides that solution, and the resume branch of
+# ``run_scf`` compares it before it loads anything.
+
+#: What a run-fingerprint mismatch on the resume branch of ``run_scf`` does.
+#: ``"fresh"`` warns (``UserWarning``) naming the keys and starts from the seed
+#: as if the directory were empty; ``"raise"`` raises
+#: :class:`CheckpointMismatch` naming them.
+MISMATCH_POLICIES = ("fresh", "raise")
+#: The default, the user's choice of 2026-12-01. The one line to change.
+DEFAULT_MISMATCH = "fresh"
+#: The environment variable read when ``run_scf(checkpoint_mismatch=None)``.
+MISMATCH_ENV = "DEFUQUMAT_CHECKPOINT_MISMATCH"
+
+
+class CheckpointMismatch(ValueError):
+    """A checkpoint written by another run, refused by name.
+
+    ``keys`` are the run-fingerprint entries that differ.
+    """
+
+    def __init__(self, message, keys):
+        super().__init__(message)
+        self.keys = tuple(keys)
+
+
+def resolve_mismatch(policy=None) -> str:
+    """The policy in force: the argument, else :data:`MISMATCH_ENV`, else the default."""
+    import os
+
+    if policy is None:
+        policy = os.environ.get(MISMATCH_ENV) or DEFAULT_MISMATCH
+    policy = str(policy).strip().lower()
+    if policy not in MISMATCH_POLICIES:
+        raise ValueError(
+            f"checkpoint_mismatch = {policy!r}: it is one of {MISMATCH_POLICIES} "
+            f"(also read from {MISMATCH_ENV})")
+    return policy
+
+
+#: Fields of :class:`~defuqumat.system.builder.System` left out of the run
+#: fingerprint, each because it does not change which self-consistent solution
+#: the SCF reaches. Every other field is in, so a field added to ``System`` is
+#: in by default; ``tests/unit/test_checkpoint_fingerprint.py`` asserts that the
+#: two lists cover ``dataclasses.fields(System)``.
+RUN_EXCLUDED = {
+    # A resume is allowed to change the band count: the driver drops the
+    # occupations and says so (``test_a_resume_that_changes_nbnd_...``).
+    "nbnd": "a resume may change the band count; the occupations are dropped",
+    "calculation": "the kind of run around the SCF, not the SCF",
+    "tstress": "a report computed after convergence",
+    "berry": "only the defaults of get_polarization; an SCF ignores it",
+    "relax": "the optimizer's settings, read by run_relax and not by the SCF",
+    "vdw_corr": "D2 is a pair sum over the nuclei outside v_of_rho",
+    "london_s6": "D2, outside v_of_rho",
+    "london_rcut": "D2, outside v_of_rho",
+    "london_c6": "D2, outside v_of_rho",
+    "london_rvdw": "D2, outside v_of_rho",
+}
+
+
+def _canonical(value):
+    """A JSON-able image of ``value`` that two equal inputs give alike.
+
+    Floats are rounded to twelve decimals, so the image does not depend on the
+    last bit of an arithmetic that built the input twice; ``-0.0`` is ``0.0``.
+    """
+    import jax
+
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        return format(round(float(value), 12) + 0.0, ".12g")
+    if isinstance(value, (complex, np.complexfloating)):
+        return [_canonical(value.real), _canonical(value.imag)]
+    if isinstance(value, (np.ndarray, jax.Array)):
+        array = np.asarray(value)
+        if np.iscomplexobj(array):
+            return [_canonical(array.real), _canonical(array.imag)]
+        return [_canonical(x) for x in array.reshape(-1).tolist()] + [list(array.shape)]
+    if isinstance(value, (tuple, list)):
+        return [_canonical(x) for x in value]
+    if isinstance(value, dict):
+        return {str(k): _canonical(v) for k, v in sorted(value.items(), key=str)}
+    if isinstance(value, Path):
+        return str(value)
+    if dataclasses.is_dataclass(value):
+        return {"__type__": type(value).__name__,
+                **{f.name: _canonical(getattr(value, f.name))
+                   for f in dataclasses.fields(value)}}
+    if hasattr(value, "__dict__"):
+        return {"__type__": type(value).__name__,
+                **{k: _canonical(v) for k, v in sorted(vars(value).items())
+                   if not k.startswith("_")}}
+    return repr(value)
+
+
+def _digest(value) -> str:
+    import hashlib
+
+    text = json.dumps(_canonical(value), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _dataset_digest(pseudo) -> str:
+    """The content of one dataset, not its file name: every array bit for bit."""
+    import hashlib
+
+    digest = hashlib.sha256()
+
+    def walk(value, depth=0):
+        if depth > 6:
+            return
+        if isinstance(value, np.ndarray):
+            array = np.ascontiguousarray(value)
+            digest.update(f"{array.dtype}{array.shape}".encode())
+            digest.update(array.tobytes())
+        elif dataclasses.is_dataclass(value):
+            digest.update(type(value).__name__.encode())
+            for f in dataclasses.fields(value):
+                if f.name == "path":
+                    continue
+                digest.update(f.name.encode())
+                walk(getattr(value, f.name), depth + 1)
+        elif isinstance(value, (tuple, list)):
+            digest.update(b"[")
+            for entry in value:
+                walk(entry, depth + 1)
+            digest.update(b"]")
+        elif isinstance(value, dict):
+            for key in sorted(value, key=str):
+                digest.update(str(key).encode())
+                walk(value[key], depth + 1)
+        else:
+            digest.update(repr(value).encode())
+
+    walk(pseudo)
+    return digest.hexdigest()[:16]
+
+
+def run_fingerprint(calculation) -> dict:
+    """What decides which self-consistent solution an SCF reaches, one digest per key.
+
+    Built from the :class:`~defuqumat.scf.driver.Calculation` the run uses, so
+    it cannot drift from what the run used. **In**: every field of its
+    ``System`` except :data:`RUN_EXCLUDED`, which takes in the positions, the
+    cell, the species, the cutoffs, the k-set and its weights, the spin regime,
+    ``starting_magnetization``, ``starting_moments``, ``angle1``/``angle2``,
+    ``tot_magnetization``, the Hubbard input with its orbital and tensor
+    constraints, the applied field and the constraint with their parameters
+    (``reducebf`` and ``fsm_update`` too), ``spiral_q``, ``soc_scale``,
+    ``lspinorb``, the functional overrides, the smearing, the symmetry switches,
+    the electric fields and the 2D cutoff. Beside them the derived counts
+    ``npol`` and ``nspin_mag``, the content of each dataset the run holds
+    (:func:`_dataset_digest`, so a renamed file is the same dataset and an
+    edited one is not), the quantization axis the GGA's sign is taken on, and
+    the dense FFT grid.
+
+    **Out**, because each only changes the path to the same solution:
+    ``conv_thr`` (so a tighter rerun resumes, which is what the checkpoint is
+    for), the mixer and its settings, the iteration cap and ``max_seconds``,
+    the batching and memory dials, the precision policy, ``startingwfc`` and
+    ``diago_thr_init``; and the :data:`RUN_EXCLUDED` fields. The seeds
+    (``starting_density`` and its siblings) are out too: a checkpoint is later
+    state than any seed, and a resubmitted line carries its seed every time.
+
+    It errs on the side of too much: a key too many costs a fresh start, a key
+    missing is a wrong number.
+    """
+    system = calculation.system
+    out = {}
+    for field in dataclasses.fields(system):
+        name = field.name
+        if name in RUN_EXCLUDED:
+            continue
+        value = getattr(system, name)
+        if name == "cell":
+            value = {"at": value.at, "alat": value.alat, "ibrav": value.ibrav}
+        elif name == "structure":
+            value = {"positions": value.positions, "types": value.types,
+                     "species": [s.name for s in value.species]}
+        elif name == "kpoints":
+            value = {"coords": value.coords, "weights": value.weights,
+                     "gamma_only": value.gamma_only,
+                     "spin_normalized": value.spin_normalized}
+        out[name] = _digest(value)
+    out["npol"] = _digest(system.npol)
+    out["nspin_mag"] = _digest(system.nspin_mag)
+    out["datasets"] = _digest([_dataset_digest(p) for p in calculation.pseudos])
+    out["quantization_axis"] = _digest(getattr(calculation, "quantization_axis", None))
+    out["fft_grid"] = _digest(tuple(calculation.basis.dense.grid))
+    return out
+
+
+def checkpoint_meta(path) -> dict:
+    """The metadata of a state file, read without its arrays."""
+    with np.load(Path(path), allow_pickle=False) as handle:
+        return json.loads(bytes(handle["__meta__"]).decode("utf-8"))
+
+
+def differing_keys(stored: dict, current: dict) -> list:
+    """The run-fingerprint keys whose digests differ, a key on one side only included."""
+    return sorted(key for key in set(stored) | set(current)
+                  if stored.get(key) != current.get(key))
+
+
+def resume_allowed(path, calculation, policy=None, require=False, meta=None) -> bool:
+    """Whether the state in ``path`` is this run's, so ``run_scf`` may resume it.
+
+    ``True``: resume (or, for a spiral at another ``q``, P216's transported
+    seed). ``False``: the file is another run's and ``policy`` is ``"fresh"``,
+    which has warned. Under ``"raise"`` a mismatch raises
+    :class:`CheckpointMismatch`.
+
+    A file written before the run fingerprint existed has no
+    ``run_fingerprint`` key; it resumes as before unless ``require`` is set,
+    which is for a directory the code names itself (step 3b), where such a file
+    is never this run's by construction. ``spiral_q`` is left to
+    :func:`written_at_another_q` when the file records one: a checkpoint of
+    another wavevector is a seed carried by the transport, not a resume.
+    """
+    policy = resolve_mismatch(policy)
+    meta = checkpoint_meta(path) if meta is None else meta
+    stored = meta.get("run_fingerprint")
+    if stored is None:
+        if not require:
+            return True
+        keys = ["run_fingerprint"]
+        why = "it was written before the run fingerprint existed"
+    else:
+        keys = differing_keys(stored, run_fingerprint(calculation))
+        if (meta.get("spiral_q") is not None
+                and getattr(calculation.system, "spiral_q", None) is not None):
+            keys = [key for key in keys if key != "spiral_q"]
+        if not keys:
+            return True
+        why = f"{', '.join(keys)} differ"
+    message = (f"the checkpoint in {Path(path).parent} was written by another run: "
+               f"{why}")
+    if policy == "raise":
+        raise CheckpointMismatch(
+            message + ". Name another checkpoint_dir, empty this one, or pass "
+            "checkpoint_mismatch='fresh' to start from the seed", keys)
+    warnings.warn(message + "; starting from this run's own start as if the "
+                  "directory were empty, and the file will be overwritten by "
+                  "this run's first write", UserWarning, stacklevel=3)
+    return False
+
+
 def _describe(fingerprint) -> str:
     return (f"density {tuple(fingerprint['density_shape'])}, "
             f"wavefunctions {tuple(fingerprint['wavefunction_shape'])}, "
@@ -331,14 +591,70 @@ def _refuse(message, strict) -> None:
     warnings.warn(message, stacklevel=4)
 
 
-def save_state(result, path) -> Path:
+def save_state(result, path, run=None) -> Path:
     """Write a converged :class:`SCFResult` to ``path`` as a ``.npz``.
 
     The wavefunctions dominate the file -- ``nspin nk nbnd npwx`` complex, which
     is tens of gigabytes on a large cell -- so this is a scratch-directory
     operation, not something to do every iteration without meaning to.
+
+    ``run`` is the :func:`run_fingerprint` of the run that wrote the state,
+    stored beside the shape fingerprint; ``run_scf``'s own writes pass it.
     """
     path = Path(path)
+    _write_npz(path, _state_payload(result, run=run)).replace(path)
+    return path
+
+
+def _write_npz(path, payload) -> Path:
+    """``payload`` written beside ``path`` as a scratch file; returns the scratch.
+
+    The caller moves it into place, so an interrupted write never leaves a half
+    file that a resume would read as a state.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scratch = path.with_suffix(path.suffix + ".partial")
+    np.savez(scratch, **payload)
+    return (scratch if scratch.suffix.endswith(".npz")
+            else scratch.with_suffix(scratch.suffix + ".npz"))
+
+
+def _with_meta(payload, meta) -> dict:
+    payload["__meta__"] = np.frombuffer(json.dumps(meta).encode("utf-8"),
+                                        dtype=np.uint8)
+    return payload
+
+
+def _stamped(payload, stamp) -> dict:
+    meta = json.loads(bytes(payload["__meta__"]).decode("utf-8"))
+    meta["pair"] = stamp
+    return _with_meta(payload, meta)
+
+
+def save_state_and_mixer(result, mixer, state_path, mixer_path, run=None) -> str:
+    """The state and the mixer's history, written as one pair; returns its stamp.
+
+    Both are written to scratch files first and only then moved into place,
+    each carrying the same random ``pair`` stamp in its metadata. A kill
+    between the two moves leaves a new state beside the previous history, and
+    ``run_scf`` tells the two apart by the stamp (:func:`load_mixer`'s
+    ``pair``) and drops the history with a warning rather than pairing them.
+    """
+    import uuid
+
+    stamp = uuid.uuid4().hex
+    state = _stamped(_state_payload(result, run=run), stamp)
+    history = _stamped(_mixer_payload(mixer), stamp)
+    state_scratch = _write_npz(state_path, state)
+    mixer_scratch = _write_npz(mixer_path, history)
+    state_scratch.replace(Path(state_path))
+    mixer_scratch.replace(Path(mixer_path))
+    return stamp
+
+
+def _state_payload(result, run=None) -> dict:
+    """The arrays and the metadata :func:`save_state` writes, as one dict."""
     refused = _refusal(result)
     if refused is not None:
         raise NotImplementedError(refused)
@@ -375,18 +691,9 @@ def save_state(result, path) -> Path:
     spiral_q = getattr(source, "spiral_q", None) if source is not None else None
     if spiral_q is not None:
         meta["spiral_q"] = [float(x) for x in spiral_q]
-
-    payload["__meta__"] = np.frombuffer(
-        json.dumps(meta).encode("utf-8"), dtype=np.uint8
-    )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # Written beside the target and moved into place, so an interrupted write
-    # never leaves a half file that a resume would read as a state.
-    scratch = path.with_suffix(path.suffix + ".partial")
-    np.savez(scratch, **payload)
-    written = scratch.with_suffix(scratch.suffix + ".npz") if not scratch.suffix.endswith(".npz") else scratch
-    written.replace(path)
-    return path
+    if run is not None:
+        meta["run_fingerprint"] = dict(run)
+    return _with_meta(payload, meta)
 
 
 def checkpoint_spiral_q(path):
@@ -770,6 +1077,12 @@ def save_mixer(mixer, path) -> Path:
     G-vectors.
     """
     path = Path(path)
+    _write_npz(path, _mixer_payload(mixer)).replace(path)
+    return path
+
+
+def _mixer_payload(mixer) -> dict:
+    """The arrays and the metadata :func:`save_mixer` writes, as one dict."""
     payload, meta = {}, {"format": FORMAT_VERSION}
     for name, value in vars(mixer).items():
         if name in _MIXER_DERIVED:
@@ -792,20 +1105,18 @@ def save_mixer(mixer, path) -> Path:
                 "_MIXER_DERIVED if ``get_mixer`` rebuilds it, or extend this "
                 "function -- dropping it would restart the history silently"
             )
-    payload["__meta__"] = np.frombuffer(
-        json.dumps(meta).encode("utf-8"), dtype=np.uint8
-    )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = path.with_suffix(path.suffix + ".partial")
-    np.savez(scratch, **payload)
-    written = (scratch if scratch.suffix.endswith(".npz")
-               else scratch.with_suffix(scratch.suffix + ".npz"))
-    written.replace(path)
-    return path
+    return _with_meta(payload, meta)
 
 
-def load_mixer(mixer, path):
-    """Pour a saved history back into a freshly built mixer. Returns it."""
+def load_mixer(mixer, path, pair=None):
+    """Pour a saved history back into a freshly built mixer. Returns it.
+
+    ``pair`` is the stamp of the state the history is meant to go with
+    (:func:`save_state_and_mixer`), or ``None`` to take any history. A history
+    of another pair is refused before anything is poured, with a
+    ``ValueError``: it is the history of an earlier state, left by a kill
+    between the two moves of one write.
+    """
     path = Path(path)
     with np.load(path, allow_pickle=False) as handle:
         meta = json.loads(bytes(handle["__meta__"]).decode("utf-8"))
@@ -814,6 +1125,12 @@ def load_mixer(mixer, path):
                 f"{path} is checkpoint format {meta.get('format')}, and this is "
                 f"version {FORMAT_VERSION}"
             )
+        if pair is not None and meta.get("pair") != pair:
+            raise ValueError(
+                f"{path} is not the history of the state beside it: its pair "
+                f"stamp is {meta.get('pair')!r} and the state's is {pair!r}, so "
+                "the write that made the state was cut before it moved the "
+                "history into place")
         for key in handle.files:
             if key.startswith("array_"):
                 setattr(mixer, key[len("array_"):], np.asarray(handle[key]))
@@ -826,7 +1143,7 @@ def load_mixer(mixer, path):
                 for index in range(int(count))
             ])
     for name, value in meta.items():
-        if name != "format" and not name.startswith("len_"):
+        if name not in ("format", "pair") and not name.startswith("len_"):
             setattr(mixer, name, value)
     return mixer
 

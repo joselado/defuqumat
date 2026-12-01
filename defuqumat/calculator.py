@@ -156,6 +156,7 @@ SHARED_OPTIONS = frozenset({
     "scf_solver_options",
     "checkpoint_dir",
     "checkpoint_every",
+    "checkpoint_mismatch",
     "mixing_from",
     # ``pw.x``'s variable for the first SCF's start from atomic orbitals,
     # 'atomic+random' (the default) or 'atomic' (``run_scf``). Not read from an
@@ -253,6 +254,7 @@ SCF_ONLY_OPTIONS = frozenset({
     # does nothing -- which is the failure the comment above this set describes.
     "checkpoint_dir",
     "checkpoint_every",
+    "checkpoint_mismatch",
     "mixing_from",
     # The start of the SCF's own states. A response or a band structure has no
     # such start to perturb (``nscf.py`` starts from random vectors).
@@ -277,6 +279,10 @@ SCF_ONLY_OPTIONS = frozenset({
 #: where the shapes agreed the other run's state was resumed in silence: a
 #: ``with_moments`` child came back with the texture it was made to leave, and
 #: the second direction of a relaxed anisotropy with the first one's moment.
+#: Since 2026-12-01 the resume also compares a run fingerprint
+#: (:func:`~defuqumat.scf.checkpoint.run_fingerprint`), which catches that
+#: case on a directory named by hand; the drops here stay, since a workflow's
+#: several runs would otherwise overwrite one another's file.
 #:
 #: ``checkpoint_every`` is not here. It is a cadence and names no state, so it
 #: crosses like any other default.
@@ -961,13 +967,14 @@ class Calculator:
         ground states in one call (:meth:`get_spiral_scan`,
         :meth:`get_relaxed_anisotropy`, :meth:`get_magnetoelectric_tensor`) do
         not take the two from the constructor either. Each of these drops is
-        warned about. **What is not checked** is one directory named by hand at
-        two different runs: the fingerprint of
-        :func:`~defuqumat.scf.checkpoint.load_state` is shapes and counts, so
+        warned about. One directory named by hand at two different runs is
+        checked since 2026-12-01: the checkpoint carries the run fingerprint
+        (:func:`~defuqumat.scf.checkpoint.run_fingerprint`), so
         ``calc.get_scf(checkpoint_dir='ck')`` followed by
-        ``calc.with_moments(m).get_scf(checkpoint_dir='ck')`` resumes the first
-        run's state wherever the shapes agree. A directory per run is the
-        caller's to keep.
+        ``calc.with_moments(m).get_scf(checkpoint_dir='ck')`` does not resume the
+        first run's state: under ``checkpoint_mismatch = 'fresh'`` (the
+        default) the child warns, starts from its inherited seed and overwrites
+        the file; under ``'raise'`` it stops naming the keys.
         """
         # A :data:`SETUP_ONLY_OPTIONS` member is **not part of the key**, and
         # leaving it in made a plain ``get_scf()`` after a
@@ -1022,7 +1029,9 @@ class Calculator:
         The second ``get_scf`` would then miss its own cache and rerun the whole
         SCF, from a mid-run state at that.
         """
-        if self._seed is None or _has_checkpoint(merged.get("checkpoint_dir")):
+        if self._seed is None or _has_checkpoint(
+                merged.get("checkpoint_dir"), self.calculation,
+                merged.get("checkpoint_mismatch")):
             return merged
         # **A start named at the call wins over the inherited one.** The
         # parent's converged state is a default; a ``starting_ns`` (or density,
@@ -3696,15 +3705,26 @@ def _resolve_pseudos(system: System, pseudos, pseudo_dir) -> tuple:
     return tuple(loaded)
 
 
-def _has_checkpoint(checkpoint_dir) -> bool:
+def _has_checkpoint(checkpoint_dir, calculation=None, policy=None) -> bool:
     """Whether :func:`~defuqumat.scf.driver.run_scf` would resume from here.
 
-    The same test the driver makes, spelled the same way, so that the two
+    The same test the driver makes, through the same function, so that the two
     cannot drift apart: what decides a resume is the state file, and the mixer
-    history beside it is picked up only if the state was.
+    history beside it is picked up only if the state was. With a
+    ``calculation`` the run fingerprint is compared as the driver compares it
+    (:func:`~defuqumat.scf.checkpoint.resume_allowed`): a file of another run
+    under ``'fresh'`` is not a resume, so the inherited seed goes in, and the
+    warning is given here, once, since ``run_scf`` handed a seed does not read
+    the directory. Under ``'raise'`` the mismatch raises here.
     """
-    return (checkpoint_dir is not None
-            and (Path(checkpoint_dir) / SCF_CHECKPOINT).exists())
+    if checkpoint_dir is None or not (Path(checkpoint_dir) / SCF_CHECKPOINT).exists():
+        return False
+    if calculation is None:
+        return True
+    from defuqumat.scf.checkpoint import resume_allowed
+
+    return resume_allowed(Path(checkpoint_dir) / SCF_CHECKPOINT, calculation,
+                          policy=policy)
 
 
 def _relax_entry_point(variable_cell: bool):

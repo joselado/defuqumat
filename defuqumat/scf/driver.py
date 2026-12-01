@@ -7677,13 +7677,17 @@ def _write_supervisor(directory, robust, mixer, iteration) -> None:
 
 
 def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
-                      robust=None):
+                      robust=None, run=None):
     """One checkpoint: the state and the mixer's history, beside each other.
 
     **Both, or neither is worth writing.** A resume that restores the density
     and restarts Anderson with an empty history pays back the iterations it
     saved, so the mixer file is not an optional extra -- it is half of what a
-    restart *is*.
+    restart *is*. So the two are written as one pair
+    (:func:`~defuqumat.scf.checkpoint.save_state_and_mixer`): both to scratch
+    files, then both moved, with one stamp in both, so a kill between the two
+    moves cannot pair a new state with an old history. ``run`` is the run
+    fingerprint the resume compares (:func:`~defuqumat.scf.checkpoint.run_fingerprint`).
 
     The write is the wavefunctions, which dominate the file and are tens of
     gigabytes on a large cell, so this is a scratch-directory operation on a
@@ -7695,15 +7699,15 @@ def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
     (``robust``, see :func:`_write_supervisor`), since the next input is a
     fraction of a step the supervisor holds and the mixer does not.
     """
-    from defuqumat.scf.checkpoint import save_mixer, save_state
+    from defuqumat.scf.checkpoint import save_state_and_mixer
 
     directory = Path(directory)
     if isinstance(state.wavefunctions, PoolStore):
         return _write_pooled_checkpoint(directory, state, mixer, iteration,
-                                        verbose, pools, robust)
+                                        verbose, pools, robust, run=run)
     try:
-        save_state(state, directory / SCF_CHECKPOINT)
-        save_mixer(mixer, directory / SCF_MIXER)
+        save_state_and_mixer(state, mixer, directory / SCF_CHECKPOINT,
+                             directory / SCF_MIXER, run=run)
         _write_supervisor(directory, robust, mixer, iteration)
     except NotImplementedError as refused:
         # ``save_state`` refuses a state it cannot write whole rather than
@@ -8477,7 +8481,7 @@ def _refuse_rotating_moments(calculation, field, coupled: bool) -> None:
 
 
 def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
-                             robust=None):
+                             robust=None, run=None):
     """A checkpoint written by k-point pools: every pool's rows, then rank 0's state.
 
     **The order is what keeps the set whole.** Every pool writes its rows to a
@@ -8494,7 +8498,7 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
     every pool restores this history on resume.
     """
     from defuqumat.scf.checkpoint import (
-        _refusal, remove_stale_pool_rows, save_mixer, save_pool_rows, save_state)
+        _refusal, remove_stale_pool_rows, save_pool_rows, save_state_and_mixer)
 
     refused = _refusal(state)
     if refused is not None:
@@ -8517,8 +8521,7 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
     written = True
     if pools.rank == 0:
         try:
-            save_state(state, path)
-            save_mixer(mixer, directory / SCF_MIXER)
+            save_state_and_mixer(state, mixer, path, directory / SCF_MIXER, run=run)
             # The supervisor is rank 0's alone, as the mixer is: only rank 0
             # judges a trial, and every pool reads this file on a resume.
             _write_supervisor(directory, robust, mixer, iteration)
@@ -9032,6 +9035,8 @@ def run_scf(
     scf_solver_options: dict | None = None,
     checkpoint_dir=None,
     checkpoint_every: int = 10,
+    checkpoint_mismatch: str | None = None,
+    checkpoint_requires_fingerprint: bool = False,
     mixing_from=None,
     max_seconds: float | None = None,
     residual_split: bool = False,
@@ -9197,6 +9202,27 @@ def run_scf(
     clock. Use ``max_seconds`` for the wall clock, which is a deadline rather
     than a count and stops the loop in time to write a checkpoint.
 
+    **Only the run that wrote a checkpoint resumes it.** The file carries a
+    run fingerprint (:func:`~defuqumat.scf.checkpoint.run_fingerprint`: the
+    positions, cell, species, datasets, cutoffs, k-set, spin regime, starting
+    moments and angles, Hubbard input, field and constraint, ``spiral_q``,
+    quantization axis and ``soc_scale``), and the resume compares it with this
+    run's before it loads anything. ``conv_thr``, the mixer, the iteration cap
+    and the dials are not in it, so a tighter rerun still resumes. On a
+    mismatch ``checkpoint_mismatch`` decides: ``'fresh'`` warns naming the keys
+    and starts from this run's seed as if the directory were empty, ``'raise'``
+    raises :class:`~defuqumat.scf.checkpoint.CheckpointMismatch` naming them.
+    ``None`` reads ``DEFUQUMAT_CHECKPOINT_MISMATCH`` and then
+    :data:`~defuqumat.scf.checkpoint.DEFAULT_MISMATCH` (``'fresh'``). A file
+    written before the fingerprint existed resumes as before, unless
+    ``checkpoint_requires_fingerprint`` is set, which treats it as another
+    run's; that flag is for a directory the code names itself. A spiral
+    checkpoint at another ``q`` stays the transported seed it was (P216).
+    **A converged run writes its state too**, so the same command after it
+    takes one iteration; ``SCFResult.iterations`` is absolute across a resume,
+    so it reads the first run's count plus one there, and ``len(history)`` is
+    this submission's.
+
     ``starting_ns`` also decides *which* self-consistent solution a DFT+U run
     finds, which ``starting_density`` alone does not: ``init_ns`` fills the
     occupation matrix diagonally by **Hund's rule**, so the default start is
@@ -9353,14 +9379,34 @@ def run_scf(
     # about this one's schedule.
     resumed_state = None
     seed_field = seed_magnetization = None
+    # The pair stamp of the state a resume reads, which the mixer history
+    # beside it must carry too (``checkpoint.save_state_and_mixer``).
+    resumed_pair = None
     # ``run_relax(checkpoint_dir=...)`` resumes from its own directory rather
     # than making the caller wire the state back by hand, and an sbatch that is
     # resubmitted after a wall-clock kill wants exactly that: the same command,
     # which continues if there is something to continue from. Explicit
     # ``starting_from`` wins -- an argument the caller passed is not something
     # to second-guess.
-    if (checkpoint_dir is not None and starting_from is None
-            and (Path(checkpoint_dir) / SCF_CHECKPOINT).exists()):
+    #
+    # **Only this run's state is resumed** (``plans/memory-management.md``
+    # Phase 3 step 3a). The run fingerprint is compared before anything is
+    # loaded, so a file of another run is neither read nor half-used: under
+    # ``checkpoint_mismatch = 'fresh'`` the run starts from its seed with a
+    # warning, its mixer history and supervisor untouched, and its first write
+    # replaces the file; under ``'raise'`` it stops naming the keys.
+    resumable = (checkpoint_dir is not None and starting_from is None
+                 and (Path(checkpoint_dir) / SCF_CHECKPOINT).exists())
+    if resumable:
+        from defuqumat.scf.checkpoint import checkpoint_meta, resume_allowed
+
+        meta = checkpoint_meta(Path(checkpoint_dir) / SCF_CHECKPOINT)
+        resumable = resume_allowed(
+            Path(checkpoint_dir) / SCF_CHECKPOINT, calculation,
+            policy=checkpoint_mismatch, require=checkpoint_requires_fingerprint,
+            meta=meta)
+        resumed_pair = meta.get("pair") if resumable else None
+    if resumable:
         from defuqumat.scf.checkpoint import load_state
 
         try:
@@ -9428,6 +9474,9 @@ def run_scf(
         if (not another_q and mixing_from is None
                 and (Path(checkpoint_dir) / SCF_MIXER).exists()):
             mixing_from = checkpoint_dir
+        else:
+            # A history named by hand, or none: no pair to check it against.
+            resumed_pair = None
         if verbose:
             if another_q:
                 print(f"  seeding from the checkpoint in {checkpoint_dir}, written at "
@@ -9606,6 +9655,16 @@ def run_scf(
             f"checkpoint_every = {checkpoint_every} is not a cadence; it is how "
             "many iterations pass between writes and must be at least 1"
         )
+    run_print = None
+    if checkpointing:
+        from defuqumat.scf.checkpoint import resolve_mismatch, run_fingerprint
+
+        # Validated here too, so a misspelt policy is refused on a run whose
+        # directory is still empty rather than on its first resume.
+        resolve_mismatch(checkpoint_mismatch)
+        # Once per run: what every write of this run stores and what a resume
+        # compares (``checkpoint.run_fingerprint``).
+        run_print = run_fingerprint(calculation)
     if mixing_from is not None:
         # Poured into a mixer built the normal way, which is what supplies the
         # settings ``save_mixer`` deliberately does not store. Same shape as
@@ -9623,7 +9682,11 @@ def run_scf(
         # a torn write: a format change, a truncated filesystem, an unreadable
         # file.
         try:
-            load_mixer(mixer, Path(mixing_from) / SCF_MIXER)
+            # On a resume the history must be the one written with the state
+            # (``resumed_pair``); a kill between the two moves of one write
+            # leaves the previous history, which is dropped here like an
+            # unreadable one.
+            load_mixer(mixer, Path(mixing_from) / SCF_MIXER, pair=resumed_pair)
         except Exception as failure:       # noqa: BLE001 -- see above
             warnings.warn(
                 f"could not restore the mixer history from {mixing_from} "
@@ -11658,6 +11721,7 @@ def run_scf(
                 ),
                 mixer, iteration, verbose, pools,
                 robust=(supervisor, damping, hamiltonian_in) if robust else None,
+                run=run_print,
             )
 
     # ``iteration > resumed_at + 1`` is "at least one iteration body ran": a
@@ -11668,13 +11732,23 @@ def run_scf(
     # count, the checkpoint a resume re-enters from -- must say the same number,
     # or a resume repeats an iteration or skips one.
     completed = iteration - 1 if stopped_early else iteration
-    if checkpointing and not converged:
+    if checkpointing:
         # **Any** unconverged exit, not only the deadline: a run that stops at
         # ``max_iterations`` between two cadence boundaries has a perfectly good
         # state and is exactly the "continue it later" case. Writing only on the
         # cadence made ``max_iterations = 3`` with the default ``every = 10``
         # leave an empty directory, and the next run started over in silence.
-        # A converged run does not need one -- the caller has the result.
+        #
+        # **And a converged exit too** (``plans/memory-management.md`` Phase 3
+        # step 3a). It used to write nothing, on the argument that the caller
+        # has the result; the caller's process does, and a job killed in the
+        # step after the SCF (a force, a band path) did not, so a run that
+        # converged at iteration 8 left no state and one that converged at 22
+        # left iteration 20. The state is the converged output density, the
+        # potential of it and the last iteration's states, so the same command
+        # again takes one iteration. The loop broke before the mix, so the
+        # mixer holds the history of the inputs up to the last one, which is
+        # what a resume from that output needs.
         _write_checkpoint(
             checkpoint_dir,
             _InProgressState(
@@ -11694,6 +11768,7 @@ def run_scf(
             ),
             mixer, completed, verbose, pools,
             robust=(supervisor, damping, hamiltonian_in) if robust else None,
+            run=run_print,
         )
 
     _warn_if_the_field_did_not_fade(
