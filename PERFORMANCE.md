@@ -12305,3 +12305,24 @@ which gives one k-point only when no more fit, and then the whole tables may not
 The memory of the step (cgroup `memory.peak` after the setup to after the call, one process per
 point, 30 Ry, N = 8, R = 1, `notes/walk-kpm-sigma/peak.py`): walked 463 and 465 MiB at 27 and 125
 k-points, whole 533 and 1709 MiB.
+
+**The card rule of `0fab434b`, timed (D22, 2026-12-01 21:08 to 21:16).** After the second read a
+card ignores the k dial and takes the whole route when `kpm_conductivity_estimate` fits
+`SPEED_HEADROOM` of the free pool. The same cell, `0fab434b` against `bae3ff06`, separate
+processes on cores 0-3, the card otherwise idle, five warm samples each, the order alternated
+(`notes/walk-kpm-sigma/card3/`). `bandsplit` sets `band_batch = 8`, so the memory preset resolves
+the k dial to one k-point, the default path of a cell whose band block is split. In every row
+`table_chunk` resolved to `None`, the whole route, and the checksum of sigma is equal in all
+twelve printed digits.
+
+| dial on the A2000 | `0fab434b` | `bae3ff06` | ratio | device peak |
+|---|---|---|---|---|
+| band block split, k dial one (first and second run) | 6.92 s, 7.11 s | 6.98 s, 7.11 s | 0.99, 1.00 | 357 / 357 MiB |
+| `k_batch = 1` forced | 7.04 s | 6.97 s | 1.01 | 359 / 359 MiB |
+| memory mode | 6.16 s | 6.12 s | 1.01 | 938 / 939 MiB |
+| speed mode | 5.29 s | 5.23 s | 1.01 | 952 / 952 MiB |
+
+So the 1.37 of the `k_batch = 1` row above is gone: at a dial of one the card now takes the route
+of `bae3ff06` and its time. A walked chunk on a card is taken only when the estimate says the
+whole tables do not fit, and no cell of this size reaches that, so the walked chunk on a card is
+still untimed.

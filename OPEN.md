@@ -9968,7 +9968,7 @@ read, since the missing guard or message is a string to search for.
 
 **How to know it worked:** the 15 files pass at master on the machine where they failed.
 
-## 12. The KPM conductivity's table chunk on a card follows the card's memory, and that rule has no time on a card **[open 2026-12-01, `PLAN.md` P227]**
+## 12. The KPM conductivity's table chunk on a card follows the card's memory, and that rule has no time on a card **[closed 2026-12-01: timed on D22, equal to `bae3ff06` within 1 per cent at every dial, `PLAN.md` P227]**
 
 On a card `table_chunk` takes the whole route when `kpm_conductivity_estimate` fits
 `SPEED_HEADROOM` of the free pool, and otherwise the largest walked chunk that fits. Before
@@ -9980,6 +9980,13 @@ on D22 at `bae3ff06` and at master, the memory and speed presets and `k_batch = 
 median of 5, equal work, with the device peak. The estimate is a floor (about 2 per cent of the
 cold step measured in P227), so a card near its limit may take the whole route and not fit, as
 master did.
+
+**Closed.** The pair ran on D22 at 21:08 on 2026-12-01 (`notes/walk-kpm-sigma/card3/`): with the
+band block split, the k dial one, `0fab434b` took 6.92 and 7.11 s against 6.98 and 7.11 s for
+`bae3ff06`; `k_batch = 1` forced 7.04 against 6.97 s; memory mode 6.16 against 6.12 s; speed mode
+5.29 against 5.23 s. Every row resolved `table_chunk = None`, the whole route, at equal device
+peaks. The floor of the estimate stays as written above, and the walked chunk on a card is
+untimed, since no cell of this size needs it.
 
 # Part XXXIII -- seen beside the I3 debug of the spinor phonon, 2026-11-27
 

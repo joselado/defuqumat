@@ -1,0 +1,9 @@
+defuqumat /l/ladovj1/w-walksig0/defuqumat/__init__.py devices [CudaDevice(id=0)]
+label m3-memory dial memory memory_mode memory k_batch None resolved None table_chunk n/a (master) projectors rebuild nk 27 npwx 2950 nkb 32
+  call 0 10.055 s (compile, not counted)
+  call 1 6.124 s
+  call 2 6.161 s
+  call 3 6.208 s
+  call 4 6.119 s
+  call 5 6.081 s
+RESULT label=m3-memory dial=memory whole_route=False nk=27 N=64 R=2 ndir=3 median=6.124s times=6.124,6.161,6.208,6.119,6.081 peak_device_MiB=938.7 sigma_xx_sum=3.577540047035e+00

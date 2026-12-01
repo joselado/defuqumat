@@ -34324,9 +34324,11 @@ The touched files pass at `0fab434b`, each group in its own capped process, `-m 
 
 What is outstanding:
 
-- The card rule of `0fab434b` has no D22 pair yet: a cell whose k dial is one k-point on the card
-  (the band block split), `bae3ff06` against master, and the two presets once more
-  (`notes/walk-kpm-sigma/card_time.py`). `OPEN.md` Part XXXII item 12.
+- Done 2026-12-01 (21:08, D22, recorded the next session): the card rule of `0fab434b` timed against
+  `bae3ff06` on the A2000. With the band block split (k dial one) 6.92 and 7.11 s against 6.98 and
+  7.11 s; `k_batch = 1` forced 7.04 against 6.97 s; memory mode 6.16 against 6.12 s; speed mode 5.29
+  against 5.23 s; equal device peaks, `table_chunk = None` in every row, logs in
+  `notes/walk-kpm-sigma/card3/`, table in `PERFORMANCE.md`. `OPEN.md` Part XXXII item 12, closed.
 - The size line is a floor: about 9.6 MB of the 463 MiB walked step the cold process measured
   above. The warm second call added to `peak.py` in `0fab434b` was not run, so how much of the
   step is the compile is not known.

@@ -1,0 +1,41 @@
+# 21:08:12 start m3-split
+# 21:09:02 end m3-split exit 0
+label m3-split dial bandsplit memory_mode memory k_batch 1 resolved 1 table_chunk n/a (master) projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=m3-split dial=bandsplit whole_route=False nk=27 N=64 R=2 ndir=3 median=6.982s times=7.342,6.989,6.982,6.888,6.937 peak_device_MiB=357.0 sigma_xx_sum=3.577540047035e+00
+# 21:09:02 start b3-split
+# 21:09:51 end b3-split exit 0
+label b3-split dial bandsplit memory_mode memory k_batch 1 resolved 1 table_chunk None projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=b3-split dial=bandsplit whole_route=False nk=27 N=64 R=2 ndir=3 median=6.922s times=7.345,6.901,6.864,6.922,6.980 peak_device_MiB=357.0 sigma_xx_sum=3.577540047035e+00
+# 21:09:51 start m3-memory
+# 21:10:35 end m3-memory exit 0
+label m3-memory dial memory memory_mode memory k_batch None resolved None table_chunk n/a (master) projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=m3-memory dial=memory whole_route=False nk=27 N=64 R=2 ndir=3 median=6.124s times=6.124,6.161,6.208,6.119,6.081 peak_device_MiB=938.7 sigma_xx_sum=3.577540047035e+00
+# 21:10:35 start b3-memory
+# 21:11:19 end b3-memory exit 0
+label b3-memory dial memory memory_mode memory k_batch None resolved None table_chunk None projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=b3-memory dial=memory whole_route=False nk=27 N=64 R=2 ndir=3 median=6.155s times=6.155,6.117,6.192,6.179,6.136 peak_device_MiB=937.8 sigma_xx_sum=3.577540047035e+00
+# 21:11:19 start m3-speed
+# 21:11:57 end m3-speed exit 0
+label m3-speed dial speed memory_mode speed k_batch None resolved None table_chunk n/a (master) projectors store nk 27 npwx 2950 nkb 32
+RESULT label=m3-speed dial=speed whole_route=False nk=27 N=64 R=2 ndir=3 median=5.231s times=5.311,5.201,5.211,5.231,5.273 peak_device_MiB=952.1 sigma_xx_sum=3.577540047035e+00
+# 21:11:57 start b3-speed
+# 21:12:35 end b3-speed exit 0
+label b3-speed dial speed memory_mode speed k_batch None resolved None table_chunk None projectors store nk 27 npwx 2950 nkb 32
+RESULT label=b3-speed dial=speed whole_route=False nk=27 N=64 R=2 ndir=3 median=5.293s times=5.330,5.292,5.320,5.291,5.293 peak_device_MiB=952.1 sigma_xx_sum=3.577540047035e+00
+# 21:12:35 start b3-k1
+# 21:13:24 end b3-k1 exit 0
+label b3-k1 dial kbatch=1 memory_mode memory k_batch 1 resolved 1 table_chunk None projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=b3-k1 dial=kbatch=1 whole_route=False nk=27 N=64 R=2 ndir=3 median=7.036s times=7.224,6.932,7.036,7.064,7.024 peak_device_MiB=358.6 sigma_xx_sum=3.577540047035e+00
+# 21:13:24 start m3-k1
+# 21:14:13 end m3-k1 exit 0
+label m3-k1 dial kbatch=1 memory_mode memory k_batch 1 resolved 1 table_chunk n/a (master) projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=m3-k1 dial=kbatch=1 whole_route=False nk=27 N=64 R=2 ndir=3 median=6.971s times=7.260,6.971,6.911,6.952,6.981 peak_device_MiB=358.6 sigma_xx_sum=3.577540047035e+00
+# 21:14:13 start b3-split-again
+# 21:15:03 end b3-split-again exit 0
+label b3-split-again dial bandsplit memory_mode memory k_batch 1 resolved 1 table_chunk None projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=b3-split-again dial=bandsplit whole_route=False nk=27 N=64 R=2 ndir=3 median=7.111s times=7.350,7.033,7.086,7.111,7.161 peak_device_MiB=358.6 sigma_xx_sum=3.577540047035e+00
+# 21:15:03 start m3-split-again
+# 21:15:53 end m3-split-again exit 0
+label m3-split-again dial bandsplit memory_mode memory k_batch 1 resolved 1 table_chunk n/a (master) projectors rebuild nk 27 npwx 2950 nkb 32
+RESULT label=m3-split-again dial=bandsplit whole_route=False nk=27 N=64 R=2 ndir=3 median=7.112s times=7.431,7.091,7.112,7.075,7.113 peak_device_MiB=358.6 sigma_xx_sum=3.577540047035e+00
+# exit all done

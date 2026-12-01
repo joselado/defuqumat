@@ -1,0 +1,9 @@
+defuqumat /l/ladovj1/w-walksig0/defuqumat/__init__.py devices [CudaDevice(id=0)]
+label m3-speed dial speed memory_mode speed k_batch None resolved None table_chunk n/a (master) projectors store nk 27 npwx 2950 nkb 32
+  call 0 8.809 s (compile, not counted)
+  call 1 5.311 s
+  call 2 5.201 s
+  call 3 5.211 s
+  call 4 5.231 s
+  call 5 5.273 s
+RESULT label=m3-speed dial=speed whole_route=False nk=27 N=64 R=2 ndir=3 median=5.231s times=5.311,5.201,5.211,5.231,5.273 peak_device_MiB=952.1 sigma_xx_sum=3.577540047035e+00

@@ -1,0 +1,9 @@
+defuqumat /l/ladovj1/w-walksig3/defuqumat/__init__.py devices [CudaDevice(id=0)]
+label b3-split-again dial bandsplit memory_mode memory k_batch 1 resolved 1 table_chunk None projectors rebuild nk 27 npwx 2950 nkb 32
+  call 0 10.917 s (compile, not counted)
+  call 1 7.350 s
+  call 2 7.033 s
+  call 3 7.086 s
+  call 4 7.111 s
+  call 5 7.161 s
+RESULT label=b3-split-again dial=bandsplit whole_route=False nk=27 N=64 R=2 ndir=3 median=7.111s times=7.350,7.033,7.086,7.111,7.161 peak_device_MiB=358.6 sigma_xx_sum=3.577540047035e+00
