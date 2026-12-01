@@ -59,10 +59,11 @@ Q = np.array([[0.0, 0.0, 0.25], [0.0, 0.0, 0.2], [0.0, 0.0, 0.15]])
 CONV = 1.0e-8
 #: A converged point resumed takes one more iteration from its output density,
 #: so it agrees with the uninterrupted walk to the threshold and not to
-#: round-off: 1.3e-8 and 2.3e-8 Ry on the first two points at 25 Ry and
-#: ``CONV``, where the killed point, which continues its own path, agreed to
-#: 1.1e-16 (2026-12-01).
-AGREE = 1.0e-7
+#: round-off. Measured 2026-12-01 on the cells here at ``CONV``: 9.5e-10 and
+#: 1.6e-9 Ry on the two resumed spiral points, 5.0e-10 Ry on the resumed
+#: direction ``x``; the killed spiral point and the killed direction ``z``,
+#: which continue their own paths, agreed to 1.1e-16 and 7.8e-16 Ry.
+AGREE = 1.0e-8
 
 
 @pytest.fixture(autouse=True)
@@ -123,7 +124,7 @@ def test_a_killed_warm_scan_reruns_only_from_the_killed_point(pseudo_dir, tmp_pa
     calls = []
 
     def killed_at_the_third(*args, **options):
-        calls.append(None)
+        calls.append(options)
         if len(calls) < 3:
             return real(*args, **options)
         real(*args, **{**options, "max_iterations": 2})
@@ -133,6 +134,9 @@ def test_a_killed_warm_scan_reruns_only_from_the_killed_point(pseudo_dir, tmp_pa
     with pytest.raises(_Killed):
         _scan(calc, Q, warm_start=True, checkpoint_dir="ck")
     monkeypatch.setattr(spiral, "run_scf", real)
+    # A named root: the folders are the caller's, read with the caller's policy.
+    assert not any(o.get("checkpoint_automatic") for o in calls)
+    assert [bool(o.get("resume_over_seed")) for o in calls] == [True] * 3
 
     (scan,) = _scan_folders("ck")
     names = ["q_0_0_0.25", "q_0_0_0.2", "q_0_0_0.15"]
@@ -175,16 +179,30 @@ def test_another_order_or_walk_takes_another_scan_folder(pseudo_dir, tmp_path):
 
 def test_the_automatic_root_gives_the_scan_its_folders(pseudo_dir, tmp_path,
                                                        monkeypatch):
-    """With the switch on and no directory: ``./defuqumat-checkpoints/scan-spiral-*/q_*``.
+    """With ``auto_checkpoint=True`` and no directory: ``./defuqumat-checkpoints/scan-spiral-*/q_*``.
 
-    The rerun resumes each point in one iteration, and another order starts
-    fresh in another scan folder. No folder of a plain SCF is written by the
-    scan, so a plain SCF of the chain at its own ``q`` does not resume a point.
+    The first scan is the functional call with the keyword, the reruns go
+    through ``Calculator.get_spiral_scan`` with it. Every point is handed
+    ``checkpoint_automatic``, so its folder is read as the automatic one. The
+    rerun resumes each point in one iteration, and another order starts fresh
+    in another scan folder. No folder of a plain SCF is written by the scan, so
+    a plain SCF of the chain at its own ``q`` does not resume a point.
     """
-    monkeypatch.setenv(AUTO, "on")
+    import defuqumat.workflows.spiral as spiral
+
+    monkeypatch.delenv(AUTO, raising=False)
     calc = _calc(CHAIN, pseudo_dir)
     pair = Q[:2]
-    _scan(calc, pair)
+    real, calls = spiral.run_scf, []
+
+    def recording(*args, **options):
+        calls.append(options)
+        return real(*args, **options)
+
+    monkeypatch.setattr(spiral, "run_scf", recording)
+    _scan(calc, pair, auto_checkpoint=True)
+    monkeypatch.setattr(spiral, "run_scf", real)
+    assert [o.get("checkpoint_automatic") for o in calls] == [True, True]
     root = tmp_path / FOLDER
     (scan,) = _scan_folders(root)
     assert scan.name.startswith("scan-spiral-")
@@ -192,47 +210,150 @@ def test_the_automatic_root_gives_the_scan_its_folders(pseudo_dir, tmp_path,
     assert all((p / SCF_CHECKPOINT).exists() for p in scan.iterdir())
     assert [p for p in root.iterdir() if not p.name.startswith("scan-")] == []
 
-    again = _scan(calc, pair)
+    def facade(wavevectors):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return calc.get_spiral_scan(wavevectors, auto_checkpoint=True,
+                                        conv_thr=CONV, keep_results=True)
+
+    again = facade(pair)
+    assert len(_scan_folders(root)) == 1
     assert [len(r.history) for r in again.results] == [1, 1]
-    backwards = _scan(calc, pair[::-1])
+    backwards = facade(pair[::-1])
     assert len(_scan_folders(root)) == 2
     assert _first_iterations(backwards) == [1, 1]
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        plain = run_scf(calc.system, calc.pseudos, conv_thr=CONV, verbose=False)
+        plain = run_scf(calc.system, calc.pseudos, conv_thr=CONV, verbose=False,
+                        auto_checkpoint=True)
     assert plain.history[0]["iteration"] == 1
 
 
-def test_each_direction_of_a_relaxed_anisotropy_has_its_folder(pseudo_dir, tmp_path):
-    """Two directions, one folder each, and a rerun takes one iteration a direction.
+def test_a_relaxed_anisotropy_killed_in_its_second_direction_reruns_only_that_one(
+        pseudo_dir, tmp_path, monkeypatch):
+    """``OPEN.md`` Part XXXII item 7 (b) in small: ``x`` and ``z``, killed in ``z``.
 
-    Before step 3c one ``checkpoint_dir`` for two directions was refused. The
-    second run goes through the facade, which forwards the call's directory.
+    The kill is injected: the second SCF runs two iterations and raises. Each
+    direction has its folder; the rerun, through
+    ``Calculator.get_relaxed_anisotropy(checkpoint_dir=...)``, resumes ``x``
+    from its converged state in one iteration and ``z`` from its write at
+    iteration 2, which then takes the uninterrupted run's own path. Before step
+    3c one ``checkpoint_dir`` for two directions was refused.
     """
+    import defuqumat.scf.driver as driver
+    from defuqumat.scf.checkpoint import checkpoint_meta
     from defuqumat.workflows.anisotropy import run_relaxed_anisotropy
 
     calc = _calc(FLAT, pseudo_dir)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        first = run_relaxed_anisotropy(calc.system, calc.pseudos, directions="xz",
-                                       require_spin_orbit=False, conv_thr=CONV,
-                                       mixing_beta=0.3,
-                                       checkpoint_dir="ck")
+    options = dict(directions="xz", require_spin_orbit=False, conv_thr=CONV)
+
+    def relaxed(**more):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return run_relaxed_anisotropy(calc.system, calc.pseudos, mixing_beta=0.3,
+                                          **options, **more)
+
+    whole = relaxed()
+    real, calls = driver.run_scf, []
+
+    def killed_at_the_second(*args, **more):
+        calls.append(None)
+        if len(calls) < 2:
+            return real(*args, **more)
+        real(*args, **{**more, "max_iterations": 2})
+        raise _Killed
+
+    monkeypatch.setattr(driver, "run_scf", killed_at_the_second)
+    with pytest.raises(_Killed):
+        relaxed(checkpoint_dir="ck")
+    monkeypatch.setattr(driver, "run_scf", real)
+
     (scan,) = _scan_folders("ck")
     assert scan.name.startswith("scan-anisotropy-")
     assert sorted(p.name for p in scan.iterdir()) == ["dir_0_0_1", "dir_1_0_0"]
-    assert all((p / SCF_CHECKPOINT).exists() for p in scan.iterdir())
+    x = checkpoint_meta(scan / "dir_1_0_0" / SCF_CHECKPOINT)
+    z = checkpoint_meta(scan / "dir_0_0_1" / SCF_CHECKPOINT)
+    assert x["converged"] is True and z["converged"] is False and z["iterations"] == 2
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        again = calc.get_relaxed_anisotropy(directions="xz", require_spin_orbit=False,
-                                            conv_thr=CONV, checkpoint_dir="ck")
+        again = calc.get_relaxed_anisotropy(checkpoint_dir="ck", **options)
     assert _scan_folders("ck") == [scan]
-    assert [r.iterations for r in again.results] == [
-        r.iterations + 1 for r in first.results]
-    for one, other in zip(first.results, again.results):
+    assert again.results[0].iterations == x["iterations"] + 1
+    assert again.results[1].iterations == whole.results[1].iterations
+    for one, other in zip(whole.results, again.results):
         assert abs(one.total_energy - other.total_energy) < AGREE
+
+
+HUBBARD = "HUBBARD {ortho-atomic}\nU H-1s 3.0\n"
+
+
+def test_a_resumed_warm_point_measures_ns_from_the_seed_of_the_walk(pseudo_dir,
+                                                                     tmp_path):
+    """``SpiralScan.ns_distances`` after a rerun is the first run's, not about zero.
+
+    The hydrogen chain of ``test_spiral_transport.py`` with its atom off the
+    origin and a U on H 1s, two points, warm. The second point of the first run
+    moved some distance from the ``ns`` carried from the first point. On the
+    rerun it resumes its own converged state, and without the walk's seed the
+    distance would be measured from the resumed matrix, about zero (the slip
+    P223 measured for a named ``starting_ns``).
+    """
+    calc = _calc((DATA / "qe" / "h-chain-spiral-offset.in").read_text() + HUBBARD,
+                 pseudo_dir)
+    pair = np.array([[0.0, 0.0, 0.25], [0.0, 0.0, 0.31]])
+    first = _scan(calc, pair, warm_start=True, checkpoint_dir="ck")
+    assert len(_scan_folders("ck")) == 1
+    moved = first.ns_distances[1][0]
+    assert moved > 1.0e-6, "the guard: the walk moved ns measurably"
+
+    again = _scan(calc, pair, warm_start=True, checkpoint_dir="ck")
+    assert _first_iterations(again)[1] == first.iterations[1] + 1, "a resume"
+    assert again.ns_distances[1][0] == pytest.approx(moved, rel=0.05), (moved, again.ns_distances)
+
+
+def test_the_magnetoelectric_chain_seeds_each_field_and_gives_it_a_folder(
+        monkeypatch, tmp_path):
+    """Six fields, one folder each, and ``chain=True`` still seeds each from the one before.
+
+    ``run_scf`` and the polarization are stand-ins: what is checked is what each
+    of the runs is handed. A chained run is given the result before it as
+    ``starting_from`` and ``resume_over_seed``, so its own state, when it has
+    one, wins; ``chain=False`` hands no seed and is another scan folder.
+    """
+    from types import SimpleNamespace
+
+    import defuqumat.response.magnetoelectric as magnetoelectric
+    import defuqumat.scf.driver as driver
+
+    calls = []
+
+    def recording(system, pseudos, **options):
+        calls.append(options)
+        return SimpleNamespace(converged=True, index=len(calls))
+
+    monkeypatch.setattr(driver, "run_scf", recording)
+    monkeypatch.setattr(magnetoelectric, "_phases",
+                        lambda *args: (np.zeros(3), 1.0, 1.0, np.eye(3)))
+    calc = Calculator.from_file(DATA / "qe" / "alas-magnetoelectric.in",
+                                pseudo_dir=DATA / "pseudo", announce=False)
+    magnetoelectric.magnetoelectric_tensor(
+        calc.system, calc.pseudos, chain=True, scf_options={"checkpoint_dir": "me"})
+    folders = [Path(o["checkpoint_dir"]) for o in calls]
+    assert len(folders) == 6 and len(set(folders)) == 6
+    assert len({f.parent for f in folders}) == 1
+    assert folders[0].parent.name.startswith("scan-magnetoelectric-")
+    assert all(f.name.startswith("B_") for f in folders)
+    assert "starting_from" not in calls[0]
+    assert [o["starting_from"].index for o in calls[1:]] == [1, 2, 3, 4, 5]
+    assert all(o["resume_over_seed"] for o in calls)
+
+    calls.clear()
+    magnetoelectric.magnetoelectric_tensor(
+        calc.system, calc.pseudos, chain=False, scf_options={"checkpoint_dir": "me"})
+    assert all("starting_from" not in o for o in calls)
+    assert Path(calls[0]["checkpoint_dir"]).parent != folders[0].parent
 
 
 CHILD = textwrap.dedent("""

@@ -302,8 +302,8 @@ def test_the_spiral_scan_takes_the_directory_only_from_its_own_call(
     assert caught[0].filename == __file__, (
         "through the pools guard the warning still points at the caller")
 
-    # Named in the call it is passed on: every wavevector then shares the
-    # directory, which costs iterations and not the answer. Nothing is said
+    # Named in the call it is passed on, as the root under which each
+    # wavevector gets a folder of its own (step 3c). Nothing is said
     # about an option the call replaced, only about the one it did not.
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")

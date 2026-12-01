@@ -162,7 +162,7 @@ def magnetoelectric_tensor(
             holding the base system, the ordered fields and ``chain``
             (:func:`~defuqumat.scf.checkpoint.scan_directories`). A run killed
             at its fourth field and resubmitted with the same command resumes
-            the first three in one iteration each. ``chain`` keeps its physics:
+            the first three from their converged states. ``chain`` keeps its physics:
             each run is seeded from the one before, and a field whose own state
             is on disk resumes it instead. Before step 3c of the memory plan the
             six runs shared the one directory, which chained them under

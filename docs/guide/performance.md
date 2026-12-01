@@ -343,7 +343,8 @@ several cards are in
     because in a warm walk each point starts from the point before, so the
     order can decide which solution a point reaches. If a scan stops at its
     fifth point and you run the same command again, the first four points
-    continue from their converged states and take one iteration each, and the
+    continue from their converged states and take about one iteration each
+    (one on the hydrogen chain at 16 and 25 Ry, two at 12 Ry), and the
     fifth continues from its last checkpoint. Another list, another order or
     another walk uses another folder and starts again. A checkpoint also
     stores what decides the ground state. This is
@@ -373,7 +374,9 @@ several cards are in
     state, and then stops with the error `CheckpointedOnSignal`, which names
     the folder. Slurm sends a SIGTERM some seconds before it kills a job at
     its time limit, so the same command then continues from that iteration.
-    Without a checkpoint, a SIGTERM stops the process as before.
+    Without a checkpoint, a SIGTERM stops the process as before. The solve of
+    a `scf_solver` such as `'newton-krylov'`, which comes before the mixing
+    loop, does not catch the SIGTERM.
 
     `k_batch="fit"` is chosen for the k-points of the SCF, and a band path or
     an NSCF run uses the same number. It grows the number of k-points only when

@@ -392,7 +392,7 @@ def automatic_directory(calculation, auto=None, loop=None, **start) -> Path | No
 # one SCF per value -- a spiral ``q``, a direction of the moment, a field --
 # gives each SCF a folder of its own under one scan folder, so a scan killed at
 # its fifth point and resubmitted with the same command reruns only from the
-# fifth: the finished points resume their converged state in one iteration and
+# fifth: the finished points resume their converged state (about one iteration) and
 # the fifth its last write.
 
 #: The prefix of a scan folder under a checkpoint root.

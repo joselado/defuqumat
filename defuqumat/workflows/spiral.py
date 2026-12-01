@@ -329,7 +329,8 @@ def run_spiral_scan(
     The folders are ``<root>/scan-spiral-<digest>/q_<q1>_<q2>_<q3>``
     (:func:`~defuqumat.scf.checkpoint.scan_directories`), so a scan killed at
     its fifth point and resubmitted with the same command reruns only from the
-    fifth: the first four resume their converged states in one iteration each,
+    fifth: the first four resume their converged states (one iteration each on
+    the hydrogen chain at 16 and 25 Ry, two at 12 Ry),
     and the fifth its last write. **The walk is part of the name**: the digest
     holds the base system, the whole ordered list of wavevectors and
     ``warm_start``, because a warm walk carries each point's state into the
@@ -337,7 +338,8 @@ def run_spiral_scan(
     decide which branch a point lands on. So the same command finds its
     folder, and another list, order or ``warm_start`` starts fresh in another.
     On a warm rerun a point's own state wins over the state carried from the
-    point before. A wavevector met twice in the list gets a second folder
+    point before, and ``ns_distances`` is still measured from the carried
+    state. A wavevector met twice in the list gets a second folder
     (``-2``). Before step 3c of the memory plan the points shared the one
     directory, so a cold scan with a directory started each point from the
     file of the one before, which made it a warm walk; a cold scan is cold now.

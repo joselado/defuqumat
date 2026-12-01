@@ -9396,7 +9396,8 @@ def run_scf(
 
     **A SIGTERM writes the state and stops the run** whenever a checkpoint
     directory is active, named or automatic. The run installs a handler for
-    the length of the SCF, on the main thread only, which sets a flag; at the
+    the length of the mixing loop, on the main thread only, which sets a flag
+    (a ``scf_solver`` solve before the loop is not covered); at the
     end of the iteration the loop writes the state and mixer pair as a stop
     always does, restores the previous handler and raises
     :class:`~defuqumat.scf.checkpoint.CheckpointedOnSignal`, which names the
@@ -9735,6 +9736,16 @@ def run_scf(
             resumed_pair = state_pair = None
     if walk_seed is not None:
         if resumable:
+            # ``ns_distance_from_start`` is measured from the walk's seed, as
+            # the run that wrote the state measured it, and not from the
+            # resumed matrix (``SpiralScan.ns_distances`` is the walk's branch
+            # check; P223 measured the same slip for a named ``starting_ns``).
+            seed_state = (walk_seed if isinstance(walk_seed, ContinuedState)
+                          else continued_state(walk_seed, calculation,
+                                               magnetization=magnetization))
+            if seed_state.ns is not None:
+                named_ns_start = seed_state.ns
+            seed_state = None
             if verbose:
                 print(f"  the state in {checkpoint_dir} wins over the seed of the walk")
         else:
