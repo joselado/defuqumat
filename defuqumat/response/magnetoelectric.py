@@ -205,6 +205,10 @@ def magnetoelectric_tensor(
             # same full grid at both ends of the difference.
             moved = system.with_b_field(field)
             options = dict(scf_options)
+            # No automatic checkpoint folder for the SCFs inside one workflow call
+            # until step 3c of ``plans/memory-management.md``; a checkpoint_dir the
+            # caller names is unchanged.
+            options["auto_checkpoint"] = False
             if chain and previous is not None:
                 options["starting_from"] = previous
             result = run_scf(moved, pseudos, **options)

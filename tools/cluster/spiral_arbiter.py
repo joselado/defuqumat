@@ -40,6 +40,10 @@ Anything in between is a third answer and is worth having for that reason.
 Usage:
     python3 tools/cluster/spiral_arbiter.py --arrangement afm --out afm.json
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import argparse
 import json
 import time

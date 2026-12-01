@@ -11,6 +11,10 @@ silicon at Gamma and at a general point, and the exact value at the peak
 
     JAX_PLATFORMS=cpu python3 tools/realtime/ultrasoft_norm.py
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 from pathlib import Path
 

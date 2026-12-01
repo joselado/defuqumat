@@ -580,6 +580,11 @@ def run_relax(
         scf_solver=scf_solver, scf_solver_options=scf_solver_options,
         startingwfc=startingwfc,
     )
+    # **No automatic checkpoint directory for the inner SCFs** (step 3b of
+    # ``plans/memory-management.md``): every step is at a new geometry, so each
+    # would leave a folder of wavefunctions that nothing deletes. The
+    # optimizer's own restart is unchanged.
+    scf_options["auto_checkpoint"] = False
     threshold = conv_thr
     steps: list[RelaxStep] = []
     density = becsum = None

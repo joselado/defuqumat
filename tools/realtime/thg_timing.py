@@ -43,6 +43,10 @@ cube, for the 1x1xN stacks. Each case appends one record to ``OUT.json``,
 written once the propagation is timed and again after the check, so a check
 that refuses does not lose the timing.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import argparse
 import json
 import logging

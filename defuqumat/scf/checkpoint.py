@@ -97,7 +97,9 @@ from defuqumat.scf.fields import DRIVEN_LEAVES, FEEDBACK
 __all__ = ["save_state", "load_state", "state_fingerprint",
            "save_mixer", "load_mixer", "save_pool_rows", "remove_stale_pool_rows",
            "run_fingerprint", "resume_allowed", "save_state_and_mixer",
-           "CheckpointMismatch", "resolve_mismatch"]
+           "CheckpointMismatch", "UnreadableCheckpoint", "resolve_mismatch",
+           "resolve_auto", "loop_keys",
+           "auto_root", "automatic_directory"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -263,6 +265,15 @@ class CheckpointMismatch(ValueError):
         self.keys = tuple(keys)
 
 
+class UnreadableCheckpoint(ValueError):
+    """A state file that cannot be read: truncated, not an ``.npz``, or another format.
+
+    A ``ValueError`` as before, and its message names the file. ``run_scf``
+    raises it in a directory the caller named and, in an automatic folder,
+    warns and starts the run fresh.
+    """
+
+
 def resolve_mismatch(policy=None) -> str:
     """The policy in force: the argument, else :data:`MISMATCH_ENV`, else the default."""
     import os
@@ -275,6 +286,104 @@ def resolve_mismatch(policy=None) -> str:
             f"checkpoint_mismatch = {policy!r}: it is one of {MISMATCH_POLICIES} "
             f"(also read from {MISMATCH_ENV})")
     return policy
+
+
+# The automatic directory (step 3b of ``plans/memory-management.md``). With the
+# switch on, a ``run_scf`` that names no ``checkpoint_dir`` writes to and
+# resumes from ``<root>/<digest>/``, the digest being :func:`run_tag` of the
+# run fingerprint, so two runs that could reach different solutions never share
+# a folder. One state per fingerprint, the newest write replacing the older;
+# the code deletes nothing (the user's choices of 2026-12-01).
+
+#: What ``run_scf(auto_checkpoint=...)`` and :data:`AUTO_ENV` accept.
+AUTO_SWITCH = ("on", "off")
+#: The default of the switch. The one line to change when the user turns it on.
+DEFAULT_AUTO = "off"
+#: The environment variable read when ``run_scf(auto_checkpoint=None)``.
+AUTO_ENV = "DEFUQUMAT_AUTO_CHECKPOINT"
+#: The environment variable that moves the folder holding the digest folders.
+ROOT_ENV = "DEFUQUMAT_CHECKPOINT_ROOT"
+#: The folder under the working directory when :data:`ROOT_ENV` is not set.
+AUTO_FOLDER = "defuqumat-checkpoints"
+#: The starts that are another run's computed state. A run given one of them
+#: takes no automatic directory, read or written: ``starting_from`` is not in
+#: the run fingerprint at all, and a computed density or set of states is
+#: reproducible only to round-off, so its digest (:func:`seed_digest`) would
+#: name a new folder after every resume of the run that computed it.
+#: ``starting_ns`` and ``mixing_fixed_ns`` are not here: a seeded occupation
+#: matrix is built from the input (``seed_occupations``) and is in the digest.
+AUTO_REFUSING_SEEDS = ("starting_from", "starting_density", "starting_becsum",
+                       "starting_wavefunctions", "starting_tau")
+
+
+def resolve_auto(value=None) -> bool:
+    """Whether the automatic directory is on: the argument, else :data:`AUTO_ENV`, else the default.
+
+    ``True``/``False`` and ``'on'``/``'off'`` are accepted, any case.
+    """
+    import os
+
+    if value is None:
+        value = os.environ.get(AUTO_ENV) or DEFAULT_AUTO
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text not in AUTO_SWITCH:
+        raise ValueError(
+            f"auto_checkpoint = {value!r}: it is one of {AUTO_SWITCH} or a bool "
+            f"(also read from {AUTO_ENV})")
+    return text == "on"
+
+
+def auto_root() -> Path:
+    """The folder holding the digest folders: :data:`ROOT_ENV`, else ``./defuqumat-checkpoints``.
+
+    Absolute, read from the working directory at the time of the call, so a
+    run that changes directory later keeps writing where it started.
+    """
+    import os
+
+    root = os.environ.get(ROOT_ENV)
+    if root:
+        return Path(root).expanduser().absolute()
+    return Path.cwd().absolute() / AUTO_FOLDER
+
+
+def loop_keys(rotate_moments=False, turn_sites=False) -> dict:
+    """The options of the SCF loop that decide which solution it reaches.
+
+    ``rotate_moments`` and ``turn_sites`` turn the moments inside the loop, so a
+    run with one of them can end in another state than the same run without
+    it, and must not resume its file (second read of ``fc16a8fe``). Each is in
+    the fingerprint only when it is not at its default, so the fingerprint of
+    every other run, and every file written before, is unchanged.
+    """
+    out = {}
+    if rotate_moments:
+        out["rotate_moments"] = True
+    if turn_sites is not False and turn_sites is not None:
+        out["turn_sites"] = (turn_sites if isinstance(turn_sites, bool)
+                             else [int(a) for a in turn_sites])
+    return out
+
+
+def automatic_directory(calculation, auto=None, loop=None, **start) -> Path | None:
+    """The automatic checkpoint directory of this run, or ``None`` for none.
+
+    ``None`` when the switch (:func:`resolve_auto`) is off, or when ``start``
+    names one of :data:`AUTO_REFUSING_SEEDS`. Otherwise
+    ``auto_root() / run_tag(run_fingerprint(calculation, seeds))``, the seeds
+    being :func:`seed_digest` of the ``starting_ns`` and ``mixing_fixed_ns`` in
+    ``start``, and ``loop`` (:func:`loop_keys`). Nothing is created here; the
+    first write makes the folder.
+    """
+    if not resolve_auto(auto):
+        return None
+    if any(start.get(name) is not None for name in AUTO_REFUSING_SEEDS):
+        return None
+    seeds = seed_digest(starting_ns=start.get("starting_ns"),
+                        mixing_fixed_ns=start.get("mixing_fixed_ns") or 0)
+    return auto_root() / run_tag(run_fingerprint(calculation, seeds=seeds, loop=loop))
 
 
 #: Fields of :class:`~defuqumat.system.builder.System` left out of the run
@@ -445,7 +554,7 @@ def seed_digest(starting_density=None, starting_becsum=None, starting_ns=None,
     })
 
 
-def run_fingerprint(calculation, seeds=None) -> dict:
+def run_fingerprint(calculation, seeds=None, loop=None) -> dict:
     """What decides which self-consistent solution an SCF reaches, one digest per key.
 
     Built from the :class:`~defuqumat.scf.driver.Calculation` the run uses, so
@@ -479,6 +588,10 @@ def run_fingerprint(calculation, seeds=None) -> dict:
     resumes. A seed the facade inherits from a parent calculator is passed as
     ``starting_from``, which the driver never resumes over, so it is not here.
 
+    **Two options of the loop are in when they are set**, ``rotate_moments``
+    and ``turn_sites`` (``loop``, :func:`loop_keys`): they turn the moments
+    inside the loop, so they decide where it ends.
+
     It errs on the side of too much: a key too many costs a fresh start, a key
     missing is a wrong number.
     """
@@ -507,13 +620,34 @@ def run_fingerprint(calculation, seeds=None) -> dict:
     out["datasets"] = _digest([_dataset_digest(p) for p in calculation.pseudos])
     out["quantization_axis"] = _digest(getattr(calculation, "quantization_axis", None))
     out["fft_grid"] = _digest(tuple(calculation.basis.dense.grid))
+    for name, value in (loop or {}).items():
+        out[name] = _digest(value)
     return out
 
 
+#: What reading a damaged ``.npz`` raises: a truncated file is a
+#: ``BadZipFile`` at the open or a bad CRC at a read, an empty one an
+#: ``EOFError``, a file without ``__meta__`` a ``KeyError``.
+def _damaged():
+    import zipfile
+    import zlib
+
+    return (zipfile.BadZipFile, zlib.error, EOFError, KeyError, ValueError)
+
+
 def checkpoint_meta(path) -> dict:
-    """The metadata of a state file, read without its arrays."""
-    with np.load(Path(path), allow_pickle=False) as handle:
-        return json.loads(bytes(handle["__meta__"]).decode("utf-8"))
+    """The metadata of a state file, read without its arrays.
+
+    A file that cannot be read raises :class:`UnreadableCheckpoint`, naming it.
+    """
+    try:
+        with np.load(Path(path), allow_pickle=False) as handle:
+            return json.loads(bytes(handle["__meta__"]).decode("utf-8"))
+    except _damaged() as failure:
+        raise UnreadableCheckpoint(
+            f"the checkpoint {path} cannot be read ({type(failure).__name__}: "
+            f"{failure}); it is truncated or not a state file. Remove it, or "
+            f"name another checkpoint_dir") from failure
 
 
 def differing_keys(stored: dict, current: dict) -> list:
@@ -523,7 +657,7 @@ def differing_keys(stored: dict, current: dict) -> list:
 
 
 def resume_allowed(path, calculation, policy=None, require=False, meta=None,
-                   seeds=None, quiet=False) -> bool:
+                   seeds=None, quiet=False, loop=None) -> bool:
     """Whether the state in ``path`` is this run's, so ``run_scf`` may resume it.
 
     ``True``: resume (or, for a spiral at another ``q``, P216's transported
@@ -550,7 +684,8 @@ def resume_allowed(path, calculation, policy=None, require=False, meta=None,
         keys = ["run_fingerprint"]
         why = "it was written before the run fingerprint existed"
     else:
-        keys = differing_keys(stored, run_fingerprint(calculation, seeds=seeds))
+        keys = differing_keys(stored, run_fingerprint(calculation, seeds=seeds,
+                                                      loop=loop))
         if (meta.get("spiral_q") is not None
                 and getattr(calculation.system, "spiral_q", None) is not None):
             keys = [key for key in keys if key != "spiral_q"]
@@ -690,6 +825,22 @@ def save_state(result, path, run=None) -> Path:
     return path
 
 
+def _scratch(path) -> Path:
+    """A scratch name beside ``path`` that no other process or write shares.
+
+    ``<name>.<pid>-<random>.partial.npz``: two processes of one fingerprint in
+    one folder (array tasks sharing a ground state) wrote the same
+    ``<name>.partial.npz`` before, and one could move the other's half-written
+    file into place.
+    """
+    import os
+    import uuid
+
+    path = Path(path)
+    return path.with_name(f"{path.name}.{os.getpid()}-{uuid.uuid4().hex[:8]}"
+                          ".partial.npz")
+
+
 def _write_npz(path, payload) -> Path:
     """``payload`` written beside ``path`` as a scratch file; returns the scratch.
 
@@ -698,10 +849,9 @@ def _write_npz(path, payload) -> Path:
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = path.with_suffix(path.suffix + ".partial")
+    scratch = _scratch(path)
     np.savez(scratch, **payload)
-    return (scratch if scratch.suffix.endswith(".npz")
-            else scratch.with_suffix(scratch.suffix + ".npz"))
+    return scratch
 
 
 def _with_meta(payload, meta) -> dict:
@@ -849,10 +999,24 @@ def load_state(path, system=None, calculation=None, strict: bool = True, rows=No
     from defuqumat.scf.driver import SCFResult
 
     path = Path(path)
+    try:
+        return _load_state(path, system, calculation, strict, rows, SCFResult)
+    except UnreadableCheckpoint:
+        raise
+    except _damaged()[:4] as failure:
+        # Not ``ValueError``: the checks below raise it by name for a state
+        # of another system, and those are not a damaged file.
+        raise UnreadableCheckpoint(
+            f"the checkpoint {path} cannot be read ({type(failure).__name__}: "
+            f"{failure}); it is truncated or not a state file") from failure
+
+
+def _load_state(path, system, calculation, strict, rows, SCFResult):
+    """:func:`load_state` without the translation of a damaged file."""
     with np.load(path, allow_pickle=False) as handle:
         meta = json.loads(bytes(handle["__meta__"]).decode("utf-8"))
         if meta.get("format") != FORMAT_VERSION:
-            raise ValueError(
+            raise UnreadableCheckpoint(
                 f"{path} is checkpoint format {meta.get('format')}, and this is "
                 f"version {FORMAT_VERSION}"
             )
@@ -963,7 +1127,7 @@ def save_pool_rows(store: PoolStore, path, iterations: int, run=None) -> Path:
     """
     target = _rows_file(path, iterations, store.rows)
     target.parent.mkdir(parents=True, exist_ok=True)
-    scratch = target.with_name(target.name + ".partial.npz")
+    scratch = _scratch(target)
     tag = {} if run is None else {"run": np.frombuffer(run.encode("utf-8"), dtype=np.uint8)}
     np.savez(scratch, rows=np.asarray(store.rows), nk=np.asarray(store.nk),
              iterations=np.asarray(iterations), array=store.array, **tag)
@@ -1111,10 +1275,8 @@ def save_optimizer(optimizer, path) -> Path:
         json.dumps(meta).encode("utf-8"), dtype=np.uint8
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = path.with_suffix(path.suffix + ".partial")
-    np.savez(scratch, **payload)
-    written = (scratch if scratch.suffix.endswith(".npz")
-               else scratch.with_suffix(scratch.suffix + ".npz"))
+    written = _scratch(path)
+    np.savez(written, **payload)
     written.replace(path)
     return path
 
@@ -1376,10 +1538,8 @@ def save_supervisor(path, supervisor, damping, hamiltonian_in, mixer,
     payload["__meta__"] = np.frombuffer(json.dumps(meta).encode("utf-8"),
                                         dtype=np.uint8)
     path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = path.with_suffix(path.suffix + ".partial")
-    np.savez(scratch, **payload)
-    written = (scratch if scratch.suffix.endswith(".npz")
-               else scratch.with_suffix(scratch.suffix + ".npz"))
+    written = _scratch(path)
+    np.savez(written, **payload)
     written.replace(path)
     return path
 

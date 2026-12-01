@@ -7,6 +7,10 @@ a smooth random field, so the inner solves see the inhomogeneity they are for.
 Each preconditioner is called once to compile and then timed over five calls;
 the median is reported. One FFT pair is timed as the unit.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import statistics
 import sys

@@ -17,6 +17,10 @@ worth running on a card rather than a table of numbers to trust:
   of this same script.
 """
 
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import os
 import sys

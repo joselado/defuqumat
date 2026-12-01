@@ -41,6 +41,15 @@ from tests import memwatch  # stdlib + psutil only; never JAX
 TEST_THREADS = "8"
 os.environ.setdefault("DEFUQUMAT_THREADS", TEST_THREADS)
 
+#: **The automatic checkpoint directory is off for the whole suite**, whatever
+#: the environment says (step 3b of ``plans/memory-management.md``). With it on,
+#: every rerun of a test would resume the state an earlier test or an earlier
+#: session left in ``./defuqumat-checkpoints``, and its digits would move. Set
+#: here, before any run and not with ``setdefault``, so a user who exports
+#: ``DEFUQUMAT_AUTO_CHECKPOINT=on`` for production does not change the suite. A
+#: test that wants it on sets it itself (``monkeypatch.setenv``).
+os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 #: Where the QE source tree is looked for. The vendored location is the default

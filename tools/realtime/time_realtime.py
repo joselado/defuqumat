@@ -12,6 +12,10 @@ Elk's propagation does (``hxc`` is the like-for-like run).
 
     taskset -c 0 python3 tools/realtime/time_realtime.py <out.npz> [frozen|hartree|hxc]
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import json
 import os
 import sys

@@ -1,5 +1,9 @@
 """A pytest plugin that prints every component the spectrum-versus-orders test compares, so a pass
 carries its numbers. Loaded with -p svo_report; the test itself is unchanged."""
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import time
 
 from defuqumat import Calculator

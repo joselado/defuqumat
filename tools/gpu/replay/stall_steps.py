@@ -6,6 +6,10 @@ Caps ``max_iterations`` at 1, 2, 3, ... (``CAPS=2,3,4,30,31`` chooses them) and 
 changed by more than ``ethr`` and by how much. Each cap is a recompilation. Also checks that ``H|psi>``
 is bit-reproducible. The first reading of the card's stall came from this table.
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import os, sys, time
 os.environ.setdefault("DEFUQUMAT_CACHE_DIR", os.path.expanduser("~/.cache/defuqumat/jax"))
 os.environ.setdefault("DEFUQUMAT_MEMORY_MODE", "speed")

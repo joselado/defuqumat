@@ -34,6 +34,10 @@ comparing them says which.
 Usage:
     python3 tools/cluster/p104_tilt.py --angles 2,10,30 --out tilt.json
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import argparse
 import json
 import tempfile

@@ -19,6 +19,10 @@ without the stale ``first_band`` to 3.2e-10.
 
 usage: RUN=<dir> REPO=<checkout> python3 tools/stm/ppx_state_sum.py
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import os
 import sys
 import xml.etree.ElementTree as ET

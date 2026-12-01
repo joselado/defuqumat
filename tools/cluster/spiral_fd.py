@@ -25,6 +25,10 @@ number the old fixture would have needed and did not print.
 Usage:
     python3 tools/cluster/spiral_fd.py --q 0.25 --out fd-q025.json
 """
+import os as _os  # noqa: E402
+# A measurement or a replay must never resume a state an earlier run left in
+# ./defuqumat-checkpoints (plans/memory-management.md, step 3b).
+_os.environ["DEFUQUMAT_AUTO_CHECKPOINT"] = "off"
 import argparse
 import json
 import tempfile

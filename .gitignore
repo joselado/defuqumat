@@ -78,3 +78,6 @@ tools/local/
 
 # NbSe2 QPI figures of 2026-10-21, kept on disk and out of the repository (the user, 2026-12-01)
 calculations/nbse2-qpi/results/
+
+# The automatic checkpoint folders of run_scf (plans/memory-management.md, step 3b).
+defuqumat-checkpoints/

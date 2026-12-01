@@ -311,6 +311,11 @@ def run_vc_relax(
         scf_solver=scf_solver, scf_solver_options=scf_solver_options,
         startingwfc=startingwfc,
     )
+    # **No automatic checkpoint directory for the inner SCFs** (step 3b of
+    # ``plans/memory-management.md``): every step is at a new geometry and cell, so each
+    # would leave a folder of wavefunctions that nothing deletes. The
+    # optimizer's own restart is unchanged.
+    scf_options["auto_checkpoint"] = False
     current = base
     free = system.structure.free
     starting_threshold = threshold = conv_thr

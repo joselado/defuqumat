@@ -335,10 +335,12 @@ several cards are in
     `get_spiral_scan`, `get_relaxed_anisotropy` and
     `get_magnetoelectric_tensor` run several ground states in one call, so they
     also do not take the directory of the calculator, and these runs write no
-    checkpoint. A checkpoint also stores what decides the ground state. This is
+    checkpoint, also with the automatic checkpoint below. A checkpoint also
+    stores what decides the ground state. This is
     the positions, the cell, the pseudopotentials, the cutoffs, the k-points,
     the starting moments and angles, the Hubbard input, the field, the spiral
-    wavevector, `soc_scale` and the seeds you give. `conv_thr` and the mixing
+    wavevector, `soc_scale`, the seeds you give, and `rotate_moments` and
+    `turn_sites` when you use them. `conv_thr` and the mixing
     are not in it, so a rerun with a tighter `conv_thr` still continues. If you
     give the same directory to another run, the code checks this before it
     reads anything. By default it gives a warning that names what differs,
@@ -346,6 +348,14 @@ several cards are in
     or `DEFUQUMAT_CHECKPOINT_MISMATCH=raise` in the shell, it gives an error
     instead. A converged run also writes its state, so the same command again
     takes one iteration. A directory for each run is still the clean way.
+
+    An automatic checkpoint exists and is off by default. With
+    `DEFUQUMAT_AUTO_CHECKPOINT=on`, or `auto_checkpoint=True`, an SCF without
+    `checkpoint_dir` writes to `./defuqumat-checkpoints/<digest>/`, where the
+    digest is made from what decides the ground state, and
+    `DEFUQUMAT_CHECKPOINT_ROOT` moves these folders. The code never deletes
+    them. A run that starts from the state of another run, and the runs inside
+    one workflow call, do not use them.
 
     `k_batch="fit"` is chosen for the k-points of the SCF, and a band path or
     an NSCF run uses the same number. It grows the number of k-points only when
