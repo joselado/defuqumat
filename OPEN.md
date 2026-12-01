@@ -9806,7 +9806,7 @@ bitwise; exempt a `turning_moments` system there, drop the door refusal of
 accuracy of the states, the wedge of the unturned moment's group does not (the control), and
 the test fails on the code before the lift.
 
-## 7. One checkpoint directory named by hand at two different runs is not told apart, and the multi-run workflows have no restart **[open 2026-11-21, audit 2026-11-20c #24; two additions, sized]**
+## 7. One checkpoint directory named by hand at two different runs is not told apart, and the multi-run workflows have no restart **[(a) done 2026-12-01, `PLAN.md` P222; (b) open, step 3c of `plans/memory-management.md`]**
 
 **What it affects.** Since `6aef4873` a constructor-level `checkpoint_dir` no longer crosses
 into a derived calculator or into the ground states of `get_spiral_scan`,
@@ -9827,6 +9827,13 @@ existing rule. Six fast tests, half a day. The choice: a mismatch raises, or war
 from the seed. (b) A subdirectory per direction, `q` or field, named by value and not by
 index: about 40 lines in three workflows and three tests, 15 lines more to save converged
 results.
+
+**Done, (a), 2026-12-01 (`PLAN.md` P222).** The checkpoint carries a run fingerprint, compared on the
+resume branch of `run_scf` only, with the seeds the caller named in it. The example above no longer
+resumes the first run's state: under `checkpoint_mismatch = 'fresh'` (the default, the user's choice) the
+child warns naming `starting_moments`, keeps its inherited seed and starts at iteration 1, and under
+`'raise'` it stops naming the key. A run killed with `SIGKILL` after its first write and resubmitted with
+the same command still resumes. (b) is open as sized above.
 
 **How to know it worked:** (a) the second run of the example above starts from its own
 moments, and a killed run resubmitted with the same command still resumes. (b) A relaxed
