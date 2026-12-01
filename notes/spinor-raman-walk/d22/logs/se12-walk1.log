@@ -1,0 +1,11 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:07:05 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe.py walk se-trigonal-soc se12 --ecut=12 --kb=1 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+se12/walk: nk = 8, psi (1, 8, 18, 778), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+se12/walk: after the setup, memory.peak = 390.43359375 MiB, ru_maxrss = 722 MiB
+se12/walk: raman max = 2.091898659635e+01 in 378 s; converged = True; displacement walked = True
+se12/walk: after the Raman tensors, memory.peak = 1242.9921875 MiB, ru_maxrss = 1600 MiB
+se12/walk: matrix max = 1.832038093344e-01, frequencies [-14.980923  -7.766609  -7.76617   64.145381 138.261551 138.261639
+ 226.924971 226.925161 253.562456] in 3 s
+se12/walk: after the matrix, memory.peak = 1242.9921875 MiB, ru_maxrss = 1600 MiB
+se12/walk: routing seen: [('the Raman tensors', "the spinor's overlap qq_so in the walked displacement response", True), ('the dielectric response', None, True)]
+# exit 0 after 384 s

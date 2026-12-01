@@ -1,0 +1,10 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:22:05 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe4.py walk alas-raman-wedge alasw --wedge --noncolin --kb=3 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alasw/walk: nk = 8, psi (1, 8, 8, 338), k_batch = 3, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasw/walk: after the setup, memory.peak = 408.3203125 MiB, ru_maxrss = 733 MiB
+alasw/walk: raman max = 3.138092756166e+00 in 64 s; converged = True; displacement walked = True
+alasw/walk: after the Raman tensors, memory.peak = 1122.86328125 MiB, ru_maxrss = 1468 MiB
+alasw/walk: matrix max = 1.873587640040e-01, frequencies [  1.857281   1.857281   1.857281 353.250606 353.250606 353.250606] in 1 s
+alasw/walk: after the matrix, memory.peak = 1122.86328125 MiB, ru_maxrss = 1468 MiB
+alasw/walk: routing seen: [('the Raman tensors', "the spinor's overlap qq_so in the walked displacement response", True), ('the dielectric response', None, True)]
+# exit 0 after 68 s

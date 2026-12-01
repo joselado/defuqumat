@@ -1,0 +1,8 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:26:30 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe3.py walk alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --kb=1 --proto --standalone --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alasfr/walk: prototype passes, mutant = None
+alasfr/walk: nk = 8, psi (1, 8, 8, 918), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/walk: after the setup, memory.peak = 980.84375 MiB, ru_maxrss = 1309 MiB
+alasfr/walk: standalone matrix max = 2.224989137374e-01, frequencies [ -1.493202  -1.492674  -1.492205 384.962363 384.962368 384.96237 ] in 99 s; converged = True; walked assembly calls = 1
+alasfr/walk: after the matrix, memory.peak = 1221.18359375 MiB, ru_maxrss = 1549 MiB
+# exit 0 after 105 s

@@ -1,0 +1,4 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 22:56:35 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe5.py ground si-electrostriction base-si-electrostriction --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+base-si-electrostriction: SCF E = -15.614354628176 Ry in 6 s; nk = 8, psi (1, 8, 4, 190), noncolin = False, nspin_mag = 1, ultrasoft = False
+# exit 0 after 8 s

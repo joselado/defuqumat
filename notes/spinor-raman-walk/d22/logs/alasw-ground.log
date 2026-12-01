@@ -1,0 +1,4 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:20:47 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe4.py ground alas-raman-wedge alasw --wedge --noncolin --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alasw: SCF E = -16.883684458420 Ry in 12 s; nk = 8, psi (1, 8, 8, 338), noncolin = True, nspin_mag = 1, ultrasoft = False
+# exit 0 after 17 s

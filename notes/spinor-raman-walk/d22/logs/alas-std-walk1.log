@@ -1,0 +1,7 @@
+# slot 2 cpu 8 d22-0161 2026-12-01 22:23:15 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe3.py walk alas-raman alas --k=2 --noncolin --kb=1 --standalone --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alas/walk: nk = 8, psi (1, 8, 8, 338), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+alas/walk: after the setup, memory.peak = 399.671875 MiB, ru_maxrss = 729 MiB
+alas/walk: standalone matrix max = 1.892874745514e-01, frequencies [  2.075045   2.076594   2.076939 355.06289  355.062911 355.062922] in 11 s; converged = True; walked assembly calls = 1
+alas/walk: after the matrix, memory.peak = 526.234375 MiB, ru_maxrss = 856 MiB
+# exit 0 after 14 s

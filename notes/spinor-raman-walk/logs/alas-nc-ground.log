@@ -1,0 +1,7 @@
+[py1] waiting for the python lock (held by: 868005 21:55:21 /u/40/ladovj1/data/Documents/programs/claude/defuqumat -u notes/walk-kpm-sigma/peak.py 5 walked)
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/defuqumat/__init__.py
+alas-nc: SCF E = -16.741395486291 Ry in 3 s; nk = 8, psi (1, 8, 8, 338), noncolin = True, nspin_mag = 1, ultrasoft = False
+
+real	4m11.357s
+user	0m8.619s
+sys	0m0.636s

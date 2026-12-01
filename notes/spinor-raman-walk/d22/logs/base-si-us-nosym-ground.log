@@ -1,0 +1,4 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 22:57:59 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe5.py ground si-us-nosym base-si-us-nosym --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+base-si-us-nosym: SCF E = -22.559480130261 Ry in 2 s; nk = 8, psi (1, 8, 4, 190), noncolin = False, nspin_mag = 1, ultrasoft = True
+# exit 0 after 5 s

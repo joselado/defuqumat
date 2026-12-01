@@ -1,0 +1,4 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:00:27 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe.py ground se-trigonal-soc se12 --ecut=12 --conv=1e-13 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+se12: SCF E = -56.335445943883 Ry in 11 s; nk = 8, psi (1, 8, 18, 778), noncolin = True, nspin_mag = 1, ultrasoft = False
+# exit 0 after 13 s

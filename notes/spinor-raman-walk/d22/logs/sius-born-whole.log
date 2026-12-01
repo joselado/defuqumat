@@ -1,0 +1,8 @@
+# slot 2 cpu 8 d22-0161 2026-12-01 22:25:44 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe5.py whole si-us-nosym sius --noncolin --born --no-matrix --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+sius/whole: nk = 8, psi (1, 8, 8, 380), k_batch = 1, memory_mode = speed, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+sius/whole: after the setup, memory.peak = 499.890625 MiB, ru_maxrss = 830 MiB
+sius/whole: raman max = 6.860661919224e+01 in 65 s; converged = True; displacement walked = False
+sius/whole: after the Raman tensors, memory.peak = 1523.6171875 MiB, ru_maxrss = 1876 MiB
+sius/whole: Born charges max = 5.775369551663e+00
+# exit 0 after 70 s

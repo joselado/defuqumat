@@ -1,0 +1,4 @@
+# slot 3 cpu 10 d22-0161 2026-12-01 22:14:46 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe.py walk se-trigonal-soc se20 --kb=3 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+se20/walk: nk = 8, psi (1, 8, 18, 1696), k_batch = 3, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+se20/walk: after the setup, memory.peak = 398.8515625 MiB, ru_maxrss = 731 MiB

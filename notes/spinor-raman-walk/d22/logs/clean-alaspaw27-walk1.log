@@ -1,0 +1,9 @@
+# clean clean-alaspaw27-walk1 cap 6G cpu 2 cache off 2026-12-01 23:00:02: walk alas-piezo-tiny-paw alaspaw27 --k=3 --noncolin --kb=1 --proto --tr2=1e-14 --thr=1e-10 --allow --no-matrix
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alaspaw27/walk: prototype passes, mutant = None
+alaspaw27/walk: nk = 27, psi (1, 27, 8, 338), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-14, 'threshold': 1e-10}
+alaspaw27/walk: after the setup, memory.peak = 829.32421875 MiB, ru_maxrss = 1173 MiB
+alaspaw27/walk: raman max = 1.207803591746e+01 in 225 s; converged = True; displacement walked = True
+alaspaw27/walk: after the Raman tensors, memory.peak = 4115.58984375 MiB, ru_maxrss = 4454 MiB
+alaspaw27/walk: routing seen: [('the Raman tensors', "the spinor's overlap qq_so in the walked displacement response", True), ('the dielectric response', None, True)]
+# exit 0 after 247 s

@@ -1,0 +1,208 @@
+# 2026-12-01 23:20:00
+== out/alas-walk1.npz against out/alas-whole.npz
+displacement_drho: max|a - b| = 4.441e-16, max|b| = 6.720515e-02, relative 6.608e-15
+epsilon: max|a - b| = 8.426e-14, max|b| = 3.393673e+01, relative 2.483e-15
+frequencies: max|a - b| = 6.497e-12, max|b| = 3.550629e+02, relative 1.830e-14
+matrix: max|a - b| = 3.358e-15, max|b| = 1.892873e-01, relative 1.774e-14
+raman: max|a - b| = 6.469e-13, max|b| = 1.906518e+01, relative 3.393e-14
+== out/alas-walk3.npz against out/alas-whole.npz
+displacement_drho: max|a - b| = 1.677e-15, max|b| = 6.720515e-02, relative 2.496e-14
+epsilon: max|a - b| = 1.169e-13, max|b| = 3.393673e+01, relative 3.444e-15
+frequencies: max|a - b| = 2.494e-10, max|b| = 3.550629e+02, relative 7.024e-13
+matrix: max|a - b| = 1.207e-14, max|b| = 1.892873e-01, relative 6.374e-14
+raman: max|a - b| = 7.753e-13, max|b| = 1.906518e+01, relative 4.066e-14
+== out/se12-walk1.npz against out/se12-whole.npz
+displacement_drho: max|a - b| = 1.249e-16, max|b| = 1.327802e-01, relative 9.407e-16
+epsilon: max|a - b| = 1.457e-13, max|b| = 2.500662e+01, relative 5.825e-15
+frequencies: max|a - b| = 1.093e-10, max|b| = 2.535625e+02, relative 4.312e-13
+matrix: max|a - b| = 1.532e-14, max|b| = 1.832038e-01, relative 8.363e-14
+raman: max|a - b| = 2.807e-13, max|b| = 2.091899e+01, relative 1.342e-14
+== out/se12-walk3.npz against out/se12-whole.npz
+displacement_drho: max|a - b| = 4.163e-17, max|b| = 1.327802e-01, relative 3.136e-16
+epsilon: max|a - b| = 1.776e-14, max|b| = 2.500662e+01, relative 7.104e-16
+frequencies: max|a - b| = 1.307e-10, max|b| = 2.535625e+02, relative 5.153e-13
+matrix: max|a - b| = 1.865e-14, max|b| = 1.832038e-01, relative 1.018e-13
+raman: max|a - b| = 2.132e-14, max|b| = 2.091899e+01, relative 1.019e-15
+== out/se20-walk1.npz against out/se20-whole.npz
+displacement_drho: max|a - b| = 1.527e-16, max|b| = 1.762417e-01, relative 8.662e-16
+epsilon: max|a - b| = 1.208e-13, max|b| = 2.838701e+01, relative 4.255e-15
+frequencies: max|a - b| = 1.095e-10, max|b| = 2.567905e+02, relative 4.265e-13
+matrix: max|a - b| = 2.742e-14, max|b| = 1.876779e-01, relative 1.461e-13
+raman: max|a - b| = 3.953e-13, max|b| = 2.497474e+01, relative 1.583e-14
+== missing: out/se20-walk3.npz or out/se20-whole.npz
+== out/sius-walk1.npz against out/sius-whole.npz
+displacement_drho: max|a - b| = 3.081e-15, max|b| = 6.600162e-02, relative 4.668e-14
+epsilon: max|a - b| = 8.670e-13, max|b| = 6.152185e+01, relative 1.409e-14
+frequencies: max|a - b| = 1.323e-10, max|b| = 5.906190e+02, relative 2.239e-13
+matrix: max|a - b| = 9.602e-15, max|b| = 3.710228e-01, relative 2.588e-14
+raman: max|a - b| = 2.766e-12, max|b| = 6.860662e+01, relative 4.031e-14
+== out/sius-walk3.npz against out/sius-whole.npz
+displacement_drho: max|a - b| = 3.671e-15, max|b| = 6.600162e-02, relative 5.561e-14
+epsilon: max|a - b| = 7.983e-13, max|b| = 6.152185e+01, relative 1.298e-14
+frequencies: max|a - b| = 4.152e-11, max|b| = 5.906190e+02, relative 7.030e-14
+matrix: max|a - b| = 1.393e-14, max|b| = 3.710228e-01, relative 3.754e-14
+raman: max|a - b| = 2.946e-12, max|b| = 6.860662e+01, relative 4.294e-14
+== out/sipaw-walk1.npz against out/sipaw-whole.npz
+displacement_drho: max|a - b| = 2.567e-16, max|b| = 6.614849e-02, relative 3.881e-15
+epsilon: max|a - b| = 2.888e-13, max|b| = 6.145398e+01, relative 4.699e-15
+frequencies: max|a - b| = 1.126e-11, max|b| = 5.907799e+02, relative 1.906e-14
+matrix: max|a - b| = 1.200e-15, max|b| = 3.712257e-01, relative 3.233e-15
+raman: max|a - b| = 6.025e-13, max|b| = 6.860403e+01, relative 8.783e-15
+== out/sipaw-walk3.npz against out/sipaw-whole.npz
+displacement_drho: max|a - b| = 1.233e-15, max|b| = 6.614849e-02, relative 1.865e-14
+epsilon: max|a - b| = 4.140e-13, max|b| = 6.145398e+01, relative 6.736e-15
+frequencies: max|a - b| = 4.583e-11, max|b| = 5.907799e+02, relative 7.757e-14
+matrix: max|a - b| = 2.942e-15, max|b| = 3.712257e-01, relative 7.925e-15
+raman: max|a - b| = 2.122e-12, max|b| = 6.860403e+01, relative 3.094e-14
+== out/alasfr-walk1.npz against out/alasfr-whole.npz
+displacement_drho: max|a - b| = 2.004e-16, max|b| = 1.973035e-01, relative 1.016e-15
+epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+frequencies: max|a - b| = 1.586e-10, max|b| = 3.849623e+02, relative 4.121e-13
+matrix: max|a - b| = 4.025e-15, max|b| = 2.224989e-01, relative 1.809e-14
+raman: max|a - b| = 6.371e-13, max|b| = 3.100303e+01, relative 2.055e-14
+== out/alasfr-walk3.npz against out/alasfr-whole.npz
+displacement_drho: max|a - b| = 1.388e-16, max|b| = 1.973035e-01, relative 7.034e-16
+epsilon: max|a - b| = 3.553e-14, max|b| = 4.043182e+01, relative 8.787e-16
+frequencies: max|a - b| = 3.906e-11, max|b| = 3.849623e+02, relative 1.015e-13
+matrix: max|a - b| = 1.499e-15, max|b| = 2.224989e-01, relative 6.736e-15
+raman: max|a - b| = 2.934e-12, max|b| = 3.100303e+01, relative 9.462e-14
+== out/alaspaw-walk1.npz against out/alaspaw-whole.npz
+displacement_drho: max|a - b| = 2.329e-15, max|b| = 1.153582e-01, relative 2.019e-14
+epsilon: max|a - b| = 2.700e-13, max|b| = 4.224626e+01, relative 6.391e-15
+frequencies: max|a - b| = 1.093e-10, max|b| = 3.876764e+02, relative 2.820e-13
+matrix: max|a - b| = 1.799e-14, max|b| = 2.260833e-01, relative 7.955e-14
+raman: max|a - b| = 9.161e-13, max|b| = 3.527429e+01, relative 2.597e-14
+== out/alaspaw-walk3.npz against out/alaspaw-whole.npz
+displacement_drho: max|a - b| = 6.557e-16, max|b| = 1.153582e-01, relative 5.684e-15
+epsilon: max|a - b| = 3.175e-13, max|b| = 4.224626e+01, relative 7.515e-15
+frequencies: max|a - b| = 7.507e-12, max|b| = 3.876764e+02, relative 1.936e-14
+matrix: max|a - b| = 4.163e-15, max|b| = 2.260833e-01, relative 1.842e-14
+raman: max|a - b| = 1.001e-12, max|b| = 3.527429e+01, relative 2.839e-14
+== out/alasw-walk3.npz against out/alasw-whole.npz
+displacement_drho: max|a - b| = 2.543e-15, max|b| = 6.587252e-02, relative 3.861e-14
+epsilon: max|a - b| = 7.105e-15, max|b| = 1.300397e+01, relative 5.464e-16
+frequencies: max|a - b| = 1.504e-09, max|b| = 3.532506e+02, relative 4.257e-12
+matrix: max|a - b| = 1.621e-14, max|b| = 1.873588e-01, relative 8.651e-14
+raman: max|a - b| = 1.261e-13, max|b| = 3.138093e+00, relative 4.019e-14
+== out/alasfrw-walk2.npz against out/alasfrw-whole.npz
+displacement_drho: max|a - b| = 5.551e-17, max|b| = 1.973035e-01, relative 2.813e-16
+epsilon: max|a - b| = 2.842e-14, max|b| = 4.043183e+01, relative 7.030e-16
+frequencies: max|a - b| = 4.560e-11, max|b| = 3.849624e+02, relative 1.184e-13
+matrix: max|a - b| = 1.055e-15, max|b| = 2.224989e-01, relative 4.740e-15
+raman: max|a - b| = 5.684e-14, max|b| = 3.100303e+01, relative 1.833e-15
+== out/alaspawk1-walk1.npz against out/alaspawk1-whole.npz
+displacement_drho: max|a - b| = 4.302e-16, max|b| = 1.416733e-01, relative 3.037e-15
+epsilon: max|a - b| = 3.524e-12, max|b| = 1.405483e+02, relative 2.508e-14
+frequencies: max|a - b| = 6.096e-12, max|b| = 3.134796e+02, relative 1.945e-14
+matrix: max|a - b| = 3.331e-15, max|b| = 1.512831e-01, relative 2.202e-14
+raman: max|a - b| = 8.157e-12, max|b| = 2.181628e+02, relative 3.739e-14
+== out/alaspaw-walk3.npz against out/alaspaw-walk1.npz
+displacement_drho: max|a - b| = 2.358e-15, max|b| = 1.153582e-01, relative 2.044e-14
+epsilon: max|a - b| = 3.570e-13, max|b| = 4.224626e+01, relative 8.450e-15
+frequencies: max|a - b| = 1.111e-10, max|b| = 3.876764e+02, relative 2.866e-13
+matrix: max|a - b| = 1.821e-14, max|b| = 2.260833e-01, relative 8.054e-14
+raman: max|a - b| = 7.104e-13, max|b| = 3.527429e+01, relative 2.014e-14
+== out/alaspaw-walk1.npz against out/alaspaw-whole-loose.npz
+displacement_drho: max|a - b| = 3.554e-07, max|b| = 1.153583e-01, relative 3.081e-06
+epsilon: max|a - b| = 4.392e-06, max|b| = 4.224626e+01, relative 1.040e-07
+frequencies: max|a - b| = 1.356e-02, max|b| = 3.876769e+02, relative 3.497e-05
+matrix: max|a - b| = 4.908e-06, max|b| = 2.260840e-01, relative 2.171e-05
+raman: max|a - b| = 4.085e-05, max|b| = 3.527429e+01, relative 1.158e-06
+== out/alasfr-walk1-mixed-scalar.npz against out/alasfr-whole.npz
+displacement_drho: max|a - b| = 1.721e-03, max|b| = 1.973035e-01, relative 8.721e-03
+epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+frequencies: max|a - b| = 6.040e+01, max|b| = 3.849623e+02, relative 1.569e-01
+matrix: max|a - b| = 2.544e-02, max|b| = 2.224989e-01, relative 1.143e-01
+raman: max|a - b| = 5.313e+00, max|b| = 3.100303e+01, relative 1.714e-01
+== out/alasfr-walk1-mixed-transpose.npz against out/alasfr-whole.npz
+displacement_drho: max|a - b| = 1.133e-07, max|b| = 1.973035e-01, relative 5.740e-07
+epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+frequencies: max|a - b| = 4.840e-02, max|b| = 3.849623e+02, relative 1.257e-04
+matrix: max|a - b| = 1.172e-06, max|b| = 2.224989e-01, relative 5.266e-06
+raman: max|a - b| = 6.394e-04, max|b| = 3.100303e+01, relative 2.062e-05
+== out/alasfr-walk1-sep-scalar.npz against out/alasfr-whole.npz
+displacement_drho: max|a - b| = 2.004e-16, max|b| = 1.973035e-01, relative 1.016e-15
+epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+frequencies: max|a - b| = 8.638e-01, max|b| = 3.849623e+02, relative 2.244e-03
+matrix: max|a - b| = 4.090e-03, max|b| = 2.224989e-01, relative 1.838e-02
+raman: max|a - b| = 6.371e-13, max|b| = 3.100303e+01, relative 2.055e-14
+== out/alasfr-walk1-sep-transpose.npz against out/alasfr-whole.npz
+displacement_drho: max|a - b| = 2.004e-16, max|b| = 1.973035e-01, relative 1.016e-15
+epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+frequencies: max|a - b| = 2.930e-02, max|b| = 3.849623e+02, relative 7.612e-05
+matrix: max|a - b| = 1.160e-04, max|b| = 2.224989e-01, relative 5.212e-04
+raman: max|a - b| = 6.371e-13, max|b| = 3.100303e+01, relative 2.055e-14
+== out/alas-standalone-walk1.npz against out/alas-standalone-whole.npz
+frequencies: max|a - b| = 1.502e-10, max|b| = 3.550629e+02, relative 4.231e-13
+matrix: max|a - b| = 5.107e-15, max|b| = 1.892875e-01, relative 2.698e-14
+== out/alas-standalone-walk3.npz against out/alas-standalone-whole.npz
+frequencies: max|a - b| = 1.371e-10, max|b| = 3.550629e+02, relative 3.861e-13
+matrix: max|a - b| = 3.386e-15, max|b| = 1.892875e-01, relative 1.789e-14
+== missing: out/sius-standalone-walk1.npz or out/sius-standalone-whole.npz
+== out/sius-standalone-walk3.npz against out/sius-standalone-whole.npz
+frequencies: max|a - b| = 1.881e-11, max|b| = 5.906190e+02, relative 3.185e-14
+matrix: max|a - b| = 1.499e-15, max|b| = 3.710228e-01, relative 4.040e-15
+== out/alasfr-standalone-walk1.npz against out/alasfr-standalone-whole.npz
+frequencies: max|a - b| = 9.033e-11, max|b| = 3.849624e+02, relative 2.347e-13
+matrix: max|a - b| = 2.470e-15, max|b| = 2.224989e-01, relative 1.110e-14
+== missing: out/alasfr-standalone-walk3.npz or out/alasfr-standalone-whole.npz
+== out/sipaww-standalone-walk3.npz against out/sipaww-standalone-whole.npz
+frequencies: max|a - b| = 2.689e-11, max|b| = 5.134211e+02, relative 5.238e-14
+matrix: max|a - b| = 4.441e-16, max|b| = 2.802157e-01, relative 1.585e-15
+== out/alas-walk3-born.npz against out/alas-whole-born.npz
+born: max|a - b| = 8.566e-14, max|b| = 8.477699e+00, relative 1.010e-14
+displacement_drho: max|a - b| = 1.677e-15, max|b| = 6.720515e-02, relative 2.496e-14
+epsilon: max|a - b| = 1.169e-13, max|b| = 3.393673e+01, relative 3.444e-15
+raman: max|a - b| = 7.753e-13, max|b| = 1.906518e+01, relative 4.066e-14
+== out/sius-walk3-born.npz against out/sius-whole-born.npz
+born: max|a - b| = 2.806e-13, max|b| = 5.775370e+00, relative 4.859e-14
+displacement_drho: max|a - b| = 3.671e-15, max|b| = 6.600162e-02, relative 5.561e-14
+epsilon: max|a - b| = 7.983e-13, max|b| = 6.152185e+01, relative 1.298e-14
+raman: max|a - b| = 2.946e-12, max|b| = 6.860662e+01, relative 4.294e-14
+== out/alasfr-walk3-born.npz against out/alasfr-whole-born.npz
+born: max|a - b| = 2.238e-13, max|b| = 8.615064e+00, relative 2.598e-14
+displacement_drho: max|a - b| = 1.388e-16, max|b| = 1.973035e-01, relative 7.034e-16
+epsilon: max|a - b| = 3.553e-14, max|b| = 4.043182e+01, relative 8.787e-16
+raman: max|a - b| = 2.934e-12, max|b| = 3.100303e+01, relative 9.462e-14
+== out/alas25k2-walk1.npz against out/alas25k2-whole.npz
+displacement_drho: max|a - b| = 3.579e-13, max|b| = 1.011928e-01, relative 3.537e-12
+epsilon: max|a - b| = 2.305e-11, max|b| = 4.116570e+01, relative 5.598e-13
+frequencies: max|a - b| = 1.379e-07, max|b| = 3.645989e+02, relative 3.783e-10
+matrix: max|a - b| = 3.232e-12, max|b| = 1.995968e-01, relative 1.619e-11
+raman: max|a - b| = 1.185e-10, max|b| = 3.121576e+01, relative 3.796e-12
+== out/alas25k3-walk1.npz against out/alas25k3-whole.npz
+displacement_drho: max|a - b| = 1.319e-09, max|b| = 1.013048e-01, relative 1.302e-08
+epsilon: max|a - b| = 2.573e-08, max|b| = 2.100204e+01, relative 1.225e-09
+frequencies: max|a - b| = 1.902e-04, max|b| = 3.608953e+02, relative 5.271e-07
+matrix: max|a - b| = 5.283e-09, max|b| = 1.955663e-01, relative 2.701e-08
+raman: max|a - b| = 9.303e-08, max|b| = 1.017042e+01, relative 9.147e-09
+== out/base-si-electrostriction-walk3.npz against out/base-si-electrostriction-whole.npz
+displacement_drho: max|a - b| = 1.700e-16, max|b| = 5.225002e-02, relative 3.254e-15
+epsilon: max|a - b| = 2.700e-13, max|b| = 5.628858e+01, relative 4.797e-15
+frequencies: max|a - b| = 1.300e-10, max|b| = 5.894632e+02, relative 2.205e-13
+matrix: max|a - b| = 6.439e-15, max|b| = 3.693712e-01, relative 1.743e-14
+raman: max|a - b| = 7.717e-13, max|b| = 6.198403e+01, relative 1.245e-14
+== out/base-si-us-nosym-walk3.npz against out/base-si-us-nosym-whole.npz
+displacement_drho: max|a - b| = 2.408e-15, max|b| = 6.600161e-02, relative 3.648e-14
+epsilon: max|a - b| = 4.903e-13, max|b| = 6.152186e+01, relative 7.969e-15
+frequencies: max|a - b| = 6.891e-11, max|b| = 5.906191e+02, relative 1.167e-13
+matrix: max|a - b| = 8.160e-15, max|b| = 3.710228e-01, relative 2.199e-14
+raman: max|a - b| = 3.606e-12, max|b| = 6.860663e+01, relative 5.256e-14
+== out/base-si-paw-nosym-walk3.npz against out/base-si-paw-nosym-whole.npz
+displacement_drho: max|a - b| = 2.047e-16, max|b| = 6.614848e-02, relative 3.095e-15
+epsilon: max|a - b| = 2.842e-13, max|b| = 6.145399e+01, relative 4.625e-15
+frequencies: max|a - b| = 3.312e-11, max|b| = 5.907800e+02, relative 5.606e-14
+matrix: max|a - b| = 2.442e-15, max|b| = 3.712257e-01, relative 6.580e-15
+raman: max|a - b| = 5.258e-13, max|b| = 6.860403e+01, relative 7.664e-15
+== out-null/alas-walk1.npz against out/alas-walk1.npz
+displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.720515e-02, relative 0.000e+00
+epsilon: max|a - b| = 0.000e+00, max|b| = 3.393673e+01, relative 0.000e+00
+frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+matrix: max|a - b| = 0.000e+00, max|b| = 1.892873e-01, relative 0.000e+00
+raman: max|a - b| = 0.000e+00, max|b| = 1.906518e+01, relative 0.000e+00
+== out-null/alas-whole.npz against out/alas-whole.npz
+displacement_drho: max|a - b| = 0.000e+00, max|b| = 6.720515e-02, relative 0.000e+00
+epsilon: max|a - b| = 0.000e+00, max|b| = 3.393673e+01, relative 0.000e+00
+frequencies: max|a - b| = 0.000e+00, max|b| = 3.550629e+02, relative 0.000e+00
+matrix: max|a - b| = 0.000e+00, max|b| = 1.892873e-01, relative 0.000e+00
+raman: max|a - b| = 0.000e+00, max|b| = 1.906518e+01, relative 0.000e+00

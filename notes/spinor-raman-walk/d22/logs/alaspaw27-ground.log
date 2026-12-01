@@ -1,0 +1,4 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 22:15:40 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe4.py ground alas-piezo-tiny-paw alaspaw27 --k=3 --noncolin --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alaspaw27: SCF E = -215.515966627643 Ry in 20 s; nk = 27, psi (1, 27, 8, 338), noncolin = True, nspin_mag = 1, ultrasoft = True
+# exit 0 after 27 s

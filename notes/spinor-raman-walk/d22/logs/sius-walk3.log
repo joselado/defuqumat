@@ -1,0 +1,11 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 22:07:52 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe2.py walk si-us-nosym sius --noncolin --kb=3 --proto --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+sius/walk: prototype passes, mutant = None
+sius/walk: nk = 8, psi (1, 8, 8, 380), k_batch = 3, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+sius/walk: after the setup, memory.peak = 495.046875 MiB, ru_maxrss = 827 MiB
+sius/walk: raman max = 6.860661919224e+01 in 89 s; converged = True; displacement walked = True
+sius/walk: after the Raman tensors, memory.peak = 1304.1015625 MiB, ru_maxrss = 1662 MiB
+sius/walk: matrix max = 3.710227974190e-01, frequencies [-15.642195 -15.641304 -15.641188 590.61894  590.618964 590.618969] in 7 s
+sius/walk: after the matrix, memory.peak = 1304.1015625 MiB, ru_maxrss = 1662 MiB
+sius/walk: routing seen: [('the Raman tensors', "the spinor's overlap qq_so in the walked displacement response", True), ('the dielectric response', None, True)]
+# exit 0 after 101 s

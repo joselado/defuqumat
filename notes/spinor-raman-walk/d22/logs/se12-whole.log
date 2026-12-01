@@ -1,0 +1,10 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:00:40 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe.py whole se-trigonal-soc se12 --ecut=12 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+se12/whole: nk = 8, psi (1, 8, 18, 778), k_batch = 1, memory_mode = speed, noncolin = True, lspinorb = True, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+se12/whole: after the setup, memory.peak = 399.22265625 MiB, ru_maxrss = 739 MiB
+se12/whole: raman max = 2.091898659635e+01 in 377 s; converged = True; displacement walked = False
+se12/whole: after the Raman tensors, memory.peak = 1421.4609375 MiB, ru_maxrss = 1777 MiB
+se12/whole: matrix max = 1.832038093344e-01, frequencies [-14.980923  -7.766609  -7.76617   64.145381 138.261551 138.261639
+ 226.924971 226.925161 253.562456] in 5 s
+se12/whole: after the matrix, memory.peak = 1421.4609375 MiB, ru_maxrss = 1777 MiB
+# exit 0 after 385 s

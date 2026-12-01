@@ -1,0 +1,19 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/defuqumat/__init__.py
+alas-epsilon-us-soc: nk = 8, npwx = 210, nkb = 48, lspinorb = True, chunk = 3, setup 3.3 s
+  qq_so: spin off-diagonal block / largest element = 1.119e-01
+  whole-k S' for (2, 3) modes in 0.5 s
+  chunks: [([0, 1, 2], 3), ([3, 4, 5], 3), ([6, 7, 6], 2)]
+  S' walked (spinor form) against whole-k: 0.000e+00 on 2.182e-02, relative 0.000e+00 (0.7 s)
+  S' walked (mixed-scalar) against whole-k: 4.535e-02 on 2.182e-02, relative 2.079e+00 (1.1 s)
+  S' walked (mixed-transpose) against whole-k: 1.379e-04 on 2.182e-02, relative 6.321e-03 (1.2 s)
+  whole-k kinetic + nonlocal + constraint = 21.818441798774 (kinetic 20.920947, nonlocal 0.273566, constraint 0.623929) in 4.7 s
+  frozen energy over chunks (spinor form) against whole-k: 3.553e-15 on 2.182e+01, relative 1.628e-16
+  frozen energy over chunks (sep-scalar) against whole-k: 1.149e-01 on 2.182e+01, relative 5.264e-03
+  frozen energy over chunks (sep-transpose) against whole-k: 2.973e-05 on 2.182e+01, relative 1.363e-06
+  frozen energy over chunks (qq-transpose) against whole-k: 6.292e-06 on 2.182e+01, relative 2.884e-07
+  frozen energy over chunks (dvan-transpose) against whole-k: 3.603e-05 on 2.182e+01, relative 1.651e-06
+  total 6.1 s for the energy part
+
+real	0m16.114s
+user	0m24.355s
+sys	0m0.865s

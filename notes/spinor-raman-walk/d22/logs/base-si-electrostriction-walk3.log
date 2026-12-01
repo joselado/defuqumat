@@ -1,0 +1,10 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 22:56:43 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe5.py walk si-electrostriction base-si-electrostriction --kb=3 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+base-si-electrostriction/walk: nk = 8, psi (1, 8, 4, 190), k_batch = 3, memory_mode = memory, noncolin = False, lspinorb = False, ultrasoft = False, options {'tr2': 1e-24, 'threshold': 1e-12}
+base-si-electrostriction/walk: after the setup, memory.peak = 372.3359375 MiB, ru_maxrss = 694 MiB
+base-si-electrostriction/walk: raman max = 6.198402788757e+01 in 25 s; converged = True; displacement walked = True
+base-si-electrostriction/walk: after the Raman tensors, memory.peak = 952.58203125 MiB, ru_maxrss = 1296 MiB
+base-si-electrostriction/walk: matrix max = 3.693712173656e-01, frequencies [  5.910622   5.913341   5.91447  589.463122 589.463145 589.463156] in 1 s
+base-si-electrostriction/walk: after the matrix, memory.peak = 952.58203125 MiB, ru_maxrss = 1296 MiB
+base-si-electrostriction/walk: routing seen: [('the Raman tensors', None, True), ('the dielectric response', None, True)]
+# exit 0 after 29 s

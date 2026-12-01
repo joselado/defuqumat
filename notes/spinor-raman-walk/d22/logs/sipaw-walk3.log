@@ -1,0 +1,11 @@
+# slot 2 cpu 8 d22-0161 2026-12-01 22:13:34 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe2.py walk si-paw-nosym sipaw --noncolin --kb=3 --proto --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+sipaw/walk: prototype passes, mutant = None
+sipaw/walk: nk = 8, psi (1, 8, 8, 380), k_batch = 3, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+sipaw/walk: after the setup, memory.peak = 527.5078125 MiB, ru_maxrss = 860 MiB
+sipaw/walk: raman max = 6.860402527935e+01 in 83 s; converged = True; displacement walked = True
+sipaw/walk: after the Raman tensors, memory.peak = 1489.9609375 MiB, ru_maxrss = 1846 MiB
+sipaw/walk: matrix max = 3.712256960203e-01, frequencies [-15.666902 -15.666834 -15.666341 590.77987  590.779873 590.779885] in 5 s
+sipaw/walk: after the matrix, memory.peak = 1489.9609375 MiB, ru_maxrss = 1846 MiB
+sipaw/walk: routing seen: [('the Raman tensors', "the spinor's overlap qq_so in the walked displacement response", True), ('the dielectric response', None, True)]
+# exit 0 after 93 s

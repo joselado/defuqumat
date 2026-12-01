@@ -1,0 +1,4 @@
+# slot 1 cpu 6 d22-0161 2026-12-01 22:56:40 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe5.py ground si-epsilon-paw sipaww --wedge --noncolin --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+sipaww: SCF E = -89.287467967149 Ry in 19 s; nk = 10, psi (1, 10, 8, 814), noncolin = True, nspin_mag = 1, ultrasoft = True
+# exit 0 after 25 s

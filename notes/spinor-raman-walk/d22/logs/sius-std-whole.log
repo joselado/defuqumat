@@ -1,0 +1,7 @@
+# slot 2 cpu 8 d22-0161 2026-12-01 22:23:43 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe3.py whole si-us-nosym sius --noncolin --standalone --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+sius/whole: nk = 8, psi (1, 8, 8, 380), k_batch = 1, memory_mode = speed, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+sius/whole: after the setup, memory.peak = 500.78515625 MiB, ru_maxrss = 829 MiB
+sius/whole: standalone matrix max = 3.710228243297e-01, frequencies [-15.64058  -15.640465 -15.640331 590.619004 590.619006 590.619014] in 42 s; converged = True; walked assembly calls = 0
+sius/whole: after the matrix, memory.peak = 873.9609375 MiB, ru_maxrss = 1225 MiB
+# exit 0 after 46 s

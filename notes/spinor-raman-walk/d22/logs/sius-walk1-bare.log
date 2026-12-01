@@ -1,0 +1,11 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 22:04:35 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe2.py walk si-us-nosym sius --noncolin --kb=1 --tr2=1e-14 --thr=1e-10 --allow --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+sius/walk: nk = 8, psi (1, 8, 8, 380), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-14, 'threshold': 1e-10}
+sius/walk: after the setup, memory.peak = 495.80859375 MiB, ru_maxrss = 828 MiB
+sius/walk: raman FAILED: ValueError: Size of label 'g' for operand 1 (190) does not match previous terms (380).
+    File "/l/ladovj1/w-sramanwalk1/defuqumat/response/nonlinear.py", line 651, in _walked_raman | displacements.prepare()
+    File "/l/ladovj1/w-sramanwalk1/defuqumat/response/chunked_phonon.py", line 219, in prepare | overlap, moved, ort = self.passes["mixed"](
+    File "/l/ladovj1/w-sramanwalk1/defuqumat/response/chunked_phonon.py", line 577, in mixed | overlap = jax.jvp(overlap_matrix, (x,), (dx,))[1]
+    File "/l/ladovj1/w-sramanwalk1/defuqumat/response/chunked_phonon.py", line 574, in overlap_matrix | becp = jnp.einsum("kgc,skng->sknc", vkb.conj(), occupied)
+sius/walk: at the failure, memory.peak = 749.9453125 MiB
+# exit 0 after 13 s

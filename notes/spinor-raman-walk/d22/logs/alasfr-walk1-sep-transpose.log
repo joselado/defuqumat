@@ -1,0 +1,11 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 22:34:25 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe2.py walk alas-epsilon-us-soc alasfr --k=2 --ecut=20 --ecutrho=160 --kb=1 --proto --mutant=sep-transpose --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alasfr/walk: prototype passes, mutant = sep-transpose
+alasfr/walk: nk = 8, psi (1, 8, 8, 918), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = True, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alasfr/walk: after the setup, memory.peak = 990.43359375 MiB, ru_maxrss = 1300 MiB
+alasfr/walk: raman max = 3.100302893490e+01 in 130 s; converged = True; displacement walked = True
+alasfr/walk: after the Raman tensors, memory.peak = 1615.89453125 MiB, ru_maxrss = 1924 MiB
+alasfr/walk: matrix max = 2.225999717718e-01, frequencies [ -1.494782  -1.492058  -1.491338 384.969979 384.991632 384.991637] in 6 s
+alasfr/walk: after the matrix, memory.peak = 1634.203125 MiB, ru_maxrss = 1963 MiB
+alasfr/walk: routing seen: [('the Raman tensors', "the spinor's overlap qq_so in the walked displacement response", True), ('the dielectric response', None, True)]
+# exit 0 after 143 s

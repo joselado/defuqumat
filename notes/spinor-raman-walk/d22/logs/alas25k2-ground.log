@@ -1,0 +1,4 @@
+# slot 0 cpu 4 d22-0161 2026-12-01 22:03:40 in /l/ladovj1/w-sramanwalk1/.: /l/ladovj1/review/sraman/probe.py ground alas-raman alas25k2 --k=2 --noncolin --ecut=25 --out=/l/ladovj1/review/sraman/out
+defuqumat from /l/ladovj1/w-sramanwalk1/defuqumat/__init__.py
+alas25k2: SCF E = -16.862470114539 Ry in 8 s; nk = 8, psi (1, 8, 8, 1272), noncolin = True, nspin_mag = 1, ultrasoft = False
+# exit 0 after 11 s
