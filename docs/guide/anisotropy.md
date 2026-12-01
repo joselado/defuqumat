@@ -363,7 +363,8 @@ anisotropy itself.
     - **Two calculators for one crystal.** The first run must be spin-polarized
       and collinear, and the second needs `noncolin` and `lspinorb`.
     - **A Hubbard $U$ only on request.** The force theorem takes a $U$ only when
-      you pass the occupation matrix, `get_anisotropy(spinor, ns=scf.ns)`, and
+      you pass the occupation matrix of the first run,
+      `get_anisotropy(spinor, ns=calc.get_scf().ns)`, and
       only on a norm-conserving dataset with `nosym`. With a $U$ it can differ
       from `get_relaxed_anisotropy()` in sign, so check it there. The torques
       still give an error for a $U$.
@@ -389,7 +390,7 @@ anisotropy itself.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | A Hubbard $U$, without `ns=` | Error | The message gives the numbers of the row below. |
-    | A Hubbard $U$ with `ns=scf.ns`, on a norm-conserving fully relativistic dataset, atomic projectors, `U` alone and `nosym` | Works | The first run is the same file with `soc_scale = 0`. The occupation matrix turns with the moment. With a $U$ the answer can differ from `get_relaxed_anisotropy()` by as much as the anisotropy, so compare the two. |
+    | A Hubbard $U$ with `ns=calc.get_scf().ns`, on a norm-conserving fully relativistic dataset, atomic projectors, `U` alone and `nosym` | Works | The first run is the same file with `soc_scale = 0`. The occupation matrix turns with the moment. With a $U$ the answer can differ from `get_relaxed_anisotropy()` by as much as the anisotropy, so compare the two. |
     | A Hubbard $U$ on an ultrasoft or PAW dataset, with `ortho-atomic` or other projectors, with a J, `J0`, `Hubbard_alpha`, `Hubbard_beta`, `amf`, a constraint, or without `nosym` | Error | We did not check these. |
     | A potential-only meta-GGA | Error | The same reason, with $\tau$. |
     | A converged magnetic field or constrained moment | Error | The energy of the field is not in the reported total. |

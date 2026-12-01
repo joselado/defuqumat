@@ -2821,7 +2821,8 @@ class Calculator:
             soc = Calculator.from_file("par.in")
             mae = sr.get_anisotropy(soc, directions="xyz")
 
-        See :mod:`defuqumat.workflows.anisotropy`.
+        With a Hubbard U, ``ns=sr.get_scf().ns`` is the opt-in (I131); see
+        :mod:`defuqumat.workflows.anisotropy`.
         """
         from defuqumat.workflows.anisotropy import becsum_for_leg, checked_leg_ns, run_anisotropy
 
@@ -2859,8 +2860,9 @@ class Calculator:
         lets the density respond in each direction and pays for it in two SCF
         runs. The extra energy is variational and the anisotropy is the
         difference of two such gains. **PAW and a Hubbard ``U`` are allowed
-        here and refused there**, because the theorem's handoff is a density
-        and ``ddd_paw``/``ns`` are properties of wavefunctions.
+        here without conditions.** The theorem takes PAW on the one-file route
+        and a U only as an opt-in (``ns=``), and with a U it can differ from
+        this route by as much as the anisotropy (``PLAN.md`` P221).
 
         Read ``.converged`` and ``.drifts`` before the number: nothing holds
         the moment, so a direction that is not stationary by symmetry can end

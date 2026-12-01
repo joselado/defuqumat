@@ -856,6 +856,41 @@ def test_a_workflow_that_chose_its_own_conv_thr_keeps_it(pseudo_dir,
         )
 
 
+def test_the_force_theorem_forwards_an_ns_only_when_it_is_passed(pseudo_dir,
+                                                                  monkeypatch):
+    """I131 (``PLAN.md`` P221): ``ns`` is an opt-in at the front door.
+
+    Nothing passed is nothing forwarded, an ``ns`` passed reaches both entry
+    points, and one that does not fit the spinor leg is refused there.
+    """
+    import numpy as np
+
+    import defuqumat.workflows.anisotropy as anisotropy
+
+    seen = {}
+    for name in ("run_anisotropy", "run_force_theorem"):
+        _spy(monkeypatch, anisotropy, name, seen)
+    import dataclasses
+
+    calc = Calculator.from_text(SILICON, pseudo_dir, announce=False)
+    spinor = Calculator.from_text(SILICON, pseudo_dir, announce=False)
+    # A first leg that has a spinor ns of the same files, so a front door that
+    # forwarded it on its own would be seen doing so.
+    calc._scf = dataclasses.replace(_converged_stub(), ns=np.ones((4, 1, 3, 3)))
+
+    calc.get_anisotropy(spinor)
+    calc.get_force_theorem(spinor)
+    assert all(options.get("ns") is None for options in seen.values())
+    ns = np.zeros((4, 1, 3, 3))
+    calc.get_anisotropy(spinor, ns=ns)
+    calc.get_force_theorem(spinor, ns=ns)
+    assert all(options["ns"] is ns for options in seen.values())
+    with pytest.raises(ValueError, match="does not belong to the spinor leg"):
+        calc.get_anisotropy(spinor, ns=np.zeros((2, 1, 3, 3)))
+    with pytest.raises(ValueError, match="does not belong to the spinor leg"):
+        calc.get_force_theorem(spinor, ns=np.zeros((2, 1, 3, 3)))
+
+
 def test_the_same_conv_thr_still_reaches_a_workflow_with_no_opinion(pseudo_dir,
                                                                     monkeypatch):
     """The other half, and the reason the rule reads the signature.

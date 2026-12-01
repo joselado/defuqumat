@@ -33118,7 +33118,7 @@ there): `tests/regression/test_uspp.py`, `test_ldau.py`, `test_ldau_flavours.py`
 `test_spiral_forces_augmented.py`, `test_orientation_paw.py`, `test_piezoelectric_paw.py`,
 `test_piezoelectric_paw_reference.py`, `tests/unit/test_paw_atom_batch.py`.
 
-### P221 -- The force theorem with a Hubbard U: `ns` handed over and turned with the moment, as an opt-in (I131, Stage 7b of `plans/spin-orbital-model.md`). PARTIAL 2026-12-01 on branch `anisotropy-u` from master `8b68d62c` (the harness `a768de29`, the lift `5f11359f`, the tests `67fd901b`, the Harris arm `8c34e32b` to `3d350de7`, the opt-in `4da87535` and the record after it), not merged, not pushed; numbered P221 because master holds P220 and another branch takes P219, so it may need renumbering at the merge (runs on D22; `defuqumat/workflows/anisotropy.py` `_refuse_system(ns=, carries_ns=)`, `_refuse_hubbard`, `ns_for_leg`, `checked_leg_ns`, `_turned_ns`, `run_force_theorem(ns=)`, `run_anisotropy(ns=)`, `_force_theorem(ns=)`; `calculator.py` `get_anisotropy`, `get_force_theorem` (check an `ns` passed, forward none); input `tests/data/qe/ni-bct-u-soc.in`; tests `tests/unit/test_anisotropy_hubbard.py` (fast, new, 20), `tests/regression/test_anisotropy.py::test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling` (slow, new, not run); the record `notes/incompat/I131.md` with the harness `notes/incompat/I131-harness/`; the guide's anisotropy page; the README's anisotropy bullet; `OPEN.md` Part XL)
+### P221 -- The force theorem with a Hubbard U: `ns` handed over and turned with the moment, as an opt-in (I131, Stage 7b of `plans/spin-orbital-model.md`). PARTIAL 2026-12-01 on branch `anisotropy-u` from master `8b68d62c` (the harness `a768de29`, the lift `5f11359f`, the tests `67fd901b`, the Harris arm `8c34e32b` to `3d350de7`, the opt-in `4da87535` and the record after it), not merged, not pushed; numbered P221 because master holds P220 and another branch takes P219, so it may need renumbering at the merge (runs on D22; `defuqumat/workflows/anisotropy.py` `_refuse_system(ns=, carries_ns=)`, `_refuse_hubbard`, `ns_for_leg`, `checked_leg_ns`, `_turned_ns`, `run_force_theorem(ns=)`, `run_anisotropy(ns=)`, `_force_theorem(ns=)`; `calculator.py` `get_anisotropy`, `get_force_theorem` (check an `ns` passed, forward none); input `tests/data/qe/ni-bct-u-soc.in`; tests `tests/unit/test_anisotropy_hubbard.py` (fast, new, 20), `tests/regression/test_anisotropy.py::test_the_force_theorem_with_a_u_is_isotropic_without_the_coupling` (slow, new, not run), `tests/unit/test_calculator.py::test_the_force_theorem_forwards_an_ns_only_when_it_is_passed` (fast, new); the record `notes/incompat/I131.md` with the harness `notes/incompat/I131-harness/`; the guide's anisotropy page; the README's anisotropy bullet; `OPEN.md` Part XL)
 
 **Why.** I131: the force theorem refused a U, because `v_ns` is built from `ns`, a property of
 the wavefunctions that did not cross with the density. QE refuses the pair too
@@ -33150,13 +33150,21 @@ The handoff is exact: the identity holds to round-off and its own-axis offset is
 stop (it falls with the square root of the accuracy and is the same size without a U).
 **The plan's check does not hold with a U.** Divided by `soc_scale^2` the theorem is -27.2 to
 -27.7 and the gap to the relaxed anisotropy 56.6, 45.5, 38.9, 35.1 at 1, 0.6, 0.35, 0.2, so
-the gap is of the order of the anisotropy; without a U it is 3.1 to 2.3, 4 to 6 per cent. The
-relaxed `ns` moves from the leg's turned one linearly in the coupling (`max |delta ns|` 1.4e-2
-at 1, 2.7e-3 at 0.2) on the same branch, and the Harris arm, the relaxed `ns` in the frozen
-density, moves -27.2 to +5.2 of the relaxed +29.4: the response of `ns`, which a frozen `v_ns`
-leaves out, is most of the gap, and the density's response the rest. The pairing of the
-Hubbard double counting in that arm meets a central difference of `eth` to 1e-11 relative, and
-fed the leg's turned `ns` the arm returns the theorem's own energies to the last digit.
+the gap is of the order of the anisotropy; without a U it is 3.1 to 2.3, 6.5 to 4 per cent. At
+U = 1.5 eV it is -70 to -78, so the gap changes sign with U. The relaxed `ns` moves from the
+leg's turned one linearly in the coupling (`max |delta ns|` 1.4e-2 at 1, 2.7e-3 at 0.2) on the
+same branch, and the Harris arm, the relaxed `ns` in the frozen density, closes 57, 61, 62 and
+63 per cent of the gap at 1, 0.6, 0.35 and 0.2 (-27.2 to +5.2 of the relaxed +29.4 at 1): the
+response of `ns`, which a frozen `v_ns` leaves out, is that share; the remaining 24 micro-eV
+at full coupling, eight times the whole gap without a U, is likely the density's response and
+was not measured. The pairing of the Hubbard double counting in that arm meets a central
+difference of `eth` to 1e-11 relative, and fed the leg's turned `ns` the arm returns the
+theorem's own energies to the last digit. **The operator with both on** (`selfcheck.py`): the
+relaxed runs along z and x at `soc_scale = 1`, converged to 3.6e-15 and 5.7e-15, diagonalised
+once at their own density and `ns`, give their own band energies to 4.0e-7 and 1.8e-8 Ry, so
+`E(x) - E(z)` to 3.8e-7 Ry against a gap of 4.2e-6 Ry: the gap is the approximation's, not
+the handoff's, to a tenth of it (the z offset, larger than the 5.4e-8 of the tight leg, was
+not traced).
 
 **So the lift is an opt-in.** `run_force_theorem`, `run_anisotropy`, `get_force_theorem` and
 `get_anisotropy` take `ns = scf.ns` (checked against the leg's files by `checked_leg_ns`), and

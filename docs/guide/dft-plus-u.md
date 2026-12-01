@@ -654,7 +654,9 @@ occupations, as FeO shows above.
     - **`'amf'` needs a `J`.** `hubbard_double_counting = 'amf'` without a `J`
       or `hubbard_slater = 'yukawa'` gives an error.
     - **No $U$ in the linear response.** A Hubbard $U$ gives an error in the
-      linear response and in the force theorem for the anisotropy.
+      linear response. In the force theorem for the anisotropy it runs only when
+      you pass the occupation matrix, `ns=`, on a norm-conserving dataset. See
+      [Magnetic anisotropy](anisotropy.md).
     - **With `tb09` there are no forces.** DFT+U with the Tran-Blaha potential
       gives an error for forces and stress, and for a spinor run.
 
@@ -727,7 +729,7 @@ occupations, as FeO shows above.
 
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
-    | A Hubbard $U$ in the force theorem for the anisotropy | Error | |
+    | A Hubbard $U$ in the force theorem for the anisotropy | Works only with `ns=calc.get_scf().ns`, on a norm-conserving dataset with `nosym` | The frozen Hubbard potential misses the response of the occupation matrix, so the result can differ from `get_relaxed_anisotropy()` by as much as the anisotropy. See [Magnetic anisotropy](anisotropy.md). |
     | A Hubbard $U$ in the linear response | Error | |
     | Magnons with a $U$ | Works | With the simplified functional. |
     | The relaxed anisotropy with a $U$ | Works | |

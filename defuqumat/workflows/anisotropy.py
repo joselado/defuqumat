@@ -532,7 +532,7 @@ def _refuse_hubbard(system: System, pseudos, ns) -> None:
             "tetragonal nickel, U = 3 eV, PLAN.md P221) it gave -27.2 micro-eV "
             "for E(x) - E(z) where get_relaxed_anisotropy gave +29.4, and at "
             "U = 1.5 eV -85 against -155, while without a U the two agree to "
-            "6 per cent. get_relaxed_anisotropy is the route that accepts a "
+            "6.5 per cent. get_relaxed_anisotropy is the route that accepts a "
             "U; to run the theorem anyway, pass ns = scf.ns from a first leg "
             "that ran *this* fully-relativistic norm-conserving dataset with "
             "soc_scale = 0, and ns is turned with the moment like the density. "
