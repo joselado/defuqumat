@@ -9019,6 +9019,38 @@ def _turn_sites(site_turn, step, mixer, rho, becsum_state, ns_state, history_mod
     return rho, becsum_new, ns_state
 
 
+#: Bytes of the path :func:`_broadcast_directory` carries between pools.
+_DIRECTORY_BYTES = 4096
+
+
+def _broadcast_directory(pools, directory):
+    """Rank 0's automatic checkpoint directory on every pool, ``None`` for none.
+
+    The broadcast carries a fixed-size byte array, so every pool calls it with
+    the same shape whatever its own answer was. The first byte says what came:
+    0 none, 1 a path, 2 a path too long to carry, which every pool refuses.
+    """
+    payload = np.zeros(_DIRECTORY_BYTES, dtype=np.uint8)
+    if pools.rank == 0 and directory is not None:
+        text = str(directory).encode("utf-8")
+        if len(text) < _DIRECTORY_BYTES:
+            payload[0] = 1
+            payload[1:1 + len(text)] = np.frombuffer(text, dtype=np.uint8)
+        else:
+            payload[0] = 2
+    payload = np.asarray(pools.broadcast(payload), dtype=np.uint8)
+    if int(payload[0]) == 2:
+        raise ValueError(
+            f"the automatic checkpoint directory is a path of more than "
+            f"{_DIRECTORY_BYTES - 1} bytes and cannot be carried to every k-point "
+            f"pool; set DEFUQUMAT_CHECKPOINT_ROOT to a shorter one, or name "
+            f"checkpoint_dir")
+    if int(payload[0]) == 0:
+        return None
+    body = payload[1:].tobytes().rstrip(b"\0")
+    return Path(body.decode("utf-8"))
+
+
 def run_scf(
     system: System,
     pseudos: tuple[Pseudopotential, ...],
@@ -9054,6 +9086,7 @@ def run_scf(
     checkpoint_every: int = 10,
     checkpoint_mismatch: str | None = None,
     checkpoint_requires_fingerprint: bool = False,
+    auto_checkpoint: bool | str | None = None,
     mixing_from=None,
     max_seconds: float | None = None,
     residual_split: bool = False,
@@ -9240,6 +9273,25 @@ def run_scf(
     so it reads the first run's count plus one there, and ``len(history)`` is
     this submission's.
 
+    **The automatic directory** (``auto_checkpoint``, off by default). With it
+    on and no ``checkpoint_dir`` named, the run writes to and resumes from
+    ``./defuqumat-checkpoints/<digest>/`` under the working directory at the
+    start of the run (``DEFUQUMAT_CHECKPOINT_ROOT`` replaces
+    ``./defuqumat-checkpoints``), the digest being
+    :func:`~defuqumat.scf.checkpoint.run_tag` of the run fingerprint with the
+    seeds, so two runs that could reach different solutions never share a
+    folder. ``None`` reads ``DEFUQUMAT_AUTO_CHECKPOINT`` (``on``/``off``) and
+    then :data:`~defuqumat.scf.checkpoint.DEFAULT_AUTO` (``'off'``). A named
+    ``checkpoint_dir`` always wins. There a file without the run fingerprint
+    never resumes (``checkpoint_requires_fingerprint`` is forced on), and a
+    state that fails the electron count of the continuation starts the run
+    fresh with a warning, where a named directory raises (``OPEN.md`` Part
+    XXXII item 10). A run handed another run's computed state
+    (:data:`~defuqumat.scf.checkpoint.AUTO_REFUSING_SEEDS`: ``starting_from``,
+    a density, ``becsum``, states or ``tau``) takes no automatic directory, read
+    or written; a ``starting_ns`` is in the digest and does. One state per
+    folder, the newest write replacing the older; nothing is deleted.
+
     ``starting_ns`` also decides *which* self-consistent solution a DFT+U run
     finds, which ``starting_density`` alone does not: ``init_ns`` fills the
     occupation matrix diagonally by **Hund's rule**, so the default start is
@@ -9404,6 +9456,33 @@ def run_scf(
     # towards another solution does not resume this directory's
     # (``checkpoint.seed_digest``).
     seeds = None
+    # **The automatic directory** (step 3b of ``plans/memory-management.md``),
+    # resolved before anything reads ``checkpoint_dir``: from here on it is a
+    # directory like a named one, with two differences kept in ``automatic``
+    # (an old file never resumes, a failed electron count starts fresh). In a
+    # pooled run rank 0 resolves it and every pool takes its path, so a pool
+    # started from another working directory or environment cannot write or
+    # read another folder (``_broadcast_directory``).
+    automatic = False
+    if checkpoint_dir is None and auto_checkpoint is not False:
+        from defuqumat.scf.checkpoint import automatic_directory
+
+        resolved = None
+        if not pooled or pools.rank == 0:
+            resolved = automatic_directory(
+                calculation, auto_checkpoint, starting_from=starting_from,
+                starting_density=starting_density, starting_becsum=starting_becsum,
+                starting_wavefunctions=starting_wavefunctions,
+                starting_tau=starting_tau, starting_ns=starting_ns,
+                mixing_fixed_ns=mixing_fixed_ns)
+        if pooled:
+            resolved = _broadcast_directory(pools, resolved)
+        if resolved is not None:
+            checkpoint_dir = resolved
+            automatic = True
+            checkpoint_requires_fingerprint = True
+            if verbose:
+                print(f"  automatic checkpoint directory: {checkpoint_dir}")
     if checkpoint_dir is not None:
         from defuqumat.scf.checkpoint import seed_digest
 
@@ -9461,6 +9540,38 @@ def run_scf(
                 f"the checkpoint in {checkpoint_dir} could not be read by every "
                 f"k-point pool; this pool (rank {pools.rank}): "
                 f"{'read its rows' if unreadable is None else unreadable}")
+        if automatic:
+            # **A state that fails the electron count starts the run fresh in
+            # an automatic directory** (``OPEN.md`` Part XXXII item 10). At a
+            # cutoff below the dataset's a mid-run density can miss the count
+            # (8.999881 of 9 on tetragonal Co at 12/96 Ry), and the
+            # continuation below refuses it by name. A directory the caller
+            # named keeps that refusal; in one the code named, a rerun that
+            # stopped there would fail where it used to start over. Fresh as
+            # on a fingerprint mismatch: no mixer history, no supervisor, and
+            # the first write replaces the file. Decided on rank 0's count.
+            from defuqumat.scf.continuation import (
+                ElectronCountMismatch, check_electron_count)
+
+            try:
+                check_electron_count(starting_from, calculation)
+                miss = None
+            except ElectronCountMismatch as failure:
+                miss = failure
+            fresh = miss is not None
+            if pooled:
+                fresh = pools.broadcast_flag(fresh)
+            if fresh:
+                why = miss if miss is not None else "rank 0 refused its electron count"
+                warnings.warn(
+                    f"the checkpoint in the automatic directory {checkpoint_dir} "
+                    f"is not resumed: {why}. Starting from this run's own start; "
+                    "the file will be overwritten by this run's first write",
+                    UserWarning, stacklevel=2)
+                starting_from = None
+                resumable = False
+                resumed_pair = state_pair = None
+    if resumable:
         # **A checkpoint of another spiral wavevector is a seed, not a resume**:
         # its site objects belong to another q, and its loop counter, ``ethr``
         # and mixer history to another run. So its system is set to the one it
@@ -9495,7 +9606,9 @@ def run_scf(
                 f"resuming from the checkpoint in {checkpoint_dir} and ignoring "
                 f"{', '.join(dropped)}: the checkpoint is later state than a "
                 f"seed, and a resubmitted command line carries its seed every "
-                f"time. Pass checkpoint_dir=None to start from the seed instead",
+                f"time. Pass "
+                f"{'auto_checkpoint=False' if automatic else 'checkpoint_dir=None'} "
+                f"to start from the seed instead",
                 RuntimeWarning, stacklevel=2,
             )
             starting_density = starting_becsum = None

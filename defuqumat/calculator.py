@@ -158,6 +158,11 @@ SHARED_OPTIONS = frozenset({
     "checkpoint_every",
     "checkpoint_mismatch",
     "checkpoint_requires_fingerprint",
+    # The switch of the automatic directory (``run_scf``'s
+    # ``auto_checkpoint``). A switch and not a state, so not in
+    # :data:`RUN_STATE_OPTIONS`: every run that takes it names its own folder
+    # from its own fingerprint, a derived calculator's and a workflow's included.
+    "auto_checkpoint",
     "mixing_from",
     # ``pw.x``'s variable for the first SCF's start from atomic orbitals,
     # 'atomic+random' (the default) or 'atomic' (``run_scf``). Not read from an
@@ -257,6 +262,11 @@ SCF_ONLY_OPTIONS = frozenset({
     "checkpoint_every",
     "checkpoint_mismatch",
     "checkpoint_requires_fingerprint",
+    # The switch of the automatic directory (``run_scf``'s
+    # ``auto_checkpoint``). A switch and not a state, so not in
+    # :data:`RUN_STATE_OPTIONS`: every run that takes it names its own folder
+    # from its own fingerprint, a derived calculator's and a workflow's included.
+    "auto_checkpoint",
     "mixing_from",
     # The start of the SCF's own states. A response or a band structure has no
     # such start to perturb (``nscf.py`` starts from random vectors).
@@ -287,7 +297,13 @@ SCF_ONLY_OPTIONS = frozenset({
 #: several runs would otherwise overwrite one another's file.
 #:
 #: ``checkpoint_every`` is not here. It is a cadence and names no state, so it
-#: crosses like any other default.
+#: crosses like any other default. Nor is ``auto_checkpoint``, the switch of the
+#: automatic directory (step 3b of ``plans/memory-management.md``): the folder
+#: it opens is named by the run fingerprint of the run that takes it, so a
+#: derived calculator or a workflow's inner SCF that inherits the switch writes
+#: and resumes its own folder, never this calculator's. A run that starts from
+#: another run's state (an inherited seed is a ``starting_from``) takes no
+#: automatic folder at all (:data:`~defuqumat.scf.checkpoint.AUTO_REFUSING_SEEDS`).
 RUN_STATE_OPTIONS = frozenset({"checkpoint_dir", "mixing_from"})
 
 
@@ -1052,8 +1068,11 @@ class Calculator:
         # below is true; without one, the inherited seed goes in as
         # ``starting_from`` and the driver never reads the directory, so the
         # warning or the refusal is given here.
+        # Without a named seed the inherited one goes in as ``starting_from``,
+        # which takes no automatic directory (``inherited``), so only a
+        # directory named by hand can withhold it, as before.
         if _has_checkpoint(merged.get("checkpoint_dir"), self.calculation, merged,
-                           quiet=bool(named)):
+                           quiet=bool(named), inherited=not named):
             return merged
         if named:
             warnings.warn(
@@ -3723,7 +3742,7 @@ def _resolve_pseudos(system: System, pseudos, pseudo_dir) -> tuple:
 
 
 def _has_checkpoint(checkpoint_dir, calculation=None, options=None,
-                    quiet=False) -> bool:
+                    quiet=False, inherited=False) -> bool:
     """Whether :func:`~defuqumat.scf.driver.run_scf` would resume from here.
 
     The same test the driver makes, through the same function and with the
@@ -3739,14 +3758,34 @@ def _has_checkpoint(checkpoint_dir, calculation=None, options=None,
     the directory. Under ``'raise'`` the mismatch raises here. ``quiet``
     answers the question and says nothing, for a caller that leaves the
     saying to the driver.
+
+    With no ``checkpoint_dir`` and a ``calculation``, the automatic directory
+    is resolved as the driver resolves it
+    (:func:`~defuqumat.scf.checkpoint.automatic_directory`, from the switch and
+    the starts in ``options``; ``inherited`` says the run will be handed an
+    inherited seed as ``starting_from``, which takes none), and a file without
+    the run fingerprint there is not a resume.
     """
+    from defuqumat.scf.checkpoint import (
+        AUTO_REFUSING_SEEDS, automatic_directory, checkpoint_meta, resume_allowed,
+        seed_digest)
+
+    options = options or {}
+    automatic = False
+    if (checkpoint_dir is None and calculation is not None
+            and options.get("auto_checkpoint") is not False):
+        start = {name: options.get(name) for name in AUTO_REFUSING_SEEDS}
+        if inherited:
+            start["starting_from"] = True
+        checkpoint_dir = automatic_directory(
+            calculation, options.get("auto_checkpoint"),
+            starting_ns=options.get("starting_ns"),
+            mixing_fixed_ns=options.get("mixing_fixed_ns"), **start)
+        automatic = checkpoint_dir is not None
     if checkpoint_dir is None or not (Path(checkpoint_dir) / SCF_CHECKPOINT).exists():
         return False
     if calculation is None:
         return True
-    from defuqumat.scf.checkpoint import checkpoint_meta, resume_allowed, seed_digest
-
-    options = options or {}
     path = Path(checkpoint_dir) / SCF_CHECKPOINT
     try:
         meta = checkpoint_meta(path)
@@ -3760,7 +3799,8 @@ def _has_checkpoint(checkpoint_dir, calculation=None, options=None,
         mixing_fixed_ns=options.get("mixing_fixed_ns", 0))
     return resume_allowed(path, calculation,
                           policy=options.get("checkpoint_mismatch"),
-                          require=bool(options.get("checkpoint_requires_fingerprint")),
+                          require=automatic or bool(
+                              options.get("checkpoint_requires_fingerprint")),
                           meta=meta, seeds=seeds, quiet=quiet)
 
 

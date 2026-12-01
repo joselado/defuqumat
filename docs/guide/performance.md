@@ -347,6 +347,18 @@ several cards are in
     instead. A converged run also writes its state, so the same command again
     takes one iteration. A directory for each run is still the clean way.
 
+    There is also an automatic checkpoint, which is off by default. With
+    `DEFUQUMAT_AUTO_CHECKPOINT=on` in the shell, or `auto_checkpoint=True` in
+    the call, an SCF without `checkpoint_dir` writes its checkpoint to
+    `./defuqumat-checkpoints/<digest>/`, in the folder where the script runs.
+    The digest is made from what decides the ground state, so two different
+    runs never share a folder, and the same command again continues from it.
+    `DEFUQUMAT_CHECKPOINT_ROOT` puts these folders somewhere else, and a
+    `checkpoint_dir` that you give always wins. The code never deletes these
+    folders, so you remove them yourself. A run that starts from another state
+    (`starting_from`, or a calculator derived with `with_moments` and the other
+    `with_*`) and the steps of a relaxation do not use them.
+
     `k_batch="fit"` is chosen for the k-points of the SCF, and a band path or
     an NSCF run uses the same number. It grows the number of k-points only when
     all the bands of one k-point fit on the card, otherwise it stays at one

@@ -95,6 +95,8 @@ TRANSVERSE_NS = 1.0e-8
 __all__ = [
     "ContinuedState",
     "continued_state",
+    "check_electron_count",
+    "ElectronCountMismatch",
     "spin_components",
     "from_spin_components",
     "promote_density",
@@ -742,8 +744,22 @@ def _check_grid(result, calculation) -> None:
                 "cross"
             )
 
-    # **The line above does not check the electron count, and it reads as though
-    # it does.** It sums the *target's* ``z_valence`` over the *source's* atom
+    check_electron_count(result, calculation)
+
+
+class ElectronCountMismatch(ValueError):
+    """A source density whose own electron count is not the target's ``nelec``.
+
+    A ``ValueError`` as before, named so that a caller can tell this refusal
+    from the others of :func:`continued_state`: the resume from an automatic
+    checkpoint directory starts fresh on it (``OPEN.md`` Part XXXII item 10).
+    """
+
+
+def check_electron_count(result, calculation) -> None:
+    """Refuse a source density that does not hold ``calculation.nelec`` electrons."""
+    # **The structure check of :func:`_check_grid` does not check the electron
+    # count, and it reads as though it does.** It sums the *target's* ``z_valence`` over the *source's* atom
     # types, and ``Calculation.nelec`` is the same sum over the target's types,
     # so the two agree by construction for every continuation whose atom list is
     # unchanged -- which is every one of them except a changed structure. What
@@ -774,7 +790,7 @@ def _check_grid(result, calculation) -> None:
     if abs(integral - calculation.nelec) > tolerance * max(
             1.0, float(calculation.nelec)):
         if single_source:
-            raise ValueError(
+            raise ElectronCountMismatch(
                 f"the source density integrates to {integral:.6f} electrons and "
                 f"this run wants {calculation.nelec}. The source ran its bands in "
                 "single precision, whose float32 normalisation leaves the count "
@@ -793,7 +809,7 @@ def _check_grid(result, calculation) -> None:
         # electron is named as that source.
         miss = integral - float(calculation.nelec)
         if not getattr(result, "converged", True) and abs(miss) < 0.5:
-            raise ValueError(
+            raise ElectronCountMismatch(
                 f"the source density integrates to {integral:.6f} electrons and "
                 f"this run wants {calculation.nelec}, a miss of {miss:+.1e}, and "
                 "the source did not converge. A density stopped before "
@@ -803,7 +819,7 @@ def _check_grid(result, calculation) -> None:
                 "z_valence instead. Converge the source further, or drop "
                 "starting_from to begin from the atomic superposition"
             )
-        raise ValueError(
+        raise ElectronCountMismatch(
             f"the source density integrates to {integral:.6f} electrons and "
             f"this run wants {calculation.nelec}. The cell and the grid match, "
             "so what differs is the pseudopotential: one of the two datasets "

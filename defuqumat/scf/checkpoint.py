@@ -97,7 +97,8 @@ from defuqumat.scf.fields import DRIVEN_LEAVES, FEEDBACK
 __all__ = ["save_state", "load_state", "state_fingerprint",
            "save_mixer", "load_mixer", "save_pool_rows", "remove_stale_pool_rows",
            "run_fingerprint", "resume_allowed", "save_state_and_mixer",
-           "CheckpointMismatch", "resolve_mismatch"]
+           "CheckpointMismatch", "resolve_mismatch", "resolve_auto",
+           "auto_root", "automatic_directory"]
 
 #: Array-valued fields, stored as their own entries in the ``.npz``. ``None`` is
 #: representable: the key is simply absent.
@@ -275,6 +276,85 @@ def resolve_mismatch(policy=None) -> str:
             f"checkpoint_mismatch = {policy!r}: it is one of {MISMATCH_POLICIES} "
             f"(also read from {MISMATCH_ENV})")
     return policy
+
+
+# The automatic directory (step 3b of ``plans/memory-management.md``). With the
+# switch on, a ``run_scf`` that names no ``checkpoint_dir`` writes to and
+# resumes from ``<root>/<digest>/``, the digest being :func:`run_tag` of the
+# run fingerprint, so two runs that could reach different solutions never share
+# a folder. One state per fingerprint, the newest write replacing the older;
+# the code deletes nothing (the user's choices of 2026-12-01).
+
+#: What ``run_scf(auto_checkpoint=...)`` and :data:`AUTO_ENV` accept.
+AUTO_SWITCH = ("on", "off")
+#: The default of the switch. The one line to change when the user turns it on.
+DEFAULT_AUTO = "off"
+#: The environment variable read when ``run_scf(auto_checkpoint=None)``.
+AUTO_ENV = "DEFUQUMAT_AUTO_CHECKPOINT"
+#: The environment variable that moves the folder holding the digest folders.
+ROOT_ENV = "DEFUQUMAT_CHECKPOINT_ROOT"
+#: The folder under the working directory when :data:`ROOT_ENV` is not set.
+AUTO_FOLDER = "defuqumat-checkpoints"
+#: The starts that are another run's computed state. A run given one of them
+#: takes no automatic directory, read or written: ``starting_from`` is not in
+#: the run fingerprint at all, and a computed density or set of states is
+#: reproducible only to round-off, so its digest (:func:`seed_digest`) would
+#: name a new folder after every resume of the run that computed it.
+#: ``starting_ns`` and ``mixing_fixed_ns`` are not here: a seeded occupation
+#: matrix is built from the input (``seed_occupations``) and is in the digest.
+AUTO_REFUSING_SEEDS = ("starting_from", "starting_density", "starting_becsum",
+                       "starting_wavefunctions", "starting_tau")
+
+
+def resolve_auto(value=None) -> bool:
+    """Whether the automatic directory is on: the argument, else :data:`AUTO_ENV`, else the default.
+
+    ``True``/``False`` and ``'on'``/``'off'`` are accepted, any case.
+    """
+    import os
+
+    if value is None:
+        value = os.environ.get(AUTO_ENV) or DEFAULT_AUTO
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text not in AUTO_SWITCH:
+        raise ValueError(
+            f"auto_checkpoint = {value!r}: it is one of {AUTO_SWITCH} or a bool "
+            f"(also read from {AUTO_ENV})")
+    return text == "on"
+
+
+def auto_root() -> Path:
+    """The folder holding the digest folders: :data:`ROOT_ENV`, else ``./defuqumat-checkpoints``.
+
+    Absolute, read from the working directory at the time of the call, so a
+    run that changes directory later keeps writing where it started.
+    """
+    import os
+
+    root = os.environ.get(ROOT_ENV)
+    if root:
+        return Path(root).expanduser().absolute()
+    return Path.cwd().absolute() / AUTO_FOLDER
+
+
+def automatic_directory(calculation, auto=None, **start) -> Path | None:
+    """The automatic checkpoint directory of this run, or ``None`` for none.
+
+    ``None`` when the switch (:func:`resolve_auto`) is off, or when ``start``
+    names one of :data:`AUTO_REFUSING_SEEDS`. Otherwise
+    ``auto_root() / run_tag(run_fingerprint(calculation, seeds))``, the seeds
+    being :func:`seed_digest` of the ``starting_ns`` and ``mixing_fixed_ns`` in
+    ``start``. Nothing is created here; the first write makes the folder.
+    """
+    if not resolve_auto(auto):
+        return None
+    if any(start.get(name) is not None for name in AUTO_REFUSING_SEEDS):
+        return None
+    seeds = seed_digest(starting_ns=start.get("starting_ns"),
+                        mixing_fixed_ns=start.get("mixing_fixed_ns") or 0)
+    return auto_root() / run_tag(run_fingerprint(calculation, seeds=seeds))
 
 
 #: Fields of :class:`~defuqumat.system.builder.System` left out of the run

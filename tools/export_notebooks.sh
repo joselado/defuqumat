@@ -17,6 +17,12 @@
 # A single notebook: tools/export_notebooks.sh notebooks/02_*.ipynb
 set -uo pipefail
 
+# The automatic checkpoint directory is off for every notebook, whatever the
+# shell says: with it on, a re-executed notebook would resume the state its
+# last execution left in ./defuqumat-checkpoints and its digits would move
+# against the committed output (plans/memory-management.md, step 3b).
+export DEFUQUMAT_AUTO_CHECKPOINT=off
+
 cd "$(dirname "$0")/.."
 
 CEILING=${CEILING:-600}          # seconds; the hard limit CLAUDE.md sets
