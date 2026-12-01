@@ -1,0 +1,14 @@
+dq = 0.04, nz = 10: min |F| = 0.99211, cos(pi dq) = 0.99211, |F| along z on a column near the atom [1.      1.      1.      1.      1.      1.      1.      0.99979 0.99211
+ 0.99979]; against the direct sum where it does not underflow: 1.0e-15
+dq = 0.04, nz = 15: min |F| = 0.99211, cos(pi dq) = 0.99211, |F| along z on a column near the atom [1.      1.      1.      1.      1.      1.      1.      1.      1.
+ 1.      0.99996 0.99895 0.99211 0.99895 0.99996]; against the direct sum where it does not underflow: 1.0e-15
+dq = 0.04, nz = 20: min |F| = 0.99211, cos(pi dq) = 0.99211, |F| along z on a column near the atom [1.      1.      1.      1.      1.      1.      1.      1.      1.
+ 1.      1.      1.      1.      0.99998 0.99979 0.9978  0.99211 0.9978
+ 0.99979 0.99998]; against the direct sum where it does not underflow: 1.0e-15
+dq = 0.06, nz = 10: min |F| = 0.98229, cos(pi dq) = 0.98229, |F| along z on a column near the atom [1.      1.      1.      1.      1.      1.      1.      0.99953 0.98229
+ 0.99953]; against the direct sum where it does not underflow: 7.8e-16
+dq = 0.06, nz = 15: min |F| = 0.98229, cos(pi dq) = 0.98229, |F| along z on a column near the atom [1.      1.      1.      1.      1.      1.      1.      1.      1.
+ 1.      0.99991 0.99766 0.98229 0.99766 0.99991]; against the direct sum where it does not underflow: 8.9e-16
+dq = 0.06, nz = 20: min |F| = 0.98229, cos(pi dq) = 0.98229, |F| along z on a column near the atom [1.      1.      1.      1.      1.      1.      1.      1.      1.
+ 1.      1.      1.      1.      0.99996 0.99953 0.99506 0.98229 0.99506
+ 0.99953 0.99996]; against the direct sum where it does not underflow: 7.8e-16

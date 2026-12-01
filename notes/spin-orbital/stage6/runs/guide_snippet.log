@@ -1,0 +1,7 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+[defuqumat] the frozen spiral landscape: no ground state cached, running the SCF first (conv_thr = 1e-11). Call get_scf() to do this explicitly.
+q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen
+0.25       9        9      -       +0.0e+00 Ry       +0.000 mRy     -0.000 mRy
+0.28       9        6   2.0e-03   -6.6e-12 Ry       -0.530 mRy     -0.520 mRy
+0.31       9        6   1.8e-03   -3.0e-13 Ry       -1.157 mRy     -1.122 mRy
+0.34       9        6   1.7e-03   -3.3e-12 Ry       -1.711 mRy     -1.640 mRy

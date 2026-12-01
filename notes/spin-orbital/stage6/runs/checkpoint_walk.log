@@ -1,0 +1,5 @@
+[py1] waiting for the python lock (held by: 383552 00:30:50 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-lattice notes/spin-orbital/stage8/review/mutations.py /tmp/claude-3291340/-u-40-ladovj1-data-Documents-programs-claude-defuqumat/23950c96-d8ce-45e5-ac9b-d0a899e9a00e/scratchpad/mut R4)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+cold      [-0.91962947 -0.92078604] (10, 10)
+resumed   [-0.91962947 -0.92078604] (10, 19) (None, {0: 0.050004550643170526})
+max |E - E_cold| = 6.532552276894421e-13

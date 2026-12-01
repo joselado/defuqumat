@@ -444,6 +444,16 @@ how well a Heisenberg model describes the energy surface.
   spiral. So one vector gives every orientation of the spiral plane, and it is
   zero in a centrosymmetric crystal. `calc.get_spiral_spin_orbit_energy()`,
   notebook [48](notebooks/48_spiral_chirality.ipynb).
+- **A scan that walks, and the frozen landscape**. With `warm_start=True` each
+  point of a scan starts from the converged state of the point before. The code
+  carries that state to the new $\mathbf q$ with the moment of each atom held
+  rigid. A walk needs fewer iterations than a cold scan, and it stays on the
+  solution it starts on. From one
+  converged spiral, `get_frozen_spiral_landscape` gives $E(\mathbf q')$ at other
+  wavevectors with one iteration each. This is the frozen-magnon energy with
+  rigid moments. `calc.get_spiral_scan(wavevectors, warm_start=True)`,
+  `calc.get_frozen_spiral_landscape(wavevectors)`, notebook
+  [68](notebooks/68_frozen_spiral_landscape.ipynb).
 - **Relaxing the spiral wavevector**. BFGS follows $\mathrm dE/\mathrm d\mathbf q$
   down to the pitch of the ground state. `calc.get_spiral_relaxation()`,
   notebook [14](notebooks/14_spiral_relaxation.ipynb).
@@ -865,6 +875,8 @@ task of the other code that it refers to.
 | **Spin spirals** at any wavevector | `spiral_q` | | ✓ |
 | **Relaxing the spiral wavevector** | `calc.get_spiral_relaxation()` | | |
 | **$E(\mathbf q)$ and the Heisenberg exchange constants** | `calc.get_spiral_scan(wavevectors)` | | |
+| **A spiral scan that walks**: each wavevector starts from the state of the one before, carried with rigid atomic moments | `calc.get_spiral_scan(wavevectors, warm_start=True)` | | (✓)²⁷ |
+| **The frozen spiral landscape**²⁸: $E(\mathbf q')$ of one converged spiral with rigid moments, one iteration each | `calc.get_frozen_spiral_landscape(wavevectors)` | | |
 | **A model of spins and orbitals fitted to the energies of many states**, with the terms the symmetry of each bond allows | `energy_mapping(states, ...)` | | |
 | **The exchange $J_{ij}$ from one collinear state**, by the magnetic force theorem on Wannier functions: every bond, $J(\mathbf q)$ and the share of each orbital | `calc.get_exchange(num_wann, projections)` | | |
 | **Dzyaloshinskii-Moriya energy of a spin spiral**, spin-orbit coupling to first order | `calc.get_spiral_spin_orbit_energy()` | | |

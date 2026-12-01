@@ -1,0 +1,22 @@
+[py1] waiting for the python lock (held by: 438166 01:45:10 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn notes/spin-orbital/stage6/review_turn/wiring.py)
+C1 control: ns[1] with the conjugate phase: KILLED (23 s) 3 failed, 9 passed, 4 deselected, 1 warning in 20.51s  test_ns_takes_the_phase_on_the_correlated_atoms_and_stays_hermitian test_continued_state_carries_a_spiral_to_another_q_without_an_scf test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+C2 control: the density not transported in continued_state: KILLED (22 s) 1 failed, 11 passed, 4 deselected, 1 warning in 19.27s  test_continued_state_carries_a_spiral_to_another_q_without_an_scf
+M1 becsum not transported in continued_state: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.63s  test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M2 ns: the slot index read as the atom index: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.25s  test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M3 between() folds the stored positions: KILLED (21 s) 2 failed, 10 passed, 4 deselected, 1 warning in 18.27s  test_between_keeps_the_stored_position_and_the_source_geometry test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M4 the geometry of the target run, not the source: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.80s  test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M5 the wavefunction span crosses a transport: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.33s  test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M6 tau crosses a transport: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.14s  test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M7 F over its modulus: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.46s  test_the_factor_of_two_atoms_is_the_direct_sum_of_their_images
+M8 the width 2 bohr: KILLED (22 s) 1 failed, 11 passed, 4 deselected, 1 warning in 19.01s  test_the_factor_of_two_atoms_is_the_direct_sum_of_their_images
+M9 the image reach 2 widths: SURVIVED (22 s) 12 passed, 4 deselected, 1 warning in 19.39s  
+M10 warm_start ignored: KILLED (22 s) 1 failed, 11 passed, 4 deselected, 1 warning in 19.71s  test_a_warm_scan_hands_each_point_the_state_before_it
+M11 warm_start with a starting state not refused: SURVIVED (27 s) 12 passed, 4 deselected, 1 warning in 24.59s  
+M12 frozen: only the source's constraints read: KILLED (22 s) 1 failed, 11 passed, 4 deselected, 1 warning in 19.60s  test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration
+M13 frozen: only the system's constraints read: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.89s  test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration
+M14 frozen: the Harris term not asserted: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.09s  test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration
+M15 frozen: the first diagonalisation at 1e-2: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.56s  test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration
+M16 frozen: a reachable conv_thr: KILLED (22 s) 1 failed, 11 passed, 4 deselected, 1 warning in 19.22s  test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration
+M17 the transport applied to a seeded magnetization too: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.60s  test_continued_state_takes_ns_by_slot_and_becsum_by_species_on_two_atoms
+M18 frozen: a checkpoint_dir not refused: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.62s  test_the_frozen_landscape_reads_each_side_and_runs_one_harris_iteration
+M19 several atoms: only the first one weighs in F: SURVIVED (21 s) 12 passed, 4 deselected, 1 warning in 18.66s  

@@ -1,0 +1,7 @@
+# slot 3 cpu 10 d22-0161 2026-12-01 00:38:25 in /l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs: start_turn.py o2_paw_u
+defuqumat: /l/ladovj1/w-sotr2/defuqumat/__init__.py
+o2_paw_u: 2 pi q.x_a = [12.11538462 50.19230769] deg
+   default    it=122 converged=True E=-82.4263653708 angles=[3.912 7.672] between=+3.760 |m|=[1.6747 1.6748] 189s
+   turned     it=124 converged=True E=-82.4263653810 angles=[-1.875  1.881] between=+3.756 |m|=[1.6748 1.6748] 199s
+   other sign it=234 converged=True E=-82.4203108507 angles=[ 7.825 20.924] between=+13.099 |m|=[1.6662 1.6977] 351s
+# exit 0 after 745 s

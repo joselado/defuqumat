@@ -279,6 +279,96 @@ For an incommensurate helimagnet, the relaxed $\mathbf q$ is the pitch of the
 spiral, which no supercell can give. The slope is zero at $q = 0$ and at the zone
 boundary by symmetry, because $E(\mathbf q) = E(-\mathbf q)$.
 
+## A scan that walks, and the frozen landscape
+
+Can a converged spiral at one $\mathbf q$ tell us the energy at the next one? We
+now carry a converged state to a new wavevector, with the moment of each atom held
+rigid. This is the frozen-magnon picture: the moments turn as rigid arrows, and
+nothing inside an atom changes. The carried state is a good start for the SCF at
+the new $\mathbf q$, and it also gives an energy of its own after one iteration.
+
+The state of a spiral has two kinds of parts. The density is kept in the frame that
+turns with $\mathbf q$. Near an atom whose moment is rigid in the laboratory, the
+transverse part is $m'_+ \propto e^{i\mathbf q\cdot(\mathbf r-\boldsymbol\tau_a)}$, so
+a new $\mathbf q'$ turns it by $e^{i(\mathbf q'-\mathbf q)\cdot(\mathbf r-\boldsymbol\tau_a)}$
+around each atom. The occupations of the projectors, `becsum`, and the DFT+U
+occupation matrix `ns` are the laboratory values at the atom. Their transverse part
+takes only the phase $e^{-i(\mathbf q'-\mathbf q)\cdot\boldsymbol\tau_a}$ of the atom
+position. If we copy them without this phase, the moment of the density and the
+moment of `ns` no longer point the same way, and the energy then depends on where
+the origin of the cell is.
+
+The code does this when a run starts from another spiral, with
+`get_scf(starting_from=result)`. `get_spiral_scan(wavevectors, warm_start=True)` uses
+it at every point: each point starts from the carried state of the point before.
+`get_frozen_spiral_landscape(wavevectors)` takes the cached ground state, carries it
+to each wavevector and runs one iteration there. Its energy is the
+Harris-Foulkes energy of the carried state, which is right to second order in how
+far that state is from the converged one. We take the hydrogen chain with its atom
+at a general position and a $U$ of 3 eV on the 1s shell, which keeps a moment of
+about 0.95 $\mu_B$ at every $\mathbf q$:
+
+```python
+def chain_with_u(q3):
+    return Calculator.from_keywords(
+        lattice="tetragonal", a=12.0 * bohr, c=5.0 * bohr,
+        atoms=[("H", (0.1, 0.05, 0.3), (0.6, 0, 0))], pseudos={"H": "H.pz-vbc.UPF"},
+        pseudo_dir="tests/data/pseudo",
+        ecut=12.0 * RY_TO_EV, kmesh=(1, 1, 4), nbands=6, smearing=0.10 * RY_TO_EV,
+        spin="noncollinear",
+        hubbard={"U": {"H-1s": 3.0}}, hubbard_projectors="ortho-atomic",
+        qe={"system": {"spiral_q(3)": q3, "nosym": True},
+            "electrons": {"conv_thr": 1e-11, "mixing_beta": 0.3}})
+
+chain = chain_with_u(0.25)
+qs = [(0.0, 0.0, q) for q in (0.25, 0.28, 0.31, 0.34)]
+cold = chain.get_spiral_scan(qs)
+warm = chain.get_spiral_scan(qs, warm_start=True)
+frozen = chain.get_frozen_spiral_landscape(qs)
+print("q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen")
+for i, q in enumerate(qs):
+    moved = warm.ns_distances[i]
+    moved = "   -    " if moved is None else f"{moved[0]:.1e}"
+    print(f"{q[2]:.2f}   {cold.iterations[i]:5d}   {warm.iterations[i]:6d}   {moved}   "
+          f"{warm.energies[i] - cold.energies[i]:+.1e} Ry       "
+          f"{cold.relative[i]:+.3f} mRy     {frozen.relative[i]:+.3f} mRy")
+```
+
+```
+q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen
+0.25       9        9      -       +0.0e+00 Ry       +0.000 mRy     -0.000 mRy
+0.28       9        6   2.0e-03   -6.6e-12 Ry       -0.530 mRy     -0.520 mRy
+0.31       9        6   1.8e-03   -3.0e-13 Ry       -1.157 mRy     -1.122 mRy
+0.34       9        6   1.7e-03   -3.3e-12 Ry       -1.711 mRy     -1.640 mRy
+```
+
+The walk gives the energies of the cold scan to $7\times10^{-12}$ Ry, inside the stop
+of `conv_thr`, with 6 iterations per point instead of 9. Most of this gain comes
+from starting at a converged state at all. A copy of the old state also takes 6 or 7
+iterations here, but the estimated error of its first density, `dr2`, is 60 times
+larger than that of the carried one. `ns_distances` says how far `ns` moved from the carried start, about
+$2\times10^{-3}$ here. A run that leaves its solution moves `ns` by a fraction of an
+electron, so this number tells you if the walk stayed on one solution.
+
+The last two columns compare the frozen energies with the converged ones. Most of
+$E(\mathbf q) - E(0.25)$ is the slope, and the frozen energy has the slope right for
+any start, because the Harris-Foulkes energy is stationary. What the rigid moments
+change is the curvature, the spin stiffness. On this chain the frozen curvature is
+1.45 to 1.49 times the converged one, measured around $q = 0.31$. The excess is
+$D \approx 0.009$ Ry per (reciprocal lattice unit)$^2$, and $D$ is the number to
+compare, because the ratio divides by a converged curvature that is small near an
+inflection of $E(\mathbf q)$. Where does the excess come from? The frozen state keeps
+the lengths and the charge of the state it starts from, while the length of the
+converged moment, $\int|\mathbf m|$, goes from 0.957 to 0.915 $\mu_B$ between
+$q = 0.25$ and $0.43$. We split the excess point by point: 95 to 99 per cent of it is
+in these frozen lengths, and 2 to 5 per cent in the directions that the transport
+lays. So the excess is the rigid moment of the frozen-magnon picture, and not a
+defect of the transport. With the state copied
+instead of carried, the curvature comes out 9 times too large for this position of the
+atom, and the error depends on where the atom sits in the cell. So the frozen landscape
+is a quick estimate of the stiffness of a magnet with rigid moments, and a full scan is
+the answer when the moment changes with $\mathbf q$.
+
 ## Two magnetic sublattices
 
 A lattice with two magnetic atoms in the cell has a second coordinate besides
@@ -536,6 +626,16 @@ state and differ on a canted or spiral one, so when you compare such a state wit
       are almost equal.
     - **No magnons of a spiral.** A spin spiral has no orbital magnetization and
       no magnons in the code.
+    - **The frozen landscape holds the moments rigid.** It gets the slope of
+      $E(\mathbf q)$ right, and the curvature only as far as the moments are
+      rigid: 1.45 to 1.49 times the converged curvature on the hydrogen chain
+      with a $U$, and 1.2 to 1.3 times without the $U$. The excess is in the
+      frozen lengths of the moments.
+    - **Two overlapping atoms are turned by one factor.** The density is
+      multiplied by one factor $F$, which cannot give two overlapping tails two
+      different phases. Near $\mathbf q = 1/2$, where neighbours point opposite
+      ways, the excess of the frozen curvature is almost all in the directions,
+      and it grows with the width of the atomic weights.
 
 ??? note "All the limits of a spiral, as tables"
 
@@ -555,6 +655,12 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | Starting moments along the rotation axis $z$ | Do not use | A moment along $z$ does not turn, and the run would converge to the ferromagnet. Set `angle1` or give the moments a transverse part. |
     | The sphere of the spiral does not fit in the FFT box | Works | The box is made one size larger along that axis. The energy then changes a little, because the grid is finer. |
     | A box that you give yourself, or a $\mathbf q$ that you change on a frozen basis, when the sphere does not fit | Error | |
+    | `get_scf(starting_from=result)` from a spiral at another $\mathbf q$ | Works, the state is carried with rigid moments | The transverse density is turned around each atom, and `becsum` and `ns` take the phase of the atom position. The wavefunctions and the kinetic energy density of a meta-GGA are not carried. At the same $\mathbf q$ nothing changes. |
+    | `get_spiral_scan(wavevectors, warm_start=True)` | Works | Each point starts from the carried state of the point before, so the order of `wavevectors` is the order of the walk. A starting state passed as well gives an error. |
+    | `get_frozen_spiral_landscape(wavevectors)` | Works | One iteration at each wavevector, at `diago_thr_init = 1e-10`. The energy is the Harris-Foulkes energy of the carried state. |
+    | `get_frozen_spiral_landscape` after a run under a field or with a constrained moment | Error | The energy of the field is not in the total, so one iteration is right only to first order. Converge the state without it. |
+    | `get_frozen_spiral_landscape` with `mixing_mode='robust'` | Error | Its last rung mixes the Hamiltonian and has no Harris-Foulkes term. |
+    | `get_spiral_scan(wavevectors, checkpoint_dir=...)`, one directory for every point | Works, each point starts from the state the point before it wrote | A checkpoint records its $\mathbf q$. A file of another $\mathbf q$ is not a resume: its state is carried with rigid moments, and its iteration count and mixer history are not taken. A file written before the code recorded $\mathbf q$ is read as a resume, as before. |
 
     **Mixing and solvers**
 
@@ -678,6 +784,12 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | The same on the NiI chain with fully relativistic datasets at `soc_scale = 0` | The four-cell supercell projected on the same averaged orbitals | $2\times10^{-9}$ of the largest curve. The $\lvert l\,j\,m_j\rangle$ curves of the supercell differ from one nickel atom to the next by 2.1 of 27.9 states/Ry, which is why a spiral does not offer them. Summed over each $j$ shell they differ by only $1.5\times10^{-3}$. |
     | The projected density of states with symmetry, on two zigzag hydrogen chains, an fcc silicon cell with a $p$ shell and a helix of three silicon atoms | The whole k-mesh at the same density | The weights agree to $5\times10^{-10}$ and the curves to $4\times10^{-9}$. A wrong rule for the spin misses by 35 to 100 per cent of the transverse weight. |
     | The KPM traces of a spiral on two hydrogen chains, one with a conical moment and a moment turned out of the $xz$ plane, and on a chain of two silicon atoms | The dense matrix of the spiral at the same density, diagonalised | The exact DOS moments agree to $1\times10^{-13}$ of 212 states. The moments of the projected curves along given axes agree to $3\times10^{-15}$ with the projections that `get_pdos()` makes, taken on the same states. We have not yet compared `get_kpm_pdos()` with `get_pdos()` after an SCF. The local DOS at a point agrees to $4\times10^{-16}$, and the conductivity moments to $2\times10^{-12}$ of $10^3$. Each wrong rule misses by about $10^{-2}$ or more. Before the code was written, we measured the DOS against the four-cell supercell to $2\times10^{-11}$ of 848 states. |
+    | A spiral state carried from $q = 0.25$ to $0.31$ with rigid moments, on the hydrogen chain with $U = 3$ eV | The converged state at $0.31$ | The transverse density is $8\times10^{-3}$ of its norm away and `ns[1]` $3\times10^{-3}$. The copy is $4\times10^{-2}$ and $6\times10^{-2}$ away, and the conjugate phase twice that. |
+    | `ns` carried on the oxygen chain with $U = 4$ eV on O-2p, two correlated atoms with `ortho-atomic` projectors | The state moved by a grid vector, one iteration | The moved state is self-consistent to $1\times10^{-10}$ Ry with the phase of the atom position, and $5\times10^{-2}$ Ry off with `ns` copied. |
+    | The frozen energy at $q'$ under a common translation of the atoms, oxygen PAW chain with and without $U$ | The home cell | $1\times10^{-13}$ Ry and below. With the state copied, $2.5\times10^{-4}$ Ry, and $7.4\times10^{-3}$ Ry with $U$. |
+    | The frozen energy of one H atom in a 12 bohr cube, $\lvert dq\rvert$ up to 0.25 | The converged energy at each $q'$ | $1.7\times10^{-6}$ Ry at 40 Ry. The copy is off by $1.25\times10^{-2}\,dq^2$ Ry, $8\times10^{-4}$ Ry at $dq = 0.25$. |
+    | The frozen curvature on the hydrogen chain with $U = 3$ eV, at 12 and 40 Ry | The curvature from $dE/dq$ at the converged states | 1.45 to 1.49 times the converged one, an excess $D$ of 0.0065 to 0.0093 Ry per (r.l.u.)$^2$. The copy gives 9 to 12 times, $D$ = 0.17. Without the $U$, 1.2 to 1.3 ($D$ = 0.003 to 0.010), and the copy 1.7 to 1.9. 95 to 99 per cent of $D$ is in the frozen lengths with the $U$. |
+    | The walking scan on the hydrogen chain with $U = 3$ eV, seven points, walked up and down | The cold scan, and a cold scan from another starting moment | All agree to $6\times10^{-12}$ Ry at `conv_thr = 1e-11`. |
     | The site angular momenta of the oxygen chain, ultrasoft and PAW | The four-cell supercell, turned onto each cell | $6\times10^{-11}$, of moments of 0.4 to 0.6. With symmetry, against the whole k-mesh: $2\times10^{-10}$, where the rule of a normal magnetic crystal misses by the whole moment. |
 
 ## Things to try
@@ -694,6 +806,7 @@ state and differ on a canted or spiral one, so when you compare such a state wit
 
 The notebooks for this page are
 [12, spin spirals](https://github.com/joselado/defuqumat/blob/master/notebooks/12_spin_spirals.ipynb),
-[14, spiral relaxation](https://github.com/joselado/defuqumat/blob/master/notebooks/14_spiral_relaxation.ipynb)
+[14, spiral relaxation](https://github.com/joselado/defuqumat/blob/master/notebooks/14_spiral_relaxation.ipynb),
+[48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb)
 and
-[48, spiral chirality](https://github.com/joselado/defuqumat/blob/master/notebooks/48_spiral_chirality.ipynb).
+[68, the frozen spiral landscape](https://github.com/joselado/defuqumat/blob/master/notebooks/68_frozen_spiral_landscape.ipynb).

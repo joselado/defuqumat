@@ -1,0 +1,28 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+h_u: q0 = 0.31, dq = 0.04, ecutwfc = 12.0: it=11 |m|=0.89581 E=-0.920786041034
+|m| at q0 -+ dq: 0.91745 0.87245; d|m|/dq = -0.5625 mu_B per r.l.u., second difference -1.068
+dE/dq at q0 -+ dq: -0.017646 -0.014483; K_conv = +0.03954 Ry per r.l.u.^2
+--- q' = 0.27
+  E_HF[C] - E[C] = -5.80e-14 Ry (the fixed point; Davidson rows not settled: 0)
+  total     Q(T - C) = +1.4918e-05 Ry, D = +0.00932  (Davidson rows not settled: 0)
+  rotation  alpha = +0.0000 deg, E moves by +1.22e-15 Ry
+  c = 0.995823 (c - 1 = -0.00418); the rest of the pair 5.964e-03 of |m'_+|; the charge and m_z 2.579e-03 of |n|
+  ns[1]: projection 0.996461, the rest 4.60e-07; ns[0], ns[3] differ by 4.88e-05
+  length    Q(c C - C) = +8.7502e-06 Ry measured, 0.587 of the total
+  width 2   Q = +2.1829e-05 Ry, D = +0.01364  (|m| - n overshoot -1.1e-06)
+  lam 0.8   Q = +1.7455e-05 Ry, D = +0.01091  (|m| - n overshoot -1.1e-06)
+  lam 1.2   Q = +1.8772e-05 Ry, D = +0.01173  (|m| - n overshoot -1.1e-06)
+  sphere    the converged pair moves by 3.1e-07 under the cut (the mask is right if zero); T has 3.97e-04 of its pair outside; E_HF moves by -3.55e-08 Ry against the total +1.49e-05
+--- q' = 0.35
+  E_HF[C] - E[C] = -5.58e-13 Ry (the fixed point; Davidson rows not settled: 0)
+  total     Q(T - C) = +1.4043e-05 Ry, D = +0.00878  (Davidson rows not settled: 0)
+  rotation  alpha = +0.0000 deg, E moves by -1.33e-15 Ry
+  c = 1.004525 (c - 1 = +0.00452); the rest of the pair 6.123e-03 of |m'_+|; the charge and m_z 3.056e-03 of |n|
+  ns[1]: projection 1.003563, the rest 8.92e-08; ns[0], ns[3] differ by 4.82e-05
+  length    A = 0.31972, 0.25856 Ry (e = 0.02, 0.04); A (c - 1)^2 = +6.5455e-06 Ry, 0.466 of the total
+  the rest  Q(T / c - C) = +1.4260e-05 Ry, 1.015 of the total; length + rest = 1.482
+  width 2   Q = +1.8524e-05 Ry, D = +0.01158  (|m| - n overshoot -1.1e-06)
+  lam 0.8   Q = +1.8036e-05 Ry, D = +0.01127  (|m| - n overshoot -1.1e-06)
+  lam 1.2   Q = +1.6183e-05 Ry, D = +0.01011  (|m| - n overshoot -1.1e-06)
+  sphere    the converged pair moves by 7.5e-07 under the cut (the mask is right if zero); T has 3.86e-04 of its pair outside; E_HF moves by -3.33e-08 Ry against the total +1.40e-05
+R = 1 + [D(-) + D(+)] / K_conv = 1.458

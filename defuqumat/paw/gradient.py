@@ -278,9 +278,11 @@ def _noncollinear_gradient_grad_m(rho_lm, rho_rad, core, paw, with_small=False):
     **On a spin spiral nothing is added here**, unlike the plane-wave branch's
     covariant ``i (G - q)``. The sphere rebuilds the spinor from the partial
     waves weighted by ``becsum``, and ``becsum`` carries the spiral's phase only
-    at the atom, ``e^{i q . tau}``: the one-centre magnetization is the
-    laboratory one up to a constant rotation, so its plain gradient is the
-    laboratory gradient. Measured on the PBE PAW oxygen chain at ``q = b3/4``
+    at the atom, ``M_+ = becsum[1] + i becsum[2]`` proportional to
+    ``e^{-i q . tau}`` at the stored position (measured,
+    ``notes/spin-orbital/stage6/TRANSPORT.md``): the one-centre magnetization is
+    the laboratory one up to a constant rotation, so its plain gradient is the
+    laboratory gradient, whichever the sign of that constant. Measured on the PBE PAW oxygen chain at ``q = b3/4``
     against its four-cell supercell (2026-10-12, D22): **6.7e-11 Ry** per cell
     as written, 7.7e-5 with the covariant term on the spheres and 6.4e-5 with
     it of the other sign.

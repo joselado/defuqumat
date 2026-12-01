@@ -1,0 +1,21 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+no U      q=0.00 conv_thr=1e-09 converged=True it= 12 |m|=5.488e-04 E=-0.9318656711 10s
+no U      q=0.00 conv_thr=1e-13 converged=True it= 17 |m|=3.651e-06 E=-0.9318656728 1s
+no U      q=0.10 conv_thr=1e-09 converged=True it= 13 |m|=1.702e-04 E=-0.9316286012 8s
+no U      q=0.10 conv_thr=1e-13 converged=True it= 16 |m|=1.777e-05 E=-0.9316286014 1s
+no U      q=0.25 conv_thr=1e-09 converged=True it= 20 |m|=3.409e-03 E=-0.9313231404 4s
+no U      q=0.25 conv_thr=1e-13 converged=True it= 24 |m|=3.128e-05 E=-0.9313231429 2s
+no U      q=0.40 conv_thr=1e-09 converged=True it= 10 |m|=5.456e-01 E=-0.9322994490 1s
+no U      q=0.40 conv_thr=1e-13 converged=True it= 12 |m|=5.456e-01 E=-0.9322994491 1s
+no U      q=0.50 conv_thr=1e-09 converged=True it=  8 |m|=5.856e-01 E=-0.9328331663 1s
+no U      q=0.50 conv_thr=1e-13 converged=True it= 12 |m|=5.852e-01 E=-0.9328331693 1s
+U = 3 eV  q=0.00 conv_thr=1e-09 converged=True it= 12 |m|=9.965e-01 E=-0.9173369792 7s
+U = 3 eV  q=0.00 conv_thr=1e-13 converged=True it= 15 |m|=9.965e-01 E=-0.9173369792 1s
+U = 3 eV  q=0.10 conv_thr=1e-09 converged=True it=  9 |m|=9.893e-01 E=-0.9177614029 6s
+U = 3 eV  q=0.10 conv_thr=1e-13 converged=True it= 13 |m|=9.893e-01 E=-0.9177614033 1s
+U = 3 eV  q=0.25 conv_thr=1e-09 converged=True it=  8 |m|=9.572e-01 E=-0.9196294708 2s
+U = 3 eV  q=0.25 conv_thr=1e-13 converged=True it= 12 |m|=9.572e-01 E=-0.9196294711 1s
+U = 3 eV  q=0.40 conv_thr=1e-09 converged=True it=  8 |m|=9.201e-01 E=-0.9222750947 1s
+U = 3 eV  q=0.40 conv_thr=1e-13 converged=True it= 12 |m|=9.201e-01 E=-0.9222750951 1s
+U = 3 eV  q=0.50 conv_thr=1e-09 converged=True it=  8 |m|=9.089e-01 E=-0.9229554333 1s
+U = 3 eV  q=0.50 conv_thr=1e-13 converged=True it= 11 |m|=9.088e-01 E=-0.9229554337 1s

@@ -1,0 +1,18 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 23:23:28 in /l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs: frozen.py curvature o2_paw
+defuqumat: /l/ladovj1/w-sotr2/defuqumat/__init__.py
+o2_paw: SCF at q0 = 0.31: it=43 |m|=1.5346 E=-80.683503742589 44s
+ dq = 0.02: converged E(q0 -+ dq) - E(q0) = +1.4686e-04 +1.6931e-03
+   frozen    +1.4566e-04 +1.6919e-03   dr2 7.6e-07 2.0e-06
+   copy      +1.4343e-04 +1.6897e-03
+   second difference / dq^2 (Ry): converged +4.59995  frozen +4.59390  copy +4.58273
+   R frozen = 0.999   R copy = 0.996
+   first difference (Ry): converged +0.03866 frozen +0.03866 copy +0.03866
+   [E_frozen - E_conv] / dq^2 at q0 -+ dq: -0.00300 -0.00305; copy -0.00858 -0.00864
+ dq = 0.04: converged E(q0 -+ dq) - E(q0) = -3.8909e-06 +7.7497e-04
+   frozen    -1.0078e-05 +7.7096e-04   dr2 2.9e-06 3.2e-06
+   copy      -1.9614e-05 +7.6221e-04
+   second difference / dq^2 (Ry): converged +0.48193  frozen +0.47555  copy +0.46412
+   R frozen = 0.987   R copy = 0.963
+   first difference (Ry): converged +0.00974 frozen +0.00976 copy +0.00977
+   [E_frozen - E_conv] / dq^2 at q0 -+ dq: -0.00387 -0.00251; copy -0.00983 -0.00797
+# exit 0 after 235 s

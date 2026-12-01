@@ -1,0 +1,6 @@
+# slot 0 cpu 4 d22-0161 2026-11-30 23:27:23 in /l/ladovj1/w-sotr2/notes/spin-orbital/stage6/runs: start_turn.py o2_paw_u
+defuqumat: /l/ladovj1/w-sotr2/defuqumat/__init__.py
+o2_paw_u: 2 pi q.x_a = [12.11538462 50.19230769] deg
+   default    it=400 converged=False E=-82.4160322278 angles=[-12.08   19.509] between=+31.590 |m|=[1.6771 1.6771] 855s
+   turned     it=400 converged=False E=-82.4160322619 angles=[-15.771  15.771] between=+31.542 |m|=[1.6772 1.6771] 886s
+killed after two arms: neither converged in 400 iterations at mixing_beta 0.3

@@ -1,0 +1,8 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+o2_us: grid (45, 45, 24), t = [0.06666667 0.         0.08333333] crystal, 2 pi q.t = 7.50 deg
+  home  default 2 pi q.x_a = [12.12 50.19]: it= 49 converged=True E=-63.0556220065 between=+53.721 deg |m|=[1.0659 1.0659] 34s
+  home  turned  2 pi q.x_a = [12.12 50.19]: it= 49 converged=True E=-63.0556220065 between=+53.721 deg |m|=[1.0659 1.0659] 29s
+  moved default 2 pi q.x_a = [19.62 57.69]: it= 52 converged=True E=-63.0586983784 between=-97.013 deg |m|=[1.1331 1.133 ] 32s
+  moved turned  2 pi q.x_a = [19.62 57.69]: it= 52 converged=True E=-63.0586983784 between=-97.013 deg |m|=[1.1331 1.133 ] 31s
+  default: E_moved - E_home = -3.076e-03 Ry
+  turned : E_moved - E_home = -3.076e-03 Ry

@@ -1,0 +1,16 @@
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+o2_paw: SCF at q = 0.25: it=39 E=-80.6845291000 33s
+        SCF at q' = 0.31: it=20 E=-80.6835037426 15s
+        |T - C|: density 1.93e-02 of |n|, becsum 1.69e-02 of |becsum|
+  becsum alone  eps = 1.00: E_HF - E = -4.8086e-05   without the Harris term +7.8110e-04   (Davidson rows not settled: 0)
+  becsum alone  eps = 0.50: E_HF - E = -1.2069e-05   without the Harris term +4.0033e-04   (Davidson rows not settled: 0)
+  becsum alone  eps = 0.25: E_HF - E = -3.0166e-06   without the Harris term +2.0415e-04   (Davidson rows not settled: 0)
+  becsum alone  ratios when eps halves: E_HF 3.98 4.00; without the Harris term 1.95 1.96
+  density alone eps = 1.00: E_HF - E = -6.6992e-05   without the Harris term +9.2344e-04   (Davidson rows not settled: 0)
+  density alone eps = 0.50: E_HF - E = -1.7080e-05   without the Harris term +8.4907e-04   (Davidson rows not settled: 0)
+  density alone eps = 0.25: E_HF - E = -4.3034e-06   without the Harris term +5.2336e-04   (Davidson rows not settled: 0)
+  density alone ratios when eps halves: E_HF 3.92 3.97; without the Harris term 1.09 1.62
+  both          eps = 1.00: E_HF - E = -1.6299e-05   without the Harris term +1.8710e-03   (Davidson rows not settled: 0)
+  both          eps = 0.50: E_HF - E = -4.4235e-06   without the Harris term +1.2883e-03   (Davidson rows not settled: 0)
+  both          eps = 0.25: E_HF - E = -1.1356e-06   without the Harris term +7.3426e-04   (Davidson rows not settled: 0)
+  both          ratios when eps halves: E_HF 3.68 3.90; without the Harris term 1.45 1.75

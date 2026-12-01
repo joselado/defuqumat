@@ -32862,3 +32862,87 @@ The optical mode is 0.025 to 0.03 cm^-1 below the linear response at h = 0.02 an
 **Slow files, for the user.** None touched (no code changed).
 
 **Timing.** Not a new call, so no pair against a reference code. One D22 core: a 2x2x2 run at 30/240 Ry about 4 s per iteration (150 to 300 s for 31 to 75 iterations, 2.7 GB peak), 4x4x4 about 25 s per iteration (834 to 908 s from the 2x2x2 `ns`, 2.9 GB); 2x2x2 at 45/360 Ry 190 to 217 s (3.5 GB), at 60/480 Ry 367 to 456 s (4.4 GB), at 45/540 Ry 232 to 277 s (4.8 GB); 3x3x3 at 30/240 Ry 516 to 520 s (28 and 29 iterations); 4x4x4 at 45/360 Ry 1465 and 1711 s (18 iterations each, 3.7 GB), with three other agents on the pool.
+### P216 -- The transport of a spiral state with rigid atomic moments, a scan that walks, and the frozen landscape (Stage 6a and 6b of `plans/spin-orbital-model.md`). DONE 2026-11-30 on branch `spin-orbital-transport` (the convention `0501852b`, `09af6f63`; the acceptance of 6b fixed before the runs `51b851fb`; the code `0bdf377c`, `c15ff767`, `bea4f873` and the record after it), not merged, not pushed; renumbered from P214 at the merge of master `2033f618`, where P214 is Stage 8 and P215 Stage 7a (runs on this workstation and on D22; `defuqumat/scf/spiral_transport.py` `SpiralTransport`, `site_angles`, `transport_factor`, `transport_density`, `transport_becsum`, `transport_ns`, `transport_spiral_state`; `scf/continuation.py` `_spiral_transport`, `_SpinTransfer.transport`, `ContinuedState.transport`, `promote_density`, `promote_becsum`, `promote_ns`, `carried_tau`, `continued_state` (no span across a transport); `workflows/spiral.py` `run_spiral_scan(warm_start)`, `SpiralScan.iterations`, `.ns_distances`, `.warm_start`, `FrozenSpiralLandscape`, `frozen_spiral_landscape`, `FROZEN_DIAGO_THR`; `calculator.py` `get_frozen_spiral_landscape`; the docstring of `paw/gradient.py` (the sign of the site phase); tests `tests/unit/test_spiral_transport.py` (7 fast, 4 slow), `tests/regression/test_spiral_transport_augmented.py` (slow, new); the convention `notes/spin-orbital/stage6/TRANSPORT.md`, the record `notes/spin-orbital/stage6/RECORD.md` with `runs/`; the guide's spirals page; notebook 68)
+
+**The convention** (TRANSPORT.md, derived from the code by a Fable agent and measured): the density
+of a spiral is in the turning frame, `becsum` and `ns` are laboratory values at the **stored**
+position. Carried from `q` to `q'` with each atom's turning-frame angle held, `m'_+` is multiplied
+by `F(r)`, the Gaussian-weighted average (1 bohr) of `exp(+i dq.(r - tau_a - R))` over every atom
+and image, and `becsum[1] + i becsum[2]` and `ns[1]` by `exp(-2 pi i dq.x_a)`, `ns[2]` by the
+conjugate. `starting_from` between two spirals did a copy until now, which is the frozen-`U`
+state for the density and wrong at zeroth order for the site objects; it now applies the
+transport, and is the identity at the same `q` (the checkpoint resume).
+
+**The numbers** (each in RECORD.md with its log):
+
+- The transport against the converged state at `q' = 0.31` from `q = 0.25`, hydrogen chain with a
+  U: `m'_+` 8.4e-3 of its norm (length scaled out), copy 4.3e-2, conjugate 8.6e-2; `ns[1]` 2.7e-3,
+  copy 5.5e-2, conjugate 1.1e-1. The rule for `ns` on two correlated atoms with `ortho-atomic`
+  projectors (oxygen PAW chain with a U): the site identity to 0.08 degrees, and the moved state at
+  the same `q` self-consistent to 1.0e-10 Ry, where a copied `ns` is 4.9e-2 Ry off.
+- `run_scf(max_iterations=1)` returns the Harris-Weinert-Foulkes total of the input: second order,
+  the ratio 3.95 to 3.98 for a doubled step (first order without `harris_correction`, 1.62 to
+  1.96). A perturbation that scales `m` breaks this through the clamp `|m| <= n` of the
+  exchange-correlation, ratio 39.8.
+- **6a.** Hydrogen chain with a U, seven points: the walks up and down and a cold scan from another
+  seed give the cold energies to 6.4e-12 Ry (one solution); 45 iterations against 69 cold, and 46
+  for a copy walk, so the gain is the warm start's; the transport's is the first `dr2`, 4.6e-6
+  against 2.65e-4 for the copy. Oxygen PAW chain: the walk follows the branch it starts on in
+  either direction, and a cold scan jumps to a branch 2.6 mRy lower at `q = 0.37`; walked down from
+  there, the states at `q = 0.25` to `0.34` are 2.3 to 2.5 mRy below the cold ones. Timing: 91.4 s
+  against 167.4 s cold on one D22 core (`PERFORMANCE.md`).
+- **6b, checks 1 and 2.** One H atom in a 12 bohr cube: the frozen energy follows the converged
+  one to 1.7e-6 Ry for `|dq|` up to 0.25 at 40 Ry, where the copy has the spurious curvature
+  `E_copy - E_conv = 1.25e-2 dq^2` Ry (7.8e-4 at `dq = 0.25`), the same at 12 Ry. A common
+  translation of the atoms by a grid vector (9 degrees of `2 pi dq.t`) moves the frozen energy by
+  1.1e-13 Ry on the oxygen PAW chain through `frozen_spiral_landscape` (copy 2.5e-4), and by
+  1.4e-14 Ry on the oxygen PAW chain with a U through the TRANSPORT.md script (`ns` copied 7.6e-3).
+- **6b, check 3, the verdict.** The second differences of the energies carry the basis steps,
+  which are larger than the curvature at these cutoffs, so the ratio fixed in advance is taken
+  also in a form that could fail: the converged curvature from `dE/dq` at the converged states,
+  the frozen one as that plus `[E_frozen - E_conv](q0 +- dq) / dq^2`. On the hydrogen chain with a
+  U it is **1.45 to 1.49** at two `dq` and two cutoffs (12 and 40 Ry), the copy 9 to 12; without
+  the U 1.21 and 1.31, the copy 1.71 and 1.87. Inside the band 0.5 to 2 fixed before the runs, so
+  **6b works on a cell with one magnetic atom**: the frozen stiffness is 1.5 times the relaxed one
+  there, an excess `D` = 0.0090 Ry per (r.l.u.)^2, of which 95 to 99 per cent is in the frozen
+  lengths and charge and 2 to 5 per cent in the directions the transport lays (the second read,
+  `REVIEW-TRANSPORT.md`). Near `q = 1/2` the directions take 97 per cent of a smaller excess, a
+  limit of turning overlapping tails by one factor. The literal ratio of the chain without the U fails at
+  `dq = 0.04` (0.437) through the basis steps at 12 Ry.
+
+**What is outstanding.** The two-atom curvature on the oxygen chain is contaminated by the
+relaxed angle, and its step-free ratio is not defined at q0 = 0.31, where the converged curvature changes sign between the two dq (RECORD.md). **The driver's starting `ns` and `becsum` of a spiral are now turned by `-2 pi q.x_a`**
+(`Calculation._spiral_site_turn`, the second read's decision 1, its own commit). The old start
+converged the hydrogen chain with a U to the state without a moment (43.4 mRy higher) with the atom
+stored at crystal z = 1.8 (162 degrees); the new one reaches the magnetic state in 9 to 10
+iterations at z = 0.3, 1.3 and 1.8 with the same first `dr2`. On two atoms: 29 against 35 iterations
+(PAW), 124 against 122 (PAW with a U), and the start with the other sign reaches another solution
+6.05 mRy higher. A checkpoint now records `spiral_q`, and a file of another `q` is a transported
+seed with no loop state (decision 2). A fast test of the `becsum` path through
+`continued_state` on an SCF (an augmented spiral, about 40 s) is not written; the synthetic map
+test and the D22 runs cover it. The wavefunctions, the `tau` of a meta-GGA and the cut of `F m'_+`
+to the sphere of `q'` are not derived (TRANSPORT.md). A fresh-start `run_spiral_scan` does not
+check that the order of `wavevectors` is a path.
+
+A scan sharing one `checkpoint_dir` still copies between two `q`, because a checkpoint does not
+record `spiral_q` (measured, RECORD.md); `warm_start` is the route that transports.
+
+**Slow files the new default start can move, for the user** (not run; from the second read's
+search): `tests/regression/test_spiral_forces_augmented.py` (the PAW cases and every case with a U),
+`tests/regression/test_spin_spirals_augmented.py::test_moving_the_atom_does_not_move_the_energy[paw]`,
+`tests/regression/test_spiral_walk.py`, `tests/regression/test_spiral_pdos.py` (`o2-paw`),
+`tests/regression/test_spiral_relaxation.py` (the PAW silicon cases),
+`tests/unit/test_parallel.py::test_pooled_spiral_forces_and_stress_reproduce_one_process`, and the
+files below. The fast `tests/unit/test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator`
+passes with it.
+
+**Slow files, for the user** (not run): `tests/regression/test_spiral_transport_augmented.py` (new,
+the PAW chain: the frozen energy under a common translation, `becsum` through the transport), and
+the four slow tests of `tests/unit/test_spiral_transport.py`
+(`test_starting_from_another_spiral_transports_the_state`,
+`test_the_frozen_energy_does_not_move_with_a_common_translation`,
+`test_a_warm_scan_walks_to_the_same_energies_in_fewer_iterations`,
+`test_the_frozen_landscape_at_q_is_the_converged_energy`; each passed once here before it was
+marked, 56 s for the file). The change of `starting_from` between two spirals reaches any slow
+test that continues a spiral at another `q`; none was found by `grep` (the I67 test crosses the
+plain/spiral boundary at an integer `q`, which is unchanged).

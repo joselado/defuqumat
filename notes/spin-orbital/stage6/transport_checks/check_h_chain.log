@@ -1,0 +1,66 @@
+[py1] waiting for the python lock (held by: 306535 22:33:54 /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-review5 -m pytest -q -p no:cacheprovider -m not slow -rf tests/unit/test_exchange_workflow.py)
+defuqumat: /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-transport/defuqumat/__init__.py
+
+===== plain: q = 0.4 -> q' = 0.46 =====
+SCF at q: converged=True it=12 |m|=0.5456 E=-0.9322994491 5s
+SCF at q': converged=True it=10 |m|=0.5799 E=-0.9326582605 3s
+turning-frame angle at the atom: -0.005 deg at q, +0.002 deg at q'
+2. phase slope inside the atom (1.5 bohr):
+   arg m'_+(q)  against 2 pi q.d : +1.0270
+   arg m'_+(q') against 2 pi q'.d: +1.0097
+   arg[m'_+(q') conj(m'_+(q))] against 2 pi dq.d: +0.8945   (+1 rigid, 0 copy, -1 conjugate)
+3. distance of m'_+ from the converged one at q', global rotation minimised:
+   copy                       7.5432e-03  (7.123e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 3.680e-02
+   transport sigma=1.0        6.4315e-03  (6.073e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 7.231e-03
+   phase-averaged sigma=1.0   6.4323e-03  (6.074e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 7.323e-03
+   conjugate sigma=1.0        1.0454e-02  (9.871e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 7.572e-02
+   origin sigma=1.0           6.4315e-03  (6.073e-02 of ||m'_+||), alpha = +6.473 deg; length scaled out 7.231e-03
+   transport sigma=2.0        6.5353e-03  (6.171e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 9.537e-03
+   phase-averaged sigma=2.0   6.4696e-03  (6.109e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 9.694e-03
+   conjugate sigma=2.0        1.0047e-02  (9.488e-02 of ||m'_+||), alpha = -0.007 deg; length scaled out 7.043e-02
+   origin sigma=2.0           6.5353e-03  (6.171e-02 of ||m'_+||), alpha = +6.473 deg; length scaled out 9.537e-03
+   charge and m_z, the same in every arm: 6.7745e-04
+   min |F| at sigma=1: 0.9906; cos(pi dq.a3) = 0.9823
+
+===== U H-1s 3 eV: q = 0.25 -> q' = 0.31 =====
+SCF at q: converged=True it=11 |m|=0.9572 E=-0.9196294711 5s
+SCF at q': converged=True it=11 |m|=0.9414 E=-0.9207860410 3s
+turning-frame angle at the atom: +12.219 deg at q, +15.364 deg at q'
+1. site identity, arg ns[1] - arg <m'_+>_atom (degrees):
+   q: measured -27.0000; -2 pi q.tau = -27.0000 (residual -0.0000); +2 pi q.tau = +27.0000 (residual -54.0000); zero (residual -27.0000)
+       ns[2] = conj(ns[1]): 0.0e+00
+   q': measured -33.4800; -2 pi q.tau = -33.4800 (residual -0.0000); +2 pi q.tau = +33.4800 (residual -66.9600); zero (residual -33.4800)
+       ns[2] = conj(ns[1]): 0.0e+00
+2. phase slope inside the atom (1.5 bohr):
+   arg m'_+(q)  against 2 pi q.d : +1.0084
+   arg m'_+(q') against 2 pi q'.d: +1.0013
+   arg[m'_+(q') conj(m'_+(q))] against 2 pi dq.d: +0.9718   (+1 rigid, 0 copy, -1 conjugate)
+3. distance of m'_+ from the converged one at q', global rotation minimised:
+   copy                       7.1982e-03  (4.358e-02 of ||m'_+||), alpha = -3.145 deg; length scaled out 4.320e-02
+   transport sigma=1.0        1.7636e-03  (1.068e-02 of ||m'_+||), alpha = -3.146 deg; length scaled out 8.398e-03
+   phase-averaged sigma=1.0   1.8037e-03  (1.092e-02 of ||m'_+||), alpha = -3.146 deg; length scaled out 8.694e-03
+   conjugate sigma=1.0        1.4144e-02  (8.562e-02 of ||m'_+||), alpha = -3.145 deg; length scaled out 8.557e-02
+   origin sigma=1.0           1.7636e-03  (1.068e-02 of ||m'_+||), alpha = +3.334 deg; length scaled out 8.398e-03
+   transport sigma=2.0        2.0683e-03  (1.252e-02 of ||m'_+||), alpha = -3.145 deg; length scaled out 1.108e-02
+   phase-averaged sigma=2.0   2.2386e-03  (1.355e-02 of ||m'_+||), alpha = -3.145 deg; length scaled out 1.185e-02
+   conjugate sigma=2.0        1.3129e-02  (7.948e-02 of ||m'_+||), alpha = -3.145 deg; length scaled out 7.943e-02
+   origin sigma=2.0           2.0683e-03  (1.252e-02 of ||m'_+||), alpha = +3.335 deg; length scaled out 1.108e-02
+   charge and m_z, the same in every arm: 6.9857e-04
+   min |F| at sigma=1: 0.9906; cos(pi dq.a3) = 0.9823
+4. ns[1] after the transport, against the converged one at q' (gauge alpha of the transported density):
+   ns[1] exp(-2 pi i dq.tau)    |ns_T - e^(i alpha) ns(q')| = 2.683e-03, angle +0.0001 deg
+   ns[1] copied                 |ns_T - e^(i alpha) ns(q')| = 5.539e-02, angle +6.4801 deg
+   ns[1] exp(+2 pi i dq.tau)    |ns_T - e^(i alpha) ns(q')| = 1.105e-01, angle +12.9601 deg
+   with the density referred to the origin and ns copied: 2.683e-03  (one atom: a global rotation of the transport)
+   2 pi dq.tau = 6.4800 deg
+
+===== 5. the start (U cell, q = 0.25) =====
+default starting ns[1] = 0.5000+0.0000j (angle +0.00 deg); the starting density has the moment at 0 deg in the turning frame, whose laboratory angle at the atom is -27.00 deg
+   default                    it= 11 E=-0.9196294711 final turning-frame angle +12.219 deg, arg ns[1] -14.781 deg
+   ns turned by -2 pi q.tau   it= 10 E=-0.9196294711 final turning-frame angle -0.000 deg, arg ns[1] -27.000 deg
+   ns turned by +2 pi q.tau   it=  9 E=-0.9196294711 final turning-frame angle +33.347 deg, arg ns[1] +6.346 deg
+
+===== the factor F: periodicity and translation =====
+atom moved by a lattice vector: max |dF| = 1.4e-15 (image sum truncated at 2 against 3)
+atom moved by a grid vector against np.roll: max |dF| = 1.4e-15
+jump across the cell face z = 0: exp(i dq.(r - tau)) on [0,1): 0.344; F: 0.030
