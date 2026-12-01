@@ -32911,12 +32911,14 @@ transport, and is the identity at the same `q` (the checkpoint resume).
   `dq = 0.04` (0.437) through the basis steps at 12 Ry.
 
 **What is outstanding.** The two-atom curvature on the oxygen chain is contaminated by the
-relaxed angle, and its step-free ratio is not defined at q0 = 0.31, where the converged curvature changes sign between the two dq (RECORD.md). The driver's starting
-`ns` and `becsum` of a spiral are still laid without the turn. Measured on two atoms: on the oxygen
-PAW chain the turned start reaches the same state in 29 iterations against 35, on the chain with a
-U in 124 against 122, and the start with the other sign reaches another solution 6.05 mRy higher
-there. Making the turned start the default is recommended and left to the user, since on a cell
-with two solutions it can move a slow test to the other branch (RECORD.md). A fast test of the `becsum` path through
+relaxed angle, and its step-free ratio is not defined at q0 = 0.31, where the converged curvature changes sign between the two dq (RECORD.md). **The driver's starting `ns` and `becsum` of a spiral are now turned by `-2 pi q.x_a`**
+(`Calculation._spiral_site_turn`, the second read's decision 1, its own commit). The old start
+converged the hydrogen chain with a U to the state without a moment (43.4 mRy higher) with the atom
+stored at crystal z = 1.8 (162 degrees); the new one reaches the magnetic state in 9 to 10
+iterations at z = 0.3, 1.3 and 1.8 with the same first `dr2`. On two atoms: 29 against 35 iterations
+(PAW), 124 against 122 (PAW with a U), and the start with the other sign reaches another solution
+6.05 mRy higher. A checkpoint now records `spiral_q`, and a file of another `q` is a transported
+seed with no loop state (decision 2). A fast test of the `becsum` path through
 `continued_state` on an SCF (an augmented spiral, about 40 s) is not written; the synthetic map
 test and the D22 runs cover it. The wavefunctions, the `tau` of a meta-GGA and the cut of `F m'_+`
 to the sphere of `q'` are not derived (TRANSPORT.md). A fresh-start `run_spiral_scan` does not
@@ -32924,6 +32926,15 @@ check that the order of `wavevectors` is a path.
 
 A scan sharing one `checkpoint_dir` still copies between two `q`, because a checkpoint does not
 record `spiral_q` (measured, RECORD.md); `warm_start` is the route that transports.
+
+**Slow files the new default start can move, for the user** (not run; from the second read's
+search): `tests/regression/test_spiral_forces_augmented.py` (the PAW cases and every case with a U),
+`tests/regression/test_spin_spirals_augmented.py::test_moving_the_atom_does_not_move_the_energy[paw]`,
+`tests/regression/test_spiral_walk.py`, `tests/regression/test_spiral_pdos.py` (`o2-paw`),
+`tests/regression/test_spiral_relaxation.py` (the PAW silicon cases),
+`tests/unit/test_parallel.py::test_pooled_spiral_forces_and_stress_reproduce_one_process`, and the
+files below. The fast `tests/unit/test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator`
+passes with it.
 
 **Slow files, for the user** (not run): `tests/regression/test_spiral_transport_augmented.py` (new,
 the PAW chain: the frozen energy under a common translation, `becsum` through the transport), and

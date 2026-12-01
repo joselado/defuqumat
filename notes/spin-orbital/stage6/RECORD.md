@@ -239,15 +239,20 @@ angle of the default's (24 and 100 degrees against 12 and 50), reaches another s
 higher with the atoms 13.1 degrees apart. (The first attempt at `mixing_beta = 0.3` converged
 neither of the first two arms in 400 iterations, `d22_turn_o2_paw_u_beta03.log`.)
 
-**What this says about the default.** The default start is consistent with the starting density
-only where q.x_a is zero; elsewhere its site objects are off by 2 pi q.x_a, half the error of the
-arm that changed the solution. On the two cells it reached the same solution as the turned start,
-in 35 against 29 and 122 against 124 iterations. So the turned start costs nothing measured and
-removes a start that contradicts itself, which is the argument for making it the default (in
-`Calculation.starting_ns` and `starting_becsum` of a spiral, `SpiralTransport` from q = 0 to q
-applied to the start). It is not done here: on cells with two solutions a new default can move a
-slow test to the other branch, so the change goes with the spiral slow files run, and it is a
-choice for the user.
+**The default is now the turned start** (after the second read, decision 1, its own commit).
+`Calculation.starting_ns` and `starting_becsum` of a spiral apply the transport from q = 0 to q
+(`Calculation._spiral_site_turn`). The measurement that decided it is the second read's
+(`review/start_far.log`): the hydrogen chain with a U at q = 0.25, the atom stored at crystal
+z = 0.3, 1.3 and 1.8 (one crystal, 2 pi q.x_a = 27, 117 and 162 degrees). The old default took 10,
+11 and 18 iterations, and at 162 degrees it converged to the state without a moment, 43.4 mRy above
+the magnetic one, with no warning; the turned start took 9 at each position. With the new default
+(`runs/start_far_default_turned.log`, this tree): 9, 9 and 10 iterations, the magnetic state at
+every position, the first `dr2` 2.00e-3 at all three, so the start no longer depends on which
+image of the atom is stored. (The "turned" arm of that script now turns twice, and takes 9, 10
+and 15.) On the ultrasoft oxygen chain the second read found the two starts identical to the last
+digit, since a starting `becsum` is not read without one-centre terms, so the change reaches PAW
+and DFT+U spirals only. `tests/unit/test_calculator.py::test_a_moved_spiral_has_the_forces_of_a_fresh_calculator`
+passes with it (18 s). The slow files it can move are listed in `PLAN.md` P216 for the user.
 
 ## What is not done
 
