@@ -75,3 +75,6 @@ elk_reference/
 tools/local/
 # the private recipe for D22 and Triton (host names, paths, accounts)
 .claude/skills/remote-runs/
+
+# NbSe2 QPI figures of 2026-10-21, kept on disk and out of the repository (the user, 2026-12-01)
+calculations/nbse2-qpi/results/
