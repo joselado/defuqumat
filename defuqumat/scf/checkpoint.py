@@ -179,9 +179,12 @@ _DRIVEN = ("magnetic_field",)
 #: ``ns_distance_from_start`` is dropped as a report too: it measures one run
 #: against the ``ns`` it was handed, and a resumed run reports its own, from the
 #: checkpoint's ``ns``.
+#: ``site_torques`` (P218, ``turn_sites``) is dropped for the reasons of
+#: ``orientation_torque``: the last iteration's residual torque on each turned
+#: atom, a report, recomputed by the first iteration of a resumed run.
 _DROPPED = ("stress", "solver", "history", "site_charges", "site_moments",
             "site_residuals", "constraint_residual", "orientation_torque",
-            "meta_c_field", "ns_distance_from_start")
+            "meta_c_field", "ns_distance_from_start", "site_torques")
 
 #: Reconstructed from what the caller supplies on load. ``system`` comes back
 #: directly; ``hubbard_setup`` is ``Calculation.hubbard``, which
