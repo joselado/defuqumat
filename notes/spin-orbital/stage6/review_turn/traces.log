@@ -1,0 +1,86 @@
+1. cells A and B (angles of the outputs; E - E_ref; * marks a turn)
+  A0: count to 1e-8 = 19, first turn at iteration None
+      1   59.01 deg  dr2 1.9e-02  E-Eref +2.8e-02 
+      2   48.76 deg  dr2 8.0e-03  E-Eref +1.3e-02 
+      3   37.04 deg  dr2 3.6e-03  E-Eref +3.0e-03 
+      4   36.14 deg  dr2 1.4e-02  E-Eref +2.1e-03 
+      5   35.89 deg  dr2 2.2e-03  E-Eref +2.5e-03 
+      6   30.18 deg  dr2 1.6e-03  E-Eref +2.3e-03 
+      7   23.20 deg  dr2 7.6e-04  E-Eref +9.9e-04 
+      8   31.58 deg  dr2 9.1e-04  E-Eref +1.9e-03 
+      9    8.66 deg  dr2 3.5e-04  E-Eref +2.2e-04 
+     10    6.96 deg  dr2 2.2e-04  E-Eref +1.3e-04 
+     11   18.38 deg  dr2 1.0e-03  E-Eref +7.6e-04 
+     12    8.15 deg  dr2 2.9e-05  E-Eref +7.0e-05 
+     13    4.37 deg  dr2 8.6e-06  E-Eref +2.0e-05 
+     14    2.14 deg  dr2 2.3e-06  E-Eref +4.8e-06 
+     15    1.44 deg  dr2 2.6e-06  E-Eref +2.8e-06 
+     16    1.08 deg  dr2 1.4e-07  E-Eref +1.1e-06 
+  A2: count to 1e-8 = 26, first turn at iteration 7
+      1   59.01 deg  dr2 1.9e-02  E-Eref +2.8e-02 
+      2   48.76 deg  dr2 8.0e-03  E-Eref +1.3e-02 
+      3   37.04 deg  dr2 3.6e-03  E-Eref +3.0e-03 
+      4   36.14 deg  dr2 1.4e-02  E-Eref +2.1e-03 
+      5   35.89 deg  dr2 2.2e-03  E-Eref +2.5e-03 
+      6   30.18 deg  dr2 1.6e-03  E-Eref +2.3e-03 
+      7   23.20 deg  dr2 7.6e-04  E-Eref +9.9e-04 *
+      8   34.23 deg  dr2 6.5e-04  E-Eref +2.2e-03 *
+      9   22.41 deg  dr2 3.1e-04  E-Eref +7.3e-04 *
+     10   12.80 deg  dr2 3.4e-04  E-Eref +3.2e-04 *
+     11    9.69 deg  dr2 2.6e-04  E-Eref +2.1e-04 *
+     12    4.92 deg  dr2 1.7e-04  E-Eref +1.5e-04 *
+     13    4.31 deg  dr2 1.1e-04  E-Eref +1.1e-04 *
+     14    5.19 deg  dr2 9.3e-05  E-Eref +9.6e-05 *
+     15    1.98 deg  dr2 4.9e-05  E-Eref +5.6e-05 *
+     16    0.65 deg  dr2 1.1e-05  E-Eref +1.0e-05 *
+  B0: count to 1e-8 = 15, first turn at iteration None
+      1  301.30 deg  dr2 3.4e-04  E-Eref +6.4e-04 
+      2  300.10 deg  dr2 3.9e-05  E-Eref +5.5e-04 
+      3  299.00 deg  dr2 2.1e-05  E-Eref +4.9e-04 
+      4  297.46 deg  dr2 1.7e-04  E-Eref +4.3e-04 
+      5  297.13 deg  dr2 1.5e-05  E-Eref +4.3e-04 
+      6  295.73 deg  dr2 1.2e-05  E-Eref +4.0e-04 
+      7  290.55 deg  dr2 8.6e-06  E-Eref +2.8e-04 
+      8  284.80 deg  dr2 6.2e-06  E-Eref +1.8e-04 
+      9  282.50 deg  dr2 5.2e-06  E-Eref +1.4e-04 
+     10  270.54 deg  dr2 4.7e-06  E-Eref +3.2e-05 
+     11  270.25 deg  dr2 7.3e-07  E-Eref +1.9e-05 
+     12  263.01 deg  dr2 1.5e-06  E-Eref +2.3e-06 
+     13  262.88 deg  dr2 5.0e-08  E-Eref +7.4e-08 
+     14  263.10 deg  dr2 3.4e-08  E-Eref +1.9e-08 
+     15  263.06 deg  dr2 4.6e-09  E-Eref +2.9e-09 
+     16  262.97 deg  dr2 1.5e-09  E-Eref +1.8e-09 
+  B2: count to 1e-8 = 12, first turn at iteration 1
+      1  301.30 deg  dr2 3.4e-04  E-Eref +6.4e-04 *
+      2  294.57 deg  dr2 3.2e-05  E-Eref +3.9e-04 *
+      3  261.00 deg  dr2 2.0e-04  E-Eref +3.3e-05 *
+      4  266.85 deg  dr2 4.4e-05  E-Eref +7.0e-06 *
+      5  265.54 deg  dr2 2.4e-05  E-Eref +6.1e-06 *
+      6  264.96 deg  dr2 5.4e-06  E-Eref +3.3e-06 *
+      7  259.06 deg  dr2 3.9e-06  E-Eref +8.7e-06 *
+      8  262.07 deg  dr2 6.4e-07  E-Eref +9.5e-07 *
+      9  263.36 deg  dr2 3.1e-08  E-Eref +6.7e-08 *
+     10  263.13 deg  dr2 2.0e-08  E-Eref +2.7e-08 *
+     11  263.06 deg  dr2 1.4e-08  E-Eref +2.2e-08 *
+     12  263.04 deg  dr2 3.6e-09  E-Eref +4.8e-09 
+     13  263.01 deg  dr2 2.3e-11  E-Eref -2.1e-11 
+     14  263.01 deg  dr2 3.5e-10  E-Eref -7.7e-11 
+     15  263.01 deg  dr2 1.0e-11  E-Eref -5.5e-11 
+     16  263.01 deg  dr2 3.4e-12  E-Eref -5.8e-11 
+2. T / sqrt(dr2) where 1e-13 < dr2 < 1e-6, and where T stays below 1e-6
+  A2: n =  13, median 0.186, range 0.042 to 0.203; T < 1e-6 from iteration 29 at dr2 3.6e-12
+  A4: n =  11, median 0.178, range 0.054 to 0.206; T < 1e-6 from iteration 33 at dr2 1.0e-11
+  B2: n =  13, median 0.067, range 0.010 to 0.317; T < 1e-6 from iteration 12 at dr2 3.6e-09
+  B4: n =   9, median 0.154, range 0.000 to 0.191; T < 1e-6 from iteration 22 at dr2 4.3e-10
+  C2: n =   0, no dr2 below 1e-6; T < 1e-6 never
+  C3: n = 431, median 0.007, range 0.000 to 0.438; T < 1e-6 from iteration 798 at dr2 9.5e-09
+  C5: n = 220, median 0.012, range 0.000 to 0.164; T < 1e-6 never
+3. cell C: first iteration at which the energy reaches each level (Ry)
+  arm          -82.4550  -82.4600  -82.4650  -82.4675  -82.4680  -82.4690  -82.4700
+  C0                  -         -         -         -         -         -         -
+  C1 0.05           243       262       281       334       691         -         -
+  C1 0.2            235       254       273       325       675         -         -
+  C2                  -         -         -         -         -         -         -
+  C3                209       225       232       262         -         -         -
+  C4                  -         -         -         -         -         -         -
+  C5                157       167       177       208       421       687       760

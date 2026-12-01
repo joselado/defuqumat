@@ -11,9 +11,9 @@ the wiring: the torque, the turn, the history and the stepper each check out, se
 to round-off by a route that shares no code with the test that already covers them. The fast
 gate is the weak point: it never reaches `SiteTurn` or `_turn_sites`, so 11 of the 28
 mutations I ran survive it, among them the history not turned at all. A script without an SCF,
-about 10 s, kills all eight of those I ran against it. Nothing blocks the merge: a plain run is
+about 12 s, kills all eight of those I ran against it. Nothing blocks the merge: a plain run is
 bit-identical to the base commit, and the torque in cell C's own regime is 1.2 per cent off the
-energy's derivative. The verdict "measured not to win" is right in substance and too strong in
+energy's derivative (on one state six iterations from atoms, not on the ordered branch). The verdict "measured not to win" is right in substance and too strong in
 wording: cells A and B could not have shown a factor of three, so the verdict rests on cell C
 alone.
 
@@ -88,6 +88,16 @@ Each line is a statement of the code with its evidence.
 - **The guards.** Every refusal of the design's list is in `refuse_turning_sites`, plus
   `lelfield`, and each fires in `test_every_refusal_fires_by_name` (18 cases and the history
   name); `run_scf` reaches the guard before the loop (`test_run_scf_reaches_the_guard_before_the_loop`).
+  That test calls the guard on a `SimpleNamespace`, and several guards read with a default
+  (`getattr(system, "nosource", False)`, `getattr(hubbard, "constraints", None)`,
+  `getattr(pools, "size", 1)`), which would pass silently on a wrong name. So
+  `review_turn/guards.py` calls the guard on real `Calculation`s built from inputs that carry
+  each regime (`guards.log`): `'atomic fsm direction'`, `nosource`, symmetry on, a real
+  `Pools` of size 2, PBE under `'kubler'` from a parallel start, spin-orbit coupling
+  (`fe2-canted-soc.in`), and `TENSOR_MOMENTS` on the spinor BN + U at `soc_scale = 0` and on the
+  oxygen spiral + U all fire with their own message; the plain pair, PBE on the default branch
+  from a parallel start, and both U cells without the card are admitted. The checks of
+  `site_turn_width <= 0` and `site_turn_trust <= 0` raise and have no test.
 - **Off by default.** `turn_sites=False` leaves `site_turn = None`, so no line of the new loop
   code runs, and the new keywords of `rotate_history` default to the old behaviour on both
   mixers. Measured: five iterations of the iron pair from atoms, with Anderson and with
@@ -102,19 +112,19 @@ Each line is a statement of the code with its evidence.
   the shares through `at_atoms`, the packed history and its `refit`, the plan's form in place of
   the residual and the stop condition are held only by `test_site_turn_scf.py`, which is slow.
   Of 28 mutations (`review_turn/mutate.log`), 11 survive the gate: the bound on the whole
-  vector (the finding on the per-atom bound below), the projection removed, the PAW share off, the Hubbard share
-  off, the ligand share dropped, `omega_at` set to zero, the plan's form in the driver, the stop
+  vector (the finding on the per-atom bound below), the projection removed, the PAW share off,
+  the Hubbard share off, the ligand share dropped, `omega_at` set to zero, the plan's form in the driver, the stop
   condition dropped, the history not turned, `refit=None` (so the history is dropped at every
   turn), and the `becsum` blocks of the history left unturned. `review_turn/wiring.py` needs no
   SCF (four `Calculation` setups, about 12 s, and under a second of work) and kills all eight of
   those I ran against it (`mutate_wiring.log`). The two driver mutations of the torque's input
   and of the stop are killed by no fast check, and need one or two iterations of the iron pair.
-  Correction: move the checks of `wiring.py` into a fast test file with the
-  iron pair and the hydrogen spiral as module fixtures (1.2 s and 2.7 s to build), and the PAW
-  chain only if the gate's budget allows it.
+  Correction: move the checks of `wiring.py` into a fast test file with the iron pair and the
+  hydrogen spiral as module fixtures (2.7 s and 1.2 s to build), and the PAW chain (3.9 s) only
+  if the gate's budget allows it.
 - **The stop on an absolute torque silently tightens the run by orders of magnitude** (medium,
   usability). `T_a` is linear in the residual, so it goes as `sqrt(dr2)`: in the arms' traces
-  `T / sqrt(dr2)` is 0.19 on the iron pair (A2, A4), 0.07 to 0.15 on the ultrasoft spiral, 0.01
+  (`review_turn/traces.py`, `traces.log`, part 2) the median of `T / sqrt(dr2)` is 0.19 on the iron pair (A2, A4), 0.07 to 0.15 on the ultrasoft spiral, 0.01
   on the PAW + U chain. With `site_torque_conv_thr = 1e-6` the iron pair stops only at `dr2`
   of 4e-12 to 1e-11 (A2 from iteration 29, A4 from 33), whatever `conv_thr` the caller gave. At
   `pw.x`'s default `conv_thr = 1e-6` that is five orders tighter than the plain run, and on
@@ -124,15 +134,17 @@ Each line is a statement of the code with its evidence.
   degrees as `FSM_ANGLE_TOLERANCE` does for the constraint, or resolve the default threshold
   from `conv_thr`.
 - **The verdict's wording claims more than cells A and B can carry** (medium, record).
-  Turns start at `dr2 < site_turn_start = 1e-3`, which on cell A is iteration 7 of plain
-  Anderson's 19, so even a turn that closed the angle at once could not count fewer than 7, a
-  ceiling of 19/7 = 2.7. On cell B the turn closes the angle by iteration 3 (energy 3e-5 above
-  the reference, against iteration 10 plain), and then needs the five iterations that plain
-  Anderson needs from the same 3e-5 to 1e-8, a ceiling near 15/8 = 1.9. Neither cell could have
+  With the arms' start threshold, `dr2 < site_turn_start = 1e-3` (no arm had a larger one),
+  the first turn on cell A is at iteration 7 of plain Anderson's 19 (`traces.log`, part 1), so
+  even a turn that closed the angle at once could not count fewer than 7, a ceiling of
+  19/7 = 2.7. On cell B the turn closes the angle by iteration 3 (energy 3e-5 above the
+  reference, against iteration 10 plain), and plain Anderson needs five more iterations from
+  the same 3e-5 to 1e-8. If the turn arm needed no fewer, its count is near 8 and the ratio near
+  15/8 = 1.9; this is an estimate from plain's tail, not a bound. Neither cell could have
   read 3, so their ratios (0.73, 1.25) say nothing for or against the rule. The record does say
   that they do not show the slow turn, but its decision table and P214 file them as "does not
-  win". Correction: write "A and B cannot show a factor of three (ceilings 2.7 and 1.9); the
-  verdict rests on C", and keep the energy count of B beside the iteration at which the angle
+  win". Correction: write "A cannot show a factor of three with the arms' start threshold
+  (ceiling 2.7), and B is not expected to (about 1.9); the verdict rests on C", and keep the energy count of B beside the iteration at which the angle
   closes (3 against about 12), which is what the turn changes there.
 - **Cell C has no plain control for the arm that drops the history** (low, record). C3 turns at
   660 of 800 iterations and resets Anderson at each, which makes it nearly a linear mixer with
@@ -140,8 +152,9 @@ Each line is a statement of the code with its evidence.
   mixer, not the angle" is a hypothesis that a plain Anderson arm reset at the same iterations,
   or plain linear mixing at 0.3, would test. Correction: run that arm before the sentence stays.
 - **The milestone ratio on C is 1.5 to 1.6 on energy levels** (low, record). C5 passes 150 and
-  180 degrees at the same iteration, one hop, so the 1.76 is read at a jump. The first
-  iteration below a common energy gives 157 against 235 (-82.455 Ry), 177 against 273
+  180 degrees at the same iteration, one hop, so the 1.76 is read at a jump. The iteration at
+  which each arm first reaches a common energy (`traces.log`, part 3; whether it stays below was
+  not checked) gives 157 against 235 (-82.455 Ry), 177 against 273
   (-82.465), 208 against 325 (-82.4675) and 421 against 675 (-82.468) for C5 against plain Elk
   at 0.2, ratios 1.50 to 1.60. Correction: quote the energy levels beside the phase, and the
   verdict does not change.
@@ -167,6 +180,24 @@ Each line is a statement of the code with its evidence.
   augmentation sphere, with a warning below 0.9, was measured once by hand (0.995 on cell C).
   The record says so. Correction: add the four lines at setup, or drop the sentence from the
   design.
+
+## The bounds of the tests against what they measure
+
+Every bound in the two new test files is set from a measured value written beside it, and where
+the miss of the mutation it names is recorded, the bound sits far below it. I read these and
+did not run the slow file. The one-shot gradient on the iron pair is
+bounded at 2e-5 of the torque against a measured 2e-6; the spiral phase at 1e-5 against 4.2e-7;
+the Hubbard share at 1e-5 against 3.2e-7, with 36 per cent off without it; the PAW share at
+1e-4 against 1.4e-5, with 72 per cent off without it; `REMOVED_BOUND` and `MOVED_BOUND` are
+about three times their measurements (6.2e-5 and 2.1e-6). The fast stepper tests bound the
+closing of the cosine at 1e-3 degrees after 20 steps, where the prototype takes 6 to 11.
+
+The tight one is `test_a_converged_state_takes_no_turn_and_gives_the_plain_numbers`: it asserts
+the projected torque at the ferromagnet below 1e-6, on a measured 3.8e-7 to 4.1e-7. That is a
+margin of 2.5 on a noise level set by `diago_thr_init = 1e-10`, and 1e-6 is also the default
+stop threshold, so a change of the eigensolver's floor can make this test, and every run with
+turns from a converged state, turn when it should not. Correction: state the dependence on
+`diago_thr_init` in the test, and see the finding on the absolute threshold.
 
 ## The torque in cell C's own regime
 
@@ -205,6 +236,13 @@ move the ratio to 3:
   Hubbard shares is within 1.2 per cent of the gradient in C's regime (section above).
 - Against the plain run: plain Anderson on C was run at the file's `mixing_beta = 0.3` only, and
   C3's crossing has no plain arm with the same resets.
+
+One more reading of the setup. The slow turn the design cites on the iron pair, P187's 59
+degrees after 100 iterations, was a run with atom 0 held by `'atomic fsm direction'` and atom 1
+free (the record's cell A paragraph), and `turn_sites` refuses any constraint (`guards.log`). So
+on iron the option was measured on the free release, where the effect is absent, and refuses
+the regime where it was seen; the design lists turning the free rows of a held run as an open
+point. The other evidence, Stage 0's chain, is cell C, and that one was measured.
 
 Beside the verdict, the clearest gain in the data is under Elk's mixer (B 164 to 21), and on B
 with Anderson the turn closes the angle in 3 iterations where plain takes about 12; the energy

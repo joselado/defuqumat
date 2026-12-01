@@ -1,0 +1,13 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/spin-orbital-turn/defuqumat/__init__.py
+plain canted pair                            admitted atoms (0, 1)
+'atomic fsm direction' (P187's held pair)    fires  turn_sites with a magnetic field or a constraint on the moments: a constraining field is not paralle
+nosource                                     fires  turn_sites with nosource: the source-free field has no energy, so the torque is not the gradient of 
+symmetry on                                  fires  turn_sites needs nosym = .true.: an operation of the group maps one atom on another and would tie th
+k-point pools, a real Pools of size 2        fires  turn_sites with k-point pools: not measured; run with one pool
+PBE, 'kubler', parallel start                fires  turn_sites under noncollinear_gga = 'kubler' with a signed axis: the axis is static and is right onl
+PBE, default branch, parallel start          admitted atoms (0, 1)
+spin-orbit (fe2-canted-soc.in)               fires  turn_sites with spin-orbit coupling: the physics allows it, but on a fully relativistic ultrasoft or
+TENSOR_MOMENTS on the spinor BN + U, atoms [0, 1] fires  turn_sites with a constraint on ns (TENSOR_MOMENTS or an orbital constraint): the constraint holds t
+the same BN + U without the card, atoms [0, 1] admitted atoms (0, 1)
+the oxygen spiral + U without a card         admitted atoms (0, 1)
+the oxygen spiral + U with TENSOR_MOMENTS    fires  turn_sites with a constraint on ns (TENSOR_MOMENTS or an orbital constraint): the constraint holds t
