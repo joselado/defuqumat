@@ -431,6 +431,86 @@ the change of `becsum`, in electrons, so it is not on the scale of `conv_thr`.
 `ecutrho = 120` and a 2x2x2 mesh. The option gives an error for a norm-conserving
 run, which has no `becsum`, and with `scf_solver='newton-krylov'`.
 
+## A layer without its copies: the 2D Coulomb cutoff
+
+What does a layer in a periodic cell feel from its copies above and below it? A
+plane-wave code needs a periodic cell, so a monolayer is computed as a stack of
+layers with vacuum between them. For a neutral layer that is symmetric in $z$,
+the copies do almost nothing once the vacuum is a few angstrom thick. A layer
+with a dipole along $z$ is different. The dipoles of the copies make a field in
+the vacuum, and this field falls only as $1/c$, with $c$ the height of the cell.
+So the forces and the energy converge slowly with the vacuum. A buckled layer, a
+Janus layer such as MoSSe and a molecule on one side of a layer all have such a
+dipole.
+
+The 2D Coulomb cutoff of `pw.x` removes the interaction across the vacuum. The
+interaction $e^2/r$ is cut at $|z| > l_z$, with $l_z = c/2$ half the height of the
+cell. In reciprocal space this is the 3D interaction times a factor:
+
+$$v(\mathbf G) = \frac{4\pi e^2}{G^2}\left[1 - e^{-|\mathbf G_\parallel| l_z}\cos(G_z l_z)\right].$$
+
+On the reciprocal lattice of the cell $G_z l_z = \pi n$. So for
+$\mathbf G_\parallel = 0$ the factor is 0 for even $n$ and 2 for odd $n$, and these
+are the components that carry a dipole across the vacuum. For
+$\mathbf G_\parallel \neq 0$ the factor differs from 1 only by
+$e^{-|\mathbf G_\parallel| l_z}$, which is tiny in any cell with a real vacuum. We
+put the factor into the Hartree potential, the long-range part of the local
+pseudopotential and the Ewald sum, as `pw.x` does, so the forces and the stress
+include it. The method is that of Sohier, Calandra and Mauri, Phys. Rev. B 96,
+075448.
+
+We switch it on with the `pw.x` input variable. Here is the flat hBN layer of the
+Quantum ESPRESSO test-suite, `ph_2d/scf.in`, in a cell 40 bohr high:
+
+```python
+from defuqumat import Calculator
+from defuqumat.units import RY_TO_EV, BOHR_TO_ANGSTROM
+
+flat = Calculator.from_keywords(
+    lattice='hexagonal', a=4.6895 * BOHR_TO_ANGSTROM, c=40.0 * BOHR_TO_ANGSTROM,
+    atoms=[('B', (0, 0, 0)), ('N', (2 / 3, 1 / 3, 0))],
+    pseudos={'B': 'B-PBE.upf', 'N': 'N-PBE.upf'}, pseudo_dir='tests/data/pseudo',
+    ecut=40 * RY_TO_EV, kmesh=(4, 4, 1),
+    qe={'system': {'assume_isolated': '2D'}, 'electrons': {'conv_thr': 1e-10}})
+scf = flat.get_scf()
+stress = flat.get_stress().tensor
+print(f"E = {scf.total_energy:.8f} Ry, sigma_xx = {stress[0, 0]:.8f} Ry/bohr^3")
+```
+
+```
+E = -26.70549012 Ry, sigma_xx = -0.00028946 Ry/bohr^3
+```
+
+Both numbers are those of `pw.x` 7.5 on the same input. The stress of a layer is a
+stress of the cell, so only its in-plane part has a meaning for the layer.
+
+We now move boron 0.3 bohr above the plane and nitrogen 0.3 bohr below it, so the
+layer has a dipole along $z$, and we compute the force on boron in cells of four
+heights, with the cutoff and without it, at 60 Ry.
+
+![The force on boron in a buckled hBN layer and the energy difference against 1/c, with and without the cutoff.](img/ground-state_cutoff2d.png#only-light)
+![The force on boron in a buckled hBN layer and the energy difference against 1/c, with and without the cutoff.](img/ground-state_cutoff2d-dark.png#only-dark)
+
+On the left we see that without the cutoff the force on boron moves on a line in
+$1/c$, by about 1 mRy/bohr between $c$ = 22 and 48 bohr. With the cutoff it stays
+within 0.1 mRy/bohr, and this small change comes from the plane-wave basis, which
+changes with the height. The line of the 3D interaction goes towards the value
+with the cutoff at $1/c = 0$, which is the isolated layer. On the right, the
+energy difference between the two is the energy of the dipole with its copies,
+which also falls as $1/c$. At 25 Ry the energy itself moves by 3 mRy between
+heights, in both cases and in `pw.x` too, from the basis alone, so the cutoff is
+judged on the force or at a converged cutoff energy.
+
+??? example "Code of this figure (docs/figures/ground-state_cutoff2d/)"
+
+    ```python title="compute.py"
+    --8<-- "ground-state_cutoff2d/compute.py"
+    ```
+
+    ```python title="plot.py"
+    --8<-- "ground-state_cutoff2d/plot.py"
+    ```
+
 ## What the ground state leaves out
 
 The ground state of this page is that of electrons at zero temperature with the
@@ -468,11 +548,28 @@ same pseudopotentials, cutoff and functional is physical.
       Hubbard $U$. Otherwise the code runs an explicit $k = 0$ on the full
       sphere, with the same result, and warns.
     - **A checkpoint.** It holds the state and not the report of the run.
+    - **The 2D cutoff runs for the ground state only.** With
+      `assume_isolated = '2D'` the SCF, the forces, the stress, a relaxation, the
+      bands, the NSCF run, the DOS and the PDOS work. The other methods give an
+      error. The cell needs `a3` along $z$, the layer in the $xy$ plane and a
+      height of at least 20 bohr.
 
 ??? note "All the limits of the SCF, as tables"
 
     Each row is one combination, what the code does with it, and why or what to
     do.
+
+    **The 2D Coulomb cutoff, `assume_isolated = '2D'`**
+
+    | What you ask for | What happens | Why, or what to do |
+    |---|---|---|
+    | The SCF, forces, stress, `relax`, bands, NSCF, DOS and PDOS | Work | Checked against `pw.x`, see the numbers below. |
+    | `'makov-payne'`, `'martyna-tuckerman'`, `'esm'` | Error | Only the 2D cutoff is implemented. |
+    | `a1` or `a2` with a $z$ component, or `a3` not along $z$ | Error | `pw.x` only warns for the first, and gives a wrong cut. Write the cell with `a3 = (0, 0, c)`. |
+    | A cell lower than 20 bohr | Error | Half the height must be larger than the 10 bohr radius of the pseudopotential mesh, as in `pw.x`. |
+    | `tefield`, `dipfield`, `lelfield` | Error | The fields were measured with the 3D interaction only. |
+    | `calculation = 'vc-relax'` | Error | $l_z$ is fixed by the starting cell, and a moving cell was not checked. |
+    | The linear response (phonons, dielectric tensor, Born charges, Raman, piezoelectric and elastic tensors), TDDFT and magnons, real-time propagation, the ultracell, and every other method of `calc` | Error | Their Coulomb kernels are not cut, or they were not run with the cutoff. |
 
     **The energy of an iteration that has not converged**
 
@@ -605,6 +702,10 @@ same pseudopotentials, cutoff and functional is physical.
 
     | What we checked | Against | Agreement |
     |---|---|---|
+    | The 2D cutoff on the hBN layer of `ph_2d/scf.in` | `pw.x` 7.5 | Total energy -26.70549012 Ry, equal. Stress xx equal, zz 4e-8 Ry/bohr$^3$. |
+    | The 2D cutoff on the ultrasoft carbon trilayer of `pw_dipole/2dcutoff.in` | `pw.x` 7.5 at `conv_thr = 1e-10` | Total energy -68.25616862 Ry, equal. Forces 1.5e-7 Ry/bohr, stress equal to the printed digits. |
+    | The 2D cutoff on a tilted hBN layer, with forces along $x$ and $z$ | `pw.x` 7.5 | Energy equal to 1e-8 Ry, the local and ionic force terms to 8e-8 Ry/bohr, the $xz$ stress equal. The $xx$ and $zz$ stress 5e-7 and 1e-6 Ry/bohr$^3$, against 2.5e-7 and 1.5e-7 without the cutoff. |
+    | The stress terms of the 2D cutoff | The formulas of `pw.x`, written out | Equal to 1e-9 Ry/bohr$^3$, term by term. |
     | The energy of the first four iterations of `pw_scf/scf.in` | The "Harris-Foulkes estimate" lines of `pw.x` | 9.5e-6, 6.0e-6, 4.1e-7 and 1.8e-7 Ry. |
     | The order of the error of an unconverged iteration, on silicon, from a density at a distance $s$ from the converged one | The converged energy | 3.00e-3, 7.53e-4, 1.884e-4 and 4.71e-5 Ry at $s$ = 0.4, 0.2, 0.1 and 0.05. Each halving of $s$ divides the error by 4, so it is second order. |
     | The start without the random factor, on bismuthene | Its ground state | It converged 47 mRy above the ground state and gave no warning. |

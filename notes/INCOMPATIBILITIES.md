@@ -614,7 +614,7 @@ Only identities remain; the entry names the one available.
 Not ranked with the pairs. A committed reference is named where one exists.
 
 - `tot_charge`, and `gate` behind it (`system/builder.py:_refuse_unimplemented_switches:1975`, table `_REFUSED_SWITCHES`; `_efield:2317`).
-- `assume_isolated` (Makov-Payne, Martyna-Tuckerman, `2D`, ESM); `test-suite/pw_cluster/`, and it blocks `test-suite/ph_2d` as a reference for the `q != 0` core correction.
+- `assume_isolated` (Makov-Payne, Martyna-Tuckerman, ESM); `test-suite/pw_cluster/`. `'2D'` done 2026-12-01 in P217 (`notes/incompat/iso-2d.md`) for the ground state, forces and stress; the linear response with it stays refused, so `test-suite/ph_2d` is still not a reference for the `q != 0` core correction.
 - `twochem`, `one_atom_occupations`, `qcutz`, hand-pinned `nr1` to `nr3s`, and `no_t_rev`, `force_symmorphic`, `use_all_frac`, `nosym_evc` (same table); `test-suite/pw_twochem/`.
 - Wyckoff input: `space_group` (`system/builder.py:_build_cell:2060`) and `ATOMIC_POSITIONS crystal_sg` (`system/structure.py:from_card_units:137`).
 - `K_POINTS tpiba_c` and `crystal_c` (`system/builder.py:_build_kpoints:2831`).
@@ -633,6 +633,8 @@ Not ranked with the pairs. A committed reference is named where one exists.
 - Constant-current STS (`workflows/stm.py:_refuse_a_window_under_an_axis:660`), a magnetic plane tip in momentum-resolved transport (no `tip_spin`), a tilted exit plane (`transport/substrate.py:40`).
 
 ## Closed since the notes were written
+
+- `assume_isolated = '2D'`, the 2D Coulomb cutoff, landed on 2026-12-01 in P217 (branch `iso-2d`, record `notes/incompat/iso-2d.md`): `ph_2d/scf.in` -26.70549012 Ry against `pw.x` 7.5's -26.70549012, `2dcutoff.in` (ultrasoft) -68.25616862 against -68.25616862 at `conv_thr = 1e-10`, the stress equal to the printed digits on both; QE's cut stress formulas equal to the autodiff ones to 1e-9.
 
 Landed on 2026-10-16 in P154 (branch `incompat-night`), each with its record in `notes/incompat/<ID>.md`:
 

@@ -32946,3 +32946,70 @@ the four slow tests of `tests/unit/test_spiral_transport.py`
 marked, 56 s for the file). The change of `starting_from` between two spirals reaches any slow
 test that continues a spiral at another `q`; none was found by `grep` (the I67 test crosses the
 plain/spiral boundary at an integer `q`, which is unchanged).
+
+### P217 -- The 2D Coulomb cutoff of `pw.x`, `assume_isolated = '2D'` (Stage 9c of `plans/spin-orbital-model.md`). DONE 2026-12-01 on branch `iso-2d` from master `b6bfec66` (the code `fb594a34`, the tests `d0a1757b`, master `7c69ec00` merged, the notebook `7034c0fc` and the record after it), not merged, not pushed; numbered P217 at the merge of master, where P214 to P216 are taken (runs on this workstation and on D22; `defuqumat/scf/cutoff2d.py` (new) `cutoff_factor`, `cutoff_lz_of`, `require_a_2d_cell`, `refuse_cutoff_2d`; `scf/potential.py` `hartree(cutoff_lz)`, `v_of_rho(cutoff_lz)`; `pseudo/formfactors.py` `local_potential_of_g(cutoff)`, `_vloc_kernel_2d`; `pseudo/potentials.py` `species_local_potential(cutoff_lz)`; `scf/ewald.py` `EwaldSum.cutoff_lz`, `_reciprocal_kernel_2d`, `build_ewald(cutoff_lz)`; `scf/driver.py` `Calculation.cutoff_lz`, the refusal in `at_cell`; `forces/analytic.py` `_force_ew` (`cutoff_force_ew`); `stress/analytic.py` `_hartree_2d`, `_local_2d`, `_cutoff_beta`, `_dvloc_short_of_g2`, the cut branch of `_ewald_kernel`; `system/builder.py` `System.assume_isolated`, `System.cutoff_2d_lz`, `_assume_isolated`, `_assume_isolated_value` (the row left `_REFUSED_SWITCHES`); `calculator.py` `CUTOFF_2D_AWARE`; guards in `response/sternheimer.py` (`cutoff_2d_ok`), `workflows/realtime.py`, `workflows/tddft.py`, `workflows/magnons.py`, `ultracell/driver.py`; tests `tests/unit/test_cutoff_2d.py` (24 fast, 3 slow); data `tests/data/qe/hbn-tilt-2d.in`, `reference.out.hbn-tilt-2d`, `reference.out.2dcutoff-tight`, `tests/data/pseudo/B-PBE.upf`, `N-PBE.upf`, `C.pbe-rrkjus.UPF`; the record `notes/incompat/iso-2d.md`; the guide's ground-state page; notebook 69)
+
+**Why.** A layer in a periodic cell interacts with its copies across the vacuum, and a layer with
+a dipole along z does so as `1/c`. `pw.x`'s cutoff (Sohier, Calandra and Mauri, PRB 96, 075448)
+multiplies every Coulomb kernel of the ground state by `v(G) = 1 - exp(-|G_par| lz) cos(G_z lz)`,
+`lz = c/2`. It was refused here (`_REFUSED_SWITCHES`).
+
+**What was missing, and what is here now.** The factor in the Hartree kernel; the local
+pseudopotential split as `pw.x`'s `modified_coulomb` table (short-range part, its `q -> 0` limit
+at `G = 0`, not the 3D `alpha Z`) plus the erf tail times `v(G)`, per species, so that
+`at_positions` keeps reusing `vloc_species`; the Ewald reciprocal sum times `v(G)` without its
+`G = 0` term `-Q^2/(4 alpha)`. Forces and stress are `grad` of the energy as before, with `lz` a
+Python float fixed at construction and carried by `at_strain`. `dr2` stays `1/G^2`, as QE's
+`rho_ddot`. The analytic routes carry QE's `cutoff_force_ew` and `cutoff_stres_*`.
+
+**Numbers** (the full tables, with every source, in `notes/incompat/iso-2d.md`):
+
+| check | defuqumat | reference | control (cutoff off, or the wrong rule) |
+|---|---|---|---|
+| hBN `ph_2d/scf.in`, total energy (Ry) | -26.70549012 | `pw.x` 7.5 -26.70549012; benchmark -26.70549263 (another build) | Ewald 100.34749748 without the cutoff (70.38 Ry off); wiring mutants 0.13 to 70 Ry |
+| same, stress xx, zz (Ry/bohr^3) | -2.8946e-4, -4.5253e-4 | -2.8946e-4, -4.5249e-4 | |
+| C trilayer `2dcutoff.in` (US), energy at `conv_thr` 1e-10 | -68.25616862 | -68.25616862 | |
+| same, forces (analytic route) / stress | max 1.5e-7 / equal to 1e-8 | `pw.x` at 1e-10 | autodiff route 3.3e-6, the `force_corr` term |
+| tilted hBN, energy, Ewald, stress xz | equal to 1e-8 | `pw.x` | |
+| tilted hBN, force terms that carry the cut (local, ionic) | 8e-8, 1e-8 | `pw.x` | |
+| tilted hBN, stress xx, zz | 4.7e-7, 9.5e-7 from `pw.x` | | 2.5e-7, 1.5e-7 without the cutoff |
+| QE's cut stress formulas against autodiff, term by term | equal to 1e-9 | `stress/analytic.py` | |
+| dipole layer, Ewald at c = 20 to 80 bohr | constant to 1e-12 | | 3D moves by exactly `e2 2 pi p^2/(A c)` |
+| buckled hBN, 60 Ry, F_z(B) between c = 28 and 36 | 5e-6 (`pw.x`) | | 2.9e-4 without the cutoff, 1/c |
+
+**Traps met.** (1) The final force of the tilted layer is 4.9e-5 from `pw.x`, and the same gap is
+in the 3D control: the terms agree, the net force removed by `sumfor` differs (a 30 Ry cell with
+a large net force), and the raw force equals the central difference of either code's energy.
+(2) At 25 Ry the energy of a layer moves by 3 mRy between c = 36 and 48 bohr in both codes and in
+both arms, which hides the 1/c term; the vacuum check is made at 60 Ry and on the force.
+(3) The `beta` terms of QE's stress, and the dependence on whether `lz` follows a strain, are
+proportional to `exp(-|b1| lz)`, below 4e-10 for every admitted cell, so the asymmetric shear term
+the plan worried about cannot be seen. (4) The neutral dipole layer has no charge, so
+`ewald_alpha` takes its largest `alpha` and a 120 Ry G sphere truncates at 5e-7.
+
+**Still refused, by name.** The other `assume_isolated` values; `a1`, `a2` with a z component,
+`a3` not along z; `lz` below the pseudopotential mesh radius (`pw.x`'s own stop); `tefield`,
+`dipfield`, `lelfield`; `vc-relax` and `at_cell`; every `Calculator` method outside
+`CUTOFF_2D_AWARE` (SCF, forces, stress, relax, bands, NSCF, DOS, PDOS), in particular the linear
+response (`hartree_at_q` and the bare long-range perturbation are not cut, where `ph.x`'s 2D route
+cuts both), TDDFT and magnons, real-time propagation and the ultracell, each also at its own entry.
+
+**Not resolved.** The 3e-7 to 8e-7 Ry/bohr^3 that the cutoff adds to the stress gap with `pw.x` on
+the tilted layer (0.1 kbar), outside the three cut terms, which agree with QE's formulas to 1e-9.
+A frozen-sphere finite difference with LDA on PBE datasets (`fd2.py`) was too noisy to decide it.
+
+**Tests.** Fast: `tests/unit/test_cutoff_2d.py`, 24 tests in 30 s here (the benchmark test 17 s).
+Slow, written and not run: `test_tilted_layer_against_pw_x`,
+`test_tilted_layer_analytic_terms_agree_with_autodiff`, `test_carbon_trilayer_against_pw_x`
+(their computations were measured by the probes of the record). The change reaches no existing
+slow file: a run without `assume_isolated` takes the unchanged 3D branches (`cutoff_lz = None`).
+
+**Timing** (D22, one core, second call): hBN `ph_2d` SCF 5.9 s, 13 iterations, against `pw.x`
+1.83 s with forces and stress, 18 iterations; the trilayer SCF 21.1 s, 23 iterations, against
+`pw.x` 19.85 s, 21 iterations. `PERFORMANCE.md`.
+
+**Deliverables.** The number (above), the README row (QE ✓, Elk none: Elk 11.0.2 has no slab
+truncation of the ground-state Coulomb potential, `potcoul.f90`; its only modified kernel is
+`q0cut` of the ultra-long-range code), the guide section in `ground-state.md` with its limits,
+notebook 69, the timing. The plan was reviewed by the advisor rather than a separate Fable agent,
+and the Fable read of the physics code is the caller's next step.

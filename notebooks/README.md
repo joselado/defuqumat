@@ -54,6 +54,7 @@ instead, which means the physics is selected in the input file rather than at th
 | A relaxed cell at an applied pressure | `get_relax(variable_cell=True)` | [23](23_variable_cell_relaxation.ipynb) |
 | A geometry bound by dispersion | `vdw_corr = 'grimme-d2'` | [22](22_van_der_waals.ipynb) |
 | A molecule or a slab in a uniform electric field: the dipole, the polarizability, the force | `tefield`, `dipfield` | [53](53_electric_field_molecule.ipynb) |
+| A layer without the Coulomb interaction across the vacuum, the 2D cutoff of `pw.x` | `assume_isolated = '2D'` | [69](69_two_dimensional_cutoff.ipynb) |
 | A crystal in a finite electric field: the polarization, the forces and the dielectric constant from the slope | `lelfield` | [54](54_finite_electric_field.ipynb) |
 
 ### Magnetism
@@ -218,6 +219,7 @@ want a number.
 | [`66_exchange_force_theorem.ipynb`](66_exchange_force_theorem.ipynb) | The exchange of antiferromagnetic FeO from one state on a 4x4x4 mesh: the 180 degree bond $J_2 = -15.4$ meV carried by the $e_g$-like functions, $E_{FM} - E_{AF}$ of 86.0 meV per iron (bond vertex) and 114.0 (onsite vertex) against 68.6 from the two energies and 77 $\pm$ 14 from the static spin susceptibility, and $J(\mathbf q)$ for both vertices |
 | [`67_lattice_under_orbital_order.ipynb`](67_lattice_under_orbital_order.ipynb) | Phonons at Gamma from displaced crystals: silicon at 516.82 against 516.85 cm$^{-1}$ from the linear response, then FeO with $U$, where an orbital order with different orbitals on the two irons puts a force of $4.0\times10^{-3}$ Ry/bohr on the oxygens along $[11\bar 2]$, which the threefold axis of the $a_{1g}$ state forbids, and the slope of the energy agrees with it |
 | [`68_frozen_spiral_landscape.ipynb`](68_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 7e-12 Ry with 56 iterations against 84, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
+| [`69_two_dimensional_cutoff.ipynb`](69_two_dimensional_cutoff.ipynb) | The 2D Coulomb cutoff on hBN: the flat layer of `ph_2d/scf.in` at -26.70549012 Ry, the value of `pw.x` 7.5, and a buckled layer whose force on boron stays within 5e-5 Ry/bohr between cell heights of 22 and 48 bohr with the cutoff and moves by 9e-4 Ry/bohr, as $1/c$, without it |
 
 ## Conventions
 
@@ -325,6 +327,9 @@ mesh and the exchange with the two vertices, four Wannier sets.
 `68` reads **46 s** on 2026-12-01 (44 s on 2026-11-30, its first measurement), on this workstation through
 `tools/local/py1.sh` (one Python at a time, CPU only, the compiled code partly cached): one
 SCF, two scans of nine points and nine single iterations of the hydrogen chain.
+`69` reads **155 s** on 2026-12-01, its first measurement, on one core of D22 (slot CPU 6,
+`OMP_NUM_THREADS=1`, CPU only, the compiled code partly cached): one SCF of flat hBN and eight
+SCFs of the buckled layer at 60 Ry.
 
 | | s | | s | | s | | s |
 |---|---|---|---|---|---|---|---|

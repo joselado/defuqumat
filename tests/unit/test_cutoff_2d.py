@@ -133,14 +133,15 @@ def test_hbn_layer_against_the_test_suite_benchmark(qe_testsuite, committed_benc
 
 def test_without_the_cutoff_the_same_layer_misses_pw_x(qe_testsuite, committed_benchmark):
     """The control arm, on the one term that needs no SCF: the Ewald sum of
-    ``ph_2d/scf.in`` without the cutoff is 170.72840705 + 0.0457 Ry, 4.6e5 times
-    the bound the test above holds it to."""
+    ``ph_2d/scf.in`` without the cutoff is 100.34749748 Ry against the
+    benchmark's 170.72840705, mostly the ``G = 0`` term ``-Q^2/(4 alpha)`` that
+    the cutoff drops (the local potential's ``G = 0`` drops its partner)."""
     text = (qe_testsuite / "ph_2d" / "scf.in").read_text().replace(
         "assume_isolated='2D',", "")
     calc = Calculator.from_text(text, pseudo_dir=qe_testsuite.parent / "pseudo")
     reference = read_qe_output(committed_benchmark("ph_2d", "scf.in.args=1"))
     gap = calc.calculation.ewald - reference.energy_terms["ewald"]
-    assert abs(gap) > 1e-2
+    assert abs(gap + 70.38090957) < 1e-6
 
 
 # --- the guards ------------------------------------------------------------------

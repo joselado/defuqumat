@@ -98,3 +98,131 @@ Autodiff gives the exact derivative; on a cell without either symmetry it differ
 - `vc-relax` (`at_cell`): `lz` is a property of the starting cell, not measured.
 - The analytic stress terms (`stress.analytic_terms`) unless the cutoff terms are
   transcribed.
+
+## Record (2026-12-01, `PLAN.md` P217)
+
+The plan above was reviewed by the advisor (a stronger model) before code, not by a separate
+Fable agent; its seven points are taken up below. Runs: this workstation through
+`tools/local/py1.sh`, and D22 (`/l/ladovj1/w-iso2d1` at `fb594a34`, `/l/ladovj1/w-iso2d2` at
+`7034c0fc`, logs and inputs in `/l/ladovj1/review/iso2d/`, `pw.x` 7.5 serial on a `slot.sh` core).
+
+### Where the datasets come from
+
+- `tests/data/pseudo/B-PBE.upf`, `N-PBE.upf`: QE 7.5's `pseudo/` directory, the files of
+  `test-suite/ph_2d/scf.in`; MD5 `8d3529416d991d290d09c9d3752026a1` and
+  `ff7f9f91e4136e6855b4906c31c1cc72`, the check sums printed in that benchmark. Used by the fast
+  benchmark test only through the QE tree; committed for the tilted layer (slow test), the guards,
+  the figure and notebook 69.
+- `tests/data/pseudo/C.pbe-rrkjus.UPF`: the UPF v1 file of `test-suite/pw_dipole/2dcutoff.in`
+  (MD5 `00fb224312de0c5b6853bd333518df6f` in the benchmark), taken from the Wannier90 3.1.0 tree
+  (`wannierpy/wannier90-3.1.0/pseudo/`, same MD5) and converted to UPF v2 with QE 7.5's
+  `upflib/upfconv.x -u`, since this code reads v2 only (as `C.pz-rrkjus.UPF` was). `pw.x` on the
+  v1 file at the default `conv_thr` gives -68.25616839 Ry, on the converted file at 1e-10
+  -68.25616862, with the same Ewald term; a run of both at one `conv_thr` was not made. Used by
+  the slow trilayer test only.
+
+### Numbers against `pw.x`
+
+| cell | quantity | defuqumat | `pw.x` 7.5 (D22) | committed benchmark |
+|---|---|---|---|---|
+| hBN `ph_2d/scf.in` (NC, 40 Ry) | total energy (Ry) | -26.70549012 | -26.70549012 | -26.70549263 (another build) |
+| | Ewald (Ry) | 170.72840705 | 170.72840705 | 170.72840705 |
+| | stress xx, zz (Ry/bohr^3) | -2.8946e-4, -4.5253e-4 | -2.8946e-4, -4.5249e-4 | -2.8946e-4 (P = -50.57 kbar) |
+| C trilayer `2dcutoff.in` (US, 35/300 Ry, `conv_thr` 1e-10) | total energy | -68.25616862 | -68.25616862 | -68.25616850 (default `conv_thr`) |
+| | Ewald | 1655.28917588 | 1655.28917588 | 1655.28917588 |
+| | forces, analytic route (Ry/bohr) | max gap 1.5e-7 | | |
+| | forces, autodiff route | max gap 3.3e-6 (no `force_corr`; `pw.x`'s SCF correction is 3.0e-5) | | |
+| | stress xx, zz | 4.044e-5, -2.640e-5 | 4.044e-5, -2.640e-5 | |
+| tilted hBN `hbn-tilt-2d.in` (NC, 30 Ry, no symmetry) | total energy | -26.45557368 | -26.45557368 | |
+| | Ewald | 107.53028082 | 107.53028082 | |
+| | B force terms z: local, ionic, nonlocal, core | -2.90503768, 2.77577858, 0.01406333, -0.00615861 | -2.90503776, 2.77577857, 0.01406296, -0.00615859 | |
+| | B force x (final) | -0.07854176 | -0.07854186 | |
+| | stress xz | -6.820e-5 | -6.820e-5 | |
+| | stress xx, zz | -9.1841e-4, -1.30051e-3 | -9.1794e-4, -1.29956e-3 | |
+| same, 3D control | stress xx, zz | -9.1794e-4, -1.29976e-3 | -9.1819e-4, -1.29961e-3 | |
+
+**The final z force of the tilted layer differs from `pw.x` by 4.9e-5, and it is not the
+cutoff.** The terms agree (above); both codes then subtract the net force over the two atoms
+(`sumfor`), and the net force differs: ours -4.1e-5, `pw.x` +5.6e-5. Before that correction the
+B force is -0.1213539 here and -0.1213546 in `pw.x`, and the central difference of the energy
+of either code is -0.121354 (`pw.x` energies at h = 0.01 and 0.02 bohr, both steps) and -0.121351,
+-0.121346 (ours). The same 5.6e-5 gap in the final force is in the 3D control (`pw.x` -0.12045067,
+ours -0.12039452), so it belongs to this cell at 30 Ry (a large net force), not to the cutoff.
+
+**The stress of the tilted layer is 5e-7 (xx) and 1e-6 (zz) Ry/bohr^3 from `pw.x` with the
+cutoff and 2.5e-7, 1.5e-7 without it.** The three cut terms are the same here and in QE's
+formulas (next section), and the kinetic term agrees to the printed digits (3156.92 kbar), so the
+remaining 3e-7 to 8e-7 is in the terms the cutoff changes only through the density. Not resolved;
+it is 0.1 kbar, and the slow test bounds only the `xz` component of this cell.
+
+### Identities
+
+- **The cut stress terms against QE's own formulas.** `stress/analytic.py` carries
+  `cutoff_stres_sigmahar`, `_sigmaloc` (with `_evloc`) and `_sigmaewa`, transcribed, which share
+  no derivative with the autodiff route. On the tilted layer (no z mirror, no threefold axis):
+  equal term by term to the nine printed decimals, all nine components. The analytic force with
+  `cutoff_force_ew` equals the autodiff force to 1.1e-7 Ry/bohr.
+- **`beta` is exponentially small.** The `1 - beta` factor of QE's in-plane stress and the
+  shear dependence of `|G_par|` that QE's `sigma31`, `sigma32` leave out are both proportional
+  to `exp(-|G_par| lz)`, whose largest value is `exp(-|b1| lz)`: 4e-10 on the tilted layer
+  (`lz` = 14.07), 4e-14 on the flat one. For `G_par = 0` the factor is `1 - cos(pi n)` and its
+  strain derivative is zero whether `lz` is held or follows the cell (`sin(pi n) = 0`). So the
+  convention for `lz` under strain, and the asymmetric shear term the advisor flagged, are below
+  1e-9 in every cell this code admits (`lz >= 10` bohr). Measured: the raw autodiff tensor is
+  symmetric to 4.8e-17 on the tilted layer.
+- **A dipole layer with no SCF** (fast test): charges +1 and -1 at z = +-0.3 bohr on the hBN
+  lattice at c = 20, 25, 30, 40, 60, 80 bohr. Cut: -1.060448037266 Ry at every height (300 Ry).
+  3D: differs from it by exactly `e2 2 pi p^2/(A c)`, 1.1877e-2 Ry at c = 20 and half at 40.
+- **Ewald independent of `alpha`** with the cutoff: 107.5302808 at `alpha` = 1.6, 1.0, 0.5, 0.3
+  (spread 4e-11 Ry), the same z force to 1e-8. So QE's choice of another `alpha` in `force_ew`
+  does not matter.
+
+### Finite differences
+
+- PBE, re-converged SCF with its own basis at each geometry, both arms (`fd_tilt.py`):
+  - Forces: the gap HF minus FD is the same with and without the cutoff (z: -2.5e-5, -1.9e-5
+    cut; -2.8e-5, -3.5e-5 3D; x: -4.5e-6, +1.4e-6 cut; -1.2e-5, -1.8e-5 3D), the net-force term
+    above.
+  - Stress: the gaps are the Pulay stress of 30 Ry (6.2e-4 to 9.8e-4), and gap(cut) minus
+    gap(3D) is 2.2e-7, 2.4e-7 (xx), -2.7e-7, -4e-8 (zz), -1e-8 (xy) at h = 0.002, 0.004. This is
+    against a cutoff effect on the stress of about 5e-7, so it is not decisive.
+- LDA (`input_dft = 'pz'` on the PBE datasets), the sphere frozen under strain (`fd2.py`): the
+  force differences were erratic in both arms (3D z: -3.3e-5 at h = 0.005, +5.6e-4 at 0.01),
+  so this run has a noise not understood and is not used. Its stress gaps: cut xx 1.1e-6, zz
+  2.1e-6; 3D xx -1.6e-7, zz -1.0e-6.
+
+### The vacuum
+
+PBE, buckled hBN (B at +0.3, N at -0.3 bohr, a dipole along z), 4x4x1. At 25 Ry the energy moves
+by 3 mRy between c = 36 and 48 bohr in both arms, and `pw.x` gives the same numbers to 1e-8 for
+all eight runs (-26.23769133 cut and -26.23825248 3D at c = 22, ...): the basis of 25 Ry, not the
+electrostatics. At 60 Ry (`pw.x`):
+
+| c (bohr) | 22 | 28 | 36 | 48 |
+|---|---|---|---|---|
+| F_z(B) cut (Ry/bohr) | -0.18336129 | -0.18342665 | -0.18342119 | (not run) |
+| F_z(B) 3D | -0.18182157 | -0.18228388 | -0.18256905 | -0.18278120 |
+| E cut (Ry) | -26.75435103 | -26.75435461 | -26.75429103 | |
+| E 3D | -26.75495043 | -26.75480119 | -26.75462490 | -26.75460401 |
+
+With the cutoff the force is converged to 5e-6 Ry/bohr at c = 28; without it it is still 6.4e-4
+off at c = 48 and moves as 1/c. The energy with the cutoff varies by 6e-5 Ry (the basis), the 3D
+one by 3.5e-4 Ry. Our own runs of the same cells, the figure of the guide
+(`docs/figures/ground-state_cutoff2d/`, `ecut = 816` eV, which is 59.975 Ry, so the numbers are
+6e-5 Ry from the `pw.x` ones at 60 Ry): F_z(B) cut -0.18334723, -0.18340156, -0.18344130,
+-0.18339655 (spread 9e-5); 3D -0.18180396, -0.18226019, -0.18258344, -0.18277491 (9.7e-4, monotonic
+in 1/c). Notebook 69 at exactly 60 Ry: cut -182.8974, -182.8441, -182.8714, -182.8589 mRy/bohr
+(spread 5.3e-5 Ry/bohr), 3D -181.3478 to -182.2413 (8.9e-4). The first code cell of the notebook
+was shortened after the run (the two lines building `qe` merged into one, same dictionary) to meet
+the twelve-line rule of `test_notebook_conventions.py`; its outputs are those of the run.
+
+### Guards (each a fast test that fires)
+
+The other `assume_isolated` values and an unknown one; `a1`, `a2` with a z component; `a3` not
+along z; `lz` below the 10 bohr mesh radius (`init_vloc`'s stop); `tefield`, `lelfield`,
+`vc-relax`; `at_cell`; the facade's allowlist `CUTOFF_2D_AWARE` (`get_phonons`,
+`get_dielectric_tensor`, `get_absorption`, `get_realtime`, `get_ultracell`, `get_wannier`
+tested); `require_a_sternheimer_regime` on its own (the SCF residual's Jacobian passes with
+`cutoff_2d_ok`); the real-time route on its own. Five wiring mutants on the hBN benchmark test
+each fail it: Hartree uncut (69.5 Ry off), vloc 3D (no convergence), Ewald 3D (70.4 Ry), vloc
+G = 0 set to zero (0.347 Ry), the Ewald G = 0 term kept (0.126 Ry).
