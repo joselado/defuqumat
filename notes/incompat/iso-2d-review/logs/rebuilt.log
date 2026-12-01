@@ -1,0 +1,5 @@
+# slot 2 cpu 8 d22-0161 2026-12-01 02:57:32 in /l/ladovj1/w-iso2d2/.: /l/ladovj1/review/iso2d-rev/rebuilt_calculator.py /l/ladovj1/review/iso2d-rev/pw
+defuqumat from /l/ladovj1/w-iso2d2/defuqumat/__init__.py
+from_text: defaults conv_thr 1e-13 E -26.4558261634 stress xx -9.18654e-04 zz -1.30056e-03
+Calculator(system): defaults conv_thr None E -26.4558260080 stress xx -9.17936e-04 zz -1.29976e-03
+# exit 0 after 13 s

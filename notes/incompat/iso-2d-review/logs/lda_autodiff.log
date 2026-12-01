@@ -1,0 +1,7 @@
+# slot 4 cpu 5 d22-0161 2026-12-01 03:07:38 in /l/ladovj1/w-iso2d2/.: /l/ladovj1/review/iso2d-rev/lda_autodiff.py /l/ladovj1/review/iso2d-rev/pw /l/ladovj1/review/iso2d-rev/pw/rv-lda.out
+defuqumat from /l/ladovj1/w-iso2d2/defuqumat/__init__.py
+/l/ladovj1/w-iso2d2/defuqumat/xc/functional.py:1077: UserWarning: input_dft asks for PZ but the pseudopotentials were generated with PBE; running them together is inconsistent, as it is in QE
+  return resolve_functional(
+autodiff: max |F - pw.x| = 1.94e-07 Ry/bohr
+analytic: max |F - pw.x| = 6.97e-08 Ry/bohr
+# exit 0 after 14 s

@@ -100,7 +100,7 @@ Each line is a statement about the code, with the evidence.
   `logs/guards.log`): `run_absorption`, `run_ultracell`, `run_spin_susceptibility` and
   `run_magnon_dispersion` called directly on the layer's `System`, `dipfield` alone, `a3` along
   `-z`, and `get_phonons(method='finite')` at the facade. `tests/unit/test_pwin.py` and the
-  `pw_dipole` cases of `test_input_sweep.py` pass (89 and 2 tests).
+  `pw_dipole` cases of `test_input_sweep.py` pass (87 and 2 tests).
 
 ## Findings, ranked
 
@@ -143,11 +143,12 @@ charge of `N-PBE.upf` (ONCVPSP `icmod 3`, `fcfact 4`; `pw.x` reports a negative 
 so the central difference of `pw.x`'s energy (`etot` of the XML, conv_thr 1e-13) in N's z
 coordinate is the derivative both forces should equal (`fd_n_pwx.py`, `logs/fd_n.txt`):
 0.12132171, 0.12132293, 0.12132598, 0.12134271 Ry/bohr at h = 0.0025, 0.005, 0.01, 0.02 bohr, and
-our own energies give the same to 3e-8 at 0.01 and 0.02 (`logs/fd_n_ours.log`). The raw N z force
-(every term, before `sumfor`) is 0.12131316 here and 0.12141016 in `pw.x`: ours is 8.5e-6 below the
-h = 0.0025 difference, `pw.x`'s 8.9e-5 above it. So the 9.6e-5 between the codes is, to 9 parts
-in 10, `pw.x`'s core-correction force under PBE not being the derivative of `pw.x`'s own energy on
-this cell. The 8.5e-6 left on our side is not explained. For the stress no such check was made:
+our own energies give the same to 3e-8 at 0.01 and 0.02 (`logs/fd_n_ours.log`; the eight `pw.x` energies in `logs/fd_n_pwx_etot.txt`). The difference
+tests the total raw N z force (every term, before `sumfor`): 0.12131316 here and 0.12141016 in
+`pw.x`. Ours is 8.5e-6 below the h = 0.0025 difference, `pw.x`'s 8.9e-5 above it. The term table
+above puts the 9.6e-5 between the codes in the core-correction term, so, to 9 parts in 10, it is
+`pw.x`'s PBE core-correction force on N that is not the derivative of `pw.x`'s own energy on this
+cell. The 8.5e-6 left on our side is not explained; it is a candidate `OPEN.md` item beside the `pw.x` one (measured with the cutoff only). For the stress no such check was made:
 a strain moves the G sphere, so a finite difference carries the Pulay stress of 30 Ry (6e-4 to
 1e-3 here, the record), much larger than the 1e-6 in question.
 
@@ -175,8 +176,9 @@ x and y forces at 2e-6 and the `xz` stress at 2e-7, and leaves out the z forces 
 stress because of finding 1. The `xz` bound is 80 times the measured 2.5e-9.
 `test_tilted_layer_analytic_terms_agree_with_autodiff` bounds a measured 2e-14 Ry/bohr^3 at 1e-8.
 *Correction.* Take the reference under LDA (`inputs/rv-lda.in`, `pw.x` output
-`logs/pw-rv-lda.out`, conv_thr 1e-13, 2 s on D22) and assert every component: forces at 2e-7,
-stress at 2e-8; bound the analytic-autodiff identity at 1e-11. The PBE file can stay as the
+`logs/pw-rv-lda.out`, conv_thr 1e-13, 2 s on D22) and assert every component: forces at 2e-7
+with `method='analytic'` (measured 7.0e-8) or at 5e-7 on the default autodiff route (measured
+1.9e-7, which has no `force_corr`; `lda_autodiff.py`, `logs/lda_autodiff.log`), stress at 2e-8; bound the analytic-autodiff identity at 1e-11. The PBE file can stay as the
 documented case of finding 1.
 
 **4. The guards in the workflow modules are shadowed by the facade guard in the tests.**
