@@ -30,6 +30,9 @@ leg = np.load(os.path.join(OUT, "leg.npz"))
 leg_rec = json.load(open(os.path.join(OUT, "leg.json")))
 density = leg["density"]
 ns = leg["ns"] if system.hubbard else None
+if os.environ.get("I131_UNGUARD"):
+    # Measuring what the guard refuses (OPEN.md Part XL item 2), never a default.
+    A._refuse_hubbard = lambda *args: None
 TURN = A._turned_ns
 COPY = lambda ns, density, direction: np.asarray(ns)  # noqa: E731
 r3 = 1.0 / np.sqrt(3.0)
