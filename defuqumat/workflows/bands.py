@@ -246,6 +246,7 @@ def run_bands(
     field=None,
     field_scale: float | None = None,
     calculation=None,
+    memory_check: str | None = None,
 ) -> BandStructure:
     """Diagonalise at a k-path with the density fixed.
 
@@ -281,6 +282,10 @@ def run_bands(
             built beside it -- it shares the augmentation and PAW tables and
             keeps the SCF's memory mode (:func:`~defuqumat.workflows.nscf.
             threaded_calculation`). ``Calculator.get_bands`` passes its own.
+        memory_check: ``'warn'``, ``'off'`` or ``'refuse'``, the check of the
+            solve's working set before it starts
+            (:func:`~defuqumat.workflows.nscf.fixed_density_states`); ``None``
+            reads ``DEFUQUMAT_MEMORY_CHECK``.
 
     The potential is built once from the given density and never updated -- that
     is the whole content of "non self-consistent", and it is why this is a thin
@@ -304,7 +309,7 @@ def run_bands(
             moved, _, block = fixed_density_bands(
                 moved.system, pseudos, density, None, nbnd, conv_thr,
                 moved.k_batch, ns, tau, becsum, field, field_scale,
-                calculation=moved,
+                calculation=moved, memory_check=memory_check,
             )
             parts.append(np.asarray(block)[:, :live])
             del moved
@@ -328,6 +333,7 @@ def run_bands(
     calculation, system, eigenvalues = fixed_density_bands(
         system, pseudos, density, kpoints, nbnd, conv_thr, k_batch, ns, tau,
         becsum, field, field_scale, calculation=calculation,
+        memory_check=memory_check,
     )
     nspin = calculation.nspin
     return BandStructure(

@@ -2745,7 +2745,8 @@ def _resolve_memory_mode_for(memory_mode, system, pseudos, k_batch, projectors,
 
 
 def resolve_band_batch_for(band_batch, mode, system, pseudos, k_batch="default",
-                           projectors="default", david=None, nbnd=None):
+                           projectors="default", david=None, nbnd=None, *,
+                           verdicts: list | None = None):
     """The band batch a :class:`Calculation` runs at: one resolution for every caller.
 
     In order: an explicit ``band_batch``; then ``DEFUQUMAT_BAND_BATCH``; then, in
@@ -2759,6 +2760,11 @@ def resolve_band_batch_for(band_batch, mode, system, pseudos, k_batch="default",
     same to the last bit (``map_bands``) and the price is time.
     :meth:`~defuqumat.calculator.Calculator.estimate` resolves through here too,
     so a size report describes the run that will happen.
+
+    ``verdicts``, a list, receives ``("band batch", choice)`` whenever the card
+    was asked (:class:`~defuqumat.sizing.BandBatchChoice`), so that the step
+    check of :mod:`defuqumat.memory` can warn or refuse where ``fits`` is
+    ``False``. It changes nothing about the choice.
     """
     from defuqumat import batching
 
@@ -2780,6 +2786,8 @@ def resolve_band_batch_for(band_batch, mode, system, pseudos, k_batch="default",
         projectors=resolve_projectors(projectors, mode),
         wfc_store=resolve_wfc_store("default", mode),
     )
+    if verdicts is not None:
+        verdicts.append(("band batch", choice))
     if choice.band_batch is not None:
         what = ("does not fit even one band at a time"
                 if not choice.fits else
@@ -2795,7 +2803,8 @@ def resolve_band_batch_for(band_batch, mode, system, pseudos, k_batch="default",
 
 
 def resolve_k_batch_for(k_batch, mode, system, pseudos, projectors="default",
-                        david=None, band_batch=None, nbnd=None):
+                        david=None, band_batch=None, nbnd=None, *,
+                        verdicts: list | None = None):
     """The k-chunk a :class:`Calculation` runs at: ``'fit'`` sized from the card, else as asked.
 
     An explicit chunk, ``None``, or ``DEFUQUMAT_K_BATCH`` set to one is
@@ -2815,6 +2824,11 @@ def resolve_k_batch_for(k_batch, mode, system, pseudos, projectors="default",
     stall check on a data-centre card", "A k-chunk sized to the card"). A
     speed-mode run that does not fit falls back to memory mode and so to the
     largest chunk that does.
+
+    ``verdicts``, a list, receives ``("k chunk", choice)`` whenever the card
+    was asked (:class:`~defuqumat.sizing.KBatchChoice`); a ``fits = False``
+    there was read by nothing before the step check of :mod:`defuqumat.memory`.
+    The chunk chosen is the same either way.
     """
     from defuqumat import batching
 
@@ -2827,11 +2841,14 @@ def resolve_k_batch_for(k_batch, mode, system, pseudos, projectors="default",
         return resolve_k_batch("default", mode)
     from defuqumat.sizing import choose_k_batch
 
-    return choose_k_batch(
+    choice = choose_k_batch(
         system, pseudos, nbnd=nbnd or system.nbnd, davidson_basis=david,
         band_batch=None, projectors=resolve_projectors(projectors, mode),
         wfc_store=resolve_wfc_store("default", mode),
-    ).k_batch
+    )
+    if verdicts is not None:
+        verdicts.append(("k chunk", choice))
+    return choice.k_batch
 
 
 class Calculation:
@@ -2921,16 +2938,22 @@ class Calculation:
         #: builds (:func:`resolve_band_batch_for`). In memory mode on a card it
         #: is chosen from the card, because on a large cell it is the largest
         #: per-k-point term left once the k axis streams.
+        verdicts: list = []
         self.band_batch = resolve_band_batch_for(
             band_batch, self.memory_mode, system, pseudos, k_batch,
-            projectors, david,
+            projectors, david, verdicts=verdicts,
         )
         # ... and the k-chunk after it, since ``k_batch = 'fit'`` grows the chunk
         # only from a whole band block (:func:`resolve_k_batch_for`).
         self.k_batch = resolve_k_batch_for(
             k_batch, self.memory_mode, system, pseudos, projectors, david,
-            self.band_batch,
+            self.band_batch, verdicts=verdicts,
         )
+        #: What the card said when the two dials above were sized from it,
+        #: ``(what, choice)`` pairs, empty on a CPU and wherever a dial was set
+        #: by hand. :func:`defuqumat.memory.check_step` reads it before a step:
+        #: a ``fits = False`` here is warned about, or refused, there.
+        self.card_fits = tuple(verdicts)
         # What was asked for, before resolution: :meth:`for_bands` re-resolves
         # the same requests at another band count.
         self._dial_requests = (memory_mode, k_batch, projectors, band_batch)
@@ -4834,8 +4857,11 @@ class Calculation:
                 and getattr(self, "_dial_requests", None) is not None
                 and int(kpoints.nk) > getattr(self, "_dial_nk", int(kpoints.nk))):
             nbnd = getattr(self, "_dial_nbnd", None) or self.band_count()
-            dials = self._redialled(system, nbnd, f"a solve on {int(kpoints.nk)} k-points")
+            verdicts: list = []
+            dials = self._redialled(system, nbnd, f"a solve on {int(kpoints.nk)} k-points",
+                                    verdicts=verdicts)
             moved.memory_mode, moved.k_batch, moved.band_batch = dials
+            moved.card_fits = tuple(verdicts)
             moved.projector_storage = resolve_projectors(self._dial_requests[2], dials[0])
             moved._dial_nk = int(kpoints.nk)
         # The list everything with a ``k`` index is built on. Without a spiral it
@@ -5015,10 +5041,22 @@ class Calculation:
 
         if batching._backend() == "cpu" or nbnd <= self.band_count():
             return self
-        dials = self._redialled(self.system, nbnd, f"a solve at {nbnd} bands")
-        if dials is None or dials == (self.memory_mode, self.k_batch, self.band_batch):
+        verdicts: list = []
+        dials = self._redialled(self.system, nbnd, f"a solve at {nbnd} bands",
+                                verdicts=verdicts)
+        if dials is None:
             return self
+        if dials == (self.memory_mode, self.k_batch, self.band_batch):
+            if tuple(verdicts) == tuple(getattr(self, "card_fits", ())):
+                return self
+            # The same dials, and another verdict of the card at ``nbnd`` (a
+            # block that fitted at the SCF's bands and not at the solve's):
+            # the record moves, nothing that is computed does.
+            moved = copy.copy(self)
+            moved.card_fits = tuple(verdicts)
+            return moved
         moved = copy.copy(self)
+        moved.card_fits = tuple(verdicts)
         # A compiled function closes over the chunking it was built with.
         for name in ("_spiral_gradient", "_spiral_gradient_chunk",
                      "_energy_gradient", "_chunked_gradient"):
@@ -5028,7 +5066,7 @@ class Calculation:
         moved._dial_nbnd = int(nbnd)
         return moved
 
-    def _redialled(self, system, nbnd, purpose):
+    def _redialled(self, system, nbnd, purpose, verdicts: list | None = None):
         """``(memory_mode, k_batch, band_batch)`` resolved again for ``system`` at ``nbnd``.
 
         From the requests the constructor kept, so a dial the caller stated
@@ -5037,6 +5075,7 @@ class Calculation:
         passes its own, :meth:`at_kpoints` the new one. Speed mode falls back to
         memory mode, with ``purpose`` in its warning, when the solve would not
         fit. ``None`` for a calculation built without the requests.
+        ``verdicts`` collects what the card said, as the constructor's does.
         """
         requests = getattr(self, "_dial_requests", None)
         if requests is None:
@@ -5048,10 +5087,12 @@ class Calculation:
                 memory_mode, system, self.pseudos, k_batch, projectors,
                 self.david, purpose=purpose, nbnd=int(nbnd))
         bands = resolve_band_batch_for(band_batch, mode, system, self.pseudos, k_batch,
-                                       projectors, self.david, nbnd=int(nbnd))
+                                       projectors, self.david, nbnd=int(nbnd),
+                                       verdicts=verdicts)
         return (mode,
                 resolve_k_batch_for(k_batch, mode, system, self.pseudos, projectors,
-                                    self.david, bands, nbnd=int(nbnd)),
+                                    self.david, bands, nbnd=int(nbnd),
+                                    verdicts=verdicts),
                 bands)
 
     def at_band_precision(self, precision) -> "Calculation":
@@ -9262,6 +9303,7 @@ def run_scf(
     diago_thr_init: float | None = None,
     degeneracy_tol: float | None = None,
     startingwfc: str = "atomic+random",
+    memory_check: str | None = None,
 ) -> SCFResult:
     """Run the self-consistent field loop to convergence.
 
@@ -9559,6 +9601,18 @@ def run_scf(
     :class:`~defuqumat.parallel.PoolStore`, which no whole-set consumer can read.
     What phase 1 does not cover is refused by name before the loop.
 
+    **``memory_check``** (``'warn'``, ``'off'`` or ``'refuse'``; ``None`` reads
+    ``DEFUQUMAT_MEMORY_CHECK``, then the policy of :mod:`defuqumat.memory`, which
+    is ``'warn'``) compares the SCF's working set with what this process has
+    left, once, after the calculation is built and before the start and the
+    first Davidson call: on a CPU :func:`~defuqumat.sizing.estimate_size` at the
+    calculation's own dials against the memory limit (``DEFUQUMAT_MEMORY_LIMIT``,
+    the cgroup, Slurm, or ``MemAvailable``) minus the resident set, on a card the
+    choosers' own "does not fit". Over budget it warns
+    (:class:`~defuqumat.memory.MemoryBudgetWarning`) or, under ``'refuse'``,
+    raises :class:`~defuqumat.memory.MemoryBudgetExceeded`. It never changes a
+    dial, and it is not part of a calculator's SCF cache key.
+
     **``turn_sites``** turns each magnetic atom after every mix
     (:mod:`defuqumat.scf.site_turn`, ``notes/spin-orbital/stage6/TURN-DESIGN.md``):
     ``True`` turns every atom with a starting moment, a list names the atoms. The
@@ -9689,6 +9743,26 @@ def run_scf(
         # workflow, owned by the code, so it is read as the automatic folder.
         automatic = True
         checkpoint_requires_fingerprint = True
+    # **The memory check, before the heavy work** (Phase 2 of
+    # ``plans/memory-management.md``): the calculation exists, so the resident
+    # set holds it, and the store, the start, the loop and a resume's read of
+    # the states are all ahead. It comes after the switch of the automatic
+    # folder, which every pool reads before any collective, since under pools
+    # this check is a collective. The store is the one the loop will resolve
+    # below, read here without side effects.
+    from defuqumat.memory import check_step
+
+    check_step(
+        calculation, "the SCF", nbnd=int(nbnd),
+        wfc_store=("stream" if pooled else resolve_scf_wfc_store(
+            wfc_store, calculation.memory_mode, calculation.k_batch,
+            calculation.system.kpoints.nk)),
+        mixer=dict(mixing_mode=mixing_mode, mixing_ndim=mixing_ndim,
+                   mixing_space=mixing_space),
+        rows=None if pool_rows is None else len(pool_rows),
+        hint=("Fewer bands (nbnd), a smaller k-mesh or cutoff, "
+              "memory_mode='memory', or k-point pools on more nodes lower it."),
+        memory_check=memory_check, pools=pools if pooled else None)
     if checkpoint_dir is not None:
         from defuqumat.scf.checkpoint import seed_digest
 

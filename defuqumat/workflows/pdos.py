@@ -1007,6 +1007,7 @@ def run_pdos(
     k_batch: int | None | str = "default",
     calculation=None,
     spin_axis=None,
+    memory_check: str | None = None,
 ) -> tuple[ProjectedDOS, NSCFResult]:
     """A converged SCF in, ``(ProjectedDOS, NSCFResult)`` out.
 
@@ -1025,6 +1026,9 @@ def run_pdos(
     ``spin_axis`` is :func:`project_states`': ``None`` resolves to ``"local"``
     on a spin spiral and ``"z"`` on every other noncollinear run without
     spin-orbit coupling.
+
+    ``memory_check`` is the check of the re-solve's kept states before it
+    starts (:func:`~defuqumat.workflows.nscf.fixed_density_states`).
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_pdos")
@@ -1070,7 +1074,7 @@ def run_pdos(
             becsum=tuple(getattr(result, "becsum", ()) or ()),
             field=getattr(result, "magnetic_field", None),
             field_scale=getattr(result, "field_scale", None),
-            calculation=calculation,
+            calculation=calculation, memory_check=memory_check,
         )
         eigenvalues = jnp.asarray(eigenvalues)
         wg, levels = calculation.occupations(eigenvalues)
@@ -1179,6 +1183,7 @@ def run_band_projections(
     spin_axis=None,
     k_batch: int | None | str = "default",
     calculation=None,
+    memory_check: str | None = None,
 ) -> BandProjections:
     """The orbital weights of the bands along a path, at the SCF's density.
 
@@ -1190,7 +1195,8 @@ def run_band_projections(
     occupations, so ``"local"`` (the default of a spin spiral) takes each
     atom's axis from the Löwdin moment of the SCF's own states on the SCF's
     k-set; ``result`` must then carry its wavefunctions, and ``calculation``
-    is the SCF's.
+    is the SCF's. ``memory_check`` is the check of the kept states before the
+    solve (:func:`~defuqumat.workflows.nscf.fixed_density_states`).
     """
     from defuqumat.system.symmetry import require_no_spin_flip
     require_no_spin_flip(system, "run_band_projections")
@@ -1222,7 +1228,7 @@ def run_band_projections(
         becsum=tuple(getattr(result, "becsum", ()) or ()),
         field=getattr(result, "magnetic_field", None),
         field_scale=getattr(result, "field_scale", None),
-        calculation=moved,
+        calculation=moved, memory_check=memory_check,
     )
     eigenvalues = np.asarray(eigenvalues)
     channels = calculation_channels(moved)
