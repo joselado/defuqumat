@@ -32972,15 +32972,21 @@ Python float fixed at construction and carried by `at_strain`. `dr2` stays `1/G^
 | same, forces (analytic route) / stress | max 1.5e-7 / equal to 1e-8 | `pw.x` at 1e-10 | autodiff route 3.3e-6, the `force_corr` term |
 | tilted hBN, energy, Ewald, stress xz | equal to 1e-8 | `pw.x` | |
 | tilted hBN, force terms that carry the cut (local, ionic) | 8e-8, 1e-8 | `pw.x` | |
-| tilted hBN, stress xx, zz | 4.7e-7, 9.5e-7 from `pw.x` | | 2.5e-7, 1.5e-7 without the cutoff |
+| tilted hBN under PBE, stress xx, zz | 4.6e-7, 9.5e-7 from `pw.x` | | the same without the cutoff: the `corecor` term (below) |
+| tilted hBN under LDA, every force and stress component | analytic forces 7e-8, autodiff 1.9e-7, stress 5e-9 | `pw.x` | |
+| flat hBN, `K_POINTS gamma` (half sphere), energy, Ewald, stress | equal, equal, 5e-8 | `pw.x` gamma tricks | |
 | QE's cut stress formulas against autodiff, term by term | equal to 1e-9 | `stress/analytic.py` | |
 | dipole layer, Ewald at c = 20 to 80 bohr | constant to 1e-12 | | 3D moves by exactly `e2 2 pi p^2/(A c)` |
 | buckled hBN, 60 Ry, F_z(B) between c = 28 and 36 | 5e-6 (`pw.x`) | | 2.9e-4 without the cutoff, 1/c |
 
-**Traps met.** (1) The final force of the tilted layer is 4.9e-5 from `pw.x`, and the same gap is
-in the 3D control: the terms agree, the net force removed by `sumfor` differs (a 30 Ry cell with
-a large net force), and the raw force equals the central difference of either code's energy.
-(2) At 25 Ry the energy of a layer moves by 3 mRy between c = 36 and 48 bohr in both codes and in
+**Traps met.** (1) The 4.9e-5 z force gap and the 4.6e-7, 9.5e-7 stress gaps of the tilted layer
+are the PBE core-correction term on `N-PBE.upf` (N's core force 9.6e-5 off, `corecor` 0.08 and
+0.16 kbar), the same without the cutoff and gone under LDA, where every component meets `pw.x` to
+7e-8 Ry/bohr and 5e-9 Ry/bohr^3; a central difference of `pw.x`'s own energy puts the force error
+on `pw.x`'s side (`OPEN.md` Part XXXIX item 1). The first version of this entry blamed the cutoff
+for 3e-7 to 8e-7 of it, from a 3D control that ran at the default `conv_thr`: `Calculator(system)`
+does not take the input's `&electrons` (the second read, `notes/incompat/iso-2d-REVIEW.md`), and
+every number of `fd_tilt.py` and `fd2.py` is at that default. (2) At 25 Ry the energy of a layer moves by 3 mRy between c = 36 and 48 bohr in both codes and in
 both arms, which hides the 1/c term; the vacuum check is made at 60 Ry and on the force.
 (3) The `beta` terms of QE's stress, and the dependence on whether `lz` follows a strain, are
 proportional to `exp(-|b1| lz)`, below 4e-10 for every admitted cell, so the asymmetric shear term
@@ -32994,11 +33000,13 @@ the plan worried about cannot be seen. (4) The neutral dipole layer has no charg
 response (`hartree_at_q` and the bare long-range perturbation are not cut, where `ph.x`'s 2D route
 cuts both), TDDFT and magnons, real-time propagation and the ultracell, each also at its own entry.
 
-**Not resolved.** The 3e-7 to 8e-7 Ry/bohr^3 that the cutoff adds to the stress gap with `pw.x` on
-the tilted layer (0.1 kbar), outside the three cut terms, which agree with QE's formulas to 1e-9.
-A frozen-sphere finite difference with LDA on PBE datasets (`fd2.py`) was too noisy to decide it.
+**Corrected by the second read** (`notes/incompat/iso-2d-REVIEW.md`, an Opus agent): the cause
+of the stress and z force gaps (trap 1), the slow tilted test moved to the LDA reference with
+every component, no-SCF identities for the transcribed Ewald force and stress and a small tilted
+cell for the transcribed Hartree and local stress in the gate, the workflow guards called
+directly, the half sphere measured against `pw.x`, and `cutoff_2d_lz` above `0.51 c` refused.
 
-**Tests.** Fast: `tests/unit/test_cutoff_2d.py`, 24 tests in 30 s here (the benchmark test 17 s).
+**Tests.** Fast: `tests/unit/test_cutoff_2d.py`, 33 tests in 72 s here (the small tilted identity 34 s, mostly its compile, the benchmark test 16 s).
 Slow, written and not run: `test_tilted_layer_against_pw_x`,
 `test_tilted_layer_analytic_terms_agree_with_autodiff`, `test_carbon_trilayer_against_pw_x`
 (their computations were measured by the probes of the record). The change reaches no existing

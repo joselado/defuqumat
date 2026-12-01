@@ -37,6 +37,11 @@ QE = DATA / "qe"
 #: forces have x and z parts and the stress an ``xz`` part, which neither a
 #: z mirror nor a threefold axis would allow. 30 Ry, chosen for cost.
 TILTED = QE / "hbn-tilt-2d.in"
+#: The same layer under LDA, where every force and stress component meets
+#: ``pw.x`` (``reference.out.hbn-tilt-2d-lda``); the PBE file and its
+#: ``reference.out.hbn-tilt-2d`` stay as the documented case of the PBE
+#: core-correction gap (``OPEN.md``).
+TILTED_LDA = QE / "hbn-tilt-2d-lda.in"
 
 
 def _hbn(c: float = 28.137, extra: str = "", cell_lines: str | None = None,
@@ -104,6 +109,92 @@ def test_a_dipole_layer_does_not_see_its_images_with_the_cutoff(cutoff):
     cut = energies[80.0] + 2.0 * np.pi * 2.0 * 0.36 / (area * 80.0)
     for c, e in energies.items():
         assert abs(e - cut - (-2.0 * np.pi * 2.0 * 0.36 / (area * c))) < 1e-8
+
+
+def _dipole_layer(c: float = 30.0, gamma_only: bool = False):
+    """The dipole layer of the identity above, moved off its symmetry, as a cell,
+    a structure, a G set and its cut Ewald sum."""
+    from defuqumat.scf.ewald import build_ewald
+
+    a = 4.6895
+    at = np.array([[a, 0, 0], [-a / 2, a * np.sqrt(3) / 2, 0], [0, 0, c]])
+    cell = Cell.from_vectors(at, alat=a)
+    positions = jax.numpy.asarray([[0.1, 0.05, 0.3], [0.0, a / np.sqrt(3), -0.3]])
+    structure = types.SimpleNamespace(nat=2, positions=positions)
+    g = generate_gvectors(cell, 200.0, gamma_only=gamma_only)
+    ewald = build_ewald(cell, structure, g, np.array([1.0, -1.0]), cutoff_lz=c / 2)
+    return cell, structure, g, ewald
+
+
+def test_the_cut_ewald_force_is_the_gradient_of_the_cut_ewald_energy():
+    """``_force_ew`` (``cutoff_force_ew``, transcribed) against ``grad`` of the
+    cut sum, on the dipole layer with the atoms off every symmetry: measured
+    equal to 1e-13 Ry/bohr. Without the factor in ``_force_ew`` it misses."""
+    from defuqumat.forces.analytic import _force_ew, _phases
+
+    cell, structure, g, ewald = _dipole_layer()
+    gcart = g.cartesian(cell)
+    autodiff = -jax.grad(lambda p: ewald.energy(cell, p, g))(structure.positions)
+    owner = types.SimpleNamespace(
+        ewald_sum=ewald, system=types.SimpleNamespace(cell=cell, structure=structure))
+    analytic = _force_ew(owner, gcart, _phases(gcart, structure.positions))
+    np.testing.assert_allclose(np.asarray(analytic), np.asarray(autodiff), atol=1e-11)
+    assert np.abs(np.asarray(autodiff)[:, 2]).max() > 1e-3   # a force the cut changes
+
+
+def test_the_cut_ewald_stress_is_the_strain_derivative_at_fixed_lz():
+    """The cut branch of ``stress/analytic.py:_ewald_kernel`` (``cutoff_stres_
+    sigmaewa``) against ``-(1/Omega) dE/d eps`` of the cut sum, the cell, the
+    atoms and the image list strained as ``at_strain`` does and ``lz`` held."""
+    import equinox as eqx
+
+    from defuqumat.stress.analytic import _ewald
+
+    cell, structure, g, ewald = _dipole_layer()
+
+    def energy(eps):
+        deformation = jax.numpy.eye(3) + eps
+        strained = eqx.tree_at(lambda c: c.at, cell, cell.at @ deformation.T)
+        moved = eqx.tree_at(lambda e: e.translations, ewald,
+                            ewald.translations @ deformation.T)
+        return moved.energy(strained, structure.positions @ deformation.T, g)
+
+    raw = -np.asarray(jax.grad(energy)(jax.numpy.zeros((3, 3)))) / float(cell.volume)
+    owner = types.SimpleNamespace(
+        ewald_sum=ewald, system=types.SimpleNamespace(cell=cell, structure=structure))
+    analytic = np.asarray(_ewald(owner, cell, g.cartesian(cell), float(cell.volume)))
+    np.testing.assert_allclose(0.5 * (raw + raw.T), analytic, atol=1e-12)
+
+
+def test_the_cut_ewald_sum_on_the_half_sphere():
+    """``K_POINTS gamma`` stores half the dense sphere and doubles the sum: the
+    cut Ewald energy on it equals the full sphere's to 1e-12 Ry."""
+    full = _dipole_layer()
+    half = _dipole_layer(gamma_only=True)
+    e_full = float(full[3].energy(full[0], full[1].positions, full[2]))
+    e_half = float(half[3].energy(half[0], half[1].positions, half[2]))
+    assert half[2].gamma_only and half[3].gamma_factor == 2.0
+    assert abs(e_full - e_half) < 1e-12
+
+
+def test_the_transcribed_cut_stress_terms_on_a_small_tilted_layer(pseudo_dir):
+    """QE's ``cutoff_stres_sigmahar``, ``_sigmaloc`` and ``_sigmaewa``
+    (``stress/analytic.py``) against the autodiff terms of the same state. An
+    identity at any density, so the SCF is loose and the cell small: 15 Ry,
+    2x2x1. Measured to 2e-14 Ry/bohr^3 on the 30 Ry cell of the record."""
+    from defuqumat.forces.energy import state_from_result
+    from defuqumat.stress import analytic_terms, autodiff_stress_terms
+
+    text = TILTED.read_text().replace("ecutwfc = 30", "ecutwfc = 15").replace(
+        "4 4 1 0 0 0", "2 2 1 0 0 0").replace("conv_thr = 1.0d-11", "conv_thr = 1.0d-6")
+    calc = Calculator.from_text(text, pseudo_dir=pseudo_dir)
+    state = state_from_result(calc.get_scf())
+    analytic = analytic_terms(calc.calculation, state)
+    autodiff = autodiff_stress_terms(calc.calculation, state)
+    for name in ("hartree", "local", "ewald"):
+        b = np.asarray(autodiff[name])
+        np.testing.assert_allclose(0.5 * (b + b.T), np.asarray(analytic[name]),
+                                   atol=1e-11, err_msg=name)
 
 
 # --- against pw.x ----------------------------------------------------------------
@@ -214,6 +305,30 @@ def test_the_response_stack_refuses_on_its_own(layer):
                                  potential_only_ok=True, cutoff_2d_ok=True)
 
 
+@pytest.mark.parametrize("entry", ["run_absorption", "run_spin_susceptibility",
+                                   "run_magnon_dispersion", "run_ultracell"])
+def test_the_workflows_refuse_on_their_own(layer, entry):
+    """Each entry point refuses before it reads anything but the ``System``, so the
+    facade's own guard is not what fires."""
+    module = {"run_absorption": "defuqumat.workflows.tddft",
+              "run_spin_susceptibility": "defuqumat.workflows.magnons",
+              "run_magnon_dispersion": "defuqumat.workflows.magnons",
+              "run_ultracell": "defuqumat.ultracell.driver"}[entry]
+    import importlib
+
+    function = getattr(importlib.import_module(module), entry)
+    with pytest.raises(NotImplementedError, match="2D Coulomb cutoff"):
+        nargs = {"run_absorption": 2, "run_ultracell": 2}.get(entry, 3)
+        function(layer.system, layer.pseudos, *([None] * nargs))
+
+
+def test_a_cutoff_beyond_half_the_cell_is_refused():
+    calc = Calculator.from_text(_hbn(), pseudo_dir=DATA / "pseudo")
+    system = dataclasses.replace(calc.system, cutoff_2d_lz=0.52 * 28.137)
+    with pytest.raises(ValueError, match="reaches the periodic copies"):
+        Calculator(system, pseudo_dir=DATA / "pseudo").calculation
+
+
 def test_the_real_time_route_refuses_on_its_own(layer):
     from defuqumat.workflows.realtime import _kset_with_storage
 
@@ -241,41 +356,44 @@ def test_lz_is_fixed_under_a_strain(layer):
 
 @pytest.mark.slow
 def test_tilted_layer_against_pw_x(pseudo_dir):
-    """Energy, forces and stress of the tilted layer against ``pw.x`` 7.5.
+    """Every force and stress component of the tilted layer against ``pw.x`` 7.5,
+    under LDA (``hbn-tilt-2d-lda.in``).
 
-    The reference ``reference.out.hbn-tilt-2d`` was run on D22 (P217). The
-    bounds are the measured agreement and are stated in the record.
+    Under PBE the core-correction force on N and the ``corecor`` stress miss
+    ``pw.x`` by 9.6e-5 Ry/bohr and 0.16 kbar, with or without the cutoff, and a
+    central difference of the energy puts the error on ``pw.x``'s side
+    (``OPEN.md``); under LDA they agree. Measured (the second read of P217):
+    analytic forces 7.0e-8, autodiff forces 1.9e-7 (no ``force_corr``), stress
+    5e-9 Ry/bohr^3.
     """
-    calc = Calculator.from_file(TILTED, pseudo_dir=pseudo_dir)
-    reference = read_qe_output(QE / "reference.out.hbn-tilt-2d")
+    calc = Calculator.from_file(TILTED_LDA, pseudo_dir=pseudo_dir)
+    reference = read_qe_output(QE / "reference.out.hbn-tilt-2d-lda")
     result = calc.get_scf()
-    assert abs(result.total_energy - reference.total_energy) < 1e-7
-    assert abs(result.energy_terms["ewald"] - reference.energy_terms["ewald"]) < 1e-7
-    forces = np.asarray(calc.get_forces().forces)
-    np.testing.assert_allclose(forces[:, :2], reference.forces[:, :2], atol=2e-6)
-    stress = np.asarray(calc.get_stress().tensor)
-    np.testing.assert_allclose(stress[2, 0], reference.stress[2, 0], atol=2e-7)
+    assert abs(result.total_energy - reference.total_energy) < 1e-8
+    assert abs(result.energy_terms["ewald"] - reference.energy_terms["ewald"]) < 1e-8
+    np.testing.assert_allclose(np.asarray(calc.get_forces(method="analytic").forces),
+                               reference.forces, atol=2e-7)
+    np.testing.assert_allclose(np.asarray(calc.get_forces().forces),
+                               reference.forces, atol=5e-7)
+    np.testing.assert_allclose(np.asarray(calc.get_stress().tensor), reference.stress,
+                               atol=2e-8)
 
 
 @pytest.mark.slow
 def test_tilted_layer_analytic_terms_agree_with_autodiff(pseudo_dir):
-    """QE's transcribed ``cutoff_stres_*`` and ``cutoff_force_ew`` against the
-    autodiff route, which share no derivative: measured equal to 1e-9 Ry/bohr^3
-    term by term and 1.1e-7 Ry/bohr in the force (P217)."""
+    """QE's transcribed ``cutoff_stres_*`` against the autodiff terms on the 30 Ry
+    tilted layer: measured 2e-14 Ry/bohr^3 term by term (the second read)."""
     from defuqumat.forces.energy import state_from_result
     from defuqumat.stress import analytic_terms, autodiff_stress_terms
 
-    calc = Calculator.from_file(TILTED, pseudo_dir=pseudo_dir)
-    result = calc.get_scf()
-    state = state_from_result(result)
+    calc = Calculator.from_file(TILTED_LDA, pseudo_dir=pseudo_dir)
+    state = state_from_result(calc.get_scf())
     analytic = analytic_terms(calc.calculation, state)
     autodiff = autodiff_stress_terms(calc.calculation, state)
     for name in ("hartree", "local", "ewald"):
-        a = np.asarray(analytic[name])
         b = np.asarray(autodiff[name])
-        np.testing.assert_allclose(0.5 * (b + b.T), a, atol=1e-8, err_msg=name)
-    np.testing.assert_allclose(np.asarray(calc.get_forces(method="analytic").forces),
-                               np.asarray(calc.get_forces().forces), atol=1e-6)
+        np.testing.assert_allclose(0.5 * (b + b.T), np.asarray(analytic[name]),
+                                   atol=1e-11, err_msg=name)
 
 
 @pytest.mark.slow

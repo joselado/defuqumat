@@ -50,6 +50,11 @@ __all__ = ["cutoff_factor", "cutoff_lz_of", "require_a_2d_cell", "refuse_cutoff_
 #: string); the lower-case form is what :func:`canonical_assume_isolated` keeps.
 ASSUME_ISOLATED = ("none", "2d")
 
+#: The largest ``lz`` admitted, as a fraction of the cell height: ``c/2`` is
+#: ``pw.x``'s value, and the margin is for a cell compressed by a finite
+#: difference with ``lz`` held at the uncompressed ``c/2``.
+_LZ_MAX_FRACTION = 0.51
+
 #: How far from the plane ``a1`` and ``a2`` may lean, in bohr. ``cutoff_fact``
 #: tests ``|at(3,i)| > 1e-8`` in units of ``alat``.
 _PLANE_TOLERANCE = 1.0e-8
@@ -110,6 +115,13 @@ def require_a_2d_cell(cell, pseudos=(), lz: float | None = None) -> float:
         raise NotImplementedError(
             "assume_isolated = '2D' needs a3 pointing along +z")
     lz = cutoff_lz_of(cell) if lz is None else float(lz)
+    if lz > _LZ_MAX_FRACTION * float(at[2, 2]):
+        raise ValueError(
+            f"assume_isolated = '2D': lz = {lz:.4f} bohr is more than "
+            f"{_LZ_MAX_FRACTION} of the cell height {float(at[2, 2]):.4f} bohr. A cut "
+            "beyond c/2 reaches the periodic copies of the layer, which is what it is "
+            "there to remove. System.cutoff_2d_lz exists to hold lz across the small "
+            "strains of a finite difference, where it is c/2 of the unstrained cell")
     for pseudo in pseudos:
         radius = float(np.asarray(pseudo.r)[pseudo.msh - 1])
         if radius > lz:

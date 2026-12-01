@@ -139,21 +139,30 @@ Fable agent; its seven points are taken up below. Runs: this workstation through
 | | B force x (final) | -0.07854176 | -0.07854186 | |
 | | stress xz | -6.820e-5 | -6.820e-5 | |
 | | stress xx, zz | -9.1841e-4, -1.30051e-3 | -9.1794e-4, -1.29956e-3 | |
-| same, 3D control | stress xx, zz | -9.1794e-4, -1.29976e-3 | -9.1819e-4, -1.29961e-3 | |
+| same, 3D control (`conv_thr` 1e-13; corrected by the second read) | stress xx, zz | -9.18654e-4, -1.30056e-3 | -9.1819e-4, -1.29961e-3 | |
 
-**The final z force of the tilted layer differs from `pw.x` by 4.9e-5, and it is not the
-cutoff.** The terms agree (above); both codes then subtract the net force over the two atoms
-(`sumfor`), and the net force differs: ours -4.1e-5, `pw.x` +5.6e-5. Before that correction the
-B force is -0.1213539 here and -0.1213546 in `pw.x`, and the central difference of the energy
-of either code is -0.121354 (`pw.x` energies at h = 0.01 and 0.02 bohr, both steps) and -0.121351,
--0.121346 (ours). The same 5.6e-5 gap in the final force is in the 3D control (`pw.x` -0.12045067,
-ours -0.12039452), so it belongs to this cell at 30 Ry (a large net force), not to the cutoff.
+**The z force gap (4.9e-5) and the xx, zz stress gaps (4.6e-7, 9.5e-7 Ry/bohr^3) of the tilted
+layer are PBE's core-correction term on `N-PBE.upf`, the same with and without the cutoff**
+(corrected 2026-12-01 by the second read, `notes/incompat/iso-2d-REVIEW.md`, finding 1). This
+record first said the cutoff added 3e-7 to 8e-7 to the stress gap; its 3D row had been run at the
+default `conv_thr` (`Calculator(system)` does not take the input's `&electrons`), and at 1e-13 the
+3D gap is the cut one. Term by term against `pw.x`, both arms: the core-correction force on N
+along z is 9.6e-5 Ry/bohr off (8.8e-5 in 3D), every other force term of either atom at most
+2.2e-6, and `sumfor` shares the 9.6e-5 between the two atoms, which is the 4.9e-5; the `corecor`
+stress is 0.079 and 0.155 kbar off (xx, zz), the five other terms at most 0.008 kbar. Under LDA
+(`input_dft = 'pz'`, same datasets and cell, with the cutoff, `conv_thr` 1e-13 in both codes,
+`tests/data/qe/hbn-tilt-2d-lda.in`) the core force agrees to 6e-9, the final forces to 7e-8
+(analytic route; 1.9e-7 autodiff) and every stress component to 5e-9 Ry/bohr^3. A central
+difference of `pw.x`'s own energy in N's z coordinate (0.12132171 at h = 0.0025 bohr) sits 8.5e-6
+from our raw N force and 8.9e-5 from `pw.x`'s, so on this cell it is `pw.x`'s PBE core force that
+is not the derivative of its energy; the 8.5e-6 on our side is not explained. Both are
+`OPEN.md` Part XXXIX item 1.
 
-**The stress of the tilted layer is 5e-7 (xx) and 1e-6 (zz) Ry/bohr^3 from `pw.x` with the
-cutoff and 2.5e-7, 1.5e-7 without it.** The three cut terms are the same here and in QE's
-formulas (next section), and the kinetic term agrees to the printed digits (3156.92 kbar), so the
-remaining 3e-7 to 8e-7 is in the terms the cutoff changes only through the density. Not resolved;
-it is 0.1 kbar, and the slow test bounds only the `xz` component of this cell.
+**`K_POINTS gamma` with the cutoff** (`hbn-gamma.in`: flat hBN with B moved 0.047 bohr in x and
+0.4 bohr in z, `nosym`, 40 Ry, PBE), our run on the half sphere against `pw.x`'s gamma tricks:
+total energy -26.20548126 Ry and Ewald 170.19926179, both equal; stress within 5e-8 Ry/bohr^3;
+forces 1.1e-5 (x) and 8e-6 (z), the size of the PBE core-correction gap above. The cut Ewald sum
+on the half sphere equals the full sphere's to 1e-12 (a fast test).
 
 ### Identities
 
@@ -179,14 +188,17 @@ it is 0.1 kbar, and the slow test bounds only the `xz` component of this cell.
 
 ### Finite differences
 
-- PBE, re-converged SCF with its own basis at each geometry, both arms (`fd_tilt.py`):
+- PBE, re-converged SCF with its own basis at each geometry, both arms (`fd_tilt.py`). **Every
+  number of this run is at the default `conv_thr`, not the 1e-13 the script writes into the input**:
+  `Calculator(system)` drops the input's `&electrons` (the second read, finding 7).
   - Forces: the gap HF minus FD is the same with and without the cutoff (z: -2.5e-5, -1.9e-5
     cut; -2.8e-5, -3.5e-5 3D; x: -4.5e-6, +1.4e-6 cut; -1.2e-5, -1.8e-5 3D), the net-force term
     above.
   - Stress: the gaps are the Pulay stress of 30 Ry (6.2e-4 to 9.8e-4), and gap(cut) minus
     gap(3D) is 2.2e-7, 2.4e-7 (xx), -2.7e-7, -4e-8 (zz), -1e-8 (xy) at h = 0.002, 0.004. This is
     against a cutoff effect on the stress of about 5e-7, so it is not decisive.
-- LDA (`input_dft = 'pz'` on the PBE datasets), the sphere frozen under strain (`fd2.py`): the
+- LDA (`input_dft = 'pz'` on the PBE datasets), the sphere frozen under strain (`fd2.py`, also at
+  the default `conv_thr` for the same reason, which is the noise): the
   force differences were erratic in both arms (3D z: -3.3e-5 at h = 0.005, +5.6e-4 at 0.01),
   so this run has a noise not understood and is not used. Its stress gaps: cut xx 1.1e-6, zz
   2.1e-6; 3D xx -1.6e-7, zz -1.0e-6.
