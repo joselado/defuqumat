@@ -330,7 +330,7 @@ def run_spiral_scan(
     (:func:`~defuqumat.scf.checkpoint.scan_directories`), so a scan killed at
     its fifth point and resubmitted with the same command reruns only from the
     fifth: the first four resume their converged states (one iteration each on
-    the hydrogen chain at 16 and 25 Ry, two at 12 Ry),
+    the hydrogen chain at 16 Ry and conv_thr = 1e-8, two at 1e-10),
     and the fifth its last write. **The walk is part of the name**: the digest
     holds the base system, the whole ordered list of wavevectors and
     ``warm_start``, because a warm walk carries each point's state into the

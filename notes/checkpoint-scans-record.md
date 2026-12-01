@@ -5,7 +5,7 @@ Branch `checkpoint-scans` from master `69ebc394`. This file holds the text propo
 
 ## Proposed `PLAN.md` P224
 
-### P224 -- A folder per value for the scans, and a SIGTERM that writes the state (step 3c of `plans/memory-management.md`). DONE 2026-12-01 on branch `checkpoint-scans` from master `69ebc394`, not merged, not pushed (`defuqumat/scf/checkpoint.py` `system_fingerprint`, `SCAN_PREFIX`, `CheckpointedOnSignal`, `value_names`, `scan_root`, `scan_directories`, `point_options`; `defuqumat/scf/driver.py` `_SignalStop`, `run_scf(checkpoint_automatic=, resume_over_seed=)`, the SIGTERM stop of the loop; `workflows/spiral.py` `run_spiral_scan`; `workflows/anisotropy.py` `run_relaxed_anisotropy` (the refusal of one directory for several directions removed); `response/magnetoelectric.py` `magnetoelectric_tensor`; `calculator.py` the texts of `_inner_scf_options`, `_shared_scf_options`, `get_spiral_scan`, `get_relaxed_anisotropy`, `RUN_STATE_OPTIONS`; tests `tests/unit/test_checkpoint_scans.py` (8, fast, 58 s); `test_checkpoint_auto.py`, `test_checkpoint_scope.py` and the slow `test_parallel.py` changed; the guide's performance, spirals and anisotropy pages; `OPEN.md` Part XXXII item 7)
+### P224 -- A folder per value for the scans, and a SIGTERM that writes the state (step 3c of `plans/memory-management.md`). DONE 2026-12-01 on branch `checkpoint-scans` from master `69ebc394` (`8bf51389` to `531f2e11`, the second read `6bc3ad31` and the record after it), not merged, not pushed (`defuqumat/scf/checkpoint.py` `system_fingerprint`, `SCAN_PREFIX`, `CheckpointedOnSignal`, `value_names`, `scan_root`, `scan_directories`, `point_options`, `walk_point_options`; `defuqumat/scf/driver.py` `_SignalStop`, `run_scf(checkpoint_automatic=, resume_over_seed=, checkpoint_note=)`, `_write_checkpoint` and `_write_pooled_checkpoint` (now `"written"`, `"failed"` or `"refused"`), the SIGTERM stop of the loop; `workflows/spiral.py` `run_spiral_scan`; `workflows/anisotropy.py` `run_relaxed_anisotropy` (the refusal of one directory for several directions removed); `response/magnetoelectric.py` `magnetoelectric_tensor`; `calculator.py` the texts of `_inner_scf_options`, `_shared_scf_options`, `get_spiral_scan`, `get_relaxed_anisotropy`, `RUN_STATE_OPTIONS`; tests `tests/unit/test_checkpoint_scans.py` (14, fast, 68 s); `test_checkpoint_auto.py`, `test_checkpoint_scope.py` and the slow `test_parallel.py` changed; the guide's performance, spirals and anisotropy pages; `OPEN.md` Part XXXII item 7)
 
 **Step 3c of the memory plan: a folder per value for the scans, and a SIGTERM handler.**
 `plans/memory-management.md` Phase 3, step 3c, `OPEN.md` Part XXXII item 7 (b).
@@ -55,17 +55,22 @@ root. The constructor's `checkpoint_dir` is still withheld from all three
 (`RUN_STATE_OPTIONS`), with the warning's cure now naming the call's directory and
 `auto_checkpoint`.
 
-**A SIGTERM writes the state.** `driver._SignalStop`, one object per `run_scf`, held in its
-local `signal_stop`. It is installed before the loop when a checkpoint is active (named or
-automatic), on the main thread only, and not over a handler `signal.getsignal` cannot give
-back (`None`). The handler sets `fired`. The loop reads it at the top of the next iteration
-(`iteration > resumed_at + 1`, so a body has run), takes the `max_seconds` exit, the
-unconverged exit writes the state and mixer pair (P222's writer), and then `run_scf`
-restores the old handler and raises `checkpoint.CheckpointedOnSignal(directory, iterations)`,
-a `BaseException` as `KeyboardInterrupt` is, so a workflow's `except Exception` does not
-carry on to its next point. A signal in the last iteration or in the final write is caught
-by a check after the write. If the write was refused (`checkpointing` false), the old handler
-is restored and the signal raised again, so the process ends as without a checkpoint.
+**A SIGTERM writes the state, then hands the signal on.** `driver._SignalStop`, one object
+per `run_scf`, held in its local `signal_stop`. It is installed before the mixing loop when a
+checkpoint is active (named or automatic), on the main thread only, and not over a handler
+`signal.getsignal` cannot give back (`None`) nor over `SIG_IGN`. The handler sets `fired`.
+The loop reads it at the top of the next iteration (`iteration > resumed_at + 1`, so a body
+has run) and takes the `max_seconds` exit; a signal in the last iteration or in the final
+write is caught by a check after the write. The unconverged exit writes the state and mixer
+pair (P222's writer). The writers return `"written"`, `"failed"` (an `OSError`, the run goes
+on and tries again at the next cadence) or `"refused"` (checkpointing off for the run). Only
+after `"written"` is anything said about a state: a line on stderr names the folder. Then,
+on one process, the old handler is put back and SIGTERM raised again, so a script with the
+default handler dies of signal 15 (exit 143), as the sender expects, and a host that catches
+exceptions per task (pytest) does not take it for one failed task.
+`checkpoint.CheckpointedOnSignal(directory, iterations)`, a `BaseException` as
+`KeyboardInterrupt` is, is raised only if that handler returns and the pair was written.
+Without a written pair the run goes on as without a checkpoint once the handler returns.
 
 The handler is restored on every exit of the loop, but not on an exception inside it: a
 `finally` would re-indent 1400 lines of the loop, and a wrapper around `run_scf` moved every
@@ -75,57 +80,84 @@ The handler is restored on every exit of the loop, but not on an exception insid
 (a frame named `run_scf` whose local `signal_stop` is this object, walked from the
 interrupted frame). If not, it restores the old handler and raises the signal again, so the
 signal reaches the old handler. No frame is held. `install` unwraps a stale handler to the one
-it stood for.
+it stood for, and keeps the handler of a `run_scf` that is still running (a nested one).
 
 **Under pools nothing is installed.** `jax.distributed.initialize` starts JAX's preemption
 service, whose C++ handler `signal.getsignal` does not see, and a Python handler would
 replace it for good. The pooled stop stays `poll_stop` (agreed by the protocol on every
 pool), with rank 0's flag broadcast at the iteration boundary (`broadcast_flag`, as before),
-so no pool waits in a collective. New: with a checkpoint every pool raises
-`CheckpointedOnSignal` after the pooled write; without one a pooled run returns as before,
-which `run_relax` reads through `stop_latched`. The scans themselves refuse pools
-(`Calculator` guards), so a scan root is resolved on one process only.
+so no pool waits in a collective. New: with a written pair every pool raises
+`CheckpointedOnSignal` after the pooled write, without raising the signal again; with a failed
+write, or without a checkpoint, a pooled run returns as before, which `run_relax` reads
+through `stop_latched`. The scans themselves refuse pools (`Calculator` guards), so a scan
+root is resolved on one process only.
 
 **`ns_distance_from_start` of a resumed warm point is measured from the walk's seed.** When
-`resume_over_seed` sets the seed aside and the resume goes ahead, the seed is turned into this
-point's start (`continued_state`) and its `ns` becomes `named_ns_start`, the mechanism P223
-added for a named `starting_ns`. Without it the distance is taken from the resumed matrix: on
-the hydrogen chain with its atom off the origin and U = 3 eV on H 1s (12 Ry, 1x1x4), warm
-from `q = 0.25` to `0.31` at `conv_thr = 1e-8`, the first run reads 3.777e-3 at the second
-point and the rerun 1.9e-5 with the line removed, 3.793e-3 with it (the carried state moves a
-little, since the first point resumed one more iteration). One thing seen there and not
-changed: a resumed **cold** point reports a distance from its resumed matrix (2.6e-6 at the
-first point) where its first run reported `None`, because a resume arrives as a starting
-`ns`; this is the behaviour of master for any resume.
+`resume_over_seed` sets the seed aside and the resume goes ahead, the seed's `ns`, carried to
+this point without the states (`continued_state(..., wavefunctions=False)`, and only when the
+seed has an `ns`), becomes `named_ns_start`, the mechanism P223 added for a named
+`starting_ns`. Without it the distance is taken from the resumed matrix: on the hydrogen chain
+with its atom off the origin and U = 3 eV on H 1s (12 Ry, 1x1x4), warm from `q = 0.25` to
+`0.31` at `conv_thr = 1e-8`, the first run reads 3.777e-3 at the second point and the rerun
+1.9e-5 with the line removed, 3.793e-3 with it (the carried state moves a little, since the
+first point resumed one more iteration). One thing seen there and not changed: a resumed
+**cold** point reports a distance from its resumed matrix (2.6e-6 at the first point) where
+its first run reported `None`, because a resume arrives as a starting `ns`; this is the
+behaviour of master for any resume.
 
-Tests, `tests/unit/test_checkpoint_scans.py`, 8, none slow, 58 s together on this workstation
-(SIGTERM subprocess 10.8 s, killed scan 10.4 s, anisotropy 8.1 s, order and walk 8.1 s, `ns`
-distance 7.9 s, automatic root 7.5 s, handler 2.5 s, magnetoelectric stand-in 0.3 s; the
-first test pays the compilation). The spiral and anisotropy cases run on the hydrogen chain at
-16 Ry and two k-points (at 12 Ry a converged point took two iterations to stop again on a
-rerun, at 16 and 25 Ry one). The bound on the energies is 1e-8 Ry at `conv_thr = 1e-8`;
-measured on these cells: 9.5e-10 and 1.6e-9 Ry on the two resumed spiral points (one more
-iteration from the output density), 5.0e-10 Ry on the resumed direction `x`, and 1.1e-16 and
-7.8e-16 Ry on the killed spiral point and the killed direction `z`, which continue their own
-paths (at 25 Ry and four k-points the resumed spiral points moved 1.3e-8 and 2.3e-8 Ry).
+**A point seeded from an unconverged point is not resumed over a converged seed** (second
+read of `531f2e11`). The walk hands each point the state of the one before whether it
+converged or not (as on master), and `resume_over_seed` let the point's own file win, so a
+rerun after an unconverged first submission resumed point 2 from a state seeded by point 1 at
+iteration 2. With a U or several minima that can be another branch than the walk from a
+converged point 1. Now every state file of a walk's point carries `note = {"seed": <the
+predecessor's folder name>, "seed_converged": <bool>}` (`run_scf(checkpoint_note=...)`,
+written by `_state_payload`), and `checkpoint.walk_point_options`, used by the spiral scan and
+the magnetoelectric chain, drops `resume_over_seed` when the file says its seed was
+unconverged and the seed handed now is converged: the point starts from the seed with a
+`UserWarning`, and its first write replaces the file. Measured with the reviewer's script
+(`m1.py`, the chain at 16 Ry, two `q`, `max_iterations = 2` twice, then to convergence): at
+`531f2e11` the third submission started the two points at iterations 5 and 5 and point 2 ended
+2.5e-9 Ry from the uninterrupted walk; now at 5 and 1, and 2.2e-16 Ry. A foreign file at
+point 2 (another starting moment) still starts it from the walk's seed with the mismatch
+warning, as before.
+
+**The `magnetization` option of `run_scf`** (how a seed's moment crosses into a point,
+`'auto'`, `'seed'`, `'none'`) is in the scan digest, since every walk forwards it.
+
+Tests, `tests/unit/test_checkpoint_scans.py`, 14, none slow, 68 s together on this
+workstation (killed scan 13.3 s, SIGTERM subprocess 10.1 s, order and walk 9.4 s,
+anisotropy 8.4 s, automatic root 8.4 s, `ns` distance 8.2 s, unconverged seed 3.2 s, handler
+2.5 s, `SIG_IGN` 1.2 s, returning handler 0.8 s, failed write 0.8 s, magnetoelectric stand-in
+0.3 s, the digest of `magnetization` and the nested install under 0.1 s; the first test pays
+the compilation). The spiral and anisotropy cases run on the hydrogen chain at 16 Ry and two
+k-points. **The bound on the energies is 1e-8 Ry at `conv_thr = 1e-10`** (second read: at
+1e-8 the bound sat at the floor of its own threshold, 1.3e-8 and 2.3e-8 Ry on the 25 Ry
+chain). Measured at 1e-10 on the test cells: 1.3e-11 and 3.8e-12 Ry on the two resumed spiral
+points, 3.1e-10 Ry on the resumed direction `x`, and 3.3e-16 Ry on the killed spiral point and
+on the killed direction `z`, which continue their own paths. **A resumed converged point takes
+two iterations at 1e-10** on these cells (whole walk 11, 10, 9 iterations; the rerun starts
+at 12, 11, 3 and takes 2, 2, 7; direction `x` 12 then 14), where at 1e-8 it took one (and two
+at 12 Ry). So the tests tell a resume by the absolute iteration it starts at, the first run's
+count plus one, and allow two iterations; a fresh start takes nine or more.
 
 - a warm scan of three `q`, the third killed by an injected exception after two iterations
   (an unconverged exit that writes): the three folders exist, the first two files are
   converged, the third at iteration 2, and every point was handed `resume_over_seed` and no
-  `checkpoint_automatic`; the rerun takes one iteration on each of the first two and starts
-  the third at iteration 3 (whole run 9, 3, 3 iterations; rerun starts at 10, 4, 3);
+  `checkpoint_automatic`; the rerun resumes the first two at their count plus one and starts
+  the third at iteration 3;
 - another order of the same two `q` and the cold walk of them take two more scan folders and
-  start at iteration 1; the same warm command again resumes each point in one iteration;
+  start at iteration 1; the same warm command again resumes each point at its count plus one;
 - the automatic root through the keyword `auto_checkpoint=True`, the first scan functional
   and the reruns through `Calculator.get_spiral_scan`: every point handed
   `checkpoint_automatic`, `defuqumat-checkpoints/scan-spiral-<digest>/q_*` and nothing beside
-  it, a rerun in one iteration a point, another order a second scan folder, and a plain SCF of
+  it, a rerun that resumes each point, another order a second scan folder, and a plain SCF of
   the chain at its own `q` with the switch on starts at iteration 1;
 - the small form of `OPEN.md` item 7 (b): the relaxed anisotropy on the chain without its
   spiral (`require_spin_orbit=False`, `x` and `z`), killed in `z` after two iterations: two
   folders `dir_1_0_0` and `dir_0_0_1`, `x` converged and `z` at iteration 2; the rerun through
-  `get_relaxed_anisotropy(checkpoint_dir=...)` takes one iteration for `x` (11 against 10) and
-  ends `z` at the uninterrupted run's own count (10), both energies within the bound;
+  `get_relaxed_anisotropy(checkpoint_dir=...)` resumes `x` (one or two more iterations) and
+  ends `z` at the uninterrupted run's own count, both energies within the bound;
 - the `ns` distance above, with the guard that the walk moved `ns` by more than 1e-6;
 - the magnetoelectric tensor with `run_scf` and `_phases` replaced by stand-ins: six fields,
   six folders `B_*` under one `scan-magnetoelectric-*`, `chain=True` hands each run after the
@@ -133,21 +165,43 @@ paths (at 25 Ry and four k-points the resumed spiral points moved 1.3e-8 and 2.3
   hands no seed and is another scan folder;
 - SIGTERM: a subprocess SCF of the hydrogen atom with `checkpoint_every = 1000` and an
   unreachable `conv_thr`, sent SIGTERM from inside its first iteration (a patched
-  `next_ethr`), exits with code 1 and `CheckpointedOnSignal` and the folder in its traceback,
-  and leaves the pair of iteration 1 (converged false, one stamp); the same command resumes at
+  `next_ethr`), prints the folder on stderr and dies of the signal (return code -15), and
+  leaves the pair of iteration 1 (converged false, one stamp); the same command resumes at
   iteration 2. The subprocess prints `defuqumat.__file__`, checked to be the tree under test;
 - the handler: with a recorder installed as the caller's handler, an SCF without a directory
   sees the recorder inside its loop, one with a directory sees another handler, the recorder is
   back after the return, and after an exception in the loop a SIGTERM reaches the recorder and
-  leaves it installed.
+  leaves it installed;
+- a recorder as the caller's handler that returns: it receives SIGTERM once, then
+  `CheckpointedOnSignal` names the folder, the file is at iteration 1 and stderr names it;
+- a directory whose parent is a regular file: no `CheckpointedOnSignal`, the recorder receives
+  SIGTERM, and the run returns at iteration 1;
+- `SIG_IGN`: the loop sees `SIG_IGN`, the signal stays ignored and the run reaches its cap of 3;
+- two stand-ins named `run_scf`, one inside the other: the inner `install` keeps the outer
+  one's handler and gives it back;
+- `magnetization='seed'` names another scan folder, `'auto'` the default one;
+- the unconverged seed above, with the notes of the file before and after.
 
-At master `69ebc394` (the file copied into a `git archive` of it) all eight fail, each by what
-the run does: the killed scan finds no `resume_over_seed` handed to the points, the order and
-automatic tests find no scan folder or no `checkpoint_automatic`, the anisotropy test meets the
-refusal of one `checkpoint_dir` for two directions, the `ns` test finds no scan folder, the
-magnetoelectric stand-in sees one folder `me` for all six fields, the SIGTERM child dies of the
-signal (return code -15, no traceback), and the handler test sees the recorder inside a loop
-with a directory.
+At master `69ebc394` (the file copied into a `git archive` of it) the first eight fail, each
+by what the run does: the killed scan finds no `resume_over_seed` handed to the points, the
+order and automatic tests find no scan folder or no `checkpoint_automatic`, the anisotropy
+test meets the refusal of one `checkpoint_dir` for two directions, the `ns` test finds no scan
+folder, the magnetoelectric stand-in sees one folder `me` for all six fields, the SIGTERM
+child dies of the signal (return code -15, no traceback, and no line naming the folder), and
+the handler test sees the recorder inside a loop with a directory. At `531f2e11` (the same
+way) seven fail and seven pass: the SIGTERM subprocess (return code 1 and a traceback), the
+returning handler (the recorder never receives the signal), the failed write
+(`CheckpointedOnSignal` naming a folder that does not exist), `SIG_IGN` (it raised
+`CheckpointedOnSignal`), the nested install (the outer handler unwrapped to the caller's), the
+`magnetization` digest (one folder) and the unconverged seed (`DID NOT WARN`).
+
+The reviewer's `m3.py` and `m5.py` after the change: an unmakeable directory returns at
+iteration 1 and the caller's handler receives the signal (at `531f2e11`:
+`CheckpointedOnSignal` naming `afile/ck`, nothing on disk, the caller's handler not called);
+under `SIG_IGN` the run reaches its cap of 4 (it raised at 1); a signal in the last iteration
+and one inside the final write each print the folder, reach the caller's handler, and raise
+`CheckpointedOnSignal` at iteration 1 with the file at 1; a refused write returns at iteration
+1 with the signal handed to the caller, as before.
 
 Changed tests: `test_checkpoint_auto.py`'s scan test now asserts that a scan leaves no digest
 folder of a plain SCF (it writes its scan folder); `test_checkpoint_scope.py`'s refusal of one
@@ -155,12 +209,12 @@ directory for two directions becomes a test that the two directions get two fold
 and that another order gets another scan folder, and the magnetoelectric and the one-direction
 tests read the folder under the root; the slow `test_parallel.py`
 `test_a_sigterm_stops_every_pool_at_the_same_iteration` catches `CheckpointedOnSignal`
-(not run).
+(not run; under pools the signal is not raised again, so the script still prints).
 
-Existing files run with `-m "not slow"`, one process each, all passing: `test_checkpoint_auto.py` (32 and 1 skipped, 82 s), `test_checkpoint_fingerprint.py` (17, 55 s), `test_checkpoint.py` (21, 98 s), `test_scf_restart.py` (42, 101 s, with the QE tree), `test_checkpoint_scope.py` (18, 5 s), `test_calculator.py` (55, 33 s), `test_spiral_transport.py` (13, 20 s), `test_magnetoelectric_machinery.py` (5, 2 s), `test_anisotropy_quantization_axis.py` (12, 5 s), `test_rotating_moments.py` (17, 4 s), `test_startingwfc.py` (17, 28 s), `test_sibling_refusals.py` (39, 10 s). After the `ns` fix, again: `test_spiral_transport.py` (13, 19 s), `test_checkpoint_fingerprint.py` (17, 54 s), `test_magnetoelectric_machinery.py` (5, 2 s), `test_checkpoint_scope.py` (18). `tools/check_guide.py` passes.
+Existing files run with `-m "not slow"`, one process each, all passing: `test_checkpoint_auto.py` (32 and 1 skipped, 82 s), `test_checkpoint_fingerprint.py` (17, 55 s), `test_checkpoint.py` (21, 98 s), `test_scf_restart.py` (42, 101 s, with the QE tree), `test_checkpoint_scope.py` (18, 5 s), `test_calculator.py` (55, 33 s), `test_spiral_transport.py` (13, 20 s), `test_magnetoelectric_machinery.py` (5, 2 s), `test_anisotropy_quantization_axis.py` (12, 5 s), `test_rotating_moments.py` (17, 4 s), `test_startingwfc.py` (17, 28 s), `test_sibling_refusals.py` (39, 10 s). After the `ns` fix, again: `test_spiral_transport.py` (13, 19 s), `test_checkpoint_fingerprint.py` (17, 54 s), `test_magnetoelectric_machinery.py` (5, 2 s), `test_checkpoint_scope.py` (18). After the second read (`6bc3ad31`), all again: `test_checkpoint_scans.py` (14, 68 s), `test_checkpoint_scope.py` (18, 5 s), `test_magnetoelectric_machinery.py` (5, 2 s), `test_spiral_transport.py` (13, 19 s), `test_checkpoint_auto.py` (32 and 1 skipped, 76 s), `test_checkpoint_fingerprint.py` (17, 52 s), `test_checkpoint.py` (21, 95 s), `test_scf_restart.py` (42, 98 s), `test_calculator.py` (55, 32 s), `test_anisotropy_quantization_axis.py` (12, 5 s), `test_rotating_moments.py` (17, 4 s), `test_startingwfc.py` (17, 29 s), `test_sibling_refusals.py` (39, 8 s). `tools/check_guide.py` passes.
 
 Slow files the change touches, for the user to run: `tests/unit/test_parallel.py` (the pooled
-SIGTERM now raises), `tests/regression/test_relaxed_anisotropy.py`,
+SIGTERM now raises, and the pooled writer returns `"written"` or `"failed"`), `tests/regression/test_relaxed_anisotropy.py`,
 `tests/regression/test_spin_spirals.py`, `tests/regression/test_spiral_relaxation.py`,
 `tests/regression/test_magnetoelectric.py`, `tests/unit/test_spiral_transport.py`,
 `tests/unit/test_checkpoint.py`, `tests/unit/test_scf_restart.py`,
@@ -185,13 +239,17 @@ Paragraph to add after "Done, (a)":
 **Built, (b), 2026-12-01 (`PLAN.md` P224).** The spiral scan, the relaxed anisotropy and the
 magnetoelectric tensor give each value a folder of its own,
 `<root>/scan-<kind>-<digest>/<value>`, under the `checkpoint_dir` named in the call or the
-automatic root, the digest holding the base system, the ordered values and the warm or cold
-walk. A warm scan of three `q` on the hydrogen chain, killed in its third point and
-resubmitted, resumed the first two in one iteration each and the third at its own iteration
-3, within 1.6e-9 Ry of the uninterrupted walk. The small form of the check below, the chain
-without its spiral killed in its second direction, resumed `x` in one iteration and ended `z`
-at the uninterrupted count, within 5.0e-10 Ry. A SIGTERM during an SCF with a checkpoint
-writes the state and raises `CheckpointedOnSignal`. **The check below on cobalt is not run**
+automatic root, the digest holding the base system, the ordered values, the warm or cold walk
+and the `magnetization` option. A scan keeps one state per value and the code deletes none.
+A warm scan of three `q` on the hydrogen chain at `conv_thr = 1e-10`, killed in its third
+point and resubmitted, resumed the first two (two iterations each) and the third at its own
+iteration 3, within 1.3e-11 Ry of the uninterrupted walk. The small form of the check below,
+the chain without its spiral killed in its second direction, resumed `x` and ended `z` at the
+uninterrupted count, within 3.1e-10 Ry. A point seeded from an unconverged point starts again
+from a converged one on a rerun (second read of `531f2e11`: 2.5e-9 Ry off before, 2.2e-16
+after). A SIGTERM during an SCF with a checkpoint finishes the iteration, writes the state,
+names the folder on stderr and ends the process by the signal, or raises
+`CheckpointedOnSignal` if the process's own handler returns. **The check below on cobalt is not run**
 (two fully relativistic SCFs at `conv_thr = 1e-10`, for D22 or Triton): run
 `calc.get_relaxed_anisotropy(directions="xz", checkpoint_dir="ck")` on
 `Calculator.from_file("tests/data/qe/co-tetragonal-relaxed-mae.in", pseudo_dir="tests/data/pseudo")`,
