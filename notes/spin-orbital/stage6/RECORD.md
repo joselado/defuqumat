@@ -256,13 +256,9 @@ passes with it (18 s). The slow files it can move are listed in `PLAN.md` P216 f
 
 ## What is not done
 
-- The driver's own starting `ns` and `becsum` of a spiral are not changed. On the oxygen PAW chain
-  the turned start reaches the same state with 6 fewer iterations of 35; on the oxygen chain with a
-  U the first attempt at `mixing_beta = 0.3` did not converge in 400 iterations from either start
-  (both 10 mRy above the converged state, `turn_o2_paw_u_beta03.log`), and the rerun with the
-  default mixing is in the table above. A new default moves the start of
-  every augmented or DFT+U spiral with q.x_a not zero, on cells with two solutions, so it is a
-  decision with the slow spiral files run, not taken here.
+- The driver's starting `ns` and `becsum` of a spiral: changed after the second read (above). The
+  6a tables of this record were measured with the old start; the guide's snippet and notebook 68
+  were rerun with the new one (the cold points take 9 iterations where they took 9 or 10).
 - A fast SCF test of `becsum` through `continued_state` (about 40 s); the slow file
   `tests/regression/test_spiral_transport_augmented.py` is written and was not run.
 - The wavefunctions, the `tau` of a meta-GGA and the cut of `F m'_+` to the sphere of q' (TRANSPORT.md).
@@ -285,3 +281,24 @@ passes with it (18 s). The slow files it can move are listed in `PLAN.md` P216 f
   on `workflows.exchange.run_exchange` (P213), which reads its `pseudos` before the spin-flip guard.
   It passes in the main checkout at `0adb9318` (the merge of `spin-orbital-review5`, the fixed P213),
   and `frozen_spiral_landscape` called with the spin-flip system of that test refuses by name.
+
+## After the second read (`REVIEW-TRANSPORT.md`), 2026-12-01
+
+- Finding 1: five fast tests without an SCF (F of two atoms and of a small cube against the direct
+  sum over images, `between` and the stored position, `continued_state` on a two-species PAW chain
+  with a U on one atom, the frozen guards on each side with `checkpoint_dir` and the one Harris
+  iteration through stand-ins, the warm scan's hand-over and its guard), and the checkpoint test.
+  The second read's `review/mutations.py`, rerun on a scratch copy of the branch: **all nineteen
+  mutations and both controls are killed by the fast tests** (`review/mutations_after.log`, 17 of
+  19; `mutations_after_rerun.log`, the last three after the tests were tightened). The fast file is
+  13 tests, about 20 s.
+- Finding 2: `reject_potential_only` in `frozen_spiral_landscape`, a line in the guard test.
+- Findings 3, 4, 5, 8: the length of the moment, D beside R, the split of the excess, the Limits line
+  on overlapping atoms, and the parenthesis on `compute_spiral_gradient` (above, and the guide).
+- Finding 6 and decision 2: the checkpoint records `spiral_q` (above).
+- Finding 7: `FrozenSpiralLandscape.unsettled`, the Davidson rows of each diagonalisation that did
+  not settle, with a warning when any did.
+- Finding 9: two wavevectors closer than `SAME_Q = 1e-10` are one (`is_identity`), so q written as
+  0.25 + 0.06 and as 0.31 are not transported. A source and a target with different positions are
+  in the two-species test (atom B stored a lattice vector apart).
+- Decision 1: the turned start is the default (above).

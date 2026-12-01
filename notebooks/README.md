@@ -217,7 +217,7 @@ want a number.
 | [`65_orbital_order.ipynb`](65_orbital_order.ipynb) | FeO with its minority electron in chosen orbitals: the local orbitals of the site ($a_{1g}$ and two $E_g$ doublets), $a_{1g}$ along the magnetic axis as the ground state on 12 operations, the orbital of another body diagonal 3.78 mRy higher on 4 operations (0.323 mRy on a 4x4x4 mesh), and the energy against the orbital angle held by a penalty, 6.674 mRy at 60 degrees against 2.063 on 4x4x4 |
 | [`66_exchange_force_theorem.ipynb`](66_exchange_force_theorem.ipynb) | The exchange of antiferromagnetic FeO from one state on a 4x4x4 mesh: the 180 degree bond $J_2 = -15.4$ meV carried by the $e_g$-like functions, $E_{FM} - E_{AF}$ of 86.0 meV per iron (bond vertex) and 114.0 (onsite vertex) against 68.6 from the two energies and 77 $\pm$ 14 from the static spin susceptibility, and $J(\mathbf q)$ for both vertices |
 | [`67_lattice_under_orbital_order.ipynb`](67_lattice_under_orbital_order.ipynb) | Phonons at Gamma from displaced crystals: silicon at 516.82 against 516.85 cm$^{-1}$ from the linear response, then FeO with $U$, where an orbital order with different orbitals on the two irons puts a force of $4.0\times10^{-3}$ Ry/bohr on the oxygens along $[11\bar 2]$, which the threefold axis of the $a_{1g}$ state forbids, and the slope of the energy agrees with it |
-| [`68_frozen_spiral_landscape.ipynb`](68_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 4e-12 Ry with 57 iterations against 89, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
+| [`68_frozen_spiral_landscape.ipynb`](68_frozen_spiral_landscape.ipynb) | The hydrogen chain with a $U$ of 3 eV, as a spiral between $q = 0.19$ and $0.43$: the walking scan at the energies of the cold one to 7e-12 Ry with 56 iterations against 84, and the frozen energies from $q = 0.31$, which have the slope right and a curvature 1.45 to 1.49 times the converged one |
 
 ## Conventions
 
@@ -322,7 +322,7 @@ mesh, two seeded runs, the start of the walk and four held runs.
 `66` reads **178 s** on 2026-11-30, its first measurement, on one core of D22 (slot CPU 4,
 `OMP_NUM_THREADS=1`, CPU only, the compiled code partly cached): two SCFs of FeO on a 4x4x4
 mesh and the exchange with the two vertices, four Wannier sets.
-`68` reads **44 s** on 2026-11-30, its first measurement, on this workstation through
+`68` reads **46 s** on 2026-12-01 (44 s on 2026-11-30, its first measurement), on this workstation through
 `tools/local/py1.sh` (one Python at a time, CPU only, the compiled code partly cached): one
 SCF, two scans of nine points and nine single iterations of the hydrogen chain.
 

@@ -336,14 +336,14 @@ for i, q in enumerate(qs):
 
 ```
 q3     cold it  warm it  ns moved   E_warm - E_cold   E(q) - E(0.25)   frozen
-0.25      10       10      -       +0.0e+00 Ry       +0.000 mRy     -0.000 mRy
-0.28      10        6   2.0e-03   -1.9e-12 Ry       -0.530 mRy     -0.520 mRy
-0.31      10        6   1.8e-03   -1.1e-12 Ry       -1.157 mRy     -1.122 mRy
-0.34       9        6   1.7e-03   -3.6e-12 Ry       -1.711 mRy     -1.640 mRy
+0.25       9        9      -       +0.0e+00 Ry       +0.000 mRy     -0.000 mRy
+0.28       9        6   2.0e-03   -6.6e-12 Ry       -0.530 mRy     -0.520 mRy
+0.31       9        6   1.8e-03   -3.0e-13 Ry       -1.157 mRy     -1.122 mRy
+0.34       9        6   1.7e-03   -3.3e-12 Ry       -1.711 mRy     -1.640 mRy
 ```
 
-The walk gives the energies of the cold scan to $4\times10^{-12}$ Ry, inside the stop
-of `conv_thr`, with 6 iterations per point instead of 9 or 10. Most of this gain comes
+The walk gives the energies of the cold scan to $7\times10^{-12}$ Ry, inside the stop
+of `conv_thr`, with 6 iterations per point instead of 9. Most of this gain comes
 from starting at a converged state at all. A copy of the old state also takes 6 or 7
 iterations here, but the estimated error of its first density, `dr2`, is 60 times
 larger than that of the carried one. `ns_distances` says how far `ns` moved from the carried start, about

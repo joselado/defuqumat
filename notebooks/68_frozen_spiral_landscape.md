@@ -8,8 +8,8 @@ frozen-magnon energy of the magnetic force theorem. We compare it with the energ
 SCF at each wavevector, and we use the same carried state to start a scan that walks from
 one wavevector to the next.
 
-The headline: the walk reaches the energies of the cold scan to a few $10^{-12}$ Ry with 57
-iterations instead of 89. The frozen energies follow the converged ones to 7 per cent of
+The headline: the walk reaches the energies of the cold scan to a few $10^{-12}$ Ry with 56
+iterations instead of 84. The frozen energies follow the converged ones to 7 per cent of
 $E(\mathbf q') - E(\mathbf q)$ over the whole range. They have the slope right, and their
 curvature, the spin stiffness, is about 1.5 times the converged one.
 
@@ -64,16 +64,16 @@ print(f"total iterations: cold {sum(cold.iterations)}, warm {sum(warm.iterations
 ```
 
      q3    cold it  warm it   E_warm - E_cold (Ry)   ns moved
-    0.19      10       10   +0.0e+00               -
-    0.22      10        6   -1.3e-12               1.8e-03
-    0.25      10        6   -1.9e-12               1.9e-03
-    0.28      10        6   -1.8e-12               2.0e-03
-    0.31      10        6   -1.0e-12               1.8e-03
-    0.34       9        6   -3.5e-12               1.7e-03
-    0.37      10        6   -3.8e-13               1.8e-03
-    0.40      10        5   +5.7e-13               1.4e-03
-    0.43      10        6   -7.6e-13               1.2e-03
-    total iterations: cold 89, warm 57
+    0.19       9        9   +0.0e+00               -
+    0.22       9        6   -2.9e-12               1.8e-03
+    0.25       9        6   -2.6e-12               1.9e-03
+    0.28       9        6   -6.6e-12               2.0e-03
+    0.31       9        6   -2.3e-13               1.8e-03
+    0.34       9        6   -3.2e-12               1.7e-03
+    0.37      10        6   -8.2e-13               1.8e-03
+    0.40      10        5   -1.2e-13               1.4e-03
+    0.43      10        6   -2.7e-12               1.2e-03
+    total iterations: cold 84, warm 56
 
 
 The two scans give the same energies, within the stop of `conv_thr`, so the walk stays on
