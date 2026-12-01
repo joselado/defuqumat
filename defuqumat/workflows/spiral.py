@@ -393,7 +393,7 @@ def run_spiral_scan(
         # from its file (``walk_point_options``), so a rerun does not resume a
         # state started from another seed (``checkpoint.walk_restart_reason``).
         seed = ((names[index - 1], bool(previous.converged),
-                 (previous.checkpoint_note or {}).get("origin"))
+                 (getattr(previous, "checkpoint_note", None) or {}).get("origin"))
                 if previous is not None else (None, None, None))
         if previous is not None:
             from defuqumat.scf.continuation import continued_state
