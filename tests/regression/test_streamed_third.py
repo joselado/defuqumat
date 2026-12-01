@@ -214,16 +214,18 @@ SPINOR_CELLS = {
 }
 
 
-@lru_cache(maxsize=2)
-def _spinor_ground(cell: str):
-    """``(system, pseudos, result)``: one converged spinor state for both arms."""
+def _spinor_case(cell: str):
+    """``(system, pseudos)`` of one cell of :data:`SPINOR_CELLS`, no SCF.
+
+    Built by a fast test as well (``tests/unit/test_spinor_walk_routing.py``), so a
+    typo in a cell id is caught without running the slow identity.
+    """
     import re
     import tempfile
     from pathlib import Path
 
     from defuqumat.io.pwin import read_pw_input
     from defuqumat.pseudo import read_upf
-    from defuqumat.scf import Calculation, run_scf
     from defuqumat.system import build_system
 
     case, overrides, kmesh, wedge = SPINOR_CELLS[cell]
@@ -242,6 +244,15 @@ def _spinor_ground(cell: str):
     system = build_system(parsed)
     pseudos = tuple(read_upf(root / "pseudo" / s.pseudo_file)
                     for s in system.structure.species)
+    return system, pseudos
+
+
+@lru_cache(maxsize=2)
+def _spinor_ground(cell: str):
+    """``(system, pseudos, result)``: one converged spinor state for both arms."""
+    from defuqumat.scf import Calculation, run_scf
+
+    system, pseudos = _spinor_case(cell)
     calculation = Calculation(system, pseudos, memory_mode="speed")
     assert calculation.noncolin and calculation.nspin_mag == 1
     result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,

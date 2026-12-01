@@ -181,3 +181,21 @@ def test_a_walked_spinor_response_is_assembled_on_the_walk(monkeypatch):
         phonon.dynamical_matrix(paw, None, jnp.zeros((paw.system.kpoints.nk, 16)),
                                 None, response=_response(1, dropped))
     assert dropped.calls == 0
+
+
+@pytest.mark.parametrize("path", ["tests/regression/test_streamed_third.py",
+                                  "tests/regression/test_streamed_phonons.py"])
+def test_the_cells_of_the_slow_spinor_identities_are_the_regimes_they_name(path):
+    """The slow identities' cell builders, run with no SCF (they are never run here)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("slow_identities", ROOT.parent / path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for cell, (_, _, _, wedge) in module.SPINOR_CELLS.items():
+        system, pseudos = module._spinor_case(cell)
+        # Read off the System, so that no Calculation is built per cell.
+        assert system.noncolin and system.nspin_mag == 1, cell
+        assert system.kpoints.nk > 3, cell
+        assert bool(system.nosym) == (not wedge), cell
+        assert len(pseudos) == len(system.structure.species), cell
