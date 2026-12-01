@@ -44,6 +44,27 @@ def record(name, rec):
 
 
 mode = sys.argv[1]
+if mode == "nsrelaxed":
+    # The A/B of where the gap comes from: the density frozen as in the force
+    # theorem, but ns taken from the relaxed run of the same direction and
+    # coupling (already along it, so not turned), with the Hubbard double
+    # counting eth(ns) - Re sum(ns v_ns), which no longer cancels between
+    # directions. This is the Harris functional at (rho_0 turned, ns_relaxed).
+    import jax.numpy as jnp
+    from defuqumat.scf.driver import Calculation
+    A._turned_ns = COPY
+    calculation = Calculation(system, pseudos)
+    for s in [float(x) for x in sys.argv[2:]]:
+        free, dc = [], []
+        for name in ("z", "x"):
+            ns_rel = np.load(os.path.join(OUT, f"relaxed-{s:g}-{name}.npz"))["ns"]
+            r = A.run_force_theorem(system, pseudos, density, direction=DIRS[name],
+                                    soc_scale=s, ns=ns_rel)
+            eth, v_ns, _ = calculation.hubbard_terms(jnp.asarray(ns_rel))
+            free.append(r.free_energy)
+            dc.append(float(eth) - float(jnp.real(jnp.sum(jnp.asarray(ns_rel) * v_ns))))
+        record(f"nsrel-{s:g}", dict(soc_scale=s, free=free, dc=dc))
+    sys.exit(0)
 ARMS = (("turned", TURN), ("copied", COPY)) if system.hubbard else (("turned", TURN),)
 for arm, rule in ARMS:
     A._turned_ns = rule
