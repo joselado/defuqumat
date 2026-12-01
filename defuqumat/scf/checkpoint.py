@@ -86,6 +86,7 @@ import dataclasses
 import json
 import warnings
 from pathlib import Path
+from types import MappingProxyType
 
 import jax.numpy as jnp
 import numpy as np
@@ -281,7 +282,7 @@ def resolve_mismatch(policy=None) -> str:
 #: the SCF reaches. Every other field is in, so a field added to ``System`` is
 #: in by default; ``tests/unit/test_checkpoint_fingerprint.py`` asserts that the
 #: two lists cover ``dataclasses.fields(System)``.
-RUN_EXCLUDED = {
+RUN_EXCLUDED = MappingProxyType({
     # A resume is allowed to change the band count: the driver drops the
     # occupations and says so (``test_a_resume_that_changes_nbnd_...``).
     "nbnd": "a resume may change the band count; the occupations are dropped",
@@ -294,7 +295,7 @@ RUN_EXCLUDED = {
     "london_rcut": "D2, outside v_of_rho",
     "london_c6": "D2, outside v_of_rho",
     "london_rvdw": "D2, outside v_of_rho",
-}
+})
 
 
 def _canonical(value):
@@ -397,7 +398,54 @@ def _dataset_digest(pseudo) -> str:
     return digest.hexdigest()[:16]
 
 
-def run_fingerprint(calculation) -> dict:
+def _array_digest(value) -> str | None:
+    """Bytes of an array rounded to 1e-9, so a seed rebuilt the same way agrees.
+
+    Not :func:`_canonical`, which turns every number into text: a seed can be
+    the whole wavefunction set, so it is read in blocks of 4M numbers and never
+    copied whole.
+    """
+    import hashlib
+
+    if value is None:
+        return None
+    array = np.asarray(value)
+    digest = hashlib.sha256(f"{array.shape}{np.iscomplexobj(array)}".encode())
+    flat = array.reshape(-1)
+    block = 1 << 22
+    for start in range(0, flat.size, block):
+        piece = flat[start:start + block]
+        parts = (piece.real, piece.imag) if np.iscomplexobj(piece) else (piece,)
+        for part in parts:
+            # A host-side digest, not a computation: the rounding is done in
+            # one precision whatever the seed's dtype is.
+            rounded = np.round(np.asarray(part, dtype=np.float64), 9) + 0.0
+            digest.update(np.ascontiguousarray(rounded).tobytes())
+    return digest.hexdigest()[:16]
+
+
+def seed_digest(starting_density=None, starting_becsum=None, starting_ns=None,
+                starting_wavefunctions=None, starting_tau=None,
+                mixing_fixed_ns=0) -> str:
+    """One digest of the start a caller named on ``run_scf``'s line.
+
+    ``mixing_fixed_ns`` is with them because it holds ``ns`` at its start for
+    that many iterations, which is how a DFT+U run is steered to one of its
+    solutions.
+    """
+    becsum = (None if starting_becsum is None
+              else [_array_digest(block) for block in starting_becsum])
+    return _digest({
+        "starting_density": _array_digest(starting_density),
+        "starting_becsum": becsum,
+        "starting_ns": _array_digest(starting_ns),
+        "starting_wavefunctions": _array_digest(starting_wavefunctions),
+        "starting_tau": _array_digest(starting_tau),
+        "mixing_fixed_ns": int(mixing_fixed_ns or 0),
+    })
+
+
+def run_fingerprint(calculation, seeds=None) -> dict:
     """What decides which self-consistent solution an SCF reaches, one digest per key.
 
     Built from the :class:`~defuqumat.scf.driver.Calculation` the run uses, so
@@ -419,15 +467,23 @@ def run_fingerprint(calculation) -> dict:
     ``conv_thr`` (so a tighter rerun resumes, which is what the checkpoint is
     for), the mixer and its settings, the iteration cap and ``max_seconds``,
     the batching and memory dials, the precision policy, ``startingwfc`` and
-    ``diago_thr_init``; and the :data:`RUN_EXCLUDED` fields. The seeds
-    (``starting_density`` and its siblings) are out too: a checkpoint is later
-    state than any seed, and a resubmitted line carries its seed every time.
+    ``diago_thr_init``; and the :data:`RUN_EXCLUDED` fields.
+
+    **The seeds the caller named are in**, as ``seeds`` (:func:`seed_digest`,
+    passed in by ``run_scf`` before its resume branch drops them). A seed
+    decides the solution as much as a starting moment does: on the hydrogen
+    atom a converged run at ``m = +1`` left its file, and the same command
+    seeded with the density of the ``m = -1`` solution resumed and returned
+    ``+1``, where without the directory it returned ``-1`` (review of
+    ``ea0feef1``). A resubmitted line carries the same seed, so it still
+    resumes. A seed the facade inherits from a parent calculator is passed as
+    ``starting_from``, which the driver never resumes over, so it is not here.
 
     It errs on the side of too much: a key too many costs a fresh start, a key
     missing is a wrong number.
     """
     system = calculation.system
-    out = {}
+    out = {"seeds": seed_digest() if seeds is None else seeds}
     for field in dataclasses.fields(system):
         name = field.name
         if name in RUN_EXCLUDED:
@@ -441,7 +497,10 @@ def run_fingerprint(calculation) -> dict:
         elif name == "kpoints":
             value = {"coords": value.coords, "weights": value.weights,
                      "gamma_only": value.gamma_only,
-                     "spin_normalized": value.spin_normalized}
+                     "spin_normalized": value.spin_normalized,
+                     # A wedge is read off this flag, never off the weights
+                     # (the trap list), so it is part of what the k-set is.
+                     "reduced": value.reduced}
         out[name] = _digest(value)
     out["npol"] = _digest(system.npol)
     out["nspin_mag"] = _digest(system.nspin_mag)
@@ -463,7 +522,8 @@ def differing_keys(stored: dict, current: dict) -> list:
                   if stored.get(key) != current.get(key))
 
 
-def resume_allowed(path, calculation, policy=None, require=False, meta=None) -> bool:
+def resume_allowed(path, calculation, policy=None, require=False, meta=None,
+                   seeds=None, quiet=False) -> bool:
     """Whether the state in ``path`` is this run's, so ``run_scf`` may resume it.
 
     ``True``: resume (or, for a spiral at another ``q``, P216's transported
@@ -477,6 +537,9 @@ def resume_allowed(path, calculation, policy=None, require=False, meta=None) -> 
     is never this run's by construction. ``spiral_q`` is left to
     :func:`written_at_another_q` when the file records one: a checkpoint of
     another wavevector is a seed carried by the transport, not a resume.
+    ``seeds`` is :func:`seed_digest` of the start the caller named, ``None``
+    for none. ``quiet`` returns the answer without warning or raising, for a
+    caller that only needs to know what the driver will decide.
     """
     policy = resolve_mismatch(policy)
     meta = checkpoint_meta(path) if meta is None else meta
@@ -487,13 +550,15 @@ def resume_allowed(path, calculation, policy=None, require=False, meta=None) -> 
         keys = ["run_fingerprint"]
         why = "it was written before the run fingerprint existed"
     else:
-        keys = differing_keys(stored, run_fingerprint(calculation))
+        keys = differing_keys(stored, run_fingerprint(calculation, seeds=seeds))
         if (meta.get("spiral_q") is not None
                 and getattr(calculation.system, "spiral_q", None) is not None):
             keys = [key for key in keys if key != "spiral_q"]
         if not keys:
             return True
         why = f"{', '.join(keys)} differ"
+    if quiet:
+        return False
     message = (f"the checkpoint in {Path(path).parent} was written by another run: "
                f"{why}")
     if policy == "raise":
@@ -687,7 +752,9 @@ def _state_payload(result, run=None) -> dict:
             # belongs to it, by the iteration they were written at.
             meta["pooled_wavefunctions"] = {
                 "iterations": int(getattr(result, "iterations", 0) or 0),
-                "nk": int(value.nk)}
+                "nk": int(value.nk),
+                # The tag every pool put in its rows files (``save_pool_rows``).
+                "run": run_tag(run)}
             continue
         if value is not None:
             payload[name] = np.asarray(value)
@@ -823,7 +890,8 @@ def load_state(path, system=None, calculation=None, strict: bool = True, rows=No
     arrays.setdefault("wavefunctions", None)
     if pooled is not None:
         arrays["wavefunctions"] = _gather_pool_rows(
-            path, int(pooled["iterations"]), int(pooled["nk"]), rows)
+            path, int(pooled["iterations"]), int(pooled["nk"]), rows,
+            run=pooled.get("run"))
     elif rows is not None and "wavefunctions" in arrays:
         whole = arrays["wavefunctions"]
         arrays["wavefunctions"] = PoolStore(
@@ -872,7 +940,12 @@ def _rows_files(path, iterations: int | None = None) -> list[Path]:
     return sorted(path.parent.glob(f"{stem}.it{stamp}.rows*.npz"))
 
 
-def save_pool_rows(store: PoolStore, path, iterations: int) -> Path:
+def run_tag(run) -> str | None:
+    """One digest of a whole run fingerprint, ``None`` for none."""
+    return None if run is None else _digest(dict(run))
+
+
+def save_pool_rows(store: PoolStore, path, iterations: int, run=None) -> Path:
     """One k-point pool's rows of the store, stamped with the iteration they belong to.
 
     Written **before** the state file of the same iteration and never over a
@@ -882,12 +955,18 @@ def save_pool_rows(store: PoolStore, path, iterations: int) -> Path:
     :func:`remove_stale_pool_rows` clears once a state file names them. The
     file holds the rows' global indices, so a load with any pool count finds
     the rows it needs by reading them.
+
+    ``run`` is :func:`run_tag` of the run that wrote them. The name says only
+    the iteration, so the rows files another run left at the same iteration
+    would otherwise be taken; the state file records the same tag, and
+    :func:`_gather_pool_rows` takes only rows that carry it.
     """
     target = _rows_file(path, iterations, store.rows)
     target.parent.mkdir(parents=True, exist_ok=True)
     scratch = target.with_name(target.name + ".partial.npz")
+    tag = {} if run is None else {"run": np.frombuffer(run.encode("utf-8"), dtype=np.uint8)}
     np.savez(scratch, rows=np.asarray(store.rows), nk=np.asarray(store.nk),
-             iterations=np.asarray(iterations), array=store.array)
+             iterations=np.asarray(iterations), array=store.array, **tag)
     scratch.replace(target)
     return target
 
@@ -899,12 +978,15 @@ def remove_stale_pool_rows(path, iterations: int) -> None:
             stale.unlink(missing_ok=True)
 
 
-def _gather_pool_rows(path, iterations: int, nk: int, rows):
+def _gather_pool_rows(path, iterations: int, nk: int, rows, run=None):
     """The rows a process needs, read from the rows files of ``iterations``.
 
     ``rows = None`` assembles the whole set. A row no file holds is refused
     rather than filled: a store with a hole would start that k-point from
-    whatever the array held, which converges to something plausible.
+    whatever the array held, which converges to something plausible. ``run``
+    is the state file's :func:`run_tag`; a rows file with another tag is
+    another run's and is not read, so its rows count as missing. A state
+    file without a tag (older) takes any rows of its iteration, as before.
     """
     wanted = np.arange(nk) if rows is None else np.asarray(rows)
     found: dict[int, tuple[Path, int]] = {}
@@ -912,6 +994,11 @@ def _gather_pool_rows(path, iterations: int, nk: int, rows):
         with np.load(file, allow_pickle=False) as handle:
             if int(handle["iterations"]) != iterations or int(handle["nk"]) != nk:
                 continue
+            if run is not None:
+                tag = (bytes(handle["run"]).decode("utf-8")
+                       if "run" in handle.files else None)
+                if tag != run:
+                    continue
             for position, row in enumerate(np.asarray(handle["rows"])):
                 found.setdefault(int(row), (file, position))
     missing = [int(row) for row in wanted if int(row) not in found]
@@ -1247,7 +1334,7 @@ def _decode(value, handle):
 
 
 def save_supervisor(path, supervisor, damping, hamiltonian_in, mixer,
-                    iteration: int) -> Path:
+                    iteration: int, pair=None) -> Path:
     """Write ``mixing_mode = 'robust'``'s loop state beside the mixer's history.
 
     What a resume needs and neither the state file nor the mixer file holds:
@@ -1263,12 +1350,19 @@ def save_supervisor(path, supervisor, damping, hamiltonian_in, mixer,
     bakes the ``beta`` of its moment into the preconditioner). Every field of
     both dataclasses is written except :data:`_SUPERVISOR_DERIVED`, so a field
     added to either is carried, or raises here, and is never dropped.
+
+    ``pair`` is the stamp of the state and mixer written just before
+    (:func:`save_state_and_mixer`). The supervisor is written after their two
+    moves, so a kill in between leaves the previous supervisor beside a new
+    pair, which the iteration alone does not always tell apart; the driver
+    compares the stamp too.
     """
     path = Path(path)
     payload = {}
     meta = {
         "format": FORMAT_VERSION,
         "iteration": int(iteration),
+        "pair": pair,
         "supervisor": {f.name: _encode(getattr(supervisor, f.name), payload)
                        for f in dataclasses.fields(supervisor)
                        if f.name not in _SUPERVISOR_DERIVED},
@@ -1318,4 +1412,5 @@ def load_supervisor(path) -> dict:
                 "hamiltonian_in": _decode(meta["hamiltonian_in"], handle),
                 "mixer_beta": meta["mixer_beta"],
                 "condition_limit": meta["condition_limit"],
-                "iteration": int(meta["iteration"])}
+                "iteration": int(meta["iteration"]),
+                "pair": meta.get("pair")}

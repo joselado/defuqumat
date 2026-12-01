@@ -7657,14 +7657,15 @@ class _InProgressState:
         self.hubbard_setup = None
 
 
-def _write_supervisor(directory, robust, mixer, iteration) -> None:
+def _write_supervisor(directory, robust, mixer, iteration, pair=None) -> None:
     """The robust mode's supervisor beside the mixer, or no stale one.
 
     ``robust`` is ``(supervisor, damping, hamiltonian_in)``, or ``None`` for a
     run in another mode, which removes a supervisor file a robust run left in
     the same directory: a later robust resume would otherwise pour another
     run's line search into its own (the iteration stamp catches a resume from
-    the checkpoint, not a ``mixing_from`` alone).
+    the checkpoint, not a ``mixing_from`` alone). ``pair`` is the stamp of the
+    state and mixer just written, which the resume compares.
     """
     from defuqumat.scf.checkpoint import save_supervisor
 
@@ -7673,7 +7674,8 @@ def _write_supervisor(directory, robust, mixer, iteration) -> None:
         path.unlink(missing_ok=True)
         return
     supervisor, damping, hamiltonian_in = robust
-    save_supervisor(path, supervisor, damping, hamiltonian_in, mixer, iteration)
+    save_supervisor(path, supervisor, damping, hamiltonian_in, mixer, iteration,
+                    pair=pair)
 
 
 def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
@@ -7706,9 +7708,9 @@ def _write_checkpoint(directory, state, mixer, iteration, verbose, pools=None,
         return _write_pooled_checkpoint(directory, state, mixer, iteration,
                                         verbose, pools, robust, run=run)
     try:
-        save_state_and_mixer(state, mixer, directory / SCF_CHECKPOINT,
-                             directory / SCF_MIXER, run=run)
-        _write_supervisor(directory, robust, mixer, iteration)
+        stamp = save_state_and_mixer(state, mixer, directory / SCF_CHECKPOINT,
+                                     directory / SCF_MIXER, run=run)
+        _write_supervisor(directory, robust, mixer, iteration, pair=stamp)
     except NotImplementedError as refused:
         # ``save_state`` refuses a state it cannot write whole rather than
         # write a lossy one (``checkpoint._refusal``; a fixed-spin-moment
@@ -8498,7 +8500,8 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
     every pool restores this history on resume.
     """
     from defuqumat.scf.checkpoint import (
-        _refusal, remove_stale_pool_rows, save_pool_rows, save_state_and_mixer)
+        _refusal, remove_stale_pool_rows, run_tag, save_pool_rows,
+        save_state_and_mixer)
 
     refused = _refusal(state)
     if refused is not None:
@@ -8507,7 +8510,9 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
         return False
     path = directory / SCF_CHECKPOINT
     try:
-        save_pool_rows(state.wavefunctions, path, iteration)
+        # Tagged with the run, since the name says only the iteration: rows
+        # another run left at the same iteration are not read back.
+        save_pool_rows(state.wavefunctions, path, iteration, run=run_tag(run))
         failed = 0.0
     except OSError as failure:
         failed = 1.0
@@ -8521,10 +8526,11 @@ def _write_pooled_checkpoint(directory, state, mixer, iteration, verbose, pools,
     written = True
     if pools.rank == 0:
         try:
-            save_state_and_mixer(state, mixer, path, directory / SCF_MIXER, run=run)
+            stamp = save_state_and_mixer(state, mixer, path, directory / SCF_MIXER,
+                                         run=run)
             # The supervisor is rank 0's alone, as the mixer is: only rank 0
             # judges a trial, and every pool reads this file on a resume.
-            _write_supervisor(directory, robust, mixer, iteration)
+            _write_supervisor(directory, robust, mixer, iteration, pair=stamp)
             remove_stale_pool_rows(path, iteration)
         except OSError as failure:
             written = False
@@ -8840,7 +8846,7 @@ def _take_rung(rung, mixer, calculation, layout, rho) -> None:
 
 
 def _restore_supervisor(supervisor, mixer, directory, resumed_at, calculation,
-                        layout, rho, verbose):
+                        layout, rho, verbose, pair=None):
     """Pour a saved supervisor back; ``(damping, hamiltonian_in)`` for the loop.
 
     The counterpart of :func:`_write_supervisor`, called after the mixer
@@ -8892,6 +8898,17 @@ def _restore_supervisor(supervisor, mixer, directory, resumed_at, calculation,
             f"{saved['iteration']} and the checkpoint resumed is iteration "
             f"{resumed_at}, so it belongs to another run and is not used; "
             f"mixing_mode = 'robust' starts its line search from this input",
+            RuntimeWarning, stacklevel=3)
+        return None, None
+    if pair is not None and saved.get("pair") != pair:
+        # Written after the state and the mixer moved into place, so a kill
+        # between leaves the previous supervisor beside the new pair; the
+        # stamp is what tells them apart when the iteration does not.
+        warnings.warn(
+            f"the supervisor in {directory} carries the pair stamp "
+            f"{saved.get('pair')!r} and the state resumed {pair!r}, so it was "
+            f"written beside another state and is not used; mixing_mode = "
+            f"'robust' starts its line search from this input",
             RuntimeWarning, stacklevel=3)
         return None, None
     for name, value in saved["supervisor"].items():
@@ -9381,7 +9398,19 @@ def run_scf(
     seed_field = seed_magnetization = None
     # The pair stamp of the state a resume reads, which the mixer history
     # beside it must carry too (``checkpoint.save_state_and_mixer``).
-    resumed_pair = None
+    resumed_pair = state_pair = None
+    # The start the caller named, digested here, before the resume branch
+    # below drops it: it is part of the run fingerprint, so a run seeded
+    # towards another solution does not resume this directory's
+    # (``checkpoint.seed_digest``).
+    seeds = None
+    if checkpoint_dir is not None:
+        from defuqumat.scf.checkpoint import seed_digest
+
+        seeds = seed_digest(
+            starting_density=starting_density, starting_becsum=starting_becsum,
+            starting_ns=starting_ns, starting_wavefunctions=starting_wavefunctions,
+            starting_tau=starting_tau, mixing_fixed_ns=mixing_fixed_ns)
     # ``run_relax(checkpoint_dir=...)`` resumes from its own directory rather
     # than making the caller wire the state back by hand, and an sbatch that is
     # resubmitted after a wall-clock kill wants exactly that: the same command,
@@ -9404,8 +9433,8 @@ def run_scf(
         resumable = resume_allowed(
             Path(checkpoint_dir) / SCF_CHECKPOINT, calculation,
             policy=checkpoint_mismatch, require=checkpoint_requires_fingerprint,
-            meta=meta)
-        resumed_pair = meta.get("pair") if resumable else None
+            meta=meta, seeds=seeds)
+        resumed_pair = state_pair = meta.get("pair") if resumable else None
     if resumable:
         from defuqumat.scf.checkpoint import load_state
 
@@ -9664,7 +9693,7 @@ def run_scf(
         resolve_mismatch(checkpoint_mismatch)
         # Once per run: what every write of this run stores and what a resume
         # compares (``checkpoint.run_fingerprint``).
-        run_print = run_fingerprint(calculation)
+        run_print = run_fingerprint(calculation, seeds=seeds)
     if mixing_from is not None:
         # Poured into a mixer built the normal way, which is what supplies the
         # settings ``save_mixer`` deliberately does not store. Same shape as
@@ -10359,7 +10388,7 @@ def run_scf(
         # supervisor file's stamp is checked against.
         damping, hamiltonian_in = _restore_supervisor(
             supervisor, mixer, mixing_from, resumed_at, calculation, layout, rho,
-            verbose)
+            verbose, pair=state_pair)
 
     stopped_early = False
     berry_dipoles = None
@@ -11769,10 +11798,22 @@ def run_scf(
         # Nothing on the resume path reads either.
         final_state.converged = bool(converged)
         final_state.conv_thr = float(conv_thr) if converged else None
+        # **A converged exit writes no supervisor, and removes the last one.**
+        # The supervisor's ``hamiltonian_in`` is the Hamiltonian the last
+        # iteration diagonalised, and the state written here is that
+        # iteration's *output*: a resume that poured both back diagonalised
+        # the same Hamiltonian again on the bottom rung, so its accuracy was
+        # eigensolver noise and not a residual. Measured on ``si-1k.in`` with
+        # the rung forced: a rerun at 1e-8 on a 1e-5 directory stopped after
+        # one iteration at accuracy 6.0e-10 and 2.5e-7 Ry from the reference,
+        # where a fresh run at 1e-8 is 1.5e-9 off (review of ``ea0feef1``).
+        # Without the file the resume starts its line search from the output
+        # density, which is what that density is.
         _write_checkpoint(
             checkpoint_dir, final_state,
             mixer, completed, verbose, pools,
-            robust=(supervisor, damping, hamiltonian_in) if robust else None,
+            robust=((supervisor, damping, hamiltonian_in)
+                    if robust and not converged else None),
             run=run_print,
         )
 

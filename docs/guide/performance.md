@@ -335,11 +335,17 @@ several cards are in
     `get_spiral_scan`, `get_relaxed_anisotropy` and
     `get_magnetoelectric_tensor` run several ground states in one call, so they
     also do not take the directory of the calculator, and these runs write no
-    checkpoint. The code does not check that you use one directory for one run
-    only. A checkpoint stores the shapes of the arrays and not the moments, the
-    positions, the field or the spiral wavevector. If you give the same
-    directory to two different runs, the second one can continue from the
-    state of the first, so you use a different directory for each run.
+    checkpoint. A checkpoint also stores what decides the ground state. This is
+    the positions, the cell, the pseudopotentials, the cutoffs, the k-points,
+    the starting moments and angles, the Hubbard input, the field, the spiral
+    wavevector, `soc_scale` and the seeds you give. `conv_thr` and the mixing
+    are not in it, so a rerun with a tighter `conv_thr` still continues. If you
+    give the same directory to another run, the code checks this before it
+    reads anything. By default it gives a warning that names what differs,
+    and the run starts from its own start. With `checkpoint_mismatch='raise'`,
+    or `DEFUQUMAT_CHECKPOINT_MISMATCH=raise` in the shell, it gives an error
+    instead. A converged run also writes its state, so the same command again
+    takes one iteration. A directory for each run is still the clean way.
 
     `k_batch="fit"` is chosen for the k-points of the SCF, and a band path or
     an NSCF run uses the same number. It grows the number of k-points only when
