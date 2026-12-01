@@ -11,6 +11,8 @@ Usage::
     probe.py ground  <case> <tag> [flags]     converge the SCF once, save the state
     probe.py whole   <case> <tag> [flags]     memory_mode='speed', every k-point at once
     probe.py walk    <case> <tag> [flags]     memory mode, k_batch = --kb, routing patched
+    probe.py piezo   <case> <tag> [flags]     the walked piezoelectric tensor (memory mode,
+                                              k_batch = --kb, a host store), no routing patched
     probe.py compare <a.npz> <b.npz>          relative differences of two arms
 
     --standalone on ``whole`` or ``walk``: the dynamical matrix alone, solved by
@@ -29,6 +31,11 @@ Usage::
                                  replaced by their spinor form (see ``prototype``)
            --real                walk arm: no routing rule replaced, for the code after the
                                  plan's step 3 (the arm then asserts that it walked)
+           --device              walk arm: hand the walk a device store (jnp), the store
+                                 run_scf returns on a CPU, in place of a host store
+           --atoms=0[,1]         the matrix of those atoms only: ``atoms=`` of
+                                 ``dynamical_matrix``, on the standalone solve or on the
+                                 Raman tensors' kept response
            --mutant=<name>       with --proto, one wrong rule as a control:
                                  mixed-scalar, mixed-transpose (the overlap derivative S'),
                                  sep-scalar, sep-transpose (the frozen energy of pull_us)
@@ -191,6 +198,53 @@ def compare(path_a, path_b):
               f"relative {diff / scale if scale else float('nan'):.3e}")
 
 
+def piezo(system, pseudos, state, becsum, options, flags, tag, out):
+    """The walked piezoelectric tensor on the saved state.
+
+    No routing is touched: memory mode with ``k_batch = --kb`` and a host store
+    walks (``efield._streams``), and the arm asserts that
+    ``StreamedField.piezoelectric`` ran once. For the bit identity of a change to
+    the shared frozen energy of ``response/chunked.py``.
+    """
+    import jax.numpy as jnp
+
+    from defuqumat.response import chunked
+    from defuqumat.response import piezo as pz
+    from defuqumat.scf import Calculation
+
+    kb = int(flag(flags, "kb", "3"))
+    calculation = Calculation(system, pseudos, memory_mode="memory", k_batch=kb)
+    calls = {"n": 0}
+    real = chunked.StreamedField.piezoelectric
+
+    def counted(self, *args, **keywords):
+        calls["n"] += 1
+        return real(self, *args, **keywords)
+
+    chunked.StreamedField.piezoelectric = counted
+    result = types.SimpleNamespace(
+        wavefunctions=np.asarray(state["psi"]),
+        eigenvalues=np.asarray(state["eigenvalues"]),
+        occupations=np.asarray(state["occupations"]),
+        density=jnp.asarray(state["density"]), becsum=becsum)
+    print(f"{tag}/piezo: nk = {system.kpoints.nk}, k_batch = {calculation.k_batch}, "
+          f"noncolin = {calculation.noncolin}, ultrasoft = {calculation.is_ultrasoft}, "
+          f"options {options}", flush=True)
+    start = time.time()
+    with warnings.catch_warnings():
+        warnings.simplefilter("always")
+        tensor = pz.piezoelectric_tensor(
+            calculation, result, kmesh_warning=False,
+            allow_unconverged=bool(flag(flags, "allow")), **options)
+    after = peaks()
+    e = np.asarray(tensor.e)
+    print(f"{tag}/piezo: max|e| = {np.abs(e).max():.12e} in {time.time() - start:.0f} s; "
+          f"converged = {tensor.converged}; walked piezoelectric calls = {calls['n']}; "
+          f"memory.peak = {after[0]} MiB", flush=True)
+    assert calls["n"] == 1, "the piezoelectric tensor did not walk"
+    np.savez(out / f"{tag}-piezo-walk{calculation.k_batch}.npz", e=e)
+
+
 def main():
     arm = sys.argv[1]
     if arm == "compare":
@@ -275,13 +329,23 @@ def main():
     becsum = tuple(jnp.asarray(state[f"becsum{i}"]) if f"becsum{i}" in state else None
                    for i in range(int(state["nbecsum"])))
     seen = {"force_constants": 0, "streams": []}
+    atoms = flag(flags, "atoms")
+    atoms = None if atoms is None else tuple(int(a) for a in atoms.split(","))
+    tail = "" if atoms is None else "-atoms" + "".join(map(str, atoms))
+    if flag(flags, "device"):
+        tail += "-device"
+    if arm == "piezo":
+        return piezo(system, pseudos, state, becsum, options, flags, tag, out)
     if arm == "whole":
         calculation = Calculation(system, pseudos, memory_mode="speed")
         wavefunctions = jnp.asarray(state["psi"])
     else:
         kb = int(flag(flags, "kb", "1"))
         calculation = Calculation(system, pseudos, memory_mode="memory", k_batch=kb)
-        wavefunctions = np.asarray(state["psi"])     # a host store walks
+        if flag(flags, "device"):
+            wavefunctions = jnp.asarray(state["psi"])    # run_scf's store on a CPU
+        else:
+            wavefunctions = np.asarray(state["psi"])     # a host store walks
         real_streams, real_lacks = efield._streams, ph._walk_lacks
 
         def streams(calc, store, keep_internals, what="the dielectric response",
@@ -340,7 +404,7 @@ def main():
                              "exec"), ph.__dict__)
         phonons = ph.dynamical_matrix(
             calculation, wavefunctions, result.eigenvalues, result.density,
-            result.becsum, **options)
+            result.becsum, atoms=atoms, **options)
         after = peaks()
         print(f"{tag}/{arm}: standalone matrix max = "
               f"{np.abs(phonons.matrix).max():.12e}, frequencies "
@@ -352,7 +416,7 @@ def main():
         if arm == "walk":
             assert seen["force_constants"] == 1, "not the walked assembly"
         suffix = "whole" if arm == "whole" else f"walk{calculation.k_batch}"
-        np.savez(out / f"{tag}-standalone-{suffix}.npz",
+        np.savez(out / f"{tag}-standalone-{suffix}{tail}.npz",
                  matrix=np.asarray(phonons.matrix),
                  frequencies=np.sort(np.asarray(phonons.frequencies)))
         return
@@ -396,13 +460,13 @@ def main():
             if walked:
                 phonons = ph.dynamical_matrix(
                     calculation, None, result.eigenvalues, result.density,
-                    response=raman.displacement, **options)
+                    response=raman.displacement, atoms=atoms, **options)
                 assert seen["force_constants"] == 1, "not the walked assembly"
             else:
                 eigenvalues, psi = es.refined_states(calculation, result)
                 phonons = ph.dynamical_matrix(
                     calculation, psi, eigenvalues, result.density, result.becsum,
-                    response=raman.displacement, **options)
+                    response=raman.displacement, atoms=atoms, **options)
             after = peaks()
             print(f"{tag}/{arm}: matrix max = {np.abs(phonons.matrix).max():.12e}, "
                   f"frequencies {np.array2string(np.sort(phonons.frequencies), precision=6)} "
@@ -423,7 +487,7 @@ def main():
         suffix += "-born"
     if flag(flags, "mutant"):
         suffix += "-" + flag(flags, "mutant")
-    np.savez(out / f"{tag}-{suffix}.npz", **saved)
+    np.savez(out / f"{tag}-{suffix}{tail}.npz", **saved)
     if arm == "walk":
         print(f"{tag}/{arm}: routing seen: {seen['streams']}")
 

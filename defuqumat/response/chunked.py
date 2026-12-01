@@ -634,6 +634,38 @@ def _full_zone_shifts(calculation, raw, tangents, density, becsum):
                                    density_offset)
 
 
+def frozen_separable(moved, psi, weights, eigenvalues, multipliers):
+    """One chunk's ``kinetic + nonlocal - Tr[Lambda (<psi|S|psi> - 1)]`` at frozen states.
+
+    The separable part of the frozen-state functional with a *matrix*
+    multiplier (:func:`~defuqumat.forces.energy.energy_at` with
+    ``multipliers=``), on the chunk's own row-subset calculation ``moved``, whose
+    k-points are the rows of ``psi``. Shared by the walked Born charges and
+    piezoelectric tensor (:func:`_born_passes`) and by the walked displacement
+    response's pull-back (:mod:`defuqumat.response.chunked_phonon`), so the two
+    walks contract the same terms. A spinor (``moved.noncolin``, static) takes
+    the functional's own spinor branch: the kinetic energy on both components,
+    the **bare** ``dvan_so`` and ``qq_so`` in the nonlocal energy (as the
+    collinear branch takes ``dij``, ``forces/energy.py``) and ``qq_so`` in the
+    constraint's metric, with ``Lambda`` carrying no spin index. A padded row
+    adds nothing as long as its weight and its multipliers are zero.
+    """
+    rows = jnp.arange(psi.shape[1])
+    vkb = moved.projectors_at(rows)
+    if moved.noncolin:
+        kinetic = _kinetic_energy(psi, moved.state_kinetic[rows], weights)
+        nonlocal_, _ = _spinor_projector_energies(
+            psi, vkb, moved.dvan_so, moved.qq_so, weights, eigenvalues)
+        norm = _spinor_constraint_energy(psi, vkb, moved.qq_so, multipliers)
+    else:
+        kinetic = _kinetic_energy(psi, moved.kinetic[rows], weights)
+        nonlocal_, _ = _projector_energies(
+            psi, vkb, moved.projectors.dij, moved.projectors.qq, weights,
+            eigenvalues)
+        norm = _constraint_energy(psi, vkb, moved.projectors.qq, multipliers)
+    return kinetic + nonlocal_ - norm
+
+
 def _born_passes(calculation, key, kind: str = "positions") -> dict:
     """The Born charges' compiled passes: ``forces/chunked.py``'s split, one ``jvp`` up.
 
@@ -702,22 +734,6 @@ def _born_passes(calculation, key, kind: str = "positions") -> dict:
         rows = jnp.arange(psi.shape[1])
         return (moved.becsum(psi, weights, rows=rows, symmetrize=False),
                 moved.smooth_density(psi, weights, rows=rows))
-
-    def separable(moved, psi, weights, eigenvalues, multipliers):
-        rows = jnp.arange(psi.shape[1])
-        vkb = moved.projectors_at(rows)
-        if moved.noncolin:
-            kinetic = _kinetic_energy(psi, moved.state_kinetic[rows], weights)
-            nonlocal_, _ = _spinor_projector_energies(
-                psi, vkb, moved.dvan_so, moved.qq_so, weights, eigenvalues)
-            norm = _spinor_constraint_energy(psi, vkb, moved.qq_so, multipliers)
-        else:
-            kinetic = _kinetic_energy(psi, moved.kinetic[rows], weights)
-            nonlocal_, _ = _projector_energies(
-                psi, vkb, moved.projectors.dij, moved.projectors.qq, weights,
-                eigenvalues)
-            norm = _constraint_energy(psi, vkb, moved.projectors.qq, multipliers)
-        return kinetic + nonlocal_ - norm
 
     def embed(psi, dpsi):
         return jnp.zeros_like(psi).at[:, :, :nocc].set(dpsi)
@@ -801,7 +817,7 @@ def _born_passes(calculation, key, kind: str = "positions") -> dict:
                 coupled = jnp.sum(g_rho * rho) + sum(
                     jnp.sum(g * part) for g, part in zip(g_b, b)
                     if part is not None)
-                return separable(moved, states, weights, eigenvalues,
+                return frozen_separable(moved, states, weights, eigenvalues,
                                  multipliers) + coupled
             return jax.grad(energy)(x)
 

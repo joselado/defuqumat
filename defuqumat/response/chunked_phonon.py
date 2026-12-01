@@ -82,10 +82,8 @@ import numpy as np
 from defuqumat.basis.interpolate import to_dense
 from defuqumat.batching import k_chunks
 from defuqumat.forces.chunked import _rows_of, _separable, row_leaves, with_rows
-from defuqumat.forces.energy import (
-    _constraint_energy, _kinetic_energy, _projector_energies, hoisted, with_hoisted,
-)
-from defuqumat.response.chunked import _add, _passes as _field_passes
+from defuqumat.forces.energy import hoisted, with_hoisted
+from defuqumat.response.chunked import _add, _passes as _field_passes, frozen_separable
 from defuqumat.response.sternheimer import SternheimerSolver, local_perturbation, scalars_at
 from defuqumat.response.velocity import over_kpoints
 from defuqumat.scf.potential import total_charge
@@ -570,6 +568,18 @@ def _phonon_passes(calculation, key) -> dict:
         def overlap_matrix(position):
             moved = sub.at_positions(position)
             vkb = moved.projectors_at(jnp.arange(psi.shape[1]))
+            if moved.noncolin:
+                # :func:`~defuqumat.response.phonon.overlap_derivatives`' spinor
+                # contraction on the chunk: the ``2 npwx`` band cut in its two
+                # components, both on the same ``vkb`` (QE's ``becp%nc(ikb,
+                # ipol, ibnd)``), with ``qq_so[a, b]`` the metric, ``a`` the
+                # bra's component (``s_psi_nc``). The scalar ``qq`` on each
+                # component is the j-averaged operator, wrong for a fully
+                # relativistic dataset.
+                qq = jnp.asarray(moved.qq_so).astype(psi.dtype)
+                pair = occupied.reshape(occupied.shape[:-1] + (2, vkb.shape[1]))
+                becp = jnp.einsum("kgc,sknag->sknac", vkb.conj(), pair)
+                return jnp.einsum("skmai,abij,sknbj->skmn", becp.conj(), qq, becp)
             qq = moved.projectors.qq.astype(psi.dtype)
             becp = jnp.einsum("kgc,skng->sknc", vkb.conj(), occupied)
             return jnp.einsum("skmi,ij,sknj->skmn", becp.conj(), qq, becp)
@@ -713,16 +723,6 @@ def _phonon_passes(calculation, key) -> dict:
                        (x, becsum_, rho_smooth, jnp.zeros_like(s), zero_bs),
                        (dx, d_becsum, d_smooth, s, bs))
 
-    def separable_us(moved, psi, weights, eigenvalues, multipliers):
-        rows = jnp.arange(psi.shape[1])
-        vkb = moved.projectors_at(rows)
-        kinetic = _kinetic_energy(psi, moved.kinetic[rows], weights)
-        nonlocal_, _ = _projector_energies(
-            psi, vkb, moved.projectors.dij, moved.projectors.qq, weights,
-            eigenvalues)
-        norm = _constraint_energy(psi, vkb, moved.projectors.qq, multipliers)
-        return kinetic + nonlocal_ - norm
-
     def pull_us(big, rowset, x, dx, psi, weights, eigenvalues, g_b, g_rho, dpsi,
                 overlap, dlambda, dg_b, dg_rho):
         """The ``jvp`` of one chunk's pull-back ``d/dx [E_c + g . sums_c]`` along
@@ -738,8 +738,8 @@ def _phonon_passes(calculation, key) -> dict:
                 coupled = jnp.sum(g_rho * rho) + sum(
                     jnp.sum(g * part) for g, part in zip(g_b, b)
                     if part is not None)
-                return separable_us(moved, s, weights, eigenvalues,
-                                    lambdas) + coupled
+                return frozen_separable(moved, s, weights, eigenvalues,
+                                        lambdas) + coupled
             return jax.grad(energy)(position)
 
         return jax.jvp(slope, (x, psi, ground, g_b, g_rho),
