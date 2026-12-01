@@ -364,6 +364,14 @@ def save_state(result, path) -> Path:
     for index, block in enumerate(becsum):
         payload[f"becsum_{index}"] = np.asarray(block)
     meta["fingerprint"] = state_fingerprint(result)
+    # The wavevector of a spiral, beside the fingerprint and not in it, so that a
+    # file of another wavevector still loads and an older file without the key
+    # behaves as before. A resume at another ``q`` is a seed, not a resume
+    # (:func:`checkpoint_spiral_q`).
+    source = getattr(result, "system", None)
+    spiral_q = getattr(source, "spiral_q", None) if source is not None else None
+    if spiral_q is not None:
+        meta["spiral_q"] = [float(x) for x in spiral_q]
 
     payload["__meta__"] = np.frombuffer(
         json.dumps(meta).encode("utf-8"), dtype=np.uint8
@@ -376,6 +384,40 @@ def save_state(result, path) -> Path:
     written = scratch.with_suffix(scratch.suffix + ".npz") if not scratch.suffix.endswith(".npz") else scratch
     written.replace(path)
     return path
+
+
+def checkpoint_spiral_q(path):
+    """The spiral wavevector a checkpoint was written at, or ``None``.
+
+    ``None`` for a run that is not a spiral and for a file written before the key
+    existed. ``run_scf`` reads it before resuming: a checkpoint of another ``q`` is
+    a state of another run, so it is carried by the transport
+    (:mod:`defuqumat.scf.spiral_transport`) and its loop state and mixer history are
+    not taken. Measured before the key existed (``PLAN.md`` P216): a scan with one
+    ``checkpoint_dir`` copied the state between two wavevectors and continued the
+    loop counter, 10 then 19 iterations.
+    """
+    with np.load(Path(path), allow_pickle=False) as handle:
+        meta = json.loads(bytes(handle["__meta__"]).decode("utf-8"))
+    value = meta.get("spiral_q")
+    return None if value is None else tuple(float(x) for x in value)
+
+
+def written_at_another_q(path, system):
+    """The wavevector a checkpoint was written at when it is not ``system``'s, else ``None``.
+
+    ``None`` for a file without the key (older, or not a spiral), for a system that
+    is not a spiral, and for the same wavevector within
+    :data:`~defuqumat.scf.spiral_transport.SAME_Q` -- the resume.
+    """
+    from defuqumat.scf.spiral_transport import SAME_Q
+
+    recorded = checkpoint_spiral_q(path)
+    own = getattr(system, "spiral_q", None)
+    if recorded is None or own is None:
+        return None
+    gap = np.max(np.abs(np.asarray(recorded) - np.asarray(own, dtype=float)))
+    return recorded if float(gap) >= SAME_Q else None
 
 
 def load_state(path, system=None, calculation=None, strict: bool = True, rows=None):

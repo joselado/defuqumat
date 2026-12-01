@@ -487,7 +487,7 @@ def test_the_factor_of_two_atoms_is_the_direct_sum_of_their_images():
     from types import SimpleNamespace
 
     lattice = np.diag([12.0, 12.0, 5.0])
-    positions = np.array([[0.1, 0.05, 0.3], [0.6, 0.55, 0.3]])
+    positions = np.array([[0.1, 0.05, 0.3], [0.6, 0.55, 0.75]])
     system = SimpleNamespace(
         structure=SimpleNamespace(positions_crystal=lambda cell: positions),
         cell=SimpleNamespace(at=lattice))
@@ -500,6 +500,16 @@ def test_the_factor_of_two_atoms_is_the_direct_sum_of_their_images():
     # On the axis of the first atom, at the mid plane between it and its image.
     mid = f[np.rint(0.1 * 24).astype(int) % 24, np.rint(0.05 * 24).astype(int) % 24, 8]
     assert abs(abs(mid) - np.cos(np.pi * 0.25)) < 1e-6
+
+    # A small cubic cell, where images farther than the nearest one by a few
+    # widths still weigh 1e-7 at the corners: the reach of the image sum shows.
+    small = 3.0 * np.eye(3)
+    one = np.array([[0.2, 0.3, 0.1]])
+    cube = SimpleNamespace(structure=SimpleNamespace(positions_crystal=lambda cell: one),
+                           cell=SimpleNamespace(at=small))
+    f = transport_factor((12, 12, 12), SpiralTransport.between(cube, (0, 0, 0), (0, 0, 0.2)))
+    reference = _direct_factor((12, 12, 12), small, one, (0.0, 0.0, 0.2), 1.0, images=5)
+    assert float(np.max(np.abs(f - reference))) < 1e-12
 
 
 def test_between_keeps_the_stored_position_and_the_source_geometry():
@@ -645,7 +655,7 @@ def test_a_warm_scan_hands_each_point_the_state_before_it(monkeypatch):
 
     system, pseudos = _build(_text(Q))
     qs = [(0.0, 0.0, Q), (0.0, 0.0, QP)]
-    with pytest.raises(ValueError, match="two states"):
+    with pytest.raises(ValueError, match="warm_start hands each point"):
         spiral.run_spiral_scan(system, pseudos, qs, warm_start=True,
                                starting_ns=np.zeros((4, 1, 1, 1), complex))
     asked = []
@@ -668,3 +678,43 @@ def test_a_warm_scan_hands_each_point_the_state_before_it(monkeypatch):
     spiral.run_spiral_scan(system, pseudos, qs, warm_start=True)
     assert "starting_from" not in asked[0]
     assert asked[1]["starting_from"] == "carried"
+
+
+def test_a_checkpoint_records_its_wavevector_and_another_one_is_a_seed(tmp_path):
+    """``save_state`` writes ``spiral_q``; a file of another q is not a resume (review decision 2).
+
+    A stand-in result is enough to write a file. The same q, a file of a run that
+    is not a spiral, and a file without the key (written before it existed) are
+    all resumes; another q is a seed, which ``run_scf`` carries by the transport
+    with no loop state.
+    """
+    import json
+    from types import SimpleNamespace
+
+    from defuqumat.scf.checkpoint import checkpoint_spiral_q, save_state, written_at_another_q
+
+    def stand_in(spiral_q):
+        system = SimpleNamespace(spiral_q=spiral_q,
+                                 structure=SimpleNamespace(types=(0,)))
+        return SimpleNamespace(density=np.zeros((4, 2, 2, 2)), wavefunctions=None, nspin=4,
+                               nspin_mag=4, becsum=(), system=system)
+
+    spiral = save_state(stand_in((0.0, 0.0, 0.25)), tmp_path / "spiral.npz")
+    plain = save_state(stand_in(None), tmp_path / "plain.npz")
+    assert checkpoint_spiral_q(spiral) == (0.0, 0.0, 0.25)
+    assert checkpoint_spiral_q(plain) is None
+    here = SimpleNamespace(spiral_q=(0.0, 0.0, 0.25))
+    there = SimpleNamespace(spiral_q=(0.0, 0.0, 0.31))
+    assert written_at_another_q(spiral, here) is None
+    assert written_at_another_q(spiral, SimpleNamespace(spiral_q=(0.0, 0.0, 0.25 + 1e-14))) is None
+    assert written_at_another_q(spiral, there) == (0.0, 0.0, 0.25)
+    assert written_at_another_q(plain, there) is None
+
+    # A file written before the key existed: the same file with the key removed.
+    with np.load(spiral) as handle:
+        arrays = {name: handle[name] for name in handle.files}
+    meta = json.loads(bytes(arrays["__meta__"]).decode("utf-8"))
+    del meta["spiral_q"]
+    arrays["__meta__"] = np.frombuffer(json.dumps(meta).encode("utf-8"), dtype=np.uint8)
+    np.savez(tmp_path / "old.npz", **arrays)
+    assert written_at_another_q(tmp_path / "old.npz", there) is None

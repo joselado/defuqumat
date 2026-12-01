@@ -660,7 +660,7 @@ state and differ on a canted or spiral one, so when you compare such a state wit
     | `get_frozen_spiral_landscape(wavevectors)` | Works | One iteration at each wavevector, at `diago_thr_init = 1e-10`. The energy is the Harris-Foulkes energy of the carried state. |
     | `get_frozen_spiral_landscape` after a run under a field or with a constrained moment | Error | The energy of the field is not in the total, so one iteration is right only to first order. Converge the state without it. |
     | `get_frozen_spiral_landscape` with `mixing_mode='robust'` | Error | Its last rung mixes the Hamiltonian and has no Harris-Foulkes term. |
-    | `get_spiral_scan(wavevectors, checkpoint_dir=...)`, one directory for every point | Works, with the state copied | A checkpoint does not record its $\mathbf q$, so the point after it starts from a copy, as before. Use `warm_start=True` to carry the state. |
+    | `get_spiral_scan(wavevectors, checkpoint_dir=...)`, one directory for every point | Works, each point starts from the state the point before it wrote | A checkpoint records its $\mathbf q$. A file of another $\mathbf q$ is not a resume: its state is carried with rigid moments, and its iteration count and mixer history are not taken. A file written before the code recorded $\mathbf q$ is read as a resume, as before. |
 
     **Mixing and solvers**
 

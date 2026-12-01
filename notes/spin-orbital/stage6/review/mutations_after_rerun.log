@@ -1,0 +1,7 @@
+# The three survivors of the run above, rerun after the tests were tightened (M9: a small cubic cell; M11: the match of the refusal; M19: the second atom at another height), and the control C1.
+C1 control: ns[1] with the conjugate phase: KILLED (22 s) 3 failed, 9 passed, 4 deselected, 1 warning in 18.95s  test_ns_takes_the_phase_on_the_correl
+M9 the image reach 2 widths: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.71s  test_the_factor_of_two_atoms_is_the_direct_sum_of_t
+M11 warm_start with a starting state not refused: KILLED (27 s) 1 failed, 11 passed, 4 deselected, 1 warning in 24.19s  test_a_warm_scan_hands_each_po
+M19 several atoms: only the first one weighs in F: KILLED (21 s) 1 failed, 11 passed, 4 deselected, 1 warning in 18.77s  test_the_factor_of_two_atoms_
+
+[exited with code 0]

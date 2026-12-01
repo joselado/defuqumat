@@ -264,12 +264,14 @@ choice for the user.
 - The ratio on a cell with two magnetic atoms held along the same turning-frame rows
   (`check_o2_paw_u.py held`, 12 to 31 minutes per constrained SCF).
 - Elk's batch walk was not timed against the walk here.
-- **A scan with one `checkpoint_dir` for all its points still copies the state between two q**:
-  `load_state` attaches the caller's system to the checkpoint, which does not record its `spiral_q`,
-  so `continued_state` sees one q and does nothing. Measured (`runs/checkpoint_walk.py`, `.log`):
-  the hydrogen chain with a U at q = 0.25 then 0.31, the energies equal to the cold scan to
-  6.5e-13 Ry, `ns` moved by 5.0e-2 from the resumed start against 1.8e-3 for the warm walk.
-  `warm_start=True` is the route that transports; recording q in the checkpoint is the fix.
+- **A scan with one `checkpoint_dir` for all its points copied the state between two q**, and
+  continued the loop counter (10, then 19 iterations; `runs/checkpoint_walk.log`): `load_state`
+  attached the caller's system to a checkpoint that did not record its `spiral_q`. Fixed after the
+  second read (decision 2): `save_state` writes `spiral_q` in the metadata, outside the fingerprint,
+  and `run_scf` reads a file of another q (`checkpoint.written_at_another_q`) as a seed of the run
+  at that q, carried by the transport, without the loop counter, `ethr` or the mixer history. A
+  file without the key is a resume, as before. The test needs no SCF
+  (`test_a_checkpoint_records_its_wavevector_and_another_one_is_a_seed`).
 - The whole fast gate was not run (it does not fit the 4 GB cap here); the files run were
   `test_spiral_transport.py`, `test_continuation_machinery.py` (with `DEFUQUMAT_QE_ROOT`),
   `test_notebook_conventions.py`, `test_spin_flip_symmetry.py`, `test_checkpoint_scope.py`: 636

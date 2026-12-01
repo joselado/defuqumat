@@ -9208,7 +9208,21 @@ def run_scf(
                 f"the checkpoint in {checkpoint_dir} could not be read by every "
                 f"k-point pool; this pool (rank {pools.rank}): "
                 f"{'read its rows' if unreadable is None else unreadable}")
-        resumed_state = starting_from
+        # **A checkpoint of another spiral wavevector is a seed, not a resume**:
+        # its site objects belong to another q, and its loop counter, ``ethr``
+        # and mixer history to another run. So its system is set to the one it
+        # was written at, ``continued_state`` carries it by the transport, and
+        # none of the loop state is taken. A file without the key (older, or
+        # not a spiral) is a resume as before.
+        from defuqumat.scf.checkpoint import written_at_another_q
+
+        recorded_q = written_at_another_q(Path(checkpoint_dir) / SCF_CHECKPOINT, system)
+        another_q = recorded_q is not None
+        if another_q:
+            starting_from = dataclasses.replace(
+                starting_from, system=dataclasses.replace(system, spiral_q=recorded_q))
+        else:
+            resumed_state = starting_from
         # **The checkpoint wins over a seed the caller also passed, rather than
         # raising.** The recovery this feature advertises is "resubmit the same
         # line", and a cluster script's line carries its seed on every
@@ -9233,11 +9247,16 @@ def run_scf(
             )
             starting_density = starting_becsum = None
             starting_ns = starting_wavefunctions = None
-        if mixing_from is None and (Path(checkpoint_dir) / SCF_MIXER).exists():
+        if (not another_q and mixing_from is None
+                and (Path(checkpoint_dir) / SCF_MIXER).exists()):
             mixing_from = checkpoint_dir
         if verbose:
-            print(f"  resuming from {checkpoint_dir} at iteration "
-                  f"{getattr(starting_from, 'iterations', '?')}")
+            if another_q:
+                print(f"  seeding from the checkpoint in {checkpoint_dir}, written at "
+                      f"spiral_q = {recorded_q}: carried to this q, no loop state")
+            else:
+                print(f"  resuming from {checkpoint_dir} at iteration "
+                      f"{getattr(starting_from, 'iterations', '?')}")
 
     # Bound whether or not there is anything to continue from, because the loop
     # below releases it by name once the span has been read.

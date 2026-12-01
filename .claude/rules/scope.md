@@ -103,8 +103,11 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   of the density is the frozen-`U` state and is not wrong; a copy of `becsum` and `ns` is wrong
   at zeroth order. **`starting_from` between two spirals at different `q` applies it**, at the
   same `q` (the checkpoint resume) nothing is touched, and a continuation that applies it drops
-  a meta-GGA's `tau`. A scan sharing one `checkpoint_dir` still copies between two `q`, since a
-  checkpoint does not record `spiral_q`. The wavefunctions do not cross. Two users: `run_spiral_scan(warm_start=True)`
+  a meta-GGA's `tau`. A checkpoint records `spiral_q`; one of another `q` is a seed carried by
+  the transport, with no loop state and no mixer history (`checkpoint.written_at_another_q`), and
+  a file without the key is a resume as before. The starting `ns` and `becsum` of a spiral are
+  laid turned by `-2 pi q.x_a` (`Calculation._spiral_site_turn`), so they agree with the starting
+  density. The wavefunctions do not cross. Two users: `run_spiral_scan(warm_start=True)`
   (6a, each point from the one before, with `ns_distance_from_start` on every point), and
   `frozen_spiral_landscape` (6b, one Harris iteration per `q'` at `diago_thr_init = 1e-10`, the
   SCF told an unreachable `conv_thr` so the total is the Harris-Weinert-Foulkes one; refused for
