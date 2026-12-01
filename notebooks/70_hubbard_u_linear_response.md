@@ -8,7 +8,7 @@ Gironcoli. We shift the potential on the $3d$ shell of one iron atom of antiferr
 FeO, and we see how the occupation of every iron shell responds, once with the potential of
 the other electrons frozen and once at self-consistency.
 
-The headline: in the two-iron cell $U = 2.23$ eV, and `pw.x` run the same way gives the
+The headline: in the two-iron cell $U = 2.24$ eV, and `pw.x` run the same way gives the
 same slopes to $10^{-4}$ per eV and the same $U$ to $5\times10^{-4}$ eV.
 
 
