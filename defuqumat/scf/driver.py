@@ -9297,14 +9297,17 @@ def run_scf(
     then :data:`~defuqumat.scf.checkpoint.DEFAULT_AUTO` (``'off'``). A named
     ``checkpoint_dir`` always wins. There a file without the run fingerprint
     never resumes (``checkpoint_requires_fingerprint`` is forced on), a file of
-    another run starts the run fresh whatever ``checkpoint_mismatch`` says, and a
+    another run starts the run fresh whatever ``checkpoint_mismatch`` says, so
+    does a state that cannot be read (truncated, another format), and a
     state that fails the electron count of the continuation starts the run
     fresh with a warning, where a named directory raises (``OPEN.md`` Part
     XXXII item 10). A run handed another run's computed state
     (:data:`~defuqumat.scf.checkpoint.AUTO_REFUSING_SEEDS`: ``starting_from``,
     a density, ``becsum``, states or ``tau``) takes no automatic directory, read
-    or written; a ``starting_ns`` is in the digest and does. One state per
-    folder, the newest write replacing the older; nothing is deleted.
+    or written; a ``starting_ns`` is in the digest and does. The SCFs inside
+    one workflow call (a scan, a relaxation, the fields of a tensor) pass
+    ``auto_checkpoint=False`` until step 3c. One state per folder, the newest
+    write replacing the older; nothing is deleted.
 
     ``starting_ns`` also decides *which* self-consistent solution a DFT+U run
     finds, which ``starting_density`` alone does not: ``init_ns`` fills the

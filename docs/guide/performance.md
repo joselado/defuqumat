@@ -339,7 +339,8 @@ several cards are in
     stores what decides the ground state. This is
     the positions, the cell, the pseudopotentials, the cutoffs, the k-points,
     the starting moments and angles, the Hubbard input, the field, the spiral
-    wavevector, `soc_scale` and the seeds you give. `conv_thr` and the mixing
+    wavevector, `soc_scale`, the seeds you give, and `rotate_moments` and
+    `turn_sites` when you use them. `conv_thr` and the mixing
     are not in it, so a rerun with a tighter `conv_thr` still continues. If you
     give the same directory to another run, the code checks this before it
     reads anything. By default it gives a warning that names what differs,
