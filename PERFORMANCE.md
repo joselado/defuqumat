@@ -12188,8 +12188,9 @@ against `nosym`. An SCF iteration is 6.0 to 7.0 s here against `pw.x`'s 4.2 s at
 (3.56 before).
 
 **Where the setup went, nosym, medians** (each stage blocks on what it returns; "first
-potential" is the rest of the first iteration before the first diagonalization: the local
-potential, the PAW one-centre terms, `D_ij`, the Hubbard potential and their tracing):
+potential" is found by subtraction, setup less the top of the loop less `wfcinit`, and holds the
+local potential, the PAW one-centre terms, `D_ij`, the Hubbard potential and part of the first
+iteration's tracing):
 
 | stage | before | after |
 |---|---|---|
@@ -12219,7 +12220,11 @@ in exactness. The values repeat across a shell, `G -> -G`, `k -> -k` and on a sl
 k-points 24682 and 6038. The ratio is a property of the cell. Measured with the lattice vectors
 given explicitly (the floats differ from `ibrav = 4`'s): 8.9x dense and 10.0x for `|k+G|`; a shifted
 mesh 5.2x for `|k+G|`; the same layer sheared by 1 per cent 4.0x and 3.6x, which is `G -> -G` and
-`G_z -> -G_z` alone. A bulk cell of no symmetry keeps the factor 2 of `G -> -G`.
+`G_z -> -G_z` alone. On a bulk cell, the guide's antiferromagnetic FeO (ultrasoft, 30/240 Ry,
+`notes/setup-cost/probes/uniq_feo.py`): 17255 dense `|G|`, 1070 distinct (16.1x); `|k+G|` 6.4x at
+2x2x2 and 5.2x at 4x4x4 with its group (4 and 13 k), 11.1x and 20.4x under `nosym` (8 and 64 k).
+A cell of no symmetry keeps the factor 2 of `G -> -G` for `|G|`; no timing was taken on a bulk
+cell.
 
 **What it changes in the numbers.** Against master the tables are identical to the bit except the
 projectors, where 115 of 136626 entries (Pt) and 51 of 91084 (O) move by one ulp (1.1e-16): the
@@ -12237,9 +12242,18 @@ in `9b7be4b9`): 13.93 s against 13.48 s without symmetry and 10.88 s against 11.
 of three interleaved, the states identical to the bit; the projector table asks for 80
 executables instead of 89 and lowers 0.15 s faster, and pays that back in padded rows.
 
+**The compile of the first iteration that the cache does not hold: none.** Warm, the first
+iteration asks for 153 executables (`nosym`; 188 with symmetry) and all 153 are cache hits; what a
+process still pays for them is tracing 2.5 s, lowering 1.65 s and retrieval 0.85 s, the same before
+and after the fix. That is most of why the first iteration after setup (8.35 s) is longer than the
+second (6.0 s).
+
 **What is left, and it is not the transforms.** After the fix about 9.6 s of each process, setup
 and three iterations, is tracing 3.3 s, lowering 4.7 s and cache retrieval 1.5 s, over about 600
 executables, all of them cache hits: a warm cache still traces and lowers every function to find
-its key. The first potential, 4.4 s, is the largest stage; inside it the PAW one-centre energy and
-potential take about 2.1 s a call, and they take it in every iteration (`pw.x`'s `PAW_pot` is 0.35
-s a call on the same cell), which is the larger part of the gap per iteration as well.
+its key. The first potential, 4.4 s, is the largest stage. Inside it the PAW one-centre energy
+and potential (`Calculation.onecenter`, timed per call in `runs/ab5`, two samples an arm) take 3.1
+to 3.4 s at the first call, tracing included, and 1.19 to 1.29 s at each later one, before and after
+the fix alike, against `pw.x`'s `PAW_pot` at 0.35 s a call on the same cell; that is about 0.85 s of
+each iteration's gap to `pw.x`. The peak RSS of a process (setup and three iterations) is 2.53 to
+2.64 GB in both arms, so the fix moves no memory that matters.

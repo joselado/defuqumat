@@ -48,13 +48,13 @@ def test_the_gather_puts_each_value_at_its_own_q():
 
     def transform(x):
         seen.append(x.shape)
-        return jnp.stack([jnp.cos(x), x * x])
+        return jnp.stack([-x, x * x])  # one rounding each, so exact on any CPU
 
     out = np.asarray(on_distinct(transform, jnp.asarray(q)))
     distinct = np.unique(q).size
     assert distinct < q.size // 2
     assert seen == [(-(-distinct // DISTINCT_PAD) * DISTINCT_PAD,)]
-    np.testing.assert_array_equal(out, np.stack([np.cos(q), q * q]))
+    np.testing.assert_array_equal(out, np.stack([-q, q * q]))
 
 
 def test_a_traced_q_takes_the_whole_array():

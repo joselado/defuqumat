@@ -116,6 +116,7 @@ STACK: list[str] = []
 INCL = defaultdict(float)
 CHILD = defaultdict(float)
 COUNT = defaultdict(int)
+PER_CALL = defaultdict(list)
 EVENTS = defaultdict(lambda: defaultdict(float))   # label -> event -> seconds
 EVENT_N = defaultdict(lambda: defaultdict(int))
 CACHE = defaultdict(lambda: defaultdict(int))       # label -> hit/miss -> count
@@ -158,6 +159,7 @@ def timed(function, label):
             STACK.pop()
             INCL[label] += elapsed
             COUNT[label] += 1
+            PER_CALL[label].append(elapsed)
             if STACK:
                 CHILD[STACK[-1]] += elapsed
     wrapper.__wrapped__ = function
@@ -200,6 +202,8 @@ patch(driver.Calculation, "_build_hubbard_projectors", "Hubbard wfcU (orthoUwfc)
 patch(driver.Calculation, "starting_density", "starting density")
 patch(driver.Calculation, "starting_ns", "starting ns")
 patch(driver.Calculation, "starting_wavefunctions", "starting wavefunctions (wfcinit)")
+# The PAW one-centre energy and potential, called once per potential (each iteration).
+patch(driver.Calculation, "onecenter", "PAW one-centre terms (onecenter)")
 
 ITER_TOP: list[float] = []
 _next_ethr = driver.next_ethr
@@ -286,6 +290,8 @@ info = dict(
     iterations_s=[(ITER_TOP[i + 1] if i + 1 < len(ITER_TOP) else T3) - t
                   for i, t in enumerate(ITER_TOP)],
     total_s=T3 - T0,
+    maxrss_mb=__import__("resource").getrusage(
+        __import__("resource").RUSAGE_SELF).ru_maxrss / 1024,
     energy=float(scf.total_energy),
 )
 
@@ -302,6 +308,7 @@ for label in labels:
         cache_retrieval=sum(v for k, v in ev.items() if "cache_retrieval" in k),
         compiles=EVENT_N.get(label, {}).get("/jax/core/compile/backend_compile_duration", 0),
         cache=dict(CACHE.get(label, {})),
+        per_call=PER_CALL.get(label, []),
     ))
 for label, ev in EVENTS.items():
     if label not in INCL:

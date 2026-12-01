@@ -1,0 +1,412 @@
+{
+ "sym": "nosym",
+ "kmesh": 6,
+ "vacuum": 20.0,
+ "projectors": "ortho-atomic",
+ "hubbard": true,
+ "nk": 36,
+ "nsym": 12,
+ "dense_grid": [
+  30,
+  30,
+  216
+ ],
+ "smooth_grid": [
+  24,
+  24,
+  150
+ ],
+ "ngm": 79759,
+ "npwx": 3526,
+ "threads": "1",
+ "affinity": [
+  4
+ ],
+ "import_s": 0.7471648549981182,
+ "from_keywords_s": 0.11946838999574538,
+ "calculation_s": 23.99580088800576,
+ "to_first_iteration_s": 25.877366301996517,
+ "setup_s": 35.97534777499823,
+ "first_iteration_after_setup_s": 7.908120510001027,
+ "iterations_s": [
+  18.006101983002736,
+  5.756664763997833,
+  6.731132653003442
+ ],
+ "total_s": 56.37126570200053,
+ "maxrss_mb": 2640.16796875,
+ "energy": -830.2005235196013,
+ "rows": [
+  {
+   "label": "Calculation (other)",
+   "calls": 1,
+   "inclusive": 23.99580088800576,
+   "exclusive": 0.2728777610172983,
+   "trace": 0.03509354591369629,
+   "lower": 0.1312084197998047,
+   "backend_compile": 0.041280508041381836,
+   "cache_retrieval": 0.030446041040704586,
+   "compiles": 45,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 45,
+    "/jax/compilation_cache/cache_hits": 45
+   },
+   "per_call": []
+  },
+  {
+   "label": "iteration 1",
+   "calls": 1,
+   "inclusive": 18.006101983002736,
+   "exclusive": 8.809350708004786,
+   "trace": 0.9377613067626953,
+   "lower": 1.0882353782653809,
+   "backend_compile": 0.4366114139556885,
+   "cache_retrieval": 0.37183273700793507,
+   "compiles": 151,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 151,
+    "/jax/compilation_cache/cache_hits": 151
+   },
+   "per_call": []
+  },
+  {
+   "label": "beta radial tables (_projector_core)",
+   "calls": 1,
+   "inclusive": 9.004058856000484,
+   "exclusive": 9.004058856000484,
+   "trace": 0.09633183479309082,
+   "lower": 0.3581962585449219,
+   "backend_compile": 0.09317255020141602,
+   "cache_retrieval": 0.06372764097613981,
+   "compiles": 68,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 68,
+    "/jax/compilation_cache/cache_hits": 68
+   },
+   "per_call": [
+    9.004058856000484
+   ]
+  },
+  {
+   "label": "iteration 3",
+   "calls": 1,
+   "inclusive": 6.731132653003442,
+   "exclusive": 5.468484859004093,
+   "trace": 0.014650821685791016,
+   "lower": 0,
+   "backend_compile": 0,
+   "cache_retrieval": 0,
+   "compiles": 0,
+   "cache": {},
+   "per_call": []
+  },
+  {
+   "label": "augmentation Q_ij(G)",
+   "calls": 1,
+   "inclusive": 6.069278564005799,
+   "exclusive": 6.069278564005799,
+   "trace": 0.16768336296081543,
+   "lower": 0.61313796043396,
+   "backend_compile": 0.15742921829223633,
+   "cache_retrieval": 0.1068465459975414,
+   "compiles": 107,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 107,
+    "/jax/compilation_cache/cache_hits": 107
+   },
+   "per_call": [
+    6.069278564005799
+   ]
+  },
+  {
+   "label": "starting wavefunctions (wfcinit)",
+   "calls": 1,
+   "inclusive": 6.04879379599879,
+   "exclusive": 6.04879379599879,
+   "trace": 0.12606167793273926,
+   "lower": 0.2491014003753662,
+   "backend_compile": 0.08000731468200684,
+   "cache_retrieval": 0.07066258801933145,
+   "compiles": 15,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 15,
+    "/jax/compilation_cache/cache_hits": 15
+   },
+   "per_call": [
+    6.04879379599879
+   ]
+  },
+  {
+   "label": "iteration 2",
+   "calls": 1,
+   "inclusive": 5.756664763997833,
+   "exclusive": 4.519397088995902,
+   "trace": 0.0266876220703125,
+   "lower": 0.04645085334777832,
+   "backend_compile": 0.01098489761352539,
+   "cache_retrieval": 0.009234495017153677,
+   "compiles": 7,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 7,
+    "/jax/compilation_cache/cache_hits": 7
+   },
+   "per_call": []
+  },
+  {
+   "label": "PAW one-centre terms (onecenter)",
+   "calls": 3,
+   "inclusive": 5.64787294800044,
+   "exclusive": 5.64787294800044,
+   "trace": 1.452017068862915,
+   "lower": 0.24230122566223145,
+   "backend_compile": 0.4445977210998535,
+   "cache_retrieval": 0.41496738199930405,
+   "compiles": 2,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 2,
+    "/jax/compilation_cache/cache_hits": 2
+   },
+   "per_call": [
+    3.1479574789991602,
+    1.237267675001931,
+    1.2626477939993492
+   ]
+  },
+  {
+   "label": "Hubbard projectors (_setup_hubbard)",
+   "calls": 1,
+   "inclusive": 5.187829620001139,
+   "exclusive": 0.017294236000452656,
+   "trace": 0.0004792213439941406,
+   "lower": 0.010908126831054688,
+   "backend_compile": 0.002372264862060547,
+   "cache_retrieval": 0.0015184769945335574,
+   "compiles": 4,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 4,
+    "/jax/compilation_cache/cache_hits": 4
+   },
+   "per_call": [
+    5.187829620001139
+   ]
+  },
+  {
+   "label": "Hubbard wfcU (orthoUwfc)",
+   "calls": 1,
+   "inclusive": 5.1705353840006865,
+   "exclusive": 5.1705353840006865,
+   "trace": 0.11317133903503418,
+   "lower": 0.466144323348999,
+   "backend_compile": 0.12709641456604004,
+   "cache_retrieval": 0.09561273500730749,
+   "compiles": 53,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 53,
+    "/jax/compilation_cache/cache_hits": 53
+   },
+   "per_call": [
+    5.1705353840006865
+   ]
+  },
+  {
+   "label": "local, core, atomic radial (species_*)",
+   "calls": 5,
+   "inclusive": 2.6285725309862755,
+   "exclusive": 2.6285725309862755,
+   "trace": 0.05941271781921387,
+   "lower": 0.28098607063293457,
+   "backend_compile": 0.04418158531188965,
+   "cache_retrieval": 0.031133204014622606,
+   "compiles": 21,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 21,
+    "/jax/compilation_cache/cache_hits": 21
+   },
+   "per_call": [
+    0.8839034209959209,
+    0.8246135089939344,
+    0.8873663769991254,
+    0.027452001995698083,
+    0.00523722200159682
+   ]
+  },
+  {
+   "label": "run_scf before the loop (other)",
+   "calls": 1,
+   "inclusive": 1.7620970239950111,
+   "exclusive": 0.05944125899259234,
+   "trace": 0.0061511993408203125,
+   "lower": 0.03436708450317383,
+   "backend_compile": 0.008933544158935547,
+   "cache_retrieval": 0.0062204450005083345,
+   "compiles": 10,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 10,
+    "/jax/compilation_cache/cache_hits": 10
+   },
+   "per_call": []
+  },
+  {
+   "label": "starting density",
+   "calls": 1,
+   "inclusive": 1.6977676440001233,
+   "exclusive": 1.6977676440001233,
+   "trace": 0.007350444793701172,
+   "lower": 0.12843871116638184,
+   "backend_compile": 0.03178524971008301,
+   "cache_retrieval": 0.01778920900687808,
+   "compiles": 19,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 19,
+    "/jax/compilation_cache/cache_hits": 19
+   },
+   "per_call": [
+    1.6977676440001233
+   ]
+  },
+  {
+   "label": "PAW one-centre setup",
+   "calls": 1,
+   "inclusive": 0.7532200179994106,
+   "exclusive": 0.7532200179994106,
+   "trace": 0.018236875534057617,
+   "lower": 0.3886861801147461,
+   "backend_compile": 0.1195380687713623,
+   "cache_retrieval": 0.08961972400720697,
+   "compiles": 127,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 127,
+    "/jax/compilation_cache/cache_hits": 127
+   },
+   "per_call": [
+    0.7532200179994106
+   ]
+  },
+  {
+   "label": "from_keywords (parse, System, k-points)",
+   "calls": 1,
+   "inclusive": 0.11946838999574538,
+   "exclusive": 0.08611325599486008,
+   "trace": 0.0026230812072753906,
+   "lower": 0.029956817626953125,
+   "backend_compile": 0.009920835494995117,
+   "cache_retrieval": 0.007491170996217988,
+   "compiles": 9,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 9,
+    "/jax/compilation_cache/cache_hits": 9
+   },
+   "per_call": []
+  },
+  {
+   "label": "G-vectors and FFT (build_basis)",
+   "calls": 1,
+   "inclusive": 0.07096077399910428,
+   "exclusive": 0.07096077399910428,
+   "trace": 0.0010802745819091797,
+   "lower": 0.009188413619995117,
+   "backend_compile": 0.002811431884765625,
+   "cache_retrieval": 0.0018897889895015396,
+   "compiles": 4,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 4,
+    "/jax/compilation_cache/cache_hits": 4
+   },
+   "per_call": [
+    0.07096077399910428
+   ]
+  },
+  {
+   "label": "symmetry search",
+   "calls": 2,
+   "inclusive": 0.03357571499509504,
+   "exclusive": 0.03357571499509504,
+   "trace": 0.012226104736328125,
+   "lower": 0.01470041275024414,
+   "backend_compile": 0.003833770751953125,
+   "cache_retrieval": 0.003301407996332273,
+   "compiles": 1,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 1,
+    "/jax/compilation_cache/cache_hits": 1
+   },
+   "per_call": [
+    0.0333551340008853,
+    0.0002205809942097403
+   ]
+  },
+  {
+   "label": "Ewald",
+   "calls": 1,
+   "inclusive": 0.008539547001419123,
+   "exclusive": 0.008539547001419123,
+   "trace": 0.00020623207092285156,
+   "lower": 0.004986763000488281,
+   "backend_compile": 0.0011584758758544922,
+   "cache_retrieval": 0.00072511300095357,
+   "compiles": 2,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 2,
+    "/jax/compilation_cache/cache_hits": 2
+   },
+   "per_call": [
+    0.008539547001419123
+   ]
+  },
+  {
+   "label": "starting ns",
+   "calls": 1,
+   "inclusive": 0.00488812100229552,
+   "exclusive": 0.00488812100229552,
+   "trace": 9.441375732421875e-05,
+   "lower": 0.0031156539916992188,
+   "backend_compile": 0.0006914138793945312,
+   "cache_retrieval": 0.0004417079981067218,
+   "compiles": 1,
+   "cache": {
+    "/jax/compilation_cache/compile_requests_use_cache": 1,
+    "/jax/compilation_cache/cache_hits": 1
+   },
+   "per_call": [
+    0.00488812100229552
+   ]
+  },
+  {
+   "label": "beta at positions (vkb)",
+   "calls": 1,
+   "inclusive": 0.00018859100237023085,
+   "exclusive": 0.00018859100237023085,
+   "trace": 0,
+   "lower": 0,
+   "backend_compile": 0,
+   "cache_retrieval": 0,
+   "compiles": 0,
+   "cache": {},
+   "per_call": [
+    0.00018859100237023085
+   ]
+  },
+  {
+   "label": "Hubbard setup (build_hubbard_setup)",
+   "calls": 1,
+   "inclusive": 5.40449982509017e-05,
+   "exclusive": 5.40449982509017e-05,
+   "trace": 0,
+   "lower": 0,
+   "backend_compile": 0,
+   "cache_retrieval": 0,
+   "compiles": 0,
+   "cache": {},
+   "per_call": [
+    5.40449982509017e-05
+   ]
+  }
+ ],
+ "event_names": [
+  "/jax/compilation_cache/cache_retrieval_time_sec",
+  "/jax/compilation_cache/compile_time_saved_sec",
+  "/jax/core/compile/backend_compile_duration",
+  "/jax/core/compile/jaxpr_to_mlir_module_duration",
+  "/jax/core/compile/jaxpr_trace_duration"
+ ]
+}

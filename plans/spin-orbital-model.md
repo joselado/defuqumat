@@ -494,8 +494,8 @@ Size: small each. Model: Opus.
   Profile it on a PAW cell of the benchmarks with the kernel cache warm (never a first
   call), rank the three largest parts, and fix what is cheap. **Done 2026-12-01** (`PLAN.md`
   P220, `PERFORMANCE.md` "The setup of a PAW slab with a U"): the radial transforms on the
-  distinct values of `|q|`, setup 37.7 to 14.3 s on a stand-in slab (`pw.x` 2.9 s); the PAW
-  one-centre term is now the largest part.
+  distinct values of `|q|`, setup 37.7 to 14.3 s on a stand-in slab (`pw.x` 2.9 s); the first
+  potential, with the PAW one-centre term at 3.1 s, is now the largest part.
 - 9b: the spiral group for PAW and DFT+U, which still need `nosym` (I50). After Stage 1d,
   since the group of a seeded spiral is small.
 - 9c: `assume_isolated = '2D'`, refused today.

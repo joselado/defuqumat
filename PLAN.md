@@ -205,8 +205,8 @@ because that is what decides whether it is a session or a phase.
 
 - **Wyckoff input** (P6, the one part of that phase not done).
 - **The setup and the iteration of a PAW cell beyond P220**: the PAW one-centre energy and
-  potential, about 2.1 s a call on P220's stand-in slab against `pw.x`'s 0.35 s, in the first
-  potential and in every iteration; the tracing and lowering of some 600 executables per process
+  potential, 1.2 to 1.3 s a call on P220's stand-in slab (3.1 s at the first, with its tracing)
+  against `pw.x`'s 0.35 s, in the first potential and in every iteration; the tracing and lowering of some 600 executables per process
   with a warm cache (about 9.6 s there); the atomic orbitals built twice (`wfcinit`, `wfcU`).
 - **The kernel polynomial method beyond P167 to P171** (`plans/kpm.md`): the stochastic STM map at
   fixed energies; the conductivity's reactive part, the Kubo-Bastin `sigma_xy` and DFT+U there;
@@ -33078,8 +33078,9 @@ cutoff's local potential, whose factor follows the direction of G, too. On the s
 dense `|G|` hold 5562 distinct values and the 126936 `|k+G|` 8342. **After: 14.26 s `nosym`
 (2.64x), 11.49 s with symmetry (2.07x), 30.5 s at 12x12x1 (3.05x); against `pw.x` 4.9x, 6.5x and
 4.0x, from 12.8x, 13.5x and 12.1x.** The three largest parts now: the first potential before the
-first diagonalization (4.42 s, unchanged; the PAW one-centre terms are about 2.1 s of it and cost
-the same in every iteration, against `pw.x`'s `PAW_pot` at 0.35 s a call), the projectors (2.42 s,
+first diagonalization (4.42 s, unchanged, by subtraction; the PAW one-centre terms are 3.1 to 3.4 s
+of it at the first call, tracing included, and 1.2 to 1.3 s at every later call, against `pw.x`'s
+`PAW_pot` at 0.35 s), the projectors (2.42 s,
 of which about 1 s is tracing and lowering 89 executables) and `wfcinit` (2.17 s).
 
 **The numbers.** Against master the tables are identical to the bit except 115 of 136626 Pt and 51
@@ -33088,8 +33089,10 @@ number of values). After three iterations the energy moves by 1.1e-13 Ry and the
 3e-14 Ry; converged at `conv_thr = 1e-9`, -830.2070341181703 Ry in both arms with symmetry, to the bit, and
 -830.2070341181317 against -830.2070341181318 under `nosym`, at the same iteration counts (13, 14).
 **The gain is a property of the cell**: 8.9x and 10.0x on the same layer given by its vectors, 4.0x
-and 3.6x sheared by 1 per cent (only `G -> -G` and `G_z -> -G_z` left), 2x for `|G|` in a bulk cell
-of no symmetry. The guard is shown to fire: without the tracer test four of the five fast tests
+and 3.6x sheared by 1 per cent (only `G -> -G` and `G_z -> -G_z` left); on the guide's bulk FeO
+16.1x for `|G|` and 5.2x to 20.4x for `|k+G|` (counted, not timed); 2x for `|G|` in a cell of no
+symmetry. No compile is missed warm: the first iteration's 153 executables are all cache hits, and
+the process pays 2.5 s of tracing, 1.65 s of lowering and 0.85 s of retrieval for them. The guard is shown to fire: without the tracer test four of the five fast tests
 fail, and the tangent in `q` of a projector table matches a central difference.
 
 **Measured and not taken.** One Bessel kernel per `l` (two projectors per channel share it): it
@@ -33098,9 +33101,9 @@ values to 1024 rather than 256 (`baac7b9a`, reverted in `9b7be4b9`): 80 executab
 89 for the projectors, and no gain (13.93 against 13.48 s, 10.88 against 11.39 s, the states
 identical to the bit).
 
-**What is outstanding.** (1) The PAW one-centre energy and potential, about 2.1 s a call on this
-cell against 0.35 s in `pw.x`, paid in the first potential and in every iteration; it is now the
-largest single part of both. (2) About 9.6 s a process of tracing (3.3 s), lowering (4.7 s) and
+**What is outstanding.** (1) The PAW one-centre energy and potential, 1.2 to 1.3 s a call on this
+cell after the first (3.1 to 3.4 s with its tracing) against 0.35 s in `pw.x`, paid in the first
+potential and in every iteration. The peak RSS is 2.53 to 2.64 GB before and after. (2) About 9.6 s a process of tracing (3.3 s), lowering (4.7 s) and
 cache retrieval (1.5 s) over some 600 executables, every one a hit: a warm cache still traces and
 lowers each function to find its key, so the lever is fewer executables (the eager op chains of
 the PAW setup, 127 of them, and of `Q_ij`, 110). (3) The atomic orbitals are still built twice,
