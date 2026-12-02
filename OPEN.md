@@ -10163,7 +10163,15 @@ On trigonal Se (`se-trigonal-soc.in`, `lspinorb`, `nosym`, `2 2 2`, `conv_thr` 1
 
 *Next step.* Split the walked column on Se into its three passes (`forward`, `global`, `chunk` of `_third_passes`) against the whole route's `_second_order_energy_at` terms on one chunk holding all eight k-points (`k_batch = 8` in memory mode with a host store), then at `k_batch = 1`: if the first agrees, it is a per-chunk object (the velocity operator's `kcart` or the spin-orbit projector derivative on a row subset).
 
-**2. The whole-k Raman tensor of a PAW spinor is large.** `alas-piezo-tiny-paw.in` (two atoms, 10/44 Ry, 8 k-points) as a spinor did not fit a 6 GB slot on D22 (exit 137, `id-alas-paw-walk.log`), where the scalar run walks in 345 s. The spinor takes the whole-k route by rule, since the walked displacement response contracts the collinear `qq` (`response/chunked_phonon.py`). The cure is the spinor branch of that walk (`qq_so`, `spinors=True` in its frozen energies), which would also let the dynamical matrix of a spinor walk (P192's remainder). Not sized here.
+**2. The whole-k Raman tensor of a PAW spinor is large.** **[closed 2026-12-02, P229]** `alas-piezo-tiny-paw.in` (two atoms, 10/44 Ry, 8 k-points) as a spinor did not fit a 6 GB slot on D22 (exit 137, `id-alas-paw-walk.log`), where the scalar run walks in 345 s. The spinor takes the whole-k route by rule, since the walked displacement response contracts the collinear `qq` (`response/chunked_phonon.py`). The cure is the spinor branch of that walk (`qq_so`, `spinors=True` in its frozen energies), which would also let the dynamical matrix of a spinor walk (P192's remainder). Not sized here.
+
+**Closed 2026-12-02 by P229** (merged at `08a4b7b5`). The walked displacement response now
+contracts `qq_so` in `S'` and takes the spinor frozen energy, and a nonmagnetic spinor walks k for
+the Raman tensors, the spectrum and the `Gamma` matrix in memory mode. Walked against whole-k on
+one ground state: 1.6e-15 to 9.5e-14 relative on NC, US and PAW spinors with and without
+spin-orbit coupling. With the kernel cache off the walked step minus its stores is 637, 649 and
+644 MiB at 8, 27 and 64 k-points. A fully relativistic PAW spinor and a spinor metal keep the
+whole-k route (`phonon._spinor_walk_lacks`), with no committed cell to measure them.
 
 **3. Refused, with no committed cell to measure on**: the three third derivatives with a fully relativistic PAW dataset, and the strain response, `C_ijkl` and electrostriction of an ultrasoft or PAW spinor (I11's remainder).
 
