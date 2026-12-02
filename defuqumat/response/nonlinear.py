@@ -508,9 +508,14 @@ def raman_tensors(
     # phonon._walk_lacks`), or :func:`~defuqumat.response.spectra.
     # vibrational_spectrum` would walk the Raman tensors and then solve the
     # displacement response a second time whole-k, which is the peak again.
-    # A spinor without a magnetization walks since ``PLAN.md`` P229; every
-    # collinear run that reaches this line reads ``None``, since the door above
-    # refuses ``nspin = 2``, a sawtooth and a metal.
+    # A spinor without a magnetization walks since ``PLAN.md`` P229. **No regime
+    # reaches this line with a name today**: the doors above refuse every one
+    # ``_walk_lacks`` names with ``chosen = None`` (``nspin = 2``, a sawtooth and
+    # a metal by the Sternheimer gate, a fully relativistic PAW spinor by
+    # ``require_a_measured_spinor_third_derivative``). It is kept so that a door
+    # lifted later inherits the matrix's route, and
+    # ``tests/regression/test_spinor_third.py::test_the_raman_route_reads_the_phonon_s_rule``
+    # shows that it is read.
     walked = _streams(
         calculation, result.wavefunctions, False, what="the Raman tensors",
         whole_k=_walk_lacks(calculation, None))

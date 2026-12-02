@@ -530,7 +530,7 @@ large, so the Raman tensor has the same kind of error.
     |---|---|---|
     | Two spin channels (`nspin = 2`) | Error | |
     | DFT+U, spin spirals, a potential-only meta-GGA | Error | |
-    | A noncollinear or spin-orbit run without a magnetization | Works | Without spin-orbit coupling such a run gives the `nspin = 1` tensors. A spinor run holds every k-point in memory for this step. `ph.x` gives an error for `lraman` with `noncolin`, so `ph.x` has no reference for them. |
+    | A noncollinear or spin-orbit run without a magnetization | Works | Without spin-orbit coupling such a run gives the `nspin = 1` tensors. In `memory_mode = 'memory'` it walks the k-points in chunks, as a scalar run does. `ph.x` gives an error for `lraman` with `noncolin`, so `ph.x` has no reference for them. |
     | A spinor with a magnetization | Error | |
     | A fully relativistic PAW dataset | Error | We have no check for it. |
     | The phonons under the spectra | Their own limits | The page about phonons gives them. |

@@ -30,6 +30,7 @@ needs converging.
 """
 
 import copy
+import os
 import re
 import tempfile
 from pathlib import Path
@@ -61,7 +62,10 @@ def cell():
     text = re.sub(r"(K_POINTS[^\n]*\n)[^\n]*\n", r"\g<1> 2 2 1 0 0 0\n", text)
     with tempfile.NamedTemporaryFile("w", suffix=".in", delete=False) as handle:
         handle.write(text)
-    parsed = read_pw_input(handle.name)
+    try:
+        parsed = read_pw_input(handle.name)
+    finally:
+        os.unlink(handle.name)
     parsed.namelists["system"].update(
         {"nosym": True, "noinv": True, "ecutwfc": 8.0, "ecutrho": 32.0})
     system = build_system(parsed)

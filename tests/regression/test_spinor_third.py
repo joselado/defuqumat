@@ -246,6 +246,28 @@ def test_a_scalar_run_still_walks_both(sentinel):
     assert sentinel["stream"] is True
 
 
+def test_the_raman_route_reads_the_phonon_s_rule(sentinel, monkeypatch):
+    """``raman_tensors`` takes its whole-k reason from ``phonon._walk_lacks``.
+
+    No regime reaches that line with a name today (every one is refused at the
+    door above it), so the rule is shown to be read by naming a reason for a run
+    that walks: the same call then takes the whole-k route.
+    """
+    from defuqumat.response import phonon
+
+    system, pseudos = _input_of("si-electrostriction", noncolin=True)
+    calculation = Calculation(system, pseudos, **ROUTES["walk"])
+    with pytest.raises(_PastTheGuards):
+        nl_module.raman_tensors(calculation, _host_result(calculation))
+    assert sentinel["stream"] is True
+    sentinel.clear()
+    monkeypatch.setattr(phonon, "_walk_lacks", lambda calculation, chosen: "a name")
+    with pytest.warns(RuntimeWarning, match="a name"):
+        with pytest.raises(_PastTheGuards):
+            nl_module.raman_tensors(calculation, _host_result(calculation))
+    assert sentinel["stream"] is False
+
+
 def test_an_ultrasoft_spinor_has_the_raman_and_piezoelectric_doors_only(sentinel):
     """An augmented spinor: Raman and piezo pass, the electrostriction refuses.
 

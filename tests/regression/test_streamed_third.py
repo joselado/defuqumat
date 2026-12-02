@@ -197,68 +197,15 @@ def test_the_walked_vibrational_spectrum_is_the_whole_route(case, k_batch):
 SPINOR_IDENTITY = {"tr2": 1.0e-24, "threshold": 1.0e-12}
 SPINOR_TOLERANCE = 1e-10
 FREQUENCY_TOLERANCE = 1e-6
+#: The spectrum's activities, summed over multiplets: the collinear twin's bound,
+#: since no arm measured them for a spinor.
+ACTIVITY_TOLERANCE = 1e-7
 
-#: ``id: (case, &system overrides, unshifted n n n mesh or None, keep the
-#: file's symmetry)``. Se is taken at 12 Ry for its cost (380 s an arm against
-#: 700 to 830 at the committed 20 Ry, where the walk read 1.6e-14), since a
-#: route identity holds at any cutoff.
-SPINOR_CELLS = {
-    "alas-nc": ("alas-raman", {"noncolin": True}, 2, False),
-    "alas-nc-wedge": ("alas-raman-wedge", {"noncolin": True}, None, True),
-    "si-us": ("si-us-nosym", {"noncolin": True}, None, False),
-    "si-paw": ("si-paw-nosym", {"noncolin": True}, None, False),
-    "se-soc-12ry": ("se-trigonal-soc", {"ecutwfc": 12.0, "ecutrho": 48.0}, None,
-                    False),
-    "alas-us-rel": ("alas-epsilon-us-soc", {"ecutwfc": 20.0, "ecutrho": 160.0}, 2,
-                    False),
-}
-
-
-def _spinor_case(cell: str):
-    """``(system, pseudos)`` of one cell of :data:`SPINOR_CELLS`, no SCF.
-
-    Built by a fast test as well (``tests/unit/test_spinor_walk_routing.py``), so a
-    typo in a cell id is caught without running the slow identity.
-    """
-    import re
-    import tempfile
-    from pathlib import Path
-
-    from defuqumat.io.pwin import read_pw_input
-    from defuqumat.pseudo import read_upf
-    from defuqumat.system import build_system
-
-    case, overrides, kmesh, wedge = SPINOR_CELLS[cell]
-    root = Path(__file__).resolve().parents[1] / "data"
-    text = (root / "qe" / f"{case}.in").read_text()
-    if kmesh is not None:
-        text = re.sub(r"(K_POINTS[^\n]*\n)[^\n]*\n",
-                      rf"\g<1> {kmesh} {kmesh} {kmesh} 0 0 0\n", text)
-    with tempfile.NamedTemporaryFile("w", suffix=".in", delete=False) as handle:
-        handle.write(text)
-    parsed = read_pw_input(handle.name)
-    namelist = parsed.namelists["system"]
-    if not wedge:
-        namelist.update({"nosym": True, "noinv": True})
-    namelist.update(overrides)
-    system = build_system(parsed)
-    pseudos = tuple(read_upf(root / "pseudo" / s.pseudo_file)
-                    for s in system.structure.species)
-    return system, pseudos
-
-
-@lru_cache(maxsize=2)
-def _spinor_ground(cell: str):
-    """``(system, pseudos, result)``: one converged spinor state for both arms."""
-    from defuqumat.scf import Calculation, run_scf
-
-    system, pseudos = _spinor_case(cell)
-    calculation = Calculation(system, pseudos, memory_mode="speed")
-    assert calculation.noncolin and calculation.nspin_mag == 1
-    result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
-                     max_iterations=300)
-    assert result.converged
-    return system, pseudos, result
+# The cells, their ground state and the counter of the walked assembly are
+# ``tests/regression/spinor_walk_cells.py``'s, shared with ``test_streamed_phonons.py``.
+from tests.regression.spinor_walk_cells import (  # noqa: E402
+    counted_assembly as _counted_assembly, spinor_ground as _spinor_ground,
+)
 
 
 def _spinor_arms(cell: str, k_batch: int):
@@ -281,25 +228,10 @@ def _relative(ours, reference):
     return float(np.abs(ours - reference).max()) / scale
 
 
-def _counted_assembly(monkeypatch):
-    """Count the walked assembly, so a response solved again whole-k cannot pass."""
-    from defuqumat.response import chunked_phonon
-
-    calls = []
-    original = chunked_phonon.StreamedDisplacements.force_constants
-
-    def counted(self, *args, **keywords):
-        calls.append(1)
-        return original(self, *args, **keywords)
-
-    monkeypatch.setattr(chunked_phonon.StreamedDisplacements, "force_constants",
-                        counted)
-    return calls
-
-
 @pytest.mark.parametrize("cell, k_batch", [
     ("alas-nc", 1), ("alas-nc", 3), ("alas-nc-wedge", 3), ("si-us", 3),
-    ("si-paw", 3), ("se-soc-12ry", 1), ("alas-us-rel", 1), ("alas-us-rel", 3),
+    ("si-us-wedge", 2), ("si-paw", 3), ("se-soc-12ry", 1), ("se-soc-8ry-wedge", 3),
+    ("alas-us-rel", 1), ("alas-us-rel", 3),
 ])
 def test_the_walked_raman_tensors_of_a_spinor_are_the_whole_route(cell, k_batch,
                                                                   monkeypatch):
@@ -344,7 +276,17 @@ def test_the_walked_raman_tensors_of_a_spinor_are_the_whole_route(cell, k_batch,
 @pytest.mark.parametrize("cell, k_batch", [("si-us", 3), ("alas-us-rel", 1)])
 def test_the_walked_vibrational_spectrum_of_a_spinor_is_the_whole_route(
         cell, k_batch, monkeypatch):
-    """End to end: ``vibrational_spectrum`` picks the route from the store."""
+    """End to end: ``vibrational_spectrum`` picks the route from the store.
+
+    **The activities take the collinear twin's 1e-7**
+    (:func:`test_the_walked_vibrational_spectrum_is_the_whole_route`), not the
+    1e-10 of the tensors: no arm measured them on these cells. The acoustic
+    triplet of the relativistic AlAs pair is split by 3e-3 cm^-1, so
+    :func:`_multiplet_sums` at 1e-3 cuts it in one plus two, and two routes whose
+    matrices differ by 1e-14 can rotate such a pair by about 1e-6; the second
+    read of P229 measured 2.0e-14 on a smaller cell whose acoustic modes are 5
+    cm^-1 apart, which does not test that case.
+    """
     calls = _counted_assembly(monkeypatch)
     (whole_calc, whole_result), (walk_calc, walk_result) = _spinor_arms(cell, k_batch)
     whole = vibrational_spectrum(whole_calc, whole_result, **SPINOR_IDENTITY)
@@ -357,4 +299,4 @@ def test_the_walked_vibrational_spectrum_of_a_spinor_is_the_whole_route(
     _, whole_sums = _multiplet_sums(whole.frequencies, whole.raman_activity)
     _, walked_sums = _multiplet_sums(walked.frequencies, walked.raman_activity)
     assert float(np.abs(whole_sums).max()) > 0.0
-    assert _relative(walked_sums, whole_sums) < SPINOR_TOLERANCE
+    assert _relative(walked_sums, whole_sums) < ACTIVITY_TOLERANCE

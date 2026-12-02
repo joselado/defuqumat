@@ -183,19 +183,34 @@ def test_a_walked_spinor_response_is_assembled_on_the_walk(monkeypatch):
     assert dropped.calls == 0
 
 
-@pytest.mark.parametrize("path", ["tests/regression/test_streamed_third.py",
-                                  "tests/regression/test_streamed_phonons.py"])
-def test_the_cells_of_the_slow_spinor_identities_are_the_regimes_they_name(path):
-    """The slow identities' cell builders, run with no SCF (they are never run here)."""
-    import importlib.util
+def test_the_cells_of_the_slow_spinor_identities_are_the_regimes_they_name():
+    """The slow identities' cells (``tests/regression/spinor_walk_cells.py``), built
+    with no SCF, since the slow tests are never run here."""
+    from tests.regression.spinor_walk_cells import CELLS, spinor_case
 
-    spec = importlib.util.spec_from_file_location("slow_identities", ROOT.parent / path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    for cell, (_, _, _, wedge) in module.SPINOR_CELLS.items():
-        system, pseudos = module._spinor_case(cell)
+    for cell, (_, _, _, wedge) in CELLS.items():
+        system, pseudos = spinor_case(cell)
         # Read off the System, so that no Calculation is built per cell.
         assert system.noncolin and system.nspin_mag == 1, cell
-        assert system.kpoints.nk > 3, cell
+        assert system.kpoints.nk > 1, cell
         assert bool(system.nosym) == (not wedge), cell
         assert len(pseudos) == len(system.structure.species), cell
+
+
+def test_a_walked_response_of_a_magnetized_spinor_stops(monkeypatch):
+    """The backstop sits on the branch that assembles a walked response as well.
+
+    Nothing reaches it today: ``_require_no_spinor`` refuses a magnetized spinor
+    first, and so does the Raman door, so no walked response of one exists. With
+    that guard bypassed, a stand-in walked response of the antiferromagnetic
+    chain as a spinor stops by name instead of being assembled.
+    """
+    monkeypatch.setattr(phonon, "_require_no_spinor", lambda calculation: None)
+    textured = _calculation("h-chain-afm", noncolin=True, nbnd=24, nspin=1)
+    assert textured.noncolin and textured.nspin_mag == 4
+    walked = _Walked(2)
+    with pytest.raises(NotImplementedError, match="with a magnetization"):
+        phonon.dynamical_matrix(textured, None,
+                                jnp.zeros((textured.system.kpoints.nk, 24)), None,
+                                response=_response(2, walked))
+    assert walked.calls == 0

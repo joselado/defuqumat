@@ -10535,6 +10535,22 @@ and five of the seven cases of `test_the_streamed_phonon_is_the_whole_k_phonon` 
 walk, and pass whatever the walk does; `test_a_partial_matrix_from_a_kept_response_is_its_rows` fails on its `kept.walked is None`
 (Part XXXII item 11, "walked is not None"), which is the same cause read from the other side.
 
+**Wider than the two files** (the second read of P229, finding 5, with no SCF:
+`notes/spinor-raman-walk/second-read/route-more.log`). The same shape is in
+`tests/regression/test_streamed_response.py` (the four cases of
+`test_the_streamed_response_is_the_whole_k_response`), `tests/regression/test_streamed_strain.py`
+(the four of `test_the_walked_strain_response_is_the_whole_k_response`, which asserts the walked arm's
+store and not the whole arm's) and the three phonon at `q` tests at the end of `test_streamed_phonons.py`
+(`SMALL`, 8 k-points at `k_batch` 1 and 3): each hands a device store of a memory-mode calculation at a
+chunk smaller than the mesh to the arm it calls whole, and that store walks. So since 2026-10-21 these
+tests do not compare the collinear walked field response, strain response, `Gamma` phonon or phonon at
+`q` with the whole-k route. Not read: `tests/regression/test_phonons_at_q_nlcc.py:217`, which has the
+same shape, and `test_streamed_piezo.py`, whose `"field" not in whole_field.internals` either holds the
+whole-k route or fails. `test_the_walked_strain_derivative_is_the_whole_k_one` is not affected (its
+whole arm asks for `keep_internals=True`, which never walks), nor are `test_spinor_third.py` and
+`test_strain_spin.py`, which build their whole arm in speed mode. The rest of the suite was not
+surveyed.
+
 **What to do.** Build the whole arm with `memory_mode='speed'` on the same ground state and assert the route
 of each arm, as the spinor tests of P229 do (`_spinor_arms` in `test_streamed_third.py`,
 `_spinor_matrices` in `test_streamed_phonons.py`). Not done here: the tests are slow and outside this
