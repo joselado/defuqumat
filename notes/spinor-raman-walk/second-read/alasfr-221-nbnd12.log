@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-aee80120d73ebd4c5/defuqumat/__init__.py
+alas-epsilon-us-soc: nk = 4, noncolin = True, nspin_mag = 1, lspinorb = True, ultrasoft = True, paw = False, symmetry = False, k_batch = 3
+SCF 8 s, psi (1, 4, 12, 232)
+whole matrix 65 s, converged True
+walked matrix 41 s, converged True
+MATRIX max = 2.392184e-01, walked against whole relative 1.392e-14; frequencies 3.972e-12 cm^-1
+frequencies whole [-55.59324898 -50.75010745 -43.6879804  365.22992653 372.0757681
+ 417.10437753]

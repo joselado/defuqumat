@@ -446,6 +446,7 @@ def dynamical_matrix(
         _require_a_measured_sawtooth_regime(calculation, route="walked")
         _require_one_spin_channel(calculation)
         _require_no_walked_overlap_metal(calculation)
+        _require_no_walked_magnetized_spinor(calculation)
         if chosen is not None and calculation.use_symmetry:
             # I51 admits a closed subset with symmetry on the whole-k route
             # only; I54's row map on the walked route was measured on ``nosym``
@@ -491,18 +492,8 @@ def dynamical_matrix(
         # :class:`~defuqumat.response.chunked_phonon.StreamedDisplacements` but
         # was measured only on the whole-k route (``notes/incompat/I51.md``).
         raise NotImplementedError(_SYMMETRISED_SUBSET_WALKED)
-    if streamed and calculation.noncolin:
-        # **The walked route has a collinear copy of two of the terms** this
-        # module writes for a spinor: :mod:`defuqumat.response.chunked_phonon`'s
-        # ``overlap_matrix`` contracts the scalar ``qq`` on an ``npwx``-long
-        # band, and its frozen energies do not ask for ``spinors=True``.
-        raise NotImplementedError(
-            "the dynamical matrix of a noncollinear or spin-orbit run walked a "
-            "k-chunk at a time is not implemented: the chunked route "
-            "(response/chunked_phonon.py) has the collinear overlap qq and no "
-            "spinor energy. The whole-k route is implemented; run with "
-            "memory_mode='speed' or a k_batch that holds the whole mesh"
-        )
+    if streamed:
+        _require_no_walked_magnetized_spinor(calculation)
     weights, _ = calculation.occupations(eigenvalues)
     weights = jnp.asarray(weights)
     nocc = occupied_counts(calculation)
@@ -2244,9 +2235,13 @@ def _require_no_spinor(calculation) -> None:
     collinear ``1 x qq`` moves the bismuthene matrix by 0.3 Ry/bohr^2 and the
     ``E_2g`` mode at the committed cutoff from 118.18 to 174.29 cm^-1 (Triton
     job 21900597, ``tr2`` 1e-18), so an error in the spinor terms would not hide
-    below the 0.09 cm^-1 of the shift. The nonmagnetic spinor is therefore admitted. The
-    walked route still refuses it (its own collinear ``qq``), and memory mode
-    takes the whole-k route for it instead (:func:`_walk_lacks`).
+    below the 0.09 cm^-1 of the shift. The nonmagnetic spinor is therefore admitted.
+    **Since ``PLAN.md`` P229 it walks too** in memory mode: the two collinear
+    passes of :mod:`~defuqumat.response.chunked_phonon` have their spinor form,
+    and the walked matrix is the whole-k one to 1e-15 to 1.5e-13 relative on one
+    ground state (``plans/spinor-raman-walk.md``), on a card and for an
+    ``atoms=`` subset too. The regimes with no such row, a fully relativistic
+    PAW dataset and a metal, keep the whole-k route (:func:`_spinor_walk_lacks`).
 
     **A magnetized spinor is refused for a separate reason**: the induced
     potential is then ``dv_0 I + dm . sigma`` through a 4x4 kernel, and the
@@ -2457,14 +2452,80 @@ def _walk_lacks(calculation, chosen) -> str | None:
     if chosen is not None and calculation.use_symmetry:
         return "the symmetrisation of a closed subset of the atoms"
     if calculation.noncolin and calculation.nspin_mag == 1:
-        # The spinor without a magnetization is admitted on the whole-k route
-        # (I3); the walked route keeps its own refusal, since
-        # ``chunked_phonon.py`` contracts the collinear ``qq`` and asks for no
-        # spinor energy. Without this, memory mode on a CPU (the default) would
-        # walk and refuse what ``speed`` runs. A magnetized spinor is refused
-        # on both routes (``_require_no_spinor``).
-        return "the spinor's overlap qq_so and its spinor energy"
+        return _spinor_walk_lacks(calculation, chosen)
     return None
+
+
+def _spinor_walk_lacks(calculation, chosen) -> str | None:
+    """What a nonmagnetic spinor's walk was never put against the whole-k route for.
+
+    **The walk carries a spinor** since ``PLAN.md`` P229: its two collinear
+    passes, ``S'`` and the pull-back's frozen energy, contract ``qq_so`` and the
+    bare ``dvan_so`` (:mod:`~defuqumat.response.chunked_phonon`). A regime walks
+    only where the walked Raman tensors and dynamical matrix were put against
+    the whole-k ones on one ground state (``plans/spinor-raman-walk.md``,
+    1e-15 to 1.5e-13 relative). The rows (``PLAN.md`` P229): norm-conserving
+    without spin-orbit coupling on a ``nosym`` cell and on a wedge, at one
+    k-point a chunk and at a padded chunk; norm-conserving with spin-orbit
+    coupling (Se) on a ``nosym`` cell at one k-point a chunk, and on its wedge
+    at a padded chunk; ultrasoft scalar on a ``nosym`` cell at both chunks, and
+    on a wedge at a padded chunk; ultrasoft fully relativistic on a ``nosym``
+    cell at both chunks and on a wedge at a padded chunk; PAW scalar on a
+    ``nosym`` cell at both chunks and on a wedge (the matrix). The two wedges
+    of Se and of the scalar ultrasoft spinor were measured by the second read
+    of the branch (``notes/spinor-raman-walk/second-read.md``): the matrix
+    1.5e-14 and 2.2e-15, the Raman tensors 6.2e-16 and 6.0e-15.
+    Each line below names a regime with no such row, which then takes the
+    whole-k route it has always taken (the second read of the plan, finding 1);
+    the card, a subset and a device store, the other three regimes of that
+    finding, have their row and walk.
+    A magnetized spinor is not here: it is refused on both routes
+    (:func:`_require_no_spinor`), with the walked route's own backstop in
+    :func:`dynamical_matrix`.
+    """
+    from defuqumat.response.electrostriction import fully_relativistic_paw
+
+    if fully_relativistic_paw(calculation):
+        # Refused at the Raman door for the one-centre ``fcoef``; here the
+        # reason is narrower and the walk's own: no committed insulator has
+        # such a dataset, so no walked matrix was put against a whole-k one.
+        return ("a route identity for a fully relativistic PAW spinor, which no "
+                "committed insulator has been measured with")
+    if calculation.system.occupations != "fixed":
+        # :func:`_overlap_metal`'s and the Sternheimer gate's predicate. The
+        # walked ``ldos``, ``shift`` and the metal's state weights were never
+        # run on a spinor.
+        return "a route identity for a spinor metal (the walked ldos and Fermi shift)"
+    # Three regimes walk with one row each, on the fully relativistic ultrasoft
+    # AlAs pair at one k-point a chunk (D22, P229): **a card** (memory mode on a
+    # card always walks; the RTX A2000's walk against the CPU's whole-k arm,
+    # 1.0e-13 on the Raman tensors, 7.9e-13 and 2.5e-13 on the matrix from the
+    # kept response and solved alone), **an ``atoms=`` subset** on a ``nosym``
+    # run (I54's row map; 1.2e-15 solved for the subset, 4.7e-15 from the
+    # Raman tensors' kept response) and **a device store**, ``run_scf``'s on a
+    # CPU, which ``get_phonons`` walks as it is (1.1e-14).
+    return None
+
+
+def _require_no_walked_magnetized_spinor(calculation) -> None:
+    """The walked route's backstop for a magnetized spinor, on both of its branches.
+
+    **The walk carries a spinor without a magnetization** (``PLAN.md`` P229:
+    ``qq_so`` in ``S'`` and the spinor frozen energy of the pull-back), and
+    nothing else: a magnetized spinor's walk has never been run, and it is
+    refused on the whole-k route too (:func:`_require_no_spinor`). This is what a
+    caller past that guard meets, whether it solves on the walk or hands in a
+    walked response (``tests/regression/test_spinor_phonons.py``,
+    ``tests/unit/test_spinor_walk_routing.py``).
+    """
+    if calculation.noncolin and calculation.nspin_mag != 1:
+        raise NotImplementedError(
+            "the dynamical matrix of a noncollinear run with a magnetization "
+            "(nspin_mag = 4) walked a k-chunk at a time is not implemented: the "
+            "chunked route (response/chunked_phonon.py) is measured against the "
+            "whole-k route for a spinor without a magnetization only. Run with "
+            "memory_mode='speed' or a k_batch that holds the whole mesh"
+        )
 
 
 def _require_no_walked_overlap_metal(calculation) -> None:

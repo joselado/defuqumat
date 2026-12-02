@@ -1,0 +1,10 @@
+# clean mem-alas25k4-walk1-s2 cap 6G cpu 3 cache off 2026-12-02 01:08:13: walk alas-raman alas25k4 --k=4 --kb=1 --real --noncolin --ecut=25 --tr2=1e-14 --thr=1e-10 --allow
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alas25k4/walk: nk = 64, psi (1, 64, 8, 1272), k_batch = 1, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = False, options {'tr2': 1e-14, 'threshold': 1e-10}
+alas25k4/walk: after the setup, memory.peak = 450.2890625 MiB, ru_maxrss = 796 MiB
+alas25k4/walk: raman max = 4.907963467200e+00 in 430 s; converged = True; displacement walked = True
+alas25k4/walk: after the Raman tensors, memory.peak = 1284.98046875 MiB, ru_maxrss = 1631 MiB
+alas25k4/walk: matrix max = 1.940337843907e-01, frequencies [  2.091554   2.09191    2.092123 359.477844 359.477851 359.477853] in 7 s
+alas25k4/walk: after the matrix, memory.peak = 1284.98046875 MiB, ru_maxrss = 1631 MiB
+alas25k4/walk: routing seen: []
+# exit 0 after 444 s

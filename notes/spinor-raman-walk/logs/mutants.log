@@ -1,0 +1,61 @@
+=== pull-collinear
+mutated pull-collinear
+            raise TypeError(f"Did not understand the following kwargs: {kwargs.keys()}")
+                raise ValueError(
+>                       raise ValueError(
+E                       ValueError: Size of label 'g' for operand 1 (232) does not match previous terms (116).
+E                       --------------------
+E                       For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+/u/40/ladovj1/unix/apps/anaconda3/lib/python3.14/site-packages/opt_einsum/contract.py:324: ValueError
+FAILED tests/unit/test_spinor_walked_phonon_passes.py::test_the_walked_frozen_hessian_of_a_spinor_is_the_functional_s
+=== shared-qq-transposed
+mutated shared-qq-transposed
+        assert np.abs(reference).max() > 1e-3
+>       assert _relative(walked, reference) < 1e-12
+E       assert 0.0024418621641991638 < 1e-12
+E        +  where 0.0024418621641991638 = _relative(array([[0.        , 0.        , 0.        ],\n       [0.0081406 , 0.01540588, 0.00056697]]), array([[0.        , 0.        , 0.        ],\n       [0.00817815, 0.01537572, 0.00057882]]))
+tests/unit/test_spinor_walked_phonon_passes.py:208: AssertionError
+FAILED tests/unit/test_spinor_walked_phonon_passes.py::test_the_walked_frozen_hessian_of_a_spinor_is_the_functional_s
+1 failed, 1 passed in 10.08s
+=== shared-dvan-transposed
+mutated shared-dvan-transposed
+        assert np.abs(reference).max() > 1e-3
+>       assert _relative(walked, reference) < 1e-12
+E       assert 0.09105280336611704 < 1e-12
+E        +  where 0.09105280336611704 = _relative(array([[ 0.        ,  0.        ,  0.        ],\n       [ 0.00872706,  0.01440333, -0.00082118]]), array([[0.        , 0.        , 0.        ],\n       [0.00817815, 0.01537572, 0.00057882]]))
+tests/unit/test_spinor_walked_phonon_passes.py:208: AssertionError
+FAILED tests/unit/test_spinor_walked_phonon_passes.py::test_the_walked_frozen_hessian_of_a_spinor_is_the_functional_s
+1 failed, 1 passed in 10.12s
+=== mixed-removed
+mutated mixed-removed
+            assert _relative(by_hand(qq_so, atom, cart), reference) < 1e-12
+            assert _relative(by_hand(jnp.swapaxes(qq_so, 0, 1), atom, cart),
+            assert _relative(by_hand(scalar, atom, cart), reference) > 0.1
+            raise TypeError(f"Did not understand the following kwargs: {kwargs.keys()}")
+                raise ValueError(
+>                       raise ValueError(
+E                       ValueError: Size of label 'g' for operand 1 (116) does not match previous terms (232).
+E                       --------------------
+=== mixed-transposed
+mutated mixed-transposed
+            assert _relative(by_hand(qq_so, atom, cart), reference) < 1e-12
+            assert _relative(by_hand(jnp.swapaxes(qq_so, 0, 1), atom, cart),
+            assert _relative(by_hand(scalar, atom, cart), reference) > 0.1
+>       assert worst < 1e-12
+E       assert np.float64(0.010363476549148837) < 1e-12
+tests/unit/test_spinor_walked_phonon_passes.py:156: AssertionError
+FAILED tests/unit/test_spinor_walked_phonon_passes.py::test_the_walked_overlap_derivative_of_a_spinor_is_the_whole_k_one
+1 failed, 1 passed in 10.50s
+=== mixed-scalar
+mutated mixed-scalar
+            assert _relative(by_hand(qq_so, atom, cart), reference) < 1e-12
+            assert _relative(by_hand(jnp.swapaxes(qq_so, 0, 1), atom, cart),
+            assert _relative(by_hand(scalar, atom, cart), reference) > 0.1
+>       assert worst < 1e-12
+E       assert np.float64(1.6923415941413398) < 1e-12
+tests/unit/test_spinor_walked_phonon_passes.py:156: AssertionError
+FAILED tests/unit/test_spinor_walked_phonon_passes.py::test_the_walked_overlap_derivative_of_a_spinor_is_the_whole_k_one
+1 failed, 1 passed in 10.27s
+ M defuqumat/response/electrostriction.py
+ M defuqumat/response/nonlinear.py
+ M defuqumat/response/phonon.py

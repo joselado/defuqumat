@@ -711,15 +711,15 @@ UNSIZED_GET = MappingProxyType({
                              "(MEMORY-AUDIT D6)",
     "get_born_charges": "an alias of get_dielectric_tensor(born_charges=True)",
     "get_phonons": "6 nat state sets of (nspin, nk, nocc, ndim), bare and "
-                   "first-order; whole-k for a spinor, sawtooth, nspin = 2, an "
-                   "overlap metal; D6",
+                   "first-order; whole-k for a sawtooth, nspin = 2, an overlap "
+                   "metal, and a spinor that is fully relativistic PAW or a "
+                   "metal; D6",
     "get_phonons_at_q": "the states at k+q (an unchecked solve) and 6 nat state "
                         "sets at k+q; D6",
     "get_electron_phonon": "get_phonons_at_q's stores kept as internals, then g of "
                            "(nat, 3, nspin, nk, nbnd, nbnd); D6",
     "get_raman_tensors": "refined states, the field's 6 sets and the displacements' "
-                         "6 nat sets; whole-k for every spinor (OPEN, exit 137 at "
-                         "6 GB); D6",
+                         "6 nat sets; a spinor walks since P229; D6",
     "get_vibrational_spectrum": "get_raman_tensors' peak with the displacement "
                                 "response kept for the dynamical matrix; D6",
     "get_strain_response": "12 state sets (6 bare, 6 first-order) cached on the "

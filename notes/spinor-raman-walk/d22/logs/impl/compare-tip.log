@@ -1,0 +1,39 @@
+## tip: atoms=(0,), standalone, walk1 --real against whole
+   frequencies: max|a - b| = 3.411e-13, max|b| = 3.300883e+02, relative 1.033e-15
+   matrix: max|a - b| = 2.776e-16, max|b| = 2.224967e-01, relative 1.247e-15
+## tip: atoms=(0,), kept response, walk1 --real against whole
+   displacement_drho: max|a - b| = 2.004e-16, max|b| = 1.973035e-01, relative 1.016e-15
+   epsilon: max|a - b| = 5.348e-13, max|b| = 4.043182e+01, relative 1.323e-14
+   frequencies: max|a - b| = 1.137e-13, max|b| = 3.300882e+02, relative 3.444e-16
+   matrix: max|a - b| = 1.055e-15, max|b| = 2.224966e-01, relative 4.740e-15
+   raman: max|a - b| = 6.371e-13, max|b| = 3.100303e+01, relative 2.055e-14
+## tip: card, Raman + matrix, --real against CPU whole-k
+   displacement_drho: max|a - b| = 1.438e-14, max|b| = 1.973035e-01, relative 7.287e-14
+   epsilon: max|a - b| = 1.535e-12, max|b| = 4.043182e+01, relative 3.796e-14
+   frequencies: max|a - b| = 7.393e-09, max|b| = 3.849623e+02, relative 1.920e-11
+   matrix: max|a - b| = 1.765e-13, max|b| = 2.224989e-01, relative 7.934e-13
+   raman: max|a - b| = 2.348e-12, max|b| = 3.100303e+01, relative 7.575e-14
+## tip: card, standalone, --real against CPU whole-k
+   frequencies: max|a - b| = 1.333e-09, max|b| = 3.849624e+02, relative 3.463e-12
+   matrix: max|a - b| = 5.598e-14, max|b| = 2.224989e-01, relative 2.516e-13
+## tip against e44ee8a3 (bypassed): subset standalone
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.300883e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224967e-01, relative 0.000e+00
+## tip against e44ee8a3 (bypassed): subset kept response
+   displacement_drho: max|a - b| = 0.000e+00, max|b| = 1.973035e-01, relative 0.000e+00
+   epsilon: max|a - b| = 0.000e+00, max|b| = 4.043182e+01, relative 0.000e+00
+   frequencies: max|a - b| = 0.000e+00, max|b| = 3.300882e+02, relative 0.000e+00
+   matrix: max|a - b| = 0.000e+00, max|b| = 2.224966e-01, relative 0.000e+00
+   raman: max|a - b| = 0.000e+00, max|b| = 3.100303e+01, relative 0.000e+00
+## tip against e44ee8a3 (bypassed): card Raman + matrix
+   displacement_drho: max|a - b| = 2.220e-16, max|b| = 1.973035e-01, relative 1.125e-15
+   epsilon: max|a - b| = 4.324e-13, max|b| = 4.043182e+01, relative 1.069e-14
+   frequencies: max|a - b| = 1.098e-10, max|b| = 3.849623e+02, relative 2.852e-13
+   matrix: max|a - b| = 2.581e-15, max|b| = 2.224989e-01, relative 1.160e-14
+   raman: max|a - b| = 3.451e-12, max|b| = 3.100303e+01, relative 1.113e-13
+alasfr/walk: standalone matrix max = 2.224967187681e-01, frequencies [330.088278 330.088285 330.088287] in 29 s; converged = True; walked assembly calls = 1
+alasfr/walk: raman max = 3.100302893490e+01 in 157 s; converged = True; displacement walked = True
+alasfr/walk: routing seen: []
+alasfr/walk: standalone matrix max = 2.224989137374e-01, frequencies [ -1.493202  -1.492674  -1.492205 384.962363 384.962368 384.96237 ] in 54 s; converged = True; walked assembly calls = 1
+alasfr/walk: raman max = 3.100302893490e+01 in 105 s; converged = True; displacement walked = True
+alasfr/walk: routing seen: []

@@ -34464,3 +34464,265 @@ regardless, so the pair alone is not the whole story. The peak of task 0 was 13.
   `test_band_precision`, `test_calculator`, `test_cutoff_2d`, `test_kset_blocks`,
   `test_meta_hubbard`, `test_parallel`, `test_spiral_projections`, `test_streaming`,
   `test_unreachable_combinations`, `test_velocity_locality`.
+
+### P229 -- The Raman tensors, the vibrational spectrum and the `Gamma` phonon of a nonmagnetic spinor walked over k-chunks (a piece of Phase 4 of `plans/memory-management.md`, `plans/spinor-raman-walk.md` with its second read `plans/spinor-raman-walk-review.md`). DONE 2026-12-02 on branch `spinor-raman-walk` from master `99ab9be2` (`9fd2d655` steps 1 and 2, `e44ee8a3` step 3, `36f232cd` the card and the subset, `5edf860a` the slow cells' builders in a fast test, the record `20fe5f7b`, `aeaa231e`, `e5131cc2` and the commit of this line), not merged, not pushed (`defuqumat/response/chunked.py` `frozen_separable`, moved to module level from `_born_passes`; `defuqumat/response/chunked_phonon.py` `mixed.overlap_matrix` spinor branch, `pull_us` on `frozen_separable`; `defuqumat/response/phonon.py` `_walk_lacks`, `_spinor_walk_lacks`, the backstop of `dynamical_matrix` narrowed to `nspin_mag != 1`; `defuqumat/response/nonlinear.py` `raman_tensors` routing from `phonon._walk_lacks`; `defuqumat/response/electrostriction.py` `fully_relativistic_paw`; `defuqumat/memory.py` `UNSIZED_GET` lines of `get_phonons` and `get_raman_tensors`; tests `tests/unit/test_spinor_walked_phonon_passes.py` (2, fast, 19 s with a 7.4 s setup), `tests/unit/test_spinor_walk_routing.py` (12, fast, 22 s), retargeted `test_spinor_third.py`, `test_spinor_phonons.py`, `test_partial_walked_phonons.py`, slow and not run `test_streamed_third.py` (10 new) and `test_streamed_phonons.py` (9 new); harness `notes/spinor-raman-walk/` (`probe.py` with `piezo`, `--device`, `--atoms`; `mutate.py`, `mutants.sh`, `route_i79.py`, `route_collinear_identities.py`; `d22/impl-*.sh`, logs in `d22/logs/impl/`))
+
+What was built. A spinor without a magnetization (`noncolin`, `nspin_mag = 1`, with or without
+spin-orbit coupling) took the whole-k route for the Raman tensors, the vibrational spectrum and
+the `Gamma` phonon, on a CPU without a word: two passes of `response/chunked_phonon.py`
+contracted the collinear `qq`. Now both have their spinor form.
+
+- **`S'_mn = <psi_m|dS/du|psi_n>`** in `mixed`: the `2 npwx` band is cut in its two
+  components, both projected on the same `vkb`, and `qq_so[a, b, i, j]` is the metric with `a`
+  the bra's component, which is `phonon.overlap_derivatives`' contraction and QE's `s_psi_nc`.
+- **The pull-back's frozen energy** `kinetic + nonlocal - Tr[Lambda (S - 1)]`: the function
+  of the walked Born charges (`chunked.py:_born_passes`) is now `chunked.frozen_separable`, at
+  module level, and `pull_us` calls it in place of its collinear copy `separable_us`. Its
+  spinor branch takes the bare `dvan_so` and `qq_so`. The collinear branches of the two
+  copies were the same text, so no collinear program changed (bit identities below).
+- **The route** (step 3). `phonon._walk_lacks` no longer names every nonmagnetic spinor. It
+  names the spinor regimes with no route identity, through `_spinor_walk_lacks`: a fully
+  relativistic PAW dataset (by `electrostriction.fully_relativistic_paw`, the Raman door's own
+  predicate, so the two cannot disagree; the reason is the walk's, no committed insulator
+  carries such a dataset) and a spinor metal (`occupations != 'fixed'`). `raman_tensors` takes
+  its `whole_k` from the same function, so the Raman tensors and the matrix always take one
+  route, and `vibrational_spectrum` never solves the displacement response twice. The
+  backstop in `dynamical_matrix` refuses `nspin_mag = 4` only, a regime refused on both routes.
+
+**The second read's findings, as taken.** Finding 1 (three regimes walk with no row): each got
+its arm on D22 before its line was lifted, on the fully relativistic ultrasoft AlAs pair at
+one k-point a chunk; the numbers are below. Finding 2 (the convention is read on one cell): the
+pass tests sit on that cell, and the slow list has its `k_batch = 3` arm and its standalone
+matrix. Finding 3 (the energy test never ran `pull_us`): the fast test executes the compiled
+`pull_us`. Finding 4 (two slow I79 tests hit the backstop): `_magnetic` asks for
+`memory_mode='speed'`, `OPEN.md` Part XLI item 2. Finding 5: the bismuthene forecast is stated as
+not measured in that test's docstring. Finding 6: the walked piezoelectric tensor and the
+walked spinor Born charges are in the bit identities. Finding 7: the store formula carries the
+commutators. Finding 8: `memory.py`'s lines, the docstrings and the predicates are done.
+
+The numbers. Every D22 arm reads one saved ground state of the planning on both routes, at
+`tr2 = 1e-24` and a CG threshold of 1e-12, in the CPU slots (performance cores 4 to 10), with
+`probe.py --real`: no routing patched, so each walked arm walked by the package's own rule and
+asserted it. Relative to the largest element, frequencies absolute. Logs in
+`notes/spinor-raman-walk/d22/logs/impl/`, every difference in `compare-impl.log`.
+
+- **Bit identities of steps 1 and 2** (branch `e44ee8a3` against master's package `b8573f65`,
+  the nulls taken first: each new baseline run twice reads 0.0): the walked Raman tensors,
+  dielectric tensor, induced density and matrix of collinear norm-conserving, ultrasoft and PAW
+  silicon at `k_batch = 3`, **0.0** on every array; the walked Born charges and Raman tensors of
+  collinear PAW AlAs (`alas-piezo-tiny-paw.in`), 0.0; the walked piezoelectric tensor of the
+  same cell and of the fully relativistic ultrasoft AlAs spinor, 0.0; the walked Born charges of
+  that spinor and of the ultrasoft silicon spinor (the field walk, which calls
+  `frozen_separable`), 0.0. The fast files of the walked responses that are not slow pass on
+  the branch (`test_walked_third_order`, `test_overlap_metal_phonon`, `test_moved_cell_routes`,
+  `test_row_subset`); every test of the walked Born charges and piezoelectric tensor is slow,
+  which is why these D22 arms are the check.
+- **The whole-k spinor route did not move** (step 3): `memory_mode='speed'` on the
+  norm-conserving and the fully relativistic ultrasoft AlAs spinors, 0.0 against master.
+- **The code is the plan's prototype**: every walked arm of the table below reads **0.0**
+  against the prototype's arm of the planning on every array.
+- **Route identities on the code**, walked against whole-k:
+
+  | cell | walked arm | Raman tensors | force constants | frequencies, cm^-1 |
+  |---|---|---|---|---|
+  | AlAs NC spinor, `2 2 2` | 1 a chunk; 3 (padded) | 3.4e-14; 4.1e-14 | 1.8e-14; 6.4e-14 | 6.5e-12; 2.5e-10 |
+  | the same on its wedge (8 points) | 3 | 4.0e-14 | 8.7e-14 | 1.5e-9 |
+  | Se, spin-orbit, NC, 12 Ry | 1 | 1.3e-14 | 8.4e-14 | 1.1e-10 |
+  | Si US spinor | 1; 3 | 4.0e-14; 4.3e-14 | 2.6e-14; 3.8e-14 | 1.3e-10; 4.2e-11 |
+  | Si PAW spinor | 1; 3 | 8.8e-15; 3.1e-14 | 3.2e-15; 7.9e-15 | 1.1e-11; 4.6e-11 |
+  | AlAs US fully relativistic, `2 2 2` | 1; 3 | 2.1e-14; 9.5e-14 | 1.8e-14; 6.7e-15 | 1.6e-10; 3.9e-11 |
+  | the same on its wedge (3 points) | 2 (padded) | 1.8e-15 | 4.7e-15 | 4.6e-11 |
+  | AlAs PAW spinor at one k-point | one chunk | 3.7e-14 | 2.2e-14 | 6.1e-12 |
+  | AlAs PAW spinor (`alas-piezo-tiny-paw.in`, the cell of the kill), `2 2 2` | 3 | 2.8e-14 | 1.8e-14 | 7.5e-12 |
+  | Born charges, AlAs US rel; Si US | 3 | 2.6e-14; 4.9e-14 (Born) | | |
+  | standalone matrix, AlAs NC | 1; 3 | | 2.7e-14; 1.8e-14 | 1.5e-10; 1.4e-10 |
+  | standalone, Si US; Si PAW wedge (10 points, two padded rows) | 3 | | 4.0e-15; 1.6e-15 | 1.9e-11; 2.7e-11 |
+  | standalone, AlAs US rel | 1; 3 (new arm) | | 1.1e-14; 1.0e-14 | 9.0e-11; 7.0e-11 |
+
+- **Finding 1's three regimes**, the fully relativistic ultrasoft AlAs pair at one k-point a chunk:
+  a **device store** (the store `run_scf` returns on a CPU, walked by `get_phonons` as it is),
+  1.1e-14 on the force constants and 9.0e-11 cm^-1; **`atoms=(0,)`** on the `nosym` run, solved
+  for the subset 1.2e-15 and 3.4e-13 cm^-1, and from the Raman tensors' kept response 4.7e-15
+  and 1.1e-13 cm^-1; **the card**, D22's RTX A2000 (memory mode, the card line bypassed for the
+  arm, kernel cache off) against the CPU whole-k arm, 1.0e-13 on the Raman tensors, 7.9e-13
+  on the matrix from the kept response and 2.5e-13 solved alone, 7.3e-9 and 1.3e-9 cm^-1. These
+  ran at `e44ee8a3` with the card and subset lines bypassed by the probe; the lines were then
+  lifted (`36f232cd`) and the four arms run again at the tip `aeaa231e` with `--real`, nothing
+  patched: the subset 1.2e-15 and 4.7e-15 again (0.0 against the bypassed arms), the card
+  7.6e-14 on the Raman tensors, 7.9e-13 and 2.5e-13 on the matrix, 7.4e-9 and 1.3e-9 cm^-1 (two
+  card runs are not bit-identical: 1.2e-14 between them), each arm asserting that it walked.
+  Each regime is one arm on one cell, the card at `k_batch = 1` only.
+- **The fast pass tests and their mutations** (`tests/unit/test_spinor_walked_phonon_passes.py`,
+  the fully relativistic ultrasoft AlAs pair at 8/32 Ry on `2 2 1`, chunks of 3 and of 1 plus
+  two padded rows, random bands): the walked `S'` is the whole-k one to **0.0**, and the
+  reference redone with `qq_so` spin-transposed reads 1.0e-2 away and with `1 x qq` 1.57 (bounds
+  1e-12, and above 1e-4 and 0.1); the frozen Hessian column of `pull_us`, summed over chunks with
+  every other tangent zero, is a `jvp` of `jax.grad` of `energy_at(spinors=True)`'s three terms
+  to **1.7e-15**, and the reference with `qq_so` transposed reads 2.4e-3 away, with `dvan_so`
+  transposed 9.1e-2 (bounds 1e-12 and above 1e-4). Each of six mutations of the package fails
+  the file (`notes/spinor-raman-walk/logs/mutants.log`): `pull_us` back on the collinear copy,
+  `ValueError: Size of label 'g' for operand 1 (232) does not match previous terms (116)`;
+  the shared function's `qq_so` transposed, 2.4e-3; its `dvan_so` transposed, 9.1e-2; the `S'`
+  branch removed, the same `ValueError` the other way; its `qq_so` transposed, 1.0e-2; `1 x qq`
+  in it, 1.69.
+- **The two I79 tests** (`OPEN.md` Part XLI item 2), read with no SCF
+  (`notes/spinor-raman-walk/logs/route-i79.log`): the chain at 2 k-points and the helix at 3 and
+  4 walk in memory mode (`lacks = None`, `streams = True`) and stop at the backstop; with
+  `memory_mode='speed'` they take the whole-k route.
+- **The collinear twins compare the walk with itself** (`OPEN.md` Part XLI item 1,
+  `notes/spinor-raman-walk/logs/route-collinear-identities.log`): the "whole" arm of every
+  collinear route identity of `test_streamed_third.py` and `test_streamed_phonons.py` with more
+  than one k-point (all but the two `gamma` cases) is a device store in a memory-mode
+  calculation at a chunk smaller than the mesh, which walks. The spinor
+  tests of this phase take the whole arm in speed mode and assert each arm's route.
+
+**The memory number** (step 5, `notes/spinor-raman-walk/d22/impl-mem.sh`, `impl-mem3.sh`, the table
+`d22/logs/impl/mem-table.log`, built by `notes/spinor-raman-walk/mem_table.py`). One fresh
+process an arm with the compiled kernel cache off (`DEFUQUMAT_CACHE_DIR=off`), under its own
+`systemd-run` scope on one performance core (CPUs 2, 3 and 11), the cgroup's `memory.peak` read
+after the setup and after the Raman tensors (the matrix from the kept response adds nothing to
+either peak); `tr2 = 1e-14`, CG threshold 1e-10, the walk at one k-point a chunk, the code at
+`e44ee8a3` with `--real` (the tip changes no route of these cells). **Three samples an arm,
+medians**, the spread beside. The step is the peak after the Raman tensors minus the peak after
+the setup. **The stores are counted** as `S + (6 + 6 nat) O`, plus `(3 + 3 nat) O` for an
+augmented dataset (the field's three commutators, kept for the Raman route, and `ort` for the
+`3 nat` tangents; the second read, finding 7): 19 sets for the norm-conserving cell and 28 for
+the PAW one, each `nk x 8 x 2 npwx` complex numbers.
+
+| cell | nk | setup | walked step (spread) | walked step minus stores | whole-k step (spread) | whole-k step minus stores |
+|---|---|---|---|---|---|---|
+| AlAs NC spinor, 25 Ry (`npwx` 636), stores 2.95 MiB a k-point | 8 | 425.4 | 661.0 (21.1) | 637.4 | 670.9 (11.9) | 647.3 |
+| | 27 | 433.6 | 728.3 (5.1) | 648.6 | 997.4 (4.7) | 917.7 |
+| | 64 | 450.7 | 832.4 (19.5) | 643.6 | 1536.4 (48.4) | 1347.6 |
+| AlAs PAW spinor (`alas-piezo-tiny-paw.in`, `npwx` 169), stores 1.16 MiB a k-point | 8 | 825.4 | 3265.1 (0.9) | 3255.9 | 4266.9 (10.0) | 4257.7 |
+| | 27 | 828.1 | 3287.4 (0.7) | 3256.2 | 4401.2 (68.7) | 4370.0 |
+
+In MiB, `n = 3` in every cell. The whole-k arm's setup is 3 to 17 MiB above the walked arm's at the
+same `nk`, and the whole-k numbers above take their own setup off.
+
+What it says. **The walked step minus its stores does not grow with `nk`**: 637.4, 648.6 and 643.6
+MiB at 8, 27 and 64 k-points on the larger sphere, a spread of 11.2 MiB that is inside one arm's own
+sample spread (5 to 21 MiB), and 3255.9 against 3256.2 on the PAW cell. The whole-k step minus the
+same stores grows by 12.5 MiB a k-point on the norm-conserving sphere (647.3 to 1347.6 from 8 to 64)
+and by 5.9 MiB a k-point on the PAW cell, a slope that rests on a 27-point arm whose three samples
+spread by 68.7 MiB. So at 64 k-points the walk takes 704 MiB off the step on
+the larger sphere, and its whole peak is 1283 MiB against 2004 whole-k. On the PAW cell the gap is
+1.0 GB already at 8 k-points and 1.1 GB at 27, and most of it is not the k axis (the planning's
+cache-on probes put the whole-k route 2.3 GB above the walk at one k-point); where it sits in the
+whole-k passes is not located. The walked peak grows by 3.51 MiB a k-point on the larger sphere
+(1086.4 to 1283.1 from 8 to 64), against the stores' 2.95 plus the setup's own 0.45, 3.40; the
+0.11 left is below what three samples resolve (a spread of up to 21 MiB over 56 k-points).
+
+This **rewords Phase 4's acceptance** (`plans/memory-management.md`, "a peak that does not grow
+with `nk`") into "the walked peak minus its stores does not grow with `nk`". On a CPU the stores
+are host memory that both routes hold, and they are the response's own data, `nk`-proportional by
+construction; what the walk removes is the working set over the k axis around them, which is what
+the numbers above measure. On a card the stores leave the device and the two readings coincide.
+
+The fast files touched, each in its own capped process on this workstation, `-m "not slow"`:
+`test_spinor_walked_phonon_passes` 2 (19.8 s cold, of which a 7.4 s fixture, 10 s warm; each call
+4.4 to 4.7 s, under the gate's five seconds, so it stays in the gate), `test_spinor_walk_routing`
+12 in 22 s, `test_partial_walked_phonons` 8, `test_spinor_phonons` 3, `test_spinor_third` 16,
+`test_memory_registry` 8, `test_sawtooth_response` 14, `test_walked_third_order` 2,
+`test_overlap_metal_phonon` 10, `test_moved_cell_routes` 4, `test_row_subset` 12, all passed. The
+slow files collect (41 tests). The trap check of the diff found no hit: the one contraction added,
+`S'` in `mixed`, read index by index against `<psi_m|S|psi_n> = sum conj(becp_m^a_i) qq_so[a, b,
+i, j] becp_n^b_j`, is `phonon.overlap_derivatives`' and `spinor_s_psi`'s, and its transposed
+mutation reads 1.0e-2; no `np.asarray`, dtype literal or hand-rolled k walk is added; a padded
+row's `S'` is never written and its multipliers stay zero.
+
+The harness. `probe.py --proto` and `pass_level.py` patch the source of master's
+`chunked_phonon._phonon_passes` and stop on the branch (the blocks they replace are gone); they
+belong to master's package, as the planning ran them. `probe.py --real`, `piezo`, `--device` and
+`--atoms` are the branch's.
+
+What is outstanding:
+
+- The record of the merge: `OPEN.md` Part XXXIV item 2 closed with a fix log, and the time pair and
+  the peak pair in `PERFORMANCE.md`, taken alone on the machine. (`scope.md` and the two guide lines
+  are done after the second read, below; the README names no route.)
+- **The 23 new slow tests were never executed** (the second read, finding 4). The D22 arms ran
+  `probe.py`, not the test code. Run the two `alas-us-rel` cases of each file first, the only cells
+  where the spin convention reads, then `test_spinor_phonons.py`.
+- **The card is one arm at `k_batch = 1`** (finding 9), not its default `'fit'` dial, which takes the
+  largest chunk the card holds; one D22 arm at the default dial closes it. A subset and a device
+  store are one arm each, on the fully relativistic ultrasoft pair.
+- **The acceptance of Phase 4 is reworded here** (finding 10), from "a peak that does not grow with
+  `nk`" to "the walked peak minus its stores does not grow with `nk`" (the memory section above). It
+  is the user's plan, so the choice of wording is the user's.
+- `test_spinor_phonons.py`'s slow tests now walk in memory mode (`Calculation(system, pseudos)` with
+  the defaults) at their own stops, `tr2 = 1e-18` and the scheduled CG threshold, where this phase
+  has no number. The scalar-against-spinor identities have both sides on the walk; the `ph.x`
+  comparisons (fully relativistic AlAs, bismuthene) move route against a fixed reference. Bismuthene
+  was never run on the walk: about 6 GB and 20 min an arm, a Triton test.
+- The 2.3 GB by which the whole-k route of the PAW cell exceeds the walk already at one k-point is
+  not located.
+- The walked strain derivative of a spin-orbit spinor, 4.5e-7 from the whole-k one (`OPEN.md`
+  Part XXXIV item 1), is untouched: the electrostriction of a spinor stays whole-k. What it adds
+  over a displacement is `kind = 'strain'` (`at_strain`, `_kcart`, the strained spin-orbit
+  projectors) and the unprojected state tangent (`project=False`).
+- Some assertions of the new slow tests have no D22 arm: the Born charges beyond norm-conserving
+  AlAs, ultrasoft silicon and the fully relativistic ultrasoft pair, and the Raman activities of the
+  end-to-end spectrum test. Only two whole-k arms (norm-conserving and fully relativistic ultrasoft
+  AlAs) were run again on the branch; every other reference is master's arm of the planning, which
+  the whole-k route, unchanged, reproduces bit for bit where it was rerun.
+- The collinear route identities of the two slow files compare the walk with itself (`OPEN.md`
+  Part XLI item 1); not changed here.
+- The fast gate was not run (it does not fit this workstation; on Triton it is the user's
+  `sbatch`).
+
+Slow files for the user, bismuthene first:
+
+- `tests/regression/test_spinor_phonons.py`: every slow test changes route to the walk except the
+  two I79 tests, now in speed mode; `test_the_spin_orbit_shift_of_bismuthene_matches_quantum_espresso`
+  first, about 6 GB and 20 min an arm, on Triton.
+- `tests/regression/test_streamed_third.py`: the ten new spinor tests (and the collinear ones, whose
+  route is unchanged).
+- `tests/regression/test_streamed_phonons.py`: the nine new spinor tests.
+- `tests/regression/test_spinor_third.py`: its slow Raman cases take `memory_mode='speed'` and do
+  not change route; listed because the file's doors moved.
+- `tests/regression/test_streamed_piezo.py`, `test_piezoelectric_augmented.py`,
+  `test_piezoelectric_paw.py`: the walked piezoelectric tensor calls `frozen_separable`, bit-identical
+  on D22.
+
+**After the second read** (`notes/spinor-raman-walk/second-read.md`, a Fable read of `ad15a03f`
+given the code and not this record; it found no wrong number). What changed per finding:
+
+1. The docstring of `_spinor_walk_lacks` claimed a wedge and a padded chunk for every dataset kind.
+   It now lists the rows that exist, and quotes the two the reader measured on this workstation:
+   Se with spin-orbit coupling on its wedge (4 points, padded chunk of 3), the matrix 1.5e-14 (12
+   Ry) and the Raman tensors 6.2e-16 (8 Ry); the scalar ultrasoft spinor on a wedge, the matrix
+   2.2e-15 (`si-epsilon-us.in`, 10 points, 12/96 Ry) and the Raman tensors 6.0e-15 (`si-us-nosym.in`
+   with its symmetry, 3 points, chunk 2). Four slow rows are added, written and not run:
+   `se-soc-12ry-wedge` and `si-us-wedge-shifted` in `test_streamed_phonons.py`, `se-soc-8ry-wedge`
+   and `si-us-wedge` in `test_streamed_third.py`. A wedge cell now sets `nosym` and `noinv` off
+   explicitly, since `se-trigonal-soc.in` and `si-us-nosym.in` set them on.
+2. `whole_k=_walk_lacks(calculation, None)` in `raman_tensors` is **kept**, as the one rule shared
+   with the matrix for the day a door is lifted. Its comment now says that no regime reaches it with
+   a name today, and the fast test `test_the_raman_route_reads_the_phonon_s_rule`
+   (`test_spinor_third.py`) patches `_walk_lacks` to name a reason and sees the Raman route turn
+   whole-k, so the line is read.
+3. The activities of the spinor spectrum test take the collinear twin's 1e-7
+   (`ACTIVITY_TOLERANCE`), not 1e-10: no arm measured them on these cells, and the acoustic triplet
+   of the relativistic AlAs pair is split by 3e-3 cm^-1, below the 1e-3 cut of `_multiplet_sums`.
+5. `OPEN.md` Part XLI item 1 is widened to `test_streamed_response.py`, `test_streamed_strain.py`
+   and the three phonon at `q` tests, from the reader's route read.
+6. `chunked_phonon.py`'s docstring says "norm-conserving and ultrasoft with and without spin-orbit
+   coupling, PAW without", and names the two regimes that stay whole-k.
+7. The magnetized-spinor backstop is now `_require_no_walked_magnetized_spinor`, called on both
+   branches of `dynamical_matrix` (the solve on the walk and a walked response handed in). Nothing
+   reaches the second today; the fast test `test_a_walked_response_of_a_magnetized_spinor_stops`
+   bypasses `_require_no_spinor`, hands in a stand-in walked response of the antiferromagnetic chain
+   as a spinor, and sees the stop. With the new call removed, the test fails.
+8. `docs/guide/raman.md`, `docs/guide/phonons.md` (the memory table) and `.claude/rules/scope.md`
+   ("Linear response") state the walk, with the two regimes that stay whole-k. The README row names
+   no route and is unchanged.
+11. The three helpers written twice are one module, `tests/regression/spinor_walk_cells.py` (the
+   cells, `spinor_case`, `spinor_ground`, `counted_assembly`), and the fast builder test reads it.
+   The temporary input files of the builder and of the pass test's fixture are removed after
+   reading. The continuation line of the renamed call in `chunked.py` is aligned.
+
+Findings 4, 9 and 10 are in the outstanding list above. The touched fast files, each in its own
+capped process, `-m "not slow"`: `test_spinor_third` 17, `test_spinor_walked_phonon_passes` 2,
+`test_spinor_phonons` 3, `test_partial_walked_phonons` 8, `test_spinor_walk_routing` 12, all
+passed; the two slow files collect 45 tests.

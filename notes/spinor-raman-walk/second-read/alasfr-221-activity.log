@@ -1,0 +1,14 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-aee80120d73ebd4c5/defuqumat/__init__.py
+options {'tr2': 1e-24, 'threshold': 1e-12}
+alas-epsilon-us-soc: nk = 4, noncolin = True, nspin_mag = 1, lspinorb = True, ultrasoft = True, paw = False, symmetry = False, k_batch = 3
+SCF 4 s, psi (1, 4, 8, 232)
+whole raman 105 s, converged True
+walked raman 69 s, converged True
+RAMAN max = 6.465272e+01, walked against whole relative 1.099e-14; Born 1.797e-14; kept matrix 5.337e-15; translational residue 5.250e-01
+frequencies [-55.59321911 -50.74993926 -43.68841568 365.22992419 372.07582821
+ 417.10432473]
+activity whole  [1.12784299e+00 3.25271124e-01 4.74198681e+00 1.87311790e+05
+ 1.48479830e+05 2.36168596e+05]
+activity walked [1.12784299e+00 3.25271124e-01 4.74198681e+00 1.87311790e+05
+ 1.48479830e+05 2.36168596e+05]
+ACTIVITY per mode, walked against whole, relative to the largest 1.972e-14

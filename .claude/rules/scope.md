@@ -219,10 +219,14 @@ in the "Limits" notes of the user guide, `docs/guide/*.md`.
   `dv_of_drho` is one `jvp` of `v_of_rho`, `dvqpsi_us` one `jvp` through `at_positions`,
   `int3` one `jvp` of `newd`, `PAW_dpotential` one `jvp` of `onecenter`. A spinor
   without a magnetization runs the dielectric response, the Born charges, the strain
-  response, since P192 (I3) the `Gamma` dynamical matrix on the whole-k route, and since
-  P202 the Raman tensors (whole-k), the piezoelectric tensor and the electrostriction, the
+  response, since P192 (I3) the `Gamma` dynamical matrix, and since P202 the Raman tensors,
+  the piezoelectric tensor and the electrostriction, the
   last on a norm-conserving dataset only and none of the three on a fully relativistic PAW
-  one (`electrostriction.require_a_measured_spinor_third_derivative`). Still
+  one (`electrostriction.require_a_measured_spinor_third_derivative`). Since P229 the
+  Raman tensors, the spectrum and the `Gamma` matrix of such a spinor walk the k axis in
+  memory mode, as a scalar run does; a fully relativistic PAW spinor and a spinor metal keep
+  the whole-k route (`phonon._spinor_walk_lacks`), and the electrostriction stays whole-k
+  (`OPEN.md` Part XXXIV item 1). Still
   refused: noncollinear magnetism (a magnetized spinor), DFT+U, spin spirals, a potential-only meta-GGA, **a ground
   state converged under a magnetic field or a constrained moment** (the stack rebuilds
   its potential from the *input* field, which `reducebf` and the fixed-spin-moment

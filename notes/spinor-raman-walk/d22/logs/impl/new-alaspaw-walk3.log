@@ -1,0 +1,10 @@
+# slot 0 cpu 4 d22-0161 2026-12-02 00:40:17 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py walk alas-piezo-tiny-paw alaspaw --noncolin --kb=3 --real --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+alaspaw/walk: nk = 8, psi (1, 8, 8, 338), k_batch = 3, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+alaspaw/walk: after the setup, memory.peak = 779.93359375 MiB, ru_maxrss = 1102 MiB
+alaspaw/walk: raman max = 3.527428516691e+01 in 97 s; converged = True; displacement walked = True
+alaspaw/walk: after the Raman tensors, memory.peak = 2834.07421875 MiB, ru_maxrss = 3150 MiB
+alaspaw/walk: matrix max = 2.260832938705e-01, frequencies [-16.580981 -16.580768 -16.580273 387.67592  387.676383 387.6764  ] in 6 s
+alaspaw/walk: after the matrix, memory.peak = 2834.07421875 MiB, ru_maxrss = 3150 MiB
+alaspaw/walk: routing seen: []
+# exit 0 after 108 s

@@ -572,7 +572,9 @@ def _streams(calculation, wavefunctions, keep_internals: bool,
 
     **``whole_k`` names a term the walked route does not carry** for the
     caller's regime (a metal's pair weight, the second spin channel, the
-    multipliers' tangent of an augmented dataset), and then the answer is the
+    multipliers' tangent of an augmented dataset), or a regime whose walk was
+    never put against the whole-k route (a fully relativistic PAW spinor, a
+    spinor metal, ``phonon._spinor_walk_lacks``), and then the answer is the
     whole-k route wherever the rule would walk: the route those regimes were
     measured on, holding every k-point's states at once. On a CPU that is
     exactly what ``speed`` holds, so memory mode, the default since

@@ -1,0 +1,8 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-aee80120d73ebd4c5/defuqumat/__init__.py
+se-trigonal-soc: nk = 4, noncolin = True, nspin_mag = 1, lspinorb = True, ultrasoft = False, paw = False, symmetry = True, k_batch = 3
+SCF 10 s, psi (1, 4, 18, 778)
+whole matrix 256 s, converged True
+walked matrix 358 s, converged True
+MATRIX max = 1.832034e-01, walked against whole relative 1.526e-14; frequencies 2.149e-11 cm^-1
+frequencies whole [-14.98143753  -7.768734    -7.768734    64.14496501 138.26150405
+ 138.26150405 226.92495541 226.92495541 253.5623507 ]

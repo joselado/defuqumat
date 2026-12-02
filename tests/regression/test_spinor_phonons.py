@@ -224,9 +224,13 @@ def test_the_spin_orbit_shift_of_bismuthene_matches_quantum_espresso():
     (it moves by 10 cm^-1 in B_1g when the sheet is shifted by half a dense
     plane), so this is a like-for-like comparison of the two codes on one grid,
     the committed cell as it is. In ascending order the modes are three
-    acoustic-like ones, B_1g, then the E_2g pair, in both codes. The scalar arm
-    walks the k axis in memory mode, where the measurement above took the
-    whole-k route; the two are one calculation to round-off.
+    acoustic-like ones, B_1g, then the E_2g pair, in both codes. Both arms walk
+    the k axis in memory mode, the spin-orbit one since ``PLAN.md`` P229, where
+    the measurement above took the whole-k route. For the scalar arm the two
+    routes are one calculation to round-off; **for the spin-orbit arm on this
+    slab the walk is not measured** (the second read of
+    ``plans/spinor-raman-walk.md``, finding 5), only on bulk cells, where it is
+    the whole-k matrix to 1e-15 to 1.5e-13.
     """
     arms = {}
     for label, case in (("spin-orbit", "bismuthene-epsilon-us-soc"),
@@ -274,9 +278,10 @@ def test_a_nonmagnetic_spinor_phonon_passes_every_front_door_guard(monkeypatch):
     :func:`dynamical_matrix` after its refusals, so a sentinel in its place shows
     that every guard before it lets the regime through, with no SCF. The same
     call on the magnetized spinor still stops at its refusal, so the sentinel
-    cannot pass for guards that never ran. Memory mode on a CPU walks the k axis
-    and the walk lacks the spinor's overlap, so the spinor takes the whole-k
-    route there rather than the walked route's refusal.
+    cannot pass for guards that never ran. Memory mode on a CPU walks the k axis,
+    and since ``PLAN.md`` P229 the walk carries a spinor without a
+    magnetization (``qq_so`` in ``S'`` and the spinor frozen energy), so nothing
+    sends this run to the whole-k route.
     """
     from defuqumat.response import phonon
 
@@ -293,7 +298,7 @@ def test_a_nonmagnetic_spinor_phonon_passes_every_front_door_guard(monkeypatch):
             plain, jnp.zeros((1, 1, 1, 1)), jnp.zeros((1, 1, 1)),
             jnp.zeros((1, 1, 1, 1)),
         )
-    assert phonon._walk_lacks(plain, None) is not None
+    assert phonon._walk_lacks(plain, None) is None
 
     _, _, textured = _calculation("i-atom-soc", False)
     with pytest.raises(NotImplementedError, match="with a magnetization"):
@@ -316,7 +321,17 @@ def textured_guard_bypassed(monkeypatch, spinor_guard_bypassed):
 
 
 def _magnetic(case: str, edit, origin_tangent: bool = True):
-    """``case`` with ``edit`` applied to its ``&system``, converged and solved."""
+    """``case`` with ``edit`` applied to its ``&system``, converged and solved.
+
+    **On the whole-k route** (``memory_mode='speed'``), the one I79 measured
+    on 2026-10-16. A magnetized spinor's walk is refused by the backstop of
+    :func:`~defuqumat.response.phonon.dynamical_matrix`, and memory mode, the
+    CPU default since 2026-10-21, walks the chain (2 k-points) and the helix (3
+    and 4) at one k-point a chunk, so with the defaults the two tests of those
+    cells stopped at the backstop rather than measuring anything (the second
+    read of ``plans/spinor-raman-walk.md``, finding 4; the route read with no
+    SCF is ``notes/spinor-raman-walk/logs/route-i79.log``).
+    """
     from defuqumat.scf import Calculation
 
     parsed = read_pw_input(CASES / f"{case}.in")
@@ -326,7 +341,8 @@ def _magnetic(case: str, edit, origin_tangent: bool = True):
     pseudos = tuple(
         read_upf(PSEUDO / s.pseudo_file) for s in system.structure.species
     )
-    calculation = Calculation(system, pseudos, origin_tangent=origin_tangent)
+    calculation = Calculation(system, pseudos, origin_tangent=origin_tangent,
+                              memory_mode="speed")
     result = run_scf(system, pseudos, calculation=calculation, conv_thr=1e-12,
                      max_iterations=200)
     assert result.converged
@@ -361,10 +377,11 @@ def test_the_walked_route_refuses_a_spinor_even_past_the_spinor_guard(
         spinor_guard_bypassed):
     """The sibling refusal behind ``_require_no_spinor``: the k-chunked route.
 
-    ``chunked_phonon.py`` has the collinear ``qq`` and no spinor energy, so a
-    spinor that reached it would be assembled with the wrong overlap. A numpy
-    store is a streamed one, which takes that route with no SCF. Run with the
-    front-door guard bypassed, or the test would pass on the wrong message.
+    ``chunked_phonon.py`` carries a spinor without a magnetization (``PLAN.md``
+    P229) and was never run on a magnetized one, so the walk refuses
+    ``nspin_mag = 4`` by its own backstop. A numpy store is a streamed one,
+    which takes that route with no SCF. Run with the front-door guard bypassed,
+    or the test would pass on the wrong message.
     """
     parsed = read_pw_input(CASES / "h-chain-afm.in")
     _afm_spinor(parsed.namelists["system"])
@@ -376,7 +393,8 @@ def test_the_walked_route_refuses_a_spinor_even_past_the_spinor_guard(
 
     calculation = Calculation(system, pseudos)
     assert calculation.noncolin and calculation.nspin_mag == 4
-    with pytest.raises(NotImplementedError, match="walked a k-chunk at a time"):
+    with pytest.raises(NotImplementedError,
+                       match=r"nspin_mag = 4\) walked a k-chunk at a time"):
         dynamical_matrix(calculation, np.zeros((1, 2, 24, 8)),
                          jnp.zeros((1, 2, 24)), None)
 

@@ -1,0 +1,18 @@
+defuqumat from /u/40/ladovj1/data/Documents/programs/claude/defuqumat/.claude/worktrees/agent-aee80120d73ebd4c5/defuqumat/__init__.py
+test_streamed_response alas-epsilon-us-unshifted-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_response si-epsilon: memory_mode = memory, k_batch = 4, nk = 10; the device store walks: True
+test_streamed_response si-epsilon-paw: memory_mode = memory, k_batch = 3, nk = 10; the device store walks: True
+test_streamed_response alas-epsilon-us-unshifted: memory_mode = memory, k_batch = 2, nk = 3; the device store walks: True
+test_streamed_phonons SMALL at q, k_batch 1: memory_mode = memory, k_batch = 1, nk = 8; the device store walks: True
+test_streamed_phonons SMALL at q, k_batch 3: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_strain CASES = [('si-electrostriction', 3), ('si-strain-wedge', 2), ('si-us-nosym', 3), ('si-paw-nosym', 3)]
+test_streamed_strain si-electrostriction: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_strain si-strain-wedge: memory_mode = memory, k_batch = 2, nk = 3; the device store walks: True
+test_streamed_strain si-us-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_strain si-paw-nosym: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_piezo CASES = [('alas-raman-wedge', 3), ('alas-raman-polar-wedge', 3), ('alas-piezo-tiny', 3), ('alas-piezo-tiny-wedge', 2), ('alas-piezo-tiny-paw-wedge', 2)]
+test_streamed_piezo alas-raman-wedge: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_piezo alas-raman-polar-wedge: memory_mode = memory, k_batch = 3, nk = 18; the device store walks: True
+test_streamed_piezo alas-piezo-tiny: memory_mode = memory, k_batch = 3, nk = 8; the device store walks: True
+test_streamed_piezo alas-piezo-tiny-wedge: memory_mode = memory, k_batch = 2, nk = 3; the device store walks: True
+test_streamed_piezo alas-piezo-tiny-paw-wedge: memory_mode = memory, k_batch = 2, nk = 3; the device store walks: True

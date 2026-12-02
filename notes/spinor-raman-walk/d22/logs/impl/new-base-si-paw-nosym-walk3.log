@@ -1,0 +1,10 @@
+# slot 0 cpu 4 d22-0161 2026-12-02 00:22:51 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py walk si-paw-nosym base-si-paw-nosym --kb=3 --real --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+base-si-paw-nosym/walk: nk = 8, psi (1, 8, 4, 190), k_batch = 3, memory_mode = memory, noncolin = False, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+base-si-paw-nosym/walk: after the setup, memory.peak = 524.6796875 MiB, ru_maxrss = 847 MiB
+base-si-paw-nosym/walk: raman max = 6.860403365521e+01 in 18 s; converged = True; displacement walked = True
+base-si-paw-nosym/walk: after the Raman tensors, memory.peak = 1169.52734375 MiB, ru_maxrss = 1491 MiB
+base-si-paw-nosym/walk: matrix max = 3.712257112032e-01, frequencies [-15.663498 -15.66333  -15.663102 590.779972 590.779978 590.779985] in 2 s
+base-si-paw-nosym/walk: after the matrix, memory.peak = 1198.58203125 MiB, ru_maxrss = 1520 MiB
+base-si-paw-nosym/walk: routing seen: []
+# exit 0 after 23 s

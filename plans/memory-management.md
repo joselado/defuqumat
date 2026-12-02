@@ -11,7 +11,11 @@ on, after the measurements listed in P223. Phase 2 is built as a warning on ever
 (`PLAN.md` P225); its headroom waits for the Triton slope (`notes/memory-budget/slope.py`), and
 whether to refuse is the user's choice. Phase 4 has its inventory (`notes/memory-inventory.md`,
 `PLAN.md` P226): 83 `get_*`, 5 sized, 78 unsized since the KPM conductivity was walked and
-sized (P227, branch `walk-kpm-sigma`); walking the other stacking routes is next.
+sized (P227, branch `walk-kpm-sigma`); walking the other stacking routes is next. The
+spinor's Raman tensors, vibrational spectrum and `Gamma` phonon walk since P229 (branch
+`spinor-raman-walk`, `plans/spinor-raman-walk.md`): ranks 2 and 6 of the inventory walk for a
+nonmagnetic spinor too, the whole-k route stays as `memory_mode='speed'`, and a fully
+relativistic PAW spinor and a spinor metal keep it. They stay unsized.
 
 The question is how to stop a run from being killed out of memory partway through, which
 loses the hours before the kill. Today's case is the example. On Triton an 83 min SCF of the

@@ -787,7 +787,8 @@ we compute in a metal is only the decay into electron-hole pairs.
     | What you ask for | What happens | Why, or what to do |
     |---|---|---|
     | The phonons in `memory_mode = 'memory'`, the default | Works | The phonons walk the k-points in chunks. |
-    | `nspin = 2`, an ultrasoft or PAW metal, a subset of the atoms with symmetry, a sawtooth field, a spinor without a magnetization, and a metal at $\mathbf q = 0$ through `get_phonons_at_q()` | Works, with every k-point in memory at once | These cases were checked only with every k-point in memory at once, so the code holds every k-point for this step. On a CPU this costs what `memory_mode = 'speed'` costs. On a GPU, or with a streamed wavefunction store, it puts all the wavefunctions on the card, and it gives a warning. |
+    | A spinor without a magnetization | Works | It walks the k-points in chunks too. A fully relativistic PAW dataset and a metal are the exceptions: they hold every k-point in memory at once, as the next line says. |
+    | `nspin = 2`, an ultrasoft or PAW metal, a subset of the atoms with symmetry, a sawtooth field, a spinor metal or a spinor with a fully relativistic PAW dataset, and a metal at $\mathbf q = 0$ through `get_phonons_at_q()` | Works, with every k-point in memory at once | These cases were checked only with every k-point in memory at once, so the code holds every k-point for this step. On a CPU this costs what `memory_mode = 'speed'` costs. On a GPU, or with a streamed wavefunction store, it puts all the wavefunctions on the card, and it gives a warning. |
 
 ??? note "What we checked, and the numbers"
 

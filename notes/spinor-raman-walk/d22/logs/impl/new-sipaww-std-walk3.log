@@ -1,0 +1,7 @@
+# slot 0 cpu 4 d22-0161 2026-12-02 00:33:02 in /l/ladovj1/w-sramanw1/.: /l/ladovj1/review/sraman2/probe.py walk si-epsilon-paw sipaww --wedge --noncolin --standalone --kb=3 --real --out=/l/ladovj1/review/sraman2/out-new
+defuqumat from /l/ladovj1/w-sramanw1/defuqumat/__init__.py
+sipaww/walk: nk = 10, psi (1, 10, 8, 814), k_batch = 3, memory_mode = memory, noncolin = True, lspinorb = False, ultrasoft = True, options {'tr2': 1e-24, 'threshold': 1e-12}
+sipaww/walk: after the setup, memory.peak = 567.15234375 MiB, ru_maxrss = 890 MiB
+sipaww/walk: standalone matrix max = 2.802157052071e-01, frequencies [ -6.221616  -6.221616  -6.221616 513.421065 513.421065 513.421065] in 53 s; converged = True; walked assembly calls = 1
+sipaww/walk: after the matrix, memory.peak = 1067.25390625 MiB, ru_maxrss = 1389 MiB
+# exit 0 after 56 s
