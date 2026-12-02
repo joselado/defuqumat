@@ -34634,7 +34634,7 @@ What is outstanding:
 - The record of the merge: `OPEN.md` Part XXXIV item 2 closed with a fix log, and the time pair and
   the peak pair in `PERFORMANCE.md`, taken alone on the machine. (`scope.md` and the two guide lines
   are done after the second read, below; the README names no route.)
-- **The 21 new slow tests were never executed** (the second read, finding 4). The D22 arms ran
+- **The 23 new slow tests were never executed** (the second read, finding 4). The D22 arms ran
   `probe.py`, not the test code. Run the two `alas-us-rel` cases of each file first, the only cells
   where the spin convention reads, then `test_spinor_phonons.py`.
 - **The card is one arm at `k_batch = 1`** (finding 9), not its default `'fit'` dial, which takes the
